@@ -1,0 +1,42 @@
+Activity logging: none; no automatic recovery companion. Save the terminal
+buffer if needed.
+
+Resolved configuration — no device selected
+-------------------------------------------
+  Version:   0.9.0-rc.5
+  Preferences: /tmp/disktest-route-gallery-vjsq9jrh/preferences.json
+  Full-read fio engine: auto (preference file)
+  Full-read engine selection: preferred (preference file)
+  Read queue depth (0 = automatic, maximum 64):
+    0 (preference file)
+  Progress/status interval seconds: 15.0 (preference file)
+  Target observation interval seconds (1..60):
+    15.0 (preference file)
+  No byte progress limit seconds (0 disables):
+    300.0 (preference file)
+  Total idle cooling budget seconds (0 disables waiting):
+    900.0 (preference file)
+  Temperature safeguards (off, auto, or Celsius):
+    0.0 (preference file)
+  Read-only investigation after a failure:
+    auto (preference file)
+  Additional read-only diagnostic attempts:
+    2 (preference file)
+  Display detail: normal (preference file)
+  Log detail: none (explicit invocation)
+  Progress display: auto (preference file)
+  Terminal colour: never (explicit invocation)
+  Startup advisory inventory: auto (preference file)
+  Custom inventory argument list: () (preference file)
+  Inventory deadline seconds (0.1..30):
+    5.0 (preference file)
+  Input mode: auto (preference file)
+Only settings are validated; no procedure or prior approval is loaded.
+
+
+
+
+
+
+
+

@@ -1,6 +1,3 @@
-   1  Workload deadline            auto
-   2  Self-test wait               auto
-   3  Self-test polling            30 s
    4  Status updates               15 s
    5  Target/use checks            15 s
    6  No-progress timeout          300 s
@@ -8,6 +5,7 @@
    0  Back to Options > Run behaviour
 Advanced setting [Back]: 7
 
+  Selected / default: 2 / 2 (release default)
 Additional read-only diagnostic attempts [2]: 
 
 
@@ -33,6 +31,7 @@ Options > Run behaviour
    0  Back to Options
 Setting [Back]: 3
 
+  Selected / default: auto / auto (release default)
 Auto | Ask | Stop
 Read-only investigation after a failure [Auto]: 
 
@@ -46,5 +45,6 @@ Options > Run behaviour
    0  Back to Options
 Setting [Back]: 4
 
+  Selected / default: off / off (release default)
 Input: off, auto, or Celsius
 Temperature safeguards [off]: 

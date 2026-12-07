@@ -1,0 +1,42 @@
+$ smartctl --json=o -x /dev/sdz
+Collect native diagnostic evidence
+Condition: If the applicable utility is installed
+Planned command:
+$ hdparm -I /dev/sdz
+Collect native diagnostic evidence
+Condition: If the applicable utility is installed
+Planned command:
+$ sg_inq /dev/sg77
+Collect native diagnostic evidence
+Condition: If the applicable utility is installed
+Planned command:
+$ sg_inq --page=0x80 /dev/sg77
+Collect native diagnostic evidence
+Condition: If the applicable utility is installed
+Planned command:
+$ sg_inq --page=0x83 /dev/sg77
+Collect native diagnostic evidence
+Condition: If the applicable utility is installed
+Planned command:
+$ sg_readcap --long --readonly /dev/sg77
+Collect native diagnostic evidence
+Condition: If the applicable utility is installed
+Planned command:
+$ sg_logs --list /dev/sg77
+Collect native diagnostic evidence
+Condition: If the applicable utility is installed
+Planned command:
+$ sg_logs --all /dev/sg77
+Inspect kernel messages from this run
+Condition: Live runs only, when the selected kernel-log utility is available;
+unavailable evidence stays a limitation
+Planned command:
+$ journalctl --dmesg --since '<run-start-time>' --no-pager -o short-iso
+Repeated identity/use/health discovery is additional read-only work. --output
+debug shows those commands and their machine responses too.
+Available alternative: Full reads use the verified Flexible I/O Tester;
+engine/depth are printed in the exact command. A compiled async engine can still
+be unavailable on this kernel.
+[09:30:33] PLAN ONLY: no test, self-test, metadata change, write, discard or
+           removal was executed.
+

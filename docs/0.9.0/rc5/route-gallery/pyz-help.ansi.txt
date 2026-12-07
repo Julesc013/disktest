@@ -1,0 +1,241 @@
+usage: candidate.pyz [wizard|inspect|plan|run|doctor|catalog|config] [options] [device]
+
+One automatic Linux disk-testing procedure with integrated workshop rules.
+Python 3.8+; independent activity logging.
+
+positional arguments:
+  device_ref            Exact /dev reference or kernel name, e.g. sda or
+                        nvme0n1; never guessed
+
+options:
+  -h, --help            show this help message and exit
+  --device DEVICE       Same as positional device; do not provide both
+  --brand BRAND         Audited physical-label/OEM brand; can strengthen
+                        restrictions, never remove measured restrictions
+  --job-checked         Confirm reviewed QO/instructions, part/carrier match,
+                        permitted local intended-system testing, and that the
+                        displayed coverage meets the order; this does not
+                        authorize erasing data
+  --intended-system PLATFORM
+                        Optional known required-system restriction (see
+                        --list-systems). The default only proposes a local
+                        procedure; --job-checked or interactive confirmation
+                        must establish that it is appropriate
+  --order-ref ORDER_REF
+                        Operator-audited Quality Order reference
+  --part-number PART_NUMBER
+                        Physical/carrier part number checked against QO and
+                        any compatibility matrix
+  --target-system TARGET_SYSTEM
+                        Optional recorded destination-system name. Required
+                        system acceptance is separate from permitted local
+                        tests. Never a remote connection target
+  --order-reviewed {unknown,yes,no}
+                        Operator attestation; not automatically measured or
+                        inferred
+  --part-match {unknown,yes,no}
+                        Operator attestation; not automatically measured or
+                        inferred
+  --system-match {unknown,yes,no}
+                        Operator attestation; not automatically measured or
+                        inferred
+  --full-write-required {unknown,yes,no}
+                        Operator attestation; not automatically measured or
+                        inferred
+  --policy-file POLICY_FILE
+                        Explicit trusted JSON restrictions/manual routes and
+                        exact site-reviewed part evidence; no executable
+                        actions or hard-safety bypass
+  --preferences-file PREFERENCES_FILE
+                        Opt-in versioned
+                        display/performance/recovery/temperature defaults; CLI
+                        overrides them; never saves device approval or skipped
+                        tests
+  --recover PATH        Review a matching saved .recovery.json record and
+                        reuse settings in a newly approved run; no old
+                        write/coverage credit
+  --list-systems        Show known required test systems without touching a
+                        device; not a procedure selector
+  --check-policy        Validate the selected policy file and print its
+                        digest; no device access
+  --expect-serial EXPECT_SERIAL
+                        Required exact observed serial; mismatch holds
+  --expect-id EXPECT_ID
+                        Required exact observed id; mismatch holds
+  --expect-model EXPECT_MODEL
+                        Required exact observed model; mismatch holds
+  --expect-vendor EXPECT_VENDOR
+                        Required exact observed vendor; mismatch holds
+  --expect-firmware EXPECT_FIRMWARE
+                        Required exact observed firmware; mismatch holds
+  --expect-protocol EXPECT_PROTOCOL
+                        Required exact observed protocol; mismatch holds
+  --expect-transport EXPECT_TRANSPORT
+                        Required exact observed transport; mismatch holds
+  --expect-media EXPECT_MEDIA
+                        Required exact observed media; mismatch holds
+  --expect-rpm EXPECT_RPM
+                        Exact measured RPM; 0 for an SSD
+  --expect-logical EXPECT_LOGICAL
+                        Exact logical sector bytes
+  --expect-physical EXPECT_PHYSICAL
+                        Exact physical sector bytes
+  --expect-size EXPECT_SIZE
+                        Exact exposed capacity in bytes
+  --allow-destructive   Authorize the displayed procedure's metadata/payload
+                        changes after identity and work-order gates
+  --yes                 Accept the printed plan; never bypasses
+                        eligibility/identity gates
+  --accept-optional-smart-gap
+                        Compatibility acknowledgement of a reviewed telemetry
+                        limitation; never ignores identity/health/checksum
+                        errors or supplies missing evidence
+  --plan-only           Print plan and stop; discovery is read-only
+  --interactive         Review the drive, automatically derived procedure and
+                        work-order checks before starting
+  --advanced            Open optional settings during the wizard
+  --inventory {auto,adaptive,stock,kernel,custom,none}
+                        auto uses Adaptive LSBLK, stock lsblk, then bounded
+                        kernel metadata for human target selection. Custom
+                        uses a literal argv list. none disables advisory only,
+                        not target discovery.
+  --inventory-timeout INVENTORY_TIMEOUT
+                        Five seconds by default per advisory route. A deadline
+                        is not proof of worker settlement.
+  --inventory-command JSON-ARGV
+                        JSON array of literal arguments, including an
+                        executable path or name. Custom providers run without
+                        elevated disk authority; shell syntax is not
+                        evaluated. Empty list means no configured command.
+  --self-test {short,long,both,none}
+                        The default uses an applicable short test and
+                        supported long fallback if no full host pass
+                        completes. An explicit short, long or both choice
+                        requires those results even if unavailable or turned
+                        off. none withdraws the global request; independent
+                        procedure, site and step requirements remain.
+  --sample-bytes SAMPLE_BYTES
+                        Maximum front/tail sample size, default 1GiB
+  --scratch-bytes SCRATCH_BYTES
+                        Maximum temporary partition size, default 1GiB
+  --discard             Optional final discard after an eligible SSD test,
+                        subject to device capability and site policy
+  --remove {none,scsi}  Optional OS detach of mapped local SCSI target only
+  --hotplug-confirmed   Operator independently verified this exact slot
+                        supports live physical removal
+  --slot SLOT           Physical slot/bay recorded for optional removal
+  --timeout TIMEOUT     Per-workload soft deadline seconds, 0=automatic bound;
+                        child exit is still awaited
+  --selftest-timeout auto|SECONDS
+                        Default auto: device estimate +50% +30 min, minimum 4
+                        h / maximum 7 days; no estimate uses 4 h. Explicit
+                        seconds are never extended. Expiry is incomplete, not
+                        media failure
+  --poll-seconds POLL_SECONDS
+                        Interval between read-only self-test status queries;
+                        must be positive.
+  --heartbeat HEARTBEAT
+                        Status reporting interval; must be positive. This does
+                        not change coverage.
+  --watch-seconds WATCH_SECONDS
+                        Recheck target identity and current consumers during
+                        work. Accepted range: 1 through 60 seconds.
+  --stall-seconds STALL_SECONDS
+                        Applies after a transfer reports bytes. Repeated
+                        messages are not progress; paused time is excluded.
+  --cooldown-seconds COOLDOWN_SECONDS
+                        Wait only at safe boundaries while rechecking identity
+                        and health. Zero disables waiting, not the enabled
+                        threshold; never restarts a write.
+  --max-temperature off|auto|C
+                        Default off: record temperatures without temperature-
+                        triggered pause/stop. auto enables 55C HDD / 70C SSD
+                        workshop limits or a lower reported trip threshold; a
+                        positive Celsius value sets your limit. Enabled
+                        safeguards use mapped hwmon during I/O, otherwise
+                        boundary checks
+  --step                Pause after each completed stage; Enter continues the
+                        approved plan, Ctrl+C opens quit controls; off by
+                        default
+  --recovery {auto,ask,stop}
+                        Default auto: one bounded read-only investigation
+                        after a failure; never repair, reset or write retry
+  --retries RETRIES     Additional transient read-only diagnostic attempts,
+                        0..5; never blind write retries
+  --full-read-required  Require an additional full read on HDD; full compare
+                        satisfies this if selected
+  --full-compare        Add full zero readback/comparison to the ordinary HDD
+                        write; off by default
+  --preserve-data       Restrict this proposal to diagnostics and qualified
+                        full read; no writes, firmware-test starts, discard or
+                        detach. Required work not performed remains missing.
+  --read-engine {auto,psync,libaio,io_uring}
+                        SSD fio read engine; auto prefers available libaio,
+                        otherwise psync; io_uring explicit
+  --read-engine-policy {preferred,strict}
+                        Preferred allows an explicitly disclosed eligible
+                        alternative. Strict requires the approved backend and
+                        engine; no runtime engine substitution. Auto can
+                        choose an initially qualified route in either policy.
+  --read-depth READ_DEPTH
+                        Async SSD queue depth 1..64; 0 adapts conservatively;
+                        synchronous engines use 1
+  --set-step STEP=on|off|auto
+                        Edit a procedure step; omitted required evidence
+                        prevents PASS
+  --step-param STEP.PARAMETER=VALUE
+                        Set an operation-local typed parameter; use edit for
+                        supported names
+  --list-steps          Print operation IDs, effects and editable parameters
+                        without a device
+  --doctor              Read-only host/tool report; does not access any target
+                        or install software
+  --doctor-json         Machine-readable host/tool report on stdout; no target
+                        access or installation
+  --color {auto,always,never}
+                        auto uses colour only on a supported terminal and
+                        honours NO_COLOR. Text labels retain meaning without
+                        colour.
+  --output {concise,normal,verbose,debug}
+                        normal (default): bounded results up to 100 columns;
+                        concise: short summary; verbose: complete human
+                        activity; debug: strict JSONL events
+  --progress {auto,plain}
+                        auto updates one row where supported and adapts to
+                        window changes; plain appends periodic lines for a
+                        permanent buffer.
+  --input-mode {auto,keyboard,line}
+                        auto uses visible keyboard focus on a supported
+                        terminal; line uses labels followed by Enter. keyboard
+                        falls back to line input when terminal capabilities
+                        are unavailable. Colour does not control navigation.
+  --log [PATH]          Choose a new private activity-log destination;
+                        defaults are protected account state storage (direct
+                        root: /var/log/disktest). No overwrite or append
+  --no-log              Alias for --log-level none: no activity file or
+                        automatic recovery companion
+  --log-level {none,concise,normal,verbose,debug}
+                        none/concise/normal/verbose/debug; operational default
+                        debug. Concise/normal are summaries; verbose/debug
+                        complete. Meaningful helpers and simulations share the
+                        release default; pure help/version are file-free
+  --control-terminal    Explicit human /dev/tty control channel for
+                        interactive --output debug; stdin must be that
+                        controlling terminal
+  --report PATH         Opt-in final qualification JSON file after an executed
+                        procedure; new private path outside the target, never
+                        overwritten. Delivery status is separate from the
+                        drive result
+  --simulate {sata-hdd,sas-hdd,sata-ssd,nvme-ssd,nvme-4kn,nvme-legacy-dell,nvme-permission-denied,hpe-hdd,hpe-ssd,missing-host-tools,read-backend-unavailable,emc-520,sun-disk,usb-limited,medium-error,crc-error,unsupported-selftest,identity-change,discard-error,cancel,sata-hdd-1k,sata-hdd-2k,sata-8k-physical,nvme-8k,sas-4kn-pi2,scsi-8k-native,ata-pending,nvme-worn,scsi-history,async-fallback,flush-error,unknown-media,encrypted-layout,inactive-member,sed-locked,missing-metadata-tools,hpe-unknown-defects,other-disk-events,hot-hdd,hot-ssd,nvme-temperature,diagnostic-gap,diagnostic-command-gap}
+                        Use a synthetic in-memory backend; no real command or
+                        device access
+  --list-scenarios
+  --exception JSON      Explicit scoped exception object: code, reference,
+                        reason, acknowledge:true, confirmation:'SERIAL
+                        REFERENCE'. Never overrides hard safety or
+                        format/security restrictions.
+  --version             show program's version number and exit
+
+No arguments starts the audited wizard. Operational logging defaults to debug;
+use --log-level none to opt out. Saved recovery restores selections for a
+fresh review. --simulate uses no hardware commands.

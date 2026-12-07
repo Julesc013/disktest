@@ -1,15 +1,15 @@
 Erases existing partitions and data on this drive.
-[27a89e3f9567ed1da03985eafb7fcee0 #104 2026-12-07T08:12:29.725267+00:00] dialogu
-e.presented category=debug target="2777885d252f435948522eab" command="" monotoni
-c_seconds=0.05767130600000314 {"actions": [{"aliases": [], "key": "yes", "label"
+[7ba89751a6f2d829063fcb7ae4e4b09d #109 2026-12-07T09:29:03.710710+00:00] dialogu
+e.presented category=debug target="35000269f2dbf2562e097258" command="" monotoni
+c_seconds=0.04713434900008906 {"actions": [{"aliases": [], "key": "yes", "label"
 : "Yes", "mnemonic": "y"}, {"aliases": [], "key": "no", "label": "No", "mnemonic
 ": "n"}, {"aliases": [], "key": "options", "label": "Options", "mnemonic": "o"},
  {"aliases": [], "key": "details", "label": "Details", "mnemonic": "d"}, {"alias
 es": [], "key": "change", "label": "Change drive", "mnemonic": "c"}, {"aliases":
  [], "key": "help", "label": "Help", "mnemonic": "h"}, {"aliases": [], "key": "q
 uit", "label": "Quit", "mnemonic": "q"}, {"aliases": [], "key": "preserve", "lab
-el": "Preserve data", "mnemonic": "p"}], "attempt": 1, "decision_id": "27a89e3f9
-567ed1da03985eafb7fcee0:D000006", "default": "no", "escape": "stay", "help": "Ye
+el": "Preserve data", "mnemonic": "p"}], "attempt": 1, "decision_id": "7ba89751a
+6f2d829063fcb7ae4e4b09d:D000006", "default": "no", "escape": "stay", "help": "Ye
 s starts the displayed procedure, including any scoped changes above. No asks wh
 ether to quit, with No as the initial default. y/n are accepted. Options changes
  the proposal; Preserve data reviews a wholly nonmutating scope; Details shows t

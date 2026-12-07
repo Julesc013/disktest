@@ -1,0 +1,42 @@
+Processing ./formats/disktest-0.9.0rc5.tar.gz
+  Preparing metadata (pyproject.toml): started
+  Preparing metadata (pyproject.toml): finished with status 'done'
+Building wheels for collected packages: disktest
+  Building wheel for disktest (pyproject.toml): started
+  Building wheel for disktest (pyproject.toml): finished with status 'done'
+  Created wheel for disktest: filename=disktest-0.9.0rc5-py3-none-any.whl size=1259693 sha256=b8d9ba
+865d3ee7041e9fa136ba433ea6f3dedd4631279bab48e7a8dda76dc819
+  Stored in directory: /tmp/disktest-route-gallery-vjsq9jrh/home/.cache/pip/wheels/2e/75/a9/13880879
+77b05b380e6f5fabf50424574020578783f14feace
+Successfully built disktest
+Installing collected packages: disktest
+Successfully installed disktest-0.9.0rc5
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

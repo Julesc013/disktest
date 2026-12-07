@@ -1,49 +1,49 @@
-[08:13:09] $ /usr/bin/dd if=/dev/zero of=/tmp/tmpklgny2op/native.img bs=1 count=8388608 iflag=count_bytes conv=fdatasync,nocreat status=progress
+[09:29:44] $ /usr/bin/dd if=/dev/zero of=/tmp/tmpw0akw5nz/native.img bs=1 count=8388608 iflag=count_bytes conv=fdatasync,nocreat status=progress
   Progress:  Host write; reported bytes await command completion and coverage/persistence
              validation.
-WORKER_READY 2937
-736689/8388608 B reported; waiting for native result; no increase 0.4s; output age 0.4s; elapsed 1.^C
+WORKER_READY 2894
+2121713/8388608 B reported; waiting for native result; no increase 0.4s; output age 0.4s; elapsed 1^C
 
 Pause requested
 ---------------
   Target:    DISPOSABLE FIXTURE; no disk device
   Activity:  GNU dd zero write to disposable regular file
   State:     pause requested
-  Attempt:   C96397d776b48a442-000001
-  Native worker: PID 2937 / group 2937; same-session
+  Attempt:   C60ca61a8c5588c75-000001
+  Native worker: PID 2894 / group 2894; same-session
   Task states: not yet observed; suspension is unconfirmed
   Freshness: last native output 0.5s ago; no byte increase for 0.5s active time
   Deadline:  28.6s active time remaining; confirmed pauses excluded
-  Recording: debug; writer PID 2935; acknowledged event 21, synchronized event 1
-  Log destination: /tmp/disktest-control-log-jat9h4vw/actual-debug.jsonl
-[08:13:10] $ /usr/bin/dd if=/dev/zero of=/tmp/tmpklgny2op/native.img bs=1 count=8388608 iflag=count_bytes conv=fdatasync,nocreat status=progress
+  Recording: debug; writer PID 2892; acknowledged event 21, synchronized event 1
+  Log destination: /tmp/disktest-control-log-03vy_tis/actual-debug.jsonl
+[09:29:46] $ /usr/bin/dd if=/dev/zero of=/tmp/tmpw0akw5nz/native.img bs=1 count=8388608 iflag=count_bytes conv=fdatasync,nocreat status=progress
   Elapsed:   1.4s wall time; ownership retained
-[##----------------------] 8.78% (736689/8388608); ETA unknown
+[######------------------] 25.29% (2121713/8388608); ETA unknown
 Suspending userspace does not cancel queued I/O or prove persistence.
 Arrows/Tab: focus | Enter: select | Esc: No
 Yes [y] | > No [n] < | Skip step [s]
 Resume this run [No]: 
-[08:13:10] Worker state: paused. Userspace suspended; queued I/O may still complete.
-  Attempt:   C96397d776b48a442-000001
-  Native worker: PID 2937 / group 2937; same-session
+[09:29:46] Worker state: paused. Userspace suspended; queued I/O may still complete.
+  Attempt:   C60ca61a8c5588c75-000001
+  Native worker: PID 2894 / group 2894; same-session
   Task states: T=1
   Freshness: last native output 0.6s ago; no byte increase for 0.6s active time
   Deadline:  28.5s active time remaining; confirmed pauses excluded
-  Recording: debug; writer PID 2935; acknowledged event 35, synchronized event 1
-  Log destination: /tmp/disktest-control-log-jat9h4vw/actual-debug.jsonl
+  Recording: debug; writer PID 2892; acknowledged event 35, synchronized event 1
+  Log destination: /tmp/disktest-control-log-03vy_tis/actual-debug.jsonl
 Arrows/Tab: focus | Enter: select | Esc: No
 Yes [y] | > No [n] < | Skip step [s]
 Resume this run [No]: 
-736689/8388608 B reported; paused; ownership retained; no increase 0.6s; output age 0.7s; elapsed 1
+2121713/8388608 B reported; paused; ownership retained; no increase 0.6s; output age 0.7s; elapsed 
 Arrows/Tab: focus | Enter: select | Esc: No
 Yes [y] | > No [n] < | Skip step [s]
 Resume this run [No]: 
 RESUME_CHECK_OK
 
-[08:13:11] Resuming the same worker after observed suspension; reported progress is retained.
-Host write [##########] 100.0% 8MiB/8MiB 697.5KiB/s ETA ~0m00s | 0m11s elapsed
+[09:29:46] Resuming the same worker after observed suspension; reported progress is retained.
+Host write [##########] 100.0% 8MiB/8MiB 1.88MiB/s ETA ~0m00s | 0m04s elapsed
 8388608+0 records in
 8388608+0 records out
-8388608 bytes (8.4 MB, 8.0 MiB) copied, 11.7448 s, 714 kB/s
-[08:13:21] Command ended: status=0, elapsed=11.76s, paused=0.24s
-FINAL_RESULT {"argv": ["/usr/bin/dd", "if=/dev/zero", "of=/tmp/tmpklgny2op/native.img", "bs=1", "count=8388608", "iflag=count_bytes", "conv=fdatasync,nocreat", "status=progress"], "returncode": 0, "stdout": "", "stderr": "\r736689 bytes (737 kB, 719 KiB) copied, 1 s, 737 kB/s\r1216559 bytes (1.2 MB, 1.2 MiB) copied, 2 s, 608 kB/s\r1953050 bytes (2.0 MB, 1.9 MiB) copied, 3 s, 651 kB/s\r2689359 bytes (2.7 MB, 2.6 MiB) copied, 4 s, 672 kB/s\r3425705 bytes (3.4 MB, 3.3 MiB) copied, 5 s, 685 kB/s\r4161835 bytes (4.2 MB, 4.0 MiB) copied, 6 s, 694 kB/s\r4898902 bytes (4.9 MB, 4.7 MiB) copied, 7 s, 700 kB/s\r5634330 bytes (5.6 MB, 5.4 MiB) copied, 8 s, 704 kB/s\r6370798 bytes (6.4 MB, 6.1 MiB) copied, 9 s, 708 kB/s\r7105183 bytes (7.1 MB, 6.8 MiB) copied, 10 s, 711 kB/s\r7842314 bytes (7.8 MB, 7.5 MiB) copied, 11 s, 713 kB/s8388608 bytes (8.4 MB, 8.0 MiB) copied, 11.7411 s, 714 kB/s\n\n8388608+0 records in\n8388608+0 records out\n8388608 bytes (8.4 MB, 8.0 MiB) copied, 11.7448 s, 714 kB/s\n", "elapsed": 11.7600549, "interrupted": false, "timed_out": false, "truncated": false, "pause_seconds": 0.2380574149999859, "skipped": false, "pause_requested": true, "progress_frames_omitted": 0, "provenance": {"requested_argv": ["/usr/bin/dd", "if=/dev/zero", "of=/tmp/tmpklgny2op/native.img", "bs=1", "count=8388608", "iflag=count_bytes", "conv=fdatasync,nocreat", "status=progress"], "resolved_executable": "/usr/bin/dd", "executable_identity": [2049, 1745, 72232, 1787670543000000000, 1794942632202735484], "reported_version": "", "version_state": "not-observed", "started_utc": "2026-12-07T08:13:09.386518+00:00", "finished_utc": "2026-12-07T08:13:21.147321+00:00", "simulated": false, "command_id": "C96397d776b48a442-000001", "target_context": null, "started_monotonic": 218.374095612, "finished_monotonic": 230.134891974}, "stalled": false, "stall_reason": "", "process_model": "same-session", "stop_kind": "", "stop_details": {}, "cleanup_causes": [], "actor_state": "terminated", "recovery_route_id": "", "recovery_owner_id": "", "dispatch_receipt": null, "_diagnostic_id": ""}
+8388608 bytes (8.4 MB, 8.0 MiB) copied, 4.26499 s, 2.0 MB/s
+[09:29:49] Command ended: status=0, elapsed=4.27s, paused=0.21s
+FINAL_RESULT {"argv": ["/usr/bin/dd", "if=/dev/zero", "of=/tmp/tmpw0akw5nz/native.img", "bs=1", "count=8388608", "iflag=count_bytes", "conv=fdatasync,nocreat", "status=progress"], "returncode": 0, "stdout": "", "stderr": "\r2121713 bytes (2.1 MB, 2.0 MiB) copied, 1 s, 2.1 MB/s\r3573561 bytes (3.6 MB, 3.4 MiB) copied, 2 s, 1.8 MB/s\r5705714 bytes (5.7 MB, 5.4 MiB) copied, 3 s, 1.9 MB/s\r7829556 bytes (7.8 MB, 7.5 MiB) copied, 4 s, 2.0 MB/s8388608 bytes (8.4 MB, 8.0 MiB) copied, 4.2624 s, 2.0 MB/s\n\n8388608+0 records in\n8388608+0 records out\n8388608 bytes (8.4 MB, 8.0 MiB) copied, 4.26499 s, 2.0 MB/s\n", "elapsed": 4.274160560999917, "interrupted": false, "timed_out": false, "truncated": false, "pause_seconds": 0.21152247099996657, "skipped": false, "pause_requested": true, "progress_frames_omitted": 0, "provenance": {"requested_argv": ["/usr/bin/dd", "if=/dev/zero", "of=/tmp/tmpw0akw5nz/native.img", "bs=1", "count=8388608", "iflag=count_bytes", "conv=fdatasync,nocreat", "status=progress"], "resolved_executable": "/usr/bin/dd", "executable_identity": [64512, 1745, 72232, 1787670543000000000, 1795946662237526298], "reported_version": "", "version_state": "not-observed", "started_utc": "2026-12-07T09:29:44.903329+00:00", "finished_utc": "2026-12-07T09:29:49.177472+00:00", "simulated": false, "command_id": "C60ca61a8c5588c75-000001", "target_context": null, "started_monotonic": 620.809619586, "finished_monotonic": 625.083758953}, "stalled": false, "stall_reason": "", "process_model": "same-session", "stop_kind": "", "stop_details": {}, "cleanup_causes": [], "actor_state": "terminated", "recovery_route_id": "", "recovery_owner_id": "", "dispatch_receipt": null, "_diagnostic_id": ""}

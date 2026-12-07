@@ -1,0 +1,3667 @@
+{
+  "schema": 1,
+  "version": "0.9.0-rc.5",
+  "runtime_source_schema": 1,
+  "runtime_source_hashes": {
+    "disktest.py": "1a8ae2b941e90e6ee3c0a15bcc8c76fbebb3943c7328658fea3930b21c7b2d20",
+    "disktest_core/__init__.py": "c1839e3453367357021752a09b2b0012323ee8eaf515c4a5bb4bda8230654489",
+    "disktest_core/admission.py": "ed29b4fa2f59c01a0d9404b9b43fb0f734ed6a25e568ed3328480cc68f1b603f",
+    "disktest_core/admission_codes.py": "5e56fe6ce89f4ba4e00037a1f63af71f2e6bd60a6a25ced6e8dd60063e163913",
+    "disktest_core/bootstrap.py": "0b978349062a986047146f80717c674c5eadc4dd5a20392350121cf7c0c5bef4",
+    "disktest_core/capabilities.py": "985dad0a7399d832feaa138a546f3d508bafdb7128ed211648e7c964cebd575e",
+    "disktest_core/cli_schema.py": "e496f77e997b23d824361ca287eed4cdf5e429c24666b119a126076c6621f957",
+    "disktest_core/command_builders.py": "df7420622ab04dff3c15ab3a2854e6d4d61b64b34d998a2d5108dedd7221177b",
+    "disktest_core/command_contracts.py": "da9cc57899c2b36f8827c8f847450b4eec32f8d5f5deb02e733e0f83d214cb24",
+    "disktest_core/command_output.py": "d395fcfe4b9885f8f4fb590e21ca5a216b0f79ae456a9bf926938e0961b408c5",
+    "disktest_core/command_runner.py": "8aee51c5c58bc9c4f8a11f894a5e1b0a1d4690bd2e8ee7785e0bee8e1fcedbb9",
+    "disktest_core/completion_checks.py": "6353349ddd70e346033fa9224537b2e8420fc0f2d8e8a702de8980740663ed3a",
+    "disktest_core/constants.py": "c92248e966f5ab693ace89c097b70e5e2f1813a67ef7eaa97646c05e25dd84e2",
+    "disktest_core/control_state.py": "96dae4ebaf38d3e9dd04ff9aa46e8cc3ad3833d66b155a8ee7ed884d5b5952ba",
+    "disktest_core/disk_health.py": "4a13b15a6912577e4a8e2415c0d52f1614c806306d787ea58d08865db5ec21ed",
+    "disktest_core/dispatch.py": "385b471da3a5625e70dad16423a9c762fcd69cb2342fb581663900ead7bba7fb",
+    "disktest_core/engine.py": "8ba74aca62d14972f132ba87b30f02897c83d31d41bc26bb61f10f00692d41f3",
+    "disktest_core/events.py": "0764aa5cafa2fea41c559b3c4631f99e626722cf4a169aa838f8f0676812a25f",
+    "disktest_core/evidence_ledger.py": "ebb4a460591bd987037e84e6362b50bf9c348afc0112bcbf2a729b283c5dd962",
+    "disktest_core/execution_flow.py": "fb9f2e3e5f33056d36344e4f70f72668bc366e60201aee2c20d9c8d05db76b9a",
+    "disktest_core/host.py": "58ad40ad6365c0334377dd057eae6beb286fc0959ca62db4fe826cc283268d8f",
+    "disktest_core/inventory_custody.py": "dee5b472a8b034b1f1ef74478fb6cd790acdc48e59fe432deac46cd29a93a08a",
+    "disktest_core/journal.py": "d330ebd7e619ad8db72b7d2a84bc211b08982d9f159e74f2d1673a1b44516f92",
+    "disktest_core/journal_setup.py": "474f8ca059c7382f7948a58db350003a5ac905aae3514762b2e1d8c57351dcb6",
+    "disktest_core/linux_discovery.py": "84a30a9ac72967aaded03d359fce463df3b09af39ae388af6519b37ca71e0587",
+    "disktest_core/log_backing.py": "f57c3f1abc464414dd34dc95a780e854a7ad5afc34beb765146716ce8827e97d",
+    "disktest_core/models.py": "adad32a5eefd49949b793c4d68b2d4517f040d7a457a74854cf857d6239c7496",
+    "disktest_core/observation_store.py": "aa2ac5178b73d9db38e799f85b0477414bc449325c8c2e45ff5f85da76e8faea",
+    "disktest_core/operation_catalog.py": "0168bfa7a1a4c25d8f29fd1e83a2d5777bafbe88366461f3bd4e2620080324c8",
+    "disktest_core/operator_review.py": "b87394e361923727e53b308ea8608af590db73c341b4f4a65e8643faf1f748f1",
+    "disktest_core/ownership_locks.py": "8a2a6aaa0dcc362adf5e5642ac31618eedb9ed29a8493afa370694ef71fb56a0",
+    "disktest_core/plan_model.py": "0be82f812f8b01e09719d7aacd946fc7a543ba424ce75b43883ad1d3c7b6b8e0",
+    "disktest_core/policy_rules.py": "0bf148b59ded29e03e5129d07038154beed4a8d10b56971a743863c77f6e4adb",
+    "disktest_core/process_supervision.py": "b3eef27ad27f477f03b0924dd04e152f8f443c30199e07285513a0b9f7fc34d9",
+    "disktest_core/provenance.py": "c53e1d3428f05d005ec9994b0c8860d588e697661620af9dac451c7699551b05",
+    "disktest_core/recovery_control.py": "372e136f3c09def49f92552e35f14ef97d546ee5aad28a74cc6370da5b452567",
+    "disktest_core/reporting.py": "0312485475a556fd42980dfbf7e0aaf723b66f69d9453762f418da91bc80e919",
+    "disktest_core/requests.py": "77018d63c697eeee2a678dc60d10fbf5efe121808d33f274e63acef981c7ad1a",
+    "disktest_core/result_model.py": "c55514ab31a14be240d56e6b584d4b939520f07c29f407964c62dd685a62474c",
+    "disktest_core/runtime_errors.py": "7a1624ad944b56d9574984c658b62bedadfc3a630d4cca6999ad4980263ee2e3",
+    "disktest_core/saved_settings.py": "77efb34d50c196134349aa6a19f10775089d7d30686f3b29a2b494dd71eb16d8",
+    "disktest_core/scenario_catalog.py": "310a77e64f3591fbb51a95974f2e358b262fa689acfac077559b45e5b262fea9",
+    "disktest_core/scsi_capacity.py": "4aaa0d21fc6305579863186aca47b1878736a558f653e11426bcca3ad0b77089",
+    "disktest_core/security.py": "7a65757560aee0b4fa410f6b6f1c9154022803ed657e6eac04f3bb312d3874a5",
+    "disktest_core/settings.py": "ac3baf011be8dafaaadcfb4c0c2a96635a681232faae3b24bf718c1f7dbd2ea9",
+    "disktest_core/simulation.py": "2eb1e9a52dc6eca94b9e92ebe4a7e047f8419a0116bd49a65acbf958c4222efb",
+    "disktest_core/startup_inventory.py": "64fd33400a913854cbdacb7104162cd941ec48da302d16eb8159babf2021b389",
+    "disktest_core/status_board.py": "640c6a105659ac83b3cef9620255c1116834a2b2b451abbee84f2df34d70d7fc",
+    "disktest_core/storage_state.py": "0c1b6c16819d882f36de5b1751138d695ce5bdda45e75e51fcfeb8a8f9d0633c",
+    "disktest_core/terminal_ui.py": "9f2230a100f92c98c3d14adb44cd2c465bcf8587f7e468c0f2e9244f058e0e56",
+    "disktest_core/text_formatting.py": "947ea2bd2117862d58a5eb27dbe7af10a9cae60f305601651c8346ca19c7e9b3",
+    "disktest_core/usage.py": "1d4677dc334d3089e4e479f89cad34af9557c4b36858d949274616397b3c13f5",
+    "disktest_core/value_parsing.py": "f5af84b77ac88dd685049a70ecbdf3e744f976752d05a4d87833ae96938dbe92",
+    "disktest_core/version.py": "19c448d98c53861881b21e45a890ea70dddffd0f3fe1f90dab2411644955826e"
+  },
+  "runtime_tree_sha256": "c66e3daed9d1f0ea767fee56334c638ffd2cbb4531ab4aeff91bfa9b1c2d7388",
+  "generator_inputs": {
+    "tools/capture_routes_rc5.py": "cd004a9fbf0f95a8924cd3670287552a5d8f6d34ba6e449f5764b8adc06b962c",
+    "tools/verify_route_gallery_rc5.py": "2c233ca7452b27e4b0313f3ae2f404efed92c192dbbb2b56d92cc343bc6aaa59",
+    "tools/capture_inventory_fixture_rc5.py": "a97a55f6e05818cb7ec2a6124f671d3338dc97f1a56dc05072f74f4353b3e52e",
+    "tools/build_formats.py": "2f6aa355432fbe3b117ca52cf9b876a9aa0246a05193db76380a085c4cf1ed78",
+    "tools/build_release.py": "207dc5e49e19e944b9f5646bbfd2267d71354f81bed31bc6d487338f3e35dec6",
+    "disktest_build.py": "0a952ff088ebb8a9264320cb8bcc47e7abe3b281955b3bc95a911c0a294b50ce",
+    "install.py": "98753b3a002ab84f13d1448eae3aa7ebc1666a41bfe6f015937132e0a522d064",
+    "tools/disktest_launcher.py": "13ede9a2d1d348d7be92ce8603f3c0f491b983d782313a7c365a0b0ab5cf988f",
+    "tests/generate_previews_07.py": "b227289e2f7d44bf0c76ebb8397bc1ae91bb4bf158dc3bfa6c035bd4b93fe0d2",
+    "tests/generate_previews_06.py": "e9061bfd79bfaf06ad1b2d4f6aceb2038d05d17aa3b3e438411e35e1df53d87b",
+    "tests/generate_mock_buffers.py": "f9194132029fba1ecf254daffb06e6d2e4da4ef4743deb726d2af2eae7326223",
+    "tools/source_metadata.py": "e8e46118704368b360657404f3183da87118a30745e4ef61d849a66631180f29"
+  },
+  "captured_at": "2026-12-07T09:30:48.282378+00:00",
+  "ordinary_account": true,
+  "physical_target_operations": 0,
+  "source_commit": "d329d7603fd11e3b165921d82930c1b0be35dc45",
+  "build_runtime_tree_sha256": "c66e3daed9d1f0ea767fee56334c638ffd2cbb4531ab4aeff91bfa9b1c2d7388",
+  "managed_checks": {
+    "operator_file_preserved": true,
+    "preview_no_prefix": true,
+    "fresh_uninstalled_status": true,
+    "shell_profiles_preserved": true
+  },
+  "cases": [
+    {
+      "name": "source-help",
+      "scope": "target-free",
+      "command": [
+        "/usr/bin/python3",
+        "-I",
+        "-S",
+        "-B",
+        "/home/runner/work/disktest/disktest/disktest.py",
+        "--help"
+      ],
+      "exit_status": 0,
+      "files": [
+        {
+          "file": "source-help.stdout",
+          "bytes": 14655,
+          "sha256": "b8360dfc39d5ad9640d388ee895bae308abf4452aceddb5134d2a9e0d0771af3"
+        },
+        {
+          "file": "source-help.stderr",
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "file": "source-help.ansi.txt",
+          "bytes": 14655,
+          "sha256": "b8360dfc39d5ad9640d388ee895bae308abf4452aceddb5134d2a9e0d0771af3"
+        },
+        {
+          "file": "source-help-opening.png",
+          "bytes": 27641,
+          "sha256": "b52bdfe4b854d64c5a244143007f48de3d6b723d881880e764add1efbe4ee765"
+        },
+        {
+          "file": "source-help-opening.viewport.txt",
+          "bytes": 390,
+          "sha256": "c505e085bbac72237527a5406635e13d2137baf16649bfc6c3ab17cb661c007d"
+        },
+        {
+          "file": "source-help-result.png",
+          "bytes": 120139,
+          "sha256": "c45cf45317f5f38d8880b60004292e174629517b1f0541937c3cc875309e8b54"
+        },
+        {
+          "file": "source-help-result.viewport.txt",
+          "bytes": 2810,
+          "sha256": "c456f685ad12c68148b28ecd90cdea99923660e882847e01e23ea5699d439206"
+        }
+      ],
+      "images": [
+        {
+          "file": "source-help-opening.png",
+          "source_end_byte": 358,
+          "source_sha256": "b8360dfc39d5ad9640d388ee895bae308abf4452aceddb5134d2a9e0d0771af3",
+          "viewport_sha256": "c505e085bbac72237527a5406635e13d2137baf16649bfc6c3ab17cb661c007d",
+          "pixel_width": 1024,
+          "pixel_height": 916
+        },
+        {
+          "file": "source-help-result.png",
+          "source_end_byte": 14655,
+          "source_sha256": "b8360dfc39d5ad9640d388ee895bae308abf4452aceddb5134d2a9e0d0771af3",
+          "viewport_sha256": "c456f685ad12c68148b28ecd90cdea99923660e882847e01e23ea5699d439206",
+          "pixel_width": 1024,
+          "pixel_height": 916
+        }
+      ]
+    },
+    {
+      "name": "source-version",
+      "scope": "target-free",
+      "command": [
+        "/usr/bin/python3",
+        "-I",
+        "-S",
+        "-B",
+        "/home/runner/work/disktest/disktest/disktest.py",
+        "--version"
+      ],
+      "exit_status": 0,
+      "files": [
+        {
+          "file": "source-version.stdout",
+          "bytes": 20,
+          "sha256": "1213068b4de4e29e84756f069f68c31cf63ee35fd4b56c87f7228e6bdd9e08e4"
+        },
+        {
+          "file": "source-version.stderr",
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "file": "source-version.ansi.txt",
+          "bytes": 20,
+          "sha256": "1213068b4de4e29e84756f069f68c31cf63ee35fd4b56c87f7228e6bdd9e08e4"
+        },
+        {
+          "file": "source-version-result.png",
+          "bytes": 10263,
+          "sha256": "d423fd0de18eeb74573f7c5b36d23ffb704cc08da8ab289ff27c216c819e9aa7"
+        },
+        {
+          "file": "source-version-result.viewport.txt",
+          "bytes": 61,
+          "sha256": "6411d810db816b8f8e014b94eb5120f7936a07f0a15ee92dd64329c69508f374"
+        }
+      ],
+      "images": [
+        {
+          "file": "source-version-result.png",
+          "source_end_byte": 20,
+          "source_sha256": "1213068b4de4e29e84756f069f68c31cf63ee35fd4b56c87f7228e6bdd9e08e4",
+          "viewport_sha256": "6411d810db816b8f8e014b94eb5120f7936a07f0a15ee92dd64329c69508f374",
+          "pixel_width": 1024,
+          "pixel_height": 916
+        }
+      ]
+    },
+    {
+      "name": "source-incomplete",
+      "scope": "guard-refusal",
+      "command": [
+        "/usr/bin/python3",
+        "-I",
+        "-S",
+        "-B",
+        "/tmp/disktest-route-gallery-vjsq9jrh/incomplete/disktest.py",
+        "--version"
+      ],
+      "exit_status": 125,
+      "files": [
+        {
+          "file": "source-incomplete.stdout",
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "file": "source-incomplete.stderr",
+          "bytes": 65,
+          "sha256": "cb2d5a0c5dce389204224465253934fa4176e4be6a42f5cc93b24153d780a86a"
+        },
+        {
+          "file": "source-incomplete.ansi.txt",
+          "bytes": 65,
+          "sha256": "cb2d5a0c5dce389204224465253934fa4176e4be6a42f5cc93b24153d780a86a"
+        },
+        {
+          "file": "source-incomplete-result.png",
+          "bytes": 11921,
+          "sha256": "2c415ee4318ecaca60a9d63b4e55b5a37f38b7b95df70bcf9daed24911027b86"
+        },
+        {
+          "file": "source-incomplete-result.viewport.txt",
+          "bytes": 106,
+          "sha256": "9429e768128e0fe12d8c234fe7ccf687a4141717c97bf299373c1d30d95ab915"
+        }
+      ],
+      "images": [
+        {
+          "file": "source-incomplete-result.png",
+          "source_end_byte": 65,
+          "source_sha256": "cb2d5a0c5dce389204224465253934fa4176e4be6a42f5cc93b24153d780a86a",
+          "viewport_sha256": "9429e768128e0fe12d8c234fe7ccf687a4141717c97bf299373c1d30d95ab915",
+          "pixel_width": 1024,
+          "pixel_height": 916
+        }
+      ]
+    },
+    {
+      "name": "doctor-human",
+      "scope": "target-free",
+      "command": [
+        "/usr/bin/python3",
+        "-I",
+        "-S",
+        "-B",
+        "/home/runner/work/disktest/disktest/disktest.py",
+        "doctor",
+        "--no-log",
+        "--color",
+        "never"
+      ],
+      "exit_status": 0,
+      "files": [
+        {
+          "file": "doctor-human.stdout",
+          "bytes": 2561,
+          "sha256": "733132d44d4dbd13624aec28cfcc4f3d5fb9d752c8b203d99ec6c6f1945d1bbb"
+        },
+        {
+          "file": "doctor-human.stderr",
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "file": "doctor-human.ansi.txt",
+          "bytes": 2561,
+          "sha256": "733132d44d4dbd13624aec28cfcc4f3d5fb9d752c8b203d99ec6c6f1945d1bbb"
+        },
+        {
+          "file": "doctor-human-opening.png",
+          "bytes": 32000,
+          "sha256": "b37e6900773fe4d421c0e8b0cbfe1f27f08aab7004e9ba607b608a3b51376d65"
+        },
+        {
+          "file": "doctor-human-opening.viewport.txt",
+          "bytes": 486,
+          "sha256": "5254041416d1b5652d36a13eec981ef2fe563fb329fe63971967860592c1844f"
+        },
+        {
+          "file": "doctor-human-result.png",
+          "bytes": 107700,
+          "sha256": "472d8e1fa1f00ca27d42cd2ba62f859bb45b0d4f54a7450694127db269389503"
+        },
+        {
+          "file": "doctor-human-result.viewport.txt",
+          "bytes": 1697,
+          "sha256": "a5ae10cbb461d8c89bf7653b5bf0fb56d62b1109b0a81700cf831da409587346"
+        }
+      ],
+      "images": [
+        {
+          "file": "doctor-human-opening.png",
+          "source_end_byte": 454,
+          "source_sha256": "733132d44d4dbd13624aec28cfcc4f3d5fb9d752c8b203d99ec6c6f1945d1bbb",
+          "viewport_sha256": "5254041416d1b5652d36a13eec981ef2fe563fb329fe63971967860592c1844f",
+          "pixel_width": 1024,
+          "pixel_height": 916
+        },
+        {
+          "file": "doctor-human-result.png",
+          "source_end_byte": 2561,
+          "source_sha256": "733132d44d4dbd13624aec28cfcc4f3d5fb9d752c8b203d99ec6c6f1945d1bbb",
+          "viewport_sha256": "a5ae10cbb461d8c89bf7653b5bf0fb56d62b1109b0a81700cf831da409587346",
+          "pixel_width": 1024,
+          "pixel_height": 916
+        }
+      ]
+    },
+    {
+      "name": "doctor-json",
+      "scope": "target-free",
+      "command": [
+        "/usr/bin/python3",
+        "-I",
+        "-S",
+        "-B",
+        "/home/runner/work/disktest/disktest/disktest.py",
+        "doctor",
+        "--json",
+        "--no-log",
+        "--color",
+        "never"
+      ],
+      "exit_status": 0,
+      "files": [
+        {
+          "file": "doctor-json.stdout",
+          "bytes": 27151,
+          "sha256": "20578c8ec60192db7f263ae3801166668d68a9da51d367c60197c97a0f534b66"
+        },
+        {
+          "file": "doctor-json.stderr",
+          "bytes": 93,
+          "sha256": "674c86272eb98401819a5ed1adb056592754cf66662b68722a7a6bea7590dcbd"
+        },
+        {
+          "file": "doctor-json.ansi.txt",
+          "bytes": 27151,
+          "sha256": "20578c8ec60192db7f263ae3801166668d68a9da51d367c60197c97a0f534b66"
+        },
+        {
+          "file": "doctor-json-opening.png",
+          "bytes": 25654,
+          "sha256": "a06905530c2c9a006a2514646d50c80984cd05a25bf4d427e6bd7f6f1330816c"
+        },
+        {
+          "file": "doctor-json-opening.viewport.txt",
+          "bytes": 311,
+          "sha256": "7980ef42e54224f7edbc9bb56b091ac57cc1202306686319b8b9efaede073194"
+        },
+        {
+          "file": "doctor-json-result.png",
+          "bytes": 74499,
+          "sha256": "7da3ed229e94bd38286532caafb1f96620e7d0896d110aaf69bdc774c6d8a99c"
+        },
+        {
+          "file": "doctor-json-result.viewport.txt",
+          "bytes": 1204,
+          "sha256": "49efd2f6822387071abe201b2cca598e7ac167090a1b91402b7a543941efd9dd"
+        },
+        {
+          "file": "doctor-json-operation-authorization.png",
+          "bytes": 91626,
+          "sha256": "ec24da7a61efb8c145d331ae5a43ffb6c1d1363bd0e8b835626c9357234ed70c"
+        },
+        {
+          "file": "doctor-json-operation-authorization.viewport.txt",
+          "bytes": 1674,
+          "sha256": "f3ae9ce08c59d52e17842aa6c9164ec3aa98bb3a8f2285cc38661cbff812b18e"
+        },
+        {
+          "file": "doctor-json-target-accessed.png",
+          "bytes": 93715,
+          "sha256": "290ec023c6709ea6e89446501ae6e3430be6ee62cb6810d537d27d780b74e51f"
+        },
+        {
+          "file": "doctor-json-target-accessed.viewport.txt",
+          "bytes": 1727,
+          "sha256": "b0b4e66b8fac964ab918938d016402e14918f722f55a17c9339c2fe9c68546e1"
+        }
+      ],
+      "images": [
+        {
+          "file": "doctor-json-opening.png",
+          "source_end_byte": 279,
+          "source_sha256": "20578c8ec60192db7f263ae3801166668d68a9da51d367c60197c97a0f534b66",
+          "viewport_sha256": "7980ef42e54224f7edbc9bb56b091ac57cc1202306686319b8b9efaede073194",
+          "pixel_width": 1024,
+          "pixel_height": 916
+        },
+        {
+          "file": "doctor-json-result.png",
+          "source_end_byte": 27151,
+          "source_sha256": "20578c8ec60192db7f263ae3801166668d68a9da51d367c60197c97a0f534b66",
+          "viewport_sha256": "49efd2f6822387071abe201b2cca598e7ac167090a1b91402b7a543941efd9dd",
+          "pixel_width": 1024,
+          "pixel_height": 916
+        },
+        {
+          "file": "doctor-json-operation-authorization.png",
+          "source_end_byte": 1669,
+          "source_sha256": "20578c8ec60192db7f263ae3801166668d68a9da51d367c60197c97a0f534b66",
+          "viewport_sha256": "f3ae9ce08c59d52e17842aa6c9164ec3aa98bb3a8f2285cc38661cbff812b18e",
+          "pixel_width": 1024,
+          "pixel_height": 916
+        },
+        {
+          "file": "doctor-json-target-accessed.png",
+          "source_end_byte": 1906,
+          "source_sha256": "20578c8ec60192db7f263ae3801166668d68a9da51d367c60197c97a0f534b66",
+          "viewport_sha256": "b0b4e66b8fac964ab918938d016402e14918f722f55a17c9339c2fe9c68546e1",
+          "pixel_width": 1024,
+          "pixel_height": 916
+        }
+      ]
+    },
+    {
+      "name": "doctor-json-error",
+      "scope": "guard-refusal",
+      "command": [
+        "/usr/bin/python3",
+        "-I",
+        "-S",
+        "-B",
+        "/home/runner/work/disktest/disktest/disktest.py",
+        "doctor",
+        "--json",
+        "--output",
+        "debug",
+        "--no-log"
+      ],
+      "exit_status": 2,
+      "files": [
+        {
+          "file": "doctor-json-error.stdout",
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "file": "doctor-json-error.stderr",
+          "bytes": 182,
+          "sha256": "3d2acd1662b4c0eaa16938bf4484358ac4ee826afe020c7825040b98e17dcc4c"
+        },
+        {
+          "file": "doctor-json-error.ansi.txt",
+          "bytes": 182,
+          "sha256": "3d2acd1662b4c0eaa16938bf4484358ac4ee826afe020c7825040b98e17dcc4c"
+        },
+        {
+          "file": "doctor-json-error-result.png",
+          "bytes": 17499,
+          "sha256": "bfbedfaafe7d3c88a6e57a76fd91360c2eefd66830761b9d01077e4155bf1793"
+        },
+        {
+          "file": "doctor-json-error-result.viewport.txt",
+          "bytes": 222,
+          "sha256": "de78cff79d634896493def6fad84574ede5f26b2de7cd67b76f335fc0930f640"
+        }
+      ],
+      "images": [
+        {
+          "file": "doctor-json-error-result.png",
+          "source_end_byte": 182,
+          "source_sha256": "3d2acd1662b4c0eaa16938bf4484358ac4ee826afe020c7825040b98e17dcc4c",
+          "viewport_sha256": "de78cff79d634896493def6fad84574ede5f26b2de7cd67b76f335fc0930f640",
+          "pixel_width": 1024,
+          "pixel_height": 916
+        }
+      ]
+    },
+    {
+      "name": "config-show",
+      "scope": "target-free",
+      "command": [
+        "/usr/bin/python3",
+        "-I",
+        "-S",
+        "-B",
+        "/home/runner/work/disktest/disktest/disktest.py",
+        "config",
+        "show",
+        "--no-log",
+        "--color",
+        "never"
+      ],
+      "exit_status": 0,
+      "files": [
+        {
+          "file": "config-show.stdout",
+          "bytes": 1382,
+          "sha256": "1668de670dfd591a8d8a6a01401e5df96e79a9d60824dad15ec17a0c87a68c7f"
+        },
+        {
+          "file": "config-show.stderr",
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "file": "config-show.ansi.txt",
+          "bytes": 1382,
+          "sha256": "1668de670dfd591a8d8a6a01401e5df96e79a9d60824dad15ec17a0c87a68c7f"
+        },
+        {
+          "file": "config-show-result.png",
+          "bytes": 88906,
+          "sha256": "036ed16085cb539df23a2943637e6d7832fbeae19cbeeb46008858fe53ffc759"
+        },
+        {
+          "file": "config-show-result.viewport.txt",
+          "bytes": 1390,
+          "sha256": "193d08add1edaf5331a22125bfdc669a2102e741905a6bc265f2f2be930f1c41"
+        }
+      ],
+      "images": [
+        {
+          "file": "config-show-result.png",
+          "source_end_byte": 1382,
+          "source_sha256": "1668de670dfd591a8d8a6a01401e5df96e79a9d60824dad15ec17a0c87a68c7f",
+          "viewport_sha256": "193d08add1edaf5331a22125bfdc669a2102e741905a6bc265f2f2be930f1c41",
+          "pixel_width": 1024,
+          "pixel_height": 916
+        }
+      ]
+    },
+    {
+      "name": "config-template",
+      "scope": "target-free",
+      "command": [
+        "/usr/bin/python3",
+        "-I",
+        "-S",
+        "-B",
+        "/home/runner/work/disktest/disktest/disktest.py",
+        "config",
+        "template",
+        "--no-log"
+      ],
+      "exit_status": 0,
+      "files": [
+        {
+          "file": "config-template.stdout",
+          "bytes": 504,
+          "sha256": "c0db7b782bd199aead4592bff2b94f0c92c563437a6babfd407f419511ddb3d9"
+        },
+        {
+          "file": "config-template.stderr",
+          "bytes": 93,
+          "sha256": "674c86272eb98401819a5ed1adb056592754cf66662b68722a7a6bea7590dcbd"
+        },
+        {
+          "file": "config-template.ansi.txt",
+          "bytes": 504,
+          "sha256": "c0db7b782bd199aead4592bff2b94f0c92c563437a6babfd407f419511ddb3d9"
+        },
+        {
+          "file": "config-template-result.png",
+          "bytes": 40861,
+          "sha256": "42fca81a35ec33a3be2fc9a1b772ce3b82d85256b70dad020369e112b3474d1f"
+        },
+        {
+          "file": "config-template-result.viewport.txt",
+          "bytes": 524,
+          "sha256": "4cfe6274ae094c9e409a1275785eb6c88e4f1ac6454ca8689cf51242b7ae9fcd"
+        }
+      ],
+      "images": [
+        {
+          "file": "config-template-result.png",
+          "source_end_byte": 504,
+          "source_sha256": "c0db7b782bd199aead4592bff2b94f0c92c563437a6babfd407f419511ddb3d9",
+          "viewport_sha256": "4cfe6274ae094c9e409a1275785eb6c88e4f1ac6454ca8689cf51242b7ae9fcd",
+          "pixel_width": 1024,
+          "pixel_height": 916
+        }
+      ]
+    },
+    {
+      "name": "config-valid",
+      "scope": "target-free",
+      "command": [
+        "/usr/bin/python3",
+        "-I",
+        "-S",
+        "-B",
+        "/home/runner/work/disktest/disktest/disktest.py",
+        "config",
+        "validate",
+        "--preferences-file",
+        "/tmp/disktest-route-gallery-vjsq9jrh/preferences.json",
+        "--no-log",
+        "--color",
+        "never"
+      ],
+      "exit_status": 0,
+      "files": [
+        {
+          "file": "config-valid.stdout",
+          "bytes": 1418,
+          "sha256": "a1726c52488606fbe6e44a933ede1ab366207a8a93613dfdc4f89c3d245d39eb"
+        },
+        {
+          "file": "config-valid.stderr",
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "file": "config-valid.ansi.txt",
+          "bytes": 1418,
+          "sha256": "a1726c52488606fbe6e44a933ede1ab366207a8a93613dfdc4f89c3d245d39eb"
+        },
+        {
+          "file": "config-valid-result.png",
+          "bytes": 90431,
+          "sha256": "6dd8d43900e0e5013cebad040d6417de7c4bf81f1b04ea0a33af64d0030bca5d"
+        },
+        {
+          "file": "config-valid-result.viewport.txt",
+          "bytes": 1426,
+          "sha256": "b9b36a7da93da1879900d09cec0b7cba6e6af2fec23ab7425181f910ab81fbc4"
+        }
+      ],
+      "images": [
+        {
+          "file": "config-valid-result.png",
+          "source_end_byte": 1418,
+          "source_sha256": "a1726c52488606fbe6e44a933ede1ab366207a8a93613dfdc4f89c3d245d39eb",
+          "viewport_sha256": "b9b36a7da93da1879900d09cec0b7cba6e6af2fec23ab7425181f910ab81fbc4",
+          "pixel_width": 1024,
+          "pixel_height": 916
+        }
+      ]
+    },
+    {
+      "name": "config-invalid",
+      "scope": "guard-refusal",
+      "command": [
+        "/usr/bin/python3",
+        "-I",
+        "-S",
+        "-B",
+        "/home/runner/work/disktest/disktest/disktest.py",
+        "config",
+        "validate",
+        "--preferences-file",
+        "/tmp/disktest-route-gallery-vjsq9jrh/invalid.json",
+        "--no-log",
+        "--color",
+        "never"
+      ],
+      "exit_status": 2,
+      "files": [
+        {
+          "file": "config-invalid.stdout",
+          "bytes": 222,
+          "sha256": "a24c4d368d8e17ab6dcf98066dc7267b490964babc97a24fed82d209b26a676c"
+        },
+        {
+          "file": "config-invalid.stderr",
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "file": "config-invalid.ansi.txt",
+          "bytes": 222,
+          "sha256": "a24c4d368d8e17ab6dcf98066dc7267b490964babc97a24fed82d209b26a676c"
+        },
+        {
+          "file": "config-invalid-result.png",
+          "bytes": 21443,
+          "sha256": "4fc408d5b65cb880f8e776c1924dc16f6aa9b3ecc5ac242eb80db950e3a87028"
+        },
+        {
+          "file": "config-invalid-result.viewport.txt",
+          "bytes": 257,
+          "sha256": "e084e4447942b391173610b21f679640f0cd4aa5b380cdf54c5aa5051bd561fc"
+        }
+      ],
+      "images": [
+        {
+          "file": "config-invalid-result.png",
+          "source_end_byte": 222,
+          "source_sha256": "a24c4d368d8e17ab6dcf98066dc7267b490964babc97a24fed82d209b26a676c",
+          "viewport_sha256": "e084e4447942b391173610b21f679640f0cd4aa5b380cdf54c5aa5051bd561fc",
+          "pixel_width": 1024,
+          "pixel_height": 916
+        }
+      ]
+    },
+    {
+      "name": "catalog",
+      "scope": "target-free",
+      "command": [
+        "/usr/bin/python3",
+        "-I",
+        "-S",
+        "-B",
+        "/home/runner/work/disktest/disktest/disktest.py",
+        "catalog",
+        "--no-log",
+        "--color",
+        "never"
+      ],
+      "exit_status": 0,
+      "files": [
+        {
+          "file": "catalog.stdout",
+          "bytes": 1144,
+          "sha256": "87b5578a59988e7aa891de54209c786ef7710efff328c83a6efeb14f66ed8321"
+        },
+        {
+          "file": "catalog.stderr",
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "file": "catalog.ansi.txt",
+          "bytes": 1144,
+          "sha256": "87b5578a59988e7aa891de54209c786ef7710efff328c83a6efeb14f66ed8321"
+        },
+        {
+          "file": "catalog-result.png",
+          "bytes": 58330,
+          "sha256": "3eb7952916c71e357a712de5fc3dec50ce0a890140a69478ac8588eba3a95f14"
+        },
+        {
+          "file": "catalog-result.viewport.txt",
+          "bytes": 1167,
+          "sha256": "d20fa713c953c1087a73a2ea60ef5f55a43e0cc4a31e38118b6d2adf41991e33"
+        }
+      ],
+      "images": [
+        {
+          "file": "catalog-result.png",
+          "source_end_byte": 1144,
+          "source_sha256": "87b5578a59988e7aa891de54209c786ef7710efff328c83a6efeb14f66ed8321",
+          "viewport_sha256": "d20fa713c953c1087a73a2ea60ef5f55a43e0cc4a31e38118b6d2adf41991e33",
+          "pixel_width": 1024,
+          "pixel_height": 916
+        }
+      ]
+    },
+    {
+      "name": "inspect",
+      "scope": "synthetic-observation",
+      "command": [
+        "/usr/bin/python3",
+        "-I",
+        "-S",
+        "-B",
+        "/home/runner/work/disktest/disktest/disktest.py",
+        "inspect",
+        "--simulate",
+        "sata-ssd",
+        "--no-log",
+        "--color",
+        "never"
+      ],
+      "exit_status": 0,
+      "files": [
+        {
+          "file": "inspect.stdout",
+          "bytes": 1397,
+          "sha256": "32c155586c7a44d702b1132a6c0410ab7fb808a0df2e36929ad13cd29e43d389"
+        },
+        {
+          "file": "inspect.stderr",
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "file": "inspect.ansi.txt",
+          "bytes": 1397,
+          "sha256": "32c155586c7a44d702b1132a6c0410ab7fb808a0df2e36929ad13cd29e43d389"
+        },
+        {
+          "file": "inspect-result.png",
+          "bytes": 83231,
+          "sha256": "f92753d57d3e91515619b79319bd4a7bab816cd1e1b714f6faa496843624712c"
+        },
+        {
+          "file": "inspect-result.viewport.txt",
+          "bytes": 1403,
+          "sha256": "0c64515f1c445b51f12b9a262d27e65a09fa33d7fb67e56452186653b800abb8"
+        }
+      ],
+      "images": [
+        {
+          "file": "inspect-result.png",
+          "source_end_byte": 1397,
+          "source_sha256": "32c155586c7a44d702b1132a6c0410ab7fb808a0df2e36929ad13cd29e43d389",
+          "viewport_sha256": "0c64515f1c445b51f12b9a262d27e65a09fa33d7fb67e56452186653b800abb8",
+          "pixel_width": 1024,
+          "pixel_height": 916
+        }
+      ]
+    },
+    {
+      "name": "plan",
+      "scope": "synthetic-observation",
+      "command": [
+        "/usr/bin/python3",
+        "-I",
+        "-S",
+        "-B",
+        "/home/runner/work/disktest/disktest/disktest.py",
+        "plan",
+        "--simulate",
+        "sata-ssd",
+        "--no-log",
+        "--color",
+        "never"
+      ],
+      "exit_status": 0,
+      "files": [
+        {
+          "file": "plan.stdout",
+          "bytes": 12742,
+          "sha256": "99236a6290a3e96eac7b299e3edc180db9798153fe17026b755978b8760aca4f"
+        },
+        {
+          "file": "plan.stderr",
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "file": "plan.ansi.txt",
+          "bytes": 12742,
+          "sha256": "99236a6290a3e96eac7b299e3edc180db9798153fe17026b755978b8760aca4f"
+        },
+        {
+          "file": "plan-opening.png",
+          "bytes": 29509,
+          "sha256": "d824b941ce8627ca03e19be16e57418ad89ee5c79209e1268c3c9eb116ea0273"
+        },
+        {
+          "file": "plan-opening.viewport.txt",
+          "bytes": 430,
+          "sha256": "dbb73b1732394703429b1cbdec04192bba26f457b8131488793a63ff34d4218c"
+        },
+        {
+          "file": "plan-result.png",
+          "bytes": 107322,
+          "sha256": "60734488f9d6737e54f975741bdf9149ef3eb036fba059cee35f7f1a585ba700"
+        },
+        {
+          "file": "plan-result.viewport.txt",
+          "bytes": 1620,
+          "sha256": "4084b621113b197df6e90e6963992f3ad41ff0690a72f76a9bed834f0c426329"
+        }
+      ],
+      "images": [
+        {
+          "file": "plan-opening.png",
+          "source_end_byte": 398,
+          "source_sha256": "99236a6290a3e96eac7b299e3edc180db9798153fe17026b755978b8760aca4f",
+          "viewport_sha256": "dbb73b1732394703429b1cbdec04192bba26f457b8131488793a63ff34d4218c",
+          "pixel_width": 1024,
+          "pixel_height": 916
+        },
+        {
+          "file": "plan-result.png",
+          "source_end_byte": 12742,
+          "source_sha256": "99236a6290a3e96eac7b299e3edc180db9798153fe17026b755978b8760aca4f",
+          "viewport_sha256": "4084b621113b197df6e90e6963992f3ad41ff0690a72f76a9bed834f0c426329",
+          "pixel_width": 1024,
+          "pixel_height": 916
+        }
+      ]
+    },
+    {
+      "name": "inventory-adaptive",
+      "scope": "fixture-provider",
+      "command": [
+        "/usr/bin/python3",
+        "-I",
+        "-S",
+        "-B",
+        "/home/runner/work/disktest/disktest/tools/capture_inventory_fixture_rc5.py",
+        "adaptive",
+        "--events",
+        "/tmp/disktest-route-gallery-vjsq9jrh/adaptive.events.jsonl"
+      ],
+      "exit_status": 0,
+      "files": [
+        {
+          "file": "inventory-adaptive.stdout",
+          "bytes": 300,
+          "sha256": "be41562c10c0bd2ed55d7ff48f99bafe73d2a67fdc990464210649ac582fcf31"
+        },
+        {
+          "file": "inventory-adaptive.stderr",
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "file": "inventory-adaptive.ansi.txt",
+          "bytes": 300,
+          "sha256": "be41562c10c0bd2ed55d7ff48f99bafe73d2a67fdc990464210649ac582fcf31"
+        },
+        {
+          "file": "inventory-adaptive.events.jsonl",
+          "bytes": 8382,
+          "sha256": "83c5302779353e039e9f234500bf4131bed35272bacdf323d902089e450f50b7"
+        },
+        {
+          "file": "inventory-adaptive-result.png",
+          "bytes": 25446,
+          "sha256": "44a12565f93a5516068d1b66a1ecffdc617b6170755b68ea9ca5e8619e8b6954"
+        },
+        {
+          "file": "inventory-adaptive-result.viewport.txt",
+          "bytes": 334,
+          "sha256": "14303206f7346acbdb490c60103e2043148a73884316ffabf85e29fcea3b2cd7"
+        }
+      ],
+      "images": [
+        {
+          "file": "inventory-adaptive-result.png",
+          "source_end_byte": 300,
+          "source_sha256": "be41562c10c0bd2ed55d7ff48f99bafe73d2a67fdc990464210649ac582fcf31",
+          "viewport_sha256": "14303206f7346acbdb490c60103e2043148a73884316ffabf85e29fcea3b2cd7",
+          "pixel_width": 1024,
+          "pixel_height": 916
+        }
+      ]
+    },
+    {
+      "name": "inventory-custom",
+      "scope": "fixture-provider",
+      "command": [
+        "/usr/bin/python3",
+        "-I",
+        "-S",
+        "-B",
+        "/home/runner/work/disktest/disktest/tools/capture_inventory_fixture_rc5.py",
+        "custom",
+        "--events",
+        "/tmp/disktest-route-gallery-vjsq9jrh/custom.events.jsonl"
+      ],
+      "exit_status": 0,
+      "files": [
+        {
+          "file": "inventory-custom.stdout",
+          "bytes": 269,
+          "sha256": "48b48109186f2cfb9d7d55fdde5be3cc3be13ce8dd0caa8b51dc81c64ae32ac6"
+        },
+        {
+          "file": "inventory-custom.stderr",
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "file": "inventory-custom.ansi.txt",
+          "bytes": 269,
+          "sha256": "48b48109186f2cfb9d7d55fdde5be3cc3be13ce8dd0caa8b51dc81c64ae32ac6"
+        },
+        {
+          "file": "inventory-custom.events.jsonl",
+          "bytes": 8507,
+          "sha256": "21264f4665dbaf5b8c436205300b17b0f5a75f687fa4bac1a7925591a420499d"
+        },
+        {
+          "file": "inventory-custom-result.png",
+          "bytes": 22656,
+          "sha256": "8799c2c82aefc0ca4db3775cb077f23342290c46dace409a007853721a4299b8"
+        },
+        {
+          "file": "inventory-custom-result.viewport.txt",
+          "bytes": 304,
+          "sha256": "794e8ec925b2300df30fe7fbc14af000b92445e2be1d81b4dbb265d5e27b785b"
+        }
+      ],
+      "images": [
+        {
+          "file": "inventory-custom-result.png",
+          "source_end_byte": 269,
+          "source_sha256": "48b48109186f2cfb9d7d55fdde5be3cc3be13ce8dd0caa8b51dc81c64ae32ac6",
+          "viewport_sha256": "794e8ec925b2300df30fe7fbc14af000b92445e2be1d81b4dbb265d5e27b785b",
+          "pixel_width": 1024,
+          "pixel_height": 916
+        }
+      ]
+    },
+    {
+      "name": "inventory-stock",
+      "scope": "fixture-provider",
+      "command": [
+        "/usr/bin/python3",
+        "-I",
+        "-S",
+        "-B",
+        "/home/runner/work/disktest/disktest/tools/capture_inventory_fixture_rc5.py",
+        "stock",
+        "--events",
+        "/tmp/disktest-route-gallery-vjsq9jrh/stock.events.jsonl"
+      ],
+      "exit_status": 0,
+      "files": [
+        {
+          "file": "inventory-stock.stdout",
+          "bytes": 293,
+          "sha256": "b8009acefa9a3dc49e96769a7fd57156d26fe6203ab7d58410a746286e093b80"
+        },
+        {
+          "file": "inventory-stock.stderr",
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "file": "inventory-stock.ansi.txt",
+          "bytes": 293,
+          "sha256": "b8009acefa9a3dc49e96769a7fd57156d26fe6203ab7d58410a746286e093b80"
+        },
+        {
+          "file": "inventory-stock.events.jsonl",
+          "bytes": 7692,
+          "sha256": "fe186fdcb0f550a0e045f638bbf8b94fcb8cd933e419a0329e4de0f75b89535d"
+        },
+        {
+          "file": "inventory-stock-result.png",
+          "bytes": 25168,
+          "sha256": "18a45fc0689bb484fb9d828215cf7dfa25f47ca874e5bd329ffcca7ee8370da4"
+        },
+        {
+          "file": "inventory-stock-result.viewport.txt",
+          "bytes": 327,
+          "sha256": "be2e6a9c0970138eebe3fe183f422975e45d451d2d16209c4967ed66c0f41d26"
+        }
+      ],
+      "images": [
+        {
+          "file": "inventory-stock-result.png",
+          "source_end_byte": 293,
+          "source_sha256": "b8009acefa9a3dc49e96769a7fd57156d26fe6203ab7d58410a746286e093b80",
+          "viewport_sha256": "be2e6a9c0970138eebe3fe183f422975e45d451d2d16209c4967ed66c0f41d26",
+          "pixel_width": 1024,
+          "pixel_height": 916
+        }
+      ]
+    },
+    {
+      "name": "inventory-kernel",
+      "scope": "fixture-provider",
+      "command": [
+        "/usr/bin/python3",
+        "-I",
+        "-S",
+        "-B",
+        "/home/runner/work/disktest/disktest/tools/capture_inventory_fixture_rc5.py",
+        "kernel",
+        "--events",
+        "/tmp/disktest-route-gallery-vjsq9jrh/kernel.events.jsonl"
+      ],
+      "exit_status": 0,
+      "files": [
+        {
+          "file": "inventory-kernel.stdout",
+          "bytes": 261,
+          "sha256": "29d74d6bc657cb436a6434e47f7bc9b6e38d0ec9f6d52be57c60d19b778a4642"
+        },
+        {
+          "file": "inventory-kernel.stderr",
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "file": "inventory-kernel.ansi.txt",
+          "bytes": 261,
+          "sha256": "29d74d6bc657cb436a6434e47f7bc9b6e38d0ec9f6d52be57c60d19b778a4642"
+        },
+        {
+          "file": "inventory-kernel.events.jsonl",
+          "bytes": 3720,
+          "sha256": "6414235ec93f54fc9335063b3d21bd68c2bf4b1a3b3635859b74319690ffd0ac"
+        },
+        {
+          "file": "inventory-kernel-result.png",
+          "bytes": 21454,
+          "sha256": "9a7fe31f3d4421f8b9b83b7c083947ed9fa4a851ed560cf67600aeb710793b6c"
+        },
+        {
+          "file": "inventory-kernel-result.viewport.txt",
+          "bytes": 297,
+          "sha256": "d1a01aaf44fa05862d28465abd719fe2ce3d84cc104b284b7ba238f017d720b1"
+        }
+      ],
+      "images": [
+        {
+          "file": "inventory-kernel-result.png",
+          "source_end_byte": 261,
+          "source_sha256": "29d74d6bc657cb436a6434e47f7bc9b6e38d0ec9f6d52be57c60d19b778a4642",
+          "viewport_sha256": "d1a01aaf44fa05862d28465abd719fe2ce3d84cc104b284b7ba238f017d720b1",
+          "pixel_width": 1024,
+          "pixel_height": 916
+        }
+      ]
+    },
+    {
+      "name": "inventory-fallback",
+      "scope": "fixture-provider",
+      "command": [
+        "/usr/bin/python3",
+        "-I",
+        "-S",
+        "-B",
+        "/home/runner/work/disktest/disktest/tools/capture_inventory_fixture_rc5.py",
+        "fallback",
+        "--events",
+        "/tmp/disktest-route-gallery-vjsq9jrh/fallback.events.jsonl"
+      ],
+      "exit_status": 0,
+      "files": [
+        {
+          "file": "inventory-fallback.stdout",
+          "bytes": 516,
+          "sha256": "d470267049640c98716aabfd9b694549aee0b4c8aa4d492d9e40a801baf875fd"
+        },
+        {
+          "file": "inventory-fallback.stderr",
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "file": "inventory-fallback.ansi.txt",
+          "bytes": 516,
+          "sha256": "d470267049640c98716aabfd9b694549aee0b4c8aa4d492d9e40a801baf875fd"
+        },
+        {
+          "file": "inventory-fallback.events.jsonl",
+          "bytes": 14769,
+          "sha256": "50b3e6dc910dd8847d5b5548bdfca12e6264c7b314c4333f5667085e1559621a"
+        },
+        {
+          "file": "inventory-fallback-result.png",
+          "bytes": 37865,
+          "sha256": "4767683a58daaae95e403473089c811ff0aa781b0d2d37b4c38e75e70bd71bbe"
+        },
+        {
+          "file": "inventory-fallback-result.viewport.txt",
+          "bytes": 545,
+          "sha256": "70b33a0bc20174f92624eb8800bbe53233586c5947ccdf86c786490b7649e5b7"
+        }
+      ],
+      "images": [
+        {
+          "file": "inventory-fallback-result.png",
+          "source_end_byte": 516,
+          "source_sha256": "d470267049640c98716aabfd9b694549aee0b4c8aa4d492d9e40a801baf875fd",
+          "viewport_sha256": "70b33a0bc20174f92624eb8800bbe53233586c5947ccdf86c786490b7649e5b7",
+          "pixel_width": 1024,
+          "pixel_height": 916
+        }
+      ]
+    },
+    {
+      "name": "inventory-timeout",
+      "scope": "fixture-provider",
+      "command": [
+        "/usr/bin/python3",
+        "-I",
+        "-S",
+        "-B",
+        "/home/runner/work/disktest/disktest/tools/capture_inventory_fixture_rc5.py",
+        "timeout",
+        "--events",
+        "/tmp/disktest-route-gallery-vjsq9jrh/timeout.events.jsonl"
+      ],
+      "exit_status": 0,
+      "files": [
+        {
+          "file": "inventory-timeout.stdout",
+          "bytes": 2144,
+          "sha256": "c8e06a72918af86784d313fa313cdae9ad275f23994fcda72bb0ad429ef39504"
+        },
+        {
+          "file": "inventory-timeout.stderr",
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "file": "inventory-timeout.ansi.txt",
+          "bytes": 2144,
+          "sha256": "c8e06a72918af86784d313fa313cdae9ad275f23994fcda72bb0ad429ef39504"
+        },
+        {
+          "file": "inventory-timeout.events.jsonl",
+          "bytes": 16739,
+          "sha256": "d98d7f43f3df518de737b8d7b5103b2040523024aaae035f443377ba94aa53e6"
+        },
+        {
+          "file": "inventory-timeout-result.png",
+          "bytes": 120118,
+          "sha256": "9a034a8e7761597404436c4852a44c713c8d57a069423c32fb6ef49316a2b4ee"
+        },
+        {
+          "file": "inventory-timeout-result.viewport.txt",
+          "bytes": 2150,
+          "sha256": "a035e5f4e73e1cb48e4edb161d74bd2af327a8776ae59612a3259bfd82266b69"
+        }
+      ],
+      "images": [
+        {
+          "file": "inventory-timeout-result.png",
+          "source_end_byte": 2144,
+          "source_sha256": "c8e06a72918af86784d313fa313cdae9ad275f23994fcda72bb0ad429ef39504",
+          "viewport_sha256": "a035e5f4e73e1cb48e4edb161d74bd2af327a8776ae59612a3259bfd82266b69",
+          "pixel_width": 1024,
+          "pixel_height": 916
+        }
+      ]
+    },
+    {
+      "name": "inventory-none",
+      "scope": "fixture-provider",
+      "command": [
+        "/usr/bin/python3",
+        "-I",
+        "-S",
+        "-B",
+        "/home/runner/work/disktest/disktest/tools/capture_inventory_fixture_rc5.py",
+        "none",
+        "--events",
+        "/tmp/disktest-route-gallery-vjsq9jrh/none.events.jsonl"
+      ],
+      "exit_status": 0,
+      "files": [
+        {
+          "file": "inventory-none.stdout",
+          "bytes": 86,
+          "sha256": "2acce4fd1a3d601d32c243705fe7c8c18fe06493a778e2f090b9424f316afb4e"
+        },
+        {
+          "file": "inventory-none.stderr",
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "file": "inventory-none.ansi.txt",
+          "bytes": 86,
+          "sha256": "2acce4fd1a3d601d32c243705fe7c8c18fe06493a778e2f090b9424f316afb4e"
+        },
+        {
+          "file": "inventory-none.events.jsonl",
+          "bytes": 921,
+          "sha256": "6aedd5f1f35a04669d3e1dea14529a05d776be18ef9f90bfde0778011efbf48f"
+        },
+        {
+          "file": "inventory-none-result.png",
+          "bytes": 13277,
+          "sha256": "a3cfed3e397516f0bd1bcb0255f05e0dc648623dfa0cb65625b9e28937e8e5d6"
+        },
+        {
+          "file": "inventory-none-result.viewport.txt",
+          "bytes": 126,
+          "sha256": "64269c08d4b7cd77ec8b780683b6ebcfa88d18e31e2a3ec7521e62438eb07b46"
+        }
+      ],
+      "images": [
+        {
+          "file": "inventory-none-result.png",
+          "source_end_byte": 86,
+          "source_sha256": "2acce4fd1a3d601d32c243705fe7c8c18fe06493a778e2f090b9424f316afb4e",
+          "viewport_sha256": "64269c08d4b7cd77ec8b780683b6ebcfa88d18e31e2a3ec7521e62438eb07b46",
+          "pixel_width": 1024,
+          "pixel_height": 916
+        }
+      ]
+    },
+    {
+      "name": "inventory-selector",
+      "scope": "fixture-provider",
+      "command": [
+        "/usr/bin/python3",
+        "-I",
+        "-S",
+        "-B",
+        "/home/runner/work/disktest/disktest/tools/capture_inventory_fixture_rc5.py",
+        "selector",
+        "--events",
+        "/tmp/disktest-route-gallery-vjsq9jrh/selector.events.jsonl"
+      ],
+      "exit_status": 0,
+      "files": [
+        {
+          "file": "inventory-selector.stdout",
+          "bytes": 10052,
+          "sha256": "77a16f2ab57d622bd24975209875483c7a462899f0747e8d7f63932c8781fb1a"
+        },
+        {
+          "file": "inventory-selector.stderr",
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "file": "inventory-selector.ansi.txt",
+          "bytes": 10052,
+          "sha256": "77a16f2ab57d622bd24975209875483c7a462899f0747e8d7f63932c8781fb1a"
+        },
+        {
+          "file": "inventory-selector.events.jsonl",
+          "bytes": 69901,
+          "sha256": "0ebd2a6561441656730f661cc1b036a7bbd805d2b547913cd2e3019ab1945bd3"
+        },
+        {
+          "file": "inventory-selector-opening.png",
+          "bytes": 35949,
+          "sha256": "7ef06c3a79e6dc7b664cfcc7aeec25951324daaf513af83612bc39b4b7b8dcd7"
+        },
+        {
+          "file": "inventory-selector-opening.viewport.txt",
+          "bytes": 505,
+          "sha256": "74f63ff0e0c90a7f3cd81c7bd7ae7ff16919ea034f263dd3be2ece4964b45fa6"
+        },
+        {
+          "file": "inventory-selector-result.png",
+          "bytes": 148343,
+          "sha256": "d6276455609eac4b435099c7a1dbb8d392f7046f8dd4188a63272ec5797a9e79"
+        },
+        {
+          "file": "inventory-selector-result.viewport.txt",
+          "bytes": 2463,
+          "sha256": "cd20844da05abfda13a6b909d861920ae261946655795d044986e6d6ad4a73b9"
+        },
+        {
+          "file": "inventory-selector-page-two.png",
+          "bytes": 148161,
+          "sha256": "68102e00c3bb93db84bebfbd25ba3fb46c2ae3910a006ed89d6d325d527a722a"
+        },
+        {
+          "file": "inventory-selector-page-two.viewport.txt",
+          "bytes": 2463,
+          "sha256": "cff5d1d602dc91db26947f96da784962c1b27baf1a2dcc2f006dd31b05da945c"
+        },
+        {
+          "file": "inventory-selector-hidden-row.png",
+          "bytes": 132407,
+          "sha256": "d3bda35c75443d8b6f963c1d64c11e5b3a286eb4e9877deec955026aaa4f85d3"
+        },
+        {
+          "file": "inventory-selector-hidden-row.viewport.txt",
+          "bytes": 2287,
+          "sha256": "8bf7ceec36613dcd174c3c86a1333c3538ffe155974c3e1eab9896b609583fd0"
+        },
+        {
+          "file": "inventory-selector-no-matches.png",
+          "bytes": 138179,
+          "sha256": "7273c9c9e52a9d8e1956270e248b4c607340c9c5012d59e5dbb8ee398874ccc3"
+        },
+        {
+          "file": "inventory-selector-no-matches.viewport.txt",
+          "bytes": 2334,
+          "sha256": "053b2363c42178a19e231453168953682a11d1d7ebe62024375f8bdbff24389b"
+        },
+        {
+          "file": "inventory-selector-fresh-row.png",
+          "bytes": 148582,
+          "sha256": "f3febc88f0d9bf3d650e66549c25d9defbf65d15b0cd5132d69e0b9509a7eac7"
+        },
+        {
+          "file": "inventory-selector-fresh-row.viewport.txt",
+          "bytes": 2462,
+          "sha256": "c3b47695cf69bfd469e2f9569c11bc65512bf577baed0f7bf12898da0da9c303"
+        }
+      ],
+      "images": [
+        {
+          "file": "inventory-selector-opening.png",
+          "source_end_byte": 473,
+          "source_sha256": "77a16f2ab57d622bd24975209875483c7a462899f0747e8d7f63932c8781fb1a",
+          "viewport_sha256": "74f63ff0e0c90a7f3cd81c7bd7ae7ff16919ea034f263dd3be2ece4964b45fa6",
+          "pixel_width": 1024,
+          "pixel_height": 916
+        },
+        {
+          "file": "inventory-selector-result.png",
+          "source_end_byte": 10052,
+          "source_sha256": "77a16f2ab57d622bd24975209875483c7a462899f0747e8d7f63932c8781fb1a",
+          "viewport_sha256": "cd20844da05abfda13a6b909d861920ae261946655795d044986e6d6ad4a73b9",
+          "pixel_width": 1024,
+          "pixel_height": 916
+        },
+        {
+          "file": "inventory-selector-page-two.png",
+          "source_end_byte": 2808,
+          "source_sha256": "77a16f2ab57d622bd24975209875483c7a462899f0747e8d7f63932c8781fb1a",
+          "viewport_sha256": "cff5d1d602dc91db26947f96da784962c1b27baf1a2dcc2f006dd31b05da945c",
+          "pixel_width": 1024,
+          "pixel_height": 916
+        },
+        {
+          "file": "inventory-selector-hidden-row.png",
+          "source_end_byte": 3650,
+          "source_sha256": "77a16f2ab57d622bd24975209875483c7a462899f0747e8d7f63932c8781fb1a",
+          "viewport_sha256": "8bf7ceec36613dcd174c3c86a1333c3538ffe155974c3e1eab9896b609583fd0",
+          "pixel_width": 1024,
+          "pixel_height": 916
+        },
+        {
+          "file": "inventory-selector-no-matches.png",
+          "source_end_byte": 6011,
+          "source_sha256": "77a16f2ab57d622bd24975209875483c7a462899f0747e8d7f63932c8781fb1a",
+          "viewport_sha256": "053b2363c42178a19e231453168953682a11d1d7ebe62024375f8bdbff24389b",
+          "pixel_width": 1024,
+          "pixel_height": 916
+        },
+        {
+          "file": "inventory-selector-fresh-row.png",
+          "source_end_byte": 10051,
+          "source_sha256": "77a16f2ab57d622bd24975209875483c7a462899f0747e8d7f63932c8781fb1a",
+          "viewport_sha256": "c3b47695cf69bfd469e2f9569c11bc65512bf577baed0f7bf12898da0da9c303",
+          "pixel_width": 1024,
+          "pixel_height": 916
+        }
+      ]
+    },
+    {
+      "name": "inventory-mounted-hold",
+      "scope": "fixture-provider",
+      "command": [
+        "/usr/bin/python3",
+        "-I",
+        "-S",
+        "-B",
+        "/home/runner/work/disktest/disktest/tools/capture_inventory_fixture_rc5.py",
+        "mounted-hold",
+        "--events",
+        "/tmp/disktest-route-gallery-vjsq9jrh/mounted-hold.events.jsonl"
+      ],
+      "exit_status": 0,
+      "files": [
+        {
+          "file": "inventory-mounted-hold.stdout",
+          "bytes": 236,
+          "sha256": "10b6452ea3acda2599cc85389a3642236bedd8c30e59c541a3d64b9dd6c47fab"
+        },
+        {
+          "file": "inventory-mounted-hold.stderr",
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "file": "inventory-mounted-hold.ansi.txt",
+          "bytes": 236,
+          "sha256": "10b6452ea3acda2599cc85389a3642236bedd8c30e59c541a3d64b9dd6c47fab"
+        },
+        {
+          "file": "inventory-mounted-hold.events.jsonl",
+          "bytes": 1211,
+          "sha256": "9a4c13644a6edf23bbcd17481957e02e2bc4ab1eb49e32058bb184f682af4deb"
+        },
+        {
+          "file": "inventory-mounted-hold-result.png",
+          "bytes": 20003,
+          "sha256": "655685a3840775963c1baafe1fd5f28e3b14f9abd2979157f0170bab1f1efd01"
+        },
+        {
+          "file": "inventory-mounted-hold-result.viewport.txt",
+          "bytes": 272,
+          "sha256": "051bc58bcf5488d0ece4d638617c6ba33a87c289f535994811744b41512181d9"
+        }
+      ],
+      "images": [
+        {
+          "file": "inventory-mounted-hold-result.png",
+          "source_end_byte": 236,
+          "source_sha256": "10b6452ea3acda2599cc85389a3642236bedd8c30e59c541a3d64b9dd6c47fab",
+          "viewport_sha256": "051bc58bcf5488d0ece4d638617c6ba33a87c289f535994811744b41512181d9",
+          "pixel_width": 1024,
+          "pixel_height": 916
+        }
+      ]
+    },
+    {
+      "name": "pyz-help",
+      "scope": "target-free",
+      "command": [
+        "/usr/bin/python3",
+        "-I",
+        "-S",
+        "-B",
+        "/tmp/disktest-route-gallery-vjsq9jrh/relocated space/candidate.pyz",
+        "--help"
+      ],
+      "exit_status": 0,
+      "files": [
+        {
+          "file": "pyz-help.stdout",
+          "bytes": 14657,
+          "sha256": "11ede484309df72a8a569f86edd2b2a77869354347e0037b63262be959edd603"
+        },
+        {
+          "file": "pyz-help.stderr",
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "file": "pyz-help.ansi.txt",
+          "bytes": 14657,
+          "sha256": "11ede484309df72a8a569f86edd2b2a77869354347e0037b63262be959edd603"
+        },
+        {
+          "file": "pyz-help-opening.png",
+          "bytes": 27310,
+          "sha256": "f7b959667cfa535abe51302903ce1b4c51dfc0814aafc4b8faabab09718e22db"
+        },
+        {
+          "file": "pyz-help-opening.viewport.txt",
+          "bytes": 392,
+          "sha256": "081830ff680034aca713223ddbccb8081c60ca488afa6530dbe695866f722212"
+        },
+        {
+          "file": "pyz-help-result.png",
+          "bytes": 120103,
+          "sha256": "76a81c0969fea0637f5315b934eaf92c085f6f9643ffa3d51807c438461c8372"
+        },
+        {
+          "file": "pyz-help-result.viewport.txt",
+          "bytes": 2810,
+          "sha256": "c456f685ad12c68148b28ecd90cdea99923660e882847e01e23ea5699d439206"
+        }
+      ],
+      "images": [
+        {
+          "file": "pyz-help-opening.png",
+          "source_end_byte": 360,
+          "source_sha256": "11ede484309df72a8a569f86edd2b2a77869354347e0037b63262be959edd603",
+          "viewport_sha256": "081830ff680034aca713223ddbccb8081c60ca488afa6530dbe695866f722212",
+          "pixel_width": 1024,
+          "pixel_height": 916
+        },
+        {
+          "file": "pyz-help-result.png",
+          "source_end_byte": 14657,
+          "source_sha256": "11ede484309df72a8a569f86edd2b2a77869354347e0037b63262be959edd603",
+          "viewport_sha256": "c456f685ad12c68148b28ecd90cdea99923660e882847e01e23ea5699d439206",
+          "pixel_width": 1024,
+          "pixel_height": 916
+        }
+      ]
+    },
+    {
+      "name": "pyz-relocated-version",
+      "scope": "target-free",
+      "command": [
+        "/usr/bin/python3",
+        "-I",
+        "-S",
+        "-B",
+        "/tmp/disktest-route-gallery-vjsq9jrh/relocated space/candidate.pyz",
+        "--version"
+      ],
+      "exit_status": 0,
+      "files": [
+        {
+          "file": "pyz-relocated-version.stdout",
+          "bytes": 20,
+          "sha256": "1213068b4de4e29e84756f069f68c31cf63ee35fd4b56c87f7228e6bdd9e08e4"
+        },
+        {
+          "file": "pyz-relocated-version.stderr",
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "file": "pyz-relocated-version.ansi.txt",
+          "bytes": 20,
+          "sha256": "1213068b4de4e29e84756f069f68c31cf63ee35fd4b56c87f7228e6bdd9e08e4"
+        },
+        {
+          "file": "pyz-relocated-version-result.png",
+          "bytes": 11190,
+          "sha256": "601e4e595068bbef4a5c1f64065e393eb96a809adfb6c85d13d892a8a1441fd1"
+        },
+        {
+          "file": "pyz-relocated-version-result.viewport.txt",
+          "bytes": 61,
+          "sha256": "6411d810db816b8f8e014b94eb5120f7936a07f0a15ee92dd64329c69508f374"
+        }
+      ],
+      "images": [
+        {
+          "file": "pyz-relocated-version-result.png",
+          "source_end_byte": 20,
+          "source_sha256": "1213068b4de4e29e84756f069f68c31cf63ee35fd4b56c87f7228e6bdd9e08e4",
+          "viewport_sha256": "6411d810db816b8f8e014b94eb5120f7936a07f0a15ee92dd64329c69508f374",
+          "pixel_width": 1024,
+          "pixel_height": 916
+        }
+      ]
+    },
+    {
+      "name": "pyz-incomplete",
+      "scope": "guard-refusal",
+      "command": [
+        "/usr/bin/python3",
+        "-I",
+        "-S",
+        "-B",
+        "/tmp/disktest-route-gallery-vjsq9jrh/incomplete.pyz",
+        "--version"
+      ],
+      "exit_status": 125,
+      "files": [
+        {
+          "file": "pyz-incomplete.stdout",
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "file": "pyz-incomplete.stderr",
+          "bytes": 97,
+          "sha256": "df715b20176f740c7080ad7ede21e08552ca452b66e418ba2a095693d06cf005"
+        },
+        {
+          "file": "pyz-incomplete.ansi.txt",
+          "bytes": 97,
+          "sha256": "df715b20176f740c7080ad7ede21e08552ca452b66e418ba2a095693d06cf005"
+        },
+        {
+          "file": "pyz-incomplete-result.png",
+          "bytes": 12720,
+          "sha256": "f016182b26ecdb9ebab4cc247d3e2dae7d7247d226a2c6886301ef04df6d6575"
+        },
+        {
+          "file": "pyz-incomplete-result.viewport.txt",
+          "bytes": 138,
+          "sha256": "761380dccf0ac5fb1b3ecc59f483600c69f15ef1f6a22560b2e868dfb35fed32"
+        }
+      ],
+      "images": [
+        {
+          "file": "pyz-incomplete-result.png",
+          "source_end_byte": 97,
+          "source_sha256": "df715b20176f740c7080ad7ede21e08552ca452b66e418ba2a095693d06cf005",
+          "viewport_sha256": "761380dccf0ac5fb1b3ecc59f483600c69f15ef1f6a22560b2e868dfb35fed32",
+          "pixel_width": 1024,
+          "pixel_height": 916
+        }
+      ]
+    },
+    {
+      "name": "pyz-missing-interpreter",
+      "scope": "guard-refusal",
+      "command": [
+        "/tmp/disktest-route-gallery-vjsq9jrh/relocated space/candidate.pyz",
+        "--version"
+      ],
+      "exit_status": 127,
+      "files": [
+        {
+          "file": "pyz-missing-interpreter.stdout",
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "file": "pyz-missing-interpreter.stderr",
+          "bytes": 55,
+          "sha256": "4488e63b1e31cae95ad88d07cf2d75e0067a0434fa381de8e638076167cdf91d"
+        },
+        {
+          "file": "pyz-missing-interpreter.ansi.txt",
+          "bytes": 55,
+          "sha256": "4488e63b1e31cae95ad88d07cf2d75e0067a0434fa381de8e638076167cdf91d"
+        },
+        {
+          "file": "pyz-missing-interpreter-result.png",
+          "bytes": 12331,
+          "sha256": "bcf1fa30abe9f6e1e1e6e509b33a8b3ee61a4af11289323bf4fe9af265c7be4f"
+        },
+        {
+          "file": "pyz-missing-interpreter-result.viewport.txt",
+          "bytes": 96,
+          "sha256": "34f6efae33e5ddc8c6e48541bae59f3522b6c11af5ed09fde174adeba8161a85"
+        }
+      ],
+      "images": [
+        {
+          "file": "pyz-missing-interpreter-result.png",
+          "source_end_byte": 55,
+          "source_sha256": "4488e63b1e31cae95ad88d07cf2d75e0067a0434fa381de8e638076167cdf91d",
+          "viewport_sha256": "34f6efae33e5ddc8c6e48541bae59f3522b6c11af5ed09fde174adeba8161a85",
+          "pixel_width": 1024,
+          "pixel_height": 916
+        }
+      ]
+    },
+    {
+      "name": "managed-rc4-preview",
+      "scope": "disposable-installation",
+      "command": [
+        "/usr/bin/python3",
+        "-I",
+        "-S",
+        "-B",
+        "/tmp/disktest-route-gallery-vjsq9jrh/rc4/install.py",
+        "install",
+        "--scope",
+        "user",
+        "--prefix",
+        "/tmp/disktest-route-gallery-vjsq9jrh/owned prefix",
+        "--interpreter",
+        "/usr/bin/python3",
+        "--source",
+        "/tmp/disktest-route-gallery-vjsq9jrh/rc4",
+        "--native-inventory",
+        "--no-inventory",
+        "--disktest-shell",
+        "none"
+      ],
+      "exit_status": 0,
+      "files": [
+        {
+          "file": "managed-rc4-preview.stdout",
+          "bytes": 8337,
+          "sha256": "aaf713b64f935647a57731535e97cbfe31fd8f82bbf7904001dd1fc228d20e34"
+        },
+        {
+          "file": "managed-rc4-preview.stderr",
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "file": "managed-rc4-preview.ansi.txt",
+          "bytes": 8337,
+          "sha256": "aaf713b64f935647a57731535e97cbfe31fd8f82bbf7904001dd1fc228d20e34"
+        },
+        {
+          "file": "managed-rc4-preview-opening.png",
+          "bytes": 83043,
+          "sha256": "c17d3c0271539aec455983ab00950b3594741c2a00115e88e8f77923db5fe5cd"
+        },
+        {
+          "file": "managed-rc4-preview-opening.viewport.txt",
+          "bytes": 1307,
+          "sha256": "9dcea43a3aa5384b7c0d547cd893319fbcce0d84759584bb71cb8c94c2307a3a"
+        },
+        {
+          "file": "managed-rc4-preview-result.png",
+          "bytes": 183193,
+          "sha256": "c974cbfa79bd5b1b76f274907fe7c2855075d3b450ef686215215c3a2af74ff8"
+        },
+        {
+          "file": "managed-rc4-preview-result.viewport.txt",
+          "bytes": 3086,
+          "sha256": "6930f020453930ef6986f5d9cabf40b39746ea470f6fcc4f7ba81e7ddd6a8eef"
+        }
+      ],
+      "images": [
+        {
+          "file": "managed-rc4-preview-opening.png",
+          "source_end_byte": 1275,
+          "source_sha256": "aaf713b64f935647a57731535e97cbfe31fd8f82bbf7904001dd1fc228d20e34",
+          "viewport_sha256": "9dcea43a3aa5384b7c0d547cd893319fbcce0d84759584bb71cb8c94c2307a3a",
+          "pixel_width": 1024,
+          "pixel_height": 916
+        },
+        {
+          "file": "managed-rc4-preview-result.png",
+          "source_end_byte": 8337,
+          "source_sha256": "aaf713b64f935647a57731535e97cbfe31fd8f82bbf7904001dd1fc228d20e34",
+          "viewport_sha256": "6930f020453930ef6986f5d9cabf40b39746ea470f6fcc4f7ba81e7ddd6a8eef",
+          "pixel_width": 1024,
+          "pixel_height": 916
+        }
+      ]
+    },
+    {
+      "name": "managed-rc4-install",
+      "scope": "disposable-installation",
+      "command": [
+        "/usr/bin/python3",
+        "-I",
+        "-S",
+        "-B",
+        "/tmp/disktest-route-gallery-vjsq9jrh/rc4/install.py",
+        "install",
+        "--scope",
+        "user",
+        "--prefix",
+        "/tmp/disktest-route-gallery-vjsq9jrh/owned prefix",
+        "--interpreter",
+        "/usr/bin/python3",
+        "--source",
+        "/tmp/disktest-route-gallery-vjsq9jrh/rc4",
+        "--native-inventory",
+        "--no-inventory",
+        "--disktest-shell",
+        "none",
+        "--apply"
+      ],
+      "exit_status": 0,
+      "files": [
+        {
+          "file": "managed-rc4-install.stdout",
+          "bytes": 8337,
+          "sha256": "e715717a2ed6ff95c4745b7786d01a78480373fbae5c3202501634ac46d0dcdf"
+        },
+        {
+          "file": "managed-rc4-install.stderr",
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "file": "managed-rc4-install.ansi.txt",
+          "bytes": 8337,
+          "sha256": "e715717a2ed6ff95c4745b7786d01a78480373fbae5c3202501634ac46d0dcdf"
+        },
+        {
+          "file": "managed-rc4-install-opening.png",
+          "bytes": 83020,
+          "sha256": "2450c342d12a749c23591bef9c8a8cb520ba925b7e00b104d64edb052ed3e430"
+        },
+        {
+          "file": "managed-rc4-install-opening.viewport.txt",
+          "bytes": 1307,
+          "sha256": "9dcea43a3aa5384b7c0d547cd893319fbcce0d84759584bb71cb8c94c2307a3a"
+        },
+        {
+          "file": "managed-rc4-install-result.png",
+          "bytes": 184291,
+          "sha256": "a0b699448a9000bf8e58a9af806eb455964b79d1010c0a90aada07d856845f56"
+        },
+        {
+          "file": "managed-rc4-install-result.viewport.txt",
+          "bytes": 3086,
+          "sha256": "a9ad08b6f985a4a3b7c44e49ed744cef2ad8f45fdf23de608cbea0cfd7fd58c6"
+        }
+      ],
+      "images": [
+        {
+          "file": "managed-rc4-install-opening.png",
+          "source_end_byte": 1275,
+          "source_sha256": "e715717a2ed6ff95c4745b7786d01a78480373fbae5c3202501634ac46d0dcdf",
+          "viewport_sha256": "9dcea43a3aa5384b7c0d547cd893319fbcce0d84759584bb71cb8c94c2307a3a",
+          "pixel_width": 1024,
+          "pixel_height": 916
+        },
+        {
+          "file": "managed-rc4-install-result.png",
+          "source_end_byte": 8337,
+          "source_sha256": "e715717a2ed6ff95c4745b7786d01a78480373fbae5c3202501634ac46d0dcdf",
+          "viewport_sha256": "a9ad08b6f985a4a3b7c44e49ed744cef2ad8f45fdf23de608cbea0cfd7fd58c6",
+          "pixel_width": 1024,
+          "pixel_height": 916
+        }
+      ]
+    },
+    {
+      "name": "managed-upgrade",
+      "scope": "disposable-installation",
+      "command": [
+        "/usr/bin/python3",
+        "-I",
+        "-S",
+        "-B",
+        "/home/runner/work/disktest/disktest/install.py",
+        "install",
+        "--scope",
+        "user",
+        "--prefix",
+        "/tmp/disktest-route-gallery-vjsq9jrh/owned prefix",
+        "--interpreter",
+        "/usr/bin/python3",
+        "--source",
+        "/home/runner/work/disktest/disktest",
+        "--native-inventory",
+        "--no-inventory",
+        "--disktest-shell",
+        "none",
+        "--apply"
+      ],
+      "exit_status": 0,
+      "files": [
+        {
+          "file": "managed-upgrade.stdout",
+          "bytes": 9289,
+          "sha256": "102cbf82a7c4b75dec863bca7f3b917b23ae91aa2cf2b8ecacf7cdcc1abc8d3c"
+        },
+        {
+          "file": "managed-upgrade.stderr",
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "file": "managed-upgrade.ansi.txt",
+          "bytes": 9289,
+          "sha256": "102cbf82a7c4b75dec863bca7f3b917b23ae91aa2cf2b8ecacf7cdcc1abc8d3c"
+        },
+        {
+          "file": "managed-upgrade-opening.png",
+          "bytes": 81980,
+          "sha256": "42d031559576f516ec63968763da457c5bf5501ac2f96ecac017fcb2a1d1876b"
+        },
+        {
+          "file": "managed-upgrade-opening.viewport.txt",
+          "bytes": 1307,
+          "sha256": "79ec0b93c1e9226ed02a09db39abd1227844a785de7b4b318cc03580556908ec"
+        },
+        {
+          "file": "managed-upgrade-result.png",
+          "bytes": 180919,
+          "sha256": "c1e4d2c1d83c9d3bd568185021d98fc1c90299602a2b3eae4f26cf1c44e594aa"
+        },
+        {
+          "file": "managed-upgrade-result.viewport.txt",
+          "bytes": 3083,
+          "sha256": "176b89d4282365d596ba328047ee9f62a240da36b456b6ede7366b8643994cdd"
+        }
+      ],
+      "images": [
+        {
+          "file": "managed-upgrade-opening.png",
+          "source_end_byte": 1275,
+          "source_sha256": "102cbf82a7c4b75dec863bca7f3b917b23ae91aa2cf2b8ecacf7cdcc1abc8d3c",
+          "viewport_sha256": "79ec0b93c1e9226ed02a09db39abd1227844a785de7b4b318cc03580556908ec",
+          "pixel_width": 1024,
+          "pixel_height": 916
+        },
+        {
+          "file": "managed-upgrade-result.png",
+          "source_end_byte": 9289,
+          "source_sha256": "102cbf82a7c4b75dec863bca7f3b917b23ae91aa2cf2b8ecacf7cdcc1abc8d3c",
+          "viewport_sha256": "176b89d4282365d596ba328047ee9f62a240da36b456b6ede7366b8643994cdd",
+          "pixel_width": 1024,
+          "pixel_height": 916
+        }
+      ]
+    },
+    {
+      "name": "managed-status",
+      "scope": "disposable-installation",
+      "command": [
+        "/usr/bin/python3",
+        "-I",
+        "-S",
+        "-B",
+        "/home/runner/work/disktest/disktest/install.py",
+        "status",
+        "--scope",
+        "user",
+        "--prefix",
+        "/tmp/disktest-route-gallery-vjsq9jrh/owned prefix",
+        "--interpreter",
+        "/usr/bin/python3"
+      ],
+      "exit_status": 0,
+      "files": [
+        {
+          "file": "managed-status.stdout",
+          "bytes": 588,
+          "sha256": "d13d8835045db3c04331d43c81c43ef63229b61e88f8e5c061710ea6dc4b7975"
+        },
+        {
+          "file": "managed-status.stderr",
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "file": "managed-status.ansi.txt",
+          "bytes": 588,
+          "sha256": "d13d8835045db3c04331d43c81c43ef63229b61e88f8e5c061710ea6dc4b7975"
+        },
+        {
+          "file": "managed-status-result.png",
+          "bytes": 41465,
+          "sha256": "b2a5359998f4e8d1f697da331b1e7d67f6508af3e9d5e30b4b62f5c728f36a32"
+        },
+        {
+          "file": "managed-status-result.viewport.txt",
+          "bytes": 621,
+          "sha256": "152534d3978b06183c65d3739e2557a6cea8c37438eb60698daa9d64bcad0e2d"
+        }
+      ],
+      "images": [
+        {
+          "file": "managed-status-result.png",
+          "source_end_byte": 588,
+          "source_sha256": "d13d8835045db3c04331d43c81c43ef63229b61e88f8e5c061710ea6dc4b7975",
+          "viewport_sha256": "152534d3978b06183c65d3739e2557a6cea8c37438eb60698daa9d64bcad0e2d",
+          "pixel_width": 1024,
+          "pixel_height": 916
+        }
+      ]
+    },
+    {
+      "name": "managed-version",
+      "scope": "target-free",
+      "command": [
+        "/tmp/disktest-route-gallery-vjsq9jrh/owned prefix/bin/disktest",
+        "--version"
+      ],
+      "exit_status": 0,
+      "files": [
+        {
+          "file": "managed-version.stdout",
+          "bytes": 20,
+          "sha256": "1213068b4de4e29e84756f069f68c31cf63ee35fd4b56c87f7228e6bdd9e08e4"
+        },
+        {
+          "file": "managed-version.stderr",
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "file": "managed-version.ansi.txt",
+          "bytes": 20,
+          "sha256": "1213068b4de4e29e84756f069f68c31cf63ee35fd4b56c87f7228e6bdd9e08e4"
+        },
+        {
+          "file": "managed-version-result.png",
+          "bytes": 10809,
+          "sha256": "1b98ee916fc0f124b0d6c2cc707986511dc501929432ab5e62502d00129363de"
+        },
+        {
+          "file": "managed-version-result.viewport.txt",
+          "bytes": 61,
+          "sha256": "6411d810db816b8f8e014b94eb5120f7936a07f0a15ee92dd64329c69508f374"
+        }
+      ],
+      "images": [
+        {
+          "file": "managed-version-result.png",
+          "source_end_byte": 20,
+          "source_sha256": "1213068b4de4e29e84756f069f68c31cf63ee35fd4b56c87f7228e6bdd9e08e4",
+          "viewport_sha256": "6411d810db816b8f8e014b94eb5120f7936a07f0a15ee92dd64329c69508f374",
+          "pixel_width": 1024,
+          "pixel_height": 916
+        }
+      ]
+    },
+    {
+      "name": "managed-repeat",
+      "scope": "disposable-installation",
+      "command": [
+        "/usr/bin/python3",
+        "-I",
+        "-S",
+        "-B",
+        "/home/runner/work/disktest/disktest/install.py",
+        "install",
+        "--scope",
+        "user",
+        "--prefix",
+        "/tmp/disktest-route-gallery-vjsq9jrh/owned prefix",
+        "--interpreter",
+        "/usr/bin/python3",
+        "--source",
+        "/home/runner/work/disktest/disktest",
+        "--native-inventory",
+        "--no-inventory",
+        "--disktest-shell",
+        "none",
+        "--apply"
+      ],
+      "exit_status": 0,
+      "files": [
+        {
+          "file": "managed-repeat.stdout",
+          "bytes": 9228,
+          "sha256": "5b57cc7907151538420c70add4e56fbae01eefeb3c67ccc3ec223cf75c041ab4"
+        },
+        {
+          "file": "managed-repeat.stderr",
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "file": "managed-repeat.ansi.txt",
+          "bytes": 9228,
+          "sha256": "5b57cc7907151538420c70add4e56fbae01eefeb3c67ccc3ec223cf75c041ab4"
+        },
+        {
+          "file": "managed-repeat-opening.png",
+          "bytes": 81339,
+          "sha256": "d39986abb2dbd1a8fafa5b77a3168df6846ab57a7ec888ddc08c5bd70e756c1a"
+        },
+        {
+          "file": "managed-repeat-opening.viewport.txt",
+          "bytes": 1307,
+          "sha256": "4cfedc6ec14e2ad331a40a0c56e1934a1d3926357fc39d92c96270d7395fe24b"
+        },
+        {
+          "file": "managed-repeat-result.png",
+          "bytes": 178075,
+          "sha256": "723f91fafe2c4c3098374651e04e8ae14843f0f55260bfaacffc187d66fc2014"
+        },
+        {
+          "file": "managed-repeat-result.viewport.txt",
+          "bytes": 3123,
+          "sha256": "fb915a15ae91146993c1e5effa8a97dbd5d3e525a723541820928eb8659e3867"
+        }
+      ],
+      "images": [
+        {
+          "file": "managed-repeat-opening.png",
+          "source_end_byte": 1275,
+          "source_sha256": "5b57cc7907151538420c70add4e56fbae01eefeb3c67ccc3ec223cf75c041ab4",
+          "viewport_sha256": "4cfedc6ec14e2ad331a40a0c56e1934a1d3926357fc39d92c96270d7395fe24b",
+          "pixel_width": 1024,
+          "pixel_height": 916
+        },
+        {
+          "file": "managed-repeat-result.png",
+          "source_end_byte": 9228,
+          "source_sha256": "5b57cc7907151538420c70add4e56fbae01eefeb3c67ccc3ec223cf75c041ab4",
+          "viewport_sha256": "fb915a15ae91146993c1e5effa8a97dbd5d3e525a723541820928eb8659e3867",
+          "pixel_width": 1024,
+          "pixel_height": 916
+        }
+      ]
+    },
+    {
+      "name": "managed-rollback-preview",
+      "scope": "disposable-installation",
+      "command": [
+        "/usr/bin/python3",
+        "-I",
+        "-S",
+        "-B",
+        "/home/runner/work/disktest/disktest/install.py",
+        "rollback",
+        "--scope",
+        "user",
+        "--prefix",
+        "/tmp/disktest-route-gallery-vjsq9jrh/owned prefix",
+        "--interpreter",
+        "/usr/bin/python3",
+        "--transaction",
+        "20261207T093038Z-05a920f64a21"
+      ],
+      "exit_status": 0,
+      "files": [
+        {
+          "file": "managed-rollback-preview.stdout",
+          "bytes": 225,
+          "sha256": "22868382b80cc9f7863749528226e67da665dab27456a993afa5a64215ba1890"
+        },
+        {
+          "file": "managed-rollback-preview.stderr",
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "file": "managed-rollback-preview.ansi.txt",
+          "bytes": 225,
+          "sha256": "22868382b80cc9f7863749528226e67da665dab27456a993afa5a64215ba1890"
+        },
+        {
+          "file": "managed-rollback-preview-result.png",
+          "bytes": 25351,
+          "sha256": "b241e159e82770e15814c6176856725025ee4966caefc9a0ead47d2ee3be93f3"
+        },
+        {
+          "file": "managed-rollback-preview-result.viewport.txt",
+          "bytes": 260,
+          "sha256": "3ad5cec977b4df9c48c7da8389bec8956d8da10851059144439780de473ebc92"
+        }
+      ],
+      "images": [
+        {
+          "file": "managed-rollback-preview-result.png",
+          "source_end_byte": 225,
+          "source_sha256": "22868382b80cc9f7863749528226e67da665dab27456a993afa5a64215ba1890",
+          "viewport_sha256": "3ad5cec977b4df9c48c7da8389bec8956d8da10851059144439780de473ebc92",
+          "pixel_width": 1024,
+          "pixel_height": 916
+        }
+      ]
+    },
+    {
+      "name": "managed-rollback",
+      "scope": "disposable-installation",
+      "command": [
+        "/usr/bin/python3",
+        "-I",
+        "-S",
+        "-B",
+        "/home/runner/work/disktest/disktest/install.py",
+        "rollback",
+        "--scope",
+        "user",
+        "--prefix",
+        "/tmp/disktest-route-gallery-vjsq9jrh/owned prefix",
+        "--interpreter",
+        "/usr/bin/python3",
+        "--transaction",
+        "20261207T093038Z-05a920f64a21",
+        "--apply"
+      ],
+      "exit_status": 0,
+      "files": [
+        {
+          "file": "managed-rollback.stdout",
+          "bytes": 99,
+          "sha256": "165237e211d39456be8c86063f8e86e8cc732d1ac42d96094fafa8d79e7b5cc3"
+        },
+        {
+          "file": "managed-rollback.stderr",
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "file": "managed-rollback.ansi.txt",
+          "bytes": 99,
+          "sha256": "165237e211d39456be8c86063f8e86e8cc732d1ac42d96094fafa8d79e7b5cc3"
+        },
+        {
+          "file": "managed-rollback-result.png",
+          "bytes": 17158,
+          "sha256": "344c9a100b4f4c23fdad40d23d209bd2733ec612fd4dc9cef85148e3792a96c2"
+        },
+        {
+          "file": "managed-rollback-result.viewport.txt",
+          "bytes": 136,
+          "sha256": "526f26c3e0c814d642528c21cf62dc1035b09f0a7bcd1e6fd58f6508621bd544"
+        }
+      ],
+      "images": [
+        {
+          "file": "managed-rollback-result.png",
+          "source_end_byte": 99,
+          "source_sha256": "165237e211d39456be8c86063f8e86e8cc732d1ac42d96094fafa8d79e7b5cc3",
+          "viewport_sha256": "526f26c3e0c814d642528c21cf62dc1035b09f0a7bcd1e6fd58f6508621bd544",
+          "pixel_width": 1024,
+          "pixel_height": 916
+        }
+      ]
+    },
+    {
+      "name": "managed-old-version",
+      "scope": "target-free",
+      "command": [
+        "/tmp/disktest-route-gallery-vjsq9jrh/owned prefix/bin/disktest",
+        "--version"
+      ],
+      "exit_status": 0,
+      "files": [
+        {
+          "file": "managed-old-version.stdout",
+          "bytes": 20,
+          "sha256": "66011a27a81d13dca99849f8d85a650b13f929bbeabefd0e660b30c1f131eb35"
+        },
+        {
+          "file": "managed-old-version.stderr",
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "file": "managed-old-version.ansi.txt",
+          "bytes": 20,
+          "sha256": "66011a27a81d13dca99849f8d85a650b13f929bbeabefd0e660b30c1f131eb35"
+        },
+        {
+          "file": "managed-old-version-result.png",
+          "bytes": 10845,
+          "sha256": "d30bbd4ef78d235f211d7c4f939d47382a6507f33c870829714400277fd8ffa3"
+        },
+        {
+          "file": "managed-old-version-result.viewport.txt",
+          "bytes": 61,
+          "sha256": "c037cce6cec5c86fe57e4999b6c40b48a203771ed36a1a217c12f8d32262194a"
+        }
+      ],
+      "images": [
+        {
+          "file": "managed-old-version-result.png",
+          "source_end_byte": 20,
+          "source_sha256": "66011a27a81d13dca99849f8d85a650b13f929bbeabefd0e660b30c1f131eb35",
+          "viewport_sha256": "c037cce6cec5c86fe57e4999b6c40b48a203771ed36a1a217c12f8d32262194a",
+          "pixel_width": 1024,
+          "pixel_height": 916
+        }
+      ]
+    },
+    {
+      "name": "managed-reinstall",
+      "scope": "disposable-installation",
+      "command": [
+        "/usr/bin/python3",
+        "-I",
+        "-S",
+        "-B",
+        "/home/runner/work/disktest/disktest/install.py",
+        "install",
+        "--scope",
+        "user",
+        "--prefix",
+        "/tmp/disktest-route-gallery-vjsq9jrh/owned prefix",
+        "--interpreter",
+        "/usr/bin/python3",
+        "--source",
+        "/home/runner/work/disktest/disktest",
+        "--native-inventory",
+        "--no-inventory",
+        "--disktest-shell",
+        "none",
+        "--apply"
+      ],
+      "exit_status": 0,
+      "files": [
+        {
+          "file": "managed-reinstall.stdout",
+          "bytes": 9289,
+          "sha256": "105f7f38b036c00685d8908dd3283221edd19664ee778244d46240077a653913"
+        },
+        {
+          "file": "managed-reinstall.stderr",
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "file": "managed-reinstall.ansi.txt",
+          "bytes": 9289,
+          "sha256": "105f7f38b036c00685d8908dd3283221edd19664ee778244d46240077a653913"
+        },
+        {
+          "file": "managed-reinstall-opening.png",
+          "bytes": 82161,
+          "sha256": "8330605cc4f97981975c32b54acd825722223f0443bca0785345d0c1d28b19c5"
+        },
+        {
+          "file": "managed-reinstall-opening.viewport.txt",
+          "bytes": 1307,
+          "sha256": "79ec0b93c1e9226ed02a09db39abd1227844a785de7b4b318cc03580556908ec"
+        },
+        {
+          "file": "managed-reinstall-result.png",
+          "bytes": 180754,
+          "sha256": "3e5f2981df815c5e7cb0935bfd8ad7ae4177b6159b6e111c35ef6d69f20ad875"
+        },
+        {
+          "file": "managed-reinstall-result.viewport.txt",
+          "bytes": 3083,
+          "sha256": "6954e1954533cf3ee852580752f69fbf7655186494650a6a9d26ea1c1181ae92"
+        }
+      ],
+      "images": [
+        {
+          "file": "managed-reinstall-opening.png",
+          "source_end_byte": 1275,
+          "source_sha256": "105f7f38b036c00685d8908dd3283221edd19664ee778244d46240077a653913",
+          "viewport_sha256": "79ec0b93c1e9226ed02a09db39abd1227844a785de7b4b318cc03580556908ec",
+          "pixel_width": 1024,
+          "pixel_height": 916
+        },
+        {
+          "file": "managed-reinstall-result.png",
+          "source_end_byte": 9289,
+          "source_sha256": "105f7f38b036c00685d8908dd3283221edd19664ee778244d46240077a653913",
+          "viewport_sha256": "6954e1954533cf3ee852580752f69fbf7655186494650a6a9d26ea1c1181ae92",
+          "pixel_width": 1024,
+          "pixel_height": 916
+        }
+      ]
+    },
+    {
+      "name": "managed-recovery-preview",
+      "scope": "disposable-installation",
+      "command": [
+        "/usr/bin/python3",
+        "-I",
+        "-S",
+        "-B",
+        "/home/runner/work/disktest/disktest/install.py",
+        "recover",
+        "--scope",
+        "user",
+        "--prefix",
+        "/tmp/disktest-route-gallery-vjsq9jrh/owned prefix",
+        "--interpreter",
+        "/usr/bin/python3"
+      ],
+      "exit_status": 0,
+      "files": [
+        {
+          "file": "managed-recovery-preview.stdout",
+          "bytes": 197,
+          "sha256": "138c325c19d7cb7fa0d88ac1fc7cf2dc4ab56c5af8ddee39a4d7895a5b1c29f5"
+        },
+        {
+          "file": "managed-recovery-preview.stderr",
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "file": "managed-recovery-preview.ansi.txt",
+          "bytes": 197,
+          "sha256": "138c325c19d7cb7fa0d88ac1fc7cf2dc4ab56c5af8ddee39a4d7895a5b1c29f5"
+        },
+        {
+          "file": "managed-recovery-preview-result.png",
+          "bytes": 22681,
+          "sha256": "e95310dbdf41624f1af904b39bb6dbb6f885a10567f4e024e85f83a9164f8a1e"
+        },
+        {
+          "file": "managed-recovery-preview-result.viewport.txt",
+          "bytes": 232,
+          "sha256": "557c18189ead3c2f09a57a220001f9f736230e0ea8ca13797263551d6c4d81a4"
+        }
+      ],
+      "images": [
+        {
+          "file": "managed-recovery-preview-result.png",
+          "source_end_byte": 197,
+          "source_sha256": "138c325c19d7cb7fa0d88ac1fc7cf2dc4ab56c5af8ddee39a4d7895a5b1c29f5",
+          "viewport_sha256": "557c18189ead3c2f09a57a220001f9f736230e0ea8ca13797263551d6c4d81a4",
+          "pixel_width": 1024,
+          "pixel_height": 916
+        }
+      ]
+    },
+    {
+      "name": "managed-uninstall-preview",
+      "scope": "disposable-installation",
+      "command": [
+        "/usr/bin/python3",
+        "-I",
+        "-S",
+        "-B",
+        "/home/runner/work/disktest/disktest/install.py",
+        "uninstall",
+        "--scope",
+        "user",
+        "--prefix",
+        "/tmp/disktest-route-gallery-vjsq9jrh/owned prefix",
+        "--interpreter",
+        "/usr/bin/python3"
+      ],
+      "exit_status": 0,
+      "files": [
+        {
+          "file": "managed-uninstall-preview.stdout",
+          "bytes": 17156,
+          "sha256": "6324fdc6bf02799c414f9f370e3ed8573310959176f61f9132b827ee37f8d089"
+        },
+        {
+          "file": "managed-uninstall-preview.stderr",
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "file": "managed-uninstall-preview.ansi.txt",
+          "bytes": 17156,
+          "sha256": "6324fdc6bf02799c414f9f370e3ed8573310959176f61f9132b827ee37f8d089"
+        },
+        {
+          "file": "managed-uninstall-preview-opening.png",
+          "bytes": 77482,
+          "sha256": "2c6bdb567ddfbda900fb1d7cc19bf763ab691fc12676c05e8342fa0ab0090636"
+        },
+        {
+          "file": "managed-uninstall-preview-opening.viewport.txt",
+          "bytes": 1232,
+          "sha256": "3f9894105fbd4837baf59f76580012780c42507fdcc71e9b3fd3d13cec7fb2fb"
+        },
+        {
+          "file": "managed-uninstall-preview-result.png",
+          "bytes": 175559,
+          "sha256": "a0666cc91009004cad81a37aada8c61165c36673c2b59de4efd616ff2788bc95"
+        },
+        {
+          "file": "managed-uninstall-preview-result.viewport.txt",
+          "bytes": 3010,
+          "sha256": "5bdfc98ca7de2757d53e3e7566e142d23c24a48b314003946280a995fbe03394"
+        }
+      ],
+      "images": [
+        {
+          "file": "managed-uninstall-preview-opening.png",
+          "source_end_byte": 1200,
+          "source_sha256": "6324fdc6bf02799c414f9f370e3ed8573310959176f61f9132b827ee37f8d089",
+          "viewport_sha256": "3f9894105fbd4837baf59f76580012780c42507fdcc71e9b3fd3d13cec7fb2fb",
+          "pixel_width": 1024,
+          "pixel_height": 916
+        },
+        {
+          "file": "managed-uninstall-preview-result.png",
+          "source_end_byte": 17156,
+          "source_sha256": "6324fdc6bf02799c414f9f370e3ed8573310959176f61f9132b827ee37f8d089",
+          "viewport_sha256": "5bdfc98ca7de2757d53e3e7566e142d23c24a48b314003946280a995fbe03394",
+          "pixel_width": 1024,
+          "pixel_height": 916
+        }
+      ]
+    },
+    {
+      "name": "managed-uninstall",
+      "scope": "disposable-installation",
+      "command": [
+        "/usr/bin/python3",
+        "-I",
+        "-S",
+        "-B",
+        "/home/runner/work/disktest/disktest/install.py",
+        "uninstall",
+        "--scope",
+        "user",
+        "--prefix",
+        "/tmp/disktest-route-gallery-vjsq9jrh/owned prefix",
+        "--interpreter",
+        "/usr/bin/python3",
+        "--apply"
+      ],
+      "exit_status": 0,
+      "files": [
+        {
+          "file": "managed-uninstall.stdout",
+          "bytes": 17156,
+          "sha256": "50e5e5e1c4c4168cc92fcba79939f8a5bd52adc68399be964568980ae568e941"
+        },
+        {
+          "file": "managed-uninstall.stderr",
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "file": "managed-uninstall.ansi.txt",
+          "bytes": 17156,
+          "sha256": "50e5e5e1c4c4168cc92fcba79939f8a5bd52adc68399be964568980ae568e941"
+        },
+        {
+          "file": "managed-uninstall-opening.png",
+          "bytes": 76929,
+          "sha256": "55a1ec95db16de8075735e137c69ae6fbdd20125a9d179b675d726ed4aee7573"
+        },
+        {
+          "file": "managed-uninstall-opening.viewport.txt",
+          "bytes": 1232,
+          "sha256": "3f9894105fbd4837baf59f76580012780c42507fdcc71e9b3fd3d13cec7fb2fb"
+        },
+        {
+          "file": "managed-uninstall-result.png",
+          "bytes": 176445,
+          "sha256": "1876343de5e179774dc4cff2a06f4306a262425a9b84221e67d0556868164311"
+        },
+        {
+          "file": "managed-uninstall-result.viewport.txt",
+          "bytes": 3010,
+          "sha256": "60261d8250b5d985a59d587d2698b030b3bfbda695df339bc0b1cd46a2ffc7f6"
+        }
+      ],
+      "images": [
+        {
+          "file": "managed-uninstall-opening.png",
+          "source_end_byte": 1200,
+          "source_sha256": "50e5e5e1c4c4168cc92fcba79939f8a5bd52adc68399be964568980ae568e941",
+          "viewport_sha256": "3f9894105fbd4837baf59f76580012780c42507fdcc71e9b3fd3d13cec7fb2fb",
+          "pixel_width": 1024,
+          "pixel_height": 916
+        },
+        {
+          "file": "managed-uninstall-result.png",
+          "source_end_byte": 17156,
+          "source_sha256": "50e5e5e1c4c4168cc92fcba79939f8a5bd52adc68399be964568980ae568e941",
+          "viewport_sha256": "60261d8250b5d985a59d587d2698b030b3bfbda695df339bc0b1cd46a2ffc7f6",
+          "pixel_width": 1024,
+          "pixel_height": 916
+        }
+      ]
+    },
+    {
+      "name": "managed-uninstalled-status",
+      "scope": "disposable-installation",
+      "command": [
+        "/usr/bin/python3",
+        "-I",
+        "-S",
+        "-B",
+        "/home/runner/work/disktest/disktest/install.py",
+        "status",
+        "--scope",
+        "user",
+        "--prefix",
+        "/tmp/disktest-route-gallery-vjsq9jrh/owned prefix",
+        "--interpreter",
+        "/usr/bin/python3"
+      ],
+      "exit_status": 0,
+      "files": [
+        {
+          "file": "managed-uninstalled-status.stdout",
+          "bytes": 419,
+          "sha256": "01891742c355d419af778b5867adb96ef2b3b19932f092fd47db6836852056ac"
+        },
+        {
+          "file": "managed-uninstalled-status.stderr",
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "file": "managed-uninstalled-status.ansi.txt",
+          "bytes": 419,
+          "sha256": "01891742c355d419af778b5867adb96ef2b3b19932f092fd47db6836852056ac"
+        },
+        {
+          "file": "managed-uninstalled-status-result.png",
+          "bytes": 32324,
+          "sha256": "7488a58025bf58bd721f6b39c72a9b77d3acc64b15e66efb105f01775b1d7582"
+        },
+        {
+          "file": "managed-uninstalled-status-result.viewport.txt",
+          "bytes": 455,
+          "sha256": "c326b397abc3048fa4101c3782732f5a12dd0e33c7275b3660997402f416895f"
+        }
+      ],
+      "images": [
+        {
+          "file": "managed-uninstalled-status-result.png",
+          "source_end_byte": 419,
+          "source_sha256": "01891742c355d419af778b5867adb96ef2b3b19932f092fd47db6836852056ac",
+          "viewport_sha256": "c326b397abc3048fa4101c3782732f5a12dd0e33c7275b3660997402f416895f",
+          "pixel_width": 1024,
+          "pixel_height": 916
+        }
+      ]
+    },
+    {
+      "name": "installer-invalid-prefix",
+      "scope": "guard-refusal",
+      "command": [
+        "/usr/bin/python3",
+        "-I",
+        "-S",
+        "/home/runner/work/disktest/disktest/install.py",
+        "install",
+        "--scope",
+        "custom"
+      ],
+      "exit_status": 2,
+      "files": [
+        {
+          "file": "installer-invalid-prefix.stdout",
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "file": "installer-invalid-prefix.stderr",
+          "bytes": 59,
+          "sha256": "3503e3c4a99181b3b584d10dcd5222541475adee8627e9efb618b56962ae7ebe"
+        },
+        {
+          "file": "installer-invalid-prefix.ansi.txt",
+          "bytes": 59,
+          "sha256": "3503e3c4a99181b3b584d10dcd5222541475adee8627e9efb618b56962ae7ebe"
+        },
+        {
+          "file": "installer-invalid-prefix-result.png",
+          "bytes": 12224,
+          "sha256": "078b85e8f320888d26bde6da848caac7560dea9fce94eddc25257ec17f5c05f2"
+        },
+        {
+          "file": "installer-invalid-prefix-result.viewport.txt",
+          "bytes": 100,
+          "sha256": "741a6ecdad6fbe0dc58ce4a4f6fdcccb8587f439426d25f5bb26e1ecbb4b8c7a"
+        }
+      ],
+      "images": [
+        {
+          "file": "installer-invalid-prefix-result.png",
+          "source_end_byte": 59,
+          "source_sha256": "3503e3c4a99181b3b584d10dcd5222541475adee8627e9efb618b56962ae7ebe",
+          "viewport_sha256": "741a6ecdad6fbe0dc58ce4a4f6fdcccb8587f439426d25f5bb26e1ecbb4b8c7a",
+          "pixel_width": 1024,
+          "pixel_height": 916
+        }
+      ]
+    },
+    {
+      "name": "managed-shell-install",
+      "scope": "disposable-installation",
+      "command": [
+        "/usr/bin/python3",
+        "-I",
+        "-S",
+        "-B",
+        "/home/runner/work/disktest/disktest/install.py",
+        "install",
+        "--scope",
+        "user",
+        "--prefix",
+        "/tmp/disktest-route-gallery-vjsq9jrh/owned prefix",
+        "--interpreter",
+        "/usr/bin/python3",
+        "--source",
+        "/home/runner/work/disktest/disktest",
+        "--native-inventory",
+        "--no-inventory",
+        "--disktest-shell",
+        "both",
+        "--bashrc",
+        "/tmp/disktest-route-gallery-vjsq9jrh/home/.bashrc",
+        "--zshrc",
+        "/tmp/disktest-route-gallery-vjsq9jrh/home/.zshrc",
+        "--apply"
+      ],
+      "exit_status": 0,
+      "files": [
+        {
+          "file": "managed-shell-install.stdout",
+          "bytes": 9436,
+          "sha256": "9350ac168526abae6cdf18baf54211fce93242f5fe2db9c343729bd69fe673f9"
+        },
+        {
+          "file": "managed-shell-install.stderr",
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "file": "managed-shell-install.ansi.txt",
+          "bytes": 9436,
+          "sha256": "9350ac168526abae6cdf18baf54211fce93242f5fe2db9c343729bd69fe673f9"
+        },
+        {
+          "file": "managed-shell-install-opening.png",
+          "bytes": 82153,
+          "sha256": "cb208cf976d796885720fe0977748d8c49185ba08b1ec034d0e17ca6051bd89d"
+        },
+        {
+          "file": "managed-shell-install-opening.viewport.txt",
+          "bytes": 1307,
+          "sha256": "79ec0b93c1e9226ed02a09db39abd1227844a785de7b4b318cc03580556908ec"
+        },
+        {
+          "file": "managed-shell-install-result.png",
+          "bytes": 179871,
+          "sha256": "de61e5ed9ca199933d77db26c087c899452014d1848ae489eaceca8e85511c02"
+        },
+        {
+          "file": "managed-shell-install-result.viewport.txt",
+          "bytes": 3076,
+          "sha256": "0350c74c304b1c3f9b6dc044a7219e060fcfc4888912b07c61d5689089ff8b1d"
+        }
+      ],
+      "images": [
+        {
+          "file": "managed-shell-install-opening.png",
+          "source_end_byte": 1275,
+          "source_sha256": "9350ac168526abae6cdf18baf54211fce93242f5fe2db9c343729bd69fe673f9",
+          "viewport_sha256": "79ec0b93c1e9226ed02a09db39abd1227844a785de7b4b318cc03580556908ec",
+          "pixel_width": 1024,
+          "pixel_height": 916
+        },
+        {
+          "file": "managed-shell-install-result.png",
+          "source_end_byte": 9436,
+          "source_sha256": "9350ac168526abae6cdf18baf54211fce93242f5fe2db9c343729bd69fe673f9",
+          "viewport_sha256": "0350c74c304b1c3f9b6dc044a7219e060fcfc4888912b07c61d5689089ff8b1d",
+          "pixel_width": 1024,
+          "pixel_height": 916
+        }
+      ]
+    },
+    {
+      "name": "managed-bash-version",
+      "scope": "target-free",
+      "command": [
+        "/bin/bash",
+        "--noprofile",
+        "--norc",
+        "-c",
+        ". \"$1\"; disktest --version",
+        "fixture",
+        "/tmp/disktest-route-gallery-vjsq9jrh/home/.bashrc"
+      ],
+      "exit_status": 0,
+      "files": [
+        {
+          "file": "managed-bash-version.stdout",
+          "bytes": 20,
+          "sha256": "1213068b4de4e29e84756f069f68c31cf63ee35fd4b56c87f7228e6bdd9e08e4"
+        },
+        {
+          "file": "managed-bash-version.stderr",
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "file": "managed-bash-version.ansi.txt",
+          "bytes": 20,
+          "sha256": "1213068b4de4e29e84756f069f68c31cf63ee35fd4b56c87f7228e6bdd9e08e4"
+        },
+        {
+          "file": "managed-bash-version-result.png",
+          "bytes": 11057,
+          "sha256": "c40d46aaba90d570bd951002a11dd84e303d9fb57ddef90085ae46435e396309"
+        },
+        {
+          "file": "managed-bash-version-result.viewport.txt",
+          "bytes": 61,
+          "sha256": "6411d810db816b8f8e014b94eb5120f7936a07f0a15ee92dd64329c69508f374"
+        }
+      ],
+      "images": [
+        {
+          "file": "managed-bash-version-result.png",
+          "source_end_byte": 20,
+          "source_sha256": "1213068b4de4e29e84756f069f68c31cf63ee35fd4b56c87f7228e6bdd9e08e4",
+          "viewport_sha256": "6411d810db816b8f8e014b94eb5120f7936a07f0a15ee92dd64329c69508f374",
+          "pixel_width": 1024,
+          "pixel_height": 916
+        }
+      ]
+    },
+    {
+      "name": "managed-zsh-version",
+      "scope": "target-free",
+      "command": [
+        "/usr/bin/zsh",
+        "-f",
+        "-c",
+        ". \"$1\"; disktest --version",
+        "fixture",
+        "/tmp/disktest-route-gallery-vjsq9jrh/home/.zshrc"
+      ],
+      "exit_status": 0,
+      "files": [
+        {
+          "file": "managed-zsh-version.stdout",
+          "bytes": 20,
+          "sha256": "1213068b4de4e29e84756f069f68c31cf63ee35fd4b56c87f7228e6bdd9e08e4"
+        },
+        {
+          "file": "managed-zsh-version.stderr",
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "file": "managed-zsh-version.ansi.txt",
+          "bytes": 20,
+          "sha256": "1213068b4de4e29e84756f069f68c31cf63ee35fd4b56c87f7228e6bdd9e08e4"
+        },
+        {
+          "file": "managed-zsh-version-result.png",
+          "bytes": 10990,
+          "sha256": "26dacccf01a9a9e7a7e7d779f1191e5b69e763ae670ac502c86a5f5d6eb27749"
+        },
+        {
+          "file": "managed-zsh-version-result.viewport.txt",
+          "bytes": 61,
+          "sha256": "6411d810db816b8f8e014b94eb5120f7936a07f0a15ee92dd64329c69508f374"
+        }
+      ],
+      "images": [
+        {
+          "file": "managed-zsh-version-result.png",
+          "source_end_byte": 20,
+          "source_sha256": "1213068b4de4e29e84756f069f68c31cf63ee35fd4b56c87f7228e6bdd9e08e4",
+          "viewport_sha256": "6411d810db816b8f8e014b94eb5120f7936a07f0a15ee92dd64329c69508f374",
+          "pixel_width": 1024,
+          "pixel_height": 916
+        }
+      ]
+    },
+    {
+      "name": "managed-shell-status",
+      "scope": "disposable-installation",
+      "command": [
+        "/usr/bin/python3",
+        "-I",
+        "-S",
+        "-B",
+        "/home/runner/work/disktest/disktest/install.py",
+        "status",
+        "--scope",
+        "user",
+        "--prefix",
+        "/tmp/disktest-route-gallery-vjsq9jrh/owned prefix",
+        "--interpreter",
+        "/usr/bin/python3",
+        "--product",
+        "both"
+      ],
+      "exit_status": 0,
+      "files": [
+        {
+          "file": "managed-shell-status.stdout",
+          "bytes": 727,
+          "sha256": "aab6114bda4f894f43e847f7509e6e6e1cb9058ebeaaef9427e823908ff6e430"
+        },
+        {
+          "file": "managed-shell-status.stderr",
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "file": "managed-shell-status.ansi.txt",
+          "bytes": 727,
+          "sha256": "aab6114bda4f894f43e847f7509e6e6e1cb9058ebeaaef9427e823908ff6e430"
+        },
+        {
+          "file": "managed-shell-status-result.png",
+          "bytes": 48645,
+          "sha256": "b94b8db630509cfaefc060c6e849aab62bde0ecd5fec067f01a9dbdc52202bf3"
+        },
+        {
+          "file": "managed-shell-status-result.viewport.txt",
+          "bytes": 758,
+          "sha256": "544073572e3fc48eb354fafffcd2a64ee05a4861c74784304ed36cb4bc977697"
+        }
+      ],
+      "images": [
+        {
+          "file": "managed-shell-status-result.png",
+          "source_end_byte": 727,
+          "source_sha256": "aab6114bda4f894f43e847f7509e6e6e1cb9058ebeaaef9427e823908ff6e430",
+          "viewport_sha256": "544073572e3fc48eb354fafffcd2a64ee05a4861c74784304ed36cb4bc977697",
+          "pixel_width": 1024,
+          "pixel_height": 916
+        }
+      ]
+    },
+    {
+      "name": "managed-shell-uninstall",
+      "scope": "disposable-installation",
+      "command": [
+        "/usr/bin/python3",
+        "-I",
+        "-S",
+        "-B",
+        "/home/runner/work/disktest/disktest/install.py",
+        "uninstall",
+        "--scope",
+        "user",
+        "--prefix",
+        "/tmp/disktest-route-gallery-vjsq9jrh/owned prefix",
+        "--interpreter",
+        "/usr/bin/python3",
+        "--bashrc",
+        "/tmp/disktest-route-gallery-vjsq9jrh/home/.bashrc",
+        "--zshrc",
+        "/tmp/disktest-route-gallery-vjsq9jrh/home/.zshrc",
+        "--apply"
+      ],
+      "exit_status": 0,
+      "files": [
+        {
+          "file": "managed-shell-uninstall.stdout",
+          "bytes": 9438,
+          "sha256": "0816f7f42e9c5bd7bc9f2a49c21aa537f75a2a5c70a7ceb38bf0d2bdc5983ef4"
+        },
+        {
+          "file": "managed-shell-uninstall.stderr",
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "file": "managed-shell-uninstall.ansi.txt",
+          "bytes": 9438,
+          "sha256": "0816f7f42e9c5bd7bc9f2a49c21aa537f75a2a5c70a7ceb38bf0d2bdc5983ef4"
+        },
+        {
+          "file": "managed-shell-uninstall-opening.png",
+          "bytes": 66406,
+          "sha256": "4ea6d5fb16f1878144f624b7053fc00b3a8aa9f67acee24c70719ed282a87d21"
+        },
+        {
+          "file": "managed-shell-uninstall-opening.viewport.txt",
+          "bytes": 1072,
+          "sha256": "b7931a83aa53f468e9b50415a5d5b3fced8ee05700234ce0bd7d601d25eb7e48"
+        },
+        {
+          "file": "managed-shell-uninstall-result.png",
+          "bytes": 176617,
+          "sha256": "d27ce54f7b76aca4f7cff77c167112e91c962c2dcfc055a0250c8bec67913345"
+        },
+        {
+          "file": "managed-shell-uninstall-result.viewport.txt",
+          "bytes": 3010,
+          "sha256": "5242855af6dcfe155b95b04976274a8a7847cf8b7c8eb2f215ec3d809b705df3"
+        }
+      ],
+      "images": [
+        {
+          "file": "managed-shell-uninstall-opening.png",
+          "source_end_byte": 1040,
+          "source_sha256": "0816f7f42e9c5bd7bc9f2a49c21aa537f75a2a5c70a7ceb38bf0d2bdc5983ef4",
+          "viewport_sha256": "b7931a83aa53f468e9b50415a5d5b3fced8ee05700234ce0bd7d601d25eb7e48",
+          "pixel_width": 1024,
+          "pixel_height": 916
+        },
+        {
+          "file": "managed-shell-uninstall-result.png",
+          "source_end_byte": 9438,
+          "source_sha256": "0816f7f42e9c5bd7bc9f2a49c21aa537f75a2a5c70a7ceb38bf0d2bdc5983ef4",
+          "viewport_sha256": "5242855af6dcfe155b95b04976274a8a7847cf8b7c8eb2f215ec3d809b705df3",
+          "pixel_width": 1024,
+          "pixel_height": 916
+        }
+      ]
+    },
+    {
+      "name": "wheel-rc4-install",
+      "scope": "disposable-venv",
+      "command": [
+        "/tmp/disktest-route-gallery-vjsq9jrh/venv/bin/python",
+        "-m",
+        "pip",
+        "--disable-pip-version-check",
+        "install",
+        "--no-index",
+        "--no-deps",
+        "/tmp/disktest-route-gallery-vjsq9jrh/old-wheel/disktest-0.9.0rc4-py3-none-any.whl"
+      ],
+      "exit_status": 0,
+      "files": [
+        {
+          "file": "wheel-rc4-install.stdout",
+          "bytes": 139,
+          "sha256": "5eeccd3243cf2517717b7218a94438df2c755bd78e790a9a3680545d1d84aa3f"
+        },
+        {
+          "file": "wheel-rc4-install.stderr",
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "file": "wheel-rc4-install.ansi.txt",
+          "bytes": 139,
+          "sha256": "5eeccd3243cf2517717b7218a94438df2c755bd78e790a9a3680545d1d84aa3f"
+        },
+        {
+          "file": "wheel-rc4-install-result.png",
+          "bytes": 18986,
+          "sha256": "6aae5c879b0113c9e8173ebafe28960ca6b6b68b0c3398f675c2e5bedd9b19ab"
+        },
+        {
+          "file": "wheel-rc4-install-result.viewport.txt",
+          "bytes": 178,
+          "sha256": "b1d57691d0d8fc97f120bd9514e72651c6dfe790a86b7e39b383a7c81f4a7142"
+        }
+      ],
+      "images": [
+        {
+          "file": "wheel-rc4-install-result.png",
+          "source_end_byte": 139,
+          "source_sha256": "5eeccd3243cf2517717b7218a94438df2c755bd78e790a9a3680545d1d84aa3f",
+          "viewport_sha256": "b1d57691d0d8fc97f120bd9514e72651c6dfe790a86b7e39b383a7c81f4a7142",
+          "pixel_width": 1024,
+          "pixel_height": 916
+        }
+      ]
+    },
+    {
+      "name": "wheel-rc4-version",
+      "scope": "target-free",
+      "command": [
+        "/tmp/disktest-route-gallery-vjsq9jrh/venv/bin/disktest",
+        "--version"
+      ],
+      "exit_status": 0,
+      "files": [
+        {
+          "file": "wheel-rc4-version.stdout",
+          "bytes": 20,
+          "sha256": "66011a27a81d13dca99849f8d85a650b13f929bbeabefd0e660b30c1f131eb35"
+        },
+        {
+          "file": "wheel-rc4-version.stderr",
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "file": "wheel-rc4-version.ansi.txt",
+          "bytes": 20,
+          "sha256": "66011a27a81d13dca99849f8d85a650b13f929bbeabefd0e660b30c1f131eb35"
+        },
+        {
+          "file": "wheel-rc4-version-result.png",
+          "bytes": 10586,
+          "sha256": "e8746b0086f55f8ab5e43b76f3fe342c47ad4f7e1043ae8a72d9316c3878d90b"
+        },
+        {
+          "file": "wheel-rc4-version-result.viewport.txt",
+          "bytes": 61,
+          "sha256": "c037cce6cec5c86fe57e4999b6c40b48a203771ed36a1a217c12f8d32262194a"
+        }
+      ],
+      "images": [
+        {
+          "file": "wheel-rc4-version-result.png",
+          "source_end_byte": 20,
+          "source_sha256": "66011a27a81d13dca99849f8d85a650b13f929bbeabefd0e660b30c1f131eb35",
+          "viewport_sha256": "c037cce6cec5c86fe57e4999b6c40b48a203771ed36a1a217c12f8d32262194a",
+          "pixel_width": 1024,
+          "pixel_height": 916
+        }
+      ]
+    },
+    {
+      "name": "wheel-install",
+      "scope": "disposable-venv",
+      "command": [
+        "/tmp/disktest-route-gallery-vjsq9jrh/venv/bin/python",
+        "-m",
+        "pip",
+        "--disable-pip-version-check",
+        "install",
+        "--no-index",
+        "--no-deps",
+        "/tmp/disktest-route-gallery-vjsq9jrh/formats/disktest-0.9.0rc5-py3-none-any.whl"
+      ],
+      "exit_status": 0,
+      "files": [
+        {
+          "file": "wheel-install.stdout",
+          "bytes": 306,
+          "sha256": "dbd5d82d49bf162b97759d6b04d3906ebfb68b633190a3f35f1447ec4fed91aa"
+        },
+        {
+          "file": "wheel-install.stderr",
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "file": "wheel-install.ansi.txt",
+          "bytes": 306,
+          "sha256": "dbd5d82d49bf162b97759d6b04d3906ebfb68b633190a3f35f1447ec4fed91aa"
+        },
+        {
+          "file": "wheel-install-result.png",
+          "bytes": 30067,
+          "sha256": "833f839e138d552aef15b8fac1aab7f822b27aa332e04748581c2d503084b1a8"
+        },
+        {
+          "file": "wheel-install-result.viewport.txt",
+          "bytes": 341,
+          "sha256": "e5d10eb5cac13ae13de7d957424ebb392131cbbdbb7d073b621e6794f791d9ff"
+        }
+      ],
+      "images": [
+        {
+          "file": "wheel-install-result.png",
+          "source_end_byte": 306,
+          "source_sha256": "dbd5d82d49bf162b97759d6b04d3906ebfb68b633190a3f35f1447ec4fed91aa",
+          "viewport_sha256": "e5d10eb5cac13ae13de7d957424ebb392131cbbdbb7d073b621e6794f791d9ff",
+          "pixel_width": 1024,
+          "pixel_height": 916
+        }
+      ]
+    },
+    {
+      "name": "wheel-missing-venv",
+      "scope": "guard-refusal",
+      "command": [
+        "/tmp/disktest-route-gallery-vjsq9jrh/without-venv/disktest",
+        "--version"
+      ],
+      "exit_status": 125,
+      "files": [
+        {
+          "file": "wheel-missing-venv.stdout",
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "file": "wheel-missing-venv.stderr",
+          "bytes": 125,
+          "sha256": "e8c36baecbdfb86175e90be77180a4d63cb0ce2a86e27b4b8d8c3a4984248316"
+        },
+        {
+          "file": "wheel-missing-venv.ansi.txt",
+          "bytes": 125,
+          "sha256": "e8c36baecbdfb86175e90be77180a4d63cb0ce2a86e27b4b8d8c3a4984248316"
+        },
+        {
+          "file": "wheel-missing-venv-result.png",
+          "bytes": 14989,
+          "sha256": "3e201bbc13fc40590da79e488191cab94c4d86573f92dce72fa1044e4655e879"
+        },
+        {
+          "file": "wheel-missing-venv-result.viewport.txt",
+          "bytes": 166,
+          "sha256": "38ae48bfcf67e9d4b21eae8c731ef58f4b8c846ac371a9a35b79c0f3e85b27c1"
+        }
+      ],
+      "images": [
+        {
+          "file": "wheel-missing-venv-result.png",
+          "source_end_byte": 125,
+          "source_sha256": "e8c36baecbdfb86175e90be77180a4d63cb0ce2a86e27b4b8d8c3a4984248316",
+          "viewport_sha256": "38ae48bfcf67e9d4b21eae8c731ef58f4b8c846ac371a9a35b79c0f3e85b27c1",
+          "pixel_width": 1024,
+          "pixel_height": 916
+        }
+      ]
+    },
+    {
+      "name": "wheel-help",
+      "scope": "target-free",
+      "command": [
+        "/tmp/disktest-route-gallery-vjsq9jrh/venv/bin/disktest",
+        "--help"
+      ],
+      "exit_status": 0,
+      "files": [
+        {
+          "file": "wheel-help.stdout",
+          "bytes": 14646,
+          "sha256": "e99763e281a82908a8ebfe4ba9d1ca71ffe79f9106f3f4024df9b94daa537d92"
+        },
+        {
+          "file": "wheel-help.stderr",
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "file": "wheel-help.ansi.txt",
+          "bytes": 14646,
+          "sha256": "e99763e281a82908a8ebfe4ba9d1ca71ffe79f9106f3f4024df9b94daa537d92"
+        },
+        {
+          "file": "wheel-help-opening.png",
+          "bytes": 26818,
+          "sha256": "2e61f67d89b5f3671e532a7a19c613fd251752b50148bb621ead779f7afe2fa2"
+        },
+        {
+          "file": "wheel-help-opening.viewport.txt",
+          "bytes": 381,
+          "sha256": "1252f4646bb5213428644c1b8daf5b29d918e76841a230885f5429466e1d5dff"
+        },
+        {
+          "file": "wheel-help-result.png",
+          "bytes": 120022,
+          "sha256": "1bf97c3b107902c56c471ab4ac241c999a5cbd9f2a37ff96a295dbba28bab535"
+        },
+        {
+          "file": "wheel-help-result.viewport.txt",
+          "bytes": 2810,
+          "sha256": "c456f685ad12c68148b28ecd90cdea99923660e882847e01e23ea5699d439206"
+        }
+      ],
+      "images": [
+        {
+          "file": "wheel-help-opening.png",
+          "source_end_byte": 349,
+          "source_sha256": "e99763e281a82908a8ebfe4ba9d1ca71ffe79f9106f3f4024df9b94daa537d92",
+          "viewport_sha256": "1252f4646bb5213428644c1b8daf5b29d918e76841a230885f5429466e1d5dff",
+          "pixel_width": 1024,
+          "pixel_height": 916
+        },
+        {
+          "file": "wheel-help-result.png",
+          "source_end_byte": 14646,
+          "source_sha256": "e99763e281a82908a8ebfe4ba9d1ca71ffe79f9106f3f4024df9b94daa537d92",
+          "viewport_sha256": "c456f685ad12c68148b28ecd90cdea99923660e882847e01e23ea5699d439206",
+          "pixel_width": 1024,
+          "pixel_height": 916
+        }
+      ]
+    },
+    {
+      "name": "wheel-version",
+      "scope": "target-free",
+      "command": [
+        "/tmp/disktest-route-gallery-vjsq9jrh/venv/bin/disktest",
+        "--version"
+      ],
+      "exit_status": 0,
+      "files": [
+        {
+          "file": "wheel-version.stdout",
+          "bytes": 20,
+          "sha256": "1213068b4de4e29e84756f069f68c31cf63ee35fd4b56c87f7228e6bdd9e08e4"
+        },
+        {
+          "file": "wheel-version.stderr",
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "file": "wheel-version.ansi.txt",
+          "bytes": 20,
+          "sha256": "1213068b4de4e29e84756f069f68c31cf63ee35fd4b56c87f7228e6bdd9e08e4"
+        },
+        {
+          "file": "wheel-version-result.png",
+          "bytes": 10290,
+          "sha256": "e407d30aae7cd83caf83389cbbbdc0f1d3be33bc732b9958f948f8b54ed3cc22"
+        },
+        {
+          "file": "wheel-version-result.viewport.txt",
+          "bytes": 61,
+          "sha256": "6411d810db816b8f8e014b94eb5120f7936a07f0a15ee92dd64329c69508f374"
+        }
+      ],
+      "images": [
+        {
+          "file": "wheel-version-result.png",
+          "source_end_byte": 20,
+          "source_sha256": "1213068b4de4e29e84756f069f68c31cf63ee35fd4b56c87f7228e6bdd9e08e4",
+          "viewport_sha256": "6411d810db816b8f8e014b94eb5120f7936a07f0a15ee92dd64329c69508f374",
+          "pixel_width": 1024,
+          "pixel_height": 916
+        }
+      ]
+    },
+    {
+      "name": "wheel-downgrade",
+      "scope": "disposable-venv",
+      "command": [
+        "/tmp/disktest-route-gallery-vjsq9jrh/venv/bin/python",
+        "-m",
+        "pip",
+        "--disable-pip-version-check",
+        "install",
+        "--no-index",
+        "--no-deps",
+        "/tmp/disktest-route-gallery-vjsq9jrh/old-wheel/disktest-0.9.0rc4-py3-none-any.whl"
+      ],
+      "exit_status": 0,
+      "files": [
+        {
+          "file": "wheel-downgrade.stdout",
+          "bytes": 308,
+          "sha256": "4558697068c36e542c2b246a3b4b789075b73a21d17fb9a54064bd726e232995"
+        },
+        {
+          "file": "wheel-downgrade.stderr",
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "file": "wheel-downgrade.ansi.txt",
+          "bytes": 308,
+          "sha256": "4558697068c36e542c2b246a3b4b789075b73a21d17fb9a54064bd726e232995"
+        },
+        {
+          "file": "wheel-downgrade-result.png",
+          "bytes": 30445,
+          "sha256": "d7cbca97a1486b6ca4dec0dd818980a3806a44bf2b88337879e8ce570b3ebac0"
+        },
+        {
+          "file": "wheel-downgrade-result.viewport.txt",
+          "bytes": 343,
+          "sha256": "edbba11647f9787b6ef6aeed1668c106ae8f5e171e4b0f576eeb1fda012f1475"
+        }
+      ],
+      "images": [
+        {
+          "file": "wheel-downgrade-result.png",
+          "source_end_byte": 308,
+          "source_sha256": "4558697068c36e542c2b246a3b4b789075b73a21d17fb9a54064bd726e232995",
+          "viewport_sha256": "edbba11647f9787b6ef6aeed1668c106ae8f5e171e4b0f576eeb1fda012f1475",
+          "pixel_width": 1024,
+          "pixel_height": 916
+        }
+      ]
+    },
+    {
+      "name": "wheel-downgraded-version",
+      "scope": "target-free",
+      "command": [
+        "/tmp/disktest-route-gallery-vjsq9jrh/venv/bin/disktest",
+        "--version"
+      ],
+      "exit_status": 0,
+      "files": [
+        {
+          "file": "wheel-downgraded-version.stdout",
+          "bytes": 20,
+          "sha256": "66011a27a81d13dca99849f8d85a650b13f929bbeabefd0e660b30c1f131eb35"
+        },
+        {
+          "file": "wheel-downgraded-version.stderr",
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "file": "wheel-downgraded-version.ansi.txt",
+          "bytes": 20,
+          "sha256": "66011a27a81d13dca99849f8d85a650b13f929bbeabefd0e660b30c1f131eb35"
+        },
+        {
+          "file": "wheel-downgraded-version-result.png",
+          "bytes": 11032,
+          "sha256": "64b34f46375664dbcacf11d861cf5674e8d36b12c99e5fe0899a1f83461930d0"
+        },
+        {
+          "file": "wheel-downgraded-version-result.viewport.txt",
+          "bytes": 61,
+          "sha256": "c037cce6cec5c86fe57e4999b6c40b48a203771ed36a1a217c12f8d32262194a"
+        }
+      ],
+      "images": [
+        {
+          "file": "wheel-downgraded-version-result.png",
+          "source_end_byte": 20,
+          "source_sha256": "66011a27a81d13dca99849f8d85a650b13f929bbeabefd0e660b30c1f131eb35",
+          "viewport_sha256": "c037cce6cec5c86fe57e4999b6c40b48a203771ed36a1a217c12f8d32262194a",
+          "pixel_width": 1024,
+          "pixel_height": 916
+        }
+      ]
+    },
+    {
+      "name": "wheel-reupgrade",
+      "scope": "disposable-venv",
+      "command": [
+        "/tmp/disktest-route-gallery-vjsq9jrh/venv/bin/python",
+        "-m",
+        "pip",
+        "--disable-pip-version-check",
+        "install",
+        "--no-index",
+        "--no-deps",
+        "/tmp/disktest-route-gallery-vjsq9jrh/formats/disktest-0.9.0rc5-py3-none-any.whl"
+      ],
+      "exit_status": 0,
+      "files": [
+        {
+          "file": "wheel-reupgrade.stdout",
+          "bytes": 306,
+          "sha256": "dbd5d82d49bf162b97759d6b04d3906ebfb68b633190a3f35f1447ec4fed91aa"
+        },
+        {
+          "file": "wheel-reupgrade.stderr",
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "file": "wheel-reupgrade.ansi.txt",
+          "bytes": 306,
+          "sha256": "dbd5d82d49bf162b97759d6b04d3906ebfb68b633190a3f35f1447ec4fed91aa"
+        },
+        {
+          "file": "wheel-reupgrade-result.png",
+          "bytes": 30542,
+          "sha256": "17186bf0f84b47c5e0ee968e1f6c7d38f48c225b6a4d4c0cbce6fe1175f65132"
+        },
+        {
+          "file": "wheel-reupgrade-result.viewport.txt",
+          "bytes": 341,
+          "sha256": "e5d10eb5cac13ae13de7d957424ebb392131cbbdbb7d073b621e6794f791d9ff"
+        }
+      ],
+      "images": [
+        {
+          "file": "wheel-reupgrade-result.png",
+          "source_end_byte": 306,
+          "source_sha256": "dbd5d82d49bf162b97759d6b04d3906ebfb68b633190a3f35f1447ec4fed91aa",
+          "viewport_sha256": "e5d10eb5cac13ae13de7d957424ebb392131cbbdbb7d073b621e6794f791d9ff",
+          "pixel_width": 1024,
+          "pixel_height": 916
+        }
+      ]
+    },
+    {
+      "name": "wheel-uninstall",
+      "scope": "disposable-venv",
+      "command": [
+        "/tmp/disktest-route-gallery-vjsq9jrh/venv/bin/python",
+        "-m",
+        "pip",
+        "--disable-pip-version-check",
+        "uninstall",
+        "-y",
+        "disktest"
+      ],
+      "exit_status": 0,
+      "files": [
+        {
+          "file": "wheel-uninstall.stdout",
+          "bytes": 124,
+          "sha256": "e7a9e7ba75dd7aae544031899fb4920911cef0e6dbef62ae1ec2245e50746d0b"
+        },
+        {
+          "file": "wheel-uninstall.stderr",
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "file": "wheel-uninstall.ansi.txt",
+          "bytes": 124,
+          "sha256": "e7a9e7ba75dd7aae544031899fb4920911cef0e6dbef62ae1ec2245e50746d0b"
+        },
+        {
+          "file": "wheel-uninstall-result.png",
+          "bytes": 18040,
+          "sha256": "1a996016c459ea4f47fbcbd6f6884addf1b7a54fd5c6aa63a2653e502f1b28ea"
+        },
+        {
+          "file": "wheel-uninstall-result.viewport.txt",
+          "bytes": 163,
+          "sha256": "12cddb86ee2c8c4aad1cfaaa1843c7a535e8f462e999c4e85ed8bdb2e6307b08"
+        }
+      ],
+      "images": [
+        {
+          "file": "wheel-uninstall-result.png",
+          "source_end_byte": 124,
+          "source_sha256": "e7a9e7ba75dd7aae544031899fb4920911cef0e6dbef62ae1ec2245e50746d0b",
+          "viewport_sha256": "12cddb86ee2c8c4aad1cfaaa1843c7a535e8f462e999c4e85ed8bdb2e6307b08",
+          "pixel_width": 1024,
+          "pixel_height": 916
+        }
+      ]
+    },
+    {
+      "name": "sdist-install",
+      "scope": "disposable-venv",
+      "command": [
+        "/tmp/disktest-route-gallery-vjsq9jrh/venv/bin/python",
+        "-m",
+        "pip",
+        "--disable-pip-version-check",
+        "install",
+        "--no-index",
+        "--no-deps",
+        "--no-build-isolation",
+        "/tmp/disktest-route-gallery-vjsq9jrh/formats/disktest-0.9.0rc5.tar.gz"
+      ],
+      "exit_status": 0,
+      "files": [
+        {
+          "file": "sdist-install.stdout",
+          "bytes": 752,
+          "sha256": "f0a28dd22a0dc7453926aabad328e1478d952cb492215eb5f2270a3bd18aa555"
+        },
+        {
+          "file": "sdist-install.stderr",
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "file": "sdist-install.ansi.txt",
+          "bytes": 752,
+          "sha256": "f0a28dd22a0dc7453926aabad328e1478d952cb492215eb5f2270a3bd18aa555"
+        },
+        {
+          "file": "sdist-install-result.png",
+          "bytes": 54646,
+          "sha256": "34f871ca43ba8e31740f09583f7defa305a757dd4fa224fbddc990c60943a74c"
+        },
+        {
+          "file": "sdist-install-result.viewport.txt",
+          "bytes": 783,
+          "sha256": "de0f7c2849e0bf2adb4c5207175557c94bc2ecce08397ad88d0b5abe698be765"
+        }
+      ],
+      "images": [
+        {
+          "file": "sdist-install-result.png",
+          "source_end_byte": 752,
+          "source_sha256": "f0a28dd22a0dc7453926aabad328e1478d952cb492215eb5f2270a3bd18aa555",
+          "viewport_sha256": "de0f7c2849e0bf2adb4c5207175557c94bc2ecce08397ad88d0b5abe698be765",
+          "pixel_width": 1024,
+          "pixel_height": 916
+        }
+      ]
+    },
+    {
+      "name": "sdist-version",
+      "scope": "target-free",
+      "command": [
+        "/tmp/disktest-route-gallery-vjsq9jrh/venv/bin/disktest",
+        "--version"
+      ],
+      "exit_status": 0,
+      "files": [
+        {
+          "file": "sdist-version.stdout",
+          "bytes": 20,
+          "sha256": "1213068b4de4e29e84756f069f68c31cf63ee35fd4b56c87f7228e6bdd9e08e4"
+        },
+        {
+          "file": "sdist-version.stderr",
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "file": "sdist-version.ansi.txt",
+          "bytes": 20,
+          "sha256": "1213068b4de4e29e84756f069f68c31cf63ee35fd4b56c87f7228e6bdd9e08e4"
+        },
+        {
+          "file": "sdist-version-result.png",
+          "bytes": 10260,
+          "sha256": "217fbf4670da807b9d986e6d21b970abe7c3d2c0188af5ea35814390e349ad75"
+        },
+        {
+          "file": "sdist-version-result.viewport.txt",
+          "bytes": 61,
+          "sha256": "6411d810db816b8f8e014b94eb5120f7936a07f0a15ee92dd64329c69508f374"
+        }
+      ],
+      "images": [
+        {
+          "file": "sdist-version-result.png",
+          "source_end_byte": 20,
+          "source_sha256": "1213068b4de4e29e84756f069f68c31cf63ee35fd4b56c87f7228e6bdd9e08e4",
+          "viewport_sha256": "6411d810db816b8f8e014b94eb5120f7936a07f0a15ee92dd64329c69508f374",
+          "pixel_width": 1024,
+          "pixel_height": 916
+        }
+      ]
+    },
+    {
+      "name": "sdist-uninstall",
+      "scope": "disposable-venv",
+      "command": [
+        "/tmp/disktest-route-gallery-vjsq9jrh/venv/bin/python",
+        "-m",
+        "pip",
+        "--disable-pip-version-check",
+        "uninstall",
+        "-y",
+        "disktest"
+      ],
+      "exit_status": 0,
+      "files": [
+        {
+          "file": "sdist-uninstall.stdout",
+          "bytes": 124,
+          "sha256": "e7a9e7ba75dd7aae544031899fb4920911cef0e6dbef62ae1ec2245e50746d0b"
+        },
+        {
+          "file": "sdist-uninstall.stderr",
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "file": "sdist-uninstall.ansi.txt",
+          "bytes": 124,
+          "sha256": "e7a9e7ba75dd7aae544031899fb4920911cef0e6dbef62ae1ec2245e50746d0b"
+        },
+        {
+          "file": "sdist-uninstall-result.png",
+          "bytes": 17952,
+          "sha256": "d1c9b7762c18bc9ed65625fa8b96eb663cb1451f8d9d0a0ba204914a3ea5ae25"
+        },
+        {
+          "file": "sdist-uninstall-result.viewport.txt",
+          "bytes": 163,
+          "sha256": "12cddb86ee2c8c4aad1cfaaa1843c7a535e8f462e999c4e85ed8bdb2e6307b08"
+        }
+      ],
+      "images": [
+        {
+          "file": "sdist-uninstall-result.png",
+          "source_end_byte": 124,
+          "source_sha256": "e7a9e7ba75dd7aae544031899fb4920911cef0e6dbef62ae1ec2245e50746d0b",
+          "viewport_sha256": "12cddb86ee2c8c4aad1cfaaa1843c7a535e8f462e999c4e85ed8bdb2e6307b08",
+          "pixel_width": 1024,
+          "pixel_height": 916
+        }
+      ]
+    }
+  ]
+}

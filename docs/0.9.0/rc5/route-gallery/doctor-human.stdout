@@ -1,0 +1,57 @@
+Activity logging: none; no automatic recovery companion. Save the terminal
+buffer if needed.
+
+DISKTEST 0.9.0-rc.5 - host and command capabilities
+---------------------------------------------------
+Checking installed utilities. No target is opened and nothing is installed.
+  Host:      linux | kernel 7.0.0-1018-aws | x86_64
+  Python:    3.12.3 | /usr/bin/python3.12
+  Page size: 4096 bytes
+  Install chain: review required for permanent privileged use
+/home/runner/work/disktest/disktest/disktest_core/host.py: must be root-owned
+and not group/world writable for a permanent privileged installation
+/home/runner/work/disktest/disktest/disktest_core: must be root-owned and not
+group/world writable for a permanent privileged installation
+/home/runner/work/disktest/disktest: must be root-owned and not group/world
+writable for a permanent privileged installation
+/home/runner/work/disktest: must be root-owned and not group/world writable for
+a permanent privileged installation
+/home/runner/work: must be root-owned and not group/world writable for a
+permanent privileged installation
+/home/runner: must be root-owned and not group/world writable for a permanent
+privileged installation
+Identity and health
+  smartctl:  not installed
+Review the distribution package providing smartctl for dependent operations
+  lsblk:     lsblk from util-linux 2.39.3
+  blockdev:  blockdev from util-linux 2.39.3
+  fuser:     fuser (PSmisc) 23.7
+Workloads
+  dd:        dd (coreutils) 9.4
+  fio:       fio-3.36
+Temporary metadata
+  wipefs:    wipefs from util-linux 2.39.3
+  parted:    parted (GNU parted) 3.6
+  partprobe: partprobe (GNU parted) 3.6
+  udevadm:   255
+  mkfs.ext4: mke2fs 1.47.0 (5-Feb-2023)
+  mke2fs:    mke2fs 1.47.0 (5-Feb-2023)
+  e2fsck:    e2fsck 1.47.0 (5-Feb-2023)
+Protocol and final state
+  sg_requests: sg_requests: version: 1.36 20210329
+  sg_sync:   version: 1.25 20191220
+  sg_readcap: Version string: 4.05 20200122
+  sg_inq:    Version string: 2.10 20210328
+  sg_logs:   Version string: 1.81 20200110
+  sg_start:  Version string: 0.67 20200930
+  hdparm:    hdparm v9.65
+  nvme:      not installed
+Review the distribution package providing nvme for dependent operations
+  blkdiscard: blkdiscard from util-linux 2.39.3
+Kernel evidence
+  journalctl: systemd 255 (255.4-1ubuntu8.19)
+  dmesg:     dmesg from util-linux 2.39.3
+Missing utilities affect their dependent steps. Version presence is not hardware
+qualification.
+Permanent privileged use requires a root-owned script and parent directories.
+Use --doctor-json for a machine-readable inventory.

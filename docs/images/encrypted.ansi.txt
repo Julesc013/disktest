@@ -1,12 +1,12 @@
 
 [1;36mDISKTEST 0.9.0-rc.5 | SIMULATION - no real device access[0m
 [2m--------------------------------------------------------[0m
-[2m2026-12-07 08:12:48 UTC[0m
+[2m2026-12-07 09:29:16 UTC[0m
 SYNTHETIC: Inactive LUKS container preserved; no metadata/payload/discard,
 permitted full read
 [2mActivity logging: none; no automatic recovery companion. Save the terminal
 buffer if needed.[0m
-[2m[08:12:48] [0mChecking identity, sector format, health and whether the drive is in
+[2m[09:29:16] [0mChecking identity, sector format, health and whether the drive is in
            use...
 
 [1;36mSelected drive[0m
@@ -57,9 +57,9 @@ required evidence prevents PASS.[0m
 [2mAvailable alternative: Full reads use the verified Flexible I/O Tester;
 engine/depth are printed in the exact command. A compiled async engine can still
 be unavailable on this kernel.[0m
-[2m[08:12:48] [0m[1mSTEP  [0m[1;36mCMD [SYNTHETIC] [0m[1;36mfio --version[0m
+[2m[09:29:16] [0m[1mSTEP  [0m[1;36mCMD [SYNTHETIC] [0m[1;36mfio --version[0m
 fio-3.38
-[2m[08:12:48] [0mEXIT [SYNTHETIC] status=0 elapsed=0.001s
+[2m[09:29:16] [0mEXIT [SYNTHETIC] status=0 elapsed=0.001s
 
 [1;36mStep 1 of 5 - Record starting health and supported native diagnostics.[0m
 [2m----------------------------------------------------------------------[0m
@@ -68,7 +68,7 @@ fio-3.38
 [2m-------------------------------[0m
 [1mSource: captured response from this earlier query:[0m
 [1;36m$ smartctl --json=o -x /dev/sdz[0m
-[2mObservation C9480b282d719e92c-000005 | captured 2026-12-07T08:12:48.095090+00:00
+[2mObservation Ce9bb08c79a54aed0-000005 | captured 2026-12-07T09:29:16.819895+00:00
 | complete[0m
 smartctl 7.4 [SYNTHETIC FIXTURE; NO HARDWARE QUERIED]
 === START OF INFORMATION SECTION ===
@@ -86,19 +86,19 @@ Self-test idle; newest completed result sequence 10
   Pending sectors: 0
   Offline uncorrectable: 0
   Interface CRC errors: 0
-[2m[08:12:48] [0mCollecting additional native reports; missing optional reports are
+[2m[09:29:16] [0mCollecting additional native reports; missing optional reports are
            recorded separately from required test coverage.
 Deep controller/inquiry output is available with --output verbose. Its full
 command responses are retained when debug logging is enabled.
-[2m[08:12:48] [0m[1mSTEP  [0m[1;36mCMD [SYNTHETIC] [0m[1;36mhdparm -I /dev/sdz[0m
-[2m[08:12:48] [0mEXIT [SYNTHETIC] status=0 elapsed=0.001s
-[2m[08:12:48] [0m[1mSTEP  [0m[1;36mCMD [SYNTHETIC] [0m[1;36msg_inq /dev/sg77[0m
-[2m[08:12:48] [0mEXIT [SYNTHETIC] status=0 elapsed=0.001s
-[2m[08:12:48] [0m[1mSTEP  [0m[1;36mCMD [SYNTHETIC] [0m[1;36msg_inq --page=0x80 /dev/sg77[0m
-[2m[08:12:48] [0mEXIT [SYNTHETIC] status=0 elapsed=0.001s
-[2m[08:12:48] [0m[1mSTEP  [0m[1;36mCMD [SYNTHETIC] [0m[1;36msg_inq --page=0x83 /dev/sg77[0m
-[2m[08:12:48] [0mEXIT [SYNTHETIC] status=0 elapsed=0.001s
-[2m[08:12:48] [0m[1mSTEP  [0m[1;36mCMD [SYNTHETIC] [0m[1;36msg_readcap --long --readonly /dev/sg77[0m
+[2m[09:29:16] [0m[1mSTEP  [0m[1;36mCMD [SYNTHETIC] [0m[1;36mhdparm -I /dev/sdz[0m
+[2m[09:29:16] [0mEXIT [SYNTHETIC] status=0 elapsed=0.001s
+[2m[09:29:16] [0m[1mSTEP  [0m[1;36mCMD [SYNTHETIC] [0m[1;36msg_inq /dev/sg77[0m
+[2m[09:29:16] [0mEXIT [SYNTHETIC] status=0 elapsed=0.001s
+[2m[09:29:16] [0m[1mSTEP  [0m[1;36mCMD [SYNTHETIC] [0m[1;36msg_inq --page=0x80 /dev/sg77[0m
+[2m[09:29:16] [0mEXIT [SYNTHETIC] status=0 elapsed=0.001s
+[2m[09:29:16] [0m[1mSTEP  [0m[1;36mCMD [SYNTHETIC] [0m[1;36msg_inq --page=0x83 /dev/sg77[0m
+[2m[09:29:16] [0mEXIT [SYNTHETIC] status=0 elapsed=0.001s
+[2m[09:29:16] [0m[1mSTEP  [0m[1;36mCMD [SYNTHETIC] [0m[1;36msg_readcap --long --readonly /dev/sg77[0m
 Read Capacity results [SYNTHETIC]:
 Protection: prot_en=0, p_type=0, p_i_exponent=0
 Last LBA=4194304 (0x400000), Number of logical blocks=4194305
@@ -106,50 +106,50 @@ Logical block length=512 bytes
 Logical blocks per physical block exponent=3
 Lowest aligned LBA=0
 Device size: 2147484160 bytes
-[2m[08:12:48] [0mEXIT [SYNTHETIC] status=0 elapsed=0.001s
+[2m[09:29:16] [0mEXIT [SYNTHETIC] status=0 elapsed=0.001s
 [1;36m  Native capacity (16): [0m4194305 logical blocks × 512 B; 2147484160 B total
-[2m[08:12:48] [0m[1mSTEP  [0m[1;36mCMD [SYNTHETIC] [0m[1;36msg_logs --list /dev/sg77[0m
-[2m[08:12:48] [0mEXIT [SYNTHETIC] status=0 elapsed=0.001s
-[2m[08:12:48] [0m[1mSTEP  [0m[1;36mCMD [SYNTHETIC] [0m[1;36msg_logs --all /dev/sg77[0m
-[2m[08:12:48] [0mEXIT [SYNTHETIC] status=0 elapsed=0.001s
-[2m[08:12:48] [0m[1;32mOK  [0m[1;32mStage 1/5 complete.[0m
+[2m[09:29:16] [0m[1mSTEP  [0m[1;36mCMD [SYNTHETIC] [0m[1;36msg_logs --list /dev/sg77[0m
+[2m[09:29:16] [0mEXIT [SYNTHETIC] status=0 elapsed=0.001s
+[2m[09:29:16] [0m[1mSTEP  [0m[1;36mCMD [SYNTHETIC] [0m[1;36msg_logs --all /dev/sg77[0m
+[2m[09:29:16] [0mEXIT [SYNTHETIC] status=0 elapsed=0.001s
+[2m[09:29:16] [0m[1;32mOK  [0m[1;32mStage 1/5 complete.[0m
 
 [1;36mStep 2 of 5 - Run a short internal drive self-test and wait for a fresh result.[0m
 [2m-------------------------------------------------------------------------------[0m
 short self-test wait: auto, at most 14400 seconds (4.0 hours); no usable device
 estimate. This is a maximum wait deadline, not an expected completion time.
-[2m[08:12:48] [0m[1mSTEP  [0m[1;36mCMD [SYNTHETIC] [0m[1;36msmartctl -t short /dev/sdz[0m
+[2m[09:29:16] [0m[1mSTEP  [0m[1;36mCMD [SYNTHETIC] [0m[1;36msmartctl -t short /dev/sdz[0m
 [SYNTHETIC] Device self-test command accepted; completion requires a fresh
 result.
-[2m[08:12:48] [0mEXIT [SYNTHETIC] status=0 elapsed=0.001s
+[2m[09:29:16] [0mEXIT [SYNTHETIC] status=0 elapsed=0.001s
 [K[1;36mshort self-test RUNNING; elapsed 0s; 10% complete; ETA unknown[0m
-[2m[08:12:48] [0mSelf-test result: Completed without error
+[2m[09:29:16] [0mSelf-test result: Completed without error
 Captured self-test entry (structured native response): {"lifetime_hours": 1011,
 "num": 1, "remaining_percent": 0, "status": {"string": [line shortened]
 [2mNative detail omitted from this display; no complete file log is active. Use
 --output verbose to show full reports.[0m
-[2m[08:12:48] [0m[1;32mOK  [0m[1;32mFresh short self-test completed successfully after observed[0m
+[2m[09:29:16] [0m[1;32mOK  [0m[1;32mFresh short self-test completed successfully after observed[0m
 [1;32m               running state[0m
-[2m[08:12:48] [0m[1;32mOK  [0m[1;32mStage 2/5 complete.[0m
+[2m[09:29:16] [0m[1;32mOK  [0m[1;32mStage 2/5 complete.[0m
 
 [1;36mStep 3 of 5 - Read the entire exposed disk: 2 GiB (2,147,484,160 bytes).[0m
 [2m------------------------------------------------------------------------[0m
-[2m[08:12:48] [0m[1mSTEP  [0m[1;36mCMD [SYNTHETIC] [0m[1;36mfio --name=disktest --filename=/dev/sdz --ioengine=libaio --iodepth=8 --numjobs=1 --thread=1 --direct=1 --offset=0 --size=2147483648 --bs=1048576 --rw=read --allow_file_create=0 --verify_state_save=0 --verify_dump=0 --verify_fatal=1 --exitall_on_error=1 --eta=never --output-format=json --readonly --verify=0 --status-interval=10[0m
-[2m[08:12:48] [0mEXIT [SYNTHETIC] status=0 elapsed=0.001s
+[2m[09:29:16] [0m[1mSTEP  [0m[1;36mCMD [SYNTHETIC] [0m[1;36mfio --name=disktest --filename=/dev/sdz --ioengine=libaio --iodepth=8 --numjobs=1 --thread=1 --direct=1 --offset=0 --size=2147483648 --bs=1048576 --rw=read --allow_file_create=0 --verify_state_save=0 --verify_dump=0 --verify_fatal=1 --exitall_on_error=1 --eta=never --output-format=json --readonly --verify=0 --status-interval=10[0m
+[2m[09:29:16] [0mEXIT [SYNTHETIC] status=0 elapsed=0.001s
 fio job: disktest; reported error code: 0
 read: 2,147,483,648 bytes; 2,048 completed I/Os
 write: 0 bytes
 Verification verdict uses the checked error code and exact planned read/write
 byte counts.
-[2m[08:12:48] [0m[1mSTEP  [0m[1;36mCMD [SYNTHETIC] [0m[1;36mfio --name=disktest --filename=/dev/sdz --ioengine=libaio --iodepth=8 --numjobs=1 --thread=1 --direct=1 --offset=2147483648 --size=512 --bs=512 --rw=read --allow_file_create=0 --verify_state_save=0 --verify_dump=0 --verify_fatal=1 --exitall_on_error=1 --eta=never --output-format=json --readonly --verify=0 --status-interval=10[0m
-[2m[08:12:48] [0mEXIT [SYNTHETIC] status=0 elapsed=0.001s
+[2m[09:29:16] [0m[1mSTEP  [0m[1;36mCMD [SYNTHETIC] [0m[1;36mfio --name=disktest --filename=/dev/sdz --ioengine=libaio --iodepth=8 --numjobs=1 --thread=1 --direct=1 --offset=2147483648 --size=512 --bs=512 --rw=read --allow_file_create=0 --verify_state_save=0 --verify_dump=0 --verify_fatal=1 --exitall_on_error=1 --eta=never --output-format=json --readonly --verify=0 --status-interval=10[0m
+[2m[09:29:16] [0mEXIT [SYNTHETIC] status=0 elapsed=0.001s
 fio job: disktest; reported error code: 0
 read: 512 bytes; 1 completed I/Os
 write: 0 bytes
 Verification verdict uses the checked error code and exact planned read/write
 byte counts.
-[2m[08:12:48] [0m[1;32mOK  [0m[1;32mExact direct-read coverage: 2147484160 bytes[0m
-[2m[08:12:48] [0m[1;32mOK  [0m[1;32mStage 3/5 complete.[0m
+[2m[09:29:16] [0m[1;32mOK  [0m[1;32mExact direct-read coverage: 2147484160 bytes[0m
+[2m[09:29:16] [0m[1;32mOK  [0m[1;32mStage 3/5 complete.[0m
 [2mExtended self-test not needed: a full host pass completed.[0m
 
 [1;36mStep 5 of 5 - Check final health and errors; report completed coverage and
@@ -160,7 +160,7 @@ result.[0m
 [2m-----------------------------[0m
 [1mSource: captured response from this earlier query:[0m
 [1;36m$ smartctl --json=o -x /dev/sdz[0m
-[2mObservation C9480b282d719e92c-000023 | captured 2026-12-07T08:12:48.133964+00:00
+[2mObservation Ce9bb08c79a54aed0-000023 | captured 2026-12-07T09:29:16.846604+00:00
 | complete[0m
 smartctl 7.4 [SYNTHETIC FIXTURE; NO HARDWARE QUERIED]
 === START OF INFORMATION SECTION ===
@@ -178,20 +178,20 @@ Self-test idle; newest completed result sequence 11
   Pending sectors: 0
   Offline uncorrectable: 0
   Interface CRC errors: 0
-[2m[08:12:48] [0mHealth comparison: no new issue found in the checked fields
-[2m[08:12:48] [0mCollecting additional native reports; missing optional reports are
+[2m[09:29:16] [0mHealth comparison: no new issue found in the checked fields
+[2m[09:29:16] [0mCollecting additional native reports; missing optional reports are
            recorded separately from required test coverage.
 Deep controller/inquiry output is available with --output verbose. Its full
 command responses are retained when debug logging is enabled.
-[2m[08:12:48] [0m[1mSTEP  [0m[1;36mCMD [SYNTHETIC] [0m[1;36mhdparm -I /dev/sdz[0m
-[2m[08:12:48] [0mEXIT [SYNTHETIC] status=0 elapsed=0.001s
-[2m[08:12:48] [0m[1mSTEP  [0m[1;36mCMD [SYNTHETIC] [0m[1;36msg_inq /dev/sg77[0m
-[2m[08:12:48] [0mEXIT [SYNTHETIC] status=0 elapsed=0.001s
-[2m[08:12:48] [0m[1mSTEP  [0m[1;36mCMD [SYNTHETIC] [0m[1;36msg_inq --page=0x80 /dev/sg77[0m
-[2m[08:12:48] [0mEXIT [SYNTHETIC] status=0 elapsed=0.001s
-[2m[08:12:48] [0m[1mSTEP  [0m[1;36mCMD [SYNTHETIC] [0m[1;36msg_inq --page=0x83 /dev/sg77[0m
-[2m[08:12:48] [0mEXIT [SYNTHETIC] status=0 elapsed=0.001s
-[2m[08:12:48] [0m[1mSTEP  [0m[1;36mCMD [SYNTHETIC] [0m[1;36msg_readcap --long --readonly /dev/sg77[0m
+[2m[09:29:16] [0m[1mSTEP  [0m[1;36mCMD [SYNTHETIC] [0m[1;36mhdparm -I /dev/sdz[0m
+[2m[09:29:16] [0mEXIT [SYNTHETIC] status=0 elapsed=0.001s
+[2m[09:29:16] [0m[1mSTEP  [0m[1;36mCMD [SYNTHETIC] [0m[1;36msg_inq /dev/sg77[0m
+[2m[09:29:16] [0mEXIT [SYNTHETIC] status=0 elapsed=0.001s
+[2m[09:29:16] [0m[1mSTEP  [0m[1;36mCMD [SYNTHETIC] [0m[1;36msg_inq --page=0x80 /dev/sg77[0m
+[2m[09:29:16] [0mEXIT [SYNTHETIC] status=0 elapsed=0.001s
+[2m[09:29:16] [0m[1mSTEP  [0m[1;36mCMD [SYNTHETIC] [0m[1;36msg_inq --page=0x83 /dev/sg77[0m
+[2m[09:29:16] [0mEXIT [SYNTHETIC] status=0 elapsed=0.001s
+[2m[09:29:16] [0m[1mSTEP  [0m[1;36mCMD [SYNTHETIC] [0m[1;36msg_readcap --long --readonly /dev/sg77[0m
 Read Capacity results [SYNTHETIC]:
 Protection: prot_en=0, p_type=0, p_i_exponent=0
 Last LBA=4194304 (0x400000), Number of logical blocks=4194305
@@ -199,13 +199,13 @@ Logical block length=512 bytes
 Logical blocks per physical block exponent=3
 Lowest aligned LBA=0
 Device size: 2147484160 bytes
-[2m[08:12:48] [0mEXIT [SYNTHETIC] status=0 elapsed=0.001s
+[2m[09:29:16] [0mEXIT [SYNTHETIC] status=0 elapsed=0.001s
 [1;36m  Native capacity (16): [0m4194305 logical blocks × 512 B; 2147484160 B total
-[2m[08:12:48] [0m[1mSTEP  [0m[1;36mCMD [SYNTHETIC] [0m[1;36msg_logs --list /dev/sg77[0m
-[2m[08:12:48] [0mEXIT [SYNTHETIC] status=0 elapsed=0.001s
-[2m[08:12:48] [0m[1mSTEP  [0m[1;36mCMD [SYNTHETIC] [0m[1;36msg_logs --all /dev/sg77[0m
-[2m[08:12:48] [0mEXIT [SYNTHETIC] status=0 elapsed=0.001s
-[2m[08:12:48] [0m[1;32mOK  [0m[1;32mStage 5/5 complete.[0m
+[2m[09:29:16] [0m[1mSTEP  [0m[1;36mCMD [SYNTHETIC] [0m[1;36msg_logs --list /dev/sg77[0m
+[2m[09:29:16] [0mEXIT [SYNTHETIC] status=0 elapsed=0.001s
+[2m[09:29:16] [0m[1mSTEP  [0m[1;36mCMD [SYNTHETIC] [0m[1;36msg_logs --all /dev/sg77[0m
+[2m[09:29:16] [0mEXIT [SYNTHETIC] status=0 elapsed=0.001s
+[2m[09:29:16] [0m[1;32mOK  [0m[1;32mStage 5/5 complete.[0m
 
 [1;33mResult[0m
 [2m------------[0m
@@ -231,7 +231,7 @@ Device size: 2147484160 bytes
 [2m--------------[0m
 [1;36m  Device:    [0m/dev/sdz | SYNTHETIC SIMULATION
 [1;36m  Identity:  [0m[1mSIMULATED WORKSHOP SSD | SIM-ENCRYPTED-LAYOUT[0m
-[1;36m  Steps:     [0m4 complete / 5 planned; 1 not needed | elapsed 0.1s
+[1;36m  Steps:     [0m4 complete / 5 planned; 1 not needed | elapsed 0.0s
 [1;36m  Native time: [0m0.0s summed subprocess wall time; 0.0s controlled pauses
                (including discovery). Firmware/device active time is not
                measured by this sum.

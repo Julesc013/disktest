@@ -1,0 +1,50 @@
+Quit [q] | Preserve data [p]
+Start this procedure [No]: options
+
+
+Options
+------------
+   1  Test coverage                tests, ranges and required work
+   2  Run behaviour                pauses, timing and investigation
+   3  Display and recording        screen, input and optional evidence file
+   a  Advanced                     individual steps and parameters
+   0  Back to Review
+Option group [Back]: 1
+
+
+Options > Test coverage
+-----------------------
+   1  Self-tests                   short selected, long conditional | short
+                                   (procedure default)
+   2  Verified sample size         1 GiB maximum per sample
+   3  Temporary partition          1 GiB maximum
+   4  Full reads / comparison      read off; compare off
+   5  Individual steps             selections and parameters
+   6  Preserve data                ordinary applicable procedure
+   0  Back to Options
+Setting [Back]: 1
+
+  Selected / default: short / short (procedure default)
+Short | Long | Both | None
+Drive self-tests [Short]: 
+
+Self-test choice: short (interactive selection). Requested results remain
+required even if unavailable or turned off.
+Procedure changed. Review the updated plan and work-order checks before
+starting.
+
+Options > Test coverage
+-----------------------
+   1  Self-tests                   short selected, long conditional | short
+                                   (interactive selection)
+   2  Verified sample size         1 GiB maximum per sample
+   3  Temporary partition          1 GiB maximum
+   4  Full reads / comparison      read off; compare off
+   5  Individual steps             selections and parameters
+   6  Preserve data                ordinary applicable procedure
+   0  Back to Options
+Setting [Back]: 2
+
+Actual ranges are bounded by the evaluated device geometry.
+  Selected / default: 1 GiB / 1 GiB (release default)
+Maximum bytes per verified sample [1073741824]: 

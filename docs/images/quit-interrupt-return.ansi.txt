@@ -1,7 +1,7 @@
 
 [1;36mDISKTEST 0.9.0-rc.5 | SIMULATION - no real device access[0m
 [2m--------------------------------------------------------[0m
-[2m2026-12-07 08:11:46 UTC[0m
+[2m2026-12-07 09:28:29 UTC[0m
 SYNTHETIC: 512e ATA/SATA HDD; metadata, sample, one full zero write
 Activity files can include device serials and local paths. Concise/normal retain
 summaries; verbose/debug retain complete application events. Nothing is
@@ -14,6 +14,7 @@ buffer if needed.[0m
 
 [1;36mAdvisory drive inventory — does not select a target[0m
 [2m---------------------------------------------------[0m
+[1;36m  Provider:  [0m[2madaptive (release default); 5 s per route[0m
 SYNTHETIC only: /dev/sdz | 2 GiB | SIMULATED WORKSHOP HDD
 
 [1;36mSelect the physical drive[0m
@@ -26,7 +27,7 @@ checked again before approval.
 [q][0m
 [1;36mDevice: [0m1
 
-[2m[08:11:46] [0mChecking identity, sector format, health and whether the drive is in
+[2m[09:28:29] [0mChecking identity, sector format, health and whether the drive is in
            use...
 
 [1;36mSelected drive[0m

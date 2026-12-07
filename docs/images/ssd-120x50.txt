@@ -1,7 +1,7 @@
 
 DISKTEST 0.9.0-rc.5 | SIMULATION - no real device access
 --------------------------------------------------------
-2026-12-07 08:11:26 UTC
+2026-12-07 09:28:14 UTC
 SYNTHETIC: 512e SATA SSD; front/tail compare samples and full read
 Activity files can include device serials and local paths. Concise/normal retain summaries;
 verbose/debug retain complete application events. Nothing is uploaded.
@@ -12,6 +12,7 @@ Activity logging: none; no automatic recovery companion. Save the terminal buffe
 
 Advisory drive inventory — does not select a target
 ---------------------------------------------------
+  Provider:  adaptive (release default); 5 s per route
 SYNTHETIC only: /dev/sdz | 2 GiB | SIMULATED WORKSHOP SSD
 
 Select the physical drive
@@ -23,7 +24,7 @@ before approval.
 Path or row number | filter TEXT | next/prev | list | refresh | Help [?] | Quit [q]
 Device: 1
 
-[08:11:26] Checking identity, sector format, health and whether the drive is in use...
+[09:28:14] Checking identity, sector format, health and whether the drive is in use...
 
 Selected drive
 --------------

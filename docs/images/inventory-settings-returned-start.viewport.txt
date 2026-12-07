@@ -1,6 +1,6 @@
-   0  Back to Options > Display and recording
 Advanced setting [Back]: 3
 
+  Selected / default: [] / [] (release default)
   Current literal arguments: []
 Custom inventory argument list [keep]: ["fixture-provider","literal argument",""
 ]

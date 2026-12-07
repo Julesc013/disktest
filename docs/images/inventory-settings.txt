@@ -1,7 +1,7 @@
 
 DISKTEST 0.9.0-rc.5 | SIMULATION - no real device access
 --------------------------------------------------------
-2026-12-07 08:12:01 UTC
+2026-12-07 09:28:43 UTC
 SYNTHETIC: 512e ATA/SATA HDD; metadata, sample, one full zero write
 Activity files can include device serials and local paths. Concise/normal retain
 summaries; verbose/debug retain complete application events. Nothing is
@@ -14,6 +14,7 @@ buffer if needed.
 
 Advisory drive inventory — does not select a target
 ---------------------------------------------------
+  Provider:  adaptive (release default); 5 s per route
 SYNTHETIC only: /dev/sdz | 2 GiB | SIMULATED WORKSHOP HDD
 
 Select the physical drive
@@ -26,7 +27,7 @@ Path or row number | filter TEXT | next/prev | list | refresh | Help [?] | Quit
 [q]
 Device: 1
 
-[08:12:01] Checking identity, sector format, health and whether the drive is in
+[09:28:43] Checking identity, sector format, health and whether the drive is in
            use...
 
 Selected drive
@@ -133,6 +134,7 @@ Options > Display and recording > Startup inventory
    0  Back to Options > Display and recording
 Advanced setting [Back]: 1
 
+  Selected / default: auto / auto (release default)
 Auto | Adaptive | Stock | Kernel | Custom | None
 Startup advisory inventory [Auto]: custom
 
@@ -146,6 +148,7 @@ Options > Display and recording > Startup inventory
    0  Back to Options > Display and recording
 Advanced setting [Back]: 2
 
+  Selected / default: 5 s / 5 s (release default)
 Input: 0.1..30
 Inventory deadline seconds [5.0]: 3
 
@@ -159,6 +162,7 @@ Options > Display and recording > Startup inventory
    0  Back to Options > Display and recording
 Advanced setting [Back]: 3
 
+  Selected / default: [] / [] (release default)
   Current literal arguments: []
 Custom inventory argument list [keep]: ["fixture-provider","literal argument",""]
 

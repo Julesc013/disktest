@@ -1,0 +1,42 @@
+
+Select the physical drive
+-------------------------
+This compact list is a snapshot. Match the physical label; the selected drive is
+checked again before approval.
+  Page:      1/2 | rows 1–12 of 15 matches
+   1  /dev/fixture00 | 1 MiB       FIXTURE MODEL 00 | sas
+      ID: FIXTURE-SERIAL-00-1 | no mounts reported; other use not yet audited
+   2  /dev/fixture01 | 2 MiB       FIXTURE MODEL 01 | sas
+      ID: FIXTURE-SERIAL-01-1 | mounts reported; requires resolution
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

@@ -1,0 +1,19 @@
+Activity logging: none; no automatic recovery companion. Save the terminal
+buffer if needed.
+baseline observe Initial identity and health evidence | parameters: none
+short self-test Short internal self-test | parameters: selftest_timeout,
+poll_seconds
+prepare metadata Temporary GPT and scratch partition | parameters: scratch_bytes
+front payload Front sample write and comparison | parameters: sample_bytes
+filesystem metadata Temporary ext4 creation and read-only check | parameters:
+none
+teardown metadata Required temporary metadata cleanup | parameters: none
+zero payload One full zero write with persistence | parameters: timeout
+compare read Full zero readback and comparison | parameters: timeout
+tail payload Tail sample write and comparison | parameters: sample_bytes
+read read One full logical read | parameters: timeout, read_engine, read_depth
+long self-test Extended internal self-test | parameters: selftest_timeout,
+poll_seconds
+discard deallocate Optional final deallocation | parameters: timeout
+post observe Final health, coverage and conclusion | parameters: none
+remove detach Approved local SCSI detach | parameters: none

@@ -1,0 +1,50 @@
+  Changes:   unpartitioned; full exposed range zero-written and persistence
+             barriers completed; no full readback claimed
+  Coverage:  1,073,741,824 unique bytes read; 2,147,484,160 written;
+             1,073,741,824 compared; 2,147,484,160 persisted
+  Full readback: not selected; a zero write does not prove readback
+  Still required: none in this assessed procedure
+  Next:      Use the recorded work order to complete any deployment or company
+             acceptance checks.
+
+Completed work
+--------------
+  Device:    /dev/sdz | SYNTHETIC SIMULATION
+  Identity:  SIMULATED WORKSHOP HDD | SIM-SATA-HDD
+  Steps:     8 complete / 9 planned; 1 not needed | elapsed 0.1s
+  Native time: 0.0s summed subprocess wall time; 0.0s controlled pauses
+               (including discovery). Firmware/device active time is not
+               measured by this sum.
+  Temperature guard: off — temperatures recorded; no thermal pauses/stops
+  Temperature: peak observed 32.0C across 12 readings; 0.0s cooling wait
+Verified coverage and condition
+  Full zero write: COMPLETE — 2,147,484,160 bytes; persistence barriers
+                   completed
+  Logical reads: 1,073,741,824 / 2,147,484,160 unique bytes
+  Internal tests: short fresh completion verified
+
+Health: before → after
+----------------------
+  Overall health: PASS → PASS
+  Temperature C: 32 → 32
+Other reported counters unchanged. Existing defects remain findings below.
+
+Stage results
+-------------
+NOT NEEDED long 0.0s Extended self-test if no full host pass completes
+8 stages completed; --output verbose shows individual stage timings.
+  Work order: checked by operator; technical result and company acceptance
+              remain distinct
+  Evidence:  File logging off; retained structured evidence can be saved
+             explicitly
+  Recovery:  Off; no saved recovery
+Coverage refers to exposed logical addresses. It does not certify future
+reliability, inaccessible media, sanitization or end-to-end protection tags.
+  Result:    PASS — Required tests completed
+  Next:      Use the recorded work order to complete any deployment or company
+             acceptance checks.
+  Report saved: /tmp/disktest-captures-s7qsbjwz/report-journey/approved.json |
+                SHA256
+                a5d4027f136f486b18243ce083fe338b2c6b4a08bd2710736cf2ceb7ce75e8fc
+Done [e] | Details [d] | Save report [s]
+Completed run [Done]: 

@@ -1,4 +1,3 @@
-   3  Display and recording        screen, input and optional evidence file
    a  Advanced                     individual steps and parameters
    0  Back to Review
 Option group [Back]: 3
@@ -8,7 +7,7 @@ Options > Display and recording
 -------------------------------
    1  Display detail               normal
    2  Activity log                 debug:
-                                   /tmp/disktest-captures-lgx73rux/settings-outp
+                                   /tmp/disktest-captures-s7qsbjwz/settings-outp
                                    ut/synthetic-session.log.txt
    3  Progress display             auto
    4  Terminal colour              auto
@@ -18,6 +17,7 @@ Options > Display and recording
    0  Back to Options
 Setting [Back]: 1
 
+  Selected / default: normal / normal (release default)
 Concise | Normal | Verbose
 Display detail [Normal]: ?
 
@@ -34,7 +34,7 @@ Options > Display and recording
 -------------------------------
    1  Display detail               normal
    2  Activity log                 debug:
-                                   /tmp/disktest-captures-lgx73rux/settings-outp
+                                   /tmp/disktest-captures-s7qsbjwz/settings-outp
                                    ut/synthetic-session.log.txt
    3  Progress display             auto
    4  Terminal colour              auto

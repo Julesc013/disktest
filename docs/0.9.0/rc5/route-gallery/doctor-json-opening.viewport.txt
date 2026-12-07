@@ -1,0 +1,42 @@
+{
+  "delivery": {
+    "engine_path": "/home/runner/work/disktest/disktest/disktest_core/host.py",
+    "engine_route": "package-directory",
+    "isolated": true,
+    "site_disabled": true
+  },
+  "hardware_qualification_performed": false,
+  "host": {
+    "architecture": "x86_64",
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

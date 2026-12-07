@@ -1,7 +1,7 @@
 
 [1;36mDISKTEST 0.9.0-rc.5 | SIMULATION - no real device access[0m
 [2m--------------------------------------------------------[0m
-[2m2026-12-07 08:11:26 UTC[0m
+[2m2026-12-07 09:28:14 UTC[0m
 SYNTHETIC: 512e SATA SSD; front/tail compare samples and full read
 Activity files can include device serials and local paths. Concise/normal retain summaries;
 verbose/debug retain complete application events. Nothing is uploaded.
@@ -12,6 +12,7 @@ verbose/debug retain complete application events. Nothing is uploaded.
 
 [1;36mAdvisory drive inventory — does not select a target[0m
 [2m---------------------------------------------------[0m
+[1;36m  Provider:  [0m[2madaptive (release default); 5 s per route[0m
 SYNTHETIC only: /dev/sdz | 2 GiB | SIMULATED WORKSHOP SSD
 
 [1;36mSelect the physical drive[0m
@@ -23,7 +24,7 @@ before approval.
 [1mPath or row number | filter TEXT | next/prev | list | refresh | Help [?] | Quit [q][0m
 [1;36mDevice: [0m1
 
-[2m[08:11:26] [0mChecking identity, sector format, health and whether the drive is in use...
+[2m[09:28:14] [0mChecking identity, sector format, health and whether the drive is in use...
 
 [1;36mSelected drive[0m
 [2m--------------[0m

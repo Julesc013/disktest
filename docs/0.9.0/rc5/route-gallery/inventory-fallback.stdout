@@ -1,0 +1,13 @@
+
+Advisory drive inventory — does not select a target
+---------------------------------------------------
+  Provider:  custom (explicit invocation); 5 s per route
+Custom advisory listing; independently supervised, without elevated disk
+authority.
+Advisory provider custom: failed. Owned activity has settled; no target was
+selected.
+Optional inventory unavailable; trying stock lsblk.
+Stock lsblk listing; the internal selector checks devices independently.
+FIXTURE STOCK TABLE
+NAME SIZE TYPE
+fixture-stock 4K disk

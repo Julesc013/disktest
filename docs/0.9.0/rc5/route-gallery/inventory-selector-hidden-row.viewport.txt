@@ -1,0 +1,42 @@
+      ID: FIXTURE-SERIAL-08-1 | no mounts reported; other use not yet audited
+  10  /dev/fixture09 | 10 MiB      FIXTURE MODEL 09 | sas
+      ID: FIXTURE-SERIAL-09-1 | no mounts reported; other use not yet audited
+  11  /dev/fixture10 | 11 MiB      FIXTURE MODEL 10 | sas
+      ID: FIXTURE-SERIAL-10-1 | no mounts reported; other use not yet audited
+  12  /dev/fixture11 | 12 MiB      FIXTURE MODEL 11 | sas
+      ID: FIXTURE-SERIAL-11-1 | no mounts reported; other use not yet audited
+Use next/prev to change page; only numbered rows on this page are selectable.
+Path or row number | filter TEXT | next/prev | list | refresh | Help [?] | Quit
+[q]
+Device: 
+Select the physical drive
+-------------------------
+This compact list is a snapshot. Match the physical label; the selected drive is
+checked again before approval.
+  Page:      2/2 | rows 13–15 of 15 matches
+  13  /dev/fixture12 | 13 MiB      FIXTURE MODEL 12 | sas
+      ID: FIXTURE-SERIAL-12-1 | no mounts reported; other use not yet audited
+  14  /dev/fixture13 | 14 MiB      FIXTURE MODEL 13 | sas
+      ID: FIXTURE-SERIAL-13-1 | no mounts reported; other use not yet audited
+  15  /dev/fixture14 | 15 MiB      FIXTURE MODEL 14 | sas
+      ID: FIXTURE-SERIAL-14-1 | no mounts reported; other use not yet audited
+Use next/prev to change page; only numbered rows on this page are selectable.
+Path or row number | filter TEXT | next/prev | list | refresh | Help [?] | Quit
+[q]
+Device: Choose a row number actually shown in this snapshot.
+
+Select the physical drive
+-------------------------
+This compact list is a snapshot. Match the physical label; the selected drive is
+checked again before approval.
+  Page:      2/2 | rows 13–15 of 15 matches
+  13  /dev/fixture12 | 13 MiB      FIXTURE MODEL 12 | sas
+      ID: FIXTURE-SERIAL-12-1 | no mounts reported; other use not yet audited
+  14  /dev/fixture13 | 14 MiB      FIXTURE MODEL 13 | sas
+      ID: FIXTURE-SERIAL-13-1 | no mounts reported; other use not yet audited
+  15  /dev/fixture14 | 15 MiB      FIXTURE MODEL 14 | sas
+      ID: FIXTURE-SERIAL-14-1 | no mounts reported; other use not yet audited
+Use next/prev to change page; only numbered rows on this page are selectable.
+Path or row number | filter TEXT | next/prev | list | refresh | Help [?] | Quit
+[q]
+Device:

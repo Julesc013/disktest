@@ -1,0 +1,50 @@
+   2  Run behaviour                pauses, timing and investigation
+   3  Display and recording        screen, input and optional evidence file
+   a  Advanced                     individual steps and parameters
+   0  Back to Review
+Option group [Back]: 1
+
+
+Options > Test coverage
+-----------------------
+   1  Self-tests                   short selected, long conditional | short
+                                   (procedure default)
+   2  Verified sample size         1 GiB maximum per sample
+   3  Temporary partition          1 GiB maximum
+   4  Full-read performance        required read; fio/libaio; depth 8; preferred
+   5  Final SSD discard            off
+   6  Individual steps             selections and parameters
+   7  Preserve data                ordinary applicable procedure
+   0  Back to Options
+Setting [Back]: 5
+
+Discard/TRIM tells an SSD that blocks are no longer needed. It is not a
+verification test or secure erase. Default off; if selected, it runs after
+verification under the current device and site requirements.
+  Selected / default: off / off (release default)
+Yes [y] | No [n]
+Discard after testing [No]: yes
+
+Changed Discard after testing: off → on.
+Procedure changed. Review the updated plan and work-order checks before
+starting.
+
+Options > Test coverage
+-----------------------
+   1  Self-tests                   short selected, long conditional | short
+                                   (procedure default)
+   2  Verified sample size         1 GiB maximum per sample
+   3  Temporary partition          1 GiB maximum
+   4  Full-read performance        required read; fio/libaio; depth 8; preferred
+   5  Final SSD discard            on
+   6  Individual steps             selections and parameters
+   7  Preserve data                ordinary applicable procedure
+   0  Back to Options
+Setting [Back]: 5
+
+Discard/TRIM tells an SSD that blocks are no longer needed. It is not a
+verification test or secure erase. Default off; if selected, it runs after
+verification under the current device and site requirements.
+  Selected / default: on / off (interactive selection)
+Yes [y] | No [n]
+Discard after testing [Yes]: 

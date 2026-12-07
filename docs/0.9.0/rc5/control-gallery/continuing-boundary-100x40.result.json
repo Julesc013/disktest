@@ -1,12 +1,12 @@
 {
   "argv": [
     "/usr/bin/python3",
-    "/tmp/tmpzm_cn0vg/worker.py"
+    "/tmp/tmpddvozon4/worker.py"
   ],
   "returncode": 0,
-  "stdout": "WORKER_READY 2967\nWORKER_DONE 2967\n",
+  "stdout": "WORKER_READY 2926\nWORKER_DONE 2926\n",
   "stderr": "",
-  "elapsed": 1.660084650999977,
+  "elapsed": 1.6434122409999645,
   "interrupted": false,
   "timed_out": false,
   "truncated": false,
@@ -17,25 +17,25 @@
   "provenance": {
     "requested_argv": [
       "/usr/bin/python3",
-      "/tmp/tmpzm_cn0vg/worker.py"
+      "/tmp/tmpddvozon4/worker.py"
     ],
     "resolved_executable": "/usr/bin/python3",
     "executable_identity": [
-      2049,
+      64512,
       2110,
       8020928,
       1788171506000000000,
-      1794942632349736328
+      1795946662293526439
     ],
     "reported_version": "",
     "version_state": "not-observed",
-    "started_utc": "2026-12-07T08:13:59.012656+00:00",
-    "finished_utc": "2026-12-07T08:14:00.673556+00:00",
+    "started_utc": "2026-12-07T09:30:26.377594+00:00",
+    "finished_utc": "2026-12-07T09:30:28.020993+00:00",
     "simulated": false,
-    "command_id": "Cfa9029df5db9d22f-000001",
+    "command_id": "Cef9c1ef2b703390a-000001",
     "target_context": null,
-    "started_monotonic": 268.000233167,
-    "finished_monotonic": 269.661127169
+    "started_monotonic": 662.283883825,
+    "finished_monotonic": 663.927280542
   },
   "stalled": false,
   "stall_reason": "",

@@ -1,7 +1,7 @@
 
 [1;36mDISKTEST 0.9.0-rc.5 | SIMULATION - no real device access[0m
 [2m--------------------------------------------------------[0m
-[2m2026-12-07 08:11:53 UTC[0m
+[2m2026-12-07 09:28:36 UTC[0m
 SYNTHETIC: 512e ATA/SATA HDD; metadata, sample, one full zero write
 Activity files can include device serials and local paths. Concise/normal retain
 summaries; verbose/debug retain complete application events. Nothing is
@@ -14,6 +14,7 @@ buffer if needed.[0m
 
 [1;36mAdvisory drive inventory — does not select a target[0m
 [2m---------------------------------------------------[0m
+[1;36m  Provider:  [0m[2madaptive (release default); 5 s per route[0m
 SYNTHETIC only: /dev/sdz | 2 GiB | SIMULATED WORKSHOP HDD
 
 [1;36mSelect the physical drive[0m
@@ -26,7 +27,7 @@ checked again before approval.
 [q][0m
 [1;36mDevice: [0m1
 
-[2m[08:11:53] [0mChecking identity, sector format, health and whether the drive is in
+[2m[09:28:36] [0mChecking identity, sector format, health and whether the drive is in
            use...
 
 [1;36mSelected drive[0m
@@ -118,6 +119,7 @@ Quit [q] | Preserve data [p][0m
 [1;36m   0  [0m[1mBack to Options[0m
 [1;36mSetting [Back]: [0m1
 
+[1;36m  Selected / default: [0moff / off (release default)
 [1mYes [y] | No [n][0m
 [1;36mPause after every completed stage [No]: [0m
 
@@ -144,6 +146,7 @@ Quit [q] | Preserve data [p][0m
 [1;36m   0  [0m[1mBack to Options > Run behaviour[0m
 [1;36mAdvanced setting [Back]: [0m1
 
+[1;36m  Selected / default: [0mauto / auto (release default)
 [2mInput: 0 = automatic[0m
 [1;36mWorkload deadline seconds [0.0]: [0m
 
@@ -160,6 +163,7 @@ Quit [q] | Preserve data [p][0m
 [1;36m   0  [0m[1mBack to Options > Run behaviour[0m
 [1;36mAdvanced setting [Back]: [0m2
 
+[1;36m  Selected / default: [0mauto / auto (release default)
 [2mInput: auto or seconds[0m
 [1;36mSelf-test wait limit [auto]: [0m
 
@@ -176,6 +180,7 @@ Quit [q] | Preserve data [p][0m
 [1;36m   0  [0m[1mBack to Options > Run behaviour[0m
 [1;36mAdvanced setting [Back]: [0m3
 
+[1;36m  Selected / default: [0m30 s / 30 s (release default)
 [1;36mSelf-test polling interval seconds [30.0]: [0m
 
 
@@ -191,6 +196,7 @@ Quit [q] | Preserve data [p][0m
 [1;36m   0  [0m[1mBack to Options > Run behaviour[0m
 [1;36mAdvanced setting [Back]: [0m4
 
+[1;36m  Selected / default: [0m15 s / 15 s (release default)
 [1;36mProgress/status interval seconds [15.0]: [0m
 
 
@@ -206,6 +212,7 @@ Quit [q] | Preserve data [p][0m
 [1;36m   0  [0m[1mBack to Options > Run behaviour[0m
 [1;36mAdvanced setting [Back]: [0m5
 
+[1;36m  Selected / default: [0m15 s / 15 s (release default)
 [2mInput: 1..60[0m
 [1;36mTarget observation interval seconds [15.0]: [0m
 
@@ -222,6 +229,7 @@ Quit [q] | Preserve data [p][0m
 [1;36m   0  [0m[1mBack to Options > Run behaviour[0m
 [1;36mAdvanced setting [Back]: [0m6
 
+[1;36m  Selected / default: [0m300 s / 300 s (release default)
 [2mInput: 0 disables[0m
 [1;36mNo byte progress limit seconds [300.0]: [0m
 
@@ -238,6 +246,7 @@ Quit [q] | Preserve data [p][0m
 [1;36m   0  [0m[1mBack to Options > Run behaviour[0m
 [1;36mAdvanced setting [Back]: [0m7
 
+[1;36m  Selected / default: [0m2 / 2 (release default)
 [1;36mAdditional read-only diagnostic attempts [2]: [0m
 
 
@@ -263,6 +272,7 @@ Quit [q] | Preserve data [p][0m
 [1;36m   0  [0m[1mBack to Options[0m
 [1;36mSetting [Back]: [0m3
 
+[1;36m  Selected / default: [0mauto / auto (release default)
 [1mAuto | Ask | Stop[0m
 [1;36mRead-only investigation after a failure [Auto]: [0m
 
@@ -276,6 +286,7 @@ Quit [q] | Preserve data [p][0m
 [1;36m   0  [0m[1mBack to Options[0m
 [1;36mSetting [Back]: [0m4
 
+[1;36m  Selected / default: [0moff / off (release default)
 [2mInput: off, auto, or Celsius[0m
 [1;36mTemperature safeguards [off]: [0m
 

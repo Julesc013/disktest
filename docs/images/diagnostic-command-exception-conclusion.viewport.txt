@@ -4,7 +4,7 @@ Completed work
 --------------
   Device:    /dev/sdz | SYNTHETIC SIMULATION
   Identity:  SIMULATED WORKSHOP HDD | SIM-DIAGNOSTIC-COMMAND-GAP
-  Steps:     7 complete / 7 planned | elapsed 0.2s
+  Steps:     7 complete / 7 planned | elapsed 0.1s
   Native time: 0.0s summed subprocess wall time; 0.0s controlled pauses
                (including discovery). Firmware/device active time is not
                measured by this sum.
@@ -25,11 +25,11 @@ Other reported counters unchanged. Existing defects remain findings below.
 Stage results
 -------------
 7 stages completed; --output verbose shows individual stage timings.
-[08:12:14] NOTE  Failure: Final SMART evidence has command/identity errors: a
+[09:28:52] NOTE  Failure: Final SMART evidence has command/identity errors: a
                  command failed; core SMART fallback did not establish complete
                  required evidence: Core SMART query reported an error or
                  unresolved diagnostic
-[08:12:14] NOTE  Limitation: Required diagnostic evidence is incomplete: a
+[09:28:52] NOTE  Limitation: Required diagnostic evidence is incomplete: a
                  command failed; core SMART fallback did not establish complete
                  required evidence: Core SMART query reported an error or
                  unresolved diagnostic

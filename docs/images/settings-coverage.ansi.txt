@@ -1,7 +1,7 @@
 
 [1;36mDISKTEST 0.9.0-rc.5 | SIMULATION - no real device access[0m
 [2m--------------------------------------------------------[0m
-[2m2026-12-07 08:11:51 UTC[0m
+[2m2026-12-07 09:28:33 UTC[0m
 SYNTHETIC: 512e ATA/SATA HDD; metadata, sample, one full zero write
 Activity files can include device serials and local paths. Concise/normal retain
 summaries; verbose/debug retain complete application events. Nothing is
@@ -14,6 +14,7 @@ buffer if needed.[0m
 
 [1;36mAdvisory drive inventory — does not select a target[0m
 [2m---------------------------------------------------[0m
+[1;36m  Provider:  [0m[2madaptive (release default); 5 s per route[0m
 SYNTHETIC only: /dev/sdz | 2 GiB | SIMULATED WORKSHOP HDD
 
 [1;36mSelect the physical drive[0m
@@ -26,7 +27,7 @@ checked again before approval.
 [q][0m
 [1;36mDevice: [0m1
 
-[2m[08:11:51] [0mChecking identity, sector format, health and whether the drive is in
+[2m[09:28:33] [0mChecking identity, sector format, health and whether the drive is in
            use...
 
 [1;36mSelected drive[0m
@@ -121,6 +122,7 @@ Quit [q] | Preserve data [p][0m
 [1;36m   0  [0m[1mBack to Options[0m
 [1;36mSetting [Back]: [0m1
 
+[1;36m  Selected / default: [0mshort / short (procedure default)
 [1mShort | Long | Both | None[0m
 [1;36mDrive self-tests [Short]: [0m
 
@@ -142,6 +144,7 @@ starting.[0m
 [1;36mSetting [Back]: [0m2
 
 Actual ranges are bounded by the evaluated device geometry.
+[1;36m  Selected / default: [0m1 GiB / 1 GiB (release default)
 [1;36mMaximum bytes per verified sample [1073741824]: [0m
 
 
@@ -158,6 +161,7 @@ Actual ranges are bounded by the evaluated device geometry.
 [1;36mSetting [Back]: [0m3
 
 Existing partitions and data are still erased by metadata preparation.
+[1;36m  Selected / default: [0m1 GiB / 1 GiB (release default)
 [1;36mMaximum temporary partition size [1073741824]: [0m
 
 
@@ -173,11 +177,13 @@ Existing partitions and data are still erased by metadata preparation.
 [1;36m   0  [0m[1mBack to Options[0m
 [1;36mSetting [Back]: [0m4
 
+[1;36m  Selected / default: [0moff / off (release default)
 The current procedure's required work stays required. This preference can add a
 complete read pass.
 [1mYes [y] | No [n][0m
 [1;36mRequire an additional full logical read [No]: [0m
 
+[1;36m  Selected / default: [0moff / off (release default)
 [1mYes [y] | No [n][0m
 [1;36mAdd full zero readback/comparison [No]: [0m
 
@@ -217,6 +223,7 @@ Omitting required work never removes the evidence requirement.
 [1;36m   0  [0m[1mBack to Options > Test coverage[0m
 [1;36mStep [Back]: [0m2
 
+[1;36m  Selection source: [0madaptive procedure default
 auto follows this drive's procedure. off omits the test but does not erase its
 required evidence. Dependencies are updated in the plan.
 [1mAuto | On | Off[0m

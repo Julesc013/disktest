@@ -15,7 +15,7 @@ Completed work
 --------------
   Device:    /dev/sdz | SYNTHETIC SIMULATION
   Identity:  SIMULATED WORKSHOP SSD | SIM-ENCRYPTED-LAYOUT
-  Steps:     4 complete / 5 planned; 1 not needed | elapsed 0.1s
+  Steps:     4 complete / 5 planned; 1 not needed | elapsed 0.0s
   Native time: 0.0s summed subprocess wall time; 0.0s controlled pauses
                (including discovery). Firmware/device active time is not
                measured by this sum.

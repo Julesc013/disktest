@@ -2,7 +2,7 @@
 DISKTEST 0.9.0-rc.5 | SIMULATION - no
 real device access
 ----------------------------------------
-2026-12-07 08:12:16 UTC
+2026-12-07 09:28:54 UTC
 SYNTHETIC: Synthetic SCSI health
 assessment unavailable; independent
 identity, geometry and current idle
@@ -24,6 +24,8 @@ buffer if needed.
 Advisory drive inventory — does not
 select a target
 ----------------------------------------
+  Provider:  adaptive (release default);
+  5 s per route
 SYNTHETIC only: /dev/sdz | 2 GiB |
 SIMULATED WORKSHOP HDD
 
@@ -42,7 +44,7 @@ next/prev | list | refresh | Help [?] |
 Quit [q]
 Device: 1
 
-[08:12:16] Checking identity, sector
+[09:28:54] Checking identity, sector
   format, health and whether the drive
   is in use...
 

@@ -1,0 +1,34 @@
+Activity logging: none; no automatic recovery companion. Save the terminal
+buffer if needed.
+
+Resolved configuration — no device selected
+-------------------------------------------
+  Version:   0.9.0-rc.5
+  Preferences: Built-in defaults
+  Full-read fio engine: auto (release default)
+  Full-read engine selection: preferred (release default)
+  Read queue depth (0 = automatic, maximum 64):
+    0 (release default)
+  Progress/status interval seconds: 15.0 (release default)
+  Target observation interval seconds (1..60):
+    15.0 (release default)
+  No byte progress limit seconds (0 disables):
+    300.0 (release default)
+  Total idle cooling budget seconds (0 disables waiting):
+    900.0 (release default)
+  Temperature safeguards (off, auto, or Celsius):
+    0.0 (release default)
+  Read-only investigation after a failure:
+    auto (release default)
+  Additional read-only diagnostic attempts:
+    2 (release default)
+  Display detail: normal (release default)
+  Log detail: none (explicit invocation)
+  Progress display: auto (release default)
+  Terminal colour: never (explicit invocation)
+  Startup advisory inventory: auto (release default)
+  Custom inventory argument list: () (release default)
+  Inventory deadline seconds (0.1..30):
+    5.0 (release default)
+  Input mode: auto (release default)
+Only settings are validated; no procedure or prior approval is loaded.

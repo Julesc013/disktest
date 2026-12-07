@@ -1,0 +1,3 @@
+Found existing installation: disktest 0.9.0rc5
+Uninstalling disktest-0.9.0rc5:
+  Successfully uninstalled disktest-0.9.0rc5

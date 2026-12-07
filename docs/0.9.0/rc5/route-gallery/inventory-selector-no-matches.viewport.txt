@@ -1,0 +1,42 @@
+-------------------------
+This compact list is a snapshot. Match the physical label; the selected drive is
+checked again before approval.
+  Page:      1/2 | rows 1–12 of 15 matches
+   1  /dev/fixture00 | 1 MiB       FIXTURE MODEL 00 | sas
+      ID: FIXTURE-SERIAL-00-1 | no mounts reported; other use not yet audited
+   2  /dev/fixture01 | 2 MiB       FIXTURE MODEL 01 | sas
+      ID: FIXTURE-SERIAL-01-1 | mounts reported; requires resolution
+   3  /dev/fixture02 | 3 MiB       FIXTURE MODEL 02 | sas
+      ID: FIXTURE-SERIAL-02-1 | no mounts reported; other use not yet audited;
+      read-only
+   4  /dev/fixture03 | 4 MiB       FIXTURE MODEL 03 | sas
+      ID: FIXTURE-SERIAL-03-1 | no mounts reported; other use not yet audited
+   5  /dev/fixture04 | 5 MiB       FIXTURE MODEL 04 | sas
+      ID: FIXTURE-SERIAL-04-1 | no mounts reported; other use not yet audited
+   6  /dev/fixture05 | 6 MiB       FIXTURE MODEL 05 | sas
+      ID: FIXTURE-SERIAL-05-1 | no mounts reported; other use not yet audited
+   7  /dev/fixture06 | 7 MiB       FIXTURE MODEL 06 | sas
+      ID: FIXTURE-SERIAL-06-1 | no mounts reported; other use not yet audited
+   8  /dev/fixture07 | 8 MiB       FIXTURE MODEL 07 | sas
+      ID: FIXTURE-SERIAL-07-1 | no mounts reported; other use not yet audited
+   9  /dev/fixture08 | 9 MiB       FIXTURE MODEL 08 | sas
+      ID: FIXTURE-SERIAL-08-1 | no mounts reported; other use not yet audited
+  10  /dev/fixture09 | 10 MiB      FIXTURE MODEL 09 | sas
+      ID: FIXTURE-SERIAL-09-1 | no mounts reported; other use not yet audited
+  11  /dev/fixture10 | 11 MiB      FIXTURE MODEL 10 | sas
+      ID: FIXTURE-SERIAL-10-1 | no mounts reported; other use not yet audited
+  12  /dev/fixture11 | 12 MiB      FIXTURE MODEL 11 | sas
+      ID: FIXTURE-SERIAL-11-1 | no mounts reported; other use not yet audited
+Use next/prev to change page; only numbered rows on this page are selectable.
+Path or row number | filter TEXT | next/prev | list | refresh | Help [?] | Quit
+[q]
+Device: 
+Select the physical drive
+-------------------------
+This compact list is a snapshot. Match the physical label; the selected drive is
+checked again before approval.
+No matching list entries. Direct path or stable-identifier entry remains
+available.
+Path or row number | filter TEXT | next/prev | list | refresh | Help [?] | Quit
+[q]
+Device:

@@ -1,0 +1,8 @@
+
+Advisory drive inventory — does not select a target
+---------------------------------------------------
+  Provider:  stock (explicit invocation); 5 s per route
+Stock lsblk listing; the internal selector checks devices independently.
+FIXTURE STOCK TABLE
+NAME SIZE TYPE
+fixture-stock 4K disk

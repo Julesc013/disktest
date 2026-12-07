@@ -1,0 +1,50 @@
+
+Options > Display and recording
+-------------------------------
+   1  Display detail               normal
+   2  Activity log                 debug:
+                                   /tmp/disktest-captures-s7qsbjwz/recording-tra
+                                   nsitions/complete.jsonl
+   3  Progress display             auto
+   4  Terminal colour              auto
+   5  Input mode                   line
+   6  Qualification report         off; explicit retained-evidence export
+   7  Startup inventory            auto; 5 s per route (release default)
+   0  Back to Options
+Setting [Back]: 2
+
+One independent choice: none, concise, normal, verbose or debug. Changing an
+active projection creates a new segment.
+None | Concise | Normal | Verbose | Debug
+Log level [Debug]: none
+
+Previous segment saved and synchronized:
+/tmp/disktest-captures-s7qsbjwz/recording-transitions/complete.jsonl. Its
+earlier writes and coverage remain unchanged.
+  Recording boundary: Stops here; later activity is screen-only
+Activity logging: none; no automatic recovery companion. Save the terminal
+buffer if needed.
+
+Options > Display and recording
+-------------------------------
+   1  Display detail               normal
+   2  Activity log                 none; no activity file or automatic recovery
+                                   companion
+   3  Progress display             auto
+   4  Terminal colour              auto
+   5  Input mode                   line
+   6  Qualification report         off; explicit retained-evidence export
+   7  Startup inventory            auto; 5 s per route (release default)
+   0  Back to Options
+Setting [Back]: 2
+
+One independent choice: none, concise, normal, verbose or debug. Changing an
+active projection creates a new segment.
+None | Concise | Normal | Verbose | Debug
+Log level [None]: verbose
+
+A new exact path is required. Back preserves the existing log and settings;
+earlier files remain retained.
+New log destination
+[/home/runner/.local/state/disktest/logs/session-2056e6e8834aa0d6ffdc1108e5b23ef
+5-000233.log.txt]: 

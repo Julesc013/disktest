@@ -1,0 +1,6 @@
+
+Available diagnostics and testing restrictions
+----------------------------------------------
+- Mounted or held target/child storage
+No workload, format, write, discard or removal has started. No disk pass/fail
+verdict is established.

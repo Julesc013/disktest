@@ -1,0 +1,50 @@
+One independent choice: none, concise, normal, verbose or debug. Changing an
+active projection creates a new segment.
+None | Concise | Normal | Verbose | Debug
+Log level [None]: verbose
+
+A new exact path is required. Back preserves the existing log and settings;
+earlier files remain retained.
+New log destination
+[/home/runner/.local/state/disktest/logs/session-2056e6e8834aa0d6ffdc1108e5b23ef
+5-000233.log.txt]: /tmp/disktest-captures-s7qsbjwz/recording-transitions/later.l
+og.txt
+
+  Recording boundary: Begins here; earlier discarded or filtered output is
+                      unavailable
+A private activity journal is created before drive selection. These setup writes
+remain even if a later target is rejected.
+  Log:       /tmp/disktest-captures-s7qsbjwz/recording-transitions/later.log.txt
+  Log level: verbose (explicit settled-boundary choice; independent of display)
+
+Options > Display and recording
+-------------------------------
+   1  Display detail               normal
+   2  Activity log                 verbose:
+                                   /tmp/disktest-captures-s7qsbjwz/recording-tra
+                                   nsitions/later.log.txt
+   3  Progress display             auto
+   4  Terminal colour              auto
+   5  Input mode                   line
+   6  Qualification report         off; explicit retained-evidence export
+   7  Startup inventory            auto; 5 s per route (release default)
+   0  Back to Options
+Setting [Back]: 0
+
+
+Options
+------------
+   1  Test coverage                tests, ranges and required work
+   2  Run behaviour                pauses, timing and investigation
+   3  Display and recording        screen, input and optional evidence file
+   a  Advanced                     individual steps and parameters
+   0  Back to Review
+Option group [Back]: 0
+
+Plan unchanged. Type plan to display it again.
+  Target:    /dev/sdz | SIMULATED WORKSHOP HDD | SIM-SATA-HDD
+No recognized partition or signature is not proof that the drive is empty.
+Erases existing partitions and data on this drive.
+Yes [y] | No [n] | Options [o] | Details [d] | Change drive [c] | Help [h] |
+Quit [q] | Preserve data [p]
+Start this procedure [No]: 

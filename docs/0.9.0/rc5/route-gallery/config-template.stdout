@@ -1,0 +1,22 @@
+{
+  "preferences": {
+    "audit_output": "normal",
+    "color": "auto",
+    "cooldown_seconds": 900.0,
+    "heartbeat": 15.0,
+    "input_mode": "auto",
+    "inventory_argv": [],
+    "inventory_mode": "auto",
+    "inventory_timeout": 5.0,
+    "max_temperature": "off",
+    "progress": "auto",
+    "read_depth": 0,
+    "read_engine": "auto",
+    "read_engine_policy": "preferred",
+    "recovery": "auto",
+    "retries": 2,
+    "stall_seconds": 300.0,
+    "watch_seconds": 15.0
+  },
+  "schema_version": 2
+}

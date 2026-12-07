@@ -1,0 +1,42 @@
+{
+  "action": "rollback",
+  "prefix": "/tmp/disktest-route-gallery-vjsq9jrh/owned prefix",
+  "transaction": "20261207T093038Z-05a920f64a21",
+  "status": "preview",
+  "next": "Use --apply to perform this recovery operation"
+}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

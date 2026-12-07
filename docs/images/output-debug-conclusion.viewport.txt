@@ -1,24 +1,24 @@
-{"category":"display","command_id":"","event_id":"575b742196a4b10411002a8bd22c14
-ff:649","kind":"message","monotonic_seconds":0.14851733999998373,"payload":{"tex
+{"category":"display","command_id":"","event_id":"29e3210b6622553bf1afba4e8cdbce
+85:650","kind":"message","monotonic_seconds":0.10415114899990385,"payload":{"tex
 t":"Coverage refers to exposed logical addresses. It does not certify future rel
 iability, inaccessible media, sanitization or end-to-end protection tags.\n"},"s
-chema":1,"sequence":649,"session":"575b742196a4b10411002a8bd22c14ff","target_epo
-ch":"37ca2375b735c3c389a92193","time_utc":"2026-12-07T08:12:32.505808+00:00"}
-{"category":"display","command_id":"","event_id":"575b742196a4b10411002a8bd22c14
-ff:650","kind":"message","monotonic_seconds":0.14858994699997652,"payload":{"tex
-t":"  Result: PASS \u2014 Required tests completed\n"},"schema":1,"sequence":650
-,"session":"575b742196a4b10411002a8bd22c14ff","target_epoch":"37ca2375b735c3c389
-a92193","time_utc":"2026-12-07T08:12:32.505881+00:00"}
-{"category":"display","command_id":"","event_id":"575b742196a4b10411002a8bd22c14
-ff:651","kind":"message","monotonic_seconds":0.14865043999998306,"payload":{"tex
+chema":1,"sequence":650,"session":"29e3210b6622553bf1afba4e8cdbce85","target_epo
+ch":"241bdcfadf3a58d329732aa5","time_utc":"2026-12-07T09:29:05.680568+00:00"}
+{"category":"display","command_id":"","event_id":"29e3210b6622553bf1afba4e8cdbce
+85:651","kind":"message","monotonic_seconds":0.1041938589999063,"payload":{"text
+":"  Result: PASS \u2014 Required tests completed\n"},"schema":1,"sequence":651,
+"session":"29e3210b6622553bf1afba4e8cdbce85","target_epoch":"241bdcfadf3a58d3297
+32aa5","time_utc":"2026-12-07T09:29:05.680611+00:00"}
+{"category":"display","command_id":"","event_id":"29e3210b6622553bf1afba4e8cdbce
+85:652","kind":"message","monotonic_seconds":0.10422620999997889,"payload":{"tex
 t":"  Next: Use the recorded work order to complete any deployment or company ac
-ceptance checks.\n"},"schema":1,"sequence":651,"session":"575b742196a4b10411002a
-8bd22c14ff","target_epoch":"37ca2375b735c3c389a92193","time_utc":"2026-12-07T08:
-12:32.505941+00:00"}
-{"category":"debug","command_id":"","event_id":"575b742196a4b10411002a8bd22c14ff
-:652","kind":"invocation.finish","monotonic_seconds":0.14873973799998907,"payloa
+ceptance checks.\n"},"schema":1,"sequence":652,"session":"29e3210b6622553bf1afba
+4e8cdbce85","target_epoch":"241bdcfadf3a58d329732aa5","time_utc":"2026-12-07T09:
+29:05.680643+00:00"}
+{"category":"debug","command_id":"","event_id":"29e3210b6622553bf1afba4e8cdbce85
+:653","kind":"invocation.finish","monotonic_seconds":0.10428810799999155,"payloa
 d":{"exit_before_delivery":0,"scope":"procedure result; final journal/display de
-livery is independently assessed"},"schema":1,"sequence":652,"session":"575b7421
-96a4b10411002a8bd22c14ff","target_epoch":"37ca2375b735c3c389a92193","time_utc":"
-2026-12-07T08:12:32.506030+00:00"}
+livery is independently assessed"},"schema":1,"sequence":653,"session":"29e3210b
+6622553bf1afba4e8cdbce85","target_epoch":"241bdcfadf3a58d329732aa5","time_utc":"
+2026-12-07T09:29:05.680704+00:00"}
 

@@ -1,0 +1,301 @@
+
+DISKTEST 0.9.0-rc.5 | SIMULATION - no real device access
+--------------------------------------------------------
+2026-12-07 09:30:32 UTC
+SYNTHETIC: 512e SATA SSD; front/tail compare samples and full read
+Activity logging: none; no automatic recovery companion. Save the terminal
+buffer if needed.
+[09:30:32] Checking identity, sector format, health and whether the drive is in
+           use...
+
+Selected drive
+--------------
+  Device:    /dev/sdz
+  Model:     SIMULATED WORKSHOP SSD
+  Serial:    SIM-SATA-SSD
+  Type:      SSD / ATA / SATA
+  Capacity:  2 GiB (2,147,484,160 bytes)
+  Sectors:   512 logical / 4096 physical bytes
+  Firmware:  SIM1
+  In use:    No active use observed; rechecked before work
+  Layout:    No recognized signatures; this does not establish an empty or
+             erased disk
+  Self-tests: supported
+  Health:    device reports passed
+  Temperature: 32 C | Reallocated sectors: 0 | Pending sectors: 0 | Offline
+  uncorrectable: 0 | Interface CRC errors: 0
+Security/encryption configuration: unreported; no unlock, key change or erase is
+performed
+
+Procedure for this drive
+------------------------
+  Procedure: SSD procedure - verified sample writes and full read
+  Target:    /dev/sdz | SIMULATED WORKSHOP SSD | serial SIM-SATA-SSD
+No recognized partition or signature is not proof that the drive is empty.
+Erases existing partitions and data on this drive.
+  Preserve:  Sector format, PI and security/encryption configuration
+1. * Required: Initial identity and health evidence
+2. * Required: Short internal self-test
+3. * Required: Temporary GPT and scratch partition
+4. * Required: Front sample write and comparison
+5. * Required: Temporary ext4 creation and read-only check
+6. * Required: Required temporary metadata cleanup
+7. * Required: Tail sample write and comparison
+8. * Required: One full logical read
+9. Conditional: Extended self-test if no full host pass completes
+    Only if no complete host pass was recorded; missing host checks remain
+    required.
+10. * Required: Final health, coverage and conclusion
+* Required evidence. Listed steps are planned, not yet verified. Conditional and
+optional steps do not replace missing requirements.
+  Coverage:  Requires verified samples + full read; not a full-capacity write.
+  Finish:    No recognized partition/filesystem signatures; verified tail sample
+             remains
+  Temperature: off; reported values are still recorded
+
+Command detail - review before starting
+---------------------------------------
+This preview shows the planned device path. At execution the program pins it to
+a verified /proc/self/fd/N descriptor and prints the actual argv before each
+operation. The temporary partition is verified after creation; it is not
+guessed.
+Identity/use/health checks remain active. Automatic bounded investigation is
+auto. Partial changes are not rolled back.
+short self-test wait: auto, at most 14400 seconds (4.0 hours); no usable device
+estimate. This is a maximum wait deadline, not an expected completion time.
+long self-test wait: auto, at most 14400 seconds (4.0 hours); no usable device
+estimate. This is a maximum wait deadline, not an expected completion time.
+Reported temperatures remain in health evidence and the final summary. No
+temperature-triggered cooling wait or workload stop; drive-reported health
+warnings remain visible.
+
+Final safety and tool checks
+----------------------------
+Require confirmed work-order/intended-system checks, then verify tools,
+destructive authorization and audited target identity
+Verify this executable is Flexible I/O Tester
+Planned command:
+$ fio --version
+Acquire the physical-device lock, then perform the fresh safety gate
+Establish current health and autonomous-test state after the safety gate
+Planned command:
+$ smartctl --json=o -x /dev/sdz
+Pin the verified data node before workload commands
+
+Initial identity and health evidence
+------------------------------------
+Collect native diagnostic evidence
+Condition: If the applicable utility is installed
+Planned command:
+$ hdparm -I /dev/sdz
+Collect native diagnostic evidence
+Condition: If the applicable utility is installed
+Planned command:
+$ sg_inq /dev/sg77
+Collect native diagnostic evidence
+Condition: If the applicable utility is installed
+Planned command:
+$ sg_inq --page=0x80 /dev/sg77
+Collect native diagnostic evidence
+Condition: If the applicable utility is installed
+Planned command:
+$ sg_inq --page=0x83 /dev/sg77
+Collect native diagnostic evidence
+Condition: If the applicable utility is installed
+Planned command:
+$ sg_readcap --long --readonly /dev/sg77
+Collect native diagnostic evidence
+Condition: If the applicable utility is installed
+Planned command:
+$ sg_logs --list /dev/sg77
+Collect native diagnostic evidence
+Condition: If the applicable utility is installed
+Planned command:
+$ sg_logs --all /dev/sg77
+
+Short internal self-test
+------------------------
+Read the current self-test state before deciding whether a start is permitted
+Planned command:
+$ smartctl --json=o -x /dev/sdz
+Start short autonomous self-test
+Condition: Only after idle state is established; no replacement of an active
+test
+Planned command:
+$ smartctl -t short /dev/sdz
+Poll and require a fresh matching successful result
+Condition: Repeated every 30.0s, up to 14400.0s; identity/ownership and health
+rechecked each poll
+Planned command:
+$ smartctl --json=o -x /dev/sdz
+
+Temporary GPT and scratch partition
+-----------------------------------
+Close inherited child descriptors before replacing the parent partition table;
+revalidate observed children
+Create the approved GPT/scratch geometry; safety gate before each partition
+operation
+Planned command:
+$ parted --script /dev/sdz mklabel gpt
+Create the approved GPT/scratch geometry; safety gate before each partition
+operation
+Planned command:
+$ parted --script /dev/sdz unit B mkpart primary ext4 1048576B 1074790399B
+Refresh partition discovery
+Planned command:
+$ partprobe /dev/sdz
+Refresh partition discovery
+Planned command:
+$ udevadm settle --timeout=20
+Accept exactly one scratch child at byte offset 1048576 with length 1073741824;
+bind it as <verified-scratch-partition>
+
+Front sample write and comparison
+---------------------------------
+Write then compare exactly 1073741824 bytes
+Planned command:
+$ fio --name=disktest '--filename=<verified-scratch-partition>' --ioengine=psync --iodepth=1 --numjobs=1 --thread=1 --direct=1 --offset=0 --size=1073741824 --bs=1048576 --rw=write --allow_file_create=0 --verify_state_save=0 --verify_dump=0 --verify_fatal=1 --exitall_on_error=1 --eta=never --output-format=json --verify=crc32c --do_verify=1 --refill_buffers=1 --end_fsync=1 --status-interval=10
+Flush this range and the device write cache
+Planned command:
+$ blockdev --flushbufs '<verified-scratch-partition>'
+Flush this range and the device write cache
+Planned command:
+$ sg_sync /dev/sg77
+
+Temporary ext4 creation and read-only check
+-------------------------------------------
+Create temporary ext4 metadata without discard
+Planned command:
+$ mkfs.ext4 -E nodiscard,lazy_itable_init=1,lazy_journal_init=1 '<verified-scratch-partition>'
+Flush this range and the device write cache
+Planned command:
+$ blockdev --flushbufs '<verified-scratch-partition>'
+Flush this range and the device write cache
+Planned command:
+$ sg_sync /dev/sg77
+Check the unmounted filesystem without repairs
+Planned command:
+$ e2fsck -f -n '<verified-scratch-partition>'
+
+Required temporary metadata cleanup
+-----------------------------------
+Flush this range and the device write cache
+Planned command:
+$ blockdev --flushbufs '<verified-scratch-partition>'
+Flush this range and the device write cache
+Planned command:
+$ sg_sync /dev/sg77
+Clear temporary child signatures before the parent table
+Planned command:
+$ wipefs --all '<verified-scratch-partition>'
+Flush this range and the device write cache
+Planned command:
+$ blockdev --flushbufs '<verified-scratch-partition>'
+Flush this range and the device write cache
+Planned command:
+$ sg_sync /dev/sg77
+Close child descriptors, then revalidate before clearing the parent signatures
+Clear parent partition-table signatures
+Planned command:
+$ wipefs --all /dev/sdz
+Flush this range and the device write cache
+Planned command:
+$ blockdev --flushbufs /dev/sdz
+Flush this range and the device write cache
+Planned command:
+$ sg_sync /dev/sg77
+Refresh partition discovery; require no remaining children
+Planned command:
+$ partprobe /dev/sdz
+Refresh partition discovery; require no remaining children
+Planned command:
+$ udevadm settle --timeout=20
+Require an explicit empty list of recognized parent signatures
+Planned command:
+$ wipefs --json /dev/sdz
+
+Tail sample write and comparison
+--------------------------------
+Write then compare exactly 1073741824 bytes
+Planned command:
+$ fio --name=disktest --filename=/dev/sdz --ioengine=psync --iodepth=1 --numjobs=1 --thread=1 --direct=1 --offset=1073742336 --size=1073741824 --bs=1048576 --rw=write --allow_file_create=0 --verify_state_save=0 --verify_dump=0 --verify_fatal=1 --exitall_on_error=1 --eta=never --output-format=json --verify=crc32c --do_verify=1 --refill_buffers=1 --end_fsync=1 --status-interval=10
+Flush this range and the device write cache
+Planned command:
+$ blockdev --flushbufs /dev/sdz
+Flush this range and the device write cache
+Planned command:
+$ sg_sync /dev/sg77
+
+One full logical read
+---------------------
+Read exactly 2147483648 exposed bytes
+Planned command:
+$ fio --name=disktest --filename=/dev/sdz --ioengine=libaio --iodepth=8 --numjobs=1 --thread=1 --direct=1 --offset=0 --size=2147483648 --bs=1048576 --rw=read --allow_file_create=0 --verify_state_save=0 --verify_dump=0 --verify_fatal=1 --exitall_on_error=1 --eta=never --output-format=json --readonly --verify=0 --status-interval=10
+Read exactly 512 exposed bytes
+Planned command:
+$ fio --name=disktest --filename=/dev/sdz --ioengine=libaio --iodepth=8 --numjobs=1 --thread=1 --direct=1 --offset=2147483648 --size=512 --bs=512 --rw=read --allow_file_create=0 --verify_state_save=0 --verify_dump=0 --verify_fatal=1 --exitall_on_error=1 --eta=never --output-format=json --readonly --verify=0 --status-interval=10
+
+Extended self-test if no full host pass completes
+-------------------------------------------------
+Read the current self-test state before deciding whether a start is permitted
+Condition: Only if no complete host read, persisted full write or comparison was
+recorded
+Planned command:
+$ smartctl --json=o -x /dev/sdz
+Start long autonomous self-test
+Condition: Only if no complete host read, persisted full write or comparison was
+recorded; Only after idle state is established; no replacement of an active test
+Planned command:
+$ smartctl -t long /dev/sdz
+Poll and require a fresh matching successful result
+Condition: Only if no complete host read, persisted full write or comparison was
+recorded; Repeated every 30.0s, up to 14400.0s; identity/ownership and health
+rechecked each poll
+Planned command:
+$ smartctl --json=o -x /dev/sdz
+
+Final health, coverage and conclusion
+-------------------------------------
+Compare final health/error evidence with the baseline
+Planned command:
+$ smartctl --json=o -x /dev/sdz
+Collect native diagnostic evidence
+Condition: If the applicable utility is installed
+Planned command:
+$ hdparm -I /dev/sdz
+Collect native diagnostic evidence
+Condition: If the applicable utility is installed
+Planned command:
+$ sg_inq /dev/sg77
+Collect native diagnostic evidence
+Condition: If the applicable utility is installed
+Planned command:
+$ sg_inq --page=0x80 /dev/sg77
+Collect native diagnostic evidence
+Condition: If the applicable utility is installed
+Planned command:
+$ sg_inq --page=0x83 /dev/sg77
+Collect native diagnostic evidence
+Condition: If the applicable utility is installed
+Planned command:
+$ sg_readcap --long --readonly /dev/sg77
+Collect native diagnostic evidence
+Condition: If the applicable utility is installed
+Planned command:
+$ sg_logs --list /dev/sg77
+Collect native diagnostic evidence
+Condition: If the applicable utility is installed
+Planned command:
+$ sg_logs --all /dev/sg77
+Inspect kernel messages from this run
+Condition: Live runs only, when the selected kernel-log utility is available;
+unavailable evidence stays a limitation
+Planned command:
+$ journalctl --dmesg --since '<run-start-time>' --no-pager -o short-iso
+Repeated identity/use/health discovery is additional read-only work. --output
+debug shows those commands and their machine responses too.
+Available alternative: Full reads use the verified Flexible I/O Tester;
+engine/depth are printed in the exact command. A compiled async engine can still
+be unavailable on this kernel.
+[09:30:33] PLAN ONLY: no test, self-test, metadata change, write, discard or
+           removal was executed.

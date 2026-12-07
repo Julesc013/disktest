@@ -1,0 +1,66 @@
+DiskTools install preview: /tmp/disktest-route-gallery-vjsq9jrh/owned prefix
+Python: /usr/bin/python3.12
+  create  disktest      /tmp/disktest-route-gallery-vjsq9jrh/owned prefix/share/disktest/versions/0.9.0-rc.5-be1ce677bf499596/disktest.py
+  create  disktest      /tmp/disktest-route-gallery-vjsq9jrh/owned prefix/share/disktest/versions/0.9.0-rc.5-be1ce677bf499596/launcher.py
+  create  disktest      /tmp/disktest-route-gallery-vjsq9jrh/owned prefix/share/disktest/versions/0.9.0-rc.5-be1ce677bf499596/launcher.json
+  create  disktest      /tmp/disktest-route-gallery-vjsq9jrh/owned prefix/share/disktest/versions/0.9.0-rc.5-be1ce677bf499596/install.py
+  create  disktest      /tmp/disktest-route-gallery-vjsq9jrh/owned prefix/share/disktest/versions/0.9.0-rc.5-be1ce677bf499596/disktest_core/__init__.py
+  create  disktest      /tmp/disktest-route-gallery-vjsq9jrh/owned prefix/share/disktest/versions/0.9.0-rc.5-be1ce677bf499596/disktest_core/admission.py
+  create  disktest      /tmp/disktest-route-gallery-vjsq9jrh/owned prefix/share/disktest/versions/0.9.0-rc.5-be1ce677bf499596/disktest_core/admission_codes.py
+  create  disktest      /tmp/disktest-route-gallery-vjsq9jrh/owned prefix/share/disktest/versions/0.9.0-rc.5-be1ce677bf499596/disktest_core/bootstrap.py
+  create  disktest      /tmp/disktest-route-gallery-vjsq9jrh/owned prefix/share/disktest/versions/0.9.0-rc.5-be1ce677bf499596/disktest_core/capabilities.py
+  create  disktest      /tmp/disktest-route-gallery-vjsq9jrh/owned prefix/share/disktest/versions/0.9.0-rc.5-be1ce677bf499596/disktest_core/cli_schema.py
+  create  disktest      /tmp/disktest-route-gallery-vjsq9jrh/owned prefix/share/disktest/versions/0.9.0-rc.5-be1ce677bf499596/disktest_core/command_builders.py
+  create  disktest      /tmp/disktest-route-gallery-vjsq9jrh/owned prefix/share/disktest/versions/0.9.0-rc.5-be1ce677bf499596/disktest_core/command_contracts.py
+  create  disktest      /tmp/disktest-route-gallery-vjsq9jrh/owned prefix/share/disktest/versions/0.9.0-rc.5-be1ce677bf499596/disktest_core/command_output.py
+  create  disktest      /tmp/disktest-route-gallery-vjsq9jrh/owned prefix/share/disktest/versions/0.9.0-rc.5-be1ce677bf499596/disktest_core/command_runner.py
+  create  disktest      /tmp/disktest-route-gallery-vjsq9jrh/owned prefix/share/disktest/versions/0.9.0-rc.5-be1ce677bf499596/disktest_core/completion_checks.py
+  create  disktest      /tmp/disktest-route-gallery-vjsq9jrh/owned prefix/share/disktest/versions/0.9.0-rc.5-be1ce677bf499596/disktest_core/constants.py
+  create  disktest      /tmp/disktest-route-gallery-vjsq9jrh/owned prefix/share/disktest/versions/0.9.0-rc.5-be1ce677bf499596/disktest_core/control_state.py
+  create  disktest      /tmp/disktest-route-gallery-vjsq9jrh/owned prefix/share/disktest/versions/0.9.0-rc.5-be1ce677bf499596/disktest_core/disk_health.py
+  create  disktest      /tmp/disktest-route-gallery-vjsq9jrh/owned prefix/share/disktest/versions/0.9.0-rc.5-be1ce677bf499596/disktest_core/dispatch.py
+  create  disktest      /tmp/disktest-route-gallery-vjsq9jrh/owned prefix/share/disktest/versions/0.9.0-rc.5-be1ce677bf499596/disktest_core/engine.py
+  create  disktest      /tmp/disktest-route-gallery-vjsq9jrh/owned prefix/share/disktest/versions/0.9.0-rc.5-be1ce677bf499596/disktest_core/events.py
+  create  disktest      /tmp/disktest-route-gallery-vjsq9jrh/owned prefix/share/disktest/versions/0.9.0-rc.5-be1ce677bf499596/disktest_core/evidence_ledger.py
+  create  disktest      /tmp/disktest-route-gallery-vjsq9jrh/owned prefix/share/disktest/versions/0.9.0-rc.5-be1ce677bf499596/disktest_core/execution_flow.py
+  create  disktest      /tmp/disktest-route-gallery-vjsq9jrh/owned prefix/share/disktest/versions/0.9.0-rc.5-be1ce677bf499596/disktest_core/host.py
+  create  disktest      /tmp/disktest-route-gallery-vjsq9jrh/owned prefix/share/disktest/versions/0.9.0-rc.5-be1ce677bf499596/disktest_core/inventory_custody.py
+  create  disktest      /tmp/disktest-route-gallery-vjsq9jrh/owned prefix/share/disktest/versions/0.9.0-rc.5-be1ce677bf499596/disktest_core/journal.py
+  create  disktest      /tmp/disktest-route-gallery-vjsq9jrh/owned prefix/share/disktest/versions/0.9.0-rc.5-be1ce677bf499596/disktest_core/journal_setup.py
+  create  disktest      /tmp/disktest-route-gallery-vjsq9jrh/owned prefix/share/disktest/versions/0.9.0-rc.5-be1ce677bf499596/disktest_core/linux_discovery.py
+  create  disktest      /tmp/disktest-route-gallery-vjsq9jrh/owned prefix/share/disktest/versions/0.9.0-rc.5-be1ce677bf499596/disktest_core/log_backing.py
+  create  disktest      /tmp/disktest-route-gallery-vjsq9jrh/owned prefix/share/disktest/versions/0.9.0-rc.5-be1ce677bf499596/disktest_core/models.py
+  create  disktest      /tmp/disktest-route-gallery-vjsq9jrh/owned prefix/share/disktest/versions/0.9.0-rc.5-be1ce677bf499596/disktest_core/observation_store.py
+  create  disktest      /tmp/disktest-route-gallery-vjsq9jrh/owned prefix/share/disktest/versions/0.9.0-rc.5-be1ce677bf499596/disktest_core/operation_catalog.py
+  create  disktest      /tmp/disktest-route-gallery-vjsq9jrh/owned prefix/share/disktest/versions/0.9.0-rc.5-be1ce677bf499596/disktest_core/operator_review.py
+  create  disktest      /tmp/disktest-route-gallery-vjsq9jrh/owned prefix/share/disktest/versions/0.9.0-rc.5-be1ce677bf499596/disktest_core/ownership_locks.py
+  create  disktest      /tmp/disktest-route-gallery-vjsq9jrh/owned prefix/share/disktest/versions/0.9.0-rc.5-be1ce677bf499596/disktest_core/plan_model.py
+  create  disktest      /tmp/disktest-route-gallery-vjsq9jrh/owned prefix/share/disktest/versions/0.9.0-rc.5-be1ce677bf499596/disktest_core/policy_rules.py
+  create  disktest      /tmp/disktest-route-gallery-vjsq9jrh/owned prefix/share/disktest/versions/0.9.0-rc.5-be1ce677bf499596/disktest_core/process_supervision.py
+  create  disktest      /tmp/disktest-route-gallery-vjsq9jrh/owned prefix/share/disktest/versions/0.9.0-rc.5-be1ce677bf499596/disktest_core/provenance.py
+  create  disktest      /tmp/disktest-route-gallery-vjsq9jrh/owned prefix/share/disktest/versions/0.9.0-rc.5-be1ce677bf499596/disktest_core/recovery_control.py
+  create  disktest      /tmp/disktest-route-gallery-vjsq9jrh/owned prefix/share/disktest/versions/0.9.0-rc.5-be1ce677bf499596/disktest_core/reporting.py
+  create  disktest      /tmp/disktest-route-gallery-vjsq9jrh/owned prefix/share/disktest/versions/0.9.0-rc.5-be1ce677bf499596/disktest_core/requests.py
+  create  disktest      /tmp/disktest-route-gallery-vjsq9jrh/owned prefix/share/disktest/versions/0.9.0-rc.5-be1ce677bf499596/disktest_core/result_model.py
+  create  disktest      /tmp/disktest-route-gallery-vjsq9jrh/owned prefix/share/disktest/versions/0.9.0-rc.5-be1ce677bf499596/disktest_core/runtime_errors.py
+  create  disktest      /tmp/disktest-route-gallery-vjsq9jrh/owned prefix/share/disktest/versions/0.9.0-rc.5-be1ce677bf499596/disktest_core/saved_settings.py
+  create  disktest      /tmp/disktest-route-gallery-vjsq9jrh/owned prefix/share/disktest/versions/0.9.0-rc.5-be1ce677bf499596/disktest_core/scenario_catalog.py
+  create  disktest      /tmp/disktest-route-gallery-vjsq9jrh/owned prefix/share/disktest/versions/0.9.0-rc.5-be1ce677bf499596/disktest_core/scsi_capacity.py
+  create  disktest      /tmp/disktest-route-gallery-vjsq9jrh/owned prefix/share/disktest/versions/0.9.0-rc.5-be1ce677bf499596/disktest_core/security.py
+  create  disktest      /tmp/disktest-route-gallery-vjsq9jrh/owned prefix/share/disktest/versions/0.9.0-rc.5-be1ce677bf499596/disktest_core/settings.py
+  create  disktest      /tmp/disktest-route-gallery-vjsq9jrh/owned prefix/share/disktest/versions/0.9.0-rc.5-be1ce677bf499596/disktest_core/simulation.py
+  create  disktest      /tmp/disktest-route-gallery-vjsq9jrh/owned prefix/share/disktest/versions/0.9.0-rc.5-be1ce677bf499596/disktest_core/startup_inventory.py
+  create  disktest      /tmp/disktest-route-gallery-vjsq9jrh/owned prefix/share/disktest/versions/0.9.0-rc.5-be1ce677bf499596/disktest_core/status_board.py
+  create  disktest      /tmp/disktest-route-gallery-vjsq9jrh/owned prefix/share/disktest/versions/0.9.0-rc.5-be1ce677bf499596/disktest_core/storage_state.py
+  create  disktest      /tmp/disktest-route-gallery-vjsq9jrh/owned prefix/share/disktest/versions/0.9.0-rc.5-be1ce677bf499596/disktest_core/terminal_ui.py
+  create  disktest      /tmp/disktest-route-gallery-vjsq9jrh/owned prefix/share/disktest/versions/0.9.0-rc.5-be1ce677bf499596/disktest_core/text_formatting.py
+  create  disktest      /tmp/disktest-route-gallery-vjsq9jrh/owned prefix/share/disktest/versions/0.9.0-rc.5-be1ce677bf499596/disktest_core/usage.py
+  create  disktest      /tmp/disktest-route-gallery-vjsq9jrh/owned prefix/share/disktest/versions/0.9.0-rc.5-be1ce677bf499596/disktest_core/value_parsing.py
+  create  disktest      /tmp/disktest-route-gallery-vjsq9jrh/owned prefix/share/disktest/versions/0.9.0-rc.5-be1ce677bf499596/disktest_core/version.py
+  replace disktest      /tmp/disktest-route-gallery-vjsq9jrh/home/.bashrc
+  replace disktest      /tmp/disktest-route-gallery-vjsq9jrh/home/.zshrc
+  create  disktest      /tmp/disktest-route-gallery-vjsq9jrh/owned prefix/bin/disktest
+  create  disktest      /tmp/disktest-route-gallery-vjsq9jrh/owned prefix/bin/disktest-inventory
+  create  disktest      /tmp/disktest-route-gallery-vjsq9jrh/owned prefix/share/disktools/disktest.json
+Status: committed
+Recovery/rollback transaction: 20261207T093041Z-abc5952ea89c

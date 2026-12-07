@@ -1,7 +1,7 @@
 
 [1;36mDISKTEST 0.9.0-rc.5 | SIMULATION - no real device access[0m
 [2m--------------------------------------------------------[0m
-[2m2026-12-07 08:12:11 UTC[0m
+[2m2026-12-07 09:28:50 UTC[0m
 SYNTHETIC: Synthetic SCSI health assessment unavailable; independent identity,
 geometry and current idle allow a full read, with scoped host-work exception
 available
@@ -16,6 +16,7 @@ buffer if needed.[0m
 
 [1;36mAdvisory drive inventory — does not select a target[0m
 [2m---------------------------------------------------[0m
+[1;36m  Provider:  [0m[2madaptive (release default); 5 s per route[0m
 SYNTHETIC only: /dev/sdz | 2 GiB | SIMULATED WORKSHOP HDD
 
 [1;36mSelect the physical drive[0m
@@ -28,7 +29,7 @@ checked again before approval.
 [q][0m
 [1;36mDevice: [0m1
 
-[2m[08:12:11] [0mChecking identity, sector format, health and whether the drive is in
+[2m[09:28:50] [0mChecking identity, sector format, health and whether the drive is in
            use...
 
 [1;36mSelected drive[0m
@@ -113,7 +114,7 @@ Quit [q] | Preserve data [p] | Keep original scope [limited][0m
 Quit [q] | Preserve data [p][0m
 [1;36mStart this procedure [No]: [0myes
 
-[2m[08:12:11] [0m[1;33mNOTE  [0m[1;33mHealth finding: Current overall health was not established[0m
+[2m[09:28:50] [0m[1;33mNOTE  [0m[1;33mHealth finding: Current overall health was not established[0m
 
 [1;36mStep 1 of 3 - Record starting health and supported native diagnostics.[0m
 [2m----------------------------------------------------------------------[0m
@@ -122,7 +123,7 @@ Quit [q] | Preserve data [p][0m
 [2m-------------------------------[0m
 [1mSource: captured response from this earlier query:[0m
 [1;36m$ smartctl --json=o -x -d scsi /dev/sdz[0m
-[2mObservation Cf6262aa1cb63e865-000006 | captured 2026-12-07T08:12:11.284271+00:00
+[2mObservation C91c7aa4f29455c85-000006 | captured 2026-12-07T09:28:50.553974+00:00
 | complete[0m
 Self-test idle; newest completed result sequence 10
 Overall health assessment unavailable [SYNTHETIC]
@@ -134,17 +135,17 @@ Overall health assessment unavailable [SYNTHETIC]
   Uncorrected read errors: 0
   Uncorrected write errors: 0
   Uncorrected verify errors: 0
-[2m[08:12:11] [0mCollecting additional native reports; missing optional reports are
+[2m[09:28:50] [0mCollecting additional native reports; missing optional reports are
            recorded separately from required test coverage.
 Deep controller/inquiry output is available with --output verbose. Its full
 command responses are retained when debug logging is enabled.
-[2m[08:12:11] [0m[1mSTEP  [0m[1;36mCMD [SYNTHETIC] [0m[1;36msg_inq /dev/sg77[0m
-[2m[08:12:11] [0mEXIT [SYNTHETIC] status=0 elapsed=0.001s
-[2m[08:12:11] [0m[1mSTEP  [0m[1;36mCMD [SYNTHETIC] [0m[1;36msg_inq --page=0x80 /dev/sg77[0m
-[2m[08:12:11] [0mEXIT [SYNTHETIC] status=0 elapsed=0.001s
-[2m[08:12:11] [0m[1mSTEP  [0m[1;36mCMD [SYNTHETIC] [0m[1;36msg_inq --page=0x83 /dev/sg77[0m
-[2m[08:12:11] [0mEXIT [SYNTHETIC] status=0 elapsed=0.001s
-[2m[08:12:11] [0m[1mSTEP  [0m[1;36mCMD [SYNTHETIC] [0m[1;36msg_readcap --long --readonly /dev/sg77[0m
+[2m[09:28:50] [0m[1mSTEP  [0m[1;36mCMD [SYNTHETIC] [0m[1;36msg_inq /dev/sg77[0m
+[2m[09:28:50] [0mEXIT [SYNTHETIC] status=0 elapsed=0.001s
+[2m[09:28:50] [0m[1mSTEP  [0m[1;36mCMD [SYNTHETIC] [0m[1;36msg_inq --page=0x80 /dev/sg77[0m
+[2m[09:28:50] [0mEXIT [SYNTHETIC] status=0 elapsed=0.001s
+[2m[09:28:50] [0m[1mSTEP  [0m[1;36mCMD [SYNTHETIC] [0m[1;36msg_inq --page=0x83 /dev/sg77[0m
+[2m[09:28:50] [0mEXIT [SYNTHETIC] status=0 elapsed=0.001s
+[2m[09:28:50] [0m[1mSTEP  [0m[1;36mCMD [SYNTHETIC] [0m[1;36msg_readcap --long --readonly /dev/sg77[0m
 Read Capacity results [SYNTHETIC]:
 Protection: prot_en=0, p_type=0, p_i_exponent=0
 Last LBA=4194304 (0x400000), Number of logical blocks=4194305
@@ -152,24 +153,24 @@ Logical block length=512 bytes
 Logical blocks per physical block exponent=0
 Lowest aligned LBA=0
 Device size: 2147484160 bytes
-[2m[08:12:11] [0mEXIT [SYNTHETIC] status=0 elapsed=0.001s
+[2m[09:28:50] [0mEXIT [SYNTHETIC] status=0 elapsed=0.001s
 [1;36m  Native capacity (16): [0m4194305 logical blocks × 512 B; 2147484160 B total
-[2m[08:12:11] [0m[1mSTEP  [0m[1;36mCMD [SYNTHETIC] [0m[1;36msg_logs --list /dev/sg77[0m
-[2m[08:12:11] [0mEXIT [SYNTHETIC] status=0 elapsed=0.001s
-[2m[08:12:11] [0m[1mSTEP  [0m[1;36mCMD [SYNTHETIC] [0m[1;36msg_logs --all /dev/sg77[0m
-[2m[08:12:11] [0mEXIT [SYNTHETIC] status=0 elapsed=0.001s
-[2m[08:12:11] [0m[1;32mOK  [0m[1;32mStage 1/3 complete.[0m
+[2m[09:28:50] [0m[1mSTEP  [0m[1;36mCMD [SYNTHETIC] [0m[1;36msg_logs --list /dev/sg77[0m
+[2m[09:28:50] [0mEXIT [SYNTHETIC] status=0 elapsed=0.001s
+[2m[09:28:50] [0m[1mSTEP  [0m[1;36mCMD [SYNTHETIC] [0m[1;36msg_logs --all /dev/sg77[0m
+[2m[09:28:50] [0mEXIT [SYNTHETIC] status=0 elapsed=0.001s
+[2m[09:28:50] [0m[1;32mOK  [0m[1;32mStage 1/3 complete.[0m
 
 [1;36mStep 2 of 3 - Read the entire exposed disk: 2 GiB (2,147,484,160 bytes).[0m
 [2m------------------------------------------------------------------------[0m
-[2m[08:12:11] [0m[1mSTEP  [0m[1;36mCMD [SYNTHETIC] [0m[1;36mdd if=/dev/sdz of=/dev/null bs=4M iflag=direct,fullblock,count_bytes count=2147484160 status=progress[0m
+[2m[09:28:50] [0m[1mSTEP  [0m[1;36mCMD [SYNTHETIC] [0m[1;36mdd if=/dev/sdz of=/dev/null bs=4M iflag=direct,fullblock,count_bytes count=2147484160 status=progress[0m
 [K[1;36mHost read [SYNTHETIC] [##########] 100.0% 2GiB/2GiB 204.8MiB/s ETA ~0m00s[0m
 512+1 records in
 512+1 records out
 2147484160 bytes (synthetic) copied, 10.000 s, 215 MB/s
-[2m[08:12:11] [0mEXIT [SYNTHETIC] status=0 elapsed=0.001s
-[2m[08:12:11] [0m[1;32mOK  [0m[1;32mExact direct-read coverage: 2147484160 bytes[0m
-[2m[08:12:11] [0m[1;32mOK  [0m[1;32mStage 2/3 complete.[0m
+[2m[09:28:50] [0mEXIT [SYNTHETIC] status=0 elapsed=0.001s
+[2m[09:28:50] [0m[1;32mOK  [0m[1;32mExact direct-read coverage: 2147484160 bytes[0m
+[2m[09:28:50] [0m[1;32mOK  [0m[1;32mStage 2/3 complete.[0m
 
 [1;36mStep 3 of 3 - Check final health and errors; report completed coverage and
 result.[0m
@@ -179,7 +180,7 @@ result.[0m
 [2m-----------------------------[0m
 [1mSource: captured response from this earlier query:[0m
 [1;36m$ smartctl --json=o -x -d scsi /dev/sdz[0m
-[2mObservation Cf6262aa1cb63e865-000019 | captured 2026-12-07T08:12:11.306729+00:00
+[2mObservation C91c7aa4f29455c85-000019 | captured 2026-12-07T09:28:50.567631+00:00
 | complete[0m
 Self-test idle; newest completed result sequence 10
 Overall health assessment unavailable [SYNTHETIC]
@@ -191,18 +192,18 @@ Overall health assessment unavailable [SYNTHETIC]
   Uncorrected read errors: 0
   Uncorrected write errors: 0
   Uncorrected verify errors: 0
-[2m[08:12:11] [0mHealth comparison: Current overall health was not established
-[2m[08:12:11] [0mCollecting additional native reports; missing optional reports are
+[2m[09:28:50] [0mHealth comparison: Current overall health was not established
+[2m[09:28:50] [0mCollecting additional native reports; missing optional reports are
            recorded separately from required test coverage.
 Deep controller/inquiry output is available with --output verbose. Its full
 command responses are retained when debug logging is enabled.
-[2m[08:12:11] [0m[1mSTEP  [0m[1;36mCMD [SYNTHETIC] [0m[1;36msg_inq /dev/sg77[0m
-[2m[08:12:11] [0mEXIT [SYNTHETIC] status=0 elapsed=0.001s
-[2m[08:12:11] [0m[1mSTEP  [0m[1;36mCMD [SYNTHETIC] [0m[1;36msg_inq --page=0x80 /dev/sg77[0m
-[2m[08:12:11] [0mEXIT [SYNTHETIC] status=0 elapsed=0.001s
-[2m[08:12:11] [0m[1mSTEP  [0m[1;36mCMD [SYNTHETIC] [0m[1;36msg_inq --page=0x83 /dev/sg77[0m
-[2m[08:12:11] [0mEXIT [SYNTHETIC] status=0 elapsed=0.001s
-[2m[08:12:11] [0m[1mSTEP  [0m[1;36mCMD [SYNTHETIC] [0m[1;36msg_readcap --long --readonly /dev/sg77[0m
+[2m[09:28:50] [0m[1mSTEP  [0m[1;36mCMD [SYNTHETIC] [0m[1;36msg_inq /dev/sg77[0m
+[2m[09:28:50] [0mEXIT [SYNTHETIC] status=0 elapsed=0.001s
+[2m[09:28:50] [0m[1mSTEP  [0m[1;36mCMD [SYNTHETIC] [0m[1;36msg_inq --page=0x80 /dev/sg77[0m
+[2m[09:28:50] [0mEXIT [SYNTHETIC] status=0 elapsed=0.001s
+[2m[09:28:50] [0m[1mSTEP  [0m[1;36mCMD [SYNTHETIC] [0m[1;36msg_inq --page=0x83 /dev/sg77[0m
+[2m[09:28:50] [0mEXIT [SYNTHETIC] status=0 elapsed=0.001s
+[2m[09:28:50] [0m[1mSTEP  [0m[1;36mCMD [SYNTHETIC] [0m[1;36msg_readcap --long --readonly /dev/sg77[0m
 Read Capacity results [SYNTHETIC]:
 Protection: prot_en=0, p_type=0, p_i_exponent=0
 Last LBA=4194304 (0x400000), Number of logical blocks=4194305
@@ -210,13 +211,13 @@ Logical block length=512 bytes
 Logical blocks per physical block exponent=0
 Lowest aligned LBA=0
 Device size: 2147484160 bytes
-[2m[08:12:11] [0mEXIT [SYNTHETIC] status=0 elapsed=0.001s
+[2m[09:28:50] [0mEXIT [SYNTHETIC] status=0 elapsed=0.001s
 [1;36m  Native capacity (16): [0m4194305 logical blocks × 512 B; 2147484160 B total
-[2m[08:12:11] [0m[1mSTEP  [0m[1;36mCMD [SYNTHETIC] [0m[1;36msg_logs --list /dev/sg77[0m
-[2m[08:12:11] [0mEXIT [SYNTHETIC] status=0 elapsed=0.001s
-[2m[08:12:11] [0m[1mSTEP  [0m[1;36mCMD [SYNTHETIC] [0m[1;36msg_logs --all /dev/sg77[0m
-[2m[08:12:11] [0mEXIT [SYNTHETIC] status=0 elapsed=0.001s
-[2m[08:12:11] [0m[1;32mOK  [0m[1;32mStage 3/3 complete.[0m
+[2m[09:28:50] [0m[1mSTEP  [0m[1;36mCMD [SYNTHETIC] [0m[1;36msg_logs --list /dev/sg77[0m
+[2m[09:28:50] [0mEXIT [SYNTHETIC] status=0 elapsed=0.001s
+[2m[09:28:50] [0m[1mSTEP  [0m[1;36mCMD [SYNTHETIC] [0m[1;36msg_logs --all /dev/sg77[0m
+[2m[09:28:50] [0mEXIT [SYNTHETIC] status=0 elapsed=0.001s
+[2m[09:28:50] [0m[1;32mOK  [0m[1;32mStage 3/3 complete.[0m
 
 [1;33mResult[0m
 [2m------------[0m
@@ -261,8 +262,8 @@ Device size: 2147484160 bytes
 [1;36mStage results[0m
 [2m-------------[0m
 [2m3 stages completed; --output verbose shows individual stage timings.[0m
-[2m[08:12:11] [0m[1;33mNOTE  [0m[1;33mReview: Current overall health was not established[0m
-[2m[08:12:11] [0m[1;33mNOTE  [0m[1;33mLimitation: Required diagnostic evidence is incomplete: current[0m
+[2m[09:28:50] [0m[1;33mNOTE  [0m[1;33mReview: Current overall health was not established[0m
+[2m[09:28:50] [0m[1;33mNOTE  [0m[1;33mLimitation: Required diagnostic evidence is incomplete: current[0m
 [1;33m                 overall health is unavailable[0m
 [1;36m  Work order: [0mchecked by operator; technical result and company acceptance
               remain distinct

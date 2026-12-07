@@ -1,0 +1,42 @@
+  },
+  "hardware_qualification_performed": false,
+  "host": {
+    "architecture": "x86_64",
+    "effective_uid": 1001,
+    "interpreter": "/usr/bin/python3.12",
+    "kernel": "7.0.0-1018-aws",
+    "page_size_bytes": 4096,
+    "pidfd_api_present": true,
+    "platform": "linux",
+    "procfs_present": true,
+    "python": "3.12.3"
+  },
+  "installation": {
+    "issues": [
+      "/home/runner/work/disktest/disktest/disktest_core/host.py: must be root-owned and not group/w
+orld writable for a permanent privileged installation",
+      "/home/runner/work/disktest/disktest/disktest_core: must be root-owned and not group/world wri
+table for a permanent privileged installation",
+      "/home/runner/work/disktest/disktest: must be root-owned and not group/world writable for a pe
+rmanent privileged installation",
+      "/home/runner/work/disktest: must be root-owned and not group/world writable for a permanent p
+rivileged installation",
+      "/home/runner/work: must be root-owned and not group/world writable for a permanent privileged
+ installation",
+      "/home/runner: must be root-owned and not group/world writable for a permanent privileged inst
+allation"
+    ],
+    "scope": "Advisory ownership/mode check of this script and its parent directories"
+  },
+  "log_backing": {
+    "reason": "A destination and selected target are required for a separation proof",
+    "status": "unverified"
+  },
+  "observed_at_utc": "2026-12-07T09:30:30+00:00",
+  "operation_authorization": false,
+  "report_type": "host_capability_inventory",
+  "schema_version": 1,
+  "scope": "Executable presence and bounded version queries only; utility features and target eligib
+ility are checked for the actual plan",
+  "target_accessed": false,
+

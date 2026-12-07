@@ -1,0 +1,42 @@
+
+Advisory drive inventory — does not select a target
+---------------------------------------------------
+  Provider:  adaptive (release default); 5 s per route
+Adaptive LSBLK; independently supervised, without elevated disk authority.
+FIXTURE ADAPTIVE TABLE
+NAME SIZE TYPE
+fixture-adaptive 4K disk
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

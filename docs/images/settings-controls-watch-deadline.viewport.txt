@@ -1,0 +1,50 @@
+Self-test wait limit [auto]: 
+
+
+Options > Run behaviour > Timing
+--------------------------------
+   1  Workload deadline            auto
+   2  Self-test wait               auto
+   3  Self-test polling            30 s
+   4  Status updates               15 s
+   5  Target/use checks            15 s
+   6  No-progress timeout          300 s
+   7  Diagnostic retries           2
+   0  Back to Options > Run behaviour
+Advanced setting [Back]: 3
+
+  Selected / default: 30 s / 30 s (release default)
+Self-test polling interval seconds [30.0]: 
+
+
+Options > Run behaviour > Timing
+--------------------------------
+   1  Workload deadline            auto
+   2  Self-test wait               auto
+   3  Self-test polling            30 s
+   4  Status updates               15 s
+   5  Target/use checks            15 s
+   6  No-progress timeout          300 s
+   7  Diagnostic retries           2
+   0  Back to Options > Run behaviour
+Advanced setting [Back]: 4
+
+  Selected / default: 15 s / 15 s (release default)
+Progress/status interval seconds [15.0]: 
+
+
+Options > Run behaviour > Timing
+--------------------------------
+   1  Workload deadline            auto
+   2  Self-test wait               auto
+   3  Self-test polling            30 s
+   4  Status updates               15 s
+   5  Target/use checks            15 s
+   6  No-progress timeout          300 s
+   7  Diagnostic retries           2
+   0  Back to Options > Run behaviour
+Advanced setting [Back]: 5
+
+  Selected / default: 15 s / 15 s (release default)
+Input: 1..60
+Target observation interval seconds [15.0]: 

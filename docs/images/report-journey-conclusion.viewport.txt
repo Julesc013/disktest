@@ -1,0 +1,50 @@
+
+Stage results
+-------------
+NOT NEEDED long 0.0s Extended self-test if no full host pass completes
+8 stages completed; --output verbose shows individual stage timings.
+  Work order: checked by operator; technical result and company acceptance
+              remain distinct
+  Evidence:  File logging off; retained structured evidence can be saved
+             explicitly
+  Recovery:  Off; no saved recovery
+Coverage refers to exposed logical addresses. It does not certify future
+reliability, inaccessible media, sanitization or end-to-end protection tags.
+  Result:    PASS — Required tests completed
+  Next:      Use the recorded work order to complete any deployment or company
+             acceptance checks.
+Done [e] | Details [d] | Save report [s]
+Completed run [Done]: save
+
+  Target:    /dev/sdz | SIM-SATA-HDD
+Save retained assessment and observations. Earlier unrecorded native detail
+cannot be recreated; the report will disclose it.
+A new private file outside this drive is required. Back returns to the completed
+result.
+Report destination
+[SIMVENDOR_SIMULATED_WORKSHOP_HDD_SIM-SATA-HDD.qualification.json]: /tmp/disktes
+t-captures-s7qsbjwz/report-journey/approved.json
+
+  Report delivery: FAILED: Report destination already exists; choose a new
+                   filename, never overwrite it
+The assessed drive result is unchanged. Keep any partial file; choose a new
+destination to retry the optional export.
+Done [e] | Details [d] | Save report [s]
+Completed run [Done]: save
+
+  Target:    /dev/sdz | SIM-SATA-HDD
+Save retained assessment and observations. Earlier unrecorded native detail
+cannot be recreated; the report will disclose it.
+A new private file outside this drive is required. Back returns to the completed
+result.
+Report destination
+[SIMVENDOR_SIMULATED_WORKSHOP_HDD_SIM-SATA-HDD.qualification.json]: /tmp/disktes
+t-captures-s7qsbjwz/report-journey/late.json
+
+  Report saved: /tmp/disktest-captures-s7qsbjwz/report-journey/late.json |
+                SHA256
+                5ea8c1cc16fc8d45c437de49e350db2748c8d0e1e877ebdc1f9b2d8776e8d1a8
+Done [e] | Details [d] | Save report [s]
+Completed run [Done]: done
+
+

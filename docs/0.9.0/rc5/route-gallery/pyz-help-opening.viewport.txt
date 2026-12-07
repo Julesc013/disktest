@@ -1,0 +1,42 @@
+usage: candidate.pyz [wizard|inspect|plan|run|doctor|catalog|config] [options] [device]
+
+One automatic Linux disk-testing procedure with integrated workshop rules.
+Python 3.8+; independent activity logging.
+
+positional arguments:
+  device_ref            Exact /dev reference or kernel name, e.g. sda or
+                        nvme0n1; never guessed
+
+options:
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

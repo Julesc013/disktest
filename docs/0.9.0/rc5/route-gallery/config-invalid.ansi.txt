@@ -1,0 +1,7 @@
+
+Result
+------------
+Unable to continue
+  Why:       Queue depth must be an integer from 0 through 64
+  Next:      Resolve the reported condition and review a fresh run; completed
+             evidence remains in its log.

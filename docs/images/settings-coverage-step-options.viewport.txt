@@ -1,10 +1,9 @@
-Setting [Back]: 4
-
 The current procedure's required work stays required. This preference can add a
 complete read pass.
 Yes [y] | No [n]
 Require an additional full logical read [No]: 
 
+  Selected / default: off / off (release default)
 Yes [y] | No [n]
 Add full zero readback/comparison [No]: 
 
@@ -44,6 +43,7 @@ Options > Test coverage > Individual steps
    0  Back to Options > Test coverage
 Step [Back]: 2
 
+  Selection source: adaptive procedure default
 auto follows this drive's procedure. off omits the test but does not erase its
 required evidence. Dependencies are updated in the plan.
 Auto | On | Off

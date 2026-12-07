@@ -1,0 +1,862 @@
+{
+  "delivery": {
+    "engine_path": "/home/runner/work/disktest/disktest/disktest_core/host.py",
+    "engine_route": "package-directory",
+    "isolated": true,
+    "site_disabled": true
+  },
+  "hardware_qualification_performed": false,
+  "host": {
+    "architecture": "x86_64",
+    "effective_uid": 1001,
+    "interpreter": "/usr/bin/python3.12",
+    "kernel": "7.0.0-1018-aws",
+    "page_size_bytes": 4096,
+    "pidfd_api_present": true,
+    "platform": "linux",
+    "procfs_present": true,
+    "python": "3.12.3"
+  },
+  "installation": {
+    "issues": [
+      "/home/runner/work/disktest/disktest/disktest_core/host.py: must be root-owned and not group/world writable for a permanent privileged installation",
+      "/home/runner/work/disktest/disktest/disktest_core: must be root-owned and not group/world writable for a permanent privileged installation",
+      "/home/runner/work/disktest/disktest: must be root-owned and not group/world writable for a permanent privileged installation",
+      "/home/runner/work/disktest: must be root-owned and not group/world writable for a permanent privileged installation",
+      "/home/runner/work: must be root-owned and not group/world writable for a permanent privileged installation",
+      "/home/runner: must be root-owned and not group/world writable for a permanent privileged installation"
+    ],
+    "scope": "Advisory ownership/mode check of this script and its parent directories"
+  },
+  "log_backing": {
+    "reason": "A destination and selected target are required for a separation proof",
+    "status": "unverified"
+  },
+  "observed_at_utc": "2026-12-07T09:30:30+00:00",
+  "operation_authorization": false,
+  "report_type": "host_capability_inventory",
+  "schema_version": 1,
+  "scope": "Executable presence and bounded version queries only; utility features and target eligibility are checked for the actual plan",
+  "target_accessed": false,
+  "tools": [
+    {
+      "category": "Identity and health",
+      "name": "smartctl",
+      "next_action": "Review the distribution package providing smartctl for dependent operations",
+      "query": [
+        "smartctl",
+        "--version"
+      ],
+      "resolved_executable": "",
+      "returncode": null,
+      "status": "missing",
+      "version_text": ""
+    },
+    {
+      "category": "Identity and health",
+      "name": "lsblk",
+      "next_action": "Actual operation features and device eligibility are checked at use",
+      "provenance": {
+        "command_id": "Cc51351d0ef8a77aa-000001",
+        "executable_identity": [
+          64512,
+          1885,
+          149896,
+          1787158071000000000,
+          1795946662259526353
+        ],
+        "finished_monotonic": 666.196065228,
+        "finished_utc": "2026-12-07T09:30:30.289778+00:00",
+        "reported_version": "lsblk from util-linux 2.39.3",
+        "requested_argv": [
+          "lsblk",
+          "--version"
+        ],
+        "resolved_executable": "/usr/bin/lsblk",
+        "simulated": false,
+        "started_monotonic": 666.190896104,
+        "started_utc": "2026-12-07T09:30:30.284612+00:00",
+        "target_context": null,
+        "version_state": "reported"
+      },
+      "query": [
+        "lsblk",
+        "--version"
+      ],
+      "resolved_executable": "/usr/bin/lsblk",
+      "returncode": 0,
+      "status": "reported",
+      "version_text": "lsblk from util-linux 2.39.3"
+    },
+    {
+      "category": "Identity and health",
+      "name": "blockdev",
+      "next_action": "Actual operation features and device eligibility are checked at use",
+      "provenance": {
+        "command_id": "Cc51351d0ef8a77aa-000002",
+        "executable_identity": [
+          64512,
+          22824,
+          35200,
+          1787158071000000000,
+          1795946664428531803
+        ],
+        "finished_monotonic": 666.203160879,
+        "finished_utc": "2026-12-07T09:30:30.296877+00:00",
+        "reported_version": "blockdev from util-linux 2.39.3",
+        "requested_argv": [
+          "blockdev",
+          "--version"
+        ],
+        "resolved_executable": "/usr/sbin/blockdev",
+        "simulated": false,
+        "started_monotonic": 666.196634518,
+        "started_utc": "2026-12-07T09:30:30.290351+00:00",
+        "target_context": null,
+        "version_state": "reported"
+      },
+      "query": [
+        "blockdev",
+        "--version"
+      ],
+      "resolved_executable": "/usr/sbin/blockdev",
+      "returncode": 0,
+      "status": "reported",
+      "version_text": "blockdev from util-linux 2.39.3"
+    },
+    {
+      "category": "Identity and health",
+      "name": "fuser",
+      "next_action": "Actual operation features and device eligibility are checked at use",
+      "provenance": {
+        "command_id": "Cc51351d0ef8a77aa-000003",
+        "executable_identity": [
+          64512,
+          2186,
+          40288,
+          1711904549000000000,
+          1795946662303526464
+        ],
+        "finished_monotonic": 666.209876211,
+        "finished_utc": "2026-12-07T09:30:30.303592+00:00",
+        "reported_version": "fuser (PSmisc) 23.7",
+        "requested_argv": [
+          "fuser",
+          "-V"
+        ],
+        "resolved_executable": "/usr/bin/fuser",
+        "simulated": false,
+        "started_monotonic": 666.203455965,
+        "started_utc": "2026-12-07T09:30:30.297174+00:00",
+        "target_context": null,
+        "version_state": "reported"
+      },
+      "query": [
+        "fuser",
+        "-V"
+      ],
+      "resolved_executable": "/usr/bin/fuser",
+      "returncode": 0,
+      "status": "reported",
+      "version_text": "fuser (PSmisc) 23.7"
+    },
+    {
+      "category": "Workloads",
+      "name": "dd",
+      "next_action": "Actual operation features and device eligibility are checked at use",
+      "provenance": {
+        "command_id": "Cc51351d0ef8a77aa-000004",
+        "executable_identity": [
+          64512,
+          1745,
+          72232,
+          1787670543000000000,
+          1795946662237526298
+        ],
+        "finished_monotonic": 666.216376646,
+        "finished_utc": "2026-12-07T09:30:30.310092+00:00",
+        "reported_version": "dd (coreutils) 9.4",
+        "requested_argv": [
+          "dd",
+          "--version"
+        ],
+        "resolved_executable": "/usr/bin/dd",
+        "simulated": false,
+        "started_monotonic": 666.210194519,
+        "started_utc": "2026-12-07T09:30:30.303912+00:00",
+        "target_context": null,
+        "version_state": "reported"
+      },
+      "query": [
+        "dd",
+        "--version"
+      ],
+      "resolved_executable": "/usr/bin/dd",
+      "returncode": 0,
+      "status": "reported",
+      "version_text": "dd (coreutils) 9.4"
+    },
+    {
+      "category": "Workloads",
+      "name": "fio",
+      "next_action": "Actual operation features and device eligibility are checked at use",
+      "provenance": {
+        "command_id": "Cc51351d0ef8a77aa-000005",
+        "executable_identity": [
+          64512,
+          72210,
+          1842256,
+          1730998546000000000,
+          1795993739534516983
+        ],
+        "finished_monotonic": 666.233236425,
+        "finished_utc": "2026-12-07T09:30:30.326952+00:00",
+        "reported_version": "fio-3.36",
+        "requested_argv": [
+          "fio",
+          "--version"
+        ],
+        "resolved_executable": "/usr/bin/fio",
+        "simulated": false,
+        "started_monotonic": 666.216674928,
+        "started_utc": "2026-12-07T09:30:30.310393+00:00",
+        "target_context": null,
+        "version_state": "reported"
+      },
+      "query": [
+        "fio",
+        "--version"
+      ],
+      "resolved_executable": "/usr/bin/fio",
+      "returncode": 0,
+      "status": "reported",
+      "version_text": "fio-3.36"
+    },
+    {
+      "category": "Temporary metadata",
+      "name": "wipefs",
+      "next_action": "Actual operation features and device eligibility are checked at use",
+      "provenance": {
+        "command_id": "Cc51351d0ef8a77aa-000006",
+        "executable_identity": [
+          64512,
+          22848,
+          39296,
+          1787158071000000000,
+          1795946664431531811
+        ],
+        "finished_monotonic": 666.239733756,
+        "finished_utc": "2026-12-07T09:30:30.333449+00:00",
+        "reported_version": "wipefs from util-linux 2.39.3",
+        "requested_argv": [
+          "wipefs",
+          "--version"
+        ],
+        "resolved_executable": "/usr/sbin/wipefs",
+        "simulated": false,
+        "started_monotonic": 666.233510432,
+        "started_utc": "2026-12-07T09:30:30.327228+00:00",
+        "target_context": null,
+        "version_state": "reported"
+      },
+      "query": [
+        "wipefs",
+        "--version"
+      ],
+      "resolved_executable": "/usr/sbin/wipefs",
+      "returncode": 0,
+      "status": "reported",
+      "version_text": "wipefs from util-linux 2.39.3"
+    },
+    {
+      "category": "Temporary metadata",
+      "name": "parted",
+      "next_action": "Actual operation features and device eligibility are checked at use",
+      "provenance": {
+        "command_id": "Cc51351d0ef8a77aa-000007",
+        "executable_identity": [
+          64512,
+          23045,
+          96664,
+          1711867472000000000,
+          1795946664461531886
+        ],
+        "finished_monotonic": 666.245243778,
+        "finished_utc": "2026-12-07T09:30:30.338959+00:00",
+        "reported_version": "parted (GNU parted) 3.6",
+        "requested_argv": [
+          "parted",
+          "--version"
+        ],
+        "resolved_executable": "/usr/sbin/parted",
+        "simulated": false,
+        "started_monotonic": 666.240026433,
+        "started_utc": "2026-12-07T09:30:30.333744+00:00",
+        "target_context": null,
+        "version_state": "reported"
+      },
+      "query": [
+        "parted",
+        "--version"
+      ],
+      "resolved_executable": "/usr/sbin/parted",
+      "returncode": 0,
+      "status": "reported",
+      "version_text": "parted (GNU parted) 3.6"
+    },
+    {
+      "category": "Temporary metadata",
+      "name": "partprobe",
+      "next_action": "Actual operation features and device eligibility are checked at use",
+      "provenance": {
+        "command_id": "Cc51351d0ef8a77aa-000008",
+        "executable_identity": [
+          64512,
+          23046,
+          14720,
+          1711867472000000000,
+          1795946664461531886
+        ],
+        "finished_monotonic": 666.252921321,
+        "finished_utc": "2026-12-07T09:30:30.346637+00:00",
+        "reported_version": "partprobe (GNU parted) 3.6",
+        "requested_argv": [
+          "partprobe",
+          "--version"
+        ],
+        "resolved_executable": "/usr/sbin/partprobe",
+        "simulated": false,
+        "started_monotonic": 666.245515641,
+        "started_utc": "2026-12-07T09:30:30.339233+00:00",
+        "target_context": null,
+        "version_state": "reported"
+      },
+      "query": [
+        "partprobe",
+        "--version"
+      ],
+      "resolved_executable": "/usr/sbin/partprobe",
+      "returncode": 0,
+      "status": "reported",
+      "version_text": "partprobe (GNU parted) 3.6"
+    },
+    {
+      "category": "Temporary metadata",
+      "name": "udevadm",
+      "next_action": "Actual operation features and device eligibility are checked at use",
+      "provenance": {
+        "command_id": "Cc51351d0ef8a77aa-000009",
+        "executable_identity": [
+          64512,
+          1845,
+          1443632,
+          1792079892000000000,
+          1795946662251526333
+        ],
+        "finished_monotonic": 666.257386869,
+        "finished_utc": "2026-12-07T09:30:30.351102+00:00",
+        "reported_version": "255",
+        "requested_argv": [
+          "udevadm",
+          "--version"
+        ],
+        "resolved_executable": "/usr/bin/udevadm",
+        "simulated": false,
+        "started_monotonic": 666.253233547,
+        "started_utc": "2026-12-07T09:30:30.346951+00:00",
+        "target_context": null,
+        "version_state": "reported"
+      },
+      "query": [
+        "udevadm",
+        "--version"
+      ],
+      "resolved_executable": "/usr/bin/udevadm",
+      "returncode": 0,
+      "status": "reported",
+      "version_text": "255"
+    },
+    {
+      "category": "Temporary metadata",
+      "name": "mkfs.ext4",
+      "next_action": "Actual operation features and device eligibility are checked at use",
+      "provenance": {
+        "command_id": "Cc51351d0ef8a77aa-000010",
+        "executable_identity": [
+          64512,
+          22890,
+          133752,
+          1714347886000000000,
+          1795946664438531828
+        ],
+        "finished_monotonic": 666.261287049,
+        "finished_utc": "2026-12-07T09:30:30.355002+00:00",
+        "reported_version": "mke2fs 1.47.0 (5-Feb-2023)",
+        "requested_argv": [
+          "mkfs.ext4",
+          "-V"
+        ],
+        "resolved_executable": "/usr/sbin/mkfs.ext4",
+        "simulated": false,
+        "started_monotonic": 666.257662928,
+        "started_utc": "2026-12-07T09:30:30.351381+00:00",
+        "target_context": null,
+        "version_state": "reported"
+      },
+      "query": [
+        "mkfs.ext4",
+        "-V"
+      ],
+      "resolved_executable": "/usr/sbin/mkfs.ext4",
+      "returncode": 0,
+      "status": "reported",
+      "version_text": "mke2fs 1.47.0 (5-Feb-2023)"
+    },
+    {
+      "category": "Temporary metadata",
+      "name": "mke2fs",
+      "next_action": "Actual operation features and device eligibility are checked at use",
+      "provenance": {
+        "command_id": "Cc51351d0ef8a77aa-000011",
+        "executable_identity": [
+          64512,
+          22890,
+          133752,
+          1714347886000000000,
+          1795946664438531828
+        ],
+        "finished_monotonic": 666.265119905,
+        "finished_utc": "2026-12-07T09:30:30.358835+00:00",
+        "reported_version": "mke2fs 1.47.0 (5-Feb-2023)",
+        "requested_argv": [
+          "mke2fs",
+          "-V"
+        ],
+        "resolved_executable": "/usr/sbin/mke2fs",
+        "simulated": false,
+        "started_monotonic": 666.261559402,
+        "started_utc": "2026-12-07T09:30:30.355277+00:00",
+        "target_context": null,
+        "version_state": "reported"
+      },
+      "query": [
+        "mke2fs",
+        "-V"
+      ],
+      "resolved_executable": "/usr/sbin/mke2fs",
+      "returncode": 0,
+      "status": "reported",
+      "version_text": "mke2fs 1.47.0 (5-Feb-2023)"
+    },
+    {
+      "category": "Temporary metadata",
+      "name": "e2fsck",
+      "next_action": "Actual operation features and device eligibility are checked at use",
+      "provenance": {
+        "command_id": "Cc51351d0ef8a77aa-000012",
+        "executable_identity": [
+          64512,
+          22882,
+          373080,
+          1714347886000000000,
+          1795946664437531826
+        ],
+        "finished_monotonic": 666.269092538,
+        "finished_utc": "2026-12-07T09:30:30.362807+00:00",
+        "reported_version": "e2fsck 1.47.0 (5-Feb-2023)",
+        "requested_argv": [
+          "e2fsck",
+          "-V"
+        ],
+        "resolved_executable": "/usr/sbin/e2fsck",
+        "simulated": false,
+        "started_monotonic": 666.265383317,
+        "started_utc": "2026-12-07T09:30:30.359101+00:00",
+        "target_context": null,
+        "version_state": "reported"
+      },
+      "query": [
+        "e2fsck",
+        "-V"
+      ],
+      "resolved_executable": "/usr/sbin/e2fsck",
+      "returncode": 0,
+      "status": "reported",
+      "version_text": "e2fsck 1.47.0 (5-Feb-2023)"
+    },
+    {
+      "category": "Protocol and final state",
+      "name": "sg_requests",
+      "next_action": "Actual operation features and device eligibility are checked at use",
+      "provenance": {
+        "command_id": "Cc51351d0ef8a77aa-000013",
+        "executable_identity": [
+          64512,
+          2574,
+          23304,
+          1790860334000000000,
+          1795946662374526642
+        ],
+        "finished_monotonic": 666.27551516,
+        "finished_utc": "2026-12-07T09:30:30.369231+00:00",
+        "reported_version": "sg_requests: version: 1.36 20210329",
+        "requested_argv": [
+          "sg_requests",
+          "--version"
+        ],
+        "resolved_executable": "/usr/bin/sg_requests",
+        "simulated": false,
+        "started_monotonic": 666.269385627,
+        "started_utc": "2026-12-07T09:30:30.363103+00:00",
+        "target_context": null,
+        "version_state": "reported"
+      },
+      "query": [
+        "sg_requests",
+        "--version"
+      ],
+      "resolved_executable": "/usr/bin/sg_requests",
+      "returncode": 0,
+      "status": "reported",
+      "version_text": "sg_requests: version: 1.36 20210329"
+    },
+    {
+      "category": "Protocol and final state",
+      "name": "sg_sync",
+      "next_action": "Actual operation features and device eligibility are checked at use",
+      "provenance": {
+        "command_id": "Cc51351d0ef8a77aa-000014",
+        "executable_identity": [
+          64512,
+          2593,
+          15016,
+          1790860334000000000,
+          1795946662376526647
+        ],
+        "finished_monotonic": 666.281931479,
+        "finished_utc": "2026-12-07T09:30:30.375647+00:00",
+        "reported_version": "version: 1.25 20191220",
+        "requested_argv": [
+          "sg_sync",
+          "--version"
+        ],
+        "resolved_executable": "/usr/bin/sg_sync",
+        "simulated": false,
+        "started_monotonic": 666.275803686,
+        "started_utc": "2026-12-07T09:30:30.369522+00:00",
+        "target_context": null,
+        "version_state": "reported"
+      },
+      "query": [
+        "sg_sync",
+        "--version"
+      ],
+      "resolved_executable": "/usr/bin/sg_sync",
+      "returncode": 0,
+      "status": "reported",
+      "version_text": "version: 1.25 20191220"
+    },
+    {
+      "category": "Protocol and final state",
+      "name": "sg_readcap",
+      "next_action": "Actual operation features and device eligibility are checked at use",
+      "provenance": {
+        "command_id": "Cc51351d0ef8a77aa-000015",
+        "executable_identity": [
+          64512,
+          2569,
+          23336,
+          1790860334000000000,
+          1795946662374526642
+        ],
+        "finished_monotonic": 666.288329562,
+        "finished_utc": "2026-12-07T09:30:30.382045+00:00",
+        "reported_version": "Version string: 4.05 20200122",
+        "requested_argv": [
+          "sg_readcap",
+          "--version"
+        ],
+        "resolved_executable": "/usr/bin/sg_readcap",
+        "simulated": false,
+        "started_monotonic": 666.282232424,
+        "started_utc": "2026-12-07T09:30:30.375950+00:00",
+        "target_context": null,
+        "version_state": "reported"
+      },
+      "query": [
+        "sg_readcap",
+        "--version"
+      ],
+      "resolved_executable": "/usr/bin/sg_readcap",
+      "returncode": 0,
+      "status": "reported",
+      "version_text": "Version string: 4.05 20200122"
+    },
+    {
+      "category": "Protocol and final state",
+      "name": "sg_inq",
+      "next_action": "Actual operation features and device eligibility are checked at use",
+      "provenance": {
+        "command_id": "Cc51351d0ef8a77aa-000016",
+        "executable_identity": [
+          64512,
+          2548,
+          122480,
+          1790860334000000000,
+          1795946662371526635
+        ],
+        "finished_monotonic": 666.294633559,
+        "finished_utc": "2026-12-07T09:30:30.388349+00:00",
+        "reported_version": "Version string: 2.10 20210328",
+        "requested_argv": [
+          "sg_inq",
+          "--version"
+        ],
+        "resolved_executable": "/usr/bin/sg_inq",
+        "simulated": false,
+        "started_monotonic": 666.288611702,
+        "started_utc": "2026-12-07T09:30:30.382330+00:00",
+        "target_context": null,
+        "version_state": "reported"
+      },
+      "query": [
+        "sg_inq",
+        "--version"
+      ],
+      "resolved_executable": "/usr/bin/sg_inq",
+      "returncode": 0,
+      "status": "reported",
+      "version_text": "Version string: 2.10 20210328"
+    },
+    {
+      "category": "Protocol and final state",
+      "name": "sg_logs",
+      "next_action": "Actual operation features and device eligibility are checked at use",
+      "provenance": {
+        "command_id": "Cc51351d0ef8a77aa-000017",
+        "executable_identity": [
+          64512,
+          2550,
+          150456,
+          1790860334000000000,
+          1795946662371526635
+        ],
+        "finished_monotonic": 666.300980481,
+        "finished_utc": "2026-12-07T09:30:30.394696+00:00",
+        "reported_version": "Version string: 1.81 20200110",
+        "requested_argv": [
+          "sg_logs",
+          "--version"
+        ],
+        "resolved_executable": "/usr/bin/sg_logs",
+        "simulated": false,
+        "started_monotonic": 666.294910141,
+        "started_utc": "2026-12-07T09:30:30.388628+00:00",
+        "target_context": null,
+        "version_state": "reported"
+      },
+      "query": [
+        "sg_logs",
+        "--version"
+      ],
+      "resolved_executable": "/usr/bin/sg_logs",
+      "returncode": 0,
+      "status": "reported",
+      "version_text": "Version string: 1.81 20200110"
+    },
+    {
+      "category": "Protocol and final state",
+      "name": "sg_start",
+      "next_action": "Actual operation features and device eligibility are checked at use",
+      "provenance": {
+        "command_id": "Cc51351d0ef8a77aa-000018",
+        "executable_identity": [
+          64512,
+          2590,
+          19304,
+          1790860334000000000,
+          1795946662375526645
+        ],
+        "finished_monotonic": 666.307304456,
+        "finished_utc": "2026-12-07T09:30:30.401021+00:00",
+        "reported_version": "Version string: 0.67 20200930",
+        "requested_argv": [
+          "sg_start",
+          "--version"
+        ],
+        "resolved_executable": "/usr/bin/sg_start",
+        "simulated": false,
+        "started_monotonic": 666.301279622,
+        "started_utc": "2026-12-07T09:30:30.394997+00:00",
+        "target_context": null,
+        "version_state": "reported"
+      },
+      "query": [
+        "sg_start",
+        "--version"
+      ],
+      "resolved_executable": "/usr/bin/sg_start",
+      "returncode": 0,
+      "status": "reported",
+      "version_text": "Version string: 0.67 20200930"
+    },
+    {
+      "category": "Protocol and final state",
+      "name": "hdparm",
+      "next_action": "Actual operation features and device eligibility are checked at use",
+      "provenance": {
+        "command_id": "Cc51351d0ef8a77aa-000019",
+        "executable_identity": [
+          64512,
+          23012,
+          142776,
+          1712591929000000000,
+          1795946664459531881
+        ],
+        "finished_monotonic": 666.313627108,
+        "finished_utc": "2026-12-07T09:30:30.407343+00:00",
+        "reported_version": "hdparm v9.65",
+        "requested_argv": [
+          "hdparm",
+          "-V"
+        ],
+        "resolved_executable": "/usr/sbin/hdparm",
+        "simulated": false,
+        "started_monotonic": 666.307571916,
+        "started_utc": "2026-12-07T09:30:30.401290+00:00",
+        "target_context": null,
+        "version_state": "reported"
+      },
+      "query": [
+        "hdparm",
+        "-V"
+      ],
+      "resolved_executable": "/usr/sbin/hdparm",
+      "returncode": 0,
+      "status": "reported",
+      "version_text": "hdparm v9.65"
+    },
+    {
+      "category": "Protocol and final state",
+      "name": "nvme",
+      "next_action": "Review the distribution package providing nvme for dependent operations",
+      "query": [
+        "nvme",
+        "version"
+      ],
+      "resolved_executable": "",
+      "returncode": null,
+      "status": "missing",
+      "version_text": ""
+    },
+    {
+      "category": "Protocol and final state",
+      "name": "blkdiscard",
+      "next_action": "Actual operation features and device eligibility are checked at use",
+      "provenance": {
+        "command_id": "Cc51351d0ef8a77aa-000020",
+        "executable_identity": [
+          64512,
+          22821,
+          22912,
+          1787158071000000000,
+          1795946664428531803
+        ],
+        "finished_monotonic": 666.320018945,
+        "finished_utc": "2026-12-07T09:30:30.413716+00:00",
+        "reported_version": "blkdiscard from util-linux 2.39.3",
+        "requested_argv": [
+          "blkdiscard",
+          "--version"
+        ],
+        "resolved_executable": "/usr/sbin/blkdiscard",
+        "simulated": false,
+        "started_monotonic": 666.313919035,
+        "started_utc": "2026-12-07T09:30:30.407637+00:00",
+        "target_context": null,
+        "version_state": "reported"
+      },
+      "query": [
+        "blkdiscard",
+        "--version"
+      ],
+      "resolved_executable": "/usr/sbin/blkdiscard",
+      "returncode": 0,
+      "status": "reported",
+      "version_text": "blkdiscard from util-linux 2.39.3"
+    },
+    {
+      "category": "Kernel evidence",
+      "name": "journalctl",
+      "next_action": "Actual operation features and device eligibility are checked at use",
+      "provenance": {
+        "command_id": "Cc51351d0ef8a77aa-000021",
+        "executable_identity": [
+          64512,
+          2011,
+          80800,
+          1792079892000000000,
+          1795946662273526388
+        ],
+        "finished_monotonic": 666.325323459,
+        "finished_utc": "2026-12-07T09:30:30.419039+00:00",
+        "reported_version": "systemd 255 (255.4-1ubuntu8.19)",
+        "requested_argv": [
+          "journalctl",
+          "--version"
+        ],
+        "resolved_executable": "/usr/bin/journalctl",
+        "simulated": false,
+        "started_monotonic": 666.320314225,
+        "started_utc": "2026-12-07T09:30:30.414032+00:00",
+        "target_context": null,
+        "version_state": "reported"
+      },
+      "query": [
+        "journalctl",
+        "--version"
+      ],
+      "resolved_executable": "/usr/bin/journalctl",
+      "returncode": 0,
+      "status": "reported",
+      "version_text": "systemd 255 (255.4-1ubuntu8.19)"
+    },
+    {
+      "category": "Kernel evidence",
+      "name": "dmesg",
+      "next_action": "Actual operation features and device eligibility are checked at use",
+      "provenance": {
+        "command_id": "Cc51351d0ef8a77aa-000022",
+        "executable_identity": [
+          64512,
+          1873,
+          70288,
+          1787158071000000000,
+          1795946662258526351
+        ],
+        "finished_monotonic": 666.331778383,
+        "finished_utc": "2026-12-07T09:30:30.425494+00:00",
+        "reported_version": "dmesg from util-linux 2.39.3",
+        "requested_argv": [
+          "dmesg",
+          "--version"
+        ],
+        "resolved_executable": "/usr/bin/dmesg",
+        "simulated": false,
+        "started_monotonic": 666.325616486,
+        "started_utc": "2026-12-07T09:30:30.419334+00:00",
+        "target_context": null,
+        "version_state": "reported"
+      },
+      "query": [
+        "dmesg",
+        "--version"
+      ],
+      "resolved_executable": "/usr/bin/dmesg",
+      "returncode": 0,
+      "status": "reported",
+      "version_text": "dmesg from util-linux 2.39.3"
+    }
+  ],
+  "version": "0.9.0-rc.5"
+}

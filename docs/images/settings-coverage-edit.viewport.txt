@@ -1,15 +1,15 @@
-   3  Temporary partition          1 GiB maximum
-   4  Full reads / comparison      read off; compare off
    5  Individual steps             selections and parameters
    6  Preserve data                ordinary applicable procedure
    0  Back to Options
 Setting [Back]: 4
 
+  Selected / default: off / off (release default)
 The current procedure's required work stays required. This preference can add a
 complete read pass.
 Yes [y] | No [n]
 Require an additional full logical read [No]: 
 
+  Selected / default: off / off (release default)
 Yes [y] | No [n]
 Add full zero readback/comparison [No]: 
 

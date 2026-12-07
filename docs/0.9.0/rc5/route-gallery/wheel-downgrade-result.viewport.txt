@@ -1,0 +1,42 @@
+Processing ./old-wheel/disktest-0.9.0rc4-py3-none-any.whl
+Installing collected packages: disktest
+  Attempting uninstall: disktest
+    Found existing installation: disktest 0.9.0rc5
+    Uninstalling disktest-0.9.0rc5:
+      Successfully uninstalled disktest-0.9.0rc5
+Successfully installed disktest-0.9.0rc4
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

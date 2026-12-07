@@ -1,0 +1,50 @@
+   2  Verified sample size         64 MiB maximum per sample
+   3  Temporary partition          1 GiB maximum
+   4  Full reads / comparison      read off; compare off
+   5  Individual steps             selections and parameters
+   6  Preserve data                ordinary applicable procedure
+   0  Back to Options
+Setting [Back]: 3
+
+Existing partitions and data are still erased by metadata preparation.
+  Selected / default: 1 GiB / 1 GiB (release default)
+Maximum temporary partition size [1073741824]: 32MiB
+
+Changed Maximum temporary partition size: 1073741824 → 32 MiB.
+Procedure changed. Review the updated plan and work-order checks before
+starting.
+
+Options > Test coverage
+-----------------------
+   1  Self-tests                   short selected, long selected | both
+                                   (interactive selection)
+   2  Verified sample size         64 MiB maximum per sample
+   3  Temporary partition          32 MiB maximum
+   4  Full reads / comparison      read off; compare off
+   5  Individual steps             selections and parameters
+   6  Preserve data                ordinary applicable procedure
+   0  Back to Options
+Setting [Back]: 5
+
+Omitting required work never removes the evidence requirement.
+
+Options > Test coverage > Individual steps
+------------------------------------------
+1. ON Initial identity and health evidence *
+2. ON Short internal self-test *
+3. ON Temporary GPT and scratch partition *
+4. ON Front sample write and comparison *
+5. ON Temporary ext4 creation and read-only check *
+6. ON Required temporary metadata cleanup *
+7. ON One full zero write with persistence *
+8. OFF Full zero readback and comparison
+9. OFF Tail sample write and comparison
+10. OFF One full logical read
+11. ON Extended internal self-test *
+12. PROHIBITED Optional final deallocation
+    discard is only available for an eligible SSD
+13. ON Final health, coverage and conclusion *
+14. OFF Approved local SCSI detach
+* Required evidence. Turning a required test off leaves HOLD INCOMPLETE.
+   0  Back to Options > Test coverage
+Step [Back]: 

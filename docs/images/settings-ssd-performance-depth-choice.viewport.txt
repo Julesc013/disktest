@@ -1,0 +1,50 @@
+
+
+Options
+------------
+   1  Test coverage                tests, ranges and required work
+   2  Run behaviour                pauses, timing and investigation
+   3  Display and recording        screen, input and optional evidence file
+   a  Advanced                     individual steps and parameters
+   0  Back to Review
+Option group [Back]: 1
+
+
+Options > Test coverage
+-----------------------
+   1  Self-tests                   short selected, long conditional | short
+                                   (procedure default)
+   2  Verified sample size         1 GiB maximum per sample
+   3  Temporary partition          1 GiB maximum
+   4  Full-read performance        required read; fio/libaio; depth 8; preferred
+   5  Final SSD discard            off
+   6  Individual steps             selections and parameters
+   7  Preserve data                ordinary applicable procedure
+   0  Back to Options
+Setting [Back]: 4
+
+
+Options > Test coverage > Full-read performance
+-----------------------------------------------
+   1  Read engine                  auto
+   2  Queue depth                  auto
+   3  Full-read engine selection   preferred
+   0  Back to Options > Test coverage
+Advanced setting [Back]: 1
+
+  Selected / default: auto / auto (release default)
+Auto | Psync | Libaio | Io uring [io_uring]
+Full-read fio engine [Auto]: 
+
+
+Options > Test coverage > Full-read performance
+-----------------------------------------------
+   1  Read engine                  auto
+   2  Queue depth                  auto
+   3  Full-read engine selection   preferred
+   0  Back to Options > Test coverage
+Advanced setting [Back]: 2
+
+  Selected / default: auto / auto (release default)
+Input: 0 = automatic, maximum 64
+Read queue depth [0]: 

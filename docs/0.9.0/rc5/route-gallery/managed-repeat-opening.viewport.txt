@@ -1,0 +1,42 @@
+DiskTools install preview: /tmp/disktest-route-gallery-vjsq9jrh/owned prefix
+Python: /usr/bin/python3.12
+  keep    disktest      /tmp/disktest-route-gallery-vjsq9jrh/owned prefix/share/disktest/versions/0.
+9.0-rc.5-be1ce677bf499596/disktest.py
+  keep    disktest      /tmp/disktest-route-gallery-vjsq9jrh/owned prefix/share/disktest/versions/0.
+9.0-rc.5-be1ce677bf499596/launcher.py
+  keep    disktest      /tmp/disktest-route-gallery-vjsq9jrh/owned prefix/share/disktest/versions/0.
+9.0-rc.5-be1ce677bf499596/launcher.json
+  keep    disktest      /tmp/disktest-route-gallery-vjsq9jrh/owned prefix/share/disktest/versions/0.
+9.0-rc.5-be1ce677bf499596/install.py
+  keep    disktest      /tmp/disktest-route-gallery-vjsq9jrh/owned prefix/share/disktest/versions/0.
+9.0-rc.5-be1ce677bf499596/disktest_core/__init__.py
+  keep    disktest      /tmp/disktest-route-gallery-vjsq9jrh/owned prefix/share/disktest/versions/0.
+9.0-rc.5-be1ce677bf499596/disktest_core/admission.py
+  keep    disktest      /tmp/disktest-route-gallery-vjsq9jrh/owned prefix/share/disktest/versions/0.
+9.0-rc.5-be1ce677bf499596/disktest_core/admission_codes.py
+  keep    disktest      /tmp/disktest-route-gallery-vjsq9jrh/owned prefix/share/disktest/versions/0.
+9.0-rc.5-be1ce677bf499596/disktest_core/bootstrap.py
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

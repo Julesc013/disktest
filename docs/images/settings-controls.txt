@@ -1,7 +1,7 @@
 
 DISKTEST 0.9.0-rc.5 | SIMULATION - no real device access
 --------------------------------------------------------
-2026-12-07 08:11:53 UTC
+2026-12-07 09:28:36 UTC
 SYNTHETIC: 512e ATA/SATA HDD; metadata, sample, one full zero write
 Activity files can include device serials and local paths. Concise/normal retain
 summaries; verbose/debug retain complete application events. Nothing is
@@ -14,6 +14,7 @@ buffer if needed.
 
 Advisory drive inventory — does not select a target
 ---------------------------------------------------
+  Provider:  adaptive (release default); 5 s per route
 SYNTHETIC only: /dev/sdz | 2 GiB | SIMULATED WORKSHOP HDD
 
 Select the physical drive
@@ -26,7 +27,7 @@ Path or row number | filter TEXT | next/prev | list | refresh | Help [?] | Quit
 [q]
 Device: 1
 
-[08:11:53] Checking identity, sector format, health and whether the drive is in
+[09:28:36] Checking identity, sector format, health and whether the drive is in
            use...
 
 Selected drive
@@ -118,6 +119,7 @@ Options > Run behaviour
    0  Back to Options
 Setting [Back]: 1
 
+  Selected / default: off / off (release default)
 Yes [y] | No [n]
 Pause after every completed stage [No]: 
 
@@ -144,6 +146,7 @@ Options > Run behaviour > Timing
    0  Back to Options > Run behaviour
 Advanced setting [Back]: 1
 
+  Selected / default: auto / auto (release default)
 Input: 0 = automatic
 Workload deadline seconds [0.0]: 
 
@@ -160,6 +163,7 @@ Options > Run behaviour > Timing
    0  Back to Options > Run behaviour
 Advanced setting [Back]: 2
 
+  Selected / default: auto / auto (release default)
 Input: auto or seconds
 Self-test wait limit [auto]: 
 
@@ -176,6 +180,7 @@ Options > Run behaviour > Timing
    0  Back to Options > Run behaviour
 Advanced setting [Back]: 3
 
+  Selected / default: 30 s / 30 s (release default)
 Self-test polling interval seconds [30.0]: 
 
 
@@ -191,6 +196,7 @@ Options > Run behaviour > Timing
    0  Back to Options > Run behaviour
 Advanced setting [Back]: 4
 
+  Selected / default: 15 s / 15 s (release default)
 Progress/status interval seconds [15.0]: 
 
 
@@ -206,6 +212,7 @@ Options > Run behaviour > Timing
    0  Back to Options > Run behaviour
 Advanced setting [Back]: 5
 
+  Selected / default: 15 s / 15 s (release default)
 Input: 1..60
 Target observation interval seconds [15.0]: 
 
@@ -222,6 +229,7 @@ Options > Run behaviour > Timing
    0  Back to Options > Run behaviour
 Advanced setting [Back]: 6
 
+  Selected / default: 300 s / 300 s (release default)
 Input: 0 disables
 No byte progress limit seconds [300.0]: 
 
@@ -238,6 +246,7 @@ Options > Run behaviour > Timing
    0  Back to Options > Run behaviour
 Advanced setting [Back]: 7
 
+  Selected / default: 2 / 2 (release default)
 Additional read-only diagnostic attempts [2]: 
 
 
@@ -263,6 +272,7 @@ Options > Run behaviour
    0  Back to Options
 Setting [Back]: 3
 
+  Selected / default: auto / auto (release default)
 Auto | Ask | Stop
 Read-only investigation after a failure [Auto]: 
 
@@ -276,6 +286,7 @@ Options > Run behaviour
    0  Back to Options
 Setting [Back]: 4
 
+  Selected / default: off / off (release default)
 Input: off, auto, or Celsius
 Temperature safeguards [off]: 
 

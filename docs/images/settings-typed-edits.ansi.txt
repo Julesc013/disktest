@@ -1,0 +1,345 @@
+
+[1;36mDISKTEST 0.9.0-rc.5 | SIMULATION - no real device access[0m
+[2m--------------------------------------------------------[0m
+[2m2026-12-07 09:29:26 UTC[0m
+SYNTHETIC: 512e ATA/SATA HDD; metadata, sample, one full zero write
+Activity files can include device serials and local paths. Concise/normal retain
+summaries; verbose/debug retain complete application events. Nothing is
+uploaded.
+[1mNone | Concise | Normal | Verbose | Debug[0m
+[1;36mLog level [Debug]: [0mnone
+
+[2mActivity logging: none; no automatic recovery companion. Save the terminal
+buffer if needed.[0m
+
+[1;36mAdvisory drive inventory — does not select a target[0m
+[2m---------------------------------------------------[0m
+[1;36m  Provider:  [0m[2madaptive (release default); 5 s per route[0m
+SYNTHETIC only: /dev/sdz | 2 GiB | SIMULATED WORKSHOP HDD
+
+[1;36mSelect the physical drive[0m
+[2m-------------------------[0m
+This compact list is a snapshot. Match the physical label; the selected drive is
+checked again before approval.
+[1;36m   1  [0m/dev/sdz | 2 GiB             [1mSIMULATED WORKSHOP HDD | sata[0m
+      ID: SIM-SATA-HDD | SYNTHETIC; no physical device access
+[1mPath or row number | filter TEXT | next/prev | list | refresh | Help [?] | Quit
+[q][0m
+[1;36mDevice: [0m1
+
+[2m[09:29:26] [0mChecking identity, sector format, health and whether the drive is in
+           use...
+
+[1;36mSelected drive[0m
+[2m--------------[0m
+[1;36m  Device:    [0m[1m/dev/sdz[0m
+[1;36m  Model:     [0m[1mSIMULATED WORKSHOP HDD[0m
+[1;36m  Serial:    [0m[1mSIM-SATA-HDD[0m
+[1;36m  Type:      [0mHDD / ATA / SATA | 7200 rpm
+[1;36m  Capacity:  [0m[1m2 GiB (2,147,484,160 bytes)[0m
+[1;36m  Sectors:   [0m512 logical / 4096 physical bytes
+[1;36m  Firmware:  [0m[2mSIM1[0m
+[1;36m  In use:    [0m[2mNo active use observed; rechecked before work[0m
+[1;36m  Layout:    [0m[2mNo recognized signatures; this does not establish an empty or[0m
+[2m             erased disk[0m
+[1;36m  Self-tests: [0msupported
+[1;36m  Health:    [0mdevice reports passed
+[2m  Temperature: 32 C | Reallocated sectors: 0 | Pending sectors: 0 | Offline
+  uncorrectable: 0 | Interface CRC errors: 0[0m
+[1mSecurity/encryption configuration: unreported; no unlock, key change or erase is
+performed[0m
+Check model and serial against the physical drive.
+[1mYes [y] | No [n][0m
+[1;36mDoes this model and serial match your drive [No]: [0myes
+
+Use the carrier/label brand; Enter keeps the detected value.
+[1;36mBrand/OEM on the physical label [SIMVENDOR]: [0m
+
+
+[1;36mProcedure for this drive[0m
+[2m------------------------[0m
+[1;36m  Procedure: [0m[1mHDD procedure - one full zero write with persistence[0m
+[1;36m  Target:    [0m[1m/dev/sdz | SIMULATED WORKSHOP HDD | serial SIM-SATA-HDD[0m
+[2mNo recognized partition or signature is not proof that the drive is empty.[0m
+[1;31mErases existing partitions and data on this drive.[0m
+[1;36m  Preserve:  [0m[2mSector format, PI and security/encryption configuration[0m
+1. * Required: Initial identity and health evidence
+2. * Required: Short internal self-test
+[1m3. * Required: Temporary GPT and scratch partition[0m
+[1m4. * Required: Front sample write and comparison[0m
+[1m5. * Required: Temporary ext4 creation and read-only check[0m
+[1m6. * Required: Required temporary metadata cleanup[0m
+[1m7. * Required: One full zero write with persistence[0m
+8. Conditional: Extended self-test if no full host pass completes
+[2m    Only if no complete host pass was recorded; missing host checks remain
+    required.[0m
+9. * Required: Final health, coverage and conclusion
+[2m* Required evidence. Listed steps are planned, not yet verified. Conditional and
+optional steps do not replace missing requirements.[0m
+[1;36m  Coverage:  [0m[1mFull zero write: 2 GiB (2,147,484,160 bytes); full readback off[0m
+[2mWritten bytes count after persistence; a write is not read verification.[0m
+[1;36m  Finish:    [0mNo recognized partition/filesystem signatures
+[1;36m  Temperature: [0m[2moff; reported values are still recorded[0m
+
+[1;36mWork-order check[0m
+[2m----------------[0m
+[1;36m  Order:     [0mQO specifications and additional instructions reviewed.
+[1;36m  Part:      [0mDrive/carrier and compatibility match the order.
+[1;36m  System:    [0mThis bench is allowed; SAN parts use their specified system.
+[1;36m  Coverage:  [0mAll QO tests included; unavailable/skipped checks remain
+             outstanding.
+[1mYes [y] | No [n][0m
+[1;36mAre all these work-order checks complete [No]: [0myes
+
+[2mWork order confirmed for this procedure.[0m
+[1;36m  Target:    [0m[1m/dev/sdz | SIMULATED WORKSHOP HDD | SIM-SATA-HDD[0m
+[2mNo recognized partition or signature is not proof that the drive is empty.[0m
+[1;31mErases existing partitions and data on this drive.[0m
+[1mYes [y] | No [n] | Options [o] | Details [d] | Change drive [c] | Help [h] |
+Quit [q] | Preserve data [p][0m
+[1;36mStart this procedure [No]: [0moptions
+
+
+[1;36mOptions[0m
+[2m------------[0m
+[1;36m   1  [0mTest coverage                [1mtests, ranges and required work[0m
+[1;36m   2  [0mRun behaviour                [1mpauses, timing and investigation[0m
+[1;36m   3  [0mDisplay and recording        [1mscreen, input and optional evidence file[0m
+[1;36m   a  [0mAdvanced                     [1mindividual steps and parameters[0m
+[1;36m   0  [0m[1mBack to Review[0m
+[1;36mOption group [Back]: [0m1
+
+
+[1;36mOptions > Test coverage[0m
+[2m-----------------------[0m
+[1;36m   1  [0mSelf-tests                   [1mshort selected, long conditional | short[0m
+[1m                                   (procedure default)[0m
+[1;36m   2  [0mVerified sample size         [1m1 GiB maximum per sample[0m
+[1;36m   3  [0mTemporary partition          [1m1 GiB maximum[0m
+[1;36m   4  [0mFull reads / comparison      [1mread off; compare off[0m
+[1;36m   5  [0mIndividual steps             [1mselections and parameters[0m
+[1;36m   6  [0mPreserve data                [1mordinary applicable procedure[0m
+[1;36m   0  [0m[1mBack to Options[0m
+[1;36mSetting [Back]: [0m1
+
+[1;36m  Selected / default: [0mshort / short (procedure default)
+[1mShort | Long | Both | None[0m
+[1;36mDrive self-tests [Short]: [0mboth
+
+[1mSelf-test choice: both (interactive selection). Requested results remain
+required even if unavailable or turned off.[0m
+[1;33mProcedure changed. Review the updated plan and work-order checks before
+starting.[0m
+
+[1;36mOptions > Test coverage[0m
+[2m-----------------------[0m
+[1;36m   1  [0mSelf-tests                   [1mshort selected, long selected | both[0m
+[1m                                   (interactive selection)[0m
+[1;36m   2  [0mVerified sample size         [1m1 GiB maximum per sample[0m
+[1;36m   3  [0mTemporary partition          [1m1 GiB maximum[0m
+[1;36m   4  [0mFull reads / comparison      [1mread off; compare off[0m
+[1;36m   5  [0mIndividual steps             [1mselections and parameters[0m
+[1;36m   6  [0mPreserve data                [1mordinary applicable procedure[0m
+[1;36m   0  [0m[1mBack to Options[0m
+[1;36mSetting [Back]: [0m1
+
+[1;36m  Selected / default: [0mboth / short (interactive selection)
+[1mShort | Long | Both | None[0m
+[1;36mDrive self-tests [Both]: [0mback
+
+[2mSetting unchanged.[0m
+
+[1;36mOptions > Test coverage[0m
+[2m-----------------------[0m
+[1;36m   1  [0mSelf-tests                   [1mshort selected, long selected | both[0m
+[1m                                   (interactive selection)[0m
+[1;36m   2  [0mVerified sample size         [1m1 GiB maximum per sample[0m
+[1;36m   3  [0mTemporary partition          [1m1 GiB maximum[0m
+[1;36m   4  [0mFull reads / comparison      [1mread off; compare off[0m
+[1;36m   5  [0mIndividual steps             [1mselections and parameters[0m
+[1;36m   6  [0mPreserve data                [1mordinary applicable procedure[0m
+[1;36m   0  [0m[1mBack to Options[0m
+[1;36mSetting [Back]: [0m2
+
+Actual ranges are bounded by the evaluated device geometry.
+[1;36m  Selected / default: [0m1 GiB / 1 GiB (release default)
+[1;36mMaximum bytes per verified sample [1073741824]: [0mbad
+
+Use integer bytes or KiB/MiB/GiB/TiB; no fractional sizes
+[1;36mMaximum bytes per verified sample [1073741824]: [0m64MiB
+
+[1mChanged Maximum bytes per verified sample: 1073741824 → 64 MiB.[0m
+[1;33mProcedure changed. Review the updated plan and work-order checks before
+starting.[0m
+
+[1;36mOptions > Test coverage[0m
+[2m-----------------------[0m
+[1;36m   1  [0mSelf-tests                   [1mshort selected, long selected | both[0m
+[1m                                   (interactive selection)[0m
+[1;36m   2  [0mVerified sample size         [1m64 MiB maximum per sample[0m
+[1;36m   3  [0mTemporary partition          [1m1 GiB maximum[0m
+[1;36m   4  [0mFull reads / comparison      [1mread off; compare off[0m
+[1;36m   5  [0mIndividual steps             [1mselections and parameters[0m
+[1;36m   6  [0mPreserve data                [1mordinary applicable procedure[0m
+[1;36m   0  [0m[1mBack to Options[0m
+[1;36mSetting [Back]: [0m3
+
+Existing partitions and data are still erased by metadata preparation.
+[1;36m  Selected / default: [0m1 GiB / 1 GiB (release default)
+[1;36mMaximum temporary partition size [1073741824]: [0m32MiB
+
+[1mChanged Maximum temporary partition size: 1073741824 → 32 MiB.[0m
+[1;33mProcedure changed. Review the updated plan and work-order checks before
+starting.[0m
+
+[1;36mOptions > Test coverage[0m
+[2m-----------------------[0m
+[1;36m   1  [0mSelf-tests                   [1mshort selected, long selected | both[0m
+[1m                                   (interactive selection)[0m
+[1;36m   2  [0mVerified sample size         [1m64 MiB maximum per sample[0m
+[1;36m   3  [0mTemporary partition          [1m32 MiB maximum[0m
+[1;36m   4  [0mFull reads / comparison      [1mread off; compare off[0m
+[1;36m   5  [0mIndividual steps             [1mselections and parameters[0m
+[1;36m   6  [0mPreserve data                [1mordinary applicable procedure[0m
+[1;36m   0  [0m[1mBack to Options[0m
+[1;36mSetting [Back]: [0m5
+
+Omitting required work never removes the evidence requirement.
+
+[1;36mOptions > Test coverage > Individual steps[0m
+[2m------------------------------------------[0m
+[1m1. ON Initial identity and health evidence *[0m
+[1m2. ON Short internal self-test *[0m
+[1m3. ON Temporary GPT and scratch partition *[0m
+[1m4. ON Front sample write and comparison *[0m
+[1m5. ON Temporary ext4 creation and read-only check *[0m
+[1m6. ON Required temporary metadata cleanup *[0m
+[1m7. ON One full zero write with persistence *[0m
+[2m8. OFF Full zero readback and comparison[0m
+[2m9. OFF Tail sample write and comparison[0m
+[2m10. OFF One full logical read[0m
+[1m11. ON Extended internal self-test *[0m
+[1;31m12. PROHIBITED Optional final deallocation[0m
+[1;33m    discard is only available for an eligible SSD[0m
+[1m13. ON Final health, coverage and conclusion *[0m
+[2m14. OFF Approved local SCSI detach[0m
+[1;33m* Required evidence. Turning a required test off leaves HOLD INCOMPLETE.[0m
+[1;36m   0  [0m[1mBack to Options > Test coverage[0m
+[1;36mStep [Back]: [0m2
+
+[1;36m  Selection source: [0madaptive procedure default
+auto follows this drive's procedure. off omits the test but does not erase its
+required evidence. Dependencies are updated in the plan.
+[1mAuto | On | Off[0m
+[1;36mshort selection [Auto]: [0mauto
+
+[1mselftest_timeout | poll_seconds | Back [0][0m
+[1;36mParameter to adjust [Back]: [0mselftest_timeout
+
+[1;36m  Selected / global: [0mauto / auto (global selection (release default))
+[2mInput: auto or seconds[0m
+[1;36mSelf-test wait [auto]: [0m60
+
+[1mChanged short.selftest_timeout: 0.0 → 60.0.[0m
+
+[1;36mOptions > Test coverage > Individual steps[0m
+[2m------------------------------------------[0m
+[1m1. ON Initial identity and health evidence *[0m
+[1m2. ON Short internal self-test *[0m
+[1m3. ON Temporary GPT and scratch partition *[0m
+[1m4. ON Front sample write and comparison *[0m
+[1m5. ON Temporary ext4 creation and read-only check *[0m
+[1m6. ON Required temporary metadata cleanup *[0m
+[1m7. ON One full zero write with persistence *[0m
+[2m8. OFF Full zero readback and comparison[0m
+[2m9. OFF Tail sample write and comparison[0m
+[2m10. OFF One full logical read[0m
+[1m11. ON Extended internal self-test *[0m
+[1;31m12. PROHIBITED Optional final deallocation[0m
+[1;33m    discard is only available for an eligible SSD[0m
+[1m13. ON Final health, coverage and conclusion *[0m
+[2m14. OFF Approved local SCSI detach[0m
+[1;33m* Required evidence. Turning a required test off leaves HOLD INCOMPLETE.[0m
+[1;36m   0  [0m[1mBack to Options > Test coverage[0m
+[1;36mStep [Back]: [0m0
+
+[1;33mProcedure changed. Review the updated plan and work-order checks before
+starting.[0m
+
+[1;36mOptions > Test coverage[0m
+[2m-----------------------[0m
+[1;36m   1  [0mSelf-tests                   [1mshort selected, long selected | both[0m
+[1m                                   (interactive selection)[0m
+[1;36m   2  [0mVerified sample size         [1m64 MiB maximum per sample[0m
+[1;36m   3  [0mTemporary partition          [1m32 MiB maximum[0m
+[1;36m   4  [0mFull reads / comparison      [1mread off; compare off[0m
+[1;36m   5  [0mIndividual steps             [1mselections and parameters[0m
+[1;36m   6  [0mPreserve data                [1mordinary applicable procedure[0m
+[1;36m   0  [0m[1mBack to Options[0m
+[1;36mSetting [Back]: [0m0
+
+
+[1;36mOptions[0m
+[2m------------[0m
+[1;36m   1  [0mTest coverage                [1mtests, ranges and required work[0m
+[1;36m   2  [0mRun behaviour                [1mpauses, timing and investigation[0m
+[1;36m   3  [0mDisplay and recording        [1mscreen, input and optional evidence file[0m
+[1;36m   a  [0mAdvanced                     [1mindividual steps and parameters[0m
+[1;36m   0  [0m[1mBack to Review[0m
+[1;36mOption group [Back]: [0m0
+
+
+[1;36mProcedure for this drive[0m
+[2m------------------------[0m
+[1;36m  Procedure: [0m[1mHDD procedure - one full zero write with persistence[0m
+[1;36m  Target:    [0m[1m/dev/sdz | SIMULATED WORKSHOP HDD | serial SIM-SATA-HDD[0m
+[2mNo recognized partition or signature is not proof that the drive is empty.[0m
+[1;31mErases existing partitions and data on this drive.[0m
+[1;36m  Preserve:  [0m[2mSector format, PI and security/encryption configuration[0m
+[1;36m  Self-test choice: [0mboth (interactive selection)
+1. * Required: Initial identity and health evidence
+2. * Required: Short internal self-test
+[1m3. * Required: Temporary GPT and scratch partition[0m
+[1m4. * Required: Front sample write and comparison[0m
+[1m5. * Required: Temporary ext4 creation and read-only check[0m
+[1m6. * Required: Required temporary metadata cleanup[0m
+[1m7. * Required: One full zero write with persistence[0m
+8. * Required: Extended internal self-test
+9. * Required: Final health, coverage and conclusion
+[2m* Required evidence. Listed steps are planned, not yet verified. Conditional and
+optional steps do not replace missing requirements.[0m
+[1;36m  Coverage:  [0m[1mFull zero write: 2 GiB (2,147,484,160 bytes); full readback off[0m
+[2mWritten bytes count after persistence; a write is not read verification.[0m
+[1;36m  Finish:    [0mNo recognized partition/filesystem signatures
+[1;36m  Temperature: [0m[2moff; reported values are still recorded[0m
+
+[1;36mWork-order check[0m
+[2m----------------[0m
+[1;36m  Order:     [0mQO specifications and additional instructions reviewed.
+[1;36m  Part:      [0mDrive/carrier and compatibility match the order.
+[1;36m  System:    [0mThis bench is allowed; SAN parts use their specified system.
+[1;36m  Coverage:  [0mAll QO tests included; unavailable/skipped checks remain
+             outstanding.
+[1mYes [y] | No [n][0m
+[1;36mAre all these work-order checks complete [No]: [0myes
+
+[2mWork order confirmed for this procedure.[0m
+[1;36m  Target:    [0m[1m/dev/sdz | SIMULATED WORKSHOP HDD | SIM-SATA-HDD[0m
+[2mNo recognized partition or signature is not proof that the drive is empty.[0m
+[1;31mErases existing partitions and data on this drive.[0m
+[1mYes [y] | No [n] | Options [o] | Details [d] | Change drive [c] | Help [h] |
+Quit [q] | Preserve data [p][0m
+[1;36mStart this procedure [No]: [0mno
+
+No returns to the pending decision; no work starts.
+[1mYes [y] | No [n][0m
+[1;36mQuit this run? [No]: [0myes
+
+
+[1;33mResult[0m
+[2m------------[0m
+[1;33mNot started — you chose to quit[0m
+[1;36m  Why:       [0mThe proposed work was not approved; no qualification stage
+             executed.
+[1;36m  Next:      [0m[1mRun DiskTest again when ready. Review the same drive and approve[0m
+[1m             the intended procedure.[0m

@@ -1,0 +1,50 @@
+-------------------------------
+   1  Display detail               normal
+   2  Activity log                 none; no activity file or automatic recovery
+                                   companion
+   3  Progress display             auto
+   4  Terminal colour              auto
+   5  Input mode                   line
+   6  Qualification report         off; explicit retained-evidence export
+   7  Startup inventory            auto; 5 s per route (release default)
+   0  Back to Options
+Setting [Back]: 2
+
+One independent choice: none, concise, normal, verbose or debug. Changing an
+active projection creates a new segment.
+None | Concise | Normal | Verbose | Debug
+Log level [None]: concise
+
+A new exact path is required. Back preserves the existing log and settings;
+earlier files remain retained.
+New log destination
+[/home/runner/.local/state/disktest/logs/session-2056e6e8834aa0d6ffdc1108e5b23ef
+5-000138.log.txt]: /tmp/disktest-captures-s7qsbjwz/recording-transitions/summary
+.log.txt
+
+  Recording boundary: Begins here; earlier discarded or filtered output is
+                      unavailable
+A private activity journal is created before drive selection. These setup writes
+remain even if a later target is rejected.
+  Log:       /tmp/disktest-captures-s7qsbjwz/recording-transitions/summary.log.t
+             xt
+  Log level: concise (explicit settled-boundary choice; independent of display)
+
+Options > Display and recording
+-------------------------------
+   1  Display detail               normal
+   2  Activity log                 concise:
+                                   /tmp/disktest-captures-s7qsbjwz/recording-tra
+                                   nsitions/summary.log.txt
+   3  Progress display             auto
+   4  Terminal colour              auto
+   5  Input mode                   line
+   6  Qualification report         off; explicit retained-evidence export
+   7  Startup inventory            auto; 5 s per route (release default)
+   0  Back to Options
+Setting [Back]: 2
+
+One independent choice: none, concise, normal, verbose or debug. Changing an
+active projection creates a new segment.
+None | Concise | Normal | Verbose | Debug
+Log level [Concise]: 

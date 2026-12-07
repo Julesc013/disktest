@@ -30,11 +30,11 @@ NOT RUN zero 0.0s One full zero write with persistence
 NOT RUN long 0.0s Extended self-test if no full host pass completes
 NOT RUN post 0.0s Final health, coverage and conclusion
 2 stages completed; --output verbose shows individual stage timings.
-[08:12:51] NOTE  Failure: Synthetic target identity/instance changed; binding
+[09:29:19] NOTE  Failure: Synthetic target identity/instance changed; binding
                  invalidated before next operation
-[08:12:51] NOTE  Limitation: Current target/ownership is unresolved; prior
+[09:29:19] NOTE  Limitation: Current target/ownership is unresolved; prior
                  evidence retained without optional investigation
-[08:12:51] NOTE  An incomplete operation may have transferred additional bytes.
+[09:29:19] NOTE  An incomplete operation may have transferred additional bytes.
                  Those bytes are not credited; partial changes have no automatic
                  rollback.
   Work order: checked by operator; technical result and company acceptance

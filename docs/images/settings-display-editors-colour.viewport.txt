@@ -1,0 +1,50 @@
+Yes [y] | No [n] | Options [o] | Details [d] | Change drive [c] | Help [h] |
+Quit [q] | Preserve data [p]
+Start this procedure [No]: options
+
+
+Options
+------------
+   1  Test coverage                tests, ranges and required work
+   2  Run behaviour                pauses, timing and investigation
+   3  Display and recording        screen, input and optional evidence file
+   a  Advanced                     individual steps and parameters
+   0  Back to Review
+Option group [Back]: 3
+
+
+Options > Display and recording
+-------------------------------
+   1  Display detail               normal
+   2  Activity log                 none; no activity file or automatic recovery
+                                   companion
+   3  Progress display             auto
+   4  Terminal colour              auto
+   5  Input mode                   line
+   6  Qualification report         off; explicit retained-evidence export
+   7  Startup inventory            auto; 5 s per route (release default)
+   0  Back to Options
+Setting [Back]: 3
+
+  Selected / default: auto / auto (explicit invocation)
+Auto | Plain
+Progress display [Auto]: plain
+
+Changed Progress display: auto → plain.
+
+Options > Display and recording
+-------------------------------
+   1  Display detail               normal
+   2  Activity log                 none; no activity file or automatic recovery
+                                   companion
+   3  Progress display             plain
+   4  Terminal colour              auto
+   5  Input mode                   line
+   6  Qualification report         off; explicit retained-evidence export
+   7  Startup inventory            auto; 5 s per route (release default)
+   0  Back to Options
+Setting [Back]: 4
+
+  Selected / default: auto / auto (explicit invocation)
+Auto | Always | Never
+Terminal colour [Auto]: 

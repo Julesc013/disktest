@@ -36,8 +36,9 @@ COMPANION_RUNTIME_SHA256 = "7353784acbc85ce30788566a76e894ba18839371aa3825c3ba74
 MAX_FILE = 64 * 1024 * 1024
 # Source ZIPs include verified current documentation and captures; ordinary
 # file reads, individual members, companion bytes and ownership records retain
-# their independent lower limits. Keep expanded archive and member-count bounds.
-MAX_SOURCE_ARCHIVE = 96 * 1024 * 1024
+# their independent lower limits. The explicitly selected complete stored ZIP
+# shares the 128 MiB aggregate ceiling; keep independent expansion/member bounds.
+MAX_SOURCE_ARCHIVE = 128 * 1024 * 1024
 MAX_EXPANDED_ARCHIVE = 128 * 1024 * 1024
 MAX_ARCHIVE_MEMBERS = 4096
 MAX_RECORD = 8 * 1024 * 1024

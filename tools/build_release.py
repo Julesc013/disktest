@@ -17,7 +17,7 @@ import zipfile
 
 # Match the self-contained managed installer's reviewed acquisition/member
 # contract. A build must not succeed with an archive its own installer refuses.
-MAX_SOURCE_ARCHIVE = 96 * 1024 * 1024
+MAX_SOURCE_ARCHIVE = 128 * 1024 * 1024
 MAX_FILE = 64 * 1024 * 1024
 MAX_EXPANDED_ARCHIVE = 128 * 1024 * 1024
 MAX_ARCHIVE_MEMBERS = 4096

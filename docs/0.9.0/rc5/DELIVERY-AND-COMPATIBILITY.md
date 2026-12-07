@@ -195,3 +195,19 @@ methods passed. See [the exact failure/correction receipt](receipts/source-archi
 The route gallery now installs the actual delivered ZIP instead of relying
 only on checkout-directory installation. Final corrected artifact and
 administrator-owned guest qualification are still required.
+
+
+### Expanded canonical gallery follow-up
+
+The subsequent integrated rehearsal added actual journal, review, delivery,
+selector and control cases. Its preliminary source tree had approximately
+101 MiB of stored public payload before ZIP headers; the actual deterministic
+builder rejected it at the former 96 MiB acquisition boundary. This was a
+size-only rehearsal with mixed preliminary capture identities, not a release
+qualification. Align **explicit DiskTest source archive acquisition** with the
+existing 128 MiB aggregate expanded ceiling. Ordinary and per-member 64 MiB,
+4,096-entry, independent expansion, ownership, checksum and unchanged-file
+validation remain unchanged. A source archive near the aggregate ceiling may
+still be rejected because the archive itself includes headers; both bounds
+remain enforced. Rehearse actual full ZIP acquisition and final independent
+package verification on the final integrated source.

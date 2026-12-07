@@ -17,7 +17,6 @@ from . import command_runner
 from . import control_state
 from . import disk_health
 from . import events as events_module
-from . import host as host_module
 from . import journal_setup
 from . import linux_discovery
 from . import log_backing
@@ -27,14 +26,12 @@ from . import operator_review
 from . import capabilities
 from . import plan_model
 from . import policy_rules
-from . import process_supervision
 from . import recovery_control
 from . import reporting
 from . import requests
 from . import result_model
 from . import runtime_errors
 from . import startup_inventory
-from . import saved_settings
 from . import settings as settings_module
 from . import simulation
 from . import terminal_ui
@@ -93,6 +90,7 @@ def offer_session_recovery(config, device, runner, ui, explicit_path=""):
     log = getattr(ui, "log", None)
     if not explicit_path and (config.yes or not config.interactive or log is None or not log.active):
         return config
+    from . import saved_settings  # Optional recovery machinery, after the route guard.
     directory = str(Path(log.path).parent) if log is not None and log.active else os.getcwd()
     try:
         found = saved_settings.discover_recovery_records(directory, device, runner, explicit_path=explicit_path)
@@ -293,6 +291,7 @@ def _run_main(argv=None, ui=None):
             helper_ui.log = journal_store.EvidenceLog(level=helper_config.log_level)
         journal_setup.configure_logging(helper_config, None, helper_ui, command_runner.Runner(helper_ui), target_free=True)
         if args.doctor or args.doctor_json:
+            from . import host as host_module
             return host_module.doctor_report(helper_ui, machine=args.doctor_json)
         if request.verb == 'config':
             if args.config_template:

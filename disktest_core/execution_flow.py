@@ -35,8 +35,6 @@ from . import recovery_control
 from . import reporting
 from . import result_model
 from . import runtime_errors
-from . import scsi_capacity
-from . import saved_settings
 from . import settings as settings_module
 from . import storage_state
 from . import value_parsing
@@ -657,6 +655,7 @@ class Execution:
         if notices:
             raise runtime_errors.ReviewRequired("Native diagnostic warning requires review before further work: " + "; ".join(notices))
         if Path(argv[0]).name == "sg_readcap" and "--long" in argv:
+            from . import scsi_capacity
             try:
                 observation = scsi_capacity.parse(result)
             except scsi_capacity.CapacityConflict as exc:
@@ -1583,7 +1582,14 @@ class Execution:
         stage_started = None
         procedure_finished = False
         try:
-            self.recovery_journal = saved_settings.RecoveryJournal(getattr(self.ui, "log", None), self.runner, self.device, self.base_config)
+            # There is no recovery file or sidecar custody when file logging
+            # is off. checkpoint_session still uses the primary log guard;
+            # summary already distinguishes the absent sidecar as Off.
+            log = getattr(self.ui, "log", None)
+            self.recovery_journal = None
+            if log is not None and log.active:
+                from . import saved_settings
+                self.recovery_journal = saved_settings.RecoveryJournal(log, self.runner, self.device, self.base_config)
             self.checkpoint_session()
             self.preflight()
             for index, step in enumerate(self.plan, 1):

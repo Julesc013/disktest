@@ -13,3 +13,19 @@ The frozen runtime is `963589403b0ebca4851e8ba1e1b01b538cab3becdf1ccc5fe2c7b784c
 [The complete final local and native-exploration index](receipts/continuation-final-local/INDEX.json) retains the actual 2,193-method suite (2,179 passed, 14 missing native-fio prerequisite skips, zero failures/errors), 44 actual CLI cases and their retained buffers, the unchanged fixed-gate paired benchmark (all five cases × ten pairs passed), and the current 172-row association. It also retains the exact four successful hosted native-exploration receipts (actual Python 3.8.0, Linux AArch64, native Darwin refusal and actual Python 3.7.17 source/portable refusal) on identical authored runtime bytes. No physical or non-Linux native storage support was inferred.
 
 Hosted capture 47818089909 completed 128 startup sessions/408 images and 19 control sessions/44 images, then rejected the `inventory-pause-default` route because its required actual signal/decision witness was not observed. No final joined gallery was committed; a targeted harness correction and fresh exact capture are required. Earlier failed measurements and the prior successful exact 692e634 matrix remain retained. The release guard stays open.
+
+The supplementary exact-runtime instrumented suite independently repeated all
+2,193 methods with zero failures/errors and the same 14 prerequisite skips.
+It observed 3,921 of 4,615 named definitions in its parent process, including
+733 of 785 runtime named functions. The 52 runtime names not observed in that
+parent include child/bootstrap paths; the retained inventory explicitly lists
+them. This is not branch coverage, and child-process/native activity is not
+counted as parent-call coverage.
+
+The hosted provider fixture failure was reproduced against the merged runtime:
+the test fixture had not enabled the actual private PTY's Runner interactive
+channel after the stricter control-channel fix. Bind the fixture to its real
+TTY, and release the ordinary custom provider only after the observed actual
+pause request, rather than a race-prone elapsed sleep. Keep strict actual
+signal/decision/settlement witnesses and all deadlines. No authored runtime
+or storage-effect behavior changes in this correction.

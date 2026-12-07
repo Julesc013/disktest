@@ -223,8 +223,25 @@
       "file": "suite.json.gz",
       "bytes": 81593,
       "sha256": "5ec46d52ee65d2292d1474a114bc71db5f78ca59ce7b18d3a1665aab945fafd7"
+    },
+    {
+      "file": "call-witness.json.gz",
+      "bytes": 184129,
+      "sha256": "f300df77e4fb145d6aadb7bfa460a1b58e6dbaf3a15b0e5512d6038df4b80344"
     }
   ],
   "physical_tests": 0,
-  "release_readiness_attested": false
+  "release_readiness_attested": false,
+  "parent_call_witness": {
+    "scope": "In-process named-function call witness only; not branch/path coverage; excludes child/subprocess calls",
+    "methods": 2193,
+    "failures": 0,
+    "errors": 0,
+    "skips": 14,
+    "all_named_definitions": 4615,
+    "observed_all": 3921,
+    "runtime_named_definitions": 785,
+    "observed_runtime": 733,
+    "unobserved_runtime": 52
+  }
 }

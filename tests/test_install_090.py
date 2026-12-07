@@ -179,6 +179,48 @@ class TransactionTests(InstallFixture):
         self.assertFalse((self.prefix / "b").exists())
         self.assertFalse((self.prefix / "share/disktools/active.json").exists())
 
+    def test_preview_names_real_pending_record_and_does_not_mutate(self):
+        path = self.prefix / "a"
+        path.write_bytes(b"before")
+        program = """import importlib.util,os,sys
+from pathlib import Path
+s=importlib.util.spec_from_file_location('installer',sys.argv[1]); m=importlib.util.module_from_spec(s); sys.modules[s.name]=m; s.loader.exec_module(m)
+p=Path(sys.argv[2]); a=m.Action(p/'a',b'after',0o644,m.file_hash(p/'a'),'disktest','test')
+with m.Transaction(p) as t: t.apply([a],['disktest'],lambda *_:os._exit(37))
+"""
+        result = subprocess.run([sys.executable, "-I", "-S", "-c", program, str(ROOT / "install.py"), str(self.prefix)], capture_output=True, timeout=10)
+        self.assertEqual(result.returncode, 37, result.stderr)
+        files = lambda: {str(p.relative_to(self.prefix)): p.read_bytes() for p in self.prefix.rglob("*") if p.is_file()}
+        before = files()
+        command = [sys.executable, "-I", "-S", str(ROOT / "install.py"), "recover", "--scope", "custom", "--prefix", str(self.prefix)]
+        preview = subprocess.run(command, capture_output=True, text=True, timeout=10)
+        self.assertEqual(preview.returncode, 0, preview.stderr)
+        document = json.loads(preview.stdout)
+        self.assertFalse(document["writes_performed"])
+        self.assertEqual(document["journal_status"], "applying")
+        self.assertEqual(document["transaction"], json.loads(before["share/disktools/active.json"])["id"])
+        self.assertEqual(document["scope"], "custom")
+        self.assertEqual(before, files())
+        result = subprocess.run(command + ["--apply"], capture_output=True, text=True, timeout=10)
+        self.assertEqual(json.loads(result.stdout)["status"], "rolled-back")
+        self.assertEqual(path.read_bytes(), b"before")
+        self.assertFalse((self.prefix / "share/disktools/active.json").exists())
+
+    def test_empty_recovery_preview_no_directory_or_lock_and_does_not_imply_apply(self):
+        prefix = self.root / "not-created"
+        report = installer.Transaction(prefix).preview_recovery()
+        self.assertIsNone(report["transaction"])
+        self.assertEqual(report["journal_status"], "none-observed")
+        self.assertFalse(prefix.exists())
+        self.assertIn("no --apply", report["next"])
+
+    def test_named_recovery_preview_refuses_invalid_or_missing_record(self):
+        with self.assertRaises(installer.InstallError):
+            installer.Transaction(self.prefix).preview_recovery("../other", rollback=True)
+        with self.assertRaises(installer.InstallError):
+            installer.Transaction(self.prefix).preview_recovery("20261207T000000Z-abcdef123456", rollback=True)
+        self.assertFalse((self.prefix / "share").exists())
+
     def test_real_process_loss_leaves_recoverable_journal(self):
         (self.prefix / "a").write_bytes(b"before")
         program = """import importlib.util,os,sys
@@ -665,6 +707,45 @@ class ProductTests(InstallFixture):
         result = subprocess.run([str(target / "bin/disktest"), "--version"], capture_output=True, text=True, timeout=5)
         self.assertEqual(result.returncode, 7, result.stderr)
         self.assertEqual(json.loads(result.stdout), ["--version"])
+
+    def test_preview_displays_scope_versions_and_actual_path_resolution(self):
+        args = [sys.executable, "-I", "-S", str(ROOT / "install.py"), "install", "--scope", "custom", "--prefix", str(self.prefix),
+                "--source", str(self.source), "--native-inventory", "--disktest-shell", "none"]
+        result = subprocess.run(args, capture_output=True, text=True, timeout=15)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("Scope: custom", result.stdout)
+        self.assertIn("recorded version: none | selected version: 0.9.0", result.stdout)
+        self.assertFalse((self.prefix / "bin").exists())
+        self.install()
+        result = subprocess.run(args, capture_output=True, text=True, timeout=15)
+        self.assertIn("recorded version: 0.9.0 | selected version: 0.9.0", result.stdout)
+        env = dict(os.environ, PATH=str(self.prefix / "bin") + os.pathsep + os.defpath)
+        result = subprocess.run([sys.executable, "-I", "-S", str(ROOT / "install.py"), "status", "--scope", "custom", "--prefix", str(self.prefix)],
+                                env=env, capture_output=True, text=True, timeout=15)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("Scope: custom", result.stdout)
+        self.assertIn("Recorded provider: native inventory", result.stdout)
+        self.assertIn("PATH: " + json.dumps(str(self.prefix / "bin/disktest"), ensure_ascii=True), result.stdout)
+
+    def test_uninstall_uses_recorded_ownership_even_if_runtime_interpreter_is_missing(self):
+        self.install()
+        log = self.prefix / "operator.log"
+        preferences = self.prefix / "preferences.json"
+        log.write_bytes(b"operator log stays\n")
+        preferences.write_bytes(b"{\"operator\":true}\n")
+        bad_archive = self.root / "not-a-source.zip"
+        bad_archive.write_bytes(b"not a ZIP")
+        args = [sys.executable, "-I", "-S", str(ROOT / "install.py"), "uninstall", "--scope", "custom", "--prefix", str(self.prefix),
+                "--source", str(bad_archive), "--interpreter", str(self.root / "unavailable-interpreter")]
+        preview = subprocess.run(args, capture_output=True, text=True, timeout=15)
+        self.assertEqual(preview.returncode, 0, preview.stderr)
+        self.assertIn("Python: not required to remove recorded files", preview.stdout)
+        self.assertTrue((self.prefix / "bin/disktest").is_file())
+        applied = subprocess.run(args + ["--apply"], capture_output=True, text=True, timeout=15)
+        self.assertEqual(applied.returncode, 0, applied.stderr)
+        self.assertFalse((self.prefix / "bin/disktest").exists())
+        self.assertEqual(log.read_bytes(), b"operator log stays\n")
+        self.assertEqual(preferences.read_bytes(), b"{\"operator\":true}\n")
 
     def test_wrong_or_unavailable_interpreter_does_not_activate(self):
         with self.assertRaises((installer.InstallError, FileNotFoundError)):

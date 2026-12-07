@@ -358,24 +358,61 @@ class Transaction:
                 active.unlink()
         return {"status": journal["status"], "conflicts": conflicts, "transaction": journal["id"]}
 
-    def recover(self, transaction_id=None, rollback=False):
-        if self.lock is None:
-            raise InstallError("Recovery requires the prefix lock")
+    def recovery_record(self, transaction_id=None, *, empty_ok=False):
+        """Resolve a named or pending transaction without acquiring or changing it."""
+        active = self.control / "active.json"
+        existing = read_file(checked_path(active), missing=True)
+        active_id = None
+        if existing is not None:
+            record = load_record(existing)
+            if (not isinstance(record, dict) or type(record.get("schema")) is not int or
+                    record["schema"] != SCHEMA or not isinstance(record.get("id"), str)):
+                raise InstallError("Invalid active transaction record")
+            active_id = record["id"]
         if transaction_id is None:
-            active = json.loads(read_file(self.control / "active.json"))
-            transaction_id = active.get("id")
+            transaction_id = active_id
+            if transaction_id is None:
+                if empty_ok:
+                    return None, None
+                raise InstallError("No interrupted transaction observed; identify a previous transaction for rollback")
         if (not isinstance(transaction_id, str) or not transaction_id or
                 any(c not in "0123456789TZ-abcdef" for c in transaction_id)):
             raise InstallError("Invalid transaction identifier")
-        directory = self.control / "transactions" / transaction_id
-        journal = json.loads(read_file(directory / "journal.json"))
-        if (journal.get("schema") != SCHEMA or journal.get("prefix") != str(self.prefix) or
+        if active_id is not None and active_id != transaction_id:
+            raise InstallError("Another transaction needs recovery first")
+        directory = checked_path(self.control / "transactions" / transaction_id)
+        journal = load_record(read_file(checked_path(directory / "journal.json")))
+        if (not isinstance(journal, dict) or type(journal.get("schema")) is not int or
+                journal["schema"] != SCHEMA or journal.get("prefix") != str(self.prefix) or
                 journal.get("id") != transaction_id):
             raise InstallError("Transaction belongs to another prefix or schema")
+        if (journal.get("status") not in ("prepared", "applying", "rollback-pending", "committed", "rolled-back") or
+                not isinstance(journal.get("entries"), list) or not isinstance(journal.get("products"), list)):
+            raise InstallError("Invalid transaction journal state")
+        return directory, journal
+
+    def preview_recovery(self, transaction_id=None, rollback=False):
+        """Read the actual record; preview cannot authorize or carry out restoration."""
+        _, journal = self.recovery_record(transaction_id, empty_ok=not rollback)
+        result = {"action": "rollback" if rollback else "recover", "prefix": str(self.prefix),
+                  "status": "preview", "writes_performed": False,
+                  "observation_scope": "Unlocked snapshot; the record and destinations are rechecked on --apply"}
+        if journal is None:
+            result.update(transaction=None, journal_status="none-observed",
+                          next="No interrupted transaction observed; no --apply is needed")
+        else:
+            result.update(transaction=journal["id"], journal_status=journal["status"],
+                          products=journal["products"], entry_count=len(journal["entries"]),
+                          recorded_conflicts=journal.get("conflicts", []),
+                          next="Review the named transaction, then use --apply to perform this recovery operation")
+        return result
+
+    def recover(self, transaction_id=None, rollback=False):
+        if self.lock is None:
+            raise InstallError("Recovery requires the prefix lock")
+        directory, journal = self.recovery_record(transaction_id)
+        transaction_id = journal["id"]
         active = self.control / "active.json"
-        existing = read_file(active, missing=True)
-        if existing is not None and json.loads(existing).get("id") != transaction_id:
-            raise InstallError("Another transaction needs recovery first")
         if journal["status"] == "committed" and not rollback:
             conflicts = [entry["path"] for entry in journal["entries"]
                          if file_hash(checked_path(entry["path"])) != entry["after_sha256"] or
@@ -459,9 +496,12 @@ def launcher_config_schema(data):
 
 
 def interpreter_path(value):
-    path = Path(shutil.which(value) or value).resolve(strict=True)
+    try:
+        path = Path(shutil.which(value) or value).resolve(strict=True)
+    except OSError as error:
+        raise InstallError("Selected Python interpreter is unavailable; choose an installed Python 3.8+ interpreter with --interpreter") from error
     if not path.is_file() or not os.access(str(path), os.X_OK):
-        raise InstallError("Selected Python interpreter is unavailable")
+        raise InstallError("Selected Python interpreter is unavailable; choose an executable Python 3.8+ interpreter with --interpreter")
     checked_path(path)
     try:
         result = subprocess.run([str(path), "-I", "-S", "-c", "import json,sys; print(json.dumps(list(sys.version_info[:2])))"],
@@ -1007,6 +1047,7 @@ def main(argv=None):
                 print(json.dumps(result, indent=2, sort_keys=True))
             else:
                 print("DiskTools read-only status: " + json.dumps(str(prefix)))
+                print("Scope: " + args.scope)
                 for row in result["products"]:
                     print("%s: %s (recorded version %s)" % (row["product"], row["state"], json.dumps(row.get("version"))))
                     if row.get("reason"):
@@ -1017,8 +1058,14 @@ def main(argv=None):
                             print("  %s: %s" % (label, json.dumps(row[field])))
                     if row.get("core_inventory_supported") is False:
                         print("  Core advisory choice is saved for a later core; selected launcher supports legacy inventory only.")
+                    if row.get("provider") is not None:
+                        print("  Recorded provider: " + json.dumps(row["provider"], sort_keys=True))
+                    elif row["product"] == "disktest" and row["state"] == "record-matches":
+                        print("  Recorded provider: native inventory (no external/managed reference)")
                     for item in row["entrypoints"]:
                         print("  Entry: %s | PATH: %s" % (json.dumps(item["path"]), json.dumps(item["path_resolution"])))
+                    for block in row["shell_blocks"]:
+                        print("  Shell: %s | %s | %s" % (block["shell"], block["state"], json.dumps(block["path"])))
                     for item in row["files"] + row["shell_blocks"]:
                         if item["state"] != "record-matches":
                             print("  %s: %s" % (item["state"], json.dumps(item["path"])))
@@ -1030,15 +1077,17 @@ def main(argv=None):
             if args.action == "rollback" and not args.transaction:
                 raise InstallError("Rollback requires an explicit --transaction identifier")
             if not args.apply:
-                result = {"action": args.action, "prefix": str(prefix), "transaction": args.transaction,
-                          "status": "preview", "next": "Use --apply to perform this recovery operation"}
+                result = Transaction(prefix).preview_recovery(args.transaction, rollback=args.action == "rollback")
             else:
                 with Transaction(prefix) as transaction:
                     result = transaction.recover(args.transaction, rollback=args.action == "rollback")
+            result["scope"] = args.scope
             print(json.dumps(result, indent=2))
             return 0 if result.get("status") not in ("rollback-pending", "committed-with-edits") else 2
         if args.download_tag and len(products) != 1:
             raise InstallError("Acquire each exact product release separately")
+        if args.action == "uninstall" and args.download_tag:
+            raise InstallError("Uninstallation uses recorded ownership only; omit --download-tag")
         with tempfile.TemporaryDirectory(prefix="disktools-source-") as temporary:
             source, package = args.source, args.lsblk_package
             if args.download_tag:
@@ -1048,17 +1097,22 @@ def main(argv=None):
                 else:
                     package = Path(temporary) / "lsblk-auto-2.0.zip"
                     package.write_bytes(raw)
-            elif source.is_file():
+            elif args.action != "uninstall" and source.is_file():
                 raw = read_file(source, limit=MAX_SOURCE_ARCHIVE)
                 if args.expected_sha256 and digest(raw) != args.expected_sha256:
                     raise InstallError("Local archive differs from expected SHA-256")
                 source = unpack_disktest(raw, Path(temporary))
             planner = Planner(prefix)
-            interpreter = interpreter_path(args.interpreter)
+            # Removing recorded bytes and shell blocks does not depend on the
+            # interpreter that was selected when the product was installed.
+            interpreter = interpreter_path(args.interpreter) if args.action == "install" else None
+            selected_products = []
             # Installing both explicitly creates the independent companion first.
             for product in reversed(products):
+                previous_version = planner.load(product).get("version")
                 if args.action == "uninstall":
                     planner.uninstall(product)
+                    selected_products.append({"product": product, "recorded_version": previous_version, "selected_version": None})
                     continue
                 shells = requested_shells(getattr(args, product.replace("-", "_") + "_shell"), product,
                                           planner, args.bashrc, args.zshrc)
@@ -1067,14 +1121,22 @@ def main(argv=None):
                 else:
                     planner.install_disktest(source, interpreter, "" if args.native_inventory else args.provider,
                                              False if args.no_inventory else None, shells, args.inventory_mode)
+                planned = next(action for action in planner.actions if action.path == planner.manifest_path(product))
+                selected_products.append({"product": product, "recorded_version": previous_version,
+                                          "selected_version": load_record(planned.data)["version"]})
             result = {"schema": SCHEMA, "status": "preview", "action": args.action, "prefix": str(prefix),
                       "scope": args.scope, "products": products, "interpreter": interpreter,
+                      "selected_products": selected_products,
                       "external_references": planner.external,
                       "actions": [action.preview() for action in planner.actions],
                       "transaction_semantics": "Staged and recoverable; replacements are individually atomic"}
             if not args.json:
                 print("DiskTools %s preview: %s" % (args.action, prefix))
-                print("Python: " + interpreter)
+                print("Scope: " + args.scope)
+                print("Python: " + (interpreter or "not required to remove recorded files"))
+                for selection in selected_products:
+                    print("Product: %s | recorded version: %s | selected version: %s" % (selection["product"],
+                          selection["recorded_version"] or "none", selection["selected_version"] or "remove recorded product"))
                 for reference in planner.external:
                     print("Keep external reference: " + reference["path"])
                 for action in result["actions"]:

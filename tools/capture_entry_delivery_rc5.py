@@ -184,8 +184,8 @@ def managed_variants(execute, run, root, installer, archive, old, fixture, compa
     if len(bundles)!=1 or bundles[0].read_bytes()!=Path(companion).read_bytes():
         raise RuntimeError("Companion original archive changed")
     frozen_tree=_tree(frozen)
-    execute("companion-bash-help",["/bin/bash","--noprofile","--norc","-c",'. "$1"; lsblk-auto --auto-help',"fixture",bash])
-    execute("companion-zsh-help",["/usr/bin/zsh","-f","-c",'. "$1"; lsblk-auto --auto-help',"fixture",zsh])
+    execute("companion-bash-help",["/bin/bash","--noprofile","--norc","-c",'. "$1"; case "$(typeset -f lsblk 2>/dev/null)" in *"__disktools_managed_09="*) lsblk --auto-help;; *) exit 99;; esac',"fixture",bash])
+    execute("companion-zsh-help",["/usr/bin/zsh","-f","-c",'. "$1"; case "$(typeset -f lsblk 2>/dev/null)" in *"__disktools_managed_09="*) lsblk --auto-help;; *) exit 99;; esac',"fixture",zsh])
     execute("managed-companion-reference",manage("install",shared,"--source",archive,"--no-inventory","--disktest-shell","both",*shell_args,"--apply"))
     p=execute("managed-companion-status",manage("status",shared,"--product","both"))
     if _tree(frozen)!=frozen_tree: raise RuntimeError("DiskTest install changed independent companion")

@@ -506,6 +506,30 @@ def verify_extra_events(raw, kind):
                 [d.get('canonical') for d in decisions if d.get('canonical') in ('yes','no')] == ['no','yes'],
                 'Completed-stage controls did not prove Back, default-No, Enter and protected quit')
     elif kind.startswith('worker-'):
+        presented = [p for p in labels if p.get('owner') == 'runner-control']
+        resolved = [p for p in decisions if p.get('owner') == 'runner-control']
+        require(len(presented) == len(resolved) and (bool(presented) is (kind not in ('worker-timeout','worker-sink'))),
+                'Direct worker control lost a presented or resolved decision')
+        generations = [p.get('input_generation') for p in presented]
+        require(all(integer(g, 1) for g in generations) and generations == sorted(set(generations)) and
+                len({p.get('decision_id') for p in presented}) <= 1,
+                'Direct control generations or decision identity were reused')
+        for index, (shown, chosen) in enumerate(zip(presented, resolved), 1):
+            quit_prompt = shown.get('label') == 'Quit this run?'
+            require(shown.get('default') == shown.get('escape') == 'no' and
+                    shown.get('attempt') == chosen.get('attempt') == index and
+                    shown.get('decision_id') == chosen.get('decision_id') and
+                    shown.get('input_generation') == chosen.get('input_generation') and
+                    shown.get('quit_confirmation') is quit_prompt and
+                    [a.get('key') for a in shown.get('actions', [])] == (['yes','no'] if quit_prompt else ['yes','no','skip']) and
+                    (chosen.get('canonical') in (('quit','review') if quit_prompt else ('confirm','resume','skip'))
+                     if chosen.get('disposition') == 'accepted' else chosen.get('canonical') is None),
+                    'Direct control action escaped its exact safe-default input generation')
+        accepted = [p.get('canonical') for p in resolved if p.get('disposition') == 'accepted']
+        intended = {'worker-quit':['confirm','review','confirm','quit'], 'worker-kernel':['confirm','quit'],
+                    'worker-firmware':['confirm','quit'], 'worker-skip':['skip'], 'worker-eof':[], 'worker-timeout':[], 'worker-sink':[]}
+        require(accepted == intended[kind] and (kind != 'worker-eof' or any(p.get('disposition') == 'end-of-input' for p in resolved)),
+                'Direct control did not preserve the exact observed protected action sequence')
         bound = payloads('fixture.control-bound')
         require(bound == [{'interactive': True, 'separate_control': True}], 'Extra worker did not bind actual distinct control')
         bind_sequence = next(r['sequence'] for r in records if r['kind'] == 'fixture.control-bound')

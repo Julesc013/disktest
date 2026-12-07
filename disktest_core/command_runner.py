@@ -242,9 +242,11 @@ class Runner:
             raise runtime_errors.CheckError("A captured observation cannot be attributed to another verified target")
         if previous is None:
             self._observation_target_bindings[identifier] = copy.deepcopy(context)
-            self.observation_events.append({"observation_id": identifier, "state": "target-attribution-verified",
+            event = {"observation_id": identifier, "state": "target-attribution-verified",
                 "captured_target_context": copy.deepcopy(captured), "verified_target_context": copy.deepcopy(context),
-                "time": evidence_ledger.EvidenceLedger.timestamp()})
+                "time": evidence_ledger.EvidenceLedger.timestamp()}
+            self.observation_events.append(event)
+            self.ui.event('observation.attribution', event, 'debug', identifier)
 
     def mark_diagnostic_recovered(self, original, equivalent, reason):
         before, after = self.observation_record(original), self.observation_record(equivalent)
@@ -845,7 +847,7 @@ class Runner:
             selector.register(fd, selectors.EVENT_READ)
             self.state = 'waiting' if autonomous else 'paused'
             self._pause_display(self.state, autonomous=autonomous, controls=False)
-            control = self.ui.control_input('Resume this run', ('yes', 'no', 'skip'), default='no', escape='no', fd=fd)
+            control = self.ui.control_input('Resume this run', ('yes', 'no', 'skip'), default='no', escape='no', fd=fd, trace_owner='runner-control')
             quitting = False
             while True:
                 now = time.monotonic()
@@ -855,6 +857,7 @@ class Runner:
                     self.tick_check()
                     last_check = now
                 if pending[1]:
+                    control.resolve_decision(None, None, 'stopped', self.stop_reason)
                     raise runtime_errors.SessionStopped(self.stop_reason or 'Termination requested while paused')
                 if pending[0]:
                     pending[0] = False
@@ -867,11 +870,13 @@ class Runner:
                     data = os.read(fd, 4096)
                     if not data:
                         self.stop_reason = 'Terminal input ended while paused'
+                        control.resolve_decision(None, None, 'end-of-input', self.stop_reason)
                         raise runtime_errors.SessionStopped(self.stop_reason)
                     try:
                         answer = control.feed(data)
                     except EOFError:
                         self.stop_reason = 'Terminal input ended while paused'
+                        control.resolve_decision(None, None, 'end-of-input', self.stop_reason)
                         raise runtime_errors.SessionStopped(self.stop_reason)
                     except KeyboardInterrupt:
                         pending[0] = True
@@ -887,12 +892,23 @@ class Runner:
                     self.ui.record('Pause action%s: %s\n' % (' (quit confirmation)' if quitting else '', text_formatting.safe_text(choice) or 'no'))
                     action = self._pause_choice(choice, quitting)
                     if action == 'resume':
-                        if self.resume_check:
-                            self.resume_check()
+                        try:
+                            if self.resume_check:
+                                self.resume_check()
+                        except BaseException as exc:
+                            try:
+                                control.resolve_decision(choice, None, 'guard-refused', str(exc))
+                            except Exception:
+                                pass  # Preserve the original stop and custody boundary.
+                            raise
                         if pending[0] or pending[1] or control_state.CONTROL_MAILBOX.pause_pending:
+                            control.resolve_decision(choice, None, 'pause-before-acceptance')
                             continue
+                        control.resolve_decision(choice, action)
                         self.ui.say('Resuming at the existing boundary; completed work is retained.')
                         return time.monotonic() - started
+                    control.resolve_decision(choice, None if action == 'invalid' else action,
+                                             'invalid-choice' if action == 'invalid' else 'accepted')
                     if action == 'skip':
                         raise runtime_errors.SkipStep('Operator skipped this step at a safe boundary')
                     if action == 'quit':
@@ -1157,6 +1173,8 @@ class Runner:
                 sel.unregister(stdin_fd)
                 stdin_registered = False
             if control is not None:
+                control.resolve_decision(None, None, 'stopped', self.stop_reason or
+                                         ('Command deadline exceeded' if timed_out else 'Stop requested'))
                 control.close()
                 control = None
             self.state = 'skip requested' if skipped else 'cancelling'
@@ -1196,11 +1214,20 @@ class Runner:
             self.ui.record('Pause action%s: %s\n' % (' (quit confirmation)' if quitting else '', text_formatting.safe_text(choice) or 'no'))
             action = self._pause_choice(choice.strip().lower(), quitting)
             if action == 'resume':
-                if self.resume_check:
-                    self.resume_check()  # Preserve the typed guard failure in cleanup.
+                try:
+                    if self.resume_check:
+                        self.resume_check()  # Preserve the typed guard failure in cleanup.
+                except BaseException as exc:
+                    try:
+                        control.resolve_decision(choice, None, 'guard-refused', str(exc))
+                    except Exception:
+                        pass  # Preserve the original guard failure while settling the worker.
+                    raise
                 if pause_pending or cancel_pending or control_state.CONTROL_MAILBOX.pause_pending:
+                    control.resolve_decision(choice, None, 'pause-before-acceptance')
                     self._pause_controls(quitting, control)
                     return
+                control.resolve_decision(choice, action)
                 observed_suspension = self.state == 'paused'
                 finish_pause(time.monotonic())
                 if control is not None:
@@ -1225,11 +1252,15 @@ class Runner:
                     self.ui.quiet_depth = menu_quiet
                     menu_quiet = None
             elif action == 'skip':
+                control.resolve_decision(choice, action)
                 stop(time.monotonic(), skip=True)
             elif action == 'quit':
+                control.resolve_decision(choice, action)
                 self.quit_confirmed = True
                 stop(time.monotonic())
             else:
+                control.resolve_decision(choice, None if action == 'invalid' else action,
+                                         'invalid-choice' if action == 'invalid' else 'accepted')
                 if action in ('confirm', 'review'):
                     quitting = action == 'confirm'
                 else:
@@ -1411,7 +1442,7 @@ class Runner:
                             progress = text_formatting.progress_text(progress_measurement[0], progress_total) if progress_measurement else 'No completed byte count reported; ETA unknown.'
                             self._pause_display(self.state, shlex.join(argv), progress, now - started, controls=False,
                                                 snapshot=status_snapshot(now, group_states, group_observed))
-                            control = self.ui.control_input('Resume this run', ('yes', 'no', 'skip'), default='no', escape='no', fd=stdin_fd)
+                            control = self.ui.control_input('Resume this run', ('yes', 'no', 'skip'), default='no', escape='no', fd=stdin_fd, trace_owner='runner-control')
                         else:
                             self.ui.text('Still paused.' if self.state == 'paused' else
                                          'Control remains open; refreshing observed status.')
@@ -1450,12 +1481,14 @@ class Runner:
                         data = os.read(stdin_fd, 4096)
                         if not data:
                             self.stop_reason = 'Terminal input ended while paused'
+                            control.resolve_decision(None, None, 'end-of-input', self.stop_reason)
                             stop(time.monotonic())
                             continue
                         try:
                             choice = control.feed(data)
                         except EOFError:
                             self.stop_reason = 'Terminal input ended while paused'
+                            control.resolve_decision(None, None, 'end-of-input', self.stop_reason)
                             stop(time.monotonic())
                             continue
                         except KeyboardInterrupt:

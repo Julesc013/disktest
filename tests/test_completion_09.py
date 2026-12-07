@@ -222,6 +222,8 @@ class CompletionContractTests(unittest.TestCase):
             return obj
         device, config, runner, probe, _ = setup("sata-hdd", telemetry=temperature, max_temperature=55)
         engine = execution_flow.Execution(device, config, runner, probe)
+        machine_events = []
+        runner.ui.events.add_sink(lambda event: machine_events.append(event.as_dict()))
         phase[0] = True
         current = engine.temperature_ready(device)
         self.assertEqual(current.health["temperature"], 35)
@@ -233,6 +235,12 @@ class CompletionContractTests(unittest.TestCase):
         events = [event for event in runner.observation_events if event["state"] == "target-attribution-verified"]
         self.assertEqual(len(events), 1)
         self.assertEqual(events[0]["verified_target_context"]["protocol"], "ata")
+        attributed = [event for event in machine_events if event['kind'] == 'observation.attribution']
+        self.assertEqual(len(attributed), 1)
+        self.assertEqual(attributed[0]['payload'], json.loads(json.dumps(events[0])))
+        self.assertEqual(attributed[0]['command_id'], source.provenance.command_id)
+        runner.confirm_discovery_observation(source, current)
+        self.assertEqual(sum(event['kind'] == 'observation.attribution' for event in machine_events), 1)
         self.assertEqual(engine.recovery.used, 1)
         for change in ({"diskseq": "REPLACED"}, {"size": device.size - 512}, {"serial": "REPLACED"}):
             with self.subTest(change=change), self.assertRaises(runtime_errors.CheckError):

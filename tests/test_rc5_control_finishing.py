@@ -307,7 +307,7 @@ class DebugControlFinishing(unittest.TestCase):
         verifier.verify_extra_events(session.machine.read_bytes(), 'worker-quit')
         # Retained evidence must independently reject plausible, reserialized
         # counterexamples, not rely solely on a file digest.
-        for defect in ('false-progress', 'false-paused', 'wrong-hash', 'wrong-cause', 'lost-terminal'):
+        for defect in ('false-progress', 'false-paused', 'wrong-hash', 'wrong-cause', 'lost-terminal', 'unsafe-default', 'stale-generation'):
             with self.subTest(defect=defect):
                 changed = copy.deepcopy(records)
                 if defect in ('false-progress','false-paused'):
@@ -318,6 +318,10 @@ class DebugControlFinishing(unittest.TestCase):
                     row['payload']['sha256'] = '0'*64
                 elif defect == 'wrong-cause':
                     next(r['payload'] for r in changed if r['kind']=='fixture.later-held')['reason'] = 'unknown'
+                elif defect == 'unsafe-default':
+                    next(r['payload'] for r in changed if r['kind']=='dialogue.presented' and r['payload'].get('owner')=='runner-control')['default']='yes'
+                elif defect == 'stale-generation':
+                    next(r['payload'] for r in changed if r['kind']=='dialogue.resolved' and r['payload'].get('owner')=='runner-control')['input_generation']=0
                 else:
                     row = next(r for r in changed if r['kind']=='command.terminal' and r['command_id']==command[0]['command_id'])
                     row['kind'] = 'fixture.invalid-terminal'

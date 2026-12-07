@@ -222,8 +222,12 @@ class ControlInput:
     process, grants authority, or blocks in feed/poll. Each reset starts a new
     input generation with a safe default and discards old queued responses.
     """
-    def __init__(self, ui, panel, fd, keyboard):
+    def __init__(self, ui, panel, fd, keyboard, trace_owner=""):
         self.ui, self.fd, self.keyboard = ui, fd, keyboard
+        self.trace_owner = trace_owner
+        self.decision_id = ui._new_dialogue_id() if trace_owner else ""
+        self.decision_attempt = 0
+        self.decision_open = False
         self.saved_termios = None
         self.closed = False
         self.rows = 0
@@ -255,6 +259,7 @@ class ControlInput:
         self.close()
 
     def reset(self, label, choices, default='no', escape='back', show_choices=True, input_hint=''):
+        self.resolve_decision(None, None, 'refreshed')
         self.end_region()
         self.panel = self.ui.panel(label, choices, default, escape, show_choices, input_hint)
         self.decoder.clear()
@@ -269,7 +274,27 @@ class ControlInput:
             termios.tcflush(self.fd, termios.TCIFLUSH)
         except (OSError, termios.error):
             pass
+        if self.trace_owner:
+            self.decision_attempt += 1
+            self.decision_open = True
+            self.ui.event('dialogue.presented', {'decision_id': self.decision_id, 'attempt': self.decision_attempt,
+                'input_generation': self.generation, 'owner': self.trace_owner, 'label': str(label),
+                'default': str(default), 'escape': self.panel.escape,
+                'actions': [dataclasses.asdict(action) for action in self.panel.actions],
+                'hint': '', 'help': '', 'requires_quit_confirmation': label == 'Resume this run',
+                'quit_confirmation': label == 'Quit this run?',
+                'scope': 'Control of already owned or approved work; no new approval or coverage'}, 'debug')
         self.render()
+
+    def resolve_decision(self, submitted, canonical, disposition='accepted', reason=''):
+        """Identify direct supervisor control decisions without approving effects."""
+        if not self.decision_open:
+            return
+        self.decision_open = False
+        self.ui.event('dialogue.resolved', {'decision_id': self.decision_id, 'attempt': self.decision_attempt,
+            'input_generation': self.generation, 'owner': self.trace_owner, 'disposition': disposition,
+            'submitted': None if submitted is None else text_formatting.safe_text(str(submitted)),
+            'canonical': canonical, 'reason': text_formatting.safe_text(str(reason))}, 'debug')
 
     def end_region(self):
         if self.rows:
@@ -453,14 +478,17 @@ class ControlInput:
         try:
             self.end_region()
         finally:
-            if self.saved_termios is not None:
-                try:
-                    termios.tcsetattr(self.fd, termios.TCSANOW, self.saved_termios)
-                except (OSError, termios.error):
-                    self.ui._fallback('Terminal input ended; saved terminal mode could not be restored.\n')
-                self.ui._emit('\x1b[?2004l')
-            if getattr(self.ui, '_control', None) is self:
-                self.ui._control = None
+            try:
+                if self.saved_termios is not None:
+                    try:
+                        termios.tcsetattr(self.fd, termios.TCSANOW, self.saved_termios)
+                    except (OSError, termios.error):
+                        self.ui._fallback('Terminal input ended; saved terminal mode could not be restored.\n')
+                    self.ui._emit('\x1b[?2004l')
+            finally:
+                if getattr(self.ui, '_control', None) is self:
+                    self.ui._control = None
+        self.resolve_decision(None, None, 'control-closed')
 
 
 class UI:
@@ -1072,6 +1100,10 @@ class UI:
             choices.append("> " + label + " <" if index == focus else label)
         return " | ".join(choices)
 
+    def _new_dialogue_id(self):
+        self._decision_sequence += 1
+        return "%s:D%06d" % (self.events.session_id, self._decision_sequence)
+
     def interactive_control_available(self):
         """Only the validated explicit control stream can prompt in JSONL mode."""
         return bool(sys.stdin.isatty() and (not self.debug or self.control_stream is not None))
@@ -1080,7 +1112,7 @@ class UI:
         if self.debug and self.control_stream is None:
             raise runtime_errors.CheckError("Machine-only debug JSONL cannot prompt; use --control-terminal with redirected stdout and foreground terminal stdin")
 
-    def control_input(self, label, choices=(), default="no", escape="back", fd=None, show_choices=True, input_hint=""):
+    def control_input(self, label, choices=(), default="no", escape="back", fd=None, show_choices=True, input_hint="", trace_owner=""):
         """A nonblocking semantic adapter shared by questions and Runner."""
         self._require_control_channel()
         try:
@@ -1091,7 +1123,7 @@ class UI:
         except (AttributeError, OSError, ValueError):
             return None
         self._refresh_terminal()
-        return ControlInput(self, self.panel(label, choices, default, escape, show_choices, input_hint), fd, self.keyboard_available and os.isatty(fd))
+        return ControlInput(self, self.panel(label, choices, default, escape, show_choices, input_hint), fd, self.keyboard_available and os.isatty(fd), trace_owner=trace_owner)
 
     def question(self, label, default="", choices=None, hint="", validator=None, help_text="", show_choices=True, back_value=None,
                  quit_on_no=False, _quit_confirmation=False, escape_value=None, aliases=None, actions=None, focus=None):
@@ -1115,8 +1147,7 @@ class UI:
         binary = bool(choices and default in ("yes", "no") and "yes" in choices and "no" in choices)
         panel = self.panel(label, actions if actions is not None else choices, default,
                            "no" if _quit_confirmation else escape_value or "back", show_choices, input_hint)
-        self._decision_sequence += 1
-        decision_id = "%s:D%06d" % (self.events.session_id, self._decision_sequence)
+        decision_id = self._new_dialogue_id()
         attempt = 0
         def resolved(value, disposition="accepted"):
             safe_value = value if isinstance(value, (str, int, float, bool)) or value is None else text_formatting.safe_text(str(value))

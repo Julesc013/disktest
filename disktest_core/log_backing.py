@@ -335,6 +335,22 @@ def target_free_log_directory_guard(parent_fd, parent_stat, *, proc_root="/proc"
             "scope": "target-free invocation; no physical-target separation claimed"}
 
 
+
+def describe_checked_backing(observation):
+    """Summarize the actual scope of a successful backing observation."""
+    filesystem = observation.get("fstype", "unknown")
+    if filesystem == "simulation":
+        return "Synthetic target only; no physical backing comparison"
+    if observation.get("target_free"):
+        return filesystem + "; target-free, no physical target comparison"
+    if observation.get("volatile"):
+        return filesystem + "; volatile memory, no persistent backing"
+    if observation.get("protected_before_target"):
+        return filesystem + "; local backing established; selected-target comparison pending"
+    if observation.get("backing"):
+        return filesystem + "; checked physical backing separate from the selected target"
+    return filesystem + "; no additional physical backing claim"
+
 def verified_log_owner(parent_stat, environ=None, euid=None, pwd_lookup=None):
     """Return a strictly verified sudo caller owner; otherwise retain EUID owner.
 

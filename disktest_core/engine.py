@@ -777,7 +777,9 @@ def _main(argv=None):
         elif current_log.closed_cleanly:
             # Post-close delivery is intentionally outside the closed file's
             # event range. It is never manufactured by the isolated writer.
-            message = "Log saved and synchronized: " + current_log.path
+            message = ("Log saved and synchronized: " + current_log.path
+                       + ". Final synchronized sequence: " + str(current_log.last_synchronized_sequence)
+                       + ". Post-close receipt; not written to the closed journal.")
             try:
                 ui.event("journal.delivery", {"status": "synchronized", "path": current_log.path,
                     "last_synchronized_sequence": current_log.last_synchronized_sequence,

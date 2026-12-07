@@ -453,6 +453,65 @@ def cases():
     bind("settings-display-editors", **{
         "colour": select("Terminal colour"), "input": select("Input mode"),
     })
+    # Every initial choice is an actual independent invocation. Explicit
+    # synthetic paths ensure these captures cannot write account state.
+    for level in ("none", "concise", "normal", "verbose", "debug", "default"):
+        chosen = "debug" if level == "default" else level
+        name = "journal-choice-" + level
+        script = [("Log level", "?"), ("Log level", "" if level == "default" else level)]
+        retained = ()
+        images = ("startup-log-level", "conclusion")
+        if chosen != "none":
+            filename = "activity.jsonl" if chosen == "debug" else "activity.log.txt"
+            retained = (filename,)
+            script.append(("Log destination", "__CASE_DIR__/" + filename))
+            images += ("log-destination",)
+        required = ("Display level remains independent",)
+        required += (("no automatic recovery companion",) if chosen == "none" else
+            ("Private regular file (0600)", "Synthetic target only; no physical backing comparison",
+             "Post-close receipt; not written to the closed journal"))
+        add(name, script=tuple(script), images=images,
+            retained_logs=retained, required=required)
+        bind(name, **{"log-help": select("Log level", occurrence=2),
+                      "after-choice": select("Device")})
+    for choice in ("none", "cancel"):
+        name = "journal-collision-" + choice
+        add(name, script=(("Log level", "debug"), ("Log destination", "__CASE_DIR__/occupied"),
+                         ("Logging setup", choice)), images=("conclusion",), occupied=True,
+            required=("Existing files are never overwritten", "No log file was created",
+                      "no automatic recovery companion" if choice == "none" else
+                      "Operator cancelled protected journal setup"))
+        bind(name, **{"collision": select("Logging setup")})
+    add("journal-ineligible-destination", script=(
+        ("Log level", "debug"), ("Log destination", "__CASE_DIR__/not-a-filename/"),
+        ("Logging setup", "change"), ("Log destination", "__CASE_DIR__/directory"),
+        ("Logging setup", "change"), ("Log destination", "__CASE_DIR__/fifo"),
+        ("Logging setup", "change"), ("Log destination", "__CASE_DIR__/alias"),
+        ("Logging setup", "change"), ("Log destination", "__CASE_DIR__/valid.jsonl")),
+        images=("log-destination", "conclusion"), journal_ineligible=True,
+        retained_logs=("valid.jsonl",), required=("trailing separator names a directory",
+            "Private regular file (0600)", "Synthetic target only; no physical backing comparison"))
+    bind("journal-ineligible-destination", **{
+        "directory-only": select("Logging setup", occurrence=1),
+        "existing-directory": select("Logging setup", occurrence=2),
+        "existing-fifo": select("Logging setup", occurrence=3),
+        "existing-symlink": select("Logging setup", occurrence=4),
+        "after-choice": select("Device"),
+    })
+    add("journal-editor-same-back", script=(
+        ("Log level", "debug"), ("Log destination", "__CASE_DIR__/active.jsonl"),
+        ("Start this procedure", "options"), ("Option group", "3"), ("Setting", "2"),
+        ("Log level", "debug"), ("Setting", "2"), ("Log level", "verbose"),
+        ("New log destination", "back"), ("Setting", "0"), ("Option group", "0")),
+        images=("logging-detail", "conclusion"), retained_logs=("active.jsonl",),
+        required=("Log choice unchanged", "Back preserves the existing log",
+                  "Post-close receipt; not written to the closed journal"))
+    bind("journal-editor-same-back", **{
+        "same": select("Log level", occurrence=2),
+        "after-same": select("Setting", after=("Log level", "debug")),
+        "new-path": select("New log destination"),
+        "after-back": select("Setting", after=("New log destination", "back")),
+    })
     add("recording-transitions", script=(
         ("Start this procedure", "options"), ("Option group", "3"),
         ("Setting", "2"), ("Log level", "concise"), ("New log destination", "__CASE_DIR__/summary.log.txt"),
@@ -618,6 +677,10 @@ def capture_one(case, runtime, temporary, destination):
     log_path = capture.DEST / "synthetic-session.log.txt" if case.get("log") else None
     if case.get("occupied"):
         (capture.DEST / "occupied").write_bytes(b"untouched synthetic fixture\n")
+    if case.get("journal_ineligible"):
+        (capture.DEST / "directory").mkdir()
+        os.mkfifo(str(capture.DEST / "fifo"))
+        (capture.DEST / "alias").symlink_to(capture.DEST / "directory", target_is_directory=True)
     script = [(label, answer.replace("__CASE_DIR__", str(capture.DEST))) for label, answer in case["script"]]
     answers = JourneyAnswers(script, case["start"], log_path,
                              device_answer="" if case.get("baseline") else "1")
@@ -788,6 +851,16 @@ def capture_one(case, runtime, temporary, destination):
         retain(path, case["name"] + "-" + name)
     if case["name"] == "change-drive-review" and (capture.DEST / "unexecuted.json").exists():
         raise RuntimeError("Unexecuted target review created a report")
+    if case.get("journal_ineligible"):
+        if ((capture.DEST / "not-a-filename").exists()
+                or not (capture.DEST / "directory").is_dir()
+                or not stat.S_ISFIFO((capture.DEST / "fifo").lstat().st_mode)
+                or not (capture.DEST / "alias").is_symlink()):
+            raise RuntimeError("Ineligible destination was created or replaced")
+    if case["name"].startswith("journal-choice-"):
+        actual = {path.name for path in capture.DEST.glob("activity.*")}
+        if actual != set(retained):
+            raise RuntimeError("Unexpected choice-specific activity file: " + repr(actual))
     if case.get("occupied") and (capture.DEST / "occupied").read_bytes() != b"untouched synthetic fixture\n":
         raise RuntimeError("Capture overwrote the existing fixture")
     return record

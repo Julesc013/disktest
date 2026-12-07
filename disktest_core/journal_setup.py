@@ -56,7 +56,9 @@ def enable_recording(config, device, ui, runner):
             raise runtime_errors.CheckError(runner.blocked_reason)
     ui.log = None
     if old_log is not None and old_log.path:
-        ui.text('Previous segment saved and synchronized: ' + old_log.path + '. Its earlier writes and coverage remain unchanged.')
+        ui.text('Previous segment saved and synchronized: ' + old_log.path
+                + '. Final synchronized sequence: ' + str(old_log.last_synchronized_sequence)
+                + '. This receipt is outside that closed file; earlier writes and coverage remain unchanged.')
     config.log_level, config.log_origin, config.log_explicit = selected, 'explicit settled-boundary choice', True
     settings_module.record_origin(config, 'log_level', 'editor')
     config.log_path, config.log_setup_done = destination, False
@@ -210,6 +212,18 @@ def verify_log_operator_access(log, identity, runner):
     return runner.local_io('Verify log access for its intended account', verify)
 
 
+
+def normalize_log_destination(path, identity):
+    """Validate the proposed filename before normalization can remove a separator."""
+    if (not isinstance(path, str) or not path.strip() or len(path) > 8192
+            or any(not char.isprintable() for char in path)):
+        raise runtime_errors.CheckError("Log destination must be a bounded nonempty filename without control characters")
+    if path.endswith(os.sep):
+        raise runtime_errors.CheckError("Log destination needs a filename; a trailing separator names a directory")
+    if path.startswith("~/"):
+        path = str(Path(identity['home']) / path[2:])
+    return os.path.abspath(path)
+
 def configure_logging(config, device, ui, runner, diagnostic=False, *, target_free=False):
     """Establish one protected invocation journal before bulk target inventory."""
     if target_free and device is not None:
@@ -242,19 +256,17 @@ def configure_logging(config, device, ui, runner, diagnostic=False, *, target_fr
     explicit_path = bool(config.log_path)
     suggested = config.log_path or default_log_destination(config.log_level, identity,
                     ui.events.session_id + '-%06d' % ui.events.sequence)
-    if suggested.startswith('~/'):
-        suggested = str(Path(identity['home']) / suggested[2:])
-    suggested = os.path.abspath(suggested)
+    # Keep the raw proposal until validation so an invalid directory-only name
+    # cannot silently become a file name after abspath().
     ui.text('A private activity journal records this target-free invocation.' if target_free else
             'A private activity journal is created before drive selection. These setup writes remain even if a later target is rejected.', role='secondary')
+    ui.field('Intended log owner', '%s (UID %d, GID %d)' % (identity['route'], identity['uid'], identity['gid']))
     while True:
-        destination = ui.question('Log destination', suggested,
-            hint='A new private file is required on proven storage. Existing files are never overwritten or appended.') if config.interactive else suggested
-        if destination.startswith('~/'):
-            destination = str(Path(identity['home']) / destination[2:])
-        destination = os.path.abspath(destination)
+        proposed = ui.question('Log destination', suggested,
+            hint='A new private regular file (0600) is required on proven storage. Existing files are never overwritten or appended.') if config.interactive else suggested
         try:
-            if not explicit_path and destination == suggested:
+            destination = normalize_log_destination(proposed, identity)
+            if not explicit_path and proposed == suggested:
                 prepare_default_log_directory(destination, identity, runner, target_free=target_free)
             def inspect_parent():
                 parent = os.stat(str(Path(destination).parent), follow_symlinks=False)
@@ -279,6 +291,8 @@ def configure_logging(config, device, ui, runner, diagnostic=False, *, target_fr
                          'wwn': device.wwn, 'size': device.size})
             ui.field('Log', log.path)
             ui.field('Log level', log.level + ' (' + config.log_origin + '; independent of display)')
+            ui.field('Log protection', 'Private regular file (0600); intended-account read access verified')
+            ui.field('Log backing', log_backing.describe_checked_backing(log.directory_observation))
             if identity['route'] == 'direct-root':
                 ui.text('This is a root-only private log. Use a deliberate privileged copy when sharing it.', role='secondary')
             if log.directory_observation.get('volatile'):
@@ -306,7 +320,8 @@ def configure_logging(config, device, ui, runner, diagnostic=False, *, target_fr
                 log.level = 'none'
                 log.discard()
                 config.log_path, config.log_setup_done = None, True
+                ui.text('Activity logging: none; no automatic recovery companion. Save the terminal buffer if needed.', role='secondary')
                 return
             if action == 'cancel':
                 raise runtime_errors.OperatorQuit('Operator cancelled protected journal setup')
-            suggested, explicit_path = destination, True
+            suggested, explicit_path = proposed, True

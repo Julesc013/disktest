@@ -209,7 +209,8 @@ def inspect_report_destination(path, device, simulated=False):
             os.close(descriptor)
             descriptor = child
         parent = os.fstat(descriptor)
-        if log_backing.log_directory_guard(descriptor, parent, device, simulated=simulated) is False:
+        backing = log_backing.log_directory_guard(descriptor, parent, device, simulated=simulated)
+        if backing is False:
             raise runtime_errors.CheckError("Report destination is not established separate from the target")
         try:
             os.stat(parts[-1], dir_fd=descriptor, follow_symlinks=False)
@@ -219,7 +220,8 @@ def inspect_report_destination(path, device, simulated=False):
             raise runtime_errors.CheckError("Report destination already exists; choose a new filename, never overwrite it")
         owner = log_backing.verified_log_owner(parent)
         return {"path": absolute, "parent_identity": [parent.st_dev, parent.st_ino],
-                "owner": list(owner) if owner is not None else None}
+                "owner": list(owner) if owner is not None else None,
+                "backing": backing if isinstance(backing, dict) else {}}
     finally:
         os.close(descriptor)
 
@@ -252,7 +254,7 @@ def choose_report_destination(config, device, ui, runner=None):
         suggested = previous or journal_store.suggested_log_name(config.brand or disk_health.suggested_brand(device), device.model, device.serial).replace(".log.txt", ".qualification.json")
         while True:
             destination = ui.question("Report destination", suggested,
-                hint="Choose a new private file outside this drive. Earlier unrecorded native output cannot be recreated. Back cancels this edit.")
+                hint="Choose a new private file outside this drive; never overwrite. Back cancels this edit. Earlier unrecorded native output cannot be recreated.")
             try:
                 config.report_path = destination
                 settings_module.validate_config(config)
@@ -261,6 +263,12 @@ def choose_report_destination(config, device, ui, runner=None):
                 else:
                     config._report_preflight = None
                 ui.field("Report after run", config.report_path)
+                if config._report_preflight:
+                    backing = config._report_preflight["backing"]
+                    ui.field("Report backing", log_backing.describe_checked_backing(backing))
+                    ui.text("Read-only destination check; final backing and exclusive creation will be rechecked at delivery.", role="secondary")
+                    if backing.get("volatile"):
+                        ui.text("Report storage is volatile; copy the saved file to persistent storage before shutdown.", role="warning")
                 return
             except (OSError, ValueError, runtime_errors.CheckError) as exc:
                 if isinstance(exc, runtime_errors.Cancelled):

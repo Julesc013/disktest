@@ -1,0 +1,919 @@
+{
+  "schema": 1,
+  "scope": "Independent local actual ordinary provider processes/private PTY signals and fabricated Linux topology parser/review routes; no real device access or qualification authority; source/generator-bound focused evidence; integrated gallery must be freshly recaptured.",
+  "source_commit": "d67cdf76e143c2fab1cf320f94ef8a93a069f413",
+  "captured_at": "2026-12-07T11:54:51.362486+00:00",
+  "runtime_source_schema": 1,
+  "runtime_source_hashes": {
+    "disktest.py": "1a8ae2b941e90e6ee3c0a15bcc8c76fbebb3943c7328658fea3930b21c7b2d20",
+    "disktest_core/__init__.py": "c1839e3453367357021752a09b2b0012323ee8eaf515c4a5bb4bda8230654489",
+    "disktest_core/admission.py": "ed29b4fa2f59c01a0d9404b9b43fb0f734ed6a25e568ed3328480cc68f1b603f",
+    "disktest_core/admission_codes.py": "5e56fe6ce89f4ba4e00037a1f63af71f2e6bd60a6a25ced6e8dd60063e163913",
+    "disktest_core/bootstrap.py": "0b978349062a986047146f80717c674c5eadc4dd5a20392350121cf7c0c5bef4",
+    "disktest_core/capabilities.py": "985dad0a7399d832feaa138a546f3d508bafdb7128ed211648e7c964cebd575e",
+    "disktest_core/cli_schema.py": "e496f77e997b23d824361ca287eed4cdf5e429c24666b119a126076c6621f957",
+    "disktest_core/command_builders.py": "df7420622ab04dff3c15ab3a2854e6d4d61b64b34d998a2d5108dedd7221177b",
+    "disktest_core/command_contracts.py": "da9cc57899c2b36f8827c8f847450b4eec32f8d5f5deb02e733e0f83d214cb24",
+    "disktest_core/command_output.py": "d395fcfe4b9885f8f4fb590e21ca5a216b0f79ae456a9bf926938e0961b408c5",
+    "disktest_core/command_runner.py": "8aee51c5c58bc9c4f8a11f894a5e1b0a1d4690bd2e8ee7785e0bee8e1fcedbb9",
+    "disktest_core/completion_checks.py": "6353349ddd70e346033fa9224537b2e8420fc0f2d8e8a702de8980740663ed3a",
+    "disktest_core/constants.py": "c92248e966f5ab693ace89c097b70e5e2f1813a67ef7eaa97646c05e25dd84e2",
+    "disktest_core/control_state.py": "96dae4ebaf38d3e9dd04ff9aa46e8cc3ad3833d66b155a8ee7ed884d5b5952ba",
+    "disktest_core/disk_health.py": "4a13b15a6912577e4a8e2415c0d52f1614c806306d787ea58d08865db5ec21ed",
+    "disktest_core/dispatch.py": "385b471da3a5625e70dad16423a9c762fcd69cb2342fb581663900ead7bba7fb",
+    "disktest_core/engine.py": "7ad09941859c8639c240dce5fb6f9fdb48857713164e8923b2606ef91687cc4d",
+    "disktest_core/events.py": "0764aa5cafa2fea41c559b3c4631f99e626722cf4a169aa838f8f0676812a25f",
+    "disktest_core/evidence_ledger.py": "ebb4a460591bd987037e84e6362b50bf9c348afc0112bcbf2a729b283c5dd962",
+    "disktest_core/execution_flow.py": "fb9f2e3e5f33056d36344e4f70f72668bc366e60201aee2c20d9c8d05db76b9a",
+    "disktest_core/host.py": "58ad40ad6365c0334377dd057eae6beb286fc0959ca62db4fe826cc283268d8f",
+    "disktest_core/inventory_custody.py": "dee5b472a8b034b1f1ef74478fb6cd790acdc48e59fe432deac46cd29a93a08a",
+    "disktest_core/journal.py": "d330ebd7e619ad8db72b7d2a84bc211b08982d9f159e74f2d1673a1b44516f92",
+    "disktest_core/journal_setup.py": "474f8ca059c7382f7948a58db350003a5ac905aae3514762b2e1d8c57351dcb6",
+    "disktest_core/linux_discovery.py": "84a30a9ac72967aaded03d359fce463df3b09af39ae388af6519b37ca71e0587",
+    "disktest_core/log_backing.py": "f57c3f1abc464414dd34dc95a780e854a7ad5afc34beb765146716ce8827e97d",
+    "disktest_core/models.py": "b80319d44983436931d7417dcd4ab493c49e0210d804889bf63730317086d9fe",
+    "disktest_core/observation_store.py": "aa2ac5178b73d9db38e799f85b0477414bc449325c8c2e45ff5f85da76e8faea",
+    "disktest_core/operation_catalog.py": "0168bfa7a1a4c25d8f29fd1e83a2d5777bafbe88366461f3bd4e2620080324c8",
+    "disktest_core/operator_review.py": "b87394e361923727e53b308ea8608af590db73c341b4f4a65e8643faf1f748f1",
+    "disktest_core/ownership_locks.py": "8a2a6aaa0dcc362adf5e5642ac31618eedb9ed29a8493afa370694ef71fb56a0",
+    "disktest_core/plan_model.py": "0be82f812f8b01e09719d7aacd946fc7a543ba424ce75b43883ad1d3c7b6b8e0",
+    "disktest_core/policy_rules.py": "0bf148b59ded29e03e5129d07038154beed4a8d10b56971a743863c77f6e4adb",
+    "disktest_core/process_supervision.py": "b3eef27ad27f477f03b0924dd04e152f8f443c30199e07285513a0b9f7fc34d9",
+    "disktest_core/provenance.py": "c53e1d3428f05d005ec9994b0c8860d588e697661620af9dac451c7699551b05",
+    "disktest_core/recovery_control.py": "372e136f3c09def49f92552e35f14ef97d546ee5aad28a74cc6370da5b452567",
+    "disktest_core/reporting.py": "0312485475a556fd42980dfbf7e0aaf723b66f69d9453762f418da91bc80e919",
+    "disktest_core/requests.py": "77018d63c697eeee2a678dc60d10fbf5efe121808d33f274e63acef981c7ad1a",
+    "disktest_core/result_model.py": "c55514ab31a14be240d56e6b584d4b939520f07c29f407964c62dd685a62474c",
+    "disktest_core/runtime_errors.py": "7a1624ad944b56d9574984c658b62bedadfc3a630d4cca6999ad4980263ee2e3",
+    "disktest_core/saved_settings.py": "77efb34d50c196134349aa6a19f10775089d7d30686f3b29a2b494dd71eb16d8",
+    "disktest_core/scenario_catalog.py": "310a77e64f3591fbb51a95974f2e358b262fa689acfac077559b45e5b262fea9",
+    "disktest_core/scsi_capacity.py": "4aaa0d21fc6305579863186aca47b1878736a558f653e11426bcca3ad0b77089",
+    "disktest_core/security.py": "7a65757560aee0b4fa410f6b6f1c9154022803ed657e6eac04f3bb312d3874a5",
+    "disktest_core/settings.py": "ac3baf011be8dafaaadcfb4c0c2a96635a681232faae3b24bf718c1f7dbd2ea9",
+    "disktest_core/simulation.py": "ab3d07ddcdbfa9dcab1d0189604ea8aee6f85c8970c32112d71568fb9111254c",
+    "disktest_core/startup_inventory.py": "4a361fbaa5c5c7f019d33d0cbcb7a600a8e8c565866487fc87bc497642462556",
+    "disktest_core/status_board.py": "640c6a105659ac83b3cef9620255c1116834a2b2b451abbee84f2df34d70d7fc",
+    "disktest_core/storage_state.py": "0c1b6c16819d882f36de5b1751138d695ce5bdda45e75e51fcfeb8a8f9d0633c",
+    "disktest_core/terminal_ui.py": "9f2230a100f92c98c3d14adb44cd2c465bcf8587f7e468c0f2e9244f058e0e56",
+    "disktest_core/text_formatting.py": "a4b09ff56b7c6316bf747ce4a60d26663fc11142e8a27c12c057fa35ea2ef909",
+    "disktest_core/usage.py": "1d4677dc334d3089e4e479f89cad34af9557c4b36858d949274616397b3c13f5",
+    "disktest_core/value_parsing.py": "f5af84b77ac88dd685049a70ecbdf3e744f976752d05a4d87833ae96938dbe92",
+    "disktest_core/version.py": "19c448d98c53861881b21e45a890ea70dddffd0f3fe1f90dab2411644955826e"
+  },
+  "runtime_tree_sha256": "5709cccbf930903bfefd7747628467ac0da30374e70d55969f6c5075f6cc529d",
+  "focused_tests": {
+    "selector_boundaries": 6,
+    "existing_inventory": 20,
+    "interrupt_regressions": 31,
+    "failures": 0,
+    "errors": 0
+  },
+  "actual_routes": 25,
+  "rendered_viewports": 65,
+  "physical_tests": 0,
+  "routes": [
+    {
+      "case": "inventory-adaptive-select",
+      "stdout_sha256": "c7ae6b2f385e3cd0aafa9b779fe58338c9769991276cba0d7cdcb21706751d4b",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "events_sha256": "a208db5b3825f98466a7ad14b29fae79299bd779d93ac111d919b87f585ec0b2",
+      "frames": [
+        {
+          "file": "inventory-adaptive-select-result.viewport.txt",
+          "viewport_sha256": "141ecd149c9bb61cb4dcb094f41c08e0bea93ca60ab67f4dccc9542e27964e9d"
+        }
+      ]
+    },
+    {
+      "case": "inventory-stock-failure",
+      "stdout_sha256": "b5e6b23a7d916c50e5e49d8db1ae2f227078fb6b5078281a357babf419113451",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "events_sha256": "f4ea7598a6add245325874f154043a16baa9a67629eff58e23194962369b730f",
+      "frames": [
+        {
+          "file": "inventory-stock-failure-result.viewport.txt",
+          "viewport_sha256": "da6f6d0d6f9709098f936bdad05c112cbf7a604b81a6b0c2d6be66517d39c104"
+        }
+      ]
+    },
+    {
+      "case": "inventory-stock-deadline",
+      "stdout_sha256": "6897df681a6a400be249e6a0de0eaa0f1712cdb06b7df7b0fb6df1a990249ca6",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "events_sha256": "b7b3aa9d4a41dfbd47935fd06b6737af4e5d2628158aaa29d5bb23c27b51eaa2",
+      "frames": [
+        {
+          "file": "inventory-stock-deadline-result.viewport.txt",
+          "viewport_sha256": "036527f3cb54253629798f5ae62c982c873a7696164909121042394f72c1fefd"
+        }
+      ]
+    },
+    {
+      "case": "inventory-pause-default",
+      "stdout_sha256": "1712578ec68ce4746e9b368736e95a32473112b4e60ba9ccbc79ba5ddb016cb6",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "events_sha256": "f98c6d0486270b5321d1b31513fa5799075c29ab1963b29800a43df03847f4b8",
+      "frames": [
+        {
+          "file": "inventory-pause-default-continuation.viewport.txt",
+          "viewport_sha256": "1c664542cd109491de2cbe77229afc04ec7a631424172ee8840957a6bb39dd63"
+        },
+        {
+          "file": "inventory-pause-default-opening.viewport.txt",
+          "viewport_sha256": "1dcf5677e0b9e0b4d727f90197aa1bf0aedd4a3a5181b3944d2287c71a738768"
+        },
+        {
+          "file": "inventory-pause-default-result.viewport.txt",
+          "viewport_sha256": "163cf95c15770aacbcdcf72f953d42c8096f5840b228b30540325a7c94727d23"
+        }
+      ]
+    },
+    {
+      "case": "inventory-pause-yes",
+      "stdout_sha256": "c6f98f03ccbab3f4ce835574e2eb8b23d5008ee2fdf72ff930fb722a65789bcf",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "events_sha256": "d7a9b5955c0fdabe09fc8040639b2713efdae5d7dafd5ab5a7c3721c0e9f3343",
+      "frames": [
+        {
+          "file": "inventory-pause-yes-continuation.viewport.txt",
+          "viewport_sha256": "efcbab9844ee39d8c34f2b9c36def27ea0c27f4642ab8170a23e4303616283c0"
+        },
+        {
+          "file": "inventory-pause-yes-opening.viewport.txt",
+          "viewport_sha256": "5d381960d991642c36115f3763b1bec996459fae3c8eb83ef9bb11cdf2233beb"
+        },
+        {
+          "file": "inventory-pause-yes-result.viewport.txt",
+          "viewport_sha256": "d711e1ae536a5bb1fd36a90e46b05843880f97838281de50f666289466e2fa63"
+        }
+      ]
+    },
+    {
+      "case": "inventory-pause-eof",
+      "stdout_sha256": "2b1eaf8ffa9a8ddf46a2b33f57eb5a5c5ff59082a4a9afa27d3101dbf49c992d",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "events_sha256": "ef0ae1fab0fddf41ef033f3b8f20ffae45c420877cf6eed95e94c096aa602619",
+      "frames": [
+        {
+          "file": "inventory-pause-eof-continuation.viewport.txt",
+          "viewport_sha256": "cc30931dc5bc97a27e5e000f8670e27e96e4d668b9109a514ae47ab23058d4d5"
+        },
+        {
+          "file": "inventory-pause-eof-opening.viewport.txt",
+          "viewport_sha256": "aba63f5ad2941370f0d2980a19e929dbde7a8493a2bfad97678f330dd12dc6d0"
+        },
+        {
+          "file": "inventory-pause-eof-result.viewport.txt",
+          "viewport_sha256": "04255f6135f82726d5d9cbd6ad7b691f810d650f579fbae6337462f0ae55fdf1"
+        }
+      ]
+    },
+    {
+      "case": "inventory-pause-term",
+      "stdout_sha256": "4dc9364398def3b373c790d7aa74e3045b4fbaade01deea601681292667f5a8b",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "events_sha256": "4e89238d53b9d5a051d92625ceba951d8a9468ed0315c0503fbd5c64809cc89b",
+      "frames": [
+        {
+          "file": "inventory-pause-term-result.viewport.txt",
+          "viewport_sha256": "a53a9c03850054613611b1123b979d776dbbfc99d90b74220314981aa29322d8"
+        }
+      ]
+    },
+    {
+      "case": "inventory-receipt-unresolved",
+      "stdout_sha256": "727ffdc47b7561151e528ffdbe56925b38e3fc58190a52f584f9060f2c7ffa1e",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "events_sha256": "637105311f9a9c171debf9026059f0fce4c3a331a69c52f251dc51da09c26309",
+      "frames": [
+        {
+          "file": "inventory-receipt-unresolved-result.viewport.txt",
+          "viewport_sha256": "547f1329b1137881da9760231883a54a36dc9fd0b2923ffee1d79331b4e4e61c"
+        }
+      ]
+    },
+    {
+      "case": "review-stable-empty",
+      "stdout_sha256": "6b7d7c1f67454dc7efbdb9e4293c1b67e7951edfdb56dda7bb8e4b38d9912e4d",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "events_sha256": "e99e6426ab5ea1222db874b9913c69b12de709f7a18c058d72443e02ef1e484a",
+      "frames": [
+        {
+          "file": "review-stable-empty-blank-selector.viewport.txt",
+          "viewport_sha256": "babdb7152d65c28fab02a525d38f9fb6d10368afa10eba2eb305b053197852c8"
+        },
+        {
+          "file": "review-stable-empty-result.viewport.txt",
+          "viewport_sha256": "dbf366cf017cb52d29d44f9924e53a8e1cafdb67f8b1511b7832a63bd67a8530"
+        }
+      ]
+    },
+    {
+      "case": "review-stable-unavailable",
+      "stdout_sha256": "9a7d4d8c1c22fa4a9f58716b2cb26e8c9347a6b7063474437e61dad641fe6d4a",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "events_sha256": "b34b43b7e73cc1f04d789bdc0e8824d40264c930998c739255d33eea00f3931c",
+      "frames": [
+        {
+          "file": "review-stable-unavailable-blank-selector.viewport.txt",
+          "viewport_sha256": "cd8fdfecdc71884f15f9fcb7aaef7bb61003ab857f81db221656f2f43f281b57"
+        },
+        {
+          "file": "review-stable-unavailable-result.viewport.txt",
+          "viewport_sha256": "7cf8370c0f02092293eb907568474e6321acf74fcd16759a0ddbf2dc289e6906"
+        }
+      ]
+    },
+    {
+      "case": "review-stable-malformed",
+      "stdout_sha256": "b9a3cf13704334cb52abc22f67d2b57d4cbb22ad1d0b2202def244f0ad82f9e3",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "events_sha256": "af154771aa9ca34362d27743cc9bd4e1a82542a2f16ae974ca5d015710589a12",
+      "frames": [
+        {
+          "file": "review-stable-malformed-blank-selector.viewport.txt",
+          "viewport_sha256": "8490b22b7d8c127521317c983dd4cc53c6ae242d76436a74190e180191858062"
+        },
+        {
+          "file": "review-stable-malformed-result.viewport.txt",
+          "viewport_sha256": "d04fa266bd368cf0364fe0b00e7fdaca70288b31eb81885f444f587a7879d003"
+        }
+      ]
+    },
+    {
+      "case": "review-stale-retry",
+      "stdout_sha256": "3f42b07599a8f36cd037fb618a9030957802d1b6f3919e556f4f59ce6f4b467b",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "events_sha256": "da0b565c6a5dd36b9186abcde4e12189e7ac6878cd91eecd24bf8c38535ca657",
+      "frames": [
+        {
+          "file": "review-stale-retry-back.viewport.txt",
+          "viewport_sha256": "dee316c18cd34a766338203babc34597c3efc8650d4fd43bee37f5d326898d3a"
+        },
+        {
+          "file": "review-stale-retry-invalid-reference.viewport.txt",
+          "viewport_sha256": "1d904c05b528e336e177b05ccaa824e60156fa0b2f1e7dc7f22ca22b2221ffae"
+        },
+        {
+          "file": "review-stale-retry-opening.viewport.txt",
+          "viewport_sha256": "77db685e19a17274cd42cf2ab1bac62d8ed3ba38ba910190db9ed0989ac8c65b"
+        },
+        {
+          "file": "review-stale-retry-result.viewport.txt",
+          "viewport_sha256": "c700732a732f302d8047edf2358c270ff51f7adea0aa85733eb88f1a76ac2e96"
+        },
+        {
+          "file": "review-stale-retry-retry-blank.viewport.txt",
+          "viewport_sha256": "0e6e41675f4ad5efef5450b996f58979b6abfe4da7eacfc71b5e3f7ac6bca358"
+        },
+        {
+          "file": "review-stale-retry-stale.viewport.txt",
+          "viewport_sha256": "34f9078362272e74073aa10154f900f65fbbf86e9f8122f099effb37e72c554b"
+        }
+      ]
+    },
+    {
+      "case": "review-layout-signature",
+      "stdout_sha256": "e208c2b8e40c2cd6797af469d7a5af4c1bb1d7bff47339e98eb6b2be033e0688",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "events_sha256": "b1b2594a28b06a920d7968414b24058f9567c0cf7f52dfd7209f384503c57d47",
+      "frames": [
+        {
+          "file": "review-layout-signature-layout.viewport.txt",
+          "viewport_sha256": "1bfb39b9bcb8ebbe64f3fe2d306ede08cc3d8e0d5138b0f7775fa8ea4fdfb4a8"
+        },
+        {
+          "file": "review-layout-signature-opening.viewport.txt",
+          "viewport_sha256": "b43ba9d67fa7c7ff68e6dd8ba2d6ad374b50a515e8d85fb99b43865c89f014e7"
+        },
+        {
+          "file": "review-layout-signature-result.viewport.txt",
+          "viewport_sha256": "e45c1616d909cf09c66c7deec662a20087da2adbdeab40d011a826af44f157f6"
+        }
+      ]
+    },
+    {
+      "case": "review-layout-unknown",
+      "stdout_sha256": "70b9c80a0acd364d7daf0653e1ee9ce7045549f4f1c5abed10d44cd3a5fbdfe4",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "events_sha256": "ac11ec914d5cd4462f3692a9670b740a49d73ea5932b30a8c6b924f279c4b45b",
+      "frames": [
+        {
+          "file": "review-layout-unknown-layout.viewport.txt",
+          "viewport_sha256": "ad0fa2825b763d84670ff78835adc92cd83f61dc7fd67c1459f1f8573a62eceb"
+        },
+        {
+          "file": "review-layout-unknown-opening.viewport.txt",
+          "viewport_sha256": "b43ba9d67fa7c7ff68e6dd8ba2d6ad374b50a515e8d85fb99b43865c89f014e7"
+        },
+        {
+          "file": "review-layout-unknown-result.viewport.txt",
+          "viewport_sha256": "7ef7265c334cf202f12022c6f8fb0420277de355fdf3735e883cb1d8642fbba6"
+        }
+      ]
+    },
+    {
+      "case": "review-layout-unrecognized",
+      "stdout_sha256": "b4df81746b9e10a73ffa78d8690243d46c55d32a841079da61b723deb16fd04f",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "events_sha256": "b821d623af3aa0c3c4ab25fd15b18b7eadf0c281d4e644296fa14d915f2e9dc8",
+      "frames": [
+        {
+          "file": "review-layout-unrecognized-layout.viewport.txt",
+          "viewport_sha256": "fae49f6566b439d3758e0091971601596e1f0c078b5a8836d123ee40c539e7de"
+        },
+        {
+          "file": "review-layout-unrecognized-opening.viewport.txt",
+          "viewport_sha256": "b43ba9d67fa7c7ff68e6dd8ba2d6ad374b50a515e8d85fb99b43865c89f014e7"
+        },
+        {
+          "file": "review-layout-unrecognized-result.viewport.txt",
+          "viewport_sha256": "e67136f8393eea8b11b652617f29372dde7715df83d706f80d6b0f4edc50d536"
+        }
+      ]
+    },
+    {
+      "case": "review-system-root",
+      "stdout_sha256": "f54bd202f94b6c2affec91117d76fab00218f884b91d019925a367e6558e8eb9",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "events_sha256": "dda8f4f2fa83a796262b0d67a0840772c5d5feeda0dbe15dbe2a02b88cb9c818",
+      "frames": [
+        {
+          "file": "review-system-root-hold.viewport.txt",
+          "viewport_sha256": "0ed5365ca7d6874cff25368ebd9445202b7d4b7ee4f45ccef1c56ec87cd04f46"
+        },
+        {
+          "file": "review-system-root-opening.viewport.txt",
+          "viewport_sha256": "b43ba9d67fa7c7ff68e6dd8ba2d6ad374b50a515e8d85fb99b43865c89f014e7"
+        },
+        {
+          "file": "review-system-root-result.viewport.txt",
+          "viewport_sha256": "d335e7edef9e9ca0b381ae3d1aecd8da7c9ad82e3a5187ab0a6086f85958ff60"
+        }
+      ]
+    },
+    {
+      "case": "review-swap",
+      "stdout_sha256": "80d9e754dafe2f1b60fb929a66c90776d6af75912f2d519bfffaf12484079665",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "events_sha256": "f02f943daacd47afa097612303adcaf953af5bb0f1f3f46e20946066a2e63254",
+      "frames": [
+        {
+          "file": "review-swap-hold.viewport.txt",
+          "viewport_sha256": "0653b2a2cd9647ecb79b2890621fc7abe6aaf37f18f24f3fab8a4ac3f366deeb"
+        },
+        {
+          "file": "review-swap-opening.viewport.txt",
+          "viewport_sha256": "b43ba9d67fa7c7ff68e6dd8ba2d6ad374b50a515e8d85fb99b43865c89f014e7"
+        },
+        {
+          "file": "review-swap-result.viewport.txt",
+          "viewport_sha256": "54fa5d0a7210809df1b270f7ca88765af383e4a456ca344d7e02d36f058c2082"
+        }
+      ]
+    },
+    {
+      "case": "review-active-member",
+      "stdout_sha256": "1e11b3b47cf3b443b6ee95b7d96702b807e8b64f4d5264efc72dd248c61004e9",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "events_sha256": "66b9b2c4899ceb61535735c3a72c2692d51a971fd711fa58cf88e80624871f39",
+      "frames": [
+        {
+          "file": "review-active-member-hold.viewport.txt",
+          "viewport_sha256": "7f1f49dbde42f078f7e34a259692d367e35776cb36d079439fc8f678adfbbbb7"
+        },
+        {
+          "file": "review-active-member-opening.viewport.txt",
+          "viewport_sha256": "b43ba9d67fa7c7ff68e6dd8ba2d6ad374b50a515e8d85fb99b43865c89f014e7"
+        },
+        {
+          "file": "review-active-member-result.viewport.txt",
+          "viewport_sha256": "c3a72e84360df9c12b54528ccc6a3ca3abb80c1204ad8af444e8a4ea65bd9b32"
+        }
+      ]
+    },
+    {
+      "case": "review-namespace-unknown",
+      "stdout_sha256": "5f2981dfc06b9a2d8f5ece2d5715bb6bee95998c5603ba9021aae276ff9e066c",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "events_sha256": "1e9de665c451f59b909f1fa36cb5935a4de82ecc071f5f002d634047ca1d0444",
+      "frames": [
+        {
+          "file": "review-namespace-unknown-hold.viewport.txt",
+          "viewport_sha256": "2d5e7260fa7b32f24963f15ab431c1b1ca146942ec28fb871853f76878368f31"
+        },
+        {
+          "file": "review-namespace-unknown-opening.viewport.txt",
+          "viewport_sha256": "b43ba9d67fa7c7ff68e6dd8ba2d6ad374b50a515e8d85fb99b43865c89f014e7"
+        },
+        {
+          "file": "review-namespace-unknown-result.viewport.txt",
+          "viewport_sha256": "83378eb7ac95da78f0d89d322774a6af5a16520cc7d43fda491558e8d3707705"
+        }
+      ]
+    },
+    {
+      "case": "review-specialist-read",
+      "stdout_sha256": "fc4044bb0c002ea24214fb5ce5521f9fa1edfe7dd1fd4efc16d6e482b67f8beb",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "events_sha256": "8dd3c84e588b1b69715cefc0e14d6460a09da5137b574c1e3cf82d00260f0d23",
+      "frames": [
+        {
+          "file": "review-specialist-read-opening.viewport.txt",
+          "viewport_sha256": "944b15783b184dbc214b8b5d1f07c0e1d975e61a9c68232e868410ba3246d361"
+        },
+        {
+          "file": "review-specialist-read-preservation.viewport.txt",
+          "viewport_sha256": "667b17ffbe947b922094281f10c9d8bbb0bd7e7e7032db43d7ca49ab8ab544eb"
+        },
+        {
+          "file": "review-specialist-read-result.viewport.txt",
+          "viewport_sha256": "d36d0273b024f557b03096fdb09a51c6dad6439fbce122887c03bfaf7dffc438"
+        }
+      ]
+    },
+    {
+      "case": "review-security-locked",
+      "stdout_sha256": "836b34211702946cfe3ad144f13e38c7bb3a7918313a63b9ea33e1bfbfec6256",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "events_sha256": "6f27353212acf50182ff13bebbe87a713857f8eb7e5a8dac79f89af3ee81fed2",
+      "frames": [
+        {
+          "file": "review-security-locked-hold.viewport.txt",
+          "viewport_sha256": "b155f4595027d3d3b04b3003906037c05550821e9a64114eceee4e01b9879cbe"
+        },
+        {
+          "file": "review-security-locked-opening.viewport.txt",
+          "viewport_sha256": "fc0649f2d78f6961eb30b1d4eb146a87000c270b00e5153ebc7d688820cb4248"
+        },
+        {
+          "file": "review-security-locked-result.viewport.txt",
+          "viewport_sha256": "d2a5bdfd370e237705681957de273c8a51634875ca4acebdd33cca7e661b5984"
+        }
+      ]
+    },
+    {
+      "case": "review-native-unsupported",
+      "stdout_sha256": "dc3d9ac5f558172cea73bad56ad301d4a18ec0d99372f2892b6ba71dbc626c45",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "events_sha256": "82b0b3183fe4cb77f235bd5ebb97e899583b93e587911abfe63ff360f626fc30",
+      "frames": [
+        {
+          "file": "review-native-unsupported-hold.viewport.txt",
+          "viewport_sha256": "872231e9b48eb233fd490e110ff84c4e60da280e191188300b14a17f12c576ee"
+        },
+        {
+          "file": "review-native-unsupported-opening.viewport.txt",
+          "viewport_sha256": "e31cff682b0aa408a59171094c5e9bf402f6461462acfe471c93a057ea002b13"
+        },
+        {
+          "file": "review-native-unsupported-result.viewport.txt",
+          "viewport_sha256": "113ecdf84298ae1f3455a5a427f58e54a1528ebd3a49436eda5c9e7184380774"
+        }
+      ]
+    },
+    {
+      "case": "review-media-unknown",
+      "stdout_sha256": "7ffcd98420211415518c771c458881ae87e4605e297f09f1868017366482894e",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "events_sha256": "b288f07192ee7065104847c229a3f04548c2455c422e3a15938420523e4dc0b9",
+      "frames": [
+        {
+          "file": "review-media-unknown-opening.viewport.txt",
+          "viewport_sha256": "5350857cb99aef34be8833264ef91ca685131b9036588d36f45538c7905702a5"
+        },
+        {
+          "file": "review-media-unknown-preservation.viewport.txt",
+          "viewport_sha256": "df51b698258bd0ad9e83632d8457fabfe846e4f2bfb30ea272fef4290c8a80cf"
+        },
+        {
+          "file": "review-media-unknown-result.viewport.txt",
+          "viewport_sha256": "d2365c1c141ebdf165c17104712fc8c2762b40f57ebe8dc47d18acbb8c97ae19"
+        }
+      ]
+    },
+    {
+      "case": "review-health-gap-recheck",
+      "stdout_sha256": "c91760ded8fe8a6b79e747b6be8f8ac231ee409759c213c22fc204fb0882aec8",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "events_sha256": "a31532c4898ec079263d0f85439f22120a84cd015ee3c439bf23335ca3d69b1b",
+      "frames": [
+        {
+          "file": "review-health-gap-recheck-opening.viewport.txt",
+          "viewport_sha256": "ca00ef931f1f2df87a3c87bdc242f62e15ee20d0526b28613af347ed213b608e"
+        },
+        {
+          "file": "review-health-gap-recheck-result.viewport.txt",
+          "viewport_sha256": "9f75e886a50247a7a85a7f4732d2e43f203ef50e7dbc5368e1c88310c48e561f"
+        },
+        {
+          "file": "review-health-gap-recheck-retained-health.viewport.txt",
+          "viewport_sha256": "73f5918763f4c6f9e5133d3cb7a91d25fb17a38a6e21d495d881900f6bc723f7"
+        }
+      ]
+    },
+    {
+      "case": "review-health-gap-refused",
+      "stdout_sha256": "64d6ab14dd99e2a64475c992857511f83fd13259a62f38fa3e5bed839a03746b",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "events_sha256": "9659e932764e75760fd2c258556e16e34d308ba0280332f3e08f1ffe358a562d",
+      "frames": [
+        {
+          "file": "review-health-gap-refused-opening.viewport.txt",
+          "viewport_sha256": "ca00ef931f1f2df87a3c87bdc242f62e15ee20d0526b28613af347ed213b608e"
+        },
+        {
+          "file": "review-health-gap-refused-result.viewport.txt",
+          "viewport_sha256": "2d053aadfe494b8b32f03b9c4de25405b8e129a26be4ae22b4877592341eb95f"
+        },
+        {
+          "file": "review-health-gap-refused-retained-health.viewport.txt",
+          "viewport_sha256": "73f5918763f4c6f9e5133d3cb7a91d25fb17a38a6e21d495d881900f6bc723f7"
+        }
+      ]
+    }
+  ],
+  "proposed_screen_updates": [
+    {
+      "screen_id": "S12",
+      "evidence": [
+        {
+          "catalog": "route",
+          "case": "inventory-adaptive-select",
+          "frame": "inventory-adaptive-select-result.png",
+          "tokens": [
+            "Adaptive LSBLK",
+            "FIXTURE ADAPTIVE TABLE",
+            "Select the physical drive",
+            "FIXTURE-SELECT-SERIAL",
+            "mount observations unknown"
+          ]
+        }
+      ],
+      "remaining": "Same-entry ordinary fixture provider and independent structured selector now witnessed; actual delivered administrator-context advisory-to-selector entry in isolated guest still needs direct evidence."
+    },
+    {
+      "screen_id": "S13",
+      "evidence": [
+        {
+          "catalog": "route",
+          "case": "inventory-stock-failure",
+          "frame": "inventory-stock-failure-result.png",
+          "tokens": [
+            "Stock lsblk: exit 7",
+            "owned activity has settled",
+            "Basic kernel inventory"
+          ]
+        },
+        {
+          "catalog": "route",
+          "case": "inventory-stock-deadline",
+          "frame": "inventory-stock-deadline-result.png",
+          "tokens": [
+            "0.35 s per route",
+            "Stock lsblk: deadline reached",
+            "owned activity has settled",
+            "/dev/fixture-kernel"
+          ]
+        }
+      ],
+      "remaining": ""
+    },
+    {
+      "screen_id": "S15",
+      "evidence": [
+        {
+          "catalog": "route",
+          "case": "inventory-pause-default",
+          "frame": "inventory-pause-default-continuation.png",
+          "tokens": [
+            "Advisory activity has settled",
+            "Continue to independent target selection [No]"
+          ]
+        },
+        {
+          "catalog": "route",
+          "case": "inventory-pause-default",
+          "frame": "inventory-pause-default-result.png",
+          "tokens": [
+            "Operator declined continuation",
+            "No replacement provider or target work"
+          ]
+        },
+        {
+          "catalog": "route",
+          "case": "inventory-pause-yes",
+          "frame": "inventory-pause-yes-result.png",
+          "tokens": [
+            "Continue to independent target selection [No]",
+            "FIXTURE-SELECT-SERIAL"
+          ]
+        },
+        {
+          "catalog": "route",
+          "case": "inventory-pause-eof",
+          "frame": "inventory-pause-eof-result.png",
+          "tokens": [
+            "Input ended",
+            "No replacement provider or target work"
+          ]
+        },
+        {
+          "catalog": "route",
+          "case": "inventory-pause-term",
+          "frame": "inventory-pause-term-result.png",
+          "tokens": [
+            "SIGTERM requested an orderly stop",
+            "No replacement provider or target work"
+          ]
+        },
+        {
+          "catalog": "route",
+          "case": "inventory-receipt-unresolved",
+          "frame": "inventory-receipt-unresolved-result.png",
+          "tokens": [
+            "External inventory custody or terminal receipt unresolved",
+            "No replacement provider or target work"
+          ]
+        }
+      ],
+      "remaining": "Actual custom-provider interactive SIGINT default-No/Yes/EOF and TERM hold plus injected incomplete receipt witnessed. Stock native route directly interrupted by SIGINT remains a conservative stop, not the settled continuation UI (and no genuinely uninterruptible kernel actor was created)."
+    },
+    {
+      "screen_id": "S16",
+      "evidence": [
+        {
+          "catalog": "route",
+          "case": "inventory-adaptive-select",
+          "frame": "inventory-adaptive-select-result.png",
+          "tokens": [
+            "Select the physical drive",
+            "FIXTURE-SELECT-SERIAL",
+            "mount observations unknown",
+            "Device:"
+          ]
+        },
+        {
+          "catalog": "route",
+          "case": "review-stable-empty",
+          "frame": "review-stable-empty-blank-selector.png",
+          "tokens": [
+            "No matching list entries",
+            "Direct path or stable-identifier",
+            "no drive is guessed"
+          ]
+        }
+      ],
+      "remaining": ""
+    },
+    {
+      "screen_id": "S18",
+      "evidence": [
+        {
+          "catalog": "route",
+          "case": "review-stable-unavailable",
+          "frame": "review-stable-unavailable-blank-selector.png",
+          "tokens": [
+            "Internal target list is unavailable",
+            "No matching list entries",
+            "stable-identifier"
+          ]
+        },
+        {
+          "catalog": "route",
+          "case": "review-stable-malformed",
+          "frame": "review-stable-malformed-blank-selector.png",
+          "tokens": [
+            "Native selector observations unavailable",
+            "malformed device list",
+            "Internal target list is unavailable"
+          ]
+        },
+        {
+          "catalog": "route",
+          "case": "review-stable-unavailable",
+          "frame": "review-stable-unavailable-result.png",
+          "tokens": [
+            "Selected drive",
+            "Serial: SNA"
+          ]
+        },
+        {
+          "catalog": "route",
+          "case": "review-stable-malformed",
+          "frame": "review-stable-malformed-result.png",
+          "tokens": [
+            "Selected drive",
+            "Serial: SNA"
+          ]
+        }
+      ],
+      "remaining": ""
+    },
+    {
+      "screen_id": "S19",
+      "evidence": [
+        {
+          "catalog": "route",
+          "case": "review-stale-retry",
+          "frame": "review-stale-retry-stale.png",
+          "tokens": [
+            "STALE-FIXTURE-NOT-THIS-DRIVE",
+            "Selected inventory row changed (serial). No work approved",
+            "Select the device again [No]"
+          ]
+        },
+        {
+          "catalog": "route",
+          "case": "review-stale-retry",
+          "frame": "review-stale-retry-retry-blank.png",
+          "tokens": [
+            "SIM-SATA-HDD",
+            "no drive is guessed"
+          ]
+        },
+        {
+          "catalog": "route",
+          "case": "review-stale-retry",
+          "frame": "review-stale-retry-invalid-reference.png",
+          "tokens": [
+            "Simulation accepts only its fixture device reference"
+          ]
+        },
+        {
+          "catalog": "route",
+          "case": "review-stale-retry",
+          "frame": "review-stale-retry-back.png",
+          "tokens": [
+            "Does this model and serial match your drive [No]",
+            "Closing the reviewed target epoch",
+            "Choose the next physical drive"
+          ]
+        }
+      ],
+      "remaining": ""
+    },
+    {
+      "screen_id": "S21",
+      "evidence": [
+        {
+          "catalog": "route",
+          "case": "review-layout-signature",
+          "frame": "review-layout-signature-layout.png",
+          "tokens": [
+            "1 partition; signatures: ext4",
+            "contents have not been inspected",
+            "Detected partitions: 1",
+            "including unmounted partitions",
+            "Recognized existing storage signatures"
+          ]
+        },
+        {
+          "catalog": "route",
+          "case": "review-layout-unknown",
+          "frame": "review-layout-unknown-layout.png",
+          "tokens": [
+            "Signature evidence incomplete",
+            "Incomplete signature evidence is not an empty disk"
+          ]
+        },
+        {
+          "catalog": "route",
+          "case": "review-layout-unrecognized",
+          "frame": "review-layout-unrecognized-layout.png",
+          "tokens": [
+            "No recognized signatures",
+            "not proof that the drive is empty"
+          ]
+        }
+      ],
+      "remaining": ""
+    },
+    {
+      "screen_id": "S22",
+      "evidence": [
+        {
+          "catalog": "route",
+          "case": "review-system-root",
+          "frame": "review-system-root-hold.png",
+          "tokens": [
+            "Active use observed; dependent tests are held",
+            "root mount in visible namespace",
+            "No workload, format, write, discard or removal"
+          ]
+        },
+        {
+          "catalog": "route",
+          "case": "review-swap",
+          "frame": "review-swap-hold.png",
+          "tokens": [
+            "swap backing",
+            "An active swap file/device is backed by this target",
+            "No workload, format, write, discard or removal"
+          ]
+        },
+        {
+          "catalog": "route",
+          "case": "review-active-member",
+          "frame": "review-active-member-hold.png",
+          "tokens": [
+            "mounted Btrfs filesystem member",
+            "No workload, format, write, discard or removal"
+          ]
+        },
+        {
+          "catalog": "route",
+          "case": "review-namespace-unknown",
+          "frame": "review-namespace-unknown-hold.png",
+          "tokens": [
+            "Current use not fully established",
+            "mount namespace returned malformed mount information",
+            "No workload, format, write, discard or removal"
+          ]
+        }
+      ],
+      "remaining": ""
+    },
+    {
+      "screen_id": "S23",
+      "evidence": [
+        {
+          "catalog": "route",
+          "case": "review-specialist-read",
+          "frame": "review-specialist-read-preservation.png",
+          "tokens": [
+            "Full read and diagnostics within the permitted scope",
+            "Specialist preservation",
+            "no host writes",
+            "Current format"
+          ]
+        },
+        {
+          "catalog": "route",
+          "case": "review-security-locked",
+          "frame": "review-security-locked-hold.png",
+          "tokens": [
+            "security is enabled and locked",
+            "No workload, format, write, discard or removal"
+          ]
+        },
+        {
+          "catalog": "route",
+          "case": "review-native-unsupported",
+          "frame": "review-native-unsupported-hold.png",
+          "tokens": [
+            "520 logical / 520 physical bytes",
+            "Logical data length 520 B is not supported",
+            "without converting format",
+            "No workload, format, write, discard or removal"
+          ]
+        },
+        {
+          "catalog": "route",
+          "case": "review-media-unknown",
+          "frame": "review-media-unknown-preservation.png",
+          "tokens": [
+            "Media technology is not established",
+            "use full read and diagnostics",
+            "No host data writes are planned"
+          ]
+        }
+      ],
+      "remaining": ""
+    },
+    {
+      "screen_id": "S24",
+      "evidence": [
+        {
+          "catalog": "route",
+          "case": "review-health-gap-recheck",
+          "frame": "review-health-gap-recheck-retained-health.png",
+          "tokens": [
+            "Health: unavailable; this is not a healthy-drive result"
+          ]
+        },
+        {
+          "catalog": "route",
+          "case": "review-health-gap-recheck",
+          "frame": "review-health-gap-recheck-result.png",
+          "tokens": [
+            "Investigating current setup",
+            "No format, erase, unlock, reset or workload",
+            "Health: unavailable; this is not a healthy-drive result"
+          ]
+        },
+        {
+          "catalog": "route",
+          "case": "review-health-gap-refused",
+          "frame": "review-health-gap-refused-result.png",
+          "tokens": [
+            "Missing required evidence prevents PASS",
+            "Recheck not started",
+            "Optional recovery is disabled"
+          ]
+        }
+      ],
+      "remaining": ""
+    }
+  ]
+}

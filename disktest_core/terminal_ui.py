@@ -249,7 +249,11 @@ class ControlInput:
             ui._control = self
             self.reset(panel.label, panel.actions, panel.default, panel.escape, panel.show_choices, panel.input_hint)
         except BaseException:
-            self.close()
+            try:
+                self.close()
+            except BaseException as cleanup:
+                self.ui._fallback('Terminal cleanup also failed after the original input error: ' +
+                                  text_formatting.safe_text(str(cleanup)) + '\n')
             raise
 
     def __enter__(self):
@@ -475,20 +479,31 @@ class ControlInput:
         if self.closed:
             return
         self.closed = True
+        first = None
         try:
             self.end_region()
+        except BaseException as exc:
+            first = exc
+        try:
+            if self.saved_termios is not None:
+                try:
+                    termios.tcsetattr(self.fd, termios.TCSANOW, self.saved_termios)
+                except (OSError, termios.error):
+                    self.ui._fallback('Terminal input ended; saved terminal mode could not be restored.\n')
+                self.ui._emit('\x1b[?2004l')
+        except BaseException as exc:
+            if first is None:
+                first = exc
         finally:
-            try:
-                if self.saved_termios is not None:
-                    try:
-                        termios.tcsetattr(self.fd, termios.TCSANOW, self.saved_termios)
-                    except (OSError, termios.error):
-                        self.ui._fallback('Terminal input ended; saved terminal mode could not be restored.\n')
-                    self.ui._emit('\x1b[?2004l')
-            finally:
-                if getattr(self.ui, '_control', None) is self:
-                    self.ui._control = None
-        self.resolve_decision(None, None, 'control-closed')
+            if getattr(self.ui, '_control', None) is self:
+                self.ui._control = None
+        try:
+            self.resolve_decision(None, None, 'control-closed')
+        except BaseException as exc:
+            if first is None:
+                first = exc
+        if first is not None:
+            raise first
 
 
 class UI:
@@ -1240,6 +1255,7 @@ class UI:
                 if _quit_confirmation:
                     return resolved("no")
                 if escape_value == "stay":
+                    resolved(None, "navigation-stay")
                     self.text("Review remains open. Choose an action; nothing was approved.")
                     continue
                 if escape_value is not None:
@@ -1260,6 +1276,7 @@ class UI:
                 if _quit_confirmation:
                     return resolved("no")
                 if escape_value == "stay":
+                    resolved(None, "navigation-stay")
                     self.text("This view has no parent. Choose an action; nothing was approved.")
                     continue
                 if back_value is not None:
@@ -1268,9 +1285,12 @@ class UI:
                 raise runtime_errors.Back()
             if lowered in ("quit", "q", "exit", "stop") and (not choices or lowered not in choices):
                 if _quit_confirmation:
+                    resolved(answer, "invalid-choice")
                     self.text("Choose Yes to quit. No returns to the pending decision.")
-                elif confirm_quit():
-                    raise runtime_errors.OperatorQuit("Operator confirmed quit")
+                else:
+                    resolved("quit-confirmation", "navigation")
+                    if confirm_quit():
+                        raise runtime_errors.OperatorQuit("Operator confirmed quit")
                 continue
             if choices and "commands" in choices and lowered not in choices and any(word in lowered for word in ("command", "what steps", "show the plan")):
                 return resolved("commands", "navigation")
@@ -1281,6 +1301,7 @@ class UI:
                     return resolved("commands", "navigation")
                 fallback = ("Enter selects the bracketed choice. Back returns; q asks to quit."
                             if binary else "Enter accepts the value in brackets; back returns, q asks to quit.")
+                resolved("help", "navigation")
                 self.text(help_text or hint or fallback)
                 continue
             answer = answer or str(default)
@@ -1294,12 +1315,23 @@ class UI:
                 continue
             if choices:
                 answer = answer.lower()
-            if quit_on_no and answer == "no" and not confirm_quit():
-                continue
+            if quit_on_no and answer == "no":
+                try:
+                    confirmed = confirm_quit()
+                except BaseException:
+                    try:
+                        resolved(None, "nested-control-stopped")
+                    except Exception:
+                        pass  # Preserve the original stop/failed input.
+                    raise
+                if not confirmed:
+                    resolved(None, "quit-declined")
+                    continue
             if validator:
                 try:
                     validated = validator(answer)
                 except runtime_errors.Cancelled:
+                    resolved(None, "validation-cancelled")
                     raise
                 except (ValueError, runtime_errors.CheckError, argparse.ArgumentTypeError) as exc:
                     resolved(answer, "invalid-value")

@@ -43,6 +43,8 @@ class ControlPTY:
         self.temporary = tempfile.TemporaryDirectory(prefix='disktest-rc5-control-')
         self.base = Path(self.temporary.name)
         self.machine = self.base / 'machine.jsonl'
+        self.journal = self.base / 'surviving.jsonl'
+        args = tuple(str(self.journal) if item == '__FIXTURE_JOURNAL__' else item for item in args)
         self.buffer = b''
         self.status = None
         self.eof = False
@@ -171,6 +173,36 @@ def work(device, config, sim, probe, ui):
         process_supervision.owned_group_states = model_blocked
         runner.operation_label = "Modelled kernel-blocked observation; actual disposable worker"
     code = "import os,time;os.write(1,bytes([79,85,84,0,255,10]));os.write(2,bytes([69,82,82,1,254,10]));time.sleep(15)"
+    if variant == "sink":
+        # Exercise the actual OS EPIPE from a disposable pipe with no reader,
+        # only on the second observed native output event after real launch.
+        assert ui.log is not None and ui.log.active
+        read_fd, write_fd = os.pipe()
+        os.close(read_fd)
+        broken = os.fdopen(write_fd,"w",encoding="utf-8")
+        original_write = ui._write_stream
+        observed_chunks = [0]
+        def fail_active_output(stream, text):
+            if stream is ui.machine_stream and '"kind":"command.output"' in text:
+                observed_chunks[0] += 1
+                if observed_chunks[0] == 2:
+                    return original_write(broken, text)
+            return original_write(stream, text)
+        ui._write_stream = fail_active_output
+        try:
+            runner.run([sys.executable,"-c",code], timeout=20)
+        except CheckError as exc:
+            result = getattr(exc,"command_result",None)
+            assert result is not None and runner.active is None and ui.output_failed
+            ui.event("fixture.result",dataclasses.asdict(result),"debug")
+            try:
+                runner.run([sys.executable,"-c","print('FORBIDDEN LATER COMMAND')"])
+            except CheckError as later:
+                ui.event("fixture.later-held",{"reason":str(later)},"debug")
+            raise
+        finally:
+            broken.close()
+        raise AssertionError("Expected actual EPIPE while the worker was active")
     result = runner.run([sys.executable,"-c",code], timeout=1.2 if variant == "timeout" else 20)
     ui.event("fixture.result", dataclasses.asdict(result), "debug")
     if variant in ("quit", "eof", "kernel"):
@@ -206,6 +238,30 @@ class DebugControlFinishing(unittest.TestCase):
         self.assertIn('Redirect debug stdout', json.dumps(records))
         self.assertFalse(any(r['kind'] == 'command.start' for r in records))
         verifier.verify_extra_events(session.buffer.replace(b'\r\n', b'\n'), 'cli-reject')
+
+    def test_failed_human_control_cleanup_still_closes_owned_generation_in_surviving_sink(self):
+        ui = terminal_ui.UI('never', stream=io.StringIO())
+        observed = []
+        ui.events.add_sink(lambda event: observed.append(event.as_dict()))
+        rd, wr = os.pipe()
+        try:
+            control = terminal_ui.ControlInput(ui, ui.panel('Resume this run', ('yes','no','skip'), 'no', 'no'),
+                                               rd, False, trace_owner='runner-control')
+            with mock.patch.object(ui,'_emit',side_effect=OSError('fixture display closed')):
+                with self.assertRaisesRegex(OSError,'fixture display closed'):
+                    control.close()
+            self.assertIsNone(ui._control)
+            self.assertTrue(control.closed)
+            presented = [r['payload'] for r in observed if r['kind']=='dialogue.presented']
+            resolved = [r['payload'] for r in observed if r['kind']=='dialogue.resolved']
+            self.assertEqual(len(presented),1)
+            self.assertEqual(len(resolved),1)
+            self.assertEqual(resolved[0]['input_generation'],presented[0]['input_generation'])
+            self.assertEqual(resolved[0]['disposition'],'control-closed')
+            self.assertIsNone(resolved[0]['canonical'])
+        finally:
+            os.close(rd)
+            os.close(wr)
 
     def test_machine_question_without_control_cannot_open_prompt_or_write_prose(self):
         channel = io.StringIO()
@@ -339,6 +395,24 @@ class DebugControlFinishing(unittest.TestCase):
         session.answer('yes')
         self.assertEqual(session.finish(), 130)
         verifier.verify_extra_events(session.machine.read_bytes(), 'worker-firmware')
+
+    def test_actual_active_output_pipe_failure_preserves_surviving_journal_and_blocks_later_work(self):
+        args = tuple(item for item in BASE if item != '--no-log') + ('--control-terminal', '--log', '__FIXTURE_JOURNAL__', '--log-level', 'debug')
+        session = self.session(args, fixture_source=worker_source('sink'))
+        self.assertEqual(session.finish(), 2)
+        self.assertIn('AUDIT OUTPUT FAILED', strip_ansi(session.buffer))
+        self.assertIn('Evidence incomplete', strip_ansi(session.buffer))
+        raw = session.journal.read_bytes()
+        records = [json.loads(line) for line in raw.splitlines()]
+        result = next(r['payload'] for r in records if r['kind']=='fixture.result')
+        self.assertEqual(result['actor_state'],'terminated')
+        self.assertEqual(result['stop_kind'],'output-failure')
+        self.assertTrue(result['interrupted'])
+        self.assertTrue(any(r['kind']=='fixture.later-held' for r in records))
+        self.assertNotIn('FORBIDDEN LATER COMMAND',json.dumps(records))
+        self.assertTrue(raw.startswith(session.machine.read_bytes()))
+        self.assertEqual(records[-1]['kind'],'journal.close')
+        verifier.verify_extra_events(raw,'worker-sink')
 
     def test_native_fixture_machine_only_interrupt_settles_and_never_opens_hidden_menu(self):
         session = self.session(BASE, fixture_source=worker_source())

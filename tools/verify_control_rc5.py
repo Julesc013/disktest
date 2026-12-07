@@ -33,6 +33,7 @@ CASES = {name + '-%sx40' % columns: (kind, columns, frames)
              ('native-stalled-dd', 'dd_read_stall', ('stalled', 'paused', 'quit')),
              ('continuing-boundary', 'boundary', ('continuing', 'refreshed')))
          for columns in (80, 100)}
+PLAIN_CASES = {'native-stalled-dd-plain-80x40': ('dd_read_stall', 80, ('stalled',))}
 FILE_HASHES = {
     'dd_direct': '2daeb1f36095b44b318410b3f4e8b5d989dcc7bb023d1426c492dab0a3053e74',
     'dd_read_stall': 'e474a45740e5efac02e9f7e0626b3f86111b293f8363e477786dfad64e98df3b',
@@ -256,7 +257,7 @@ def verify_events(raw, result, case):
     return {'statuses': statuses, 'pid': custody[0], 'pgid': custody[1]}
 
 
-def frame_witnesses(role, viewport, prefix, kind, observations):
+def frame_witnesses(role, viewport, prefix, kind, observations, plain=False):
     """Check declared screen semantics, not a replacement terminal emulator."""
     def normalized(raw):
         text = raw.decode('utf-8')
@@ -276,8 +277,14 @@ def frame_witnesses(role, viewport, prefix, kind, observations):
                 'Control progress frame contains a different control decision')
         if role == 'stalled':
             ages = re.findall(r'no increase ([0-9]+\.[0-9]+)s', visible)
-            require(any(float(age) >= 15 and 'no increase ' + age + 's' in preceding for age in ages),
+            threshold = 0 if plain else 15
+            require(any(float(age) >= threshold and 'no increase ' + age + 's' in preceding for age in ages),
                     'Stalled control frame does not show its retained no-increase interval')
+            if plain:
+                # Plain append-only display samples at its own interval; the
+                # typed status verifier independently requires >=15s observed
+                # without an increase. Never infer a newer screen sample.
+                require(b'\r\x1b[K' not in prefix, 'Plain native progress unexpectedly redrew a live row')
     else:
         witnesses(('DISPOSABLE FIXTURE; no disk device',
                    'Native worker: PID %s / group %s; same-session' % (observations['pid'], observations['pgid']),
@@ -324,8 +331,11 @@ def frame_witnesses(role, viewport, prefix, kind, observations):
 
 def verify_case(case, directory, artifact, dd_path):
     name = case.get('name')
-    require(name in CASES, 'Unknown control capture case')
-    kind, columns, frames = CASES[name]
+    declared = dict(CASES, **PLAIN_CASES)
+    require(name in declared, 'Unknown control capture case')
+    kind, columns, frames = declared[name]
+    plain = name in PLAIN_CASES
+    require(case.get('progress_mode', 'auto') == ('plain' if plain else 'auto'), 'Control capture progress mode differs')
     require(case.get('kind') == kind and type(case.get('columns')) is int and case['columns'] == columns and
             type(case.get('rows')) is int and case['rows'] == 40, 'Control capture case dimensions/kind differ')
     files = case.get('files')
@@ -394,7 +404,7 @@ def verify_case(case, directory, artifact, dd_path):
             'Control capture fixture scope is invalid')
     observations = verify_events(retained[name + '.events.jsonl'], result, case)
     verify_frames(case, raw, artifact, name, columns, frames,
-                  lambda role, viewport, prefix: frame_witnesses(role, viewport, prefix, kind, observations))
+                  lambda role, viewport, prefix: frame_witnesses(role, viewport, prefix, kind, observations, plain))
 
 
 def verify_frames(case, raw, artifact, name, columns, frames, witness):
@@ -484,10 +494,15 @@ def verify_extra_events(raw, kind):
     require(all(a['terminal'] is not None for a in attempts.values()), 'An extra command attempt lacks its terminal record')
     def payloads(event):
         return [r['payload'] for r in records if r['kind'] == event]
-    expected = 2 if kind == 'cli-reject' else 0 if kind == 'recovery-accepted' else 3 if kind.startswith('recovery-') or kind in ('worker-skip', 'worker-timeout') else 130
+    expected = 2 if kind in ('cli-reject','worker-sink') else 0 if kind == 'recovery-accepted' else 3 if kind.startswith('recovery-') or kind in ('worker-skip', 'worker-timeout') else 130
     finish = payloads('invocation.finish')
-    require(len(finish) == 1 and finish[0].get('exit_before_delivery') == expected,
-            'Extra control invocation did not retain the expected exit')
+    if kind == 'worker-sink':
+        require(not finish and records[-1]['kind'] == 'journal.close' and
+                records[-1]['payload'].get('last_written_sequence') == len(records)-1,
+                'Failed primary sink invented completion or lost the surviving journal close')
+    else:
+        require(len(finish) == 1 and finish[0].get('exit_before_delivery') == expected,
+                'Extra control invocation did not retain the expected exit')
     labels = payloads('dialogue.presented')
     decisions = payloads('dialogue.resolved')
     messages = '\n'.join(str(p.get('text', '')) for p in payloads('message'))
@@ -499,6 +514,8 @@ def verify_extra_events(raw, kind):
                 [s.get('key') for s in finished] == ['baseline', 'short'] and
                 all(s.get('status') == 'COMPLETE' and s.get('attempted') is True and s.get('simulated') is True for s in finished),
                 'Completed-stage navigation changed or repeated the approved stages')
+        require({(p.get('decision_id'),p.get('attempt')) for p in labels} == {(r.get('decision_id'),r.get('attempt')) for r in decisions} and
+                len(labels) == len(decisions), 'Ordinary step controls left a reached decision unresolved')
         require(messages.count('Approved plan SHA256:') == 1 and 'Already completed work cannot be undone' in messages and
                 [d.get('label') for d in labels].count('Next action') == 4 and
                 [d.get('label') for d in labels].count('Quit this run?') == 2 and
@@ -555,7 +572,7 @@ def verify_extra_events(raw, kind):
             for observed, field in (('status','returncode'), ('interrupted','interrupted'), ('skipped','skipped'),
                                     ('timed_out','timed_out'), ('actor_state','actor_state'), ('stop_kind','stop_kind')):
                 require(terminal.get(observed) == result.get(field), 'Extra native terminal result changed: ' + field)
-            stopped = 'operator-skip' if kind == 'worker-skip' else 'timeout' if kind == 'worker-timeout' else 'operator-interruption'
+            stopped = 'operator-skip' if kind == 'worker-skip' else 'timeout' if kind == 'worker-timeout' else 'output-failure' if kind == 'worker-sink' else 'operator-interruption'
             require(result.get('interrupted') is True and result.get('actor_state') == 'terminated' and
                     result.get('stop_kind') == stopped and result.get('skipped') is (kind == 'worker-skip') and
                     result.get('timed_out') is (kind == 'worker-timeout') and result.get('cleanup_causes') == [],
@@ -564,11 +581,11 @@ def verify_extra_events(raw, kind):
             if kind == 'worker-kernel':
                 require(any(p.get('state') == 'kernel-blocked' and p.get('observed_task_states') == {'D': 1} for p in statuses) and
                         not any(p.get('state') == 'paused' for p in statuses), 'Modelled kernel-blocked worker was claimed suspended')
-            elif kind != 'worker-timeout':
+            elif kind not in ('worker-timeout','worker-sink'):
                 require(any(p.get('state') == 'paused' for p in statuses), 'Extra controlled native worker did not demonstrate observed pause')
-            if kind in ('worker-quit','worker-eof','worker-kernel'):
+            if kind in ('worker-quit','worker-eof','worker-kernel','worker-sink'):
                 later = payloads('fixture.later-held')
-                require(len(later) == 1 and ('Terminal input ended while paused' if kind == 'worker-eof' else 'Operator confirmed quit') in later[0].get('reason',''),
+                require(len(later) == 1 and ('Terminal input ended while paused' if kind == 'worker-eof' else 'audit/supervision failure' if kind == 'worker-sink' else 'Operator confirmed quit') in later[0].get('reason',''),
                         'Extra worker failed to block a later command with the original stop cause')
     else:
         read_attempts = [a for a in attempts.values() if '--rw=read' in a['start']['payload']['argv'] and '--verify=0' in a['start']['payload']['argv']]
@@ -613,6 +630,8 @@ def extra_frame_witness(kind, role, viewport, prefix):
         'stopped': ('Cancel requested','partial work is not a pass.'),
         'skipped': ('Skip requested','partial work is not a pass.'),
         'deadline': ('Command deadline exceeded','not claiming quiescence.'),
+        'failed': ('AUDIT OUTPUT FAILED:',),
+        'settled': ('Evidence incomplete','requested log or display could not be finalized'),
         'firmware': ('Modelled autonomous self-test','synthetic fixture','Firmware activity continues.','Resume this run [No]'),
         'choice': ('Async initialization was rejected.','same read-only range','Attempt this bounded recovery [No]'),
         'remedy': ('read-only range with psync/depth 1','no writes were added.'),
@@ -633,11 +652,19 @@ def verify_extra_case(case, artifact):
             case.get('modelled_actor') is (kind in ('worker-kernel','worker-firmware')),
             'Extra control capture scope/dimensions are invalid')
     files = case.get('files')
-    require(isinstance(files,list) and len(files) == 4 and {row.get('file') for row in files} ==
-            {name+suffix for suffix in ('.ansi.txt','.txt','.result.json','.events.jsonl')}, 'Extra control retained file set differs')
+    required_files = {name+suffix for suffix in ('.ansi.txt','.txt','.result.json','.events.jsonl')}
+    if kind == 'worker-sink':
+        required_files.add(name+'.machine-prefix.jsonl')
+    require(isinstance(files,list) and len(files) == len(required_files) and {row.get('file') for row in files} ==
+            required_files, 'Extra control retained file set differs')
     retained = {row['file']: artifact(row) for row in files}
     raw, events = retained[name+'.ansi.txt'], retained[name+'.events.jsonl']
     records, expected = verify_extra_events(events, kind)
+    if kind == 'worker-sink':
+        prefix = retained[name+'.machine-prefix.jsonl']
+        require(prefix.endswith(b'\n') and events.startswith(prefix) and len(prefix) < len(events) and
+                b'fixture.control-bound' in prefix and b'command.output' in prefix,
+                'Primary output failure did not retain its actual distinct prefix and surviving journal')
     outcome = parse_json(retained[name+'.result.json'])
     require(outcome == {'exit_code': expected, 'event_count': len(records), 'scope': EXTRA_SCOPE,
                         'invocation_finish': [r['payload'] for r in records if r['kind'] == 'invocation.finish'],
@@ -707,7 +734,7 @@ def _verify_control_gallery(root, version):
         names.add(name)
         return raw
     cases = manifest.get('cases')
-    declared = dict(CASES, **EXTRA_CASES)
+    declared = dict(CASES, **PLAIN_CASES, **EXTRA_CASES)
     require(isinstance(cases, list) and len(cases) == len(declared) and
             {case.get('name') for case in cases if isinstance(case, dict)} == set(declared),
             'Control manifest does not contain all unique declared cases')

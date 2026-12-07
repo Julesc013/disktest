@@ -190,6 +190,24 @@ class CompleteHumanEventTests(unittest.TestCase):
         self.assertEqual(presented[0]["default"], "no")
 
 
+    def test_every_reached_help_stay_and_nested_quit_attempt_has_one_resolution(self):
+        ui = terminal_ui.UI("never", io.StringIO())
+        observed = []
+        ui.events.add_sink(lambda event: observed.append(event.as_dict()))
+        # Help; protected explicit quit declined; Back stays here; default-No
+        # opens protected quit, also declined; explicit Yes finally accepted.
+        with mock.patch("builtins.input", side_effect=["?", "q", "", "b", "", "", "yes"]):
+            self.assertEqual(ui.question("Fixture decision", "no", ("yes","no"),
+                escape_value="stay", quit_on_no=True), "yes")
+        presented = [r['payload'] for r in observed if r['kind']=='dialogue.presented']
+        resolved = [r['payload'] for r in observed if r['kind']=='dialogue.resolved']
+        identity = lambda r: (r['decision_id'],r['attempt'])
+        self.assertEqual(len(presented),len(resolved))
+        self.assertEqual({identity(r) for r in presented},{identity(r) for r in resolved})
+        self.assertIn('navigation-stay',[r['disposition'] for r in resolved])
+        self.assertIn('quit-declined',[r['disposition'] for r in resolved])
+        self.assertEqual([r['canonical'] for r in resolved if r['canonical']=='yes'],['yes'])
+
     def test_internal_io_typed_terminal_keeps_original_cause_and_descriptor_custody(self):
         from disktest_core import command_runner
         ui = terminal_ui.UI("never", io.StringIO())

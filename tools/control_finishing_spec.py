@@ -6,6 +6,7 @@ KINDS = {
     'debug-skip-80x40': ('worker-skip', 80, ('paused', 'skipped')),
     'debug-eof-80x40': ('worker-eof', 80, ('paused', 'stopped')),
     'debug-timeout-80x40': ('worker-timeout', 80, ('deadline',)),
+    'debug-sink-80x40': ('worker-sink', 80, ('failed', 'settled')),
     'debug-kernel-model-80x40': ('worker-kernel', 80, ('held', 'quit', 'stopped')),
     'debug-firmware-model-80x40': ('worker-firmware', 80, ('firmware', 'quit')),
     'debug-recovery-yes-80x40': ('recovery-accepted', 80, ('choice', 'remedy', 'conclusion')),

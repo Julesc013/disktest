@@ -42,6 +42,8 @@ def capture_extra(case, destination, render_frame, printable):
         redirected = False
     elif kind.startswith('worker-'):
         fixture = worker_source(kind[7:])
+        if kind == 'worker-sink':
+            args = tuple(item for item in args if item != '--no-log') + ('--log','__FIXTURE_JOURNAL__','--log-level','debug')
     else:
         args = tuple('async-fallback' if item == 'sata-ssd' else item for item in args)
         args += ('--read-engine', 'libaio', '--read-engine-policy',
@@ -78,6 +80,8 @@ def capture_extra(case, destination, render_frame, printable):
             session.answer('no')
             at = mark('quit', 'Quit this run? [No]:', at)
             session.answer('yes')
+        elif kind == 'worker-sink':
+            mark('failed', 'AUDIT OUTPUT FAILED:')
         elif kind == 'worker-timeout':
             wait_worker(session)
             at = see('Command deadline exceeded;')
@@ -112,12 +116,18 @@ def capture_extra(case, destination, render_frame, printable):
             if kind == 'recovery-accepted':
                 mark('remedy', 'no writes were added.', at)
         code = session.finish()
-        expected = 2 if kind == 'cli-reject' else 0 if kind == 'recovery-accepted' else 3 if kind.startswith('recovery-') or kind in ('worker-skip','worker-timeout') else 130
+        expected = 2 if kind in ('cli-reject','worker-sink') else 0 if kind == 'recovery-accepted' else 3 if kind.startswith('recovery-') or kind in ('worker-skip','worker-timeout') else 130
         if code != expected:
             raise RuntimeError('%s returned %s, expected %s' % (name, code, expected))
         raw = session.buffer
         events_raw = session.machine.read_bytes() if redirected else raw.replace(b'\r\n', b'\n')
-        events = session.events(redirected=redirected)
+        if kind == 'worker-sink':
+            machine_prefix = events_raw
+            events_raw = session.journal.read_bytes()
+            events = [json.loads(line) for line in events_raw.splitlines()]
+            frames.append(('settled',len(raw),name+': settled'))
+        else:
+            events = session.events(redirected=redirected)
         if kind == 'cli-reject':
             frames.append(('rejected', len(raw), name + ': rejected'))
         elif kind.startswith('recovery-'):
@@ -137,6 +147,8 @@ def capture_extra(case, destination, render_frame, printable):
             '.result.json': (json.dumps(result, indent=2) + '\n').encode('utf-8'),
             '.events.jsonl': events_raw,
         }
+        if kind == 'worker-sink':
+            paths['.machine-prefix.jsonl'] = machine_prefix
         for suffix, value in paths.items():
             (destination / (name + suffix)).write_bytes(value)
         images = [render_frame(destination, name + '-' + role, raw, at, columns, rows, title,

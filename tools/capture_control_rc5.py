@@ -41,7 +41,7 @@ RESULT_TIMEOUT = COMMAND_TIMEOUT + 10
 CASES = tuple((name + '-%sx40' % columns, kind, columns, 40)
               for name, kind in (('native-dd', 'dd_direct'), ('native-stalled-dd', 'dd_read_stall'),
                                  ('continuing-boundary', 'boundary'))
-              for columns in (80, 100)) + tuple((name, kind, columns, 40) for name, (kind, columns, _) in EXTRA_CASES.items())
+              for columns in (80, 100)) + (('native-stalled-dd-plain-80x40', 'dd_read_stall', 80, 40),) + tuple((name, kind, columns, 40) for name, (kind, columns, _) in EXTRA_CASES.items())
 INPUTS = ('tools/capture_control_rc5.py', 'tests/test_runner_07.py',
           'tests/runtime_fixture.py', 'tests/runner_fixtures.py',
           'tests/generate_previews_07.py', 'tests/generate_previews_06.py',
@@ -154,6 +154,8 @@ def capture_case(case, destination):
                  ' try: return capture_run(argv,**kwargs)\n'
                  ' finally: capture_log.close()\n'
                  'r.run=run_and_close\n')
+        if '-plain-' in name:
+            setup += 'r.ui.progress_mode="plain"\n'
         session = PtySession(check, native='' if kind == 'boundary' else kind,
                              mode='boundary' if kind == 'boundary' else 'worker',
                              duration=1.6, timeout=COMMAND_TIMEOUT, setup=setup, lock=True,
@@ -197,11 +199,13 @@ def capture_case(case, destination):
                 check.assertEqual(session.target.stat().st_size, before)
                 with check.assertRaises(runtime_errors.CheckError):
                     ownership_locks.Ownership('fixture', str(session.path / 'locks'), require_root=False).acquire()
-                frames.append(('paused', len(session.buffer), 'Ctrl+C; same worker and ownership retained'))
+                if '-plain-' not in name:
+                    frames.append(('paused', len(session.buffer), 'Ctrl+C; same worker and ownership retained'))
                 if kind == 'dd_read_stall':
                     session.answer('no')
                     session.wait('Quit this run?')
-                    frames.append(('quit', len(session.buffer), 'Protected quit; No remains the default'))
+                    if '-plain-' not in name:
+                        frames.append(('quit', len(session.buffer), 'Protected quit; No remains the default'))
                     session.answer('yes')
                 else:
                     session.answer('yes')
@@ -243,7 +247,8 @@ def capture_case(case, destination):
                     'interrupted': result['interrupted'], 'actor_state': result['actor_state'],
                     'file_evidence': file_evidence,
                     'fixture_scope': 'Actual Runner and journal; no full Execution admission or hardware qualification',
-                    'producer_delay_seconds': 17 if kind == 'dd_read_stall' else 0}
+                    'producer_delay_seconds': 17 if kind == 'dd_read_stall' else 0,
+                    'progress_mode': 'plain' if '-plain-' in name else 'auto'}
         finally:
             session.close()
 

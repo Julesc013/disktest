@@ -79,6 +79,9 @@ class ControlGalleryVerificationTests(unittest.TestCase):
         extra = mock.patch.object(verifier, 'EXTRA_CASES', {})
         extra.start()
         self.addCleanup(extra.stop)
+        plain = mock.patch.object(verifier, 'PLAIN_CASES', {})
+        plain.start()
+        self.addCleanup(plain.stop)
         self.temporary = tempfile.TemporaryDirectory(prefix='disktest-control-verifier-unit-')
         self.addCleanup(self.temporary.cleanup)
         self.root = Path(self.temporary.name) / 'source'

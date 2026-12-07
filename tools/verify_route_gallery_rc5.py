@@ -185,6 +185,11 @@ def verify_route_gallery(root, version):
         name = row["name"]
         require(row["scope"] == RULES[name][0] and bool(row["command"]) and
                 all(isinstance(x, str) for x in row["command"]), "Missing actual route identity: " + name)
+        if name in ("managed-upgrade","managed-repeat","managed-reinstall","managed-shell-install"):
+            command = row["command"]
+            require("--source" in command and command.index("--source")+1 < len(command)
+                    and command[command.index("--source")+1].endswith(".zip"),
+                    "Current managed lifecycle was not exercised on delivered source ZIP")
         by_file = {}
         for record in row["files"]:
             filename = record["file"]

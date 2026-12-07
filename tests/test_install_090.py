@@ -256,6 +256,36 @@ with m.Transaction(p) as t: t.apply([a],['disktest'],lambda *_:os._exit(37))
 
 
 class ProductTests(InstallFixture):
+    def test_source_archive_acquisition_is_separately_bounded(self):
+        path = self.root / "source.zip"
+        path.write_bytes(b"0123456789ab")
+        with mock.patch.object(installer,"MAX_FILE",8), mock.patch.object(installer,"MAX_SOURCE_ARCHIVE",16):
+            with self.assertRaises(installer.InstallError):
+                installer.read_file(path)
+            self.assertEqual(installer.read_file(path,limit=installer.MAX_SOURCE_ARCHIVE),path.read_bytes())
+            path.write_bytes(b"x"*17)
+            with self.assertRaises(installer.InstallError):
+                installer.read_file(path,limit=installer.MAX_SOURCE_ARCHIVE)
+            with self.assertRaisesRegex(installer.InstallError,"acquisition size"):
+                installer.unpack_disktest(b"x"*17,self.root/"unpack")
+            with self.assertRaises(installer.InstallError):
+                installer.read_file(path,limit=17)
+
+    def test_member_and_expanded_bounds_independent_of_source_acquisition(self):
+        def bundle(entries):
+            stream=io.BytesIO()
+            with zipfile.ZipFile(stream,"w") as z:
+                for name,data in entries:z.writestr(name,data)
+            return stream.getvalue()
+        with mock.patch.object(installer,"MAX_FILE",8), mock.patch.object(installer,"MAX_EXPANDED_ARCHIVE",12), \
+             mock.patch.object(installer,"MAX_ARCHIVE_MEMBERS",3):
+            self.assertEqual(installer.safe_members(bundle([("a",b"x"*6),("b",b"y"*6)])),
+                             {"a":b"x"*6,"b":b"y"*6})
+            for entries in ([("a",b"x"*9)], [("a",b"x"*7),("b",b"y"*7)],
+                            [("a",b""),("b",b""),("c",b""),("d",b"")]):
+                with self.subTest(entries=entries), self.assertRaises(installer.InstallError):
+                    installer.safe_members(bundle(entries))
+
     def setUp(self):
         super().setUp()
         self.source = self.root / "source"

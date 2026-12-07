@@ -1,0 +1,110 @@
+{
+  "schema": 1,
+  "scope": "Exact previous source ZIP and corrected ordinary-user manager, disposable prefix and home only",
+  "previous_source_commit": "9235fe9c44a84ec0140083a18a4fbd80ca42dbf5",
+  "actual_archive_bytes": 69598619,
+  "archive_sha256": "3b63b8eedf597e52af3356dcdc33b028bc09b5ba027636555aa85552904ef14c",
+  "previous_installer_result": "Expected a bounded regular file; previous 64 MiB acquisition rejected the legitimate expanded source ZIP",
+  "corrected_bounds": {
+    "source_acquisition_bytes": 100663296,
+    "ordinary_file_and_member_bytes": 67108864,
+    "expanded_archive_bytes": 134217728,
+    "member_count": 4096
+  },
+  "previous_exact_archive_builds_reproduced": true,
+  "previous_extracted_verifier_checks": 8930,
+  "focused_methods_passed": 73,
+  "additional_route_verifier_methods_passed": 25,
+  "actual_corrected_user_lifecycle": {
+    "schema": 1,
+    "commit": "9235fe9c44a84ec0140083a18a4fbd80ca42dbf5",
+    "status": "passed",
+    "scope": "user",
+    "effective_uid": 1000,
+    "checks": [
+      "Historical installation preview made no directory",
+      "Install immutable RC4 using its own installer",
+      "Read-only installed status",
+      "Recorded owned version 0.9.0-rc.4",
+      "Actual installed version 0.9.0-rc.4",
+      "Installed entrypoint owner/mode",
+      "Upgrade actual older installation to RC5",
+      "Read-only installed status",
+      "Recorded owned version 0.9.0-rc.5",
+      "Selected launcher schema 2",
+      "Actual installed version 0.9.0-rc.5",
+      "Installed entrypoint owner/mode",
+      "Explicit advisory opt-out retained",
+      "Installed RC5 target-free template",
+      "Installed explicit synthetic plan",
+      "Repeat current delivery is idempotent",
+      "Rollback preview before any changes",
+      "Rollback actual upgrade",
+      "Read-only installed status",
+      "Recorded owned version 0.9.0-rc.4",
+      "Actual installed version 0.9.0-rc.4",
+      "Installed entrypoint owner/mode",
+      "Rollback retained operator file",
+      "Read-only installed status",
+      "Recorded owned version 0.9.0-rc.5",
+      "Selected launcher schema 2",
+      "Actual installed version 0.9.0-rc.5",
+      "Installed entrypoint owner/mode",
+      "Current manager explicitly selects legacy source",
+      "Read-only installed status",
+      "Recorded owned version 0.9.0-rc.4",
+      "Selected launcher schema 1",
+      "Actual installed version 0.9.0-rc.4",
+      "Installed entrypoint owner/mode",
+      "Legacy schema retains future core preference without claiming support",
+      "Read-only installed status",
+      "Recorded owned version 0.9.0-rc.5",
+      "Selected launcher schema 2",
+      "Actual installed version 0.9.0-rc.5",
+      "Installed entrypoint owner/mode",
+      "Recovery preview",
+      "Uninstall preview retained current entry",
+      "Uninstall managed product",
+      "Uninstall retained unrelated operator file",
+      "Fresh status reports not installed",
+      "No real shell or home configuration changed"
+    ],
+    "count": 46,
+    "transitions": [
+      {
+        "action": "historical-install",
+        "version": "0.9.0-rc.4"
+      },
+      {
+        "action": "upgrade",
+        "version": "0.9.0-rc.5",
+        "transaction": "20261207T095111Z-c02b48698676"
+      },
+      {
+        "action": "rollback",
+        "version": "0.9.0-rc.4"
+      },
+      {
+        "action": "selected-downgrade",
+        "version": "0.9.0-rc.4",
+        "launcher_schema": 1
+      },
+      {
+        "action": "uninstall",
+        "version": null
+      }
+    ],
+    "historical_source": "v0.9.0-rc.4 (caller-supplied immutable source)",
+    "current_archive_sha256": "3b63b8eedf597e52af3356dcdc33b028bc09b5ba027636555aa85552904ef14c",
+    "installer_sha256": "0f045c917d2c8579709a2cf13e5c7ff69167d0fda1561ce591601d549d58b667",
+    "harness_sha256": "a3537d53f164cb8a02fa71de96469999b0644710aaeea813316c21359c86b235",
+    "historical_launcher_sha256": "6570b858b16f0d48b637b27e7e855135a7881c1319af4a27fdec322b90f46e2c",
+    "physical_target_operations": 0,
+    "actual_system_default_prefix_touched": false,
+    "limitations": [
+      "Disposable prefix and isolated home only",
+      "No physical or operator qualification"
+    ]
+  },
+  "limitation": "Corrected installer accepted the previously rejected source ZIP. Rebuild and requalify exact corrected-package support inputs and hosted admin lane."
+}

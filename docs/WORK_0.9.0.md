@@ -893,3 +893,18 @@ in the parent process (not branch/child coverage). All 82 screen IDs map to
 actual evidence, 213 bindings; 34 contracts closed and 48 remain. Retain the
 unchanged failing local performance gate and prior failed attempts. The
 release guard remains open; stable/main remains unchanged.
+
+### Source archive delivery bound correction
+
+Exact `9235fe9` source formats reproduced twice and the extracted source
+passed 8,930 checks, but the expanded stored ZIP exceeded the old 64 MiB
+general input-file bound. Retain the actual refusal and corrected 46-check
+ordinary-user lifecycle against that same archive. Use a dedicated 96 MiB
+source acquisition limit while preserving the independent 64 MiB member
+and ordinary-file, 128 MiB expanded and 4,096-entry bounds and exact
+identity/ownership checks. The deterministic builder enforces matching
+budgets before writing the source package. Route captures now exercise the
+actual delivered ZIP. Current schema-3 suite method witnesses are checked
+as strictly as schema 2. See
+[archive correction](0.9.0/rc5/receipts/source-archive-bound-20261207.json).
+No release is authorized by this correction alone.

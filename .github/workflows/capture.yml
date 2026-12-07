@@ -27,10 +27,35 @@ jobs:
       - name: Regenerate and independently verify the terminal journeys
         run: |
           set -euo pipefail
-          /usr/bin/python3 -B tools/capture_startup.py --baseline --output "$RUNNER_TEMP/gallery"
-          if [[ "$(/usr/bin/python3 -I -S -B disktest.py --version)" == 'disktest 0.9.0-rc.5' ]]; then
-            /usr/bin/python3 -B tools/capture_control_rc5.py --output "$RUNNER_TEMP/control-gallery"
+          version=$(/usr/bin/python3 -I -S -B disktest.py --version | cut -d ' ' -f 2)
+          if [[ "$version" == '0.9.0-rc.5' ]]; then
+            # Reuse only still-exact runtime/generator/fixture captures. A
+            # delivery-only edit does not invalidate their actual PTY bytes.
+            # Any mismatch forces regeneration; never reuse by version alone.
+            if /usr/bin/python3 -B - <<'PY'
+          import sys
+          from pathlib import Path
+          sys.path.insert(0, "tools")
+          from verify_release08 import verify_startup_captures, digest
+          from verify_control_rc5 import verify_control_gallery
+          def require(value, label):
+              if not value:
+                  raise ValueError(label)
+          root=Path.cwd()
+          verify_startup_captures(root,"0.9.0-rc.5",digest(root/"disktest.py"),require)
+          verify_control_gallery(root,"0.9.0-rc.5")
+          PY
+            then
+              cp -a docs/images "$RUNNER_TEMP/gallery"
+              cp -a docs/0.9.0/rc5/control-gallery "$RUNNER_TEMP/control-gallery"
+              echo 'Reused independently verified exact runtime/generator captures'
+            else
+              /usr/bin/python3 -B tools/capture_startup.py --baseline --output "$RUNNER_TEMP/gallery"
+              /usr/bin/python3 -B tools/capture_control_rc5.py --output "$RUNNER_TEMP/control-gallery"
+            fi
             /usr/bin/python3 -B tools/capture_routes_rc5.py --output "$RUNNER_TEMP/route-gallery"
+          else
+            /usr/bin/python3 -B tools/capture_startup.py --baseline --output "$RUNNER_TEMP/gallery"
           fi
           /usr/bin/python3 -B - <<'PY'
           import json

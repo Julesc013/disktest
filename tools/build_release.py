@@ -15,6 +15,13 @@ import tempfile
 import zipfile
 
 
+# Match the self-contained managed installer's reviewed acquisition/member
+# contract. A build must not succeed with an archive its own installer refuses.
+MAX_SOURCE_ARCHIVE = 96 * 1024 * 1024
+MAX_FILE = 64 * 1024 * 1024
+MAX_EXPANDED_ARCHIVE = 128 * 1024 * 1024
+MAX_ARCHIVE_MEMBERS = 4096
+
 ROOT_FILES = frozenset(("disktest.py", "install.py", "README.md", "CONTRIBUTING.md", "CHANGELOG.md", "TODO.md",
                         "AGENTS.md", "pyproject.toml", "disktest_build.py",
                         "policy.example.json", "preferences.example.json"))
@@ -201,6 +208,10 @@ def build_release(root, output_dir, expected_version=None):
     }
     payload["RELEASE_MANIFEST.json"] = (json.dumps(manifest, indent=2, sort_keys=True) + "\n").encode("utf-8")
     payload["SHA256SUMS"] = checksum_text(payload)
+    if (len(payload) > MAX_ARCHIVE_MEMBERS or
+            any(len(data) > MAX_FILE for data in payload.values()) or
+            sum(len(data) for data in payload.values()) > MAX_EXPANDED_ARCHIVE):
+        raise PackageError("Committed public source exceeds installer member/expanded archive budget.")
     timestamp = int(git(root, "show", "-s", "--format=%ct", commit))
     moment = datetime.datetime.fromtimestamp(timestamp, datetime.timezone.utc)
     moment = min(max(moment, datetime.datetime(1980, 1, 1, tzinfo=datetime.timezone.utc)),
@@ -216,6 +227,8 @@ def build_release(root, output_dir, expected_version=None):
             archive.writestr(info, payload[name])
     clean_snapshot(root, commit)
     archive_bytes = buffer.getvalue()
+    if len(archive_bytes) > MAX_SOURCE_ARCHIVE:
+        raise PackageError("Committed source ZIP exceeds the managed installer acquisition budget.")
     output_dir.mkdir(parents=True, exist_ok=True)
     archive_path = output_dir / archive_name
     atomic_write(archive_path, archive_bytes)

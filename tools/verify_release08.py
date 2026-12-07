@@ -289,6 +289,21 @@ def verify_checksums(root, require):
     return checksum_status
 
 
+def verify_suite_outcomes(report, require):
+    """Current method-level receipt formats must retain exact unique outcomes."""
+    schema = report.get("schema")
+    require(schema in (1, 2, 3), "Unsupported supplied suite receipt schema")
+    if schema in (2, 3):
+        outcomes = report.get("test_outcomes", [])
+        identifiers = [row.get("test_id") for row in outcomes]
+        require(report.get("test_outcomes_complete_and_unique") is True and
+                len(outcomes) == report["test_methods_run"] and
+                all(isinstance(name,str) and name for name in identifiers) and
+                len(set(identifiers)) == len(identifiers) and
+                all(row.get("status") in ("passed","skipped","expected_failure") for row in outcomes),
+                "Supplied suite receipt records one explicit successful disposition per executed method")
+
+
 def verify(root, suite_report=None):
     root = root.resolve()
     source = root / 'disktest.py'
@@ -403,13 +418,7 @@ def verify(root, suite_report=None):
         require(all((root / name).is_file() and digest(root / name) == expected
                     for name, expected in inputs.items()),
                 'Supplied suite receipt binds the current tests, fixtures, tools and configuration')
-        if report.get('schema') == 2:
-            outcomes = report.get('test_outcomes', [])
-            identifiers = [row.get('test_id') for row in outcomes]
-            require(report.get('test_outcomes_complete_and_unique') is True and
-                    len(outcomes) == report['test_methods_run'] and
-                    len(set(identifiers)) == len(identifiers),
-                    'Supplied suite receipt records one explicit outcome per executed method')
+        verify_suite_outcomes(report, require)
         suite = {'sha256': digest(suite_report), 'python_version': report['python_version'],
                  'test_methods_run': report['test_methods_run'], 'skips': report['skips']}
 

@@ -34,6 +34,12 @@ PRODUCTS = ("disktest", "lsblk-auto")
 COMPANION_SHA256 = "7f82119bb3205ba2aec1347e3e357f8c99d2eae5e7a885449b75d1fc0a32c367"
 COMPANION_RUNTIME_SHA256 = "7353784acbc85ce30788566a76e894ba18839371aa3825c3ba74110a260803ad"
 MAX_FILE = 64 * 1024 * 1024
+# Source ZIPs include verified current documentation and captures; ordinary
+# file reads, individual members, companion bytes and ownership records retain
+# their independent lower limits. Keep expanded archive and member-count bounds.
+MAX_SOURCE_ARCHIVE = 96 * 1024 * 1024
+MAX_EXPANDED_ARCHIVE = 128 * 1024 * 1024
+MAX_ARCHIVE_MEMBERS = 4096
 MAX_RECORD = 8 * 1024 * 1024
 
 
@@ -60,9 +66,12 @@ def checked_path(path):
     return path
 
 
-def read_file_snapshot(path, missing=False):
+def read_file_snapshot(path, missing=False, *, limit=None):
     """Read bounded bytes and mode from one unchanged regular file descriptor."""
     path = Path(path)
+    bound = MAX_FILE if limit is None else limit
+    if type(bound) is not int or not 0 < bound <= MAX_SOURCE_ARCHIVE:
+        raise InstallError("Unsupported bounded file-read scope")
 
     def signature(info):
         return (info.st_dev, info.st_ino, info.st_mode, info.st_size,
@@ -70,7 +79,7 @@ def read_file_snapshot(path, missing=False):
 
     try:
         path_info = path.lstat()
-        if not stat.S_ISREG(path_info.st_mode) or path_info.st_size > MAX_FILE:
+        if not stat.S_ISREG(path_info.st_mode) or path_info.st_size > bound:
             raise InstallError("Expected a bounded regular file: " + str(path))
         # Check the opened object, not only a separate path stat. A FIFO at an
         # unexpected path must not block a read-only inspection before fstat.
@@ -81,14 +90,14 @@ def read_file_snapshot(path, missing=False):
         raise InstallError("Required file is missing: " + str(path))
     try:
         before = os.fstat(descriptor)
-        if not stat.S_ISREG(before.st_mode) or before.st_size > MAX_FILE:
+        if not stat.S_ISREG(before.st_mode) or before.st_size > bound:
             raise InstallError("Expected a bounded regular file: " + str(path))
         if signature(before) != signature(path_info):
             raise InstallError("File changed before being read: " + str(path))
         with os.fdopen(descriptor, "rb", closefd=False) as stream:
-            data = stream.read(MAX_FILE + 1)
+            data = stream.read(bound + 1)
         after = os.fstat(descriptor)
-        if (len(data) > MAX_FILE or signature(before) != signature(after) or
+        if (len(data) > bound or signature(before) != signature(after) or
                 signature(after) != signature(path.lstat())):
             raise InstallError("File changed while being read: " + str(path))
         return data, stat.S_IMODE(after.st_mode)
@@ -96,8 +105,8 @@ def read_file_snapshot(path, missing=False):
         os.close(descriptor)
 
 
-def read_file(path, missing=False):
-    return read_file_snapshot(path, missing=missing)[0]
+def read_file(path, missing=False, *, limit=None):
+    return read_file_snapshot(path, missing=missing, limit=limit)[0]
 
 
 def load_record(raw):
@@ -399,10 +408,12 @@ def safe_members(raw):
                     stat.S_ISLNK(mode) or name in seen or item.flag_bits & 1):
                 raise InstallError("Unsafe or duplicate archive member: " + name)
             seen.add(name)
+            if len(seen) > MAX_ARCHIVE_MEMBERS:
+                raise InstallError("Archive exceeds supported member count")
             if item.is_dir():
                 continue
             total += item.file_size
-            if item.file_size > MAX_FILE or total > 128 * 1024 * 1024 or len(result) >= 4096:
+            if item.file_size > MAX_FILE or total > MAX_EXPANDED_ARCHIVE or len(result) >= MAX_ARCHIVE_MEMBERS:
                 raise InstallError("Archive exceeds supported bounds")
             if stat.S_IFMT(mode) not in (0, stat.S_IFREG):
                 raise InstallError("Archive member is not a regular file: " + name)
@@ -864,13 +875,15 @@ def release_asset(product, tag, expected_sha256, allow_prerelease=False, opener=
     expected_url = "https://github.com/Julesc013/disktest/releases/download/" + tag + "/" + asset_name
     if len(assets) != 1 or assets[0].get("browser_download_url") != expected_url:
         raise InstallError("Exact product asset is missing or ambiguous")
-    raw = fetch(expected_url, MAX_FILE)
+    raw = fetch(expected_url, MAX_SOURCE_ARCHIVE if product == "disktest" else MAX_FILE)
     if digest(raw) != expected_sha256 or len(raw) != assets[0].get("size"):
         raise InstallError("Downloaded asset differs from the selected identity")
     return raw
 
 
 def unpack_disktest(raw, destination, expected_version=None):
+    if len(raw) > MAX_SOURCE_ARCHIVE:
+        raise InstallError("DiskTest source archive exceeds its bounded acquisition size")
     members = safe_members(raw)
     roots = {PurePosixPath(name).parts[0] for name in members}
     if len(roots) != 1:
@@ -1036,7 +1049,7 @@ def main(argv=None):
                     package = Path(temporary) / "lsblk-auto-2.0.zip"
                     package.write_bytes(raw)
             elif source.is_file():
-                raw = read_file(source)
+                raw = read_file(source, limit=MAX_SOURCE_ARCHIVE)
                 if args.expected_sha256 and digest(raw) != args.expected_sha256:
                     raise InstallError("Local archive differs from expected SHA-256")
                 source = unpack_disktest(raw, Path(temporary))

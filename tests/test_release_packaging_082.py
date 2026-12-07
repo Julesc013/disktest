@@ -58,6 +58,19 @@ class ReleasePackagingTests(unittest.TestCase):
     def build(self, expected_version="0.8.2"):
         return builder.build_release(self.root, self.output, expected_version)
 
+    def test_builder_and_installer_have_matching_independent_source_budgets(self):
+        from test_install_090 import installer
+        for name in ("MAX_FILE","MAX_SOURCE_ARCHIVE","MAX_EXPANDED_ARCHIVE","MAX_ARCHIVE_MEMBERS"):
+            self.assertEqual(getattr(builder,name),getattr(installer,name))
+        # The real deterministic builder rejects an undeliverable artifact
+        # before writing an output, both members and outer ZIP.
+        for key,limit in (("MAX_SOURCE_ARCHIVE",100),("MAX_FILE",10),
+                          ("MAX_EXPANDED_ARCHIVE",100),("MAX_ARCHIVE_MEMBERS",3)):
+            with self.subTest(bound=key), mock.patch.object(builder,key,limit), \
+                 self.assertRaisesRegex(builder.PackageError,"budget"):
+                self.build()
+            self.assertFalse(self.output.exists())
+
     def test_reproducible_despite_mtimes_enumeration_and_untracked_files(self):
         first, _ = self.build()
         expected = first.read_bytes()

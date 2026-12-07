@@ -28,3 +28,18 @@ class RouteObservationTests(unittest.TestCase):
         verify_observation("inspect",0,raw,b"")
         with self.assertRaises(ValueError):
             verify_observation("inspect",0,raw+b"Stage 1/3",b"")
+
+    def test_current_suite_schema_requires_exact_successful_method_witnesses(self):
+        from verify_release08 import verify_suite_outcomes
+        def require(condition,message):
+            if not condition:raise ValueError(message)
+        for schema in (2,3):
+            valid={"schema":schema,"test_methods_run":2,"test_outcomes_complete_and_unique":True,
+                   "test_outcomes":[{"test_id":"fixture.one","status":"passed"},
+                                    {"test_id":"fixture.two","status":"skipped"}]}
+            verify_suite_outcomes(valid,require)
+            for changed in ([valid["test_outcomes"][0]]*2,
+                            [{"test_id":"fixture.one","status":"passed"},{"test_id":"fixture.two","status":"failed"}],
+                            valid["test_outcomes"][:1]):
+                with self.subTest(schema=schema,changed=changed), self.assertRaises(ValueError):
+                    verify_suite_outcomes(dict(valid,test_outcomes=changed),require)

@@ -117,6 +117,10 @@ def run_capture(destination):
                 event_path=event_path)
         # Build from the committed clean input, not from an unrelated cached artifact.
         formats = build_formats(ROOT, root/"formats", VERSION)
+        # The installer must actually accept its complete delivered source ZIP,
+        # not only a checkout directory; full gallery growth is part of this
+        # explicit delivery boundary.
+        source_archive = root/"formats"/formats["formats"]["source"]
         relocated = root/"relocated space"; relocated.mkdir()
         pyz = relocated/("candidate.pyz")
         shutil.copyfile(root/"formats"/formats["formats"]["pyz"], pyz)
@@ -150,15 +154,15 @@ def run_capture(destination):
         if prefix.exists(): raise RuntimeError("Preview created an installation")
         execute("managed-rc4-install", install(old/"install.py", old, True))
         marker = prefix/"unrelated.txt"; marker.write_bytes(b"operator data stays\n")
-        upgraded = execute("managed-upgrade", install(installer, ROOT, True))
+        upgraded = execute("managed-upgrade", install(installer, source_archive, True))
         txn = re.search(rb"Recovery/rollback transaction: ([^\s]+)", upgraded.stdout).group(1).decode()
         execute("managed-status", manage(installer, "status"))
         execute("managed-version", [entry, "--version"])
-        execute("managed-repeat", install(installer, ROOT, True))
+        execute("managed-repeat", install(installer, source_archive, True))
         execute("managed-rollback-preview", manage(installer, "rollback", "--transaction", txn))
         execute("managed-rollback", manage(installer, "rollback", "--transaction", txn, "--apply"))
         execute("managed-old-version", [entry, "--version"])
-        execute("managed-reinstall", install(installer, ROOT, True))
+        execute("managed-reinstall", install(installer, source_archive, True))
         execute("managed-recovery-preview", manage(installer, "recover"))
         execute("managed-uninstall-preview", manage(installer, "uninstall"))
         if not entry.is_file(): raise RuntimeError("Uninstall preview changed entrypoint")
@@ -171,7 +175,7 @@ def run_capture(destination):
         sentinel=b"# unrelated fixture profile line\n"
         bashrc.write_bytes(sentinel); zshrc.write_bytes(sentinel)
         shell_flags=("--bashrc",bashrc,"--zshrc",zshrc)
-        execute("managed-shell-install", manage(installer,"install","--source",ROOT,"--native-inventory","--no-inventory",
+        execute("managed-shell-install", manage(installer,"install","--source",source_archive,"--native-inventory","--no-inventory",
             "--disktest-shell","both",*shell_flags,"--apply"))
         execute("managed-bash-version", ["/bin/bash","--noprofile","--norc","-c",
             '. "$1"; disktest --version',"fixture",bashrc])

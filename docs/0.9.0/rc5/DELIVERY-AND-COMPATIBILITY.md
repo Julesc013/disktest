@@ -172,3 +172,26 @@ Primary references checked at intake (live upstream docs, no claims from their m
 Unify version, required platform/format/interpreter and validation definitions in a reviewed, nonexecutable release/lane catalog, plus source-member manifest owner. Today's GitHub workflows, candidate/stable downloads, assembly, publisher and profiler repeat lane arrays and baseline references. Use one candidate-selection matrix generator or a checked small catalog; the independent verifier must compare with the declared required set, reject missing/duplicate/wrong-source/failing/unavailable mandatory records and enforce a frozen schema. Do not allow a receipt or mutable CI input to redefine its own required cases. Keep actual setup prerequisites separate from runtime packaging. Typed data can describe native utility package suggestions per distro; command ABI/authority/preservation remains code.
 
 Bind current screen and documentation to the exact runtime tree, not only launcher hash/version string. Separate routine dev checks from candidate frozen gallery/delivery checks so a legitimate source change can be reported as “runtime checks passed, release artifacts stale/pending” without dropping the required final check. Never turn gate failures into green solely by relabeling them. Candidate/stable publication reassembles and independently verifies exact frozen source, all the required receipts and asset hashes. Keep immutable prior releases and the independent companion routing. No release upload in this planning phase.
+
+### RC5 source archive acquisition boundary — 7 December
+
+The verified expanded source ZIP at `9235fe9` (including current actual
+captures and retained evidence) exceeded the former general 64 MiB file-read
+ceiling. Both exact builds reproduced and the extracted archive passed 8,930
+checks, but the real managed upgrade correctly refused that source file.
+Do not conflate extracted-tree verification with actual installer acquisition.
+
+The corrected manager permits up to 96 MiB **only for an explicitly selected
+DiskTest source ZIP** (local or exact-tag/hash acquisition). Ordinary file and
+individual ZIP member limits remain 64 MiB, expanded members remain bounded to
+128 MiB aggregate and at most 4,096 entries, and the companion/record guards,
+unchanged-file descriptor validation and manifest/checksum checks stay intact.
+The deterministic stored ZIP builder enforces all matching bounds before
+publishing an undeliverable artifact. This increases the bounded source
+acquisition memory budget, not a general file-read or automatic-download
+permission. The corrected ordinary manager passed the actual 46-check
+disposable lifecycle against that previously rejected ZIP; 73 affected
+methods passed. See [the exact failure/correction receipt](receipts/source-archive-bound-20261207.json).
+The route gallery now installs the actual delivered ZIP instead of relying
+only on checkout-directory installation. Final corrected artifact and
+administrator-owned guest qualification are still required.

@@ -87,3 +87,15 @@ report collision and native protected quit distinctions; the native narrow
 status remains repetitive and is not claimed fully accepted. The unchanged
 local paired wall-time gate is red. Final hosted mandatory lanes and the
 remaining contracts are still required; no release has been published.
+
+### Further actual delivery finding
+
+The extracted exact stored ZIP passed 8,930 checks but the full evidence
+archive exceeded the old 64 MiB general input-file ceiling. The
+[archive-bound correction](receipts/source-archive-bound-20261207.json)
+keeps the independent file/member/expanded-record guards while giving
+explicit source acquisition a 96 MiB bound; the builder refuses any
+undeliverable package. The corrected manager's actual ordinary-user
+46-check lifecycle passes the previously rejected archive. Regenerate the
+support-input-bound route gallery and verify exact corrected source formats
+and administrator-owned delivery. The prior runtime/screens remain unchanged.

@@ -37,6 +37,6 @@ debug shows those commands and their machine responses too.
 Available alternative: Full reads use the verified Flexible I/O Tester;
 engine/depth are printed in the exact command. A compiled async engine can still
 be unavailable on this kernel.
-[09:44:18] PLAN ONLY: no test, self-test, metadata change, write, discard or
+[09:54:13] PLAN ONLY: no test, self-test, metadata change, write, discard or
            removal was executed.
 

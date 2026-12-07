@@ -4,7 +4,7 @@
     "architecture": "x86_64",
     "effective_uid": 1001,
     "interpreter": "/usr/bin/python3.12",
-    "kernel": "7.0.0-1018-aws",
+    "kernel": "7.0.0-1020-azure",
     "page_size_bytes": 4096,
     "pidfd_api_present": true,
     "platform": "linux",
@@ -32,7 +32,7 @@ allation"
     "reason": "A destination and selected target are required for a separation proof",
     "status": "unverified"
   },
-  "observed_at_utc": "2026-12-07T09:44:15+00:00",
+  "observed_at_utc": "2026-12-07T09:54:10+00:00",
   "operation_authorization": false,
   "report_type": "host_capability_inventory",
   "schema_version": 1,

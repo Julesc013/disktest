@@ -1,6 +1,6 @@
-DiskTools read-only status: "/tmp/disktest-route-gallery-c3bf5fhm/owned prefix"
+DiskTools read-only status: "/tmp/disktest-route-gallery-eu8xkd3d/owned prefix"
 disktest: not-installed (recorded version null)
-  Entry: "/tmp/disktest-route-gallery-c3bf5fhm/owned prefix/bin/disktest" | PATH: null
-  Entry: "/tmp/disktest-route-gallery-c3bf5fhm/owned prefix/bin/disktest-inventory" | PATH: null
+  Entry: "/tmp/disktest-route-gallery-eu8xkd3d/owned prefix/bin/disktest" | PATH: null
+  Entry: "/tmp/disktest-route-gallery-eu8xkd3d/owned prefix/bin/disktest-inventory" | PATH: null
 Transaction: none-observed
 No changes. Use --json for recorded configuration, paths and file observations.

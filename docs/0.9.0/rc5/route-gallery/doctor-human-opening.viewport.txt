@@ -4,7 +4,7 @@ buffer if needed.
 DISKTEST 0.9.0-rc.5 - host and command capabilities
 ---------------------------------------------------
 Checking installed utilities. No target is opened and nothing is installed.
-  Host:      linux | kernel 7.0.0-1018-aws | x86_64
+  Host:      linux | kernel 7.0.0-1020-azure | x86_64
   Python:    3.12.3 | /usr/bin/python3.12
   Page size: 4096 bytes
   Install chain: review required for permanent privileged use

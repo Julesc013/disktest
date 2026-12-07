@@ -1,11 +1,11 @@
 
 DISKTEST 0.9.0-rc.5 | SIMULATION - no real device access
 --------------------------------------------------------
-2026-12-07 09:44:18 UTC
+2026-12-07 09:54:13 UTC
 SYNTHETIC: 512e SATA SSD; front/tail compare samples and full read
 Activity logging: none; no automatic recovery companion. Save the terminal
 buffer if needed.
-[09:44:18] Checking identity, sector format, health and whether the drive is in
+[09:54:13] Checking identity, sector format, health and whether the drive is in
            use...
 
 Selected drive
@@ -297,5 +297,5 @@ debug shows those commands and their machine responses too.
 Available alternative: Full reads use the verified Flexible I/O Tester;
 engine/depth are printed in the exact command. A compiled async engine can still
 be unavailable on this kernel.
-[09:44:18] PLAN ONLY: no test, self-test, metadata change, write, discard or
+[09:54:13] PLAN ONLY: no test, self-test, metadata change, write, discard or
            removal was executed.

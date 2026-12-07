@@ -10,7 +10,7 @@
     "architecture": "x86_64",
     "effective_uid": 1001,
     "interpreter": "/usr/bin/python3.12",
-    "kernel": "7.0.0-1018-aws",
+    "kernel": "7.0.0-1020-azure",
     "page_size_bytes": 4096,
     "pidfd_api_present": true,
     "platform": "linux",
@@ -32,7 +32,7 @@
     "reason": "A destination and selected target are required for a separation proof",
     "status": "unverified"
   },
-  "observed_at_utc": "2026-12-07T09:44:15+00:00",
+  "observed_at_utc": "2026-12-07T09:54:10+00:00",
   "operation_authorization": false,
   "report_type": "host_capability_inventory",
   "schema_version": 1,
@@ -57,16 +57,16 @@
       "name": "lsblk",
       "next_action": "Actual operation features and device eligibility are checked at use",
       "provenance": {
-        "command_id": "C6ac4452093bf55dc-000001",
+        "command_id": "Ca97b6bbd790a4a14-000001",
         "executable_identity": [
-          64512,
+          2049,
           1885,
           149896,
           1787158071000000000,
-          1795946662259526353
+          1794942632226735621
         ],
-        "finished_monotonic": 477.546588607,
-        "finished_utc": "2026-12-07T09:44:15.639252+00:00",
+        "finished_monotonic": 42.025936387,
+        "finished_utc": "2026-12-07T09:54:10.038975+00:00",
         "reported_version": "lsblk from util-linux 2.39.3",
         "requested_argv": [
           "lsblk",
@@ -74,8 +74,8 @@
         ],
         "resolved_executable": "/usr/bin/lsblk",
         "simulated": false,
-        "started_monotonic": 477.54169631,
-        "started_utc": "2026-12-07T09:44:15.634362+00:00",
+        "started_monotonic": 42.017187748,
+        "started_utc": "2026-12-07T09:54:10.030225+00:00",
         "target_context": null,
         "version_state": "reported"
       },
@@ -93,16 +93,16 @@
       "name": "blockdev",
       "next_action": "Actual operation features and device eligibility are checked at use",
       "provenance": {
-        "command_id": "C6ac4452093bf55dc-000002",
+        "command_id": "Ca97b6bbd790a4a14-000002",
         "executable_identity": [
-          64512,
+          2049,
           22824,
           35200,
           1787158071000000000,
-          1795946664428531803
+          1794942634668749613
         ],
-        "finished_monotonic": 477.553677999,
-        "finished_utc": "2026-12-07T09:44:15.646343+00:00",
+        "finished_monotonic": 42.033870059,
+        "finished_utc": "2026-12-07T09:54:10.046909+00:00",
         "reported_version": "blockdev from util-linux 2.39.3",
         "requested_argv": [
           "blockdev",
@@ -110,8 +110,8 @@
         ],
         "resolved_executable": "/usr/sbin/blockdev",
         "simulated": false,
-        "started_monotonic": 477.547149953,
-        "started_utc": "2026-12-07T09:44:15.639816+00:00",
+        "started_monotonic": 42.026642141,
+        "started_utc": "2026-12-07T09:54:10.039681+00:00",
         "target_context": null,
         "version_state": "reported"
       },
@@ -129,16 +129,16 @@
       "name": "fuser",
       "next_action": "Actual operation features and device eligibility are checked at use",
       "provenance": {
-        "command_id": "C6ac4452093bf55dc-000003",
+        "command_id": "Ca97b6bbd790a4a14-000003",
         "executable_identity": [
-          64512,
+          2049,
           2186,
           40288,
           1711904549000000000,
-          1795946662303526464
+          1794942632360736391
         ],
-        "finished_monotonic": 477.560428241,
-        "finished_utc": "2026-12-07T09:44:15.653093+00:00",
+        "finished_monotonic": 42.041903075,
+        "finished_utc": "2026-12-07T09:54:10.054942+00:00",
         "reported_version": "fuser (PSmisc) 23.7",
         "requested_argv": [
           "fuser",
@@ -146,8 +146,8 @@
         ],
         "resolved_executable": "/usr/bin/fuser",
         "simulated": false,
-        "started_monotonic": 477.553973513,
-        "started_utc": "2026-12-07T09:44:15.646641+00:00",
+        "started_monotonic": 42.034274892,
+        "started_utc": "2026-12-07T09:54:10.047314+00:00",
         "target_context": null,
         "version_state": "reported"
       },
@@ -165,16 +165,16 @@
       "name": "dd",
       "next_action": "Actual operation features and device eligibility are checked at use",
       "provenance": {
-        "command_id": "C6ac4452093bf55dc-000004",
+        "command_id": "Ca97b6bbd790a4a14-000004",
         "executable_identity": [
-          64512,
+          2049,
           1745,
           72232,
           1787670543000000000,
-          1795946662237526298
+          1794942632202735484
         ],
-        "finished_monotonic": 477.566862515,
-        "finished_utc": "2026-12-07T09:44:15.659528+00:00",
+        "finished_monotonic": 42.055777338,
+        "finished_utc": "2026-12-07T09:54:10.068817+00:00",
         "reported_version": "dd (coreutils) 9.4",
         "requested_argv": [
           "dd",
@@ -182,8 +182,8 @@
         ],
         "resolved_executable": "/usr/bin/dd",
         "simulated": false,
-        "started_monotonic": 477.560725966,
-        "started_utc": "2026-12-07T09:44:15.653394+00:00",
+        "started_monotonic": 42.042327205,
+        "started_utc": "2026-12-07T09:54:10.055367+00:00",
         "target_context": null,
         "version_state": "reported"
       },
@@ -199,54 +199,31 @@
     {
       "category": "Workloads",
       "name": "fio",
-      "next_action": "Actual operation features and device eligibility are checked at use",
-      "provenance": {
-        "command_id": "C6ac4452093bf55dc-000005",
-        "executable_identity": [
-          64512,
-          72210,
-          1842256,
-          1730998546000000000,
-          1795993739534516983
-        ],
-        "finished_monotonic": 477.583516517,
-        "finished_utc": "2026-12-07T09:44:15.676181+00:00",
-        "reported_version": "fio-3.36",
-        "requested_argv": [
-          "fio",
-          "--version"
-        ],
-        "resolved_executable": "/usr/bin/fio",
-        "simulated": false,
-        "started_monotonic": 477.567183131,
-        "started_utc": "2026-12-07T09:44:15.659851+00:00",
-        "target_context": null,
-        "version_state": "reported"
-      },
+      "next_action": "Review the distribution package providing fio for dependent operations",
       "query": [
         "fio",
         "--version"
       ],
-      "resolved_executable": "/usr/bin/fio",
-      "returncode": 0,
-      "status": "reported",
-      "version_text": "fio-3.36"
+      "resolved_executable": "",
+      "returncode": null,
+      "status": "missing",
+      "version_text": ""
     },
     {
       "category": "Temporary metadata",
       "name": "wipefs",
       "next_action": "Actual operation features and device eligibility are checked at use",
       "provenance": {
-        "command_id": "C6ac4452093bf55dc-000006",
+        "command_id": "Ca97b6bbd790a4a14-000005",
         "executable_identity": [
-          64512,
+          2049,
           22848,
           39296,
           1787158071000000000,
-          1795946664431531811
+          1794942634671749630
         ],
-        "finished_monotonic": 477.58740784,
-        "finished_utc": "2026-12-07T09:44:15.680071+00:00",
+        "finished_monotonic": 42.063551502,
+        "finished_utc": "2026-12-07T09:54:10.076591+00:00",
         "reported_version": "wipefs from util-linux 2.39.3",
         "requested_argv": [
           "wipefs",
@@ -254,8 +231,8 @@
         ],
         "resolved_executable": "/usr/sbin/wipefs",
         "simulated": false,
-        "started_monotonic": 477.583793952,
-        "started_utc": "2026-12-07T09:44:15.676462+00:00",
+        "started_monotonic": 42.056249376,
+        "started_utc": "2026-12-07T09:54:10.069276+00:00",
         "target_context": null,
         "version_state": "reported"
       },
@@ -273,16 +250,16 @@
       "name": "parted",
       "next_action": "Actual operation features and device eligibility are checked at use",
       "provenance": {
-        "command_id": "C6ac4452093bf55dc-000007",
+        "command_id": "Ca97b6bbd790a4a14-000006",
         "executable_identity": [
-          64512,
+          2049,
           23045,
           96664,
           1711867472000000000,
-          1795946664461531886
+          1794942634701749802
         ],
-        "finished_monotonic": 477.592968159,
-        "finished_utc": "2026-12-07T09:44:15.685633+00:00",
+        "finished_monotonic": 42.173619456,
+        "finished_utc": "2026-12-07T09:54:10.186656+00:00",
         "reported_version": "parted (GNU parted) 3.6",
         "requested_argv": [
           "parted",
@@ -290,8 +267,8 @@
         ],
         "resolved_executable": "/usr/sbin/parted",
         "simulated": false,
-        "started_monotonic": 477.587750871,
-        "started_utc": "2026-12-07T09:44:15.680418+00:00",
+        "started_monotonic": 42.063903638,
+        "started_utc": "2026-12-07T09:54:10.076943+00:00",
         "target_context": null,
         "version_state": "reported"
       },
@@ -309,16 +286,16 @@
       "name": "partprobe",
       "next_action": "Actual operation features and device eligibility are checked at use",
       "provenance": {
-        "command_id": "C6ac4452093bf55dc-000008",
+        "command_id": "Ca97b6bbd790a4a14-000007",
         "executable_identity": [
-          64512,
+          2049,
           23046,
           14720,
           1711867472000000000,
-          1795946664461531886
+          1794942634701749802
         ],
-        "finished_monotonic": 477.600762555,
-        "finished_utc": "2026-12-07T09:44:15.693428+00:00",
+        "finished_monotonic": 42.284451704,
+        "finished_utc": "2026-12-07T09:54:10.297485+00:00",
         "reported_version": "partprobe (GNU parted) 3.6",
         "requested_argv": [
           "partprobe",
@@ -326,8 +303,8 @@
         ],
         "resolved_executable": "/usr/sbin/partprobe",
         "simulated": false,
-        "started_monotonic": 477.593280577,
-        "started_utc": "2026-12-07T09:44:15.685948+00:00",
+        "started_monotonic": 42.17408914,
+        "started_utc": "2026-12-07T09:54:10.187127+00:00",
         "target_context": null,
         "version_state": "reported"
       },
@@ -345,16 +322,16 @@
       "name": "udevadm",
       "next_action": "Actual operation features and device eligibility are checked at use",
       "provenance": {
-        "command_id": "C6ac4452093bf55dc-000009",
+        "command_id": "Ca97b6bbd790a4a14-000008",
         "executable_identity": [
-          64512,
-          1845,
+          2049,
+          2017,
           1443632,
           1792079892000000000,
-          1795946662251526333
+          1795986817362558522
         ],
-        "finished_monotonic": 477.605182169,
-        "finished_utc": "2026-12-07T09:44:15.697847+00:00",
+        "finished_monotonic": 42.29423002,
+        "finished_utc": "2026-12-07T09:54:10.307269+00:00",
         "reported_version": "255",
         "requested_argv": [
           "udevadm",
@@ -362,8 +339,8 @@
         ],
         "resolved_executable": "/usr/bin/udevadm",
         "simulated": false,
-        "started_monotonic": 477.601077347,
-        "started_utc": "2026-12-07T09:44:15.693745+00:00",
+        "started_monotonic": 42.284957145,
+        "started_utc": "2026-12-07T09:54:10.297996+00:00",
         "target_context": null,
         "version_state": "reported"
       },
@@ -381,16 +358,16 @@
       "name": "mkfs.ext4",
       "next_action": "Actual operation features and device eligibility are checked at use",
       "provenance": {
-        "command_id": "C6ac4452093bf55dc-000010",
+        "command_id": "Ca97b6bbd790a4a14-000009",
         "executable_identity": [
-          64512,
+          2049,
           22890,
           133752,
           1714347886000000000,
-          1795946664438531828
+          1794942634677749665
         ],
-        "finished_monotonic": 477.609078732,
-        "finished_utc": "2026-12-07T09:44:15.701743+00:00",
+        "finished_monotonic": 42.302612397,
+        "finished_utc": "2026-12-07T09:54:10.315652+00:00",
         "reported_version": "mke2fs 1.47.0 (5-Feb-2023)",
         "requested_argv": [
           "mkfs.ext4",
@@ -398,8 +375,8 @@
         ],
         "resolved_executable": "/usr/sbin/mkfs.ext4",
         "simulated": false,
-        "started_monotonic": 477.605456668,
-        "started_utc": "2026-12-07T09:44:15.698125+00:00",
+        "started_monotonic": 42.294664739,
+        "started_utc": "2026-12-07T09:54:10.307704+00:00",
         "target_context": null,
         "version_state": "reported"
       },
@@ -417,16 +394,16 @@
       "name": "mke2fs",
       "next_action": "Actual operation features and device eligibility are checked at use",
       "provenance": {
-        "command_id": "C6ac4452093bf55dc-000011",
+        "command_id": "Ca97b6bbd790a4a14-000010",
         "executable_identity": [
-          64512,
+          2049,
           22890,
           133752,
           1714347886000000000,
-          1795946664438531828
+          1794942634677749665
         ],
-        "finished_monotonic": 477.612906505,
-        "finished_utc": "2026-12-07T09:44:15.705572+00:00",
+        "finished_monotonic": 42.31066492,
+        "finished_utc": "2026-12-07T09:54:10.323704+00:00",
         "reported_version": "mke2fs 1.47.0 (5-Feb-2023)",
         "requested_argv": [
           "mke2fs",
@@ -434,8 +411,8 @@
         ],
         "resolved_executable": "/usr/sbin/mke2fs",
         "simulated": false,
-        "started_monotonic": 477.609357491,
-        "started_utc": "2026-12-07T09:44:15.702026+00:00",
+        "started_monotonic": 42.302992475,
+        "started_utc": "2026-12-07T09:54:10.316032+00:00",
         "target_context": null,
         "version_state": "reported"
       },
@@ -453,16 +430,16 @@
       "name": "e2fsck",
       "next_action": "Actual operation features and device eligibility are checked at use",
       "provenance": {
-        "command_id": "C6ac4452093bf55dc-000012",
+        "command_id": "Ca97b6bbd790a4a14-000011",
         "executable_identity": [
-          64512,
+          2049,
           22882,
           373080,
           1714347886000000000,
-          1795946664437531826
+          1794942634676749659
         ],
-        "finished_monotonic": 477.616914293,
-        "finished_utc": "2026-12-07T09:44:15.709579+00:00",
+        "finished_monotonic": 42.318675515,
+        "finished_utc": "2026-12-07T09:54:10.331715+00:00",
         "reported_version": "e2fsck 1.47.0 (5-Feb-2023)",
         "requested_argv": [
           "e2fsck",
@@ -470,8 +447,8 @@
         ],
         "resolved_executable": "/usr/sbin/e2fsck",
         "simulated": false,
-        "started_monotonic": 477.613206472,
-        "started_utc": "2026-12-07T09:44:15.705874+00:00",
+        "started_monotonic": 42.311050999,
+        "started_utc": "2026-12-07T09:54:10.324090+00:00",
         "target_context": null,
         "version_state": "reported"
       },
@@ -489,16 +466,16 @@
       "name": "sg_requests",
       "next_action": "Actual operation features and device eligibility are checked at use",
       "provenance": {
-        "command_id": "C6ac4452093bf55dc-000013",
+        "command_id": "Ca97b6bbd790a4a14-000012",
         "executable_identity": [
-          64512,
+          2049,
           2574,
           23304,
           1790860334000000000,
-          1795946662374526642
+          1794942632439736843
         ],
-        "finished_monotonic": 477.623358697,
-        "finished_utc": "2026-12-07T09:44:15.716024+00:00",
+        "finished_monotonic": 42.326303517,
+        "finished_utc": "2026-12-07T09:54:10.339343+00:00",
         "reported_version": "sg_requests: version: 1.36 20210329",
         "requested_argv": [
           "sg_requests",
@@ -506,8 +483,8 @@
         ],
         "resolved_executable": "/usr/bin/sg_requests",
         "simulated": false,
-        "started_monotonic": 477.617219624,
-        "started_utc": "2026-12-07T09:44:15.709888+00:00",
+        "started_monotonic": 42.319082402,
+        "started_utc": "2026-12-07T09:54:10.332121+00:00",
         "target_context": null,
         "version_state": "reported"
       },
@@ -525,16 +502,16 @@
       "name": "sg_sync",
       "next_action": "Actual operation features and device eligibility are checked at use",
       "provenance": {
-        "command_id": "C6ac4452093bf55dc-000014",
+        "command_id": "Ca97b6bbd790a4a14-000013",
         "executable_identity": [
-          64512,
+          2049,
           2593,
           15016,
           1790860334000000000,
-          1795946662376526647
+          1794942632441736855
         ],
-        "finished_monotonic": 477.629735342,
-        "finished_utc": "2026-12-07T09:44:15.722401+00:00",
+        "finished_monotonic": 42.333777583,
+        "finished_utc": "2026-12-07T09:54:10.346817+00:00",
         "reported_version": "version: 1.25 20191220",
         "requested_argv": [
           "sg_sync",
@@ -542,8 +519,8 @@
         ],
         "resolved_executable": "/usr/bin/sg_sync",
         "simulated": false,
-        "started_monotonic": 477.623646999,
-        "started_utc": "2026-12-07T09:44:15.716315+00:00",
+        "started_monotonic": 42.326681331,
+        "started_utc": "2026-12-07T09:54:10.339721+00:00",
         "target_context": null,
         "version_state": "reported"
       },
@@ -561,16 +538,16 @@
       "name": "sg_readcap",
       "next_action": "Actual operation features and device eligibility are checked at use",
       "provenance": {
-        "command_id": "C6ac4452093bf55dc-000015",
+        "command_id": "Ca97b6bbd790a4a14-000014",
         "executable_identity": [
-          64512,
+          2049,
           2569,
           23336,
           1790860334000000000,
-          1795946662374526642
+          1794942632439736843
         ],
-        "finished_monotonic": 477.636198208,
-        "finished_utc": "2026-12-07T09:44:15.728864+00:00",
+        "finished_monotonic": 42.341308144,
+        "finished_utc": "2026-12-07T09:54:10.354348+00:00",
         "reported_version": "Version string: 4.05 20200122",
         "requested_argv": [
           "sg_readcap",
@@ -578,8 +555,8 @@
         ],
         "resolved_executable": "/usr/bin/sg_readcap",
         "simulated": false,
-        "started_monotonic": 477.630039008,
-        "started_utc": "2026-12-07T09:44:15.722707+00:00",
+        "started_monotonic": 42.33419449,
+        "started_utc": "2026-12-07T09:54:10.347233+00:00",
         "target_context": null,
         "version_state": "reported"
       },
@@ -597,16 +574,16 @@
       "name": "sg_inq",
       "next_action": "Actual operation features and device eligibility are checked at use",
       "provenance": {
-        "command_id": "C6ac4452093bf55dc-000016",
+        "command_id": "Ca97b6bbd790a4a14-000015",
         "executable_identity": [
-          64512,
+          2049,
           2548,
           122480,
           1790860334000000000,
-          1795946662371526635
+          1794942632436736826
         ],
-        "finished_monotonic": 477.639885155,
-        "finished_utc": "2026-12-07T09:44:15.732550+00:00",
+        "finished_monotonic": 42.348853884,
+        "finished_utc": "2026-12-07T09:54:10.361893+00:00",
         "reported_version": "Version string: 2.10 20210328",
         "requested_argv": [
           "sg_inq",
@@ -614,8 +591,8 @@
         ],
         "resolved_executable": "/usr/bin/sg_inq",
         "simulated": false,
-        "started_monotonic": 477.636480961,
-        "started_utc": "2026-12-07T09:44:15.729149+00:00",
+        "started_monotonic": 42.341679576,
+        "started_utc": "2026-12-07T09:54:10.354719+00:00",
         "target_context": null,
         "version_state": "reported"
       },
@@ -633,16 +610,16 @@
       "name": "sg_logs",
       "next_action": "Actual operation features and device eligibility are checked at use",
       "provenance": {
-        "command_id": "C6ac4452093bf55dc-000017",
+        "command_id": "Ca97b6bbd790a4a14-000016",
         "executable_identity": [
-          64512,
-          2550,
+          2049,
+          2549,
           150456,
           1790860334000000000,
-          1795946662371526635
+          1794942632436736826
         ],
-        "finished_monotonic": 477.646297677,
-        "finished_utc": "2026-12-07T09:44:15.738963+00:00",
+        "finished_monotonic": 42.356428427,
+        "finished_utc": "2026-12-07T09:54:10.369468+00:00",
         "reported_version": "Version string: 1.81 20200110",
         "requested_argv": [
           "sg_logs",
@@ -650,8 +627,8 @@
         ],
         "resolved_executable": "/usr/bin/sg_logs",
         "simulated": false,
-        "started_monotonic": 477.640186706,
-        "started_utc": "2026-12-07T09:44:15.732855+00:00",
+        "started_monotonic": 42.349252376,
+        "started_utc": "2026-12-07T09:54:10.362292+00:00",
         "target_context": null,
         "version_state": "reported"
       },
@@ -669,16 +646,16 @@
       "name": "sg_start",
       "next_action": "Actual operation features and device eligibility are checked at use",
       "provenance": {
-        "command_id": "C6ac4452093bf55dc-000018",
+        "command_id": "Ca97b6bbd790a4a14-000017",
         "executable_identity": [
-          64512,
+          2049,
           2590,
           19304,
           1790860334000000000,
-          1795946662375526645
+          1794942632441736855
         ],
-        "finished_monotonic": 477.652728694,
-        "finished_utc": "2026-12-07T09:44:15.745394+00:00",
+        "finished_monotonic": 42.363878568,
+        "finished_utc": "2026-12-07T09:54:10.376918+00:00",
         "reported_version": "Version string: 0.67 20200930",
         "requested_argv": [
           "sg_start",
@@ -686,8 +663,8 @@
         ],
         "resolved_executable": "/usr/bin/sg_start",
         "simulated": false,
-        "started_monotonic": 477.646580655,
-        "started_utc": "2026-12-07T09:44:15.739249+00:00",
+        "started_monotonic": 42.356796993,
+        "started_utc": "2026-12-07T09:54:10.369837+00:00",
         "target_context": null,
         "version_state": "reported"
       },
@@ -705,16 +682,16 @@
       "name": "hdparm",
       "next_action": "Actual operation features and device eligibility are checked at use",
       "provenance": {
-        "command_id": "C6ac4452093bf55dc-000019",
+        "command_id": "Ca97b6bbd790a4a14-000018",
         "executable_identity": [
-          64512,
+          2049,
           23012,
           142776,
           1712591929000000000,
-          1795946664459531881
+          1794942634699749791
         ],
-        "finished_monotonic": 477.659127716,
-        "finished_utc": "2026-12-07T09:44:15.751793+00:00",
+        "finished_monotonic": 42.371316467,
+        "finished_utc": "2026-12-07T09:54:10.384356+00:00",
         "reported_version": "hdparm v9.65",
         "requested_argv": [
           "hdparm",
@@ -722,8 +699,8 @@
         ],
         "resolved_executable": "/usr/sbin/hdparm",
         "simulated": false,
-        "started_monotonic": 477.653022045,
-        "started_utc": "2026-12-07T09:44:15.745689+00:00",
+        "started_monotonic": 42.364278853,
+        "started_utc": "2026-12-07T09:54:10.377318+00:00",
         "target_context": null,
         "version_state": "reported"
       },
@@ -739,31 +716,54 @@
     {
       "category": "Protocol and final state",
       "name": "nvme",
-      "next_action": "Review the distribution package providing nvme for dependent operations",
+      "next_action": "Actual operation features and device eligibility are checked at use",
+      "provenance": {
+        "command_id": "Ca97b6bbd790a4a14-000019",
+        "executable_identity": [
+          2049,
+          33351,
+          1219280,
+          1723645771000000000,
+          1794942883109172963
+        ],
+        "finished_monotonic": 42.379567138,
+        "finished_utc": "2026-12-07T09:54:10.392607+00:00",
+        "reported_version": "nvme version 2.8 (git 2.8)",
+        "requested_argv": [
+          "nvme",
+          "version"
+        ],
+        "resolved_executable": "/usr/sbin/nvme",
+        "simulated": false,
+        "started_monotonic": 42.371663874,
+        "started_utc": "2026-12-07T09:54:10.384703+00:00",
+        "target_context": null,
+        "version_state": "reported"
+      },
       "query": [
         "nvme",
         "version"
       ],
-      "resolved_executable": "",
-      "returncode": null,
-      "status": "missing",
-      "version_text": ""
+      "resolved_executable": "/usr/sbin/nvme",
+      "returncode": 0,
+      "status": "reported",
+      "version_text": "nvme version 2.8 (git 2.8)"
     },
     {
       "category": "Protocol and final state",
       "name": "blkdiscard",
       "next_action": "Actual operation features and device eligibility are checked at use",
       "provenance": {
-        "command_id": "C6ac4452093bf55dc-000020",
+        "command_id": "Ca97b6bbd790a4a14-000020",
         "executable_identity": [
-          64512,
+          2049,
           22821,
           22912,
           1787158071000000000,
-          1795946664428531803
+          1794942634667749607
         ],
-        "finished_monotonic": 477.665519196,
-        "finished_utc": "2026-12-07T09:44:15.758184+00:00",
+        "finished_monotonic": 42.38731264,
+        "finished_utc": "2026-12-07T09:54:10.400352+00:00",
         "reported_version": "blkdiscard from util-linux 2.39.3",
         "requested_argv": [
           "blkdiscard",
@@ -771,8 +771,8 @@
         ],
         "resolved_executable": "/usr/sbin/blkdiscard",
         "simulated": false,
-        "started_monotonic": 477.659425356,
-        "started_utc": "2026-12-07T09:44:15.752093+00:00",
+        "started_monotonic": 42.379917731,
+        "started_utc": "2026-12-07T09:54:10.392957+00:00",
         "target_context": null,
         "version_state": "reported"
       },
@@ -790,16 +790,16 @@
       "name": "journalctl",
       "next_action": "Actual operation features and device eligibility are checked at use",
       "provenance": {
-        "command_id": "C6ac4452093bf55dc-000021",
+        "command_id": "Ca97b6bbd790a4a14-000021",
         "executable_identity": [
-          64512,
-          2011,
+          2049,
+          34561,
           80800,
           1792079892000000000,
-          1795946662273526388
+          1795986816955559341
         ],
-        "finished_monotonic": 477.670580252,
-        "finished_utc": "2026-12-07T09:44:15.763245+00:00",
+        "finished_monotonic": 42.397112286,
+        "finished_utc": "2026-12-07T09:54:10.410152+00:00",
         "reported_version": "systemd 255 (255.4-1ubuntu8.19)",
         "requested_argv": [
           "journalctl",
@@ -807,8 +807,8 @@
         ],
         "resolved_executable": "/usr/bin/journalctl",
         "simulated": false,
-        "started_monotonic": 477.665807933,
-        "started_utc": "2026-12-07T09:44:15.758476+00:00",
+        "started_monotonic": 42.38768318,
+        "started_utc": "2026-12-07T09:54:10.400722+00:00",
         "target_context": null,
         "version_state": "reported"
       },
@@ -826,16 +826,16 @@
       "name": "dmesg",
       "next_action": "Actual operation features and device eligibility are checked at use",
       "provenance": {
-        "command_id": "C6ac4452093bf55dc-000022",
+        "command_id": "Ca97b6bbd790a4a14-000022",
         "executable_identity": [
-          64512,
+          2049,
           1873,
           70288,
           1787158071000000000,
-          1795946662258526351
+          1794942632224735610
         ],
-        "finished_monotonic": 477.677095806,
-        "finished_utc": "2026-12-07T09:44:15.769761+00:00",
+        "finished_monotonic": 42.404795411,
+        "finished_utc": "2026-12-07T09:54:10.417835+00:00",
         "reported_version": "dmesg from util-linux 2.39.3",
         "requested_argv": [
           "dmesg",
@@ -843,8 +843,8 @@
         ],
         "resolved_executable": "/usr/bin/dmesg",
         "simulated": false,
-        "started_monotonic": 477.670887206,
-        "started_utc": "2026-12-07T09:44:15.763555+00:00",
+        "started_monotonic": 42.397492033,
+        "started_utc": "2026-12-07T09:54:10.410532+00:00",
         "target_context": null,
         "version_state": "reported"
       },

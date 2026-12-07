@@ -4,9 +4,9 @@ Advisory drive inventory — does not select a target
   Provider:  custom (explicit invocation); 0.35 s per route
 Custom advisory listing; independently supervised, without elevated disk
 authority.
-[09:44:19] STEP  Supervise custom advisory provider: still active; result and
+[09:54:16] STEP  Supervise custom advisory provider: still active; result and
                  completion remain unconfirmed (0.1s)
-  Local I/O: I5d7604c4e9ce3693-000001 / PID 3045 | Supervise custom advisory
+  Local I/O: Icfc24f880e18ec7a-000001 / PID 2995 | Supervise custom advisory
              provider | owned local worker; result pending; elapsed 0.1s;
 
 

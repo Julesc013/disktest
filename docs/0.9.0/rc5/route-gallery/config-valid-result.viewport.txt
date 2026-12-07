@@ -4,7 +4,7 @@ buffer if needed.
 Resolved configuration — no device selected
 -------------------------------------------
   Version:   0.9.0-rc.5
-  Preferences: /tmp/disktest-route-gallery-c3bf5fhm/preferences.json
+  Preferences: /tmp/disktest-route-gallery-eu8xkd3d/preferences.json
   Full-read fio engine: auto (preference file)
   Full-read engine selection: preferred (preference file)
   Read queue depth (0 = automatic, maximum 64):

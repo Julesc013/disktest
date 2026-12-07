@@ -1,9 +1,9 @@
-DiskTools read-only status: "/tmp/disktest-route-gallery-c3bf5fhm/owned prefix"
+DiskTools read-only status: "/tmp/disktest-route-gallery-eu8xkd3d/owned prefix"
 disktest: record-matches (recorded version "0.9.0-rc.5")
-  Active version directory: "share/disktest/versions/0.9.0-rc.5-93616aff8b5f2373"
+  Active version directory: "share/disktest/versions/0.9.0-rc.5-5c3d29467f1ac2ab"
   Recorded interpreter: "/usr/bin/python3.12"
   Core advisory default: "none"
-  Entry: "/tmp/disktest-route-gallery-c3bf5fhm/owned prefix/bin/disktest" | PATH: null
-  Entry: "/tmp/disktest-route-gallery-c3bf5fhm/owned prefix/bin/disktest-inventory" | PATH: null
+  Entry: "/tmp/disktest-route-gallery-eu8xkd3d/owned prefix/bin/disktest" | PATH: null
+  Entry: "/tmp/disktest-route-gallery-eu8xkd3d/owned prefix/bin/disktest-inventory" | PATH: null
 Transaction: none-observed
 No changes. Use --json for recorded configuration, paths and file observations.

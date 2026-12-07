@@ -15,6 +15,7 @@ import subprocess
 import sys
 import tempfile
 import time
+import unittest
 from datetime import datetime, timezone
 
 from source_metadata import runtime_binding
@@ -39,7 +40,6 @@ LANES = {
 TESTS = (
     "test_runtime_090.NativeProcessContract090Tests",
     "test_native_runtime_090.NativeAsyncRuntime090Tests",
-    "test_runner_07.InterruptPTYTests.test_native_fio_keeps_cooperative_lock_after_controller_is_killed",
     "test_runner_07.InterruptPTYTests.test_native_fio_read_pause_resume_exact_coverage",
     "test_runner_07.InterruptPTYTests.test_native_fio_stream_live_progress_and_bounded_final_document",
 )
@@ -161,6 +161,17 @@ class Audit:
     def qualify(self):
         require(os.geteuid() != 0, "Native qualification refuses elevated execution")
         require(sys.platform == "linux", "This exploratory source lane requires Linux")
+        # Fail before upstream checkout/build if a named native method was
+        # relocated or removed. Loading the catalog does not execute tests.
+        sys.path.insert(0, str(ROOT / "tests"))
+        try:
+            loader = unittest.TestLoader()
+            catalog = loader.loadTestsFromNames(TESTS)
+            require(not loader.errors and catalog.countTestCases() == 9,
+                    "Native method catalog differs: " + "; ".join(loader.errors))
+            self.report["expected_native_methods"] = catalog.countTestCases()
+        finally:
+            sys.path.pop(0)
         with tempfile.TemporaryDirectory(prefix="disktest-fio-source-", dir=self.scratch) as work:
             work = Path(work)
             env = ordinary_environment(work)

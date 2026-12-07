@@ -1,0 +1,325 @@
+{
+  "actual_mapping_reproduced_byte_identically_twice": true,
+  "all_lane_method_catalogs_identical": true,
+  "attachment": {
+    "bytes": 104593,
+    "expanded_bytes": 1899187,
+    "expanded_sha256": "6f41b31deca9ded549a8c84aa4de4bed618b78d7a40687d3bc23a6e5e21942fb",
+    "path": "inherited-association-692e634.json.gz",
+    "sha256": "3b4765797bf0a279c3a1da1626730921363a6bd12e17197d6a2abf854da726d5"
+  },
+  "explicit_method_rows": [
+    {
+      "prior_id": "DT090-036",
+      "references": [
+        {
+          "kind": "explicit_method",
+          "origins": [
+            "original:software_test_refs"
+          ],
+          "outcomes": {
+            "3.10": "passed",
+            "3.11": "passed",
+            "3.12": "passed",
+            "3.13": "passed",
+            "3.14": "passed",
+            "3.15": "passed",
+            "3.8": "passed",
+            "3.9": "passed",
+            "preview": "passed"
+          },
+          "path": "tests/test_recovery_085.py",
+          "reference": "tests/test_recovery_085.py:Recovery085.test_known_085_settings_migrate_without_retry_or_authority_reinterpretation",
+          "test_id": "test_recovery_085.Recovery085.test_known_085_settings_migrate_without_retry_or_authority_reinterpretation"
+        },
+        {
+          "kind": "explicit_method",
+          "origins": [
+            "original:software_test_refs"
+          ],
+          "outcomes": {
+            "3.10": "passed",
+            "3.11": "passed",
+            "3.12": "passed",
+            "3.13": "passed",
+            "3.14": "passed",
+            "3.15": "passed",
+            "3.8": "passed",
+            "3.9": "passed",
+            "preview": "passed"
+          },
+          "path": "tests/test_recovery_085.py",
+          "reference": "tests/test_recovery_085.py:Recovery085.test_legacy_migration_rejects_missing_or_added_fields",
+          "test_id": "test_recovery_085.Recovery085.test_legacy_migration_rejects_missing_or_added_fields"
+        },
+        {
+          "kind": "explicit_method",
+          "origins": [
+            "original:software_test_refs"
+          ],
+          "outcomes": {
+            "3.10": "passed",
+            "3.11": "passed",
+            "3.12": "passed",
+            "3.13": "passed",
+            "3.14": "passed",
+            "3.15": "passed",
+            "3.8": "passed",
+            "3.9": "passed",
+            "preview": "passed"
+          },
+          "path": "tests/test_recovery_085.py",
+          "reference": "tests/test_recovery_085.py:Recovery085.test_unreviewed_old_future_and_candidate_versions_are_rejected",
+          "test_id": "test_recovery_085.Recovery085.test_unreviewed_old_future_and_candidate_versions_are_rejected"
+        }
+      ],
+      "source_register": "original"
+    },
+    {
+      "prior_id": "SYN090-009",
+      "references": [
+        {
+          "kind": "explicit_method",
+          "origins": [
+            "original:software_test_refs"
+          ],
+          "outcomes": {
+            "3.10": "passed",
+            "3.11": "passed",
+            "3.12": "passed",
+            "3.13": "passed",
+            "3.14": "passed",
+            "3.15": "passed",
+            "3.8": "passed",
+            "3.9": "passed",
+            "preview": "passed"
+          },
+          "path": "tests/test_recovery_085.py",
+          "reference": "tests/test_recovery_085.py:Recovery085.test_known_085_settings_migrate_without_retry_or_authority_reinterpretation",
+          "test_id": "test_recovery_085.Recovery085.test_known_085_settings_migrate_without_retry_or_authority_reinterpretation"
+        },
+        {
+          "kind": "explicit_method",
+          "origins": [
+            "original:software_test_refs"
+          ],
+          "outcomes": {
+            "3.10": "passed",
+            "3.11": "passed",
+            "3.12": "passed",
+            "3.13": "passed",
+            "3.14": "passed",
+            "3.15": "passed",
+            "3.8": "passed",
+            "3.9": "passed",
+            "preview": "passed"
+          },
+          "path": "tests/test_recovery_085.py",
+          "reference": "tests/test_recovery_085.py:Recovery085.test_legacy_migration_rejects_missing_or_added_fields",
+          "test_id": "test_recovery_085.Recovery085.test_legacy_migration_rejects_missing_or_added_fields"
+        },
+        {
+          "kind": "explicit_method",
+          "origins": [
+            "original:software_test_refs"
+          ],
+          "outcomes": {
+            "3.10": "passed",
+            "3.11": "passed",
+            "3.12": "passed",
+            "3.13": "passed",
+            "3.14": "passed",
+            "3.15": "passed",
+            "3.8": "passed",
+            "3.9": "passed",
+            "preview": "passed"
+          },
+          "path": "tests/test_recovery_085.py",
+          "reference": "tests/test_recovery_085.py:Recovery085.test_unreviewed_old_future_and_candidate_versions_are_rejected",
+          "test_id": "test_recovery_085.Recovery085.test_unreviewed_old_future_and_candidate_versions_are_rejected"
+        }
+      ],
+      "source_register": "original"
+    }
+  ],
+  "focused_methods": 6,
+  "focused_outcomes": {
+    "error": 0,
+    "failed": 0,
+    "passed": 6,
+    "skipped": 0
+  },
+  "mapping_harness_sha256": {
+    "associate_rc5_requirements.py": "1e0d58f06292ab2e125c820aaebadb1c22b636db4277ace6f880258dd459c7e7",
+    "build_release.py": "5c4c5df09598f4f7c251bd6cb64cc4adddc49a2aba234a8d4c659d358d3f2d11",
+    "source_metadata.py": "e8e46118704368b360657404f3183da87118a30745e4ef61d849a66631180f29"
+  },
+  "mapping_input_sha256": {
+    "docs/0.9.0/rc5/completion-register.csv": "4574964ebda5d222a2b52d7ddb1957fff690966093e796eea00f46cb5e4dff43",
+    "docs/0.9.0/rc5/traceability.csv": "0bd1387f8059d47f10e39b9b0692d1c2648885cfdfa37633bb7eddfc946d31f9",
+    "docs/0.9.0/requirement-status.csv": "120e70cc7ac8a28a3cf2e1972b63d9a1a3bbdbc7f8c2bdb3121c0a0117c32885"
+  },
+  "physical_qualification_performed": false,
+  "receipt_input": {
+    "input_sha256": "d664de0b4fcb2e6e68e3c6de4b3cd1af263235024bd0a77ff3dbf4730f5c16bf",
+    "json_sha256": "c00923b4c4d66981c500b4272d935d1bb94079027f5b9a5b400439dc8cee5a5f"
+  },
+  "release_readiness_attested": false,
+  "rows_without_suite_association": [
+    {
+      "prior_id": "DT090-044",
+      "source_disposition": "retain_and_requalify",
+      "source_register": "original"
+    },
+    {
+      "prior_id": "DT090-048",
+      "source_disposition": "external_open",
+      "source_register": "original"
+    },
+    {
+      "prior_id": "AL090-31",
+      "source_disposition": "retain_and_requalify",
+      "source_register": "original"
+    },
+    {
+      "prior_id": "AM090-034",
+      "source_disposition": "external_open",
+      "source_register": "original"
+    },
+    {
+      "prior_id": "AM090-035",
+      "source_disposition": "external_open",
+      "source_register": "original"
+    },
+    {
+      "prior_id": "ARCH-04",
+      "source_disposition": "review_residual_and_requalify",
+      "source_register": "rc3_finding"
+    },
+    {
+      "prior_id": "PERF-02",
+      "source_disposition": "review_residual_and_requalify",
+      "source_register": "rc3_finding"
+    },
+    {
+      "prior_id": "PERF-03",
+      "source_disposition": "review_residual_and_requalify",
+      "source_register": "rc3_finding"
+    },
+    {
+      "prior_id": "TOOL-02",
+      "source_disposition": "review_residual_and_requalify",
+      "source_register": "rc3_finding"
+    },
+    {
+      "prior_id": "TOOL-03",
+      "source_disposition": "review_residual_and_requalify",
+      "source_register": "rc3_finding"
+    },
+    {
+      "prior_id": "QA-01",
+      "source_disposition": "review_residual_and_requalify",
+      "source_register": "rc3_finding"
+    },
+    {
+      "prior_id": "R4-06",
+      "source_disposition": "retain_and_requalify",
+      "source_register": "rc4_work"
+    },
+    {
+      "prior_id": "R4-07",
+      "source_disposition": "retain_and_requalify",
+      "source_register": "rc4_work"
+    }
+  ],
+  "runtime_tree_sha256": "4c33e6bb1f9d38ee2713f5f605189391379433a59d977650d7f9f3662a561c8b",
+  "schema": 1,
+  "scope": "Exact retained 692e634 suite method associations against finishing input registers, not semantic requirement coverage or acceptance",
+  "semantic_requirement_acceptance_attested": false,
+  "source_commit": "692e63486979aabccfedf28dbd43dd9bbb306ead",
+  "suite_lanes": {
+    "3.10": {
+      "method_count": 2128,
+      "method_counts_by_outcome": {
+        "passed": 2128
+      },
+      "python_version": "3.10.22"
+    },
+    "3.11": {
+      "method_count": 2128,
+      "method_counts_by_outcome": {
+        "passed": 2128
+      },
+      "python_version": "3.11.18"
+    },
+    "3.12": {
+      "method_count": 2128,
+      "method_counts_by_outcome": {
+        "passed": 2128
+      },
+      "python_version": "3.12.16"
+    },
+    "3.13": {
+      "method_count": 2128,
+      "method_counts_by_outcome": {
+        "passed": 2128
+      },
+      "python_version": "3.13.18"
+    },
+    "3.14": {
+      "method_count": 2128,
+      "method_counts_by_outcome": {
+        "passed": 2128
+      },
+      "python_version": "3.14.10"
+    },
+    "3.15": {
+      "method_count": 2128,
+      "method_counts_by_outcome": {
+        "passed": 2128
+      },
+      "python_version": "3.15.2"
+    },
+    "3.8": {
+      "method_count": 2128,
+      "method_counts_by_outcome": {
+        "passed": 2128
+      },
+      "python_version": "3.8.20"
+    },
+    "3.9": {
+      "method_count": 2128,
+      "method_counts_by_outcome": {
+        "passed": 2128
+      },
+      "python_version": "3.9.25"
+    },
+    "preview": {
+      "method_count": 2128,
+      "method_counts_by_outcome": {
+        "passed": 2128
+      },
+      "python_version": "3.16.0a2"
+    }
+  },
+  "summary": {
+    "inherited_rows": 172,
+    "reference_counts_by_kind": {
+      "document_or_receipt_reference": 1105,
+      "explicit_method": 6,
+      "external_acceptance_reference": 17,
+      "implementation_reference": 390,
+      "independent_companion": 26,
+      "module_association": 985,
+      "test_support_or_unexecuted": 4,
+      "tool_or_harness_reference": 238
+    },
+    "row_flags_nonexclusive": {
+      "explicit_method_association": 2,
+      "external_or_deferred": 13,
+      "independent_companion_reference": 18,
+      "module_association": 159,
+      "no_suite_association": 13
+    }
+  }
+}

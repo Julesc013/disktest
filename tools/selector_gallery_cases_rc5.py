@@ -1,0 +1,253 @@
+"""Additional exact inventory/selector routes and bounded signal fixture capture."""
+import os
+from pathlib import Path
+import pty
+import selectors
+import signal
+import subprocess
+import time
+
+# Only literal owned fixture arguments; no host device node is opened.
+# Anchors identify a real emitted terminal boundary (not a manufactured frame).
+# These case names are shared by generation and independent semantic verification.
+PROVIDERS = {
+    "adaptive-select": (("adaptive", "completed"),),
+    "stock-failure": (("stock", "unavailable"),),
+    "stock-deadline": (("stock", "unavailable"),),
+    "pause-default": (("custom", "completed"),),
+    "pause-yes": (("custom", "completed"),),
+    "pause-eof": (("custom", "completed"),),
+    "pause-term": (("custom", "unresolved"),),
+    "receipt-unresolved": (("custom", "unresolved"),),
+}
+
+
+def provider(scope, tokens):
+    return (scope, 0, "stdout", tokens)
+
+
+PROVIDER_RULES = {
+    "inventory-adaptive-select": provider("fixture-provider", ("FIXTURE ADAPTIVE TABLE", "Select the physical drive", "FIXTURE-SELECT-SERIAL", "mount observations unknown")),
+    "inventory-stock-failure": provider("fixture-provider", ("Stock lsblk: exit 7", "owned activity has settled", "Basic kernel inventory", "/dev/fixture-kernel")),
+    "inventory-stock-deadline": provider("fixture-provider", ("0.35 s per route", "Stock lsblk: deadline reached", "owned activity has settled", "/dev/fixture-kernel")),
+    "inventory-pause-default": provider("fixture-provider", ("pause requested", "Advisory activity has settled", "Continue to independent target selection [No]", "Operator declined continuation")),
+    "inventory-pause-yes": provider("fixture-provider", ("pause requested", "Advisory activity has settled", "Continue to independent target selection [No]", "FIXTURE-SELECT-SERIAL")),
+    "inventory-pause-eof": provider("fixture-provider", ("pause requested", "Continue to independent target selection [No]", "Input ended", "No replacement provider or target work")),
+    "inventory-pause-term": provider("fixture-provider-hold", ("SIGTERM", "Inventory stopped; no target selected", "No replacement provider or target work")),
+    "inventory-receipt-unresolved": provider("fixture-provider-hold", ("External inventory custody or terminal receipt unresolved", "No replacement provider or target work")),
+}
+
+
+def review(*tokens):
+    return ("fixture-discovery", 0, "stdout", ("SYNTHETIC fixture review",) + tokens)
+
+
+REVIEW_RULES = {
+    "review-stable-empty": review("No matching list entries", "no drive is guessed", "Selected drive", "Serial: SNA"),
+    "review-stable-unavailable": review("Internal target list is unavailable", "No matching list entries", "no drive is guessed", "Serial: SNA"),
+    "review-stable-malformed": review("Native selector observations unavailable", "malformed device list", "Internal target list is unavailable", "Serial: SNA"),
+    "review-stale-retry": review("Selected inventory row changed (serial). No work approved", "no drive is guessed", "Simulation accepts only its fixture device reference", "Closing the reviewed target epoch", "Operator confirmed quit"),
+    "review-layout-signature": review("1 partition; signatures: ext4", "contents have not been inspected", "Detected partitions: 1", "including unmounted partitions", "Recognized existing storage signatures"),
+    "review-layout-unknown": review("Signature evidence incomplete", "Incomplete signature evidence is not an empty disk"),
+    "review-layout-unrecognized": review("No recognized signatures", "not proof that the drive is empty"),
+    "review-system-root": review("Active use observed; dependent tests are held", "root mount in visible namespace", "No workload, format, write, discard or removal"),
+    "review-swap": review("Active use observed; dependent tests are held", "swap backing", "An active swap file/device is backed by this target", "No workload, format, write, discard or removal"),
+    "review-active-member": review("Active use observed; dependent tests are held", "mounted Btrfs filesystem member", "No workload, format, write, discard or removal"),
+    "review-namespace-unknown": review("Current use not fully established", "mount namespace returned malformed mount information", "No workload, format, write, discard or removal"),
+    "review-specialist-read": review("Specialist preservation: diagnostics and a qualified full logical read", "no host writes", "Manual handoff is informational only"),
+    "review-security-locked": review("security is enabled and locked", "no automatic unlock or erasure", "No workload, format, write, discard or removal"),
+    "review-native-unsupported": review("Logical data length 520 B is not supported", "No workload, format, write, discard or removal", "Manual handoff is informational only"),
+    "review-media-unknown": review("Media technology is not established", "use full read and diagnostics", "No host data writes are planned"),
+    "review-health-gap-recheck": review("unavailable; this is not a healthy-drive result", "Investigating current setup", "No format, erase, unlock, reset or workload"),
+    "review-health-gap-refused": review("unavailable; this is not a healthy-drive result", "Recheck not started", "Optional recovery is disabled"),
+}
+
+# A frame ends at the first full output line containing the anchor. For these
+# routes the relevant card/warning is within the 42-line retained viewport.
+FRAME_ANCHORS = {
+    "inventory-pause-default": (("continuation", b"Continue to independent target selection [No]:"),),
+    "inventory-pause-yes": (("continuation", b"Continue to independent target selection [No]:"),),
+    "inventory-pause-eof": (("continuation", b"Continue to independent target selection [No]:"),),
+    "review-stable-empty": (("blank-selector", b"Device: Enter an exact device name"),),
+    "review-stable-unavailable": (("blank-selector", b"Device: Enter an exact device name"),),
+    "review-stable-malformed": (("blank-selector", b"Device: Enter an exact device name"),),
+    "review-stale-retry": (("stale", b"Select the device again [No]:"), ("retry-blank", b"Device: Enter an exact device name"),
+                            ("invalid-reference", b"Simulation accepts only its fixture device reference"),
+                            ("back", b"Choose the next physical drive")),
+    "review-layout-signature": (("layout", b"Recognized existing storage signatures"),),
+    "review-layout-unknown": (("layout", b"empty disk and cannot waive a preservation hold."),),
+    "review-layout-unrecognized": (("layout", b"not proof that the drive is empty"),),
+    "review-system-root": (("hold", b"No workload, format, write, discard or removal"),),
+    "review-swap": (("hold", b"No workload, format, write, discard or removal"),),
+    "review-active-member": (("hold", b"No workload, format, write, discard or removal"),),
+    "review-namespace-unknown": (("hold", b"No workload, format, write, discard or removal"),),
+    "review-specialist-read": (("preservation", b"Manual handoff is informational only"),),
+    "review-security-locked": (("hold", b"No workload, format, write, discard or removal"),),
+    "review-native-unsupported": (("hold", b"No workload, format, write, discard or removal"),),
+    "review-media-unknown": (("preservation", b"Media technology is not established"),),
+    "review-health-gap-recheck": (("retained-health", b"unavailable; this is not a healthy-drive result"),),
+    "review-health-gap-refused": (("retained-health", b"unavailable; this is not a healthy-drive result"),),
+}
+
+
+def run_signal_fixture(argv, *, cwd, env, ready, mode):
+    """Send an actual signal to the directly-owned, observed fixture process.
+
+    stdin is a private PTY so the local-I/O supervisor observes a real
+    interactive SIGINT. Wait for the completed prompt before a single answer.
+    Only a bounded ordinary provider and the child wrapper can run here.
+    """
+    if mode not in ("pause-default", "pause-yes", "pause-eof", "pause-term"):
+        raise ValueError("Unknown signal fixture mode")
+    master, slave = pty.openpty()
+    process = None
+    mux = selectors.DefaultSelector()
+    streams = {"stdout": bytearray(), "stderr": bytearray()}
+    sent_signal = sent_answer = sent_row = False
+    started = time.monotonic()
+    try:
+        process = subprocess.Popen([str(value) for value in argv], stdin=slave, stdout=subprocess.PIPE,
+                                   stderr=subprocess.PIPE, cwd=str(cwd), env=env)
+        os.close(slave)
+        slave = None
+        for name in streams:
+            pipe = getattr(process, name)
+            os.set_blocking(pipe.fileno(), False)
+            mux.register(pipe, selectors.EVENT_READ, name)
+        while mux.get_map() or process.poll() is None:
+            if time.monotonic() - started > 15:
+                raise RuntimeError("Signal fixture output/settlement exceeded bounded capture time")
+            if not sent_signal and ready.is_file():
+                process.send_signal(signal.SIGTERM if mode == "pause-term" else signal.SIGINT)
+                sent_signal = True
+            for key, _events in mux.select(.02):
+                part = os.read(key.fd, 65536)
+                if not part:
+                    mux.unregister(key.fileobj)
+                else:
+                    streams[key.data].extend(part)
+            if mode != "pause-term" and not sent_answer and b"Continue to independent target selection [No]:" in streams["stdout"]:
+                os.write(master, {"pause-default": b"\n", "pause-yes": b"yes\n", "pause-eof": b"\x04"}[mode])
+                sent_answer = True
+            if mode == "pause-yes" and sent_answer and not sent_row and b"Device:" in streams["stdout"]:
+                os.write(master, b"1\n")
+                sent_row = True
+            if sum(map(len, streams.values())) > 1024 * 1024:
+                raise RuntimeError("Signal fixture output exceeds bound")
+        if not sent_signal or (mode != "pause-term" and not sent_answer) or (mode == "pause-yes" and not sent_row):
+            raise RuntimeError("Required actual signal/decision witness not observed")
+        return subprocess.CompletedProcess(argv, process.wait(), bytes(streams["stdout"]), bytes(streams["stderr"]))
+    finally:
+        mux.close()
+        if process is not None:
+            if process.poll() is None:
+                process.terminate()
+                process.wait(timeout=8)  # wrapper retains settling of its owned bounded provider
+            process.stdout.close()
+            process.stderr.close()
+        if slave is not None:
+            os.close(slave)
+        os.close(master)
+
+
+def verify_additional_provider_events(name, rows, require):
+    mode = name[len("inventory-"):]
+    if mode not in PROVIDERS:
+        return
+    choices = [r for r in rows if r["kind"] == "selector.choice"]
+    selectors_seen = [r for r in rows if r["kind"] == "inventory.selector"]
+    commands = [r for r in rows if r["kind"] == "command.start"]
+    terminals = [r for r in rows if r["kind"] == "inventory.terminal"]
+    admissions = [r for r in rows if r["kind"] == "inventory.continuation"]
+    if mode in ("adaptive-select", "pause-yes"):
+        require(len(commands) == 2 and len(selectors_seen) == 1 and len(choices) == 1 and
+                terminals[0]["sequence"] < commands[1]["sequence"] < selectors_seen[0]["sequence"] < choices[0]["sequence"],
+                "Independent structured selector did not follow settled first provider")
+        require(selectors_seen[0]["payload"]["source"] == "lsblk-json" and
+                choices[0]["payload"]["path"] == "/dev/fixture-select" and choices[0]["payload"]["requires_fresh_discovery"] is True,
+                "Selector did not bind its own independent fixture row")
+    else:
+        require(not choices and not selectors_seen and len(commands) == 1, "Stopped/failing provider gained target selection")
+    if mode in ("stock-failure", "stock-deadline"):
+        p = terminals[0]["payload"]
+        require(p["actor_state"] == "terminated" and p["timed_out"] is (mode == "stock-deadline") and
+                (p["timed_out"] or p["returncode"] == 7), "Stock failure/timeout receipt misclassified")
+        require(any(r["kind"] == "inventory.kernel" and r["sequence"] > terminals[0]["sequence"] and
+                    r["payload"]["status"] == "completed" for r in rows), "Kernel fallback before actual stock settlement")
+    if mode in ("pause-default", "pause-yes", "pause-eof"):
+        decisions = [r for r in rows if r["kind"] == "dialogue.presented" and r["payload"]["label"] == "Continue to independent target selection"]
+        require(len(decisions) == 1 and decisions[0]["payload"]["default"] == "no" and decisions[0]["sequence"] > terminals[0]["sequence"],
+                "Continuation was not a fresh No-default decision after settlement")
+        decision_id = decisions[0]["payload"]["decision_id"]
+        resolved = [r for r in rows if r["kind"] == "dialogue.resolved" and r["payload"]["decision_id"] == decision_id]
+        require(len(resolved) == 1, "Continuation decision missing or repeated")
+        if mode == "pause-eof":
+            require(resolved[0]["payload"]["disposition"] == "end-of-input" and not admissions, "EOF permitted continuation")
+        else:
+            expected = "yes" if mode == "pause-yes" else "no"
+            require(len(admissions) == 1 and resolved[0]["payload"]["canonical"] == expected and
+                    admissions[0]["sequence"] > resolved[0]["sequence"] and admissions[0]["payload"]["choice"] == expected and
+                    admissions[0]["payload"]["next"] == ("independent-selection" if expected == "yes" else "stop") and
+                    admissions[0]["payload"]["authorization"] is False, "Continuation decision not faithfully retained")
+            if expected == "yes":
+                require(commands[1]["sequence"] > admissions[0]["sequence"], "Independent selection preceded explicit continuation")
+    elif mode in ("pause-term", "receipt-unresolved"):
+        require(not admissions and not any(r["kind"] == "dialogue.presented" for r in rows), "Unresolved custody offered a continuation")
+
+
+def verify_review_events(name, rows, require):
+    """Require actual receipt semantics in addition to screenshot wording."""
+    if name not in REVIEW_RULES:
+        return
+    require(rows and [row["sequence"] for row in rows] == list(range(1, len(rows) + 1)) and
+            all(row["payload"].get("authorization") is not True for row in rows), "Fixture review event order/authority")
+    commands = [row for row in rows if row["kind"] == "command.start"]
+    terminals = [row for row in rows if row["kind"] == "command.terminal"]
+    require(commands and len(commands) == len(terminals) and
+            {r["command_id"] for r in commands} == {r["command_id"] for r in terminals}, "Fixture review command witness missing")
+    for row in commands:
+        value = row["payload"]
+        args = value["argv"]
+        action = Path(args[0]).name
+        if value["simulated"] is not True:
+            require(name.startswith("review-stable-") and Path(args[0]).parent.name.startswith("disktest-selector-fixture-") and
+                    action == "lsblk" and args[1:5] == ["--bytes", "--json", "--paths", "--output"],
+                    "Fixture review attempted an unscoped actual executable")
+        else:
+            allowed = (action == "lsblk" and args[1:5] == ["--bytes", "--json", "--paths", "--output"] or
+                       action == "blockdev" and args[1:4] == ["--getss", "--getpbsz", "--getsize64"] or
+                       action == "wipefs" and args[1:3] == ["--no-act", "--json"] or
+                       action == "smartctl" and args[1:3] == ["--json=o", "-x"] or
+                       action == "sg_requests" and args[1:3] == ["--hex", "--maxlen=252"] or
+                       action == "fuser")
+            require(allowed, "Fixture review attempted an operation outside read-only observations")
+    choices = [row["payload"] for row in rows if row["kind"] == "selector.choice"]
+    if name.startswith("review-stable-"):
+        snapshots = [row["payload"] for row in rows if row["kind"] == "selector.snapshot"]
+        require(len(snapshots) == 1 and snapshots[0]["rows"] == 0 and snapshots[0]["status"] == (
+            "observed" if name == "review-stable-empty" else "unavailable") and len(choices) == 1 and
+            choices[0]["path"] == "/dev/disk/by-id/FIXTURE-SNA" and choices[0]["source"] == "direct-reference" and
+            choices[0]["requires_fresh_discovery"] is True, "Refused/empty list did not permit independently reviewed direct reference")
+    elif name == "review-stale-retry":
+        rejected = [row["payload"] for row in rows if row["kind"] == "target.selection_rejected"]
+        presented = [row["payload"] for row in rows if row["kind"] == "dialogue.presented" and row["payload"]["label"] == "Device"]
+        require(len(rejected) == 2 and "row changed (serial)" in rejected[0]["reason"] and
+                "Simulation accepts only" in rejected[1]["reason"] and len(presented) >= 4 and
+                all(row["default"] == "" for row in presented), "Rejected/stale target became a default or lost rejection cause")
+    else:
+        layout_rows = [row["payload"] for row in rows if row["kind"] == "target.layout_review"]
+        require(len(layout_rows) == 1, "Missing exact typed layout/usage review")
+        observed = layout_rows[0]
+        expected = {"review-layout-signature": ("inactive", "detected", True), "review-layout-unknown": ("inactive", "unknown", False),
+                    "review-layout-unrecognized": ("inactive", "unrecognized", True), "review-system-root": ("active", "unrecognized", False),
+                    "review-swap": ("active", "detected", False), "review-active-member": ("active", "detected", False),
+                    "review-namespace-unknown": ("unknown", "unrecognized", False)}
+        if name in expected:
+            require((observed["usage_state"], observed["layout"]["state"], observed["planned_mutation"]) == expected[name],
+                    "Typed usage/layout/effect evidence disagrees with the reviewed scope")
+        else:
+            require(observed["planned_mutation"] is False, "Restricted fixture review acquired a planned mutation")
+        if name.startswith("review-health-gap-"):
+            states = [row["payload"]["state"] for row in rows if row["kind"] == "recovery.transition"]
+            require(states == (["proposed", "accepted", "reserved", "attempted"] if name == "review-health-gap-recheck" else ["proposed"]),
+                    "Read-only recheck acceptance/refusal evidence changed")

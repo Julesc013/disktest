@@ -24,6 +24,8 @@ from generate_previews_07 import replay, png_view
 from build_formats import build_formats
 from source_metadata import runtime_binding
 from verify_route_gallery_rc5 import INPUTS, RULES, VERSION, digest, verify_observation, verify_provider_events
+from verify_control_rc5 import require
+from selector_gallery_cases_rc5 import PROVIDERS, REVIEW_RULES, FRAME_ANCHORS, run_signal_fixture, verify_review_events
 
 
 def run_capture(destination):
@@ -45,9 +47,10 @@ def run_capture(destination):
         def run(args, *, timeout=90, extra_env=None, stdin_data=None):
             return subprocess.run([str(x) for x in args], **({"stdin":subprocess.DEVNULL} if stdin_data is None else {"input":stdin_data}),
                 stdout=subprocess.PIPE, stderr=subprocess.PIPE, cwd=str(root), env={**env, **(extra_env or {})}, timeout=timeout)
-        def execute(name, args, *, extra_env=None, stdin_data=None, event_path=None):
+        def execute(name, args, *, extra_env=None, stdin_data=None, event_path=None, signal_mode=None, ready=None):
             print("Capturing " + name, flush=True)
-            p = run(args, extra_env=extra_env, stdin_data=stdin_data)
+            p = (run_signal_fixture(args, cwd=root, env={**env, **(extra_env or {})}, ready=ready, mode=signal_mode)
+                 if signal_mode else run(args, extra_env=extra_env, stdin_data=stdin_data))
             raw = verify_observation(name, p.returncode, p.stdout, p.stderr)
             row = {"name": name, "scope": RULES[name][0], "command": [str(x) for x in args],
                    "exit_status": p.returncode, "files": [], "images": []}
@@ -58,7 +61,10 @@ def run_capture(destination):
                 keep(name+suffix, data)
             if event_path is not None:
                 event_bytes = event_path.read_bytes()
-                verify_provider_events(name, event_bytes)
+                if RULES[name][0] == "fixture-discovery":
+                    verify_review_events(name, [json.loads(line) for line in event_bytes.splitlines()], require)
+                else:
+                    verify_provider_events(name, event_bytes)
                 keep(name+".events.jsonl", event_bytes)
             offsets = [("result", len(raw))]
             # Retain the beginning of long actual documents/installer previews,
@@ -78,6 +84,10 @@ def run_capture(destination):
                     position = raw.index(anchor)
                     end = raw.index(b"Device:",position) + len(b"Device:")
                     offsets.append((label,end))
+            for label, anchor in FRAME_ANCHORS.get(name, ()):
+                position = raw.index(anchor) + len(anchor)
+                line_end = raw.find(b"\n", position)
+                offsets.append((label, len(raw) if line_end == -1 else line_end + 1))
             for label, end in offsets:
                 screen = replay(raw, 100, 42, [], end=end)
                 png = png_view(screen, name+" / "+label, "ACTUAL PROCESS / "+RULES[name][0].upper())
@@ -115,6 +125,21 @@ def run_capture(destination):
                 "--events", event_path],
                 stdin_data=b"next\n1\nprev\nfilter NOMATCH\nlist\nrefresh\n2\n" if mode=="selector" else None,
                 event_path=event_path)
+        for mode in PROVIDERS:
+            event_path = root/(mode+".events.jsonl")
+            args = base[:-1]+[ROOT/"tools/capture_inventory_fixture_rc5.py", mode, "--events", event_path]
+            ready = root/(mode+".ready") if mode.startswith("pause-") else None
+            if ready is not None:
+                args += ["--ready", ready]
+            execute("inventory-"+mode, args, stdin_data=b"1\n" if mode=="adaptive-select" else None,
+                    event_path=event_path, signal_mode=mode if ready is not None else None, ready=ready)
+        for name in REVIEW_RULES:
+            mode = name[len("review-"):]
+            event_path = root/(mode+".events.jsonl")
+            execute(name, base[:-1]+[ROOT/"tools/capture_selector_fixture_rc5.py", mode, "--events", event_path],
+                    stdin_data=b"\n/dev/disk/by-id/FIXTURE-SNA\n" if mode.startswith("stable-") else
+                    b"1\nyes\n\n/dev/fixture-invalid\nyes\nsdz\nno\nq\nyes\n" if mode=="stale-retry" else None,
+                    event_path=event_path)
         # Build from the committed clean input, not from an unrelated cached artifact.
         formats = build_formats(ROOT, root/"formats", VERSION)
         # The installer must actually accept its complete delivered source ZIP,

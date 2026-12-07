@@ -13,14 +13,22 @@ from unittest import mock
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
-from disktest_core import admission, command_runner, models, operator_review, plan_model, simulation, startup_inventory as inventory, terminal_ui
+from disktest_core import admission, command_runner, control_state, models, operator_review, plan_model, runtime_errors, simulation, startup_inventory as inventory, terminal_ui
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("mode", choices=("adaptive", "custom", "stock", "kernel", "fallback", "timeout", "none", "selector", "mounted-hold"))
+    parser.add_argument("mode", choices=("adaptive", "custom", "stock", "kernel", "fallback", "timeout", "none", "selector", "mounted-hold",
+                                         "adaptive-select", "stock-failure", "stock-deadline", "pause-default", "pause-yes", "pause-eof", "pause-term", "receipt-unresolved"))
     parser.add_argument("--events", type=Path, required=True)
+    parser.add_argument("--ready", type=Path, help="Private fixture process readiness marker for actual signal cases")
     args = parser.parse_args()
+    interrupt_case = args.mode.startswith("pause-")
+    if interrupt_case:
+        if args.ready is None:
+            raise RuntimeError("Actual signal fixture requires an owned readiness marker")
+        control_state.CONTROL_MAILBOX = control_state.ControlMailbox()
+        control_state.CONTROL_ACTIVE = True
     if os.geteuid() == 0: raise RuntimeError("Ordinary fixture provider required")
     with tempfile.TemporaryDirectory(prefix="disktest-provider-fixture-") as directory:
         root = Path(directory)
@@ -54,7 +62,13 @@ def main():
             adaptive.write_text("#!"+sys.executable+"\nprint('FIXTURE ADAPTIVE TABLE\\nNAME SIZE TYPE\\nfixture-adaptive 4K disk')\n")
             adaptive.chmod(0o700)
             stock = root/"lsblk"
-            stock.write_text("#!/bin/sh\nprintf 'FIXTURE STOCK TABLE\\nNAME SIZE TYPE\\nfixture-stock 4K disk\\n'\n")
+            structured = {"blockdevices": [{"name": "/dev/fixture-select", "maj:min": "240:9", "type": "disk",
+                "size": 4096, "model": "FIXTURE MODEL INDEPENDENT", "serial": "FIXTURE-SELECT-SERIAL", "tran": "sas"}]}
+            stock_payload = ("raise SystemExit(7)" if args.mode == "stock-failure" else
+                             "import time\ntry: time.sleep(2)\nexcept KeyboardInterrupt: raise SystemExit(130)" if args.mode == "stock-deadline" else
+                             "import sys; print(" + repr(json.dumps(structured)) + " if '--json' in sys.argv else " +
+                             repr("FIXTURE STOCK TABLE\nNAME SIZE TYPE\nfixture-stock 4K disk") + ")")
+            stock.write_text("#!" + sys.executable + "\n" + stock_payload + "\n")
             stock.chmod(0o700)
             kernel = root/"sys-block"; node = kernel/"fixture-kernel"
             node.mkdir(parents=True)
@@ -62,20 +76,60 @@ def main():
             (node/"size").write_text("8\n"); (node/"diskseq").write_text("17\n")
             kernel_reader = inventory.kernel_snapshot
             context = (None, {"HOME":str(root),"PATH":str(root)+":/usr/bin:/bin","LC_ALL":"C","TERM":"dumb"})
-            cfg.inventory_mode = "auto" if args.mode=="adaptive" else (
-                "custom" if args.mode in ("fallback","timeout") else args.mode)
-            cfg.inventory_origin = "release default" if args.mode == "adaptive" else "explicit invocation"
+            cfg.inventory_mode = "auto" if args.mode in ("adaptive", "adaptive-select") else (
+                "custom" if args.mode in ("fallback", "timeout", "receipt-unresolved") or interrupt_case else
+                "stock" if args.mode in ("stock-failure", "stock-deadline") else args.mode)
+            cfg.inventory_origin = "release default" if args.mode in ("adaptive", "adaptive-select") else "explicit invocation"
+            if args.mode == "stock-deadline": cfg.inventory_timeout = .35
             if args.mode in ("custom","fallback","timeout"):
                 script = ("print('FIXTURE CUSTOM TABLE')" if args.mode=="custom" else
                           "raise SystemExit(7)" if args.mode=="fallback" else "import time; time.sleep(30)")
                 cfg.inventory_argv = (sys.executable,"-c",script)
                 if args.mode=="timeout": cfg.inventory_timeout=.35
+            if interrupt_case:
+                script = ("import os,sys,time; from pathlib import Path; p=Path(sys.argv[1]); "
+                          "q=p.with_suffix('.ready-tmp'); q.write_text(str(os.getpid())); os.replace(str(q),str(p)); "
+                          "time.sleep(1.2); print('FIXTURE PROVIDER SETTLED OUTPUT')")
+                cfg.inventory_argv = (sys.executable, "-c", script, str(args.ready))
+                cfg.inventory_timeout = 3.0
+            if args.mode == "receipt-unresolved":
+                cfg.inventory_argv = (sys.executable, "-c", "pass")
+            # The internal selector is a separate actual subprocess observing a
+            # different structured row. Its epoch query is explicitly confined
+            # to the synthetic identity; no host /sys/dev/block lookup.
+            def epoch(path, limit=8192):
+                if str(path) == "/sys/dev/block/240:9/diskseq": return "17"
+                raise AssertionError("Unexpected real kernel attribute: " + str(path))
             with mock.patch.object(inventory,"ordinary_provider_context",return_value=context), \
                  mock.patch.object(inventory,"stock_executable",return_value=None if args.mode in ("kernel","timeout") else str(stock)), \
                  mock.patch.object(inventory,"kernel_snapshot",side_effect=lambda: kernel_reader(kernel)):
-                inventory.show_advisory(cfg,runner,ui,human_terminal=True)
-            if runner.active is not None or runner.advisory_actor is not None:
-                raise RuntimeError("Provider capture left an owned actor")
+                try:
+                    if args.mode == "receipt-unresolved":
+                        with mock.patch.object(inventory, "external_receipt", return_value={"settled":False}):
+                            inventory.show_advisory(cfg,runner,ui,human_terminal=True)
+                    else:
+                        inventory.show_advisory(cfg,runner,ui,human_terminal=True)
+                except (runtime_errors.SessionStopped, runtime_errors.SupervisionError) as error:
+                    if args.mode not in ("pause-default", "pause-eof", "pause-term", "receipt-unresolved"):
+                        raise
+                    ui.result("Inventory stopped; no target selected", str(error),
+                              "No replacement provider or target work is permitted in this run.", verdict="NOT STARTED / HOLD")
+                else:
+                    if args.mode in ("pause-default", "pause-eof", "pause-term", "receipt-unresolved"):
+                        raise RuntimeError("A stopped or unresolved fixture continued")
+                    if args.mode in ("adaptive-select", "pause-yes"):
+                        with mock.patch.object(inventory,"bounded_text", side_effect=epoch):
+                            path, selected = operator_review.select_target(cfg,runner,ui)
+                        if path != "/dev/fixture-select" or selected["serial"] != "FIXTURE-SELECT-SERIAL" or selected["diskseq"] != "17":
+                            raise RuntimeError("Independent structured selection did not bind the observed row")
+                if args.mode in ("pause-term", "receipt-unresolved"):
+                    if not runner.blocked_reason or not runner.advisory_actor or runner.advisory_actor["state"] != "unresolved":
+                        raise RuntimeError("Incomplete receipt did not retain its unresolved actor/hold")
+                elif runner.active is not None or runner.advisory_actor is not None or runner.internal_actor is not None:
+                    raise RuntimeError("Provider capture left an owned actor")
+                if interrupt_case:
+                    if not args.ready.is_file() or not args.ready.read_text().isdecimal() or Path("/proc", args.ready.read_text()).exists():
+                        raise RuntimeError("Actual signal fixture provider did not settle")
         if any(r["payload"].get("authorization") is True for r in rows):
             raise RuntimeError("An advisory event granted authority")
         args.events.write_text("".join(json.dumps(row,sort_keys=True)+"\n" for row in rows))

@@ -6,6 +6,7 @@ from pathlib import Path
 
 from source_metadata import verify_runtime_binding
 from verify_control_rc5 import require, ordinary_path
+from selector_gallery_cases_rc5 import PROVIDERS, PROVIDER_RULES, REVIEW_RULES, verify_additional_provider_events, verify_review_events
 
 DIRECTORY = Path("docs/0.9.0/rc5/route-gallery")
 VERSION = "0.9.0-rc.5"
@@ -77,8 +78,11 @@ RULES.update({
     "inventory-mounted-hold": ("fixture-provider", 0, "stdout", ("Available diagnostics and testing restrictions", "Mounted or held", "No workload, format, write, discard or removal")),
     "inventory-selector": ("fixture-provider", 0, "stdout", ("Page:", "1/2", "2/2", "Choose a row number actually shown", "No matching list entries", "FIXTURE-SERIAL-01-2")),
 })
+RULES.update(PROVIDER_RULES)
+RULES.update(REVIEW_RULES)
 INPUTS = ("tools/capture_routes_rc5.py", "tools/verify_route_gallery_rc5.py",
-          "tools/capture_inventory_fixture_rc5.py",
+          "tools/capture_inventory_fixture_rc5.py", "tools/capture_selector_fixture_rc5.py", "tools/selector_gallery_cases_rc5.py",
+          "tests/test_probe.py",
           "tools/build_formats.py", "tools/build_release.py", "disktest_build.py",
           "install.py", "tools/disktest_launcher.py", "tests/generate_previews_07.py",
           "tests/generate_previews_06.py", "tests/generate_mock_buffers.py", "tools/source_metadata.py")
@@ -116,6 +120,7 @@ def verify_provider_events(name, raw):
     require(bool(rows) and [r["sequence"] for r in rows] == list(range(1, len(rows)+1))
             and all(r["payload"].get("authorization") is not True for r in rows),
             "Fixture inventory event order/authority: " + name)
+    unresolved = name in ("inventory-pause-term", "inventory-receipt-unresolved")
     active, captures, finished = set(), {}, set()
     for row in rows:
         kind, ident, payload = row["kind"], row.get("command_id"), row["payload"]
@@ -134,11 +139,11 @@ def verify_provider_events(name, raw):
             key = (ident,payload["stream"])
             require(ident in active and key in captures, "Provider stream closed twice")
             count, sha = captures.pop(key)
-            require(payload["observed_eof"] is True and count == payload["bytes"] and
-                    sha.hexdigest() == payload["sha256"], "Provider stream not completely retained")
+            require(payload["observed_eof"] is (not unresolved) and count == payload["bytes"] and
+                    sha.hexdigest() == payload["sha256"], "Provider stream completion/accounting disagrees with custody")
         elif kind == "command.terminal":
             require(ident in active and not any(key[0] == ident for key in captures)
-                    and payload["actor_state"] == "terminated", "Provider terminal before owned settlement")
+                    and payload["actor_state"] == ("unobserved" if unresolved else "terminated"), "Provider terminal contradicts observed custody")
             active.remove(ident); finished.add(ident)
     require(not active and not captures, "Unsettled provider command")
     expected = {
@@ -149,6 +154,7 @@ def verify_provider_events(name, raw):
         "inventory-timeout": [("custom","timeout"),("stock","not-launched")],
         "inventory-kernel": [], "inventory-none": [], "inventory-selector": [], "inventory-mounted-hold": [],
     }
+    expected.update({"inventory-" + mode: list(outcomes) for mode, outcomes in PROVIDERS.items()})
     terminals = [(r["payload"]["provider"],r["payload"]["status"]) for r in rows
                  if r["kind"] == "inventory.terminal"]
     require(terminals == expected[name], "Provider route did not retain expected observed disposition")
@@ -161,6 +167,7 @@ def verify_provider_events(name, raw):
         require([r["generation"] for r in snapshots] == [1,2] and len(choices)==1 and
                 choices[0]["generation"]==2 and choices[0]["row"]==2 and
                 choices[0]["requires_fresh_discovery"] is True, "Selected stale/hidden row")
+    verify_additional_provider_events(name, rows, require)
     return len(rows)
 
 def verify_route_gallery(root, version):
@@ -204,8 +211,10 @@ def verify_route_gallery(root, version):
         stdout, stderr = by_file[name+".stdout"], by_file[name+".stderr"]
         raw = verify_observation(name, row["exit_status"], stdout, stderr)
         require(by_file[name+".ansi.txt"] == raw, "Rendered source stream is not actual stdout/stderr: " + name)
-        if row["scope"] == "fixture-provider":
+        if row["scope"] in ("fixture-provider", "fixture-provider-hold"):
             verify_provider_events(name, by_file[name+".events.jsonl"])
+        elif row["scope"] == "fixture-discovery":
+            verify_review_events(name, [json.loads(line) for line in by_file[name+".events.jsonl"].splitlines()], require)
         frames = row["images"]
         require(bool(frames), "Missing route viewport: " + name)
         for frame in frames:

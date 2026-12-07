@@ -44,9 +44,15 @@ class PtySession:
         self.worker = self.path / 'worker.py'
         self.counter = self.path / 'counter'
         self.worker.write_text("import os,signal,time,pathlib\n" + worker_setup + "\n" +
+            "counter=pathlib.Path(%r)\n" % str(self.counter) +
+            "pending=counter.with_name('counter.pending')\n"
+            "def publish_count(count):\n pending.write_text(str(count))\n os.replace(str(pending),str(counter))\n"
+            # A reader must see either the previous or the new complete
+            # snapshot, including when SIGSTOP lands during publication.
+            "publish_count(0)\n" +
             "print('WORKER_READY %s' % os.getpid(),flush=True)\n" +
             "end=time.monotonic()+%r\n" % duration +
-            "count=0\nwhile time.monotonic()<end:\n count+=1\n pathlib.Path(%r).write_text(str(count))\n time.sleep(.025)\n" % str(self.counter) +
+            "count=0\nwhile time.monotonic()<end:\n count+=1\n publish_count(count)\n time.sleep(.025)\n" +
             "print('WORKER_DONE %s' % os.getpid(),flush=True)\n")
         runner_argv = [sys.executable,str(self.worker)]
         self.target = self.path / 'native.img'
@@ -160,10 +166,16 @@ class PtySession:
             if not chunk: return
             self.buffer+=chunk
 
-    def wait(self, token, deadline=8):
+    def wait(self, token, deadline=8, after=None):
+        # Later input generations deliberately discard queued answers. Wait for
+        # the new prompt after an observed refresh, not a previous prompt or
+        # the message announcing a refresh before its reset has completed.
         end=time.monotonic()+deadline
         while time.monotonic()<end:
-            if token in self.buffer.decode('utf-8','replace'): return
+            output = self.text
+            marker = output.rfind(after) if after is not None else 0
+            if marker >= 0 and token in output[marker+(len(after) if after is not None else 0):]:
+                return
             self.drain(.05)
         self.test.fail('Missing %r in PTY output:\n%s' % (token,self.text))
 
@@ -218,6 +230,27 @@ class PtySession:
 class InterruptPTYTests(unittest.TestCase):
     def session(self,**kw):
         s=PtySession(self,**kw);self.addCleanup(s.close);return s
+
+    def test_counter_publishes_complete_monotonic_snapshots(self):
+        s = self.session(mode='boundary', duration=1)
+        s.ready()
+        previous = int(s.counter.read_text())
+        initial = previous
+        attempts = 0
+        end = time.monotonic() + .65
+        while time.monotonic() < end:
+            count = s.counter.read_text()
+            self.assertRegex(count, r'^[0-9]+$')
+            current = int(count)
+            self.assertGreaterEqual(current, previous)
+            previous = current
+            attempts += 1
+            s.drain(.003)
+        self.assertGreater(attempts, 1)
+        self.assertGreater(previous, initial)
+        result = s.result()
+        self.assertEqual(result['returncode'], 0)
+        self.assertFalse(result['interrupted'])
 
     def test_resume_keeps_same_pid_progress_and_ownership(self):
         s=self.session(duration=1.3,lock=True)
@@ -290,7 +323,7 @@ class InterruptPTYTests(unittest.TestCase):
         self.assertFalse(process_supervision.owned_group_states(pid))
 
     def test_repeated_ctrl_c_keeps_menu_and_worker(self):
-        s=self.session(duration=1);s.ready();s.interrupt();s.wait('Worker state: paused');s.interrupt();s.wait('Still paused.')
+        s=self.session(duration=1);s.ready();s.interrupt();s.wait('Worker state: paused');s.interrupt();s.wait('Resume this run', after='Still paused.')
         self.assertNotIn('Cancel requested',s.text)
         s.answer('yes');self.assertFalse(s.result()['interrupted'])
 
@@ -341,7 +374,7 @@ class InterruptPTYTests(unittest.TestCase):
 
     def test_invalid_choice_reprompts_without_restarting(self):
         s=self.session(duration=.8);s.ready();s.interrupt();s.wait('Worker state: paused');s.answer('nonsense')
-        s.wait('Choose a displayed action.');s.answer('r');self.assertEqual(s.result()['returncode'],0)
+        s.wait('Resume this run', after='Choose a displayed action.');s.answer('r');self.assertEqual(s.result()['returncode'],0)
         self.assertEqual(len(re.findall(r'\r\n(?:  \| )?WORKER_READY ', s.text)),1)
 
     def test_sigterm_outside_menu_cancels_no_prompt(self):
@@ -349,7 +382,7 @@ class InterruptPTYTests(unittest.TestCase):
         result=s.result();self.assertTrue(result['interrupted']);self.assertNotIn('Resume this run',s.text)
 
     def test_firmware_boundary_explicitly_does_not_claim_pause(self):
-        s=self.session(point=True);s.wait('Firmware activity continues.');s.interrupt();s.wait('Control remains open; refreshing observed status.');s.answer('r');s.wait('POINT_RESULT')
+        s=self.session(point=True);s.wait('Firmware activity continues.');s.wait('Resume this run');s.interrupt();s.wait('Resume this run', after='Control remains open; refreshing observed status.');s.answer('r');s.wait('POINT_RESULT')
         self.assertIn('RESUME_CHECK_OK',s.text)
 
     def test_kernel_blocked_observation_never_claims_paused(self):

@@ -9,8 +9,8 @@ tests remain bound to their recorded source.
 
 Read the [source-bound recovery design](docs/0.9.0/rc5/RECOVERY-DESIGN-20261207.md) first. Planning only; publication stays blocked.
 
-- [ ] Repair the hosted PTY fixture counter race and repeatedly qualify the preserved progress assertion.
-- [ ] Review the successful replacement capture commit `44178ac` and integrate or regenerate against the exact prospective runtime; retain the source-binding gate.
+- [x] Repair the hosted PTY fixture counter race; 30 repeated focused checks passed after fixing a second refresh-prompt timing race; the 81-method control catalog passed with two native-fio prerequisite skips. Final source qualification still required.
+- [x] Recover capture commit `44178ac` into dev (`f72473d`); 1,332 local source checks passed. Regenerate after new runtime/generator inputs at freeze.
 - [ ] Reconcile the [supplemental fixture design](docs/0.9.0/rc5/RECOVERY-FIXTURE-DESIGN.csv) against existing cases and implement uncovered obligations in M1–M5.
 - [ ] Rerun affected qualification; both hosted Verify runs on `55be28f` failed. All twelve userspace lanes passed; full release evidence was skipped. See the linked design and receipt.
 

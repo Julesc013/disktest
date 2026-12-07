@@ -1,0 +1,45 @@
+{
+  "scope": "disposable process fixtures; no disk work",
+  "parent": "f72473d782c5ce0768933c0a0bb3f2e3466ba964",
+  "interpreter": "3.12.16",
+  "input_sha256": {
+    "tests/test_runner_07.py": "7d47b03861c17972282f28a695b58b6514f7a052cb71deef340db8e0df489545",
+    "tests/test_rc5_pause_status.py": "c68ea6fb8a82997d3b693a76916dfac45ed4b7abfeb356d05c762c041dcb6d25",
+    "tests/test_interrupt_085.py": "95529dee25bb2ab03b49795e9f8acd2388e5efb9595c1a4d4ae6e41072e70f8c",
+    "tools/capture_control_rc5.py": "3fb50387ab8ae51e6744e03f857dc0d5a906090dcd9c43325ccdb794d2d23ab5"
+  },
+  "repeat_first": {
+    "methods": 24,
+    "passed": 23,
+    "failures": 1,
+    "errors": 0,
+    "skips": 0,
+    "finding": "response sent after refresh announcement but before new input generation; intentionally discarded",
+    "output_sha256": "d0831e89fd580316cd4409ce4febc0143cf06322d637f305685132e5a0aae1af"
+  },
+  "repeat_final": {
+    "methods": 30,
+    "passed": 30,
+    "failures": 0,
+    "errors": 0,
+    "skips": 0
+  },
+  "control_catalog": {
+    "methods": 81,
+    "passed": 79,
+    "failures": 0,
+    "errors": 0,
+    "skips": 2,
+    "skip_reason": "native Flexible I/O Tester not installed"
+  },
+  "original_hosted_failure": "3.13.18 empty non-atomic fixture counter",
+  "capture_previous": {
+    "commit": "44178ac4cb9e893eaa15c0e3cde083b37407cf38",
+    "source_verification_checks": 1332,
+    "inspected_frames": [
+      "continuing-boundary-80x40-refreshed.png",
+      "native-dd-100x40-paused.png"
+    ],
+    "regenerate_at_freeze": true
+  }
+}

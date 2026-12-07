@@ -172,7 +172,7 @@ def capture_case(case, destination):
                 check.assertGreater(int(session.counter.read_text()), before)
                 frames.append(('continuing', len(session.buffer), 'Boundary control; worker continues'))
                 session.interrupt()
-                session.wait('Control remains open; refreshing observed status.')
+                session.wait('Resume this run', after='Control remains open; refreshing observed status.')
                 session.drain(.15)
                 frames.append(('refreshed', len(session.buffer), 'Repeated Ctrl+C; observed state refreshed'))
                 session.answer('yes')

@@ -2,6 +2,10 @@
 
 Updated 7 December 2026 (AEDT). This file is the live recovery entry point. Read the actual Git state before trusting a remembered chat.
 
+## Recovery execution — 7 December 2026 (AEDT)
+
+Recovered verified capture branch 44178ac onto dev at f72473d, without runtime changes. Actual paused and continuing-worker frames were inspected; the source verifier passed 1,332 checks. The PTY fixture now publishes a complete counter file atomically and publishes its initial sample before readiness; the first eight repetitions exposed an additional fixture timing race (23 passed, one failed): the test answered before the new prompt reset. The tests and capture harness now wait for the new prompt after its refresh announcement. Ten repetitions then passed all 30 methods; the 81-method control catalog passed 79 with two native-fio prerequisite skips. This addresses the observed empty-counter race without changing runtime semantics. The fixture is a control-gallery generator input: the recovered capture remains evidence of the earlier exact tree, and both galleries must be regenerated at final freeze. Continue M1–M5 and exact-source validation. Read actual Git state before proceeding.
+
 ## Planning recovery freeze — 7 December 2026 (AEDT)
 
 Read the [recovery design overlay](0.9.0/rc5/RECOVERY-DESIGN-20261207.md) and its [intake receipt](0.9.0/rc5/receipts/recovery-design-20261207.json). No runtime, test, gate seal or publication change in this planning commit. The inspected parent was `55be28f`; both hosted Verify runs failed, with a diagnosed PTY fixture counter read race (3.13) and runtime-source receipt binding failure. All twelve userspaces passed; release evidence assembly was skipped. The replacement capture branch successfully produced `44178ac` but is not integrated. Review its images, manifest hashes and diff before bringing it forward; do not weaken verifier. Reproduce and repair the fixture race, then resume the ordered M1–M5 design, not another speculative rewrite. The [supplemental fixture design](0.9.0/rc5/RECOVERY-FIXTURE-DESIGN.csv) is proposed coverage, not executed evidence. RC4 and stable 0.8.5 remain immutable.

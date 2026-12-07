@@ -13,6 +13,7 @@ from unittest import mock
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
+from disktest_core import inventory_entry
 from disktest_core import admission, command_runner, control_state, models, operator_review, plan_model, runtime_errors, simulation, startup_inventory as inventory, terminal_ui
 
 
@@ -106,9 +107,9 @@ def main():
                 try:
                     if args.mode == "receipt-unresolved":
                         with mock.patch.object(inventory, "external_receipt", return_value={"settled":False}):
-                            inventory.show_advisory(cfg,runner,ui,human_terminal=True)
+                            inventory_entry.show_advisory(cfg,runner,ui,human_terminal=True)
                     else:
-                        inventory.show_advisory(cfg,runner,ui,human_terminal=True)
+                        inventory_entry.show_advisory(cfg,runner,ui,human_terminal=True)
                 except (runtime_errors.SessionStopped, runtime_errors.SupervisionError) as error:
                     if args.mode not in ("pause-default", "pause-eof", "pause-term", "receipt-unresolved"):
                         raise

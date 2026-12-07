@@ -747,6 +747,22 @@ class ProductTests(InstallFixture):
         self.assertEqual(log.read_bytes(), b"operator log stays\n")
         self.assertEqual(preferences.read_bytes(), b"{\"operator\":true}\n")
 
+    @unittest.skipIf(os.geteuid() == 0, "permission refusal requires ordinary-account filesystem semantics")
+    def test_readonly_prefix_apply_refuses_with_remedy_and_no_created_files(self):
+        self.prefix.chmod(0o500)
+        try:
+            args = [sys.executable, "-I", "-S", str(ROOT / "install.py"), "install", "--scope", "custom", "--prefix", str(self.prefix),
+                    "--source", str(self.source), "--no-inventory", "--disktest-shell", "none", "--apply", "--json"]
+            denied = subprocess.run(args, capture_output=True, text=True, timeout=15)
+            self.assertEqual(denied.returncode, 2, denied.stdout)
+            self.assertFalse(denied.stdout)
+            self.assertIn("Permission denied", denied.stderr)
+            self.assertIn("Choose a writable owned", denied.stderr)
+            self.assertIn("Check status and pending recovery", denied.stderr)
+            self.assertFalse(list(self.prefix.iterdir()))
+        finally:
+            self.prefix.chmod(0o700)
+
     def test_wrong_or_unavailable_interpreter_does_not_activate(self):
         with self.assertRaises((installer.InstallError, FileNotFoundError)):
             installer.interpreter_path(str(self.root / "missing"))

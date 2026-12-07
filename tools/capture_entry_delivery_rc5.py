@@ -31,7 +31,7 @@ DELIVERY_RULES = {
     "installer-system-status": ("target-free", 0, "stdout", ("read-only status", "Scope: system", "not-installed", "No changes")),
     "installer-missing-python": ("guard-refusal", 2, "stderr", ("Selected Python interpreter is unavailable", "--interpreter")),
     "installer-prefix-conflict": ("guard-refusal", 2, "stderr", ("Existing file is externally owned", "choose another prefix")),
-    "installer-permission-refusal": ("guard-refusal", 2, "stderr", ("Permission denied",)),
+    "installer-permission-refusal": ("guard-refusal", 2, "stderr", ("Permission denied", "Choose a writable owned", "Check status and pending recovery", "no automatic elevation")),
     "managed-custom-preview": ("disposable-installation", 0, "stdout", ("DiskTools install preview", "Scope: custom", "selected version: " + VERSION, "No installation changes")),
     "managed-custom-install": ("disposable-installation", 0, "stdout", ("Scope: custom", "Status: committed", VERSION)),
     "managed-custom-status": ("disposable-installation", 0, "stdout", ("Scope: custom", "record-matches", "PATH:", VERSION, "No changes")),

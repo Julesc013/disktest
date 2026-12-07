@@ -1155,6 +1155,9 @@ def main(argv=None):
         return 0
     except (InstallError, OSError, ValueError, KeyError, zipfile.BadZipFile, urllib.error.URLError) as error:
         print("DiskTools installer: " + str(error), file=sys.stderr)
+        if isinstance(error, PermissionError):
+            print("Choose a writable owned user/custom/portable prefix, or review the explicit administrator-owned system scope. "
+                  "Check status and pending recovery before retrying; no automatic elevation was attempted.", file=sys.stderr)
         return 2
 
 

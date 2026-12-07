@@ -1,12 +1,12 @@
 
 DISKTEST 0.9.0-rc.5 | SIMULATION - no real device access
 --------------------------------------------------------
-2026-12-07 00:13:36 UTC
+2026-12-07 08:04:46 UTC
 SYNTHETIC: Embedded SUN OEM model marker; qualified full read only, specialist
 acceptance remains
 Activity logging: none; no automatic recovery companion. Save the terminal
 buffer if needed.
-[00:13:36] Checking identity, sector format, health and whether the drive is in
+[08:04:46] Checking identity, sector format, health and whether the drive is in
            use...
 
 Selected drive
@@ -47,20 +47,20 @@ or array mutation will be executed
 optional steps do not replace missing requirements.
   Temperature: off; reported values are still recorded
 Work order confirmed for this procedure.
-[00:13:36] NOTE  HANDOFF sun-unspecified: Unresolved Sun offering; station:
+[08:04:46] NOTE  HANDOFF sun-unspecified: Unresolved Sun offering; station:
                  Identify the applicable Solaris or storage fixture
-[00:13:36] NOTE  Required before platform work: A Linux scan does not replace
+[08:04:46] NOTE  Required before platform work: A Linux scan does not replace
                  the documented Sun acceptance route.
-[00:13:36] Route source sun-solaris: Solaris Disk Testing2, supplied Publisher
+[08:04:46] Route source sun-solaris: Solaris Disk Testing2, supplied Publisher
            procedure, rendered pp. 1-7
-[00:13:36] Route source sun-fc: Testing SUN FC Drives, supplied FC-AL procedure,
+[08:04:46] Route source sun-fc: Testing SUN FC Drives, supplied FC-AL procedure,
            pp. 1-21
-[00:13:36] Route source project: Project workshop policy: verified Linux/backend
+[08:04:46] Route source project: Project workshop policy: verified Linux/backend
            geometry; EMC/Sun/3PAR preserve configuration and permit qualified
            local reads, with specialist acceptance separate; ordinary HP/HPE
            full read by default, selected or required HDD zeroing through
            ordinary effect and approval checks
-[00:13:36] Remote work is a separate reviewed session. Establish the approved
+[08:04:46] Remote work is a separate reviewed session. Establish the approved
            station and ownership before login, then re-audit there; this program
            never selects a host or invokes SSH.
 
@@ -71,7 +71,7 @@ Initial SMART / health evidence
 -------------------------------
 Source: captured response from this earlier query:
 $ smartctl --json=o -x /dev/sdz
-Observation Cef9e497326b3a90e-000006 | captured 2026-12-07T00:13:36.138604+00:00
+Observation Cbfb3234b5ef5d527-000006 | captured 2026-12-07T08:04:46.020930+00:00
 | complete
 smartctl 7.4 [SYNTHETIC FIXTURE; NO HARDWARE QUERIED]
 === START OF INFORMATION SECTION ===
@@ -89,38 +89,42 @@ Native detail omitted from this display; no complete file log is active. Use
   Uncorrected read errors: 0
   Uncorrected write errors: 0
   Uncorrected verify errors: 0
-[00:13:36] Collecting additional native reports; missing optional reports are
+[08:04:46] Collecting additional native reports; missing optional reports are
            recorded separately from required test coverage.
 Deep controller/inquiry output is available with --output verbose. Its full
 command responses are retained when debug logging is enabled.
-[00:13:36] STEP  CMD [SYNTHETIC] sg_inq /dev/sg77
-[00:13:36] EXIT [SYNTHETIC] status=0 elapsed=0.001s
-[00:13:36] STEP  CMD [SYNTHETIC] sg_inq --page=0x80 /dev/sg77
-[00:13:36] EXIT [SYNTHETIC] status=0 elapsed=0.001s
-[00:13:36] STEP  CMD [SYNTHETIC] sg_inq --page=0x83 /dev/sg77
-[00:13:36] EXIT [SYNTHETIC] status=0 elapsed=0.001s
-[00:13:36] STEP  CMD [SYNTHETIC] sg_readcap --readonly /dev/sg77
+[08:04:46] STEP  CMD [SYNTHETIC] sg_inq /dev/sg77
+[08:04:46] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[08:04:46] STEP  CMD [SYNTHETIC] sg_inq --page=0x80 /dev/sg77
+[08:04:46] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[08:04:46] STEP  CMD [SYNTHETIC] sg_inq --page=0x83 /dev/sg77
+[08:04:46] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[08:04:46] STEP  CMD [SYNTHETIC] sg_readcap --long --readonly /dev/sg77
 Read Capacity results [SYNTHETIC]:
-Last logical block address=4194304
+Protection: prot_en=0, p_type=0, p_i_exponent=0
+Last LBA=4194304 (0x400000), Number of logical blocks=4194305
 Logical block length=512 bytes
-Exposed capacity=2147484160 bytes
-[00:13:36] EXIT [SYNTHETIC] status=0 elapsed=0.001s
-[00:13:36] STEP  CMD [SYNTHETIC] sg_logs --list /dev/sg77
-[00:13:36] EXIT [SYNTHETIC] status=0 elapsed=0.001s
-[00:13:36] STEP  CMD [SYNTHETIC] sg_logs --all /dev/sg77
-[00:13:36] EXIT [SYNTHETIC] status=0 elapsed=0.001s
-[00:13:36] OK  Stage 1/3 complete.
+Logical blocks per physical block exponent=0
+Lowest aligned LBA=0
+Device size: 2147484160 bytes
+[08:04:46] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+  Native capacity (16): 4194305 logical blocks × 512 B; 2147484160 B total
+[08:04:46] STEP  CMD [SYNTHETIC] sg_logs --list /dev/sg77
+[08:04:46] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[08:04:46] STEP  CMD [SYNTHETIC] sg_logs --all /dev/sg77
+[08:04:46] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[08:04:46] OK  Stage 1/3 complete.
 
 Step 2 of 3 - Read the entire exposed disk: 2 GiB (2,147,484,160 bytes).
 ------------------------------------------------------------------------
-[00:13:36] STEP  CMD [SYNTHETIC] dd if=/dev/sdz of=/dev/null bs=4M iflag=direct,fullblock,count_bytes count=2147484160 status=progress
+[08:04:46] STEP  CMD [SYNTHETIC] dd if=/dev/sdz of=/dev/null bs=4M iflag=direct,fullblock,count_bytes count=2147484160 status=progress
 Host read [SYNTHETIC] [##########] 100.0% 2GiB/2GiB 204.8MiB/s ETA ~0m00s
 512+1 records in
 512+1 records out
 2147484160 bytes (synthetic) copied, 10.000 s, 215 MB/s
-[00:13:36] EXIT [SYNTHETIC] status=0 elapsed=0.001s
-[00:13:36] OK  Exact direct-read coverage: 2147484160 bytes
-[00:13:36] OK  Stage 2/3 complete.
+[08:04:46] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[08:04:46] OK  Exact direct-read coverage: 2147484160 bytes
+[08:04:46] OK  Stage 2/3 complete.
 
 Step 3 of 3 - Check final health and errors; report completed coverage and
 result.
@@ -130,7 +134,7 @@ Final SMART / health evidence
 -----------------------------
 Source: captured response from this earlier query:
 $ smartctl --json=o -x /dev/sdz
-Observation Cef9e497326b3a90e-000019 | captured 2026-12-07T00:13:36.150065+00:00
+Observation Cbfb3234b5ef5d527-000019 | captured 2026-12-07T08:04:46.031019+00:00
 | complete
 smartctl 7.4 [SYNTHETIC FIXTURE; NO HARDWARE QUERIED]
 === START OF INFORMATION SECTION ===
@@ -148,28 +152,32 @@ Native detail omitted from this display; no complete file log is active. Use
   Uncorrected read errors: 0
   Uncorrected write errors: 0
   Uncorrected verify errors: 0
-[00:13:36] Health comparison: no new issue found in the checked fields
-[00:13:36] Collecting additional native reports; missing optional reports are
+[08:04:46] Health comparison: no new issue found in the checked fields
+[08:04:46] Collecting additional native reports; missing optional reports are
            recorded separately from required test coverage.
 Deep controller/inquiry output is available with --output verbose. Its full
 command responses are retained when debug logging is enabled.
-[00:13:36] STEP  CMD [SYNTHETIC] sg_inq /dev/sg77
-[00:13:36] EXIT [SYNTHETIC] status=0 elapsed=0.001s
-[00:13:36] STEP  CMD [SYNTHETIC] sg_inq --page=0x80 /dev/sg77
-[00:13:36] EXIT [SYNTHETIC] status=0 elapsed=0.001s
-[00:13:36] STEP  CMD [SYNTHETIC] sg_inq --page=0x83 /dev/sg77
-[00:13:36] EXIT [SYNTHETIC] status=0 elapsed=0.001s
-[00:13:36] STEP  CMD [SYNTHETIC] sg_readcap --readonly /dev/sg77
+[08:04:46] STEP  CMD [SYNTHETIC] sg_inq /dev/sg77
+[08:04:46] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[08:04:46] STEP  CMD [SYNTHETIC] sg_inq --page=0x80 /dev/sg77
+[08:04:46] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[08:04:46] STEP  CMD [SYNTHETIC] sg_inq --page=0x83 /dev/sg77
+[08:04:46] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[08:04:46] STEP  CMD [SYNTHETIC] sg_readcap --long --readonly /dev/sg77
 Read Capacity results [SYNTHETIC]:
-Last logical block address=4194304
+Protection: prot_en=0, p_type=0, p_i_exponent=0
+Last LBA=4194304 (0x400000), Number of logical blocks=4194305
 Logical block length=512 bytes
-Exposed capacity=2147484160 bytes
-[00:13:36] EXIT [SYNTHETIC] status=0 elapsed=0.001s
-[00:13:36] STEP  CMD [SYNTHETIC] sg_logs --list /dev/sg77
-[00:13:36] EXIT [SYNTHETIC] status=0 elapsed=0.001s
-[00:13:36] STEP  CMD [SYNTHETIC] sg_logs --all /dev/sg77
-[00:13:36] EXIT [SYNTHETIC] status=0 elapsed=0.001s
-[00:13:36] OK  Stage 3/3 complete.
+Logical blocks per physical block exponent=0
+Lowest aligned LBA=0
+Device size: 2147484160 bytes
+[08:04:46] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+  Native capacity (16): 4194305 logical blocks × 512 B; 2147484160 B total
+[08:04:46] STEP  CMD [SYNTHETIC] sg_logs --list /dev/sg77
+[08:04:46] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[08:04:46] STEP  CMD [SYNTHETIC] sg_logs --all /dev/sg77
+[08:04:46] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[08:04:46] OK  Stage 3/3 complete.
 
 Result
 ------------
@@ -212,7 +220,7 @@ Other reported counters unchanged. Existing defects remain findings below.
 Stage results
 -------------
 3 stages completed; --output verbose shows individual stage timings.
-[00:13:36] NOTE  Limitation: Specialist intended-system acceptance remains
+[08:04:46] NOTE  Limitation: Specialist intended-system acceptance remains
                  required; local read coverage does not establish that
                  acceptance
   Work order: checked by operator; technical result and company acceptance

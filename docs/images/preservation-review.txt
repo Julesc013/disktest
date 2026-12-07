@@ -1,0 +1,185 @@
+
+DISKTEST 0.9.0-rc.5 | SIMULATION - no real device access
+--------------------------------------------------------
+2026-12-07 08:04:17 UTC
+SYNTHETIC: 512e ATA/SATA HDD; metadata, sample, one full zero write
+Activity files can include device serials and local paths. Concise/normal retain
+summaries; verbose/debug retain complete application events. Nothing is
+uploaded.
+None | Concise | Normal | Verbose | Debug
+Log level [Debug]: none
+
+Activity logging: none; no automatic recovery companion. Save the terminal
+buffer if needed.
+
+Advisory drive inventory — does not select a target
+---------------------------------------------------
+SYNTHETIC only: /dev/sdz | 2 GiB | SIMULATED WORKSHOP HDD
+
+Select the physical drive
+-------------------------
+This compact list is a snapshot. Match the physical label; the selected drive is
+checked again before approval.
+   1  /dev/sdz | 2 GiB             SIMULATED WORKSHOP HDD | sata
+      ID: SIM-SATA-HDD | SYNTHETIC; no physical device access
+Path or row number | filter TEXT | next/prev | list | refresh | Help [?] | Quit
+[q]
+Device: 1
+
+[08:04:17] Checking identity, sector format, health and whether the drive is in
+           use...
+
+Selected drive
+--------------
+  Device:    /dev/sdz
+  Model:     SIMULATED WORKSHOP HDD
+  Serial:    SIM-SATA-HDD
+  Type:      HDD / ATA / SATA | 7200 rpm
+  Capacity:  2 GiB (2,147,484,160 bytes)
+  Sectors:   512 logical / 4096 physical bytes
+  Firmware:  SIM1
+  In use:    No active use observed; rechecked before work
+  Layout:    No recognized signatures; this does not establish an empty or
+             erased disk
+  Self-tests: supported
+  Health:    device reports passed
+  Temperature: 32 C | Reallocated sectors: 0 | Pending sectors: 0 | Offline
+  uncorrectable: 0 | Interface CRC errors: 0
+Security/encryption configuration: unreported; no unlock, key change or erase is
+performed
+Check model and serial against the physical drive.
+Yes [y] | No [n]
+Does this model and serial match your drive [No]: yes
+
+Use the carrier/label brand; Enter keeps the detected value.
+Brand/OEM on the physical label [SIMVENDOR]: 
+
+
+Procedure for this drive
+------------------------
+  Procedure: HDD procedure - one full zero write with persistence
+  Target:    /dev/sdz | SIMULATED WORKSHOP HDD | serial SIM-SATA-HDD
+No recognized partition or signature is not proof that the drive is empty.
+Erases existing partitions and data on this drive.
+  Preserve:  Sector format, PI and security/encryption configuration
+1. * Required: Initial identity and health evidence
+2. * Required: Short internal self-test
+3. * Required: Temporary GPT and scratch partition
+4. * Required: Front sample write and comparison
+5. * Required: Temporary ext4 creation and read-only check
+6. * Required: Required temporary metadata cleanup
+7. * Required: One full zero write with persistence
+8. Conditional: Extended self-test if no full host pass completes
+    Only if no complete host pass was recorded; missing host checks remain
+    required.
+9. * Required: Final health, coverage and conclusion
+* Required evidence. Listed steps are planned, not yet verified. Conditional and
+optional steps do not replace missing requirements.
+  Coverage:  Full zero write: 2 GiB (2,147,484,160 bytes); full readback off
+Written bytes count after persistence; a write is not read verification.
+  Finish:    No recognized partition/filesystem signatures
+  Temperature: off; reported values are still recorded
+
+Work-order check
+----------------
+  Order:     QO specifications and additional instructions reviewed.
+  Part:      Drive/carrier and compatibility match the order.
+  System:    This bench is allowed; SAN parts use their specified system.
+  Coverage:  All QO tests included; unavailable/skipped checks remain
+             outstanding.
+Yes [y] | No [n]
+Are all these work-order checks complete [No]: yes
+
+Work order confirmed for this procedure.
+  Target:    /dev/sdz | SIMULATED WORKSHOP HDD | SIM-SATA-HDD
+No recognized partition or signature is not proof that the drive is empty.
+Erases existing partitions and data on this drive.
+Yes [y] | No [n] | Options [o] | Details [d] | Change drive [c] | Help [h] |
+Quit [q] | Preserve data [p]
+Start this procedure [No]: preserve
+
+
+Data preservation selection
+---------------------------
+No approval or earlier completed evidence is carried into the changed plan.
+
+Proposed procedure (not yet approved)
+-------------------------------------
+  Procedure: Full read and diagnostics within the permitted scope
+  Target:    /dev/sdz | SIMULATED WORKSHOP HDD | serial SIM-SATA-HDD
+No recognized partition or signature is not proof that the drive is empty.
+No host data writes are planned.
+  Preserve:  Sector format, PI and security/encryption configuration
+Review: Preserve data selected: diagnostics and qualified full logical read
+only; no host writes, firmware-test starts, discard or detach. Unperformed
+ordinary requirements remain missing.
+1. * Required: Initial identity and health evidence
+2. * Required: One full logical read
+3. * Required: Final health, coverage and conclusion
+* Required evidence. Listed steps are planned, not yet verified. Conditional and
+optional steps do not replace missing requirements.
+Required steps not available: Short internal self-test; Temporary GPT and
+scratch partition; Front sample write and comparison; Temporary ext4 creation
+and read-only check; Required temporary metadata cleanup; One full zero write
+with persistence.
+BLOCKED: Selected data preservation permits diagnostics and full read only; this
+operation is not performed. Missing required evidence prevents PASS.
+  Temperature: off; reported values are still recorded
+Yes [y] | No [n]
+Adopt the data preservation plan [No]: yes
+
+Procedure changed. Review the updated plan and work-order checks before
+starting.
+
+Procedure for this drive
+------------------------
+  Procedure: Full read and diagnostics within the permitted scope
+  Target:    /dev/sdz | SIMULATED WORKSHOP HDD | serial SIM-SATA-HDD
+No recognized partition or signature is not proof that the drive is empty.
+No host data writes are planned.
+  Preserve:  Sector format, PI and security/encryption configuration
+Review: Preserve data selected: diagnostics and qualified full logical read
+only; no host writes, firmware-test starts, discard or detach. Unperformed
+ordinary requirements remain missing.
+1. * Required: Initial identity and health evidence
+2. * Required: One full logical read
+3. * Required: Final health, coverage and conclusion
+* Required evidence. Listed steps are planned, not yet verified. Conditional and
+optional steps do not replace missing requirements.
+Required steps not available: Short internal self-test; Temporary GPT and
+scratch partition; Front sample write and comparison; Temporary ext4 creation
+and read-only check; Required temporary metadata cleanup; One full zero write
+with persistence.
+BLOCKED: Selected data preservation permits diagnostics and full read only; this
+operation is not performed. Missing required evidence prevents PASS.
+  Temperature: off; reported values are still recorded
+
+Work-order check
+----------------
+  Order:     QO specifications and additional instructions reviewed.
+  Part:      Drive/carrier and compatibility match the order.
+  System:    This bench is allowed; SAN parts use their specified system.
+  Coverage:  All QO tests included; unavailable/skipped checks remain
+             outstanding.
+Yes [y] | No [n]
+Are all these work-order checks complete [No]: yes
+
+Work order confirmed for this procedure.
+  Target:    /dev/sdz | SIMULATED WORKSHOP HDD | SIM-SATA-HDD
+This plan does not write host payload or change the drive format.
+Yes [y] | No [n] | Options [o] | Details [d] | Change drive [c] | Help [h] |
+Quit [q] | Preserve data [p]
+Start this procedure [No]: no
+
+No returns to the pending decision; no work starts.
+Yes [y] | No [n]
+Quit this run? [No]: yes
+
+
+Result
+------------
+Not started — you chose to quit
+  Why:       The proposed work was not approved; no qualification stage
+             executed.
+  Next:      Run DiskTest again when ready. Review the same drive and approve
+             the intended procedure.

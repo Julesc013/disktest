@@ -24,7 +24,7 @@ optional steps do not replace missing requirements.
   Target:    /dev/sdz | SIMULATED WORKSHOP SSD | SIM-SED-LOCKED
 This plan does not write host payload or change the drive format.
 Yes [y] | No [n] | Options [o] | Details [d] | Change drive [c] | Help [h] |
-Quit [q]
+Quit [q] | Preserve data [p]
 Collect these diagnostics [No]: exceptions
 
 No eligible exception changes this plan. Already-permitted reads need no
@@ -32,7 +32,7 @@ override; identity, active-use, security and OEM restrictions still apply.
   Target:    /dev/sdz | SIMULATED WORKSHOP SSD | SIM-SED-LOCKED
 This plan does not write host payload or change the drive format.
 Yes [y] | No [n] | Options [o] | Details [d] | Change drive [c] | Help [h] |
-Quit [q]
+Quit [q] | Preserve data [p]
 Collect these diagnostics [No]: no
 
 No returns to the pending decision; no work starts.

@@ -38,7 +38,7 @@ Work order confirmed for this procedure.
 No recognized partition or signature is not proof that the drive is empty.
 Erases existing partitions and data on this drive.
 Yes [y] | No [n] | Options [o] | Details [d] | Change drive [c] | Help [h] |
-Quit [q]
+Quit [q] | Preserve data [p]
 Start this procedure [No]: 
 
 No returns to the pending decision; no work starts.
@@ -46,5 +46,5 @@ Yes [y] | No [n]
 Quit this run? [No]: 
 
 Yes [y] | No [n] | Options [o] | Details [d] | Change drive [c] | Help [h] |
-Quit [q]
+Quit [q] | Preserve data [p]
 Start this procedure [No]: 

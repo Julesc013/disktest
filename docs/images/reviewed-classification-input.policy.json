@@ -1,0 +1,36 @@
+{
+  "schema_version": 1,
+  "policy_id": "capture-fixture",
+  "rules": [],
+  "platforms": [],
+  "sources": [
+    {
+      "id": "capture-source",
+      "title": "Fabricated capture evidence",
+      "revision": "fixture",
+      "reference": "SYNTHETIC ONLY"
+    }
+  ],
+  "reviewed_generic_parts": [
+    {
+      "id": "site-capture-fixture",
+      "reference": "FIXTURE-REVIEW",
+      "reason": "Fabricated reviewed generic equivalence for a synthetic display only",
+      "sources": [
+        "capture-source"
+      ],
+      "match": {
+        "vendor": "SIMVENDOR",
+        "model": "SIMULATED WORKSHOP HDD",
+        "firmware": "SIM1",
+        "protocol": "scsi",
+        "media": "hdd",
+        "size": 2147487744,
+        "logical": 4096,
+        "physical": 4096,
+        "part_number": "FIXTURE-PART",
+        "protection_type": 2
+      }
+    }
+  ]
+}

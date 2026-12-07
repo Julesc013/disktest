@@ -1,4 +1,3 @@
-Yes [y] | No [n]
 Are all these work-order checks complete
 [No]: yes
 
@@ -21,5 +20,6 @@ Scoped continuation
   and data on this drive.
 Yes [y] | No [n] | Options [o] | Details
 [d] | Change drive [c] | Help [h] | Quit
-[q] | Keep original scope [limited]
+[q] | Preserve data [p] | Keep original
+scope [limited]
 Continue with these changes [No]: 

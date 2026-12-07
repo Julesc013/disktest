@@ -1,24 +1,24 @@
-, "path": "/dev/sdz", "planned_mutation": true, "usage_state": "inactive"}
-No recognized partition or signature is not proof that the drive is empty.
 Erases existing partitions and data on this drive.
-[89c2e32d2b265a03e04bda9b948a6fcc #104 2026-12-07T00:13:26.324591+00:00] dialogu
-e.presented category=debug target="3892660bb66772c89aac0bd7" command="" monotoni
-c_seconds=0.04031903199999931 {"actions": [{"aliases": [], "key": "yes", "label"
+[1cf750cfcb400dd218217110e7669f8a #104 2026-12-07T08:04:37.132153+00:00] dialogu
+e.presented category=debug target="549f2534d15767c6e1a23168" command="" monotoni
+c_seconds=0.03181011800000988 {"actions": [{"aliases": [], "key": "yes", "label"
 : "Yes", "mnemonic": "y"}, {"aliases": [], "key": "no", "label": "No", "mnemonic
 ": "n"}, {"aliases": [], "key": "options", "label": "Options", "mnemonic": "o"},
  {"aliases": [], "key": "details", "label": "Details", "mnemonic": "d"}, {"alias
 es": [], "key": "change", "label": "Change drive", "mnemonic": "c"}, {"aliases":
  [], "key": "help", "label": "Help", "mnemonic": "h"}, {"aliases": [], "key": "q
-uit", "label": "Quit", "mnemonic": "q"}], "attempt": 1, "decision_id": "89c2e32d
-2b265a03e04bda9b948a6fcc:D000006", "default": "no", "escape": "stay", "help": "Y
-es starts the displayed procedure, including any scoped changes above. No asks w
-hether to quit, with No as the initial default. y/n are accepted. Options change
-s the proposal; Details shows the plan, commands and observations. Change drive 
-finalizes this target session before a new review. Escape stays at Review. Quit 
-opens a protected No-default question. Expert plan/commands/settings/edit/invest
-igate/exceptions words remain available. Missing required evidence still prevent
-s PASS.", "hint": "", "label": "Start this procedure", "quit_confirmation": fals
-e, "requires_quit_confirmation": true}
+uit", "label": "Quit", "mnemonic": "q"}, {"aliases": [], "key": "preserve", "lab
+el": "Preserve data", "mnemonic": "p"}], "attempt": 1, "decision_id": "1cf750cfc
+b400dd218217110e7669f8a:D000006", "default": "no", "escape": "stay", "help": "Ye
+s starts the displayed procedure, including any scoped changes above. No asks wh
+ether to quit, with No as the initial default. y/n are accepted. Options changes
+ the proposal; Preserve data reviews a wholly nonmutating scope; Details shows t
+he plan, commands and observations. Change drive finalizes this target session b
+efore a new review. Escape stays at Review. Quit opens a protected No-default qu
+estion. Expert plan/commands/settings/edit/investigate/exceptions words remain a
+vailable. Missing required evidence still prevents PASS.", "hint": "", "label": 
+"Start this procedure", "quit_confirmation": false, "requires_quit_confirmation"
+: true}
 Yes [y] | No [n] | Options [o] | Details [d] | Change drive [c] | Help [h] |
-Quit [q]
+Quit [q] | Preserve data [p]
 Start this procedure [No]: 

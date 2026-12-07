@@ -30,8 +30,8 @@ Other reported counters unchanged. Existing defects remain findings below.
 Stage results
 -------------
 3 stages completed; --output verbose shows individual stage timings.
-[00:13:13] NOTE  Review: Current overall health was not established
-[00:13:13] NOTE  Limitation: Required diagnostic evidence is incomplete: current
+[08:04:25] NOTE  Review: Current overall health was not established
+[08:04:25] NOTE  Limitation: Required diagnostic evidence is incomplete: current
                  overall health is unavailable
   Work order: checked by operator; technical result and company acceptance
               remain distinct

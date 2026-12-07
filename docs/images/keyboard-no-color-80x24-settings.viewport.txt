@@ -1,5 +1,4 @@
 
-
 Options
 ------------
    1  Test coverage                tests, ranges and required work
@@ -19,6 +18,7 @@ Options > Test coverage
    3  Temporary partition          1 GiB maximum
    4  Full reads / comparison      read off; compare off
    5  Individual steps             selections and parameters
+   6  Preserve data                ordinary applicable procedure
    0  Back to Options
 Arrows/Tab: focus | Enter: select | Esc: Back
 Setting [Back]: 

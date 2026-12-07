@@ -1,7 +1,7 @@
 
 DISKTEST 0.9.0-rc.5 | SIMULATION - no real device access
 --------------------------------------------------------
-2026-12-07 00:12:53 UTC
+2026-12-07 08:04:02 UTC
 SYNTHETIC: 512e ATA/SATA HDD; metadata, sample, one full zero write
 Activity files can include device serials and local paths. Concise/normal retain summaries;
 verbose/debug retain complete application events. Nothing is uploaded.
@@ -25,7 +25,7 @@ Path or row number | filter TEXT | next/prev | list | refresh | Help [?] | Quit 
 Enter: accept | Esc: stay here
 Device: 
 
-[00:12:53] Checking identity, sector format, health and whether the drive is in use...
+[08:04:02] Checking identity, sector format, health and whether the drive is in use...
 
 Selected drive
 --------------
@@ -92,12 +92,14 @@ Work order confirmed for this procedure.
 No recognized partition or signature is not proof that the drive is empty.
 Erases existing partitions and data on this drive.
 Arrows/Tab: focus | Enter: select | Esc: stay here
-Yes [y] | > No [n] < | Options [o] | Details [d] | Change drive [c] | Help [h] | Quit [q]
+Yes [y] | > No [n] < | Options [o] | Details [d] | Change drive [c] | Help [h] | Quit [q] | Preserve
+data [p]
 Start this procedure [No]: 
 
 Review remains open. Choose an action; nothing was approved.
 Arrows/Tab: focus | Enter: select | Esc: stay here
-Yes [y] | > No [n] < | Options [o] | Details [d] | Change drive [c] | Help [h] | Quit [q]
+Yes [y] | > No [n] < | Options [o] | Details [d] | Change drive [c] | Help [h] | Quit [q] | Preserve
+data [p]
 Start this procedure [No]: 
 
 
@@ -119,6 +121,7 @@ Options > Test coverage
    3  Temporary partition          1 GiB maximum
    4  Full reads / comparison      read off; compare off
    5  Individual steps             selections and parameters
+   6  Preserve data                ordinary applicable procedure
    0  Back to Options
 Arrows/Tab: focus | Enter: select | Esc: Back
 Setting [Back]: 
@@ -139,7 +142,8 @@ Plan unchanged. Type plan to display it again.
 No recognized partition or signature is not proof that the drive is empty.
 Erases existing partitions and data on this drive.
 Arrows/Tab: focus | Enter: select | Esc: stay here
-Yes [y] | > No [n] < | Options [o] | Details [d] | Change drive [c] | Help [h] | Quit [q]
+Yes [y] | > No [n] < | Options [o] | Details [d] | Change drive [c] | Help [h] | Quit [q] | Preserve
+data [p]
 Start this procedure [No]: 
 
 
@@ -158,7 +162,8 @@ Detail [Back]:
 No recognized partition or signature is not proof that the drive is empty.
 Erases existing partitions and data on this drive.
 Arrows/Tab: focus | Enter: select | Esc: stay here
-Yes [y] | > No [n] < | Options [o] | Details [d] | Change drive [c] | Help [h] | Quit [q]
+Yes [y] | > No [n] < | Options [o] | Details [d] | Change drive [c] | Help [h] | Quit [q] | Preserve
+data [p]
 Start this procedure [No]: 
 
 No returns to the pending decision; no work starts.

@@ -1,7 +1,7 @@
 
 DISKTEST 0.9.0-rc.5 | SIMULATION - no real device access
 --------------------------------------------------------
-2026-12-07 00:13:18 UTC
+2026-12-07 08:04:29 UTC
 SYNTHETIC: ATA security enabled and locked; never unlock, erase or change keys
 Activity files can include device serials and local paths. Concise/normal retain
 summaries; verbose/debug retain complete application events. Nothing is
@@ -26,7 +26,7 @@ Path or row number | filter TEXT | next/prev | list | refresh | Help [?] | Quit
 [q]
 Device: 1
 
-[00:13:18] Checking identity, sector format, health and whether the drive is in
+[08:04:29] Checking identity, sector format, health and whether the drive is in
            use...
 
 Selected drive
@@ -77,7 +77,7 @@ optional steps do not replace missing requirements.
   Target:    /dev/sdz | SIMULATED WORKSHOP SSD | SIM-SED-LOCKED
 This plan does not write host payload or change the drive format.
 Yes [y] | No [n] | Options [o] | Details [d] | Change drive [c] | Help [h] |
-Quit [q]
+Quit [q] | Preserve data [p]
 Collect these diagnostics [No]: exceptions
 
 No eligible exception changes this plan. Already-permitted reads need no
@@ -85,7 +85,7 @@ override; identity, active-use, security and OEM restrictions still apply.
   Target:    /dev/sdz | SIMULATED WORKSHOP SSD | SIM-SED-LOCKED
 This plan does not write host payload or change the drive format.
 Yes [y] | No [n] | Options [o] | Details [d] | Change drive [c] | Help [h] |
-Quit [q]
+Quit [q] | Preserve data [p]
 Collect these diagnostics [No]: no
 
 No returns to the pending decision; no work starts.

@@ -1,8 +1,7 @@
-                                   (interactive selection)
-   2  Verified sample size         1 GiB maximum per sample
    3  Temporary partition          1 GiB maximum
    4  Full reads / comparison      read off; compare off
    5  Individual steps             selections and parameters
+   6  Preserve data                ordinary applicable procedure
    0  Back to Options
 Setting [Back]: 4
 
@@ -23,6 +22,7 @@ Options > Test coverage
    3  Temporary partition          1 GiB maximum
    4  Full reads / comparison      read off; compare off
    5  Individual steps             selections and parameters
+   6  Preserve data                ordinary applicable procedure
    0  Back to Options
 Setting [Back]: 5
 

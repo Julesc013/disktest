@@ -1,0 +1,50 @@
+and read-only check; Required temporary metadata cleanup; One full zero write
+with persistence.
+BLOCKED: Selected data preservation permits diagnostics and full read only; this
+operation is not performed. Missing required evidence prevents PASS.
+  Temperature: off; reported values are still recorded
+Yes [y] | No [n]
+Adopt the data preservation plan [No]: yes
+
+Procedure changed. Review the updated plan and work-order checks before
+starting.
+
+Procedure for this drive
+------------------------
+  Procedure: Full read and diagnostics within the permitted scope
+  Target:    /dev/sdz | SIMULATED WORKSHOP HDD | serial SIM-SATA-HDD
+No recognized partition or signature is not proof that the drive is empty.
+No host data writes are planned.
+  Preserve:  Sector format, PI and security/encryption configuration
+Review: Preserve data selected: diagnostics and qualified full logical read
+only; no host writes, firmware-test starts, discard or detach. Unperformed
+ordinary requirements remain missing.
+1. * Required: Initial identity and health evidence
+2. * Required: One full logical read
+3. * Required: Final health, coverage and conclusion
+* Required evidence. Listed steps are planned, not yet verified. Conditional and
+optional steps do not replace missing requirements.
+Required steps not available: Short internal self-test; Temporary GPT and
+scratch partition; Front sample write and comparison; Temporary ext4 creation
+and read-only check; Required temporary metadata cleanup; One full zero write
+with persistence.
+BLOCKED: Selected data preservation permits diagnostics and full read only; this
+operation is not performed. Missing required evidence prevents PASS.
+  Temperature: off; reported values are still recorded
+
+Work-order check
+----------------
+  Order:     QO specifications and additional instructions reviewed.
+  Part:      Drive/carrier and compatibility match the order.
+  System:    This bench is allowed; SAN parts use their specified system.
+  Coverage:  All QO tests included; unavailable/skipped checks remain
+             outstanding.
+Yes [y] | No [n]
+Are all these work-order checks complete [No]: yes
+
+Work order confirmed for this procedure.
+  Target:    /dev/sdz | SIMULATED WORKSHOP HDD | SIM-SATA-HDD
+This plan does not write host payload or change the drive format.
+Yes [y] | No [n] | Options [o] | Details [d] | Change drive [c] | Help [h] |
+Quit [q] | Preserve data [p]
+Start this procedure [No]: 

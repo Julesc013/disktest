@@ -1,4 +1,3 @@
-   1  Test coverage                tests, ranges and required work
    2  Run behaviour                pauses, timing and investigation
    3  Display and recording        screen, input and optional evidence file
    a  Advanced                     individual steps and parameters
@@ -17,6 +16,7 @@ Options > Test coverage
    3  Temporary partition          1 GiB maximum
    4  Full reads / comparison      read off; compare off
    5  Individual steps             selections and parameters
+   6  Preserve data                ordinary applicable procedure
    0  Back to Options
 Setting [Back]: 99
 

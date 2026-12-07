@@ -1,6 +1,6 @@
 Source: captured response from this earlier query:
 $ smartctl --json=o -x /dev/sdz
-Observation Cf2ebaabe220cfee2-000053 | captured 2026-12-07T00:13:24.704013+00:00
+Observation C392aaf4ef9480e3a-000053 | captured 2026-12-07T08:04:35.665816+00:00
 | complete
   Overall health: device reports passed
   Temperature: 32 C
@@ -8,17 +8,17 @@ Observation Cf2ebaabe220cfee2-000053 | captured 2026-12-07T00:13:24.704013+00:00
   Pending sectors: 0
   Offline uncorrectable: 0
   Interface CRC errors: 0
-[00:13:24] STEP  CMD [SYNTHETIC] hdparm -I /dev/sdz
-Captured diagnostic Df2ebaabe220cfee2-000002 | capture time not recorded
+[08:04:35] STEP  CMD [SYNTHETIC] hdparm -I /dev/sdz
+Captured diagnostic D392aaf4ef9480e3a-000002 | capture time not recorded
 Captured source: hdparm -I /dev/sdz
 Diagnostic status 1; incomplete capture/operation
   Device cache synchronization failed: Input/output error [SYNTHETIC]
-[00:13:24] NOTE  EXIT [SYNTHETIC] status=1 elapsed=0.001s
-[00:13:24] NOTE  Diagnostic unavailable/failed; preserved status and output
+[08:04:35] NOTE  EXIT [SYNTHETIC] status=1 elapsed=0.001s
+[08:04:35] NOTE  Diagnostic unavailable/failed; preserved status and output
                  above, not considered healthy
-[00:13:24] NOTE  Diagnostic indicates a possible path/access fault; further
+[08:04:35] NOTE  Diagnostic indicates a possible path/access fault; further
                  workload is held: hdparm -I /dev/sdz
-[00:13:24] NOTE  Disposition: preserve this record, inspect the recorded
+[08:04:35] NOTE  Disposition: preserve this record, inspect the recorded
                  status/sense evidence, and re-audit before a new run. Partial
                  destructive stages are never automatically resumed.
 

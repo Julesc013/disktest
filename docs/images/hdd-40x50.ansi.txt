@@ -2,7 +2,7 @@
 [1;36mDISKTEST 0.9.0-rc.5 | SIMULATION - no
 real device access[0m
 [2m----------------------------------------[0m
-[2m2026-12-07 00:12:44 UTC[0m
+[2m2026-12-07 08:03:53 UTC[0m
 SYNTHETIC: 512e ATA/SATA HDD; metadata,
 sample, one full zero write
 Activity files can include device
@@ -38,7 +38,7 @@ next/prev | list | refresh | Help [?] |
 Quit [q][0m
 [1;36mDevice: [0m1
 
-[2m[00:12:44] [0mChecking identity, sector
+[2m[08:03:53] [0mChecking identity, sector
   format, health and whether the drive
   is in use...
 
@@ -148,7 +148,7 @@ not proof that the drive is empty.[0m
 this drive.[0m
 [1mYes [y] | No [n] | Options [o] | Details
 [d] | Change drive [c] | Help [h] | Quit
-[q][0m
+[q] | Preserve data [p][0m
 [1;36mStart this procedure [No]: [0moptions
 
 
@@ -178,6 +178,8 @@ this drive.[0m
 [1m      compare off[0m
 [1;36m   5  [0m[1mIndividual steps: selections and[0m
 [1m      parameters[0m
+[1;36m   6  [0m[1mPreserve data: ordinary applicable[0m
+[1m      procedure[0m
 [1;36m   0  [0m[1mBack to Options[0m
 [1;36mSetting [Back]: [0m0
 
@@ -205,7 +207,7 @@ not proof that the drive is empty.[0m
 this drive.[0m
 [1mYes [y] | No [n] | Options [o] | Details
 [d] | Change drive [c] | Help [h] | Quit
-[q][0m
+[q] | Preserve data [p][0m
 [1;36mStart this procedure [No]: [0mno
 
 No returns to the pending decision; no

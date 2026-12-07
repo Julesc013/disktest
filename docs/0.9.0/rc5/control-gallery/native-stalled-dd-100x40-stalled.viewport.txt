@@ -1,4 +1,4 @@
-[00:14:11] $ /tmp/tmpbli6zijm/dd if=/tmp/tmpbli6zijm/slow-input of=/dev/null bs=64K count=8388608 if
+[08:05:30] $ /tmp/tmptv96ab2_/dd if=/tmp/tmptv96ab2_/slow-input of=/dev/null bs=64K count=8388608 if
 lag=fullblock,count_bytes status=progress
   Progress:  Host read; reported bytes await command completion and coverage/persistence validation.
 3342336/8388608 B reported; waiting for native result; no increase 15.1s; output age 15.1s; elapsed

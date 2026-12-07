@@ -1,0 +1,138 @@
+{
+  "schema": 1,
+  "scope": "Static material field and producer API inventory only; no runtime producer execution, physical or operator coverage inferred",
+  "runtime_source_commit": "ff516e996968dc2f65b82718351b07ee5ea4f0e6",
+  "runtime_tree_sha256": "c089a58012204120d7736fbbbf3c8a5c1ebb3210174e32bbe73fc405ad9160b7",
+  "tool": "tools/inventory_event_producers_rc5.py",
+  "tool_sha256": "d9195dcabc48c772e2074a4feb7b8e181d46ba4dfe07f7a566ffad220e209aec",
+  "attachment": {
+    "path": "event-producer-inventory-20261207.json.gz",
+    "bytes": 79934,
+    "sha256": "093be526b3b1caecfeb3bd2ca9c58aad6f4b845e38c79ec3bcbf843dddf2dcae"
+  },
+  "verification": "python -B tools/inventory_event_producers_rc5.py --verify docs/0.9.0/rc5/receipts/event-producer-inventory-20261207.json.gz --require-classified (passed against this branch)",
+  "static_counts": {
+    "emergency": 28,
+    "explicit-projection-only": 27,
+    "forwarding-envelope": 1,
+    "indirect-lifecycle": 15,
+    "indirect-recovery": 15,
+    "indirect-ui": 579,
+    "literal-event": 73,
+    "machine-document": 3,
+    "non-event-io": 3,
+    "not-event-api": 67,
+    "pre-event-entry": 11,
+    "render-only": 35,
+    "retained-ledger-only": 4,
+    "sink-write": 3
+  },
+  "event_kinds": 55,
+  "unknown_explicit_call_sites": [],
+  "unknown_explicit_indirect_references": [],
+  "dynamic_payload_categories": [
+    "activity.snapshot",
+    "capacity.readcap16",
+    "command.cleanup_failure",
+    "command.start",
+    "command.status",
+    "command.terminal",
+    "config.report",
+    "coverage.accepted",
+    "doctor.report",
+    "finding.created",
+    "finding.transition",
+    "internal_io.terminal",
+    "inventory.kernel",
+    "message",
+    "observation.recovery",
+    "observation.terminal",
+    "recovery.transition",
+    "settings.selection",
+    "stage.accepted",
+    "stage.terminal",
+    "target.context"
+  ],
+  "retained_only_evidence_candidates": [
+    {
+      "site": "disktest_core/command_runner.py:170:12",
+      "scope": "Runner.annotate_observation"
+    },
+    {
+      "site": "disktest_core/command_runner.py:242:12",
+      "scope": "Runner.confirm_discovery_observation"
+    },
+    {
+      "site": "disktest_core/command_runner.py:250:8",
+      "scope": "Runner.mark_diagnostic_recovered"
+    },
+    {
+      "site": "disktest_core/recovery_control.py:76:8",
+      "scope": "RecoveryController.event"
+    }
+  ],
+  "focused_tests": {
+    "source": "tests/test_event_producer_inventory_rc5.py",
+    "passed": 4,
+    "failed": 0,
+    "skipped": 0
+  },
+  "references": [
+    {
+      "path": "docs/0.9.0/rc5/DESIGN.md",
+      "sha256": "78a7483bb3b9d6e8fe596968d8dc1c5b3b0e3415e48d8515c702f14398b43a17",
+      "scope": "Existing event and projection contract, \u00a7\u00a74.1\u20134.3; not a test result"
+    },
+    {
+      "path": "tests/test_rc5_event_routes.py",
+      "sha256": "5ec815d0858059de9a837a8a5e5972a8e50aee37e1601d5f0a548508a8583233",
+      "scope": "Existing event producer/route tests; code reference, no execution credit in static audit"
+    },
+    {
+      "path": "tests/test_rc5_command_lifecycle.py",
+      "sha256": "5cf653c57f98f094b2ffe00017ba56b5ee66dc26699b11a8c1235870b3c06aee",
+      "scope": "Existing command attempt/terminal accounting tests; code reference"
+    },
+    {
+      "path": "tests/test_rc5_recording_segments.py",
+      "sha256": "10ed74c7e906927c087cf32bc58da23a32e7d4648c8069120e645025f22f12aa",
+      "scope": "Existing recording-segment boundary tests; code reference"
+    },
+    {
+      "path": "tests/test_journal_boundary_rc5.py",
+      "sha256": "f06ad2e50c57f104942f1ebdbf4553377600ea354e6c5963099e515a79f0fcd9",
+      "scope": "Actual writer and UI boundary focused regression; results separately retained"
+    },
+    {
+      "path": "docs/0.9.0/rc5/receipts/m3-event-command-segments-20261207.json",
+      "sha256": "f8221293504f079af8323365cd6cfff33d5318715525d63398cf39d9b83f624c",
+      "scope": "Previous M3 exact-source event lifecycle receipt; historical runtime identity"
+    },
+    {
+      "path": "docs/0.9.0/rc5/receipts/m6-finishing-audit-20261207.json",
+      "sha256": "60e7638bfea2bf37b544f1983890040453ce652e2628185fe722dff104e8565f",
+      "scope": "Previous forty-mode and edge qualification; prior runtime identity"
+    },
+    {
+      "path": "docs/0.9.0/rc5/receipts/final-local-qualification-20261207.json",
+      "sha256": "6621ff3ca93bb20f466ed4441548224900cc0351d425f1dc8990cb46c1bd3855",
+      "scope": "Previous full suite/projection/stress receipt; prior runtime identity"
+    },
+    {
+      "path": "docs/0.9.0/rc5/receipts/journal-boundary-finishing-20261207.json",
+      "sha256": "5cb01977b2da2ea913aa7b1a658289eeddbf67bb580466dbd3ab9f75cde3277f",
+      "scope": "Current branch journal/runtime focused and capture receipt"
+    }
+  ],
+  "limits": [
+    "AST inventories explicit known producer API edges, not an arbitrary interprocedural Python call graph. Dynamic dispatch/aliases not represented by these edges are not proven absent.",
+    "Literal fields are field-name evidence from source, not requiredness, runtime coverage, semantic validity or a schema migration.",
+    "Possible local fields are nearby lexical assignments and explicit recovery/caller details, not proven reaching definitions; mutable or computed shapes remain unresolved.",
+    "Indirect UI edges can produce zero or multiple message/decision events according to actual conditions, quiet mode, chunking, retries and delivery state.",
+    "Retained ledger-only and emergency/secondary projections are explicitly isolated; no claim that the sequencer records those raw writes as additional events.",
+    "Delivery, runtime producer-route execution, device and operator evidence remain separate acceptance boundaries.",
+    "Re-run the executable inventory on exact integrated runtime; this static audit is not a G1 seal.",
+    "Two retained-only observation updates (annotation and subsequent target attribution) are not independently emitted at those append sites. They are retained for report projection; explicitly review whether their independent typed event/coverage contract requires more than the existing ledger record.",
+    "Remaining dynamic sources and nested payload shapes need actual branch/route evidence in addition to static owner mapping. A producer discovered by this scanner is not automatically a producer observed by the final test suite."
+  ]
+}

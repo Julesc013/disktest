@@ -1,0 +1,732 @@
+{
+  "complete_verifier_result": {
+    "closed_screen_contracts": 82,
+    "physical_or_operator_qualification": false,
+    "registered_screens": 82,
+    "remaining": [],
+    "schema": 1,
+    "semantic_frame_bindings": 416,
+    "status": "complete",
+    "with_representative_frames": 82
+  },
+  "native_variant_evidence_limitation": "Separate actual system and platform receipts supplement representative ordinary frames; no false claim of native/root screenshot acquisition.",
+  "operator_qualification": false,
+  "physical_qualification": false,
+  "prior_map_sha256": "bab416bc9e94863571cc9c3b2ded4989b9d9af9ef8c6705035bdefa171134e27",
+  "reviewed_map_sha256": "76babe6b107f91d65e24e99aa69408c6ab12452f0eca2a2420fb5bcfec841a2d",
+  "runtime_tree_sha256": "963589403b0ebca4851e8ba1e1b01b538cab3becdf1ccc5fe2c7b784c4067124",
+  "schema": 1,
+  "screen_decisions": [
+    {
+      "decision": "The staged focused route and actual semantic markers are all present in the independently validated complete integrated startup/control/route captures; source/generator binding and exact viewport/raw-prefix checks passed.",
+      "frame_bindings": 18,
+      "original_remaining": "Proposed software contract closure from actual focused route evidence; pending independently verified complete integrated-source capture.",
+      "screen_id": "S01",
+      "status": "reviewed_software_contract"
+    },
+    {
+      "decision": "Actual integrated-source Python 3.7.17 source/pyz refusals (12); native Darwin source refusals (6), all before target; missing interpreter frame remains representative. Native scopes are raw-command receipts, not additional PNGs.",
+      "frame_bindings": 1,
+      "native_receipts": [
+        "exploratory-python-3.7.17-refusal.zip",
+        "exploratory-macos-arm64.zip"
+      ],
+      "original_remaining": "Actual below-floor CPython 3.7.17 and native Darwin early refusals on final integrated source; dispatch separate isolated explore/disktest branch.",
+      "screen_id": "S02",
+      "status": "reviewed_software_contract"
+    },
+    {
+      "actual_checks": [
+        "Actual owned administrator isolated source version",
+        "Actual administrator nonisolated source refuses before dispatch",
+        "Actual administrator source trust refusal on replaceable child parent",
+        "Actual owned source works after restoring trust boundary"
+      ],
+      "decision": "Actual integrated administrator-owned isolated lifecycle confirms the outstanding semantic variant; existing ordinary-route frames are retained without relabelling them as root screenshots.",
+      "frame_bindings": 4,
+      "native_receipt": "system-install.json",
+      "original_remaining": "Exact final hosted isolated administrator trust/isolation refusal and positive owned-source version evidence; local insufficient privilege and incomplete delivery captured.",
+      "screen_id": "S03",
+      "status": "reviewed_software_contract"
+    },
+    {
+      "decision": "The staged focused route and actual semantic markers are all present in the independently validated complete integrated startup/control/route captures; source/generator binding and exact viewport/raw-prefix checks passed.",
+      "frame_bindings": 3,
+      "original_remaining": "Proposed software contract closure from actual focused route evidence; pending independently verified complete integrated-source capture.",
+      "screen_id": "S04",
+      "status": "reviewed_software_contract"
+    },
+    {
+      "decision": "Prior accepted representative contract independently reverified against the exact integrated source.",
+      "frame_bindings": 3,
+      "original_remaining": "",
+      "screen_id": "S05",
+      "status": "reviewed_software_contract"
+    },
+    {
+      "decision": "Prior accepted representative contract independently reverified against the exact integrated source.",
+      "frame_bindings": 5,
+      "original_remaining": "",
+      "screen_id": "S06",
+      "status": "reviewed_software_contract"
+    },
+    {
+      "decision": "The staged focused route and actual semantic markers are all present in the independently validated complete integrated startup/control/route captures; source/generator binding and exact viewport/raw-prefix checks passed.",
+      "frame_bindings": 13,
+      "original_remaining": "Proposed software contract closure from actual focused route evidence; pending independently verified complete integrated-source capture.",
+      "screen_id": "S07",
+      "status": "reviewed_software_contract"
+    },
+    {
+      "decision": "The staged focused route and actual semantic markers are all present in the independently validated complete integrated startup/control/route captures; source/generator binding and exact viewport/raw-prefix checks passed.",
+      "frame_bindings": 9,
+      "original_remaining": "Proposed software contract closure from actual focused route evidence; pending independently verified complete integrated-source capture.",
+      "screen_id": "S08",
+      "status": "reviewed_software_contract"
+    },
+    {
+      "decision": "Prior accepted representative contract independently reverified against the exact integrated source.",
+      "frame_bindings": 3,
+      "original_remaining": "",
+      "screen_id": "S09",
+      "status": "reviewed_software_contract"
+    },
+    {
+      "decision": "The staged focused route and actual semantic markers are all present in the independently validated complete integrated startup/control/route captures; source/generator binding and exact viewport/raw-prefix checks passed.",
+      "frame_bindings": 8,
+      "original_remaining": "Proposed software contract closure from actual focused route evidence; pending independently verified complete integrated-source capture.",
+      "screen_id": "S10",
+      "status": "reviewed_software_contract"
+    },
+    {
+      "decision": "Prior accepted representative contract independently reverified against the exact integrated source.",
+      "frame_bindings": 5,
+      "original_remaining": "",
+      "screen_id": "S11",
+      "status": "reviewed_software_contract"
+    },
+    {
+      "decision": "The staged focused route and actual semantic markers are all present in the independently validated complete integrated startup/control/route captures; source/generator binding and exact viewport/raw-prefix checks passed.",
+      "frame_bindings": 4,
+      "original_remaining": "Proposed software contract closure from actual focused route evidence; pending independently verified complete integrated-source capture.",
+      "screen_id": "S12",
+      "status": "reviewed_software_contract"
+    },
+    {
+      "decision": "The staged focused route and actual semantic markers are all present in the independently validated complete integrated startup/control/route captures; source/generator binding and exact viewport/raw-prefix checks passed.",
+      "frame_bindings": 6,
+      "original_remaining": "Proposed software contract closure from actual focused route evidence; pending independently verified complete integrated-source capture.",
+      "screen_id": "S13",
+      "status": "reviewed_software_contract"
+    },
+    {
+      "decision": "Prior accepted representative contract independently reverified against the exact integrated source.",
+      "frame_bindings": 2,
+      "original_remaining": "",
+      "screen_id": "S14",
+      "status": "reviewed_software_contract"
+    },
+    {
+      "decision": "The staged focused route and actual semantic markers are all present in the independently validated complete integrated startup/control/route captures; source/generator binding and exact viewport/raw-prefix checks passed.",
+      "frame_bindings": 12,
+      "original_remaining": "Proposed software contract closure from actual focused route evidence; pending independently verified complete integrated-source capture.",
+      "screen_id": "S15",
+      "status": "reviewed_software_contract"
+    },
+    {
+      "decision": "The staged focused route and actual semantic markers are all present in the independently validated complete integrated startup/control/route captures; source/generator binding and exact viewport/raw-prefix checks passed.",
+      "frame_bindings": 4,
+      "original_remaining": "Proposed software contract closure from actual focused route evidence; pending independently verified complete integrated-source capture.",
+      "screen_id": "S16",
+      "status": "reviewed_software_contract"
+    },
+    {
+      "decision": "Prior accepted representative contract independently reverified against the exact integrated source.",
+      "frame_bindings": 4,
+      "original_remaining": "",
+      "screen_id": "S17",
+      "status": "reviewed_software_contract"
+    },
+    {
+      "decision": "The staged focused route and actual semantic markers are all present in the independently validated complete integrated startup/control/route captures; source/generator binding and exact viewport/raw-prefix checks passed.",
+      "frame_bindings": 6,
+      "original_remaining": "Proposed software contract closure from actual focused route evidence; pending independently verified complete integrated-source capture.",
+      "screen_id": "S18",
+      "status": "reviewed_software_contract"
+    },
+    {
+      "decision": "The staged focused route and actual semantic markers are all present in the independently validated complete integrated startup/control/route captures; source/generator binding and exact viewport/raw-prefix checks passed.",
+      "frame_bindings": 6,
+      "original_remaining": "Proposed software contract closure from actual focused route evidence; pending independently verified complete integrated-source capture.",
+      "screen_id": "S19",
+      "status": "reviewed_software_contract"
+    },
+    {
+      "decision": "Prior accepted representative contract independently reverified against the exact integrated source.",
+      "frame_bindings": 2,
+      "original_remaining": "",
+      "screen_id": "S20",
+      "status": "reviewed_software_contract"
+    },
+    {
+      "decision": "The staged focused route and actual semantic markers are all present in the independently validated complete integrated startup/control/route captures; source/generator binding and exact viewport/raw-prefix checks passed.",
+      "frame_bindings": 5,
+      "original_remaining": "Proposed software contract closure from actual focused route evidence; pending independently verified complete integrated-source capture.",
+      "screen_id": "S21",
+      "status": "reviewed_software_contract"
+    },
+    {
+      "decision": "The staged focused route and actual semantic markers are all present in the independently validated complete integrated startup/control/route captures; source/generator binding and exact viewport/raw-prefix checks passed.",
+      "frame_bindings": 5,
+      "original_remaining": "Proposed software contract closure from actual focused route evidence; pending independently verified complete integrated-source capture.",
+      "screen_id": "S22",
+      "status": "reviewed_software_contract"
+    },
+    {
+      "decision": "The staged focused route and actual semantic markers are all present in the independently validated complete integrated startup/control/route captures; source/generator binding and exact viewport/raw-prefix checks passed.",
+      "frame_bindings": 6,
+      "original_remaining": "Proposed software contract closure from actual focused route evidence; pending independently verified complete integrated-source capture.",
+      "screen_id": "S23",
+      "status": "reviewed_software_contract"
+    },
+    {
+      "decision": "The staged focused route and actual semantic markers are all present in the independently validated complete integrated startup/control/route captures; source/generator binding and exact viewport/raw-prefix checks passed.",
+      "frame_bindings": 4,
+      "original_remaining": "Proposed software contract closure from actual focused route evidence; pending independently verified complete integrated-source capture.",
+      "screen_id": "S24",
+      "status": "reviewed_software_contract"
+    },
+    {
+      "decision": "Prior accepted representative contract independently reverified against the exact integrated source.",
+      "frame_bindings": 3,
+      "original_remaining": "",
+      "screen_id": "S25",
+      "status": "reviewed_software_contract"
+    },
+    {
+      "decision": "The staged focused route and actual semantic markers are all present in the independently validated complete integrated startup/control/route captures; source/generator binding and exact viewport/raw-prefix checks passed.",
+      "frame_bindings": 4,
+      "original_remaining": "Proposed software contract closure from actual focused route evidence; pending independently verified complete integrated-source capture.",
+      "screen_id": "S26",
+      "status": "reviewed_software_contract"
+    },
+    {
+      "decision": "Prior accepted representative contract independently reverified against the exact integrated source.",
+      "frame_bindings": 1,
+      "original_remaining": "",
+      "screen_id": "S27",
+      "status": "reviewed_software_contract"
+    },
+    {
+      "decision": "Prior accepted representative contract independently reverified against the exact integrated source.",
+      "frame_bindings": 3,
+      "original_remaining": "",
+      "screen_id": "S28",
+      "status": "reviewed_software_contract"
+    },
+    {
+      "decision": "The staged focused route and actual semantic markers are all present in the independently validated complete integrated startup/control/route captures; source/generator binding and exact viewport/raw-prefix checks passed.",
+      "frame_bindings": 5,
+      "original_remaining": "Proposed software contract closure from actual focused route evidence; pending independently verified complete integrated-source capture.",
+      "screen_id": "S29",
+      "status": "reviewed_software_contract"
+    },
+    {
+      "decision": "Prior accepted representative contract independently reverified against the exact integrated source.",
+      "frame_bindings": 4,
+      "original_remaining": "",
+      "screen_id": "S30",
+      "status": "reviewed_software_contract"
+    },
+    {
+      "decision": "Prior accepted representative contract independently reverified against the exact integrated source.",
+      "frame_bindings": 4,
+      "original_remaining": "",
+      "screen_id": "S31",
+      "status": "reviewed_software_contract"
+    },
+    {
+      "decision": "Prior accepted representative contract independently reverified against the exact integrated source.",
+      "frame_bindings": 7,
+      "original_remaining": "",
+      "screen_id": "S32",
+      "status": "reviewed_software_contract"
+    },
+    {
+      "decision": "The staged focused route and actual semantic markers are all present in the independently validated complete integrated startup/control/route captures; source/generator binding and exact viewport/raw-prefix checks passed.",
+      "frame_bindings": 3,
+      "original_remaining": "Proposed software contract closure from actual focused route evidence; pending independently verified complete integrated-source capture.",
+      "screen_id": "S33",
+      "status": "reviewed_software_contract"
+    },
+    {
+      "decision": "Prior accepted representative contract independently reverified against the exact integrated source.",
+      "frame_bindings": 5,
+      "original_remaining": "",
+      "screen_id": "S34",
+      "status": "reviewed_software_contract"
+    },
+    {
+      "decision": "Prior accepted representative contract independently reverified against the exact integrated source.",
+      "frame_bindings": 1,
+      "original_remaining": "",
+      "screen_id": "S35",
+      "status": "reviewed_software_contract"
+    },
+    {
+      "decision": "The staged focused route and actual semantic markers are all present in the independently validated complete integrated startup/control/route captures; source/generator binding and exact viewport/raw-prefix checks passed.",
+      "frame_bindings": 2,
+      "original_remaining": "Proposed software contract closure from actual focused route evidence; pending independently verified complete integrated-source capture.",
+      "screen_id": "S36",
+      "status": "reviewed_software_contract"
+    },
+    {
+      "decision": "Prior accepted representative contract independently reverified against the exact integrated source.",
+      "frame_bindings": 1,
+      "original_remaining": "",
+      "screen_id": "S37",
+      "status": "reviewed_software_contract"
+    },
+    {
+      "decision": "The staged focused route and actual semantic markers are all present in the independently validated complete integrated startup/control/route captures; source/generator binding and exact viewport/raw-prefix checks passed.",
+      "frame_bindings": 4,
+      "original_remaining": "Proposed software contract closure from actual focused route evidence; pending independently verified complete integrated-source capture.",
+      "screen_id": "S38",
+      "status": "reviewed_software_contract"
+    },
+    {
+      "decision": "Prior accepted representative contract independently reverified against the exact integrated source.",
+      "frame_bindings": 1,
+      "original_remaining": "",
+      "screen_id": "S39",
+      "status": "reviewed_software_contract"
+    },
+    {
+      "decision": "The staged focused route and actual semantic markers are all present in the independently validated complete integrated startup/control/route captures; source/generator binding and exact viewport/raw-prefix checks passed.",
+      "frame_bindings": 5,
+      "original_remaining": "Proposed software contract closure from actual focused route evidence; pending independently verified complete integrated-source capture.",
+      "screen_id": "S40",
+      "status": "reviewed_software_contract"
+    },
+    {
+      "decision": "The staged focused route and actual semantic markers are all present in the independently validated complete integrated startup/control/route captures; source/generator binding and exact viewport/raw-prefix checks passed.",
+      "frame_bindings": 5,
+      "original_remaining": "Proposed software contract closure from actual focused route evidence; pending independently verified complete integrated-source capture.",
+      "screen_id": "S41",
+      "status": "reviewed_software_contract"
+    },
+    {
+      "decision": "Prior accepted representative contract independently reverified against the exact integrated source.",
+      "frame_bindings": 3,
+      "original_remaining": "",
+      "screen_id": "S42",
+      "status": "reviewed_software_contract"
+    },
+    {
+      "decision": "The staged focused route and actual semantic markers are all present in the independently validated complete integrated startup/control/route captures; source/generator binding and exact viewport/raw-prefix checks passed.",
+      "frame_bindings": 10,
+      "original_remaining": "Proposed software contract closure from actual focused route evidence; pending independently verified complete integrated-source capture.",
+      "screen_id": "S43",
+      "status": "reviewed_software_contract"
+    },
+    {
+      "decision": "The staged focused route and actual semantic markers are all present in the independently validated complete integrated startup/control/route captures; source/generator binding and exact viewport/raw-prefix checks passed.",
+      "frame_bindings": 6,
+      "original_remaining": "Proposed software contract closure from actual focused route evidence; pending independently verified complete integrated-source capture.",
+      "screen_id": "S44",
+      "status": "reviewed_software_contract"
+    },
+    {
+      "decision": "The staged focused route and actual semantic markers are all present in the independently validated complete integrated startup/control/route captures; source/generator binding and exact viewport/raw-prefix checks passed.",
+      "frame_bindings": 2,
+      "original_remaining": "Proposed software contract closure from actual focused route evidence; pending independently verified complete integrated-source capture.",
+      "screen_id": "S45",
+      "status": "reviewed_software_contract"
+    },
+    {
+      "decision": "The staged focused route and actual semantic markers are all present in the independently validated complete integrated startup/control/route captures; source/generator binding and exact viewport/raw-prefix checks passed.",
+      "frame_bindings": 6,
+      "original_remaining": "Proposed software contract closure from actual focused route evidence; pending independently verified complete integrated-source capture.",
+      "screen_id": "S46",
+      "status": "reviewed_software_contract"
+    },
+    {
+      "decision": "Prior accepted representative contract independently reverified against the exact integrated source.",
+      "frame_bindings": 1,
+      "original_remaining": "",
+      "screen_id": "S47",
+      "status": "reviewed_software_contract"
+    },
+    {
+      "decision": "Prior accepted representative contract independently reverified against the exact integrated source.",
+      "frame_bindings": 8,
+      "original_remaining": "",
+      "screen_id": "S48",
+      "status": "reviewed_software_contract"
+    },
+    {
+      "decision": "The staged focused route and actual semantic markers are all present in the independently validated complete integrated startup/control/route captures; source/generator binding and exact viewport/raw-prefix checks passed.",
+      "frame_bindings": 6,
+      "original_remaining": "Proposed software contract closure from actual focused route evidence; pending independently verified complete integrated-source capture.",
+      "screen_id": "S49",
+      "status": "reviewed_software_contract"
+    },
+    {
+      "decision": "The staged focused route and actual semantic markers are all present in the independently validated complete integrated startup/control/route captures; source/generator binding and exact viewport/raw-prefix checks passed.",
+      "frame_bindings": 8,
+      "original_remaining": "Proposed software contract closure from actual focused route evidence; pending independently verified complete integrated-source capture.",
+      "screen_id": "S50",
+      "status": "reviewed_software_contract"
+    },
+    {
+      "decision": "Prior accepted representative contract independently reverified against the exact integrated source.",
+      "frame_bindings": 1,
+      "original_remaining": "",
+      "screen_id": "S51",
+      "status": "reviewed_software_contract"
+    },
+    {
+      "decision": "Prior accepted representative contract independently reverified against the exact integrated source.",
+      "frame_bindings": 1,
+      "original_remaining": "",
+      "screen_id": "S52",
+      "status": "reviewed_software_contract"
+    },
+    {
+      "decision": "The staged focused route and actual semantic markers are all present in the independently validated complete integrated startup/control/route captures; source/generator binding and exact viewport/raw-prefix checks passed.",
+      "frame_bindings": 6,
+      "original_remaining": "Proposed software contract closure from actual focused route evidence; pending independently verified complete integrated-source capture.",
+      "screen_id": "S53",
+      "status": "reviewed_software_contract"
+    },
+    {
+      "decision": "Prior accepted representative contract independently reverified against the exact integrated source.",
+      "frame_bindings": 3,
+      "original_remaining": "",
+      "screen_id": "S54",
+      "status": "reviewed_software_contract"
+    },
+    {
+      "decision": "The staged focused route and actual semantic markers are all present in the independently validated complete integrated startup/control/route captures; source/generator binding and exact viewport/raw-prefix checks passed.",
+      "frame_bindings": 6,
+      "original_remaining": "Proposed software contract closure from actual focused route evidence; pending independently verified complete integrated-source capture.",
+      "screen_id": "S55",
+      "status": "reviewed_software_contract"
+    },
+    {
+      "decision": "Prior accepted representative contract independently reverified against the exact integrated source.",
+      "frame_bindings": 4,
+      "original_remaining": "",
+      "screen_id": "S56",
+      "status": "reviewed_software_contract"
+    },
+    {
+      "decision": "The staged focused route and actual semantic markers are all present in the independently validated complete integrated startup/control/route captures; source/generator binding and exact viewport/raw-prefix checks passed.",
+      "frame_bindings": 6,
+      "original_remaining": "Proposed software contract closure from actual focused route evidence; pending independently verified complete integrated-source capture.",
+      "screen_id": "S57",
+      "status": "reviewed_software_contract"
+    },
+    {
+      "decision": "The staged focused route and actual semantic markers are all present in the independently validated complete integrated startup/control/route captures; source/generator binding and exact viewport/raw-prefix checks passed.",
+      "frame_bindings": 4,
+      "original_remaining": "Proposed software contract closure from actual focused route evidence; pending independently verified complete integrated-source capture.",
+      "screen_id": "S58",
+      "status": "reviewed_software_contract"
+    },
+    {
+      "decision": "The staged focused route and actual semantic markers are all present in the independently validated complete integrated startup/control/route captures; source/generator binding and exact viewport/raw-prefix checks passed.",
+      "frame_bindings": 5,
+      "original_remaining": "Proposed software contract closure from actual focused route evidence; pending independently verified complete integrated-source capture.",
+      "screen_id": "S59",
+      "status": "reviewed_software_contract"
+    },
+    {
+      "decision": "The staged focused route and actual semantic markers are all present in the independently validated complete integrated startup/control/route captures; source/generator binding and exact viewport/raw-prefix checks passed.",
+      "frame_bindings": 6,
+      "original_remaining": "Proposed software contract closure from actual focused route evidence; pending independently verified complete integrated-source capture.",
+      "screen_id": "S60",
+      "status": "reviewed_software_contract"
+    },
+    {
+      "decision": "The staged focused route and actual semantic markers are all present in the independently validated complete integrated startup/control/route captures; source/generator binding and exact viewport/raw-prefix checks passed.",
+      "frame_bindings": 6,
+      "original_remaining": "Proposed software contract closure from actual focused route evidence; pending independently verified complete integrated-source capture.",
+      "screen_id": "S61",
+      "status": "reviewed_software_contract"
+    },
+    {
+      "decision": "The staged focused route and actual semantic markers are all present in the independently validated complete integrated startup/control/route captures; source/generator binding and exact viewport/raw-prefix checks passed.",
+      "frame_bindings": 5,
+      "original_remaining": "Proposed software contract closure from actual focused route evidence; pending independently verified complete integrated-source capture.",
+      "screen_id": "S62",
+      "status": "reviewed_software_contract"
+    },
+    {
+      "decision": "The staged focused route and actual semantic markers are all present in the independently validated complete integrated startup/control/route captures; source/generator binding and exact viewport/raw-prefix checks passed.",
+      "frame_bindings": 9,
+      "original_remaining": "Proposed software contract closure from actual focused route evidence; pending independently verified complete integrated-source capture.",
+      "screen_id": "S63",
+      "status": "reviewed_software_contract"
+    },
+    {
+      "decision": "The staged focused route and actual semantic markers are all present in the independently validated complete integrated startup/control/route captures; source/generator binding and exact viewport/raw-prefix checks passed.",
+      "frame_bindings": 4,
+      "original_remaining": "Proposed software contract closure from actual focused route evidence; pending independently verified complete integrated-source capture.",
+      "screen_id": "S64",
+      "status": "reviewed_software_contract"
+    },
+    {
+      "decision": "Prior accepted representative contract independently reverified against the exact integrated source.",
+      "frame_bindings": 6,
+      "original_remaining": "",
+      "screen_id": "S65",
+      "status": "reviewed_software_contract"
+    },
+    {
+      "decision": "Prior accepted representative contract independently reverified against the exact integrated source.",
+      "frame_bindings": 6,
+      "original_remaining": "",
+      "screen_id": "S66",
+      "status": "reviewed_software_contract"
+    },
+    {
+      "decision": "Prior accepted representative contract independently reverified against the exact integrated source.",
+      "frame_bindings": 2,
+      "original_remaining": "",
+      "screen_id": "S67",
+      "status": "reviewed_software_contract"
+    },
+    {
+      "decision": "Prior accepted representative contract independently reverified against the exact integrated source.",
+      "frame_bindings": 2,
+      "original_remaining": "",
+      "screen_id": "S68",
+      "status": "reviewed_software_contract"
+    },
+    {
+      "decision": "Prior accepted representative contract independently reverified against the exact integrated source.",
+      "frame_bindings": 3,
+      "original_remaining": "",
+      "screen_id": "S69",
+      "status": "reviewed_software_contract"
+    },
+    {
+      "decision": "Prior accepted representative contract independently reverified against the exact integrated source.",
+      "frame_bindings": 2,
+      "original_remaining": "",
+      "screen_id": "S70",
+      "status": "reviewed_software_contract"
+    },
+    {
+      "decision": "The staged focused route and actual semantic markers are all present in the independently validated complete integrated startup/control/route captures; source/generator binding and exact viewport/raw-prefix checks passed.",
+      "frame_bindings": 5,
+      "original_remaining": "Proposed software contract closure from actual focused route evidence; pending independently verified complete integrated-source capture.",
+      "screen_id": "S71",
+      "status": "reviewed_software_contract"
+    },
+    {
+      "decision": "The staged focused route and actual semantic markers are all present in the independently validated complete integrated startup/control/route captures; source/generator binding and exact viewport/raw-prefix checks passed.",
+      "frame_bindings": 8,
+      "original_remaining": "Proposed software contract closure from actual focused route evidence; pending independently verified complete integrated-source capture.",
+      "screen_id": "S72",
+      "status": "reviewed_software_contract"
+    },
+    {
+      "decision": "Prior accepted representative contract independently reverified against the exact integrated source.",
+      "frame_bindings": 4,
+      "original_remaining": "",
+      "screen_id": "S73",
+      "status": "reviewed_software_contract"
+    },
+    {
+      "actual_checks": [
+        "Current selected-scope preview names recorded/selected versions without changing active entry or operator file"
+      ],
+      "decision": "Actual integrated administrator-owned isolated lifecycle confirms the outstanding semantic variant; existing ordinary-route frames are retained without relabelling them as root screenshots.",
+      "frame_bindings": 8,
+      "native_receipt": "system-install.json",
+      "original_remaining": "Exact final hosted administrator-owned disposable system current-version preview and actual selected scope; user/custom/portable preview and ordinary system refusal captured.",
+      "screen_id": "S74",
+      "status": "reviewed_software_contract"
+    },
+    {
+      "actual_checks": [
+        "Selected scope has actual exact PATH resolution and version",
+        "Actual installed version 0.9.0-rc.5",
+        "Read-only installed status"
+      ],
+      "decision": "Actual integrated administrator-owned isolated lifecycle confirms the outstanding semantic variant; existing ordinary-route frames are retained without relabelling them as root screenshots.",
+      "frame_bindings": 8,
+      "native_receipt": "system-install.json",
+      "original_remaining": "Exact final hosted administrator-owned disposable system actual PATH resolution/version/status; custom and relocated portable actual PATH status/version captured.",
+      "screen_id": "S75",
+      "status": "reviewed_software_contract"
+    },
+    {
+      "decision": "Prior accepted representative contract independently reverified against the exact integrated source.",
+      "frame_bindings": 4,
+      "original_remaining": "",
+      "screen_id": "S76",
+      "status": "reviewed_software_contract"
+    },
+    {
+      "decision": "The staged focused route and actual semantic markers are all present in the independently validated complete integrated startup/control/route captures; source/generator binding and exact viewport/raw-prefix checks passed.",
+      "frame_bindings": 9,
+      "original_remaining": "Proposed software contract closure from actual focused route evidence; pending independently verified complete integrated-source capture.",
+      "screen_id": "S77",
+      "status": "reviewed_software_contract"
+    },
+    {
+      "actual_checks": [
+        "Uninstall preview retained current entry",
+        "Uninstall managed product",
+        "Uninstall retained unrelated operator file, log and preferences bytes",
+        "Fresh status reports not installed"
+      ],
+      "decision": "Actual integrated administrator-owned isolated lifecycle confirms the outstanding semantic variant; existing ordinary-route frames are retained without relabelling them as root screenshots.",
+      "frame_bindings": 7,
+      "native_receipt": "system-install.json",
+      "original_remaining": "Exact final hosted administrator-owned disposable system uninstall retaining log/preferences; local ordinary user/custom log/preference and portable uninstall, shell and unrelated files captured.",
+      "screen_id": "S78",
+      "status": "reviewed_software_contract"
+    },
+    {
+      "decision": "The staged focused route and actual semantic markers are all present in the independently validated complete integrated startup/control/route captures; source/generator binding and exact viewport/raw-prefix checks passed.",
+      "frame_bindings": 5,
+      "original_remaining": "Proposed software contract closure from actual focused route evidence; pending independently verified complete integrated-source capture.",
+      "screen_id": "S79",
+      "status": "reviewed_software_contract"
+    },
+    {
+      "decision": "The staged focused route and actual semantic markers are all present in the independently validated complete integrated startup/control/route captures; source/generator binding and exact viewport/raw-prefix checks passed.",
+      "frame_bindings": 12,
+      "original_remaining": "Proposed software contract closure from actual focused route evidence; pending independently verified complete integrated-source capture.",
+      "screen_id": "S80",
+      "status": "reviewed_software_contract"
+    },
+    {
+      "decision": "Prior accepted representative contract independently reverified against the exact integrated source.",
+      "frame_bindings": 10,
+      "original_remaining": "",
+      "screen_id": "S81",
+      "status": "reviewed_software_contract"
+    },
+    {
+      "decision": "Prior accepted representative contract independently reverified against the exact integrated source.",
+      "frame_bindings": 3,
+      "original_remaining": "",
+      "screen_id": "S82",
+      "status": "reviewed_software_contract"
+    }
+  ],
+  "screen_register_sha256": "4755fc49226a678241c14e76006513c3c1a080df7b0ceacf4033d19820c7bfa5",
+  "source_commit": "7e0b6d4f97f16120b7f257c7a293c82864af941f",
+  "visual_review": {
+    "frames": [
+      {
+        "catalog": "startup",
+        "frame": "settings-40x24.png",
+        "sha256": "f9ffd69b554d7d5ddcbc3186c8354b19fe7ed797ca71213a41ce216d30b26aa2"
+      },
+      {
+        "catalog": "startup",
+        "frame": "keyboard-80x24-options.png",
+        "sha256": "0f2ca207fabccf344483a52e6c59efc1e7e7c7ed1a3833a150f16f41e717ea09"
+      },
+      {
+        "catalog": "startup",
+        "frame": "hdd-80x50-start.png",
+        "sha256": "9a299ebceb0c7f403df4c780fb525b3e59e8e0deb0ed573c6913e4d946b9a6d1"
+      },
+      {
+        "catalog": "startup",
+        "frame": "hpe-required-full-write-plan.png",
+        "sha256": "1afb5aa8b2693bb032f06a934a76f8bbd39a42490faada6b8de140331d8eaec3"
+      },
+      {
+        "catalog": "startup",
+        "frame": "preservation-review-preservation.png",
+        "sha256": "6bc622757312bf36fae23f3caaad28b03f443ab741ac66f650a6dc26177cd20e"
+      },
+      {
+        "catalog": "startup",
+        "frame": "3par-read-conclusion.png",
+        "sha256": "7449840eb53c65047ecc3f1914503c4207d391d5121e45affb3af8e7b543d3a1"
+      },
+      {
+        "catalog": "startup",
+        "frame": "settings-display-editors-colour.png",
+        "sha256": "b13bac21992fa38d02374317e70eb4b27d3197fb6f990647e5083468daf2b941"
+      },
+      {
+        "catalog": "startup",
+        "frame": "recording-transitions-conclusion.png",
+        "sha256": "21069a81bc32a8c42ff56b3387fa4e35159cb2140d22f6761ee9e000652f98bd"
+      },
+      {
+        "catalog": "control",
+        "frame": "native-dd-80x40-paused.png",
+        "sha256": "97a1e8e825984b6b05b96387abaa9c7c08750e4d66c08dc618f8fe2d8c2a1c57"
+      },
+      {
+        "catalog": "control",
+        "frame": "continuing-boundary-80x40-continuing.png",
+        "sha256": "870dbee9854a196bfcfbee02b8fd902dcca0f946c68fd92bb98fbbdb3e705a1e"
+      },
+      {
+        "catalog": "control",
+        "frame": "debug-kernel-model-80x40-held.png",
+        "sha256": "a2058e0df27927a3dc369b2be75065188ef00984a4767f2f4850d51118727263"
+      },
+      {
+        "catalog": "route",
+        "frame": "managed-rc4-preview-result.png",
+        "sha256": "dc87378b5d2f229cffb0690474fb81d7e35228da08880f1f046d14188d9ed8ac"
+      },
+      {
+        "catalog": "route",
+        "frame": "managed-status-result.png",
+        "sha256": "c01b18e43fe0ebb0a9f10f0739ca92fbe26ffd67038c4674cc1f0687d78761ab"
+      },
+      {
+        "catalog": "route",
+        "frame": "managed-uninstall-preview-result.png",
+        "sha256": "c974eef970ccfec7008622e311bc00bc54d71b9a5cb24f0a241b91faecc4af8c"
+      },
+      {
+        "catalog": "route",
+        "frame": "wheel-install-result.png",
+        "sha256": "833f839e138d552aef15b8fac1aab7f822b27aa332e04748581c2d503084b1a8"
+      },
+      {
+        "catalog": "startup",
+        "frame": "keyboard-60x24-start.png",
+        "sha256": "32913b79b4397dd5cc5a5d738689ccfe56f22fa46d102d2036ff6a4989b155a1"
+      },
+      {
+        "catalog": "startup",
+        "frame": "keyboard-100x24-details.png",
+        "sha256": "2578e17df84d559dca02341423a5d053de6470e4cfda00b6a1fbe5532aeddf05"
+      },
+      {
+        "catalog": "startup",
+        "frame": "resize-settings.png",
+        "sha256": "b7338cc4f1554d6476ddcb21fc1001942879faa2965651892bd354f8dbdeb6f7"
+      },
+      {
+        "catalog": "startup",
+        "frame": "resize-start.png",
+        "sha256": "b85c320c040d4a5295104c3ec7450a8a077851856664754972267cc816af4d73"
+      }
+    ],
+    "method": "Human-readable representative PNGs inspected against actual frames and program scope; viewport/transcript hashes checked for all 416 bindings. This is not an unassisted operator pilot.",
+    "observations": [
+      "Narrow settings labels/Back remain readable; 80-column approval warns about erasure and defaults No.",
+      "HPE reviewed required-write and voluntary preserve scopes match their effects; specialist result retains intended-system acceptance.",
+      "Paused versus continuing and modelled blocked activity are distinct; reported progress is not credited coverage.",
+      "Full installer preview enumerates owned path changes; actual status and no-write end state visible. Long file lists remain deliberate, optional presentation refinements after field use.",
+      "At 60/100 columns and after resize, the work-order checks, target, erasure warning, safe default and menu return stay legible, with the configured prose-width cap."
+    ]
+  }
+}

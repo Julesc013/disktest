@@ -1,0 +1,39 @@
+{
+  "document_type": "disktest-release-readiness-evidence",
+  "evidence_refs": [
+    {
+      "reference": "docs/0.9.0/rc5/receipts/qualification-7e0b6d4/candidate-validation.zip",
+      "sha256": "683cee2f1745d94a1e7e7420dd92d5b573a201a1c9b0ca02eab544052808b223"
+    },
+    {
+      "reference": "docs/0.9.0/rc5/receipts/qualification-7e0b6d4/hosted-summary.json",
+      "sha256": "433d3480a2ca9c072ded273ef3b37e43660f633c310791ada9926f5f5d8019ee"
+    },
+    {
+      "reference": "docs/0.9.0/rc5/receipts/qualification-7e0b6d4/exploratory-python-3.8.0.zip",
+      "sha256": "97268c122ba1931274480a39b943afaec3c7a26c6bd03afb8e3d8fd3d1f2ca56"
+    },
+    {
+      "reference": "docs/0.9.0/rc5/receipts/qualification-7e0b6d4/exploratory-linux-aarch64.zip",
+      "sha256": "ca181e69b64a1689975d71fcfb6ff34bbcef53f7894cf28e6d996e588a371838"
+    },
+    {
+      "reference": "docs/0.9.0/rc5/receipts/qualification-7e0b6d4/exploratory-python-3.7.17-refusal.zip",
+      "sha256": "154f1c5554a97983b5173375838b9613bad2d1482f56b128dd8c6dc6171be785"
+    },
+    {
+      "reference": "docs/0.9.0/rc5/receipts/qualification-7e0b6d4/exploratory-macos-arm64.zip",
+      "sha256": "ba8aa85cc6e6a466ba7e9b81d2ad5be5fc1e4b018383caf976139cbd4bcc50c4"
+    },
+    {
+      "reference": "docs/SUPPORT_MATRIX.md",
+      "sha256": "60f686c4c8cac412a50a5fc0f1f13b77e0b59c85e23991b8bb9a689459b64ac4"
+    }
+  ],
+  "gate": "R5-G7",
+  "runtime_tree_sha256": "963589403b0ebca4851e8ba1e1b01b538cab3becdf1ccc5fe2c7b784c4067124",
+  "schema": 1,
+  "status": "passed",
+  "summary": "All eight pinned stable CPython lanes and separate 3.16.0a2 preview are passing, 12 named Linux userspaces within declared scopes, exact native floor/ARM smoke and below-floor/native Darwin refusal. Missing UBI fio/ext4 and SystemRescue fio, unbooted RHEL/rescue and non-Linux storage remain explicit.",
+  "version": "0.9.0-rc.5"
+}

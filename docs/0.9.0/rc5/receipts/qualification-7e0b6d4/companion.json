@@ -1,0 +1,810 @@
+{
+  "commit": "22f6b53ebcc7c3fb8a5e1c46ef3f604ae7b706db",
+  "duration_seconds": 17.597,
+  "error_entries": 0,
+  "failure_entries": 0,
+  "finished_utc": "2026-12-08T02:18:42+00:00",
+  "interpreter": "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python3",
+  "package_version": "2.0.0",
+  "product": "adaptive-lsblk",
+  "python_version": "3.12.16",
+  "report_type": "adaptive-lsblk-distribution-qualification",
+  "runtime_version": "2.0",
+  "schema": 1,
+  "scope": "Frozen renderer regression and independent installer/launcher tests; no physical disk qualification",
+  "skips": [],
+  "source_hashes": {
+    "companions/README.md": "e71c69d24f607a14288884cf8f12fc781ec7fc3a71e9a2c3e8e66182ce76c0fa",
+    "companions/adaptive-lsblk-2.0.0.json": "43b6e23e3faebfaa40c092d8d4438b96bd80e09e6ecff24521cb6819848e3d75",
+    "companions/adaptive-lsblk-2.0/README.md": "2a4a21ad218069646fa5c02ee2fe2cc719e86060e4ce58c9a57ced268ef81082",
+    "companions/adaptive-lsblk-2.0/compatibility/COMPATIBILITY.md": "f45f780226c588a064f62d26353b9f2df87dbfc1aabbfda7dde19909c1aa58a2",
+    "companions/adaptive-lsblk-2.0/compatibility/native-2.27-execution.json": "462fadad84fea859d050f4b664841e3ba035ab98c9c60c883bb52c5909a72c43",
+    "companions/adaptive-lsblk-2.0/compatibility/native-2.27-help.txt": "65af2302b6972480ad150478fd03d255cf396f4d5d2b4115a445694c657f572a",
+    "companions/adaptive-lsblk-2.0/compatibility/source-capability-matrix.json": "c31b18a86e4db26b6164941f98480e00f1a24fdb4d45199fd0a2fefecccb8c9c",
+    "companions/adaptive-lsblk-2.0/compatibility/wrapper-2.27-check.json": "24a6425d9decc7b4c1a4e7b0c970bdbd1ce0968409e45b07445bc0d5d7cc2c35",
+    "companions/adaptive-lsblk-2.0/compatibility/wrapper-current-check.json": "e5b567757d2fa663ee278bd502d95420d1e263d74e1e5994413443268400216d",
+    "companions/adaptive-lsblk-2.0/docs/NOTES.md": "aa52e9810f1f7ce047d333ce7006c15d70379f87c3d720fb7345c98220d7f4e8",
+    "companions/adaptive-lsblk-2.0/lsblk-auto.example.conf": "1c2f9dd51d46515362d7a766a954ed5664f689d4fd3e00a0d69eeaca4ffc9bb3",
+    "companions/adaptive-lsblk-2.0/lsblk-auto.py": "7353784acbc85ce30788566a76e894ba18839371aa3825c3ba74110a260803ad",
+    "companions/adaptive-lsblk-2.0/tests/benchmark.py": "741b1b4b0da4c75395cf9935805cd801e6df1c63ca0456e40b73d4adffbc44b7",
+    "companions/adaptive-lsblk-2.0/tests/independent_golden.json": "21c77bedf4a458b161d77ad054969cfeb1c2901c388599995e3debfefe3ebc6a",
+    "companions/adaptive-lsblk-2.0/tests/independent_golden.py": "c69105c3ff10efad44a0f44fc3dd46698dd0afff9ba7bb55f3e40575b52d26c2",
+    "companions/adaptive-lsblk-2.0/tests/independent_live.py": "acc2ac4b7813b95567f445b567646e80d1cc2199796a079e991a8868749d0dec",
+    "companions/adaptive-lsblk-2.0/tests/independent_process.py": "bdeeea0effe4882ec0419db8f16b4e8ce7b9b58f59a5d401f23192fcb13b7b5f",
+    "companions/adaptive-lsblk-2.0/tests/independent_unicode.json": "08566829bcee2ae40939699917800af0696cad018f45a4a22071df108f1f9e51",
+    "companions/adaptive-lsblk-2.0/tests/independent_unicode.py": "38f8f83c3522878c5af085b40062487fd59b4e1a2b98a8fd9d90e43897730b34",
+    "companions/adaptive-lsblk-2.0/tests/original_renderer_checks.py": "0a52c56d197f9795369c834793e91d83e921c33dc5cd17090caac82343cf833a",
+    "companions/adaptive-lsblk-2.0/tests/test_lsblk_auto.py": "e2a189c0fa89eac027c6beb029b514d458597c075e3414168dff191a63021ecf",
+    "companions/adaptive-lsblk-2.0/validation/INDEPENDENT_REVIEW.md": "1247514f5670f1fabbeb24dcf9101e6ec88f98951a8d5cc998e26d855bc53098",
+    "companions/adaptive-lsblk-2.0/validation/focused-tests.txt": "ef7e0cf76df60edab89f39822705672dfd60ecf29433edc529d06909c3329b66",
+    "companions/adaptive-lsblk-2.0/validation/independent_golden_results.json": "3ffccce68e15eb642cf18ad0a43d5e12acc699929c072d3f84f5057f53b20379",
+    "companions/adaptive-lsblk-2.0/validation/independent_live_results.json": "e5962d80da28a28757a53cfc702889b7ff40bf143ca044f02191414c2ac6ec42",
+    "companions/adaptive-lsblk-2.0/validation/independent_process_portability_results.json": "efd8d5fb1615208f8d85312fb9712dbcd0b0c71a1e46104e9fd2e16a6010aa44",
+    "companions/adaptive-lsblk-2.0/validation/independent_process_results.json": "9e19b35fc05647da9342966824f223230e8de66fffa6b7e0902b4cdf45c7c8e6",
+    "companions/adaptive-lsblk-2.0/validation/independent_unicode_results.json": "633b9385b6ea64b2e1b3608f054eb757ba1d7e60a6e1d86d3055daa96638b03a",
+    "companions/adaptive-lsblk-2.0/validation/installation-checks.json": "974391bf9d56f0e2e2e192c0073fad2f268a027d78b6fce8177885aea8eeb6a5",
+    "companions/adaptive-lsblk-2.0/validation/manifest.json": "fc1b76f2bf7851bc4946c5329f01c91440499cdcc366ea5f085aca560864179b",
+    "companions/adaptive-lsblk-2.0/validation/performance.json": "9f05989b4823930d4137d5df778a7a577c24f6a24a2c4cd04d0ad1f61fe5b431",
+    "companions/adaptive-lsblk-2.0/validation/runtime-metadata.json": "8d36ab30f3f5d9b68e9141ccb26a485af01afbd031d9e318ae177ae63441eedc",
+    "companions/lsblk-auto-2.0.zip": "7f82119bb3205ba2aec1347e3e357f8c99d2eae5e7a885449b75d1fc0a32c367",
+    "companions/tests/test_distribution.py": "86462e4f75fa3632e32937c1b7ef7903aee4c2a2ce61b09dd449d34733c6312a",
+    "companions/tests/test_frozen.py": "54c21f7b7781db3374355362cc5f105947a8436effab1d8300772460eef4bcad",
+    "companions/tests/test_install.py": "6583766be5797f1ec28a5622ccef8de55e6af27072c64dfc25de14aa7267bc37",
+    "disktest.py": "1a8ae2b941e90e6ee3c0a15bcc8c76fbebb3943c7328658fea3930b21c7b2d20",
+    "install.py": "3af6867db0f4a4ecfc72954b14d694a51a0f86a5337506d2a11a060fe5e0569c",
+    "tests/run_suite_08.py": "1dd4d19091be24258a66975a167f4dbe533db282037c33b626ae8c0313d28b2e",
+    "tests/test_install_090.py": "014f088321eebef5f514edd2b061d6ca2c37b7e83840aeca068848e4b8fd1809",
+    "tests/test_launcher_090.py": "8f9b1d3fc7d83e696a33405b6b7a9d9d437403fa3660e33449cef47858fbd6a0",
+    "tests/test_shell_adoption_090.py": "8ad2c885445152b01fe3ce5b168a62519532fbf13b84d3712ed5fcc0bfc22d59",
+    "tools/assemble_validation.py": "1e4e6fc586847a11601ca00975d63a54a8095d45d63c87ca8d8c75f7d7a4b355",
+    "tools/associate_rc5_requirements.py": "1e0d58f06292ab2e125c820aaebadb1c22b636db4277ace6f880258dd459c7e7",
+    "tools/build_companion.py": "4d18f54241bd45cdce092995d65172f236c4e8507faac35dedee4881dd7f770b",
+    "tools/build_formats.py": "2f6aa355432fbe3b117ca52cf9b876a9aa0246a05193db76380a085c4cf1ed78",
+    "tools/build_historical.py": "e9fa6a22726efa7b5271712135704517f86371b4533c100b0281a90fa7c671cb",
+    "tools/build_release.py": "5573f7923c8c4ee949b48bed99db227f43efd8d8b65508a539ce7d9d3edfabe6",
+    "tools/capture_control_rc5.py": "ddf6f9da20211d663ab3bfbc0b6e9bc0c9073a280229d93979a2f8234a1ce1f7",
+    "tools/capture_delivered_inventory_fixture_rc5.py": "ab347f9d63a1633f8c7d41111725dbefd6a6176b740f35b4d2b6ef1515b783ea",
+    "tools/capture_entry_delivery_rc5.py": "52ddc9b3fbbf5bb33f1427a4d5a38e5ca3dd56fe58113621f5ae121d7d28b1ba",
+    "tools/capture_entry_fixture_rc5.py": "d032c24e99a9abeb0bf4223bcf9c1ab4541bae0509e0ea157dd5fb7cfe0449ca",
+    "tools/capture_extra_control_rc5.py": "1f220ea1f150be466115179f666ec93f8aad27e62449e8e5aa1dad5b6a696ca3",
+    "tools/capture_inventory_fixture_rc5.py": "51f745d76240d00a9ad972fe5f13afaf5045816de6363b274cca0b99d6302c51",
+    "tools/capture_routes_rc5.py": "e6bf286a3ed2f231f1f4ebc0f21f787b859eef02a88d3390ce1952d94a73eac9",
+    "tools/capture_selector_fixture_rc5.py": "51d7804f1c28eff82d2c75517724db836cf81df1117caa205e6c488b071933ad",
+    "tools/capture_startup.py": "01b308fa5e2cba6ceb83ef187076f71421e579b962c0255ec0b43872ad783498",
+    "tools/check_rc5_completion.py": "1fd2c4c7f9adfe794b1015ccd6b08f8b200ce67465ca00857eb10511dc8d5c86",
+    "tools/check_screen_coverage_rc5.py": "52f92a7d9d51a9274e244212231b445bdd5cc3cd99182d310a7dc0aab412f0e7",
+    "tools/control_finishing_spec.py": "0b6ac8d15d1f1934d3830ee313aa8d53ffa5e28cbfe167a0206a6796076f3d1b",
+    "tools/disktest_launcher.py": "13ede9a2d1d348d7be92ce8603f3c0f491b983d782313a7c365a0b0ab5cf988f",
+    "tools/explore_platform_rc5.py": "9fc6e7a9b7718219c588367068e44a2f5c2f5c21235929d3df8291e9f362c05d",
+    "tools/generate_rc5_fixtures.py": "4da8f40a4dbcb1d197a647664a2e9655266ab57f29b568478a90083fb4af692b",
+    "tools/inventory_event_producers_rc5.py": "d353a9ef6ca6c688bbfbdb7a1738b27521e723965c459f771c54fac255bdf45a",
+    "tools/profile_release083.py": "329fc694f59e032ea006f7a76f69ba418bb34ac896cf6a13a3693840b0b7705a",
+    "tools/publish_companion.py": "ef6948c2ae7cc0d5f0edf5948718728e816b9234011f0eb9c6cdf1ad8f0e2ffd",
+    "tools/publish_historical.py": "85b6f3f2debd1151a6d452d4edba198922770c05b9b7ede144cdf0a29ea07d0b",
+    "tools/publish_release.py": "2bdef7d4957c12bd568bab870fac26f03271c2167d78f69fbb16a0a848b671f3",
+    "tools/qualification_catalog.py": "637d9c9716ef67d9639317fd2c4d41218d941801bb239a5219b74bb986fdf148",
+    "tools/qualify_companion.py": "6602c819963d0a6e0fe2c054d9b01a87e9b5fc2e32913166b9c3050d598162bc",
+    "tools/qualify_fio_source_rc5.py": "9bc637dcd870b96ca35afa02469f46fe7a5215a683549aa49bd1e219dd1773ce",
+    "tools/qualify_linux.py": "0d5b67d802736b1a2fa62fc5ea7d6d71d39dcdb32ef87e35436c1da6aa830083",
+    "tools/qualify_managed_lifecycle_rc5.py": "ecd263373e0ffd341cb5658c52350d74d68b8ff9f3364160e4f8608300f5aba7",
+    "tools/qualify_software083.py": "aef1c578706e23af60f3d5bb29932c768e1b3409f4b3d0603f4aa4b0f86ca175",
+    "tools/release_readiness.py": "b0fa6143d93ada76181a2b9f2812909ee34a2b1ddb6bfdfbf805de32fde5f468",
+    "tools/replay_field08.py": "4faaf7072a236a58cf2ebad22ea26c7d18629064a2ac9b021545dde63254840c",
+    "tools/screen_prompts_rc5.py": "c64eb35cd355710c6df352d808a078594b77ad365788380ffd230c752711bba2",
+    "tools/selector_gallery_cases_rc5.py": "aa1a10eda2404f99aa77b40f576020da28d64a6636a5bcd2d1f48cbe714b3902",
+    "tools/source_metadata.py": "e8e46118704368b360657404f3183da87118a30745e4ef61d849a66631180f29",
+    "tools/stress_events_rc5.py": "f78f91fcf018b980efd3885d7f50b6bef9efe236e700c3e0ea5c7c2ec67638b6",
+    "tools/validate_cli08.py": "70918e0c71c3a28d54ee242689e3fadd3c28fd4ced1cea993ca045d0309e49ec",
+    "tools/validation_lanes.py": "3ab8e3e529d827779393a6b9ddba8e5ebb693ab5b2ac5b05256575bf3439755c",
+    "tools/verify_companion.py": "db55d752f69ad888d4a9e40b788c8131e9e2455b834bb249ae85e6afee41d756",
+    "tools/verify_control_rc5.py": "29f1ada76e1a289f5cdb3d48bc763a7ed3af4df95b5374eaa46f54c3025e3337",
+    "tools/verify_release08.py": "6cc518ee6cb53e8a4e2e2410f144bfdac511eb11032e373a2e449295310c945a",
+    "tools/verify_route_gallery_rc5.py": "9d87429fa0d1a9504725cfe3e8a928c6d04528dd90e62e14a7060fe787eef065"
+  },
+  "source_unchanged": true,
+  "started_utc": "2026-12-08T02:18:24+00:00",
+  "status": "passed",
+  "test_methods_run": 140,
+  "test_outcomes": [
+    {
+      "duration_seconds": 0.060585,
+      "status": "passed",
+      "test_id": "test_distribution.CompanionDistributionTests.test_changed_frozen_runtime_or_uncommitted_installer_cannot_build"
+    },
+    {
+      "duration_seconds": 0.253989,
+      "status": "passed",
+      "test_id": "test_distribution.CompanionDistributionTests.test_extracted_support_installs_only_the_companion"
+    },
+    {
+      "duration_seconds": 0.03423,
+      "status": "passed",
+      "test_id": "test_distribution.CompanionDistributionTests.test_qualification_rejects_missing_method_skip_changed_source_or_wrong_product"
+    },
+    {
+      "duration_seconds": 0.089747,
+      "status": "passed",
+      "test_id": "test_distribution.CompanionDistributionTests.test_repeated_builds_preserve_original_and_reproduce_support_bytes"
+    },
+    {
+      "duration_seconds": 0.002753,
+      "status": "passed",
+      "test_id": "test_frozen.FrozenCompanionTests.test_archive_and_distribution_identity_changes_are_rejected"
+    },
+    {
+      "duration_seconds": 0.005218,
+      "status": "passed",
+      "test_id": "test_frozen.FrozenCompanionTests.test_extra_missing_and_symlink_members_are_rejected"
+    },
+    {
+      "duration_seconds": 0.003981,
+      "status": "passed",
+      "test_id": "test_frozen.FrozenCompanionTests.test_modified_runtime_cannot_be_hidden_by_updating_member_manifest"
+    },
+    {
+      "duration_seconds": 0.006776,
+      "status": "passed",
+      "test_id": "test_frozen.FrozenCompanionTests.test_original_archive_and_all_members_match"
+    },
+    {
+      "duration_seconds": 0.134291,
+      "status": "passed",
+      "test_id": "test_install.CompanionInstallationTests.test_all_original_members_and_archive_match_after_installation"
+    },
+    {
+      "duration_seconds": 0.236772,
+      "status": "passed",
+      "test_id": "test_install.CompanionInstallationTests.test_combined_selection_coalesces_shell_blocks_and_uninstalls_independently"
+    },
+    {
+      "duration_seconds": 0.111272,
+      "status": "passed",
+      "test_id": "test_install.CompanionInstallationTests.test_disk_rollback_cannot_rollback_independently_installed_companion"
+    },
+    {
+      "duration_seconds": 0.000599,
+      "status": "passed",
+      "test_id": "test_lsblk_auto.BackendTests.test_argparse_errors_route_to_safe_diagnostic_exception"
+    },
+    {
+      "duration_seconds": 0.00099,
+      "status": "passed",
+      "test_id": "test_lsblk_auto.BackendTests.test_auto_loads_config_once"
+    },
+    {
+      "duration_seconds": 0.000405,
+      "status": "passed",
+      "test_id": "test_lsblk_auto.BackendTests.test_malformed_capability_schema_is_not_silently_fallback"
+    },
+    {
+      "duration_seconds": 0.000509,
+      "status": "passed",
+      "test_id": "test_lsblk_auto.BackendTests.test_native_arguments_bypass_config"
+    },
+    {
+      "duration_seconds": 0.000511,
+      "status": "passed",
+      "test_id": "test_lsblk_auto.BackendTests.test_native_env_only_adds_guard_and_machine_locale"
+    },
+    {
+      "duration_seconds": 7.6e-05,
+      "status": "passed",
+      "test_id": "test_lsblk_auto.BackendTests.test_nonlinux_backend_is_explicitly_unsupported"
+    },
+    {
+      "duration_seconds": 0.000412,
+      "status": "passed",
+      "test_id": "test_lsblk_auto.BackendTests.test_old_help_fallback"
+    },
+    {
+      "duration_seconds": 0.000177,
+      "status": "passed",
+      "test_id": "test_lsblk_auto.BackendTests.test_one_successful_data_call_with_explicit_device_delimiter"
+    },
+    {
+      "duration_seconds": 0.000468,
+      "status": "passed",
+      "test_id": "test_lsblk_auto.BackendTests.test_optional_column_fallback_reports_both_actual_queries"
+    },
+    {
+      "duration_seconds": 0.000439,
+      "status": "passed",
+      "test_id": "test_lsblk_auto.BackendTests.test_permission_device_and_mixed_failures_never_retry"
+    },
+    {
+      "duration_seconds": 0.000491,
+      "status": "passed",
+      "test_id": "test_lsblk_auto.BackendTests.test_recursion_marker_fails_before_backend"
+    },
+    {
+      "duration_seconds": 0.000426,
+      "status": "passed",
+      "test_id": "test_lsblk_auto.BackendTests.test_renamed_backend_unknown_column_prefix_and_mixed_error"
+    },
+    {
+      "duration_seconds": 0.001797,
+      "status": "passed",
+      "test_id": "test_lsblk_auto.BackendTests.test_strict_bad_override_and_self_identity"
+    },
+    {
+      "duration_seconds": 0.000327,
+      "status": "passed",
+      "test_id": "test_lsblk_auto.BackendTests.test_unsupported_required_column_is_not_dropped"
+    },
+    {
+      "duration_seconds": 0.002229,
+      "status": "passed",
+      "test_id": "test_lsblk_auto.ConfigurationTests.test_config_precedence_and_xdg"
+    },
+    {
+      "duration_seconds": 0.000431,
+      "status": "passed",
+      "test_id": "test_lsblk_auto.ConfigurationTests.test_embedded_and_sample_match_all_38_fields"
+    },
+    {
+      "duration_seconds": 0.00056,
+      "status": "passed",
+      "test_id": "test_lsblk_auto.ConfigurationTests.test_explicit_missing_and_empty_config_fail"
+    },
+    {
+      "duration_seconds": 0.000175,
+      "status": "passed",
+      "test_id": "test_lsblk_auto.ConfigurationTests.test_malformed_and_duplicate_rows_fail"
+    },
+    {
+      "duration_seconds": 3.2e-05,
+      "status": "passed",
+      "test_id": "test_lsblk_auto.ConfigurationTests.test_name_is_mandatory_and_required"
+    },
+    {
+      "duration_seconds": 7e-05,
+      "status": "passed",
+      "test_id": "test_lsblk_auto.ConfigurationTests.test_sudo_disabled_only"
+    },
+    {
+      "duration_seconds": 9.1e-05,
+      "status": "passed",
+      "test_id": "test_lsblk_auto.DataAndRenderingTests.test_ascii_fast_paths_preserve_controls_and_unicode_widths"
+    },
+    {
+      "duration_seconds": 2.9e-05,
+      "status": "passed",
+      "test_id": "test_lsblk_auto.DataAndRenderingTests.test_control_bidi_and_separator_escaping"
+    },
+    {
+      "duration_seconds": 0.005109,
+      "status": "passed",
+      "test_id": "test_lsblk_auto.DataAndRenderingTests.test_deep_tree_renderer_is_iterative"
+    },
+    {
+      "duration_seconds": 0.000347,
+      "status": "passed",
+      "test_id": "test_lsblk_auto.DataAndRenderingTests.test_explicit_ascii_encoding_escapes_unencodable_data"
+    },
+    {
+      "duration_seconds": 8.6e-05,
+      "status": "passed",
+      "test_id": "test_lsblk_auto.DataAndRenderingTests.test_invalid_json_fails_cleanly"
+    },
+    {
+      "duration_seconds": 9.6e-05,
+      "status": "passed",
+      "test_id": "test_lsblk_auto.DataAndRenderingTests.test_old_and_new_boolean_rendering"
+    },
+    {
+      "duration_seconds": 0.002025,
+      "status": "passed",
+      "test_id": "test_lsblk_auto.DataAndRenderingTests.test_original_renderer_regressions"
+    },
+    {
+      "duration_seconds": 0.000602,
+      "status": "passed",
+      "test_id": "test_lsblk_auto.DataAndRenderingTests.test_required_width_overflow_is_reported"
+    },
+    {
+      "duration_seconds": 6.2e-05,
+      "status": "passed",
+      "test_id": "test_lsblk_auto.DataAndRenderingTests.test_schema_accepts_empty_tree_null_optional_old_and_new_scalars"
+    },
+    {
+      "duration_seconds": 0.000126,
+      "status": "passed",
+      "test_id": "test_lsblk_auto.DataAndRenderingTests.test_schema_rejects_bad_roots_nodes_children_and_names"
+    },
+    {
+      "duration_seconds": 0.000193,
+      "status": "passed",
+      "test_id": "test_lsblk_auto.DataAndRenderingTests.test_table_format_control_escaping_is_opt_in"
+    },
+    {
+      "duration_seconds": 3.3e-05,
+      "status": "passed",
+      "test_id": "test_lsblk_auto.DataAndRenderingTests.test_tree_ascii_only_changes_branches"
+    },
+    {
+      "duration_seconds": 0.000664,
+      "status": "passed",
+      "test_id": "test_lsblk_auto.VersionTwoTests.test_bare_redirect_preserves_original_adaptive_behavior"
+    },
+    {
+      "duration_seconds": 0.000195,
+      "status": "passed",
+      "test_id": "test_lsblk_auto.VersionTwoTests.test_cancellation_after_formatting_cannot_return_success"
+    },
+    {
+      "duration_seconds": 0.00038,
+      "status": "passed",
+      "test_id": "test_lsblk_auto.VersionTwoTests.test_cancellation_during_creation_cleans_the_child"
+    },
+    {
+      "duration_seconds": 0.001136,
+      "status": "passed",
+      "test_id": "test_lsblk_auto.VersionTwoTests.test_explicit_wrapper_options_still_validate_values"
+    },
+    {
+      "duration_seconds": 0.000122,
+      "status": "passed",
+      "test_id": "test_lsblk_auto.VersionTwoTests.test_header_ellipsis_and_mount_separator_are_opt_in"
+    },
+    {
+      "duration_seconds": 0.000482,
+      "status": "passed",
+      "test_id": "test_lsblk_auto.VersionTwoTests.test_historical_and_modern_help_headings"
+    },
+    {
+      "duration_seconds": 0.000101,
+      "status": "passed",
+      "test_id": "test_lsblk_auto.VersionTwoTests.test_interval_requires_positive_finite_seconds"
+    },
+    {
+      "duration_seconds": 0.000227,
+      "status": "passed",
+      "test_id": "test_lsblk_auto.VersionTwoTests.test_live_same_json_reuses_validation_but_still_queries"
+    },
+    {
+      "duration_seconds": 0.001,
+      "status": "passed",
+      "test_id": "test_lsblk_auto.VersionTwoTests.test_live_warning_recurs_after_clear_without_unbounded_history"
+    },
+    {
+      "duration_seconds": 0.000174,
+      "status": "passed",
+      "test_id": "test_lsblk_auto.VersionTwoTests.test_text_knobs_reject_terminal_controls_and_bad_quoting"
+    },
+    {
+      "duration_seconds": 7.8e-05,
+      "status": "passed",
+      "test_id": "test_lsblk_auto.VersionTwoTests.test_tiny_width_explanation_uses_the_actual_minimum_budget"
+    },
+    {
+      "duration_seconds": 0.305018,
+      "status": "passed",
+      "test_id": "test_install_090.ProductTests.test_actual_cli_preview_apply_and_safe_version_route"
+    },
+    {
+      "duration_seconds": 0.055257,
+      "status": "passed",
+      "test_id": "test_install_090.ProductTests.test_actual_installed_entry_preserves_arguments_and_exit_after_relocation"
+    },
+    {
+      "duration_seconds": 0.001333,
+      "status": "passed",
+      "test_id": "test_install_090.ProductTests.test_archive_rejects_traversal_symlink_duplicate_and_corrupt_companion"
+    },
+    {
+      "duration_seconds": 0.013418,
+      "status": "passed",
+      "test_id": "test_install_090.ProductTests.test_changed_managed_block_is_preserved_and_refuses_replacement"
+    },
+    {
+      "duration_seconds": 0.014977,
+      "status": "passed",
+      "test_id": "test_install_090.ProductTests.test_disk_actions_do_not_modify_or_remove_companion_or_external_config"
+    },
+    {
+      "duration_seconds": 0.000838,
+      "status": "passed",
+      "test_id": "test_install_090.ProductTests.test_exact_release_selection_rejects_other_products_drafts_missing_and_wrong_hash"
+    },
+    {
+      "duration_seconds": 0.00696,
+      "status": "passed",
+      "test_id": "test_install_090.ProductTests.test_external_collision_is_refused_even_for_identical_bytes"
+    },
+    {
+      "duration_seconds": 0.022217,
+      "status": "passed",
+      "test_id": "test_install_090.ProductTests.test_idempotent_repeat_and_update_stage_a_new_complete_version"
+    },
+    {
+      "duration_seconds": 0.000833,
+      "status": "passed",
+      "test_id": "test_install_090.ProductTests.test_member_and_expanded_bounds_independent_of_source_acquisition"
+    },
+    {
+      "duration_seconds": 0.009265,
+      "status": "passed",
+      "test_id": "test_install_090.ProductTests.test_modified_owned_runtime_blocks_update_and_uninstall_without_loss"
+    },
+    {
+      "duration_seconds": 0.241052,
+      "status": "passed",
+      "test_id": "test_install_090.ProductTests.test_preview_displays_scope_versions_and_actual_path_resolution"
+    },
+    {
+      "duration_seconds": 0.004501,
+      "status": "passed",
+      "test_id": "test_install_090.ProductTests.test_preview_does_not_create_prefix_or_change_existing_provider"
+    },
+    {
+      "duration_seconds": 0.087642,
+      "status": "passed",
+      "test_id": "test_install_090.ProductTests.test_readonly_prefix_apply_refuses_with_remedy_and_no_created_files"
+    },
+    {
+      "duration_seconds": 0.024595,
+      "status": "passed",
+      "test_id": "test_install_090.ProductTests.test_shell_activation_preserves_other_text_and_declines_unmanaged_function"
+    },
+    {
+      "duration_seconds": 0.1197,
+      "status": "passed",
+      "test_id": "test_install_090.ProductTests.test_shell_blocks_keep_literal_paths_and_reload_without_state_leaks"
+    },
+    {
+      "duration_seconds": 0.000747,
+      "status": "passed",
+      "test_id": "test_install_090.ProductTests.test_source_archive_acquisition_is_separately_bounded"
+    },
+    {
+      "duration_seconds": 0.034483,
+      "status": "passed",
+      "test_id": "test_install_090.ProductTests.test_startup_advisory_opt_out_and_reset_preserved_across_updates"
+    },
+    {
+      "duration_seconds": 0.009569,
+      "status": "passed",
+      "test_id": "test_install_090.ProductTests.test_status_does_not_combine_mode_and_hash_across_a_concurrent_edit"
+    },
+    {
+      "duration_seconds": 0.010418,
+      "status": "passed",
+      "test_id": "test_install_090.ProductTests.test_status_does_not_enter_execution_download_or_mutation_routes"
+    },
+    {
+      "duration_seconds": 0.078265,
+      "status": "passed",
+      "test_id": "test_install_090.ProductTests.test_status_does_not_hide_an_entrypoint_omitted_from_ownership"
+    },
+    {
+      "duration_seconds": 0.132773,
+      "status": "passed",
+      "test_id": "test_install_090.ProductTests.test_status_refuses_invalid_manifest_and_nonregular_files_without_hanging"
+    },
+    {
+      "duration_seconds": 0.269536,
+      "status": "passed",
+      "test_id": "test_install_090.ProductTests.test_status_rejects_ambiguous_and_deeply_nested_ownership_json"
+    },
+    {
+      "duration_seconds": 0.196939,
+      "status": "passed",
+      "test_id": "test_install_090.ProductTests.test_status_rejects_malformed_active_records_without_recovery"
+    },
+    {
+      "duration_seconds": 0.141043,
+      "status": "passed",
+      "test_id": "test_install_090.ProductTests.test_status_reports_actual_managed_drift_and_active_record_without_repair"
+    },
+    {
+      "duration_seconds": 0.145139,
+      "status": "passed",
+      "test_id": "test_install_090.ProductTests.test_status_reports_missing_bytes_shell_and_nonregular_drift"
+    },
+    {
+      "duration_seconds": 0.146392,
+      "status": "passed",
+      "test_id": "test_install_090.ProductTests.test_status_unmanaged_entry_is_not_executed_and_apply_is_rejected"
+    },
+    {
+      "duration_seconds": 0.063346,
+      "status": "passed",
+      "test_id": "test_install_090.ProductTests.test_status_without_installation_has_no_writes_or_lock"
+    },
+    {
+      "duration_seconds": 0.167682,
+      "status": "passed",
+      "test_id": "test_install_090.ProductTests.test_uninstall_uses_recorded_ownership_even_if_runtime_interpreter_is_missing"
+    },
+    {
+      "duration_seconds": 0.00188,
+      "status": "passed",
+      "test_id": "test_install_090.ProductTests.test_wrong_or_unavailable_interpreter_does_not_activate"
+    },
+    {
+      "duration_seconds": 0.000685,
+      "status": "passed",
+      "test_id": "test_install_090.TransactionTests.test_changed_destination_refused_before_any_new_file"
+    },
+    {
+      "duration_seconds": 0.002876,
+      "status": "passed",
+      "test_id": "test_install_090.TransactionTests.test_commit_and_explicit_rollback_restore_exact_bytes_and_modes"
+    },
+    {
+      "duration_seconds": 0.001474,
+      "status": "passed",
+      "test_id": "test_install_090.TransactionTests.test_committed_recovery_preserves_permission_drift_and_active_record"
+    },
+    {
+      "duration_seconds": 0.001582,
+      "status": "passed",
+      "test_id": "test_install_090.TransactionTests.test_completed_commit_recovery_clears_pointer_without_undo"
+    },
+    {
+      "duration_seconds": 0.0002,
+      "status": "passed",
+      "test_id": "test_install_090.TransactionTests.test_empty_recovery_preview_no_directory_or_lock_and_does_not_imply_apply"
+    },
+    {
+      "duration_seconds": 0.002324,
+      "status": "passed",
+      "test_id": "test_install_090.TransactionTests.test_exception_after_activation_rolls_back_all_changed_files"
+    },
+    {
+      "duration_seconds": 0.001552,
+      "status": "passed",
+      "test_id": "test_install_090.TransactionTests.test_manual_rollback_cannot_clear_another_pending_transaction"
+    },
+    {
+      "duration_seconds": 0.00324,
+      "status": "passed",
+      "test_id": "test_install_090.TransactionTests.test_missing_backup_preserves_conflict_and_restores_other_unchanged_files"
+    },
+    {
+      "duration_seconds": 0.00036,
+      "status": "passed",
+      "test_id": "test_install_090.TransactionTests.test_named_recovery_preview_refuses_invalid_or_missing_record"
+    },
+    {
+      "duration_seconds": 0.002987,
+      "status": "passed",
+      "test_id": "test_install_090.TransactionTests.test_parent_symlink_change_during_apply_cannot_delete_foreign_identical_file"
+    },
+    {
+      "duration_seconds": 0.000553,
+      "status": "passed",
+      "test_id": "test_install_090.TransactionTests.test_permission_change_after_preview_refuses_before_any_replacement"
+    },
+    {
+      "duration_seconds": 0.003203,
+      "status": "passed",
+      "test_id": "test_install_090.TransactionTests.test_permission_change_during_apply_preserves_later_edit_and_rolls_back_prior_file"
+    },
+    {
+      "duration_seconds": 0.002004,
+      "status": "passed",
+      "test_id": "test_install_090.TransactionTests.test_permission_only_change_is_applied_and_rolls_back_exactly"
+    },
+    {
+      "duration_seconds": 0.178018,
+      "status": "passed",
+      "test_id": "test_install_090.TransactionTests.test_preview_names_real_pending_record_and_does_not_mutate"
+    },
+    {
+      "duration_seconds": 0.053823,
+      "status": "passed",
+      "test_id": "test_install_090.TransactionTests.test_real_process_loss_leaves_recoverable_journal"
+    },
+    {
+      "duration_seconds": 0.002412,
+      "status": "passed",
+      "test_id": "test_install_090.TransactionTests.test_rollback_preserves_concurrent_edit_and_retains_conflict"
+    },
+    {
+      "duration_seconds": 0.002618,
+      "status": "passed",
+      "test_id": "test_install_090.TransactionTests.test_rollback_preserves_later_permission_edits_to_existing_and_new_files"
+    },
+    {
+      "duration_seconds": 0.00033,
+      "status": "passed",
+      "test_id": "test_install_090.TransactionTests.test_second_installer_cannot_obtain_prefix_lock"
+    },
+    {
+      "duration_seconds": 0.00034,
+      "status": "passed",
+      "test_id": "test_install_090.TransactionTests.test_symlink_destinations_and_parent_symlinks_are_refused"
+    },
+    {
+      "duration_seconds": 0.000396,
+      "status": "passed",
+      "test_id": "test_install_090.TransactionTests.test_unchanged_plan_still_detects_an_edit_after_preview"
+    },
+    {
+      "duration_seconds": 0.306007,
+      "status": "passed",
+      "test_id": "test_launcher_090.LauncherTests.test_actual_detached_closed_pipe_child_is_stopped_before_return"
+    },
+    {
+      "duration_seconds": 0.184904,
+      "status": "passed",
+      "test_id": "test_launcher_090.LauncherTests.test_actual_success_waits_for_detached_child_natural_completion"
+    },
+    {
+      "duration_seconds": 0.001072,
+      "status": "passed",
+      "test_id": "test_launcher_090.LauncherTests.test_changed_observed_identity_cannot_authorize_a_signal"
+    },
+    {
+      "duration_seconds": 0.008097,
+      "status": "passed",
+      "test_id": "test_launcher_090.LauncherTests.test_core_advisory_defaults_are_versioned_and_not_custody_proof"
+    },
+    {
+      "duration_seconds": 0.00084,
+      "status": "passed",
+      "test_id": "test_launcher_090.LauncherTests.test_custody_preflight_never_launches_provider_or_engine"
+    },
+    {
+      "duration_seconds": 0.00066,
+      "status": "passed",
+      "test_id": "test_launcher_090.LauncherTests.test_elevated_inventory_never_executes_a_provider_or_native_route"
+    },
+    {
+      "duration_seconds": 0.000621,
+      "status": "passed",
+      "test_id": "test_launcher_090.LauncherTests.test_elevated_path_rejects_user_owned_lexical_links_even_to_trusted_files"
+    },
+    {
+      "duration_seconds": 0.000713,
+      "status": "passed",
+      "test_id": "test_launcher_090.LauncherTests.test_invalid_engine_config_and_writable_elevated_paths_fail"
+    },
+    {
+      "duration_seconds": 0.000555,
+      "status": "passed",
+      "test_id": "test_launcher_090.LauncherTests.test_kernel_child_ownership_refuses_unrelated_process_even_with_matching_snapshot"
+    },
+    {
+      "duration_seconds": 0.001023,
+      "status": "passed",
+      "test_id": "test_launcher_090.LauncherTests.test_missing_every_inventory_route_still_returns_without_selecting_a_target"
+    },
+    {
+      "duration_seconds": 0.000289,
+      "status": "passed",
+      "test_id": "test_launcher_090.LauncherTests.test_no_interactive_control_input_cannot_continue_after_cancel"
+    },
+    {
+      "duration_seconds": 0.046214,
+      "status": "passed",
+      "test_id": "test_launcher_090.LauncherTests.test_noninteractive_calls_preserve_every_argv_element_stdin_and_status"
+    },
+    {
+      "duration_seconds": 0.041769,
+      "status": "passed",
+      "test_id": "test_launcher_090.LauncherTests.test_noninteractive_explicit_inventory_still_preserves_machine_output"
+    },
+    {
+      "duration_seconds": 0.001572,
+      "status": "passed",
+      "test_id": "test_launcher_090.LauncherTests.test_ordinary_failure_falls_back_in_order_and_cancellation_does_not"
+    },
+    {
+      "duration_seconds": 0.00043,
+      "status": "passed",
+      "test_id": "test_launcher_090.LauncherTests.test_pidfd_child_wait_support_is_required_before_provider_launch"
+    },
+    {
+      "duration_seconds": 0.001064,
+      "status": "passed",
+      "test_id": "test_launcher_090.LauncherTests.test_pidfd_support_is_required_before_provider_launch"
+    },
+    {
+      "duration_seconds": 0.000402,
+      "status": "passed",
+      "test_id": "test_launcher_090.LauncherTests.test_provider_configuration_is_literal_and_malformed_optional_provider_falls_back"
+    },
+    {
+      "duration_seconds": 0.003259,
+      "status": "passed",
+      "test_id": "test_launcher_090.LauncherTests.test_python38_adapters_use_available_libc_and_verified_syscall_abi"
+    },
+    {
+      "duration_seconds": 0.000393,
+      "status": "passed",
+      "test_id": "test_launcher_090.LauncherTests.test_python38_unknown_syscall_abi_refuses_numeric_fallback"
+    },
+    {
+      "duration_seconds": 0.015899,
+      "status": "passed",
+      "test_id": "test_launcher_090.LauncherTests.test_reaped_child_handle_cannot_signal_a_later_numeric_identity"
+    },
+    {
+      "duration_seconds": 0.001306,
+      "status": "passed",
+      "test_id": "test_launcher_090.LauncherTests.test_recursive_provider_inode_and_launcher_reentry_are_refused"
+    },
+    {
+      "duration_seconds": 0.021511,
+      "status": "passed",
+      "test_id": "test_launcher_090.LauncherTests.test_route_status_preserves_first_reap_and_resets_before_next_launch"
+    },
+    {
+      "duration_seconds": 0.653855,
+      "status": "passed",
+      "test_id": "test_launcher_090.LauncherTests.test_stop_signals_owned_children_through_stable_kernel_handles"
+    },
+    {
+      "duration_seconds": 0.021455,
+      "status": "passed",
+      "test_id": "test_launcher_090.LauncherTests.test_supervisor_restores_signal_handlers_and_preserves_nonzero_status"
+    },
+    {
+      "duration_seconds": 0.00101,
+      "status": "passed",
+      "test_id": "test_launcher_090.LauncherTests.test_term_is_queued_before_continuing_an_owned_stopped_child"
+    },
+    {
+      "duration_seconds": 0.001049,
+      "status": "passed",
+      "test_id": "test_launcher_090.LauncherTests.test_unavailable_custody_with_an_existing_child_never_falls_back"
+    },
+    {
+      "duration_seconds": 0.001372,
+      "status": "passed",
+      "test_id": "test_launcher_090.LauncherTests.test_unavailable_custody_with_no_actor_can_use_kernel_inventory_and_engine"
+    },
+    {
+      "duration_seconds": 0.000913,
+      "status": "passed",
+      "test_id": "test_launcher_090.LauncherTests.test_unknown_started_activity_is_not_an_unavailable_capability_fallback"
+    },
+    {
+      "duration_seconds": 0.111529,
+      "status": "passed",
+      "test_id": "test_shell_adoption_090.ShellAdoptionTests.test_argument_calls_preserve_argv_without_running_shell_inventory"
+    },
+    {
+      "duration_seconds": 0.07393,
+      "status": "passed",
+      "test_id": "test_shell_adoption_090.ShellAdoptionTests.test_cancelling_custody_preflight_does_not_start_provider_or_engine"
+    },
+    {
+      "duration_seconds": 0.283115,
+      "status": "passed",
+      "test_id": "test_shell_adoption_090.ShellAdoptionTests.test_current_alias_after_hook_load_is_resolved_at_call_time"
+    },
+    {
+      "duration_seconds": 0.236443,
+      "status": "passed",
+      "test_id": "test_shell_adoption_090.ShellAdoptionTests.test_current_function_after_hook_load_runs_once_before_engine"
+    },
+    {
+      "duration_seconds": 0.683131,
+      "status": "passed",
+      "test_id": "test_shell_adoption_090.ShellAdoptionTests.test_detached_provider_child_finishes_before_engine"
+    },
+    {
+      "duration_seconds": 0.46897,
+      "status": "passed",
+      "test_id": "test_shell_adoption_090.ShellAdoptionTests.test_interrupt_requires_fresh_yes_and_stops_owned_provider"
+    },
+    {
+      "duration_seconds": 10.170604,
+      "status": "passed",
+      "test_id": "test_shell_adoption_090.ShellAdoptionTests.test_launcher_failure_before_adoption_has_bounded_gated_child"
+    },
+    {
+      "duration_seconds": 0.188345,
+      "status": "passed",
+      "test_id": "test_shell_adoption_090.ShellAdoptionTests.test_missing_pidfd_support_uses_no_actor_fallback_before_forking_provider"
+    },
+    {
+      "duration_seconds": 0.510331,
+      "status": "passed",
+      "test_id": "test_shell_adoption_090.ShellAdoptionTests.test_termination_stops_owned_provider_without_starting_engine"
+    }
+  ]
+}

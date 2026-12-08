@@ -1,5 +1,17 @@
 # RC5 fixture matrix and remaining qualification
 
+**Current closeout — 8 December 2026:** See the [integrated RC5 review](RC5-CLOSEOUT-20261208.md)
+and [retained exact evidence](receipts/qualification-7e0b6d4/README.md).
+Integrated software, screen/requirement/delivery review is complete within
+its declared scope. Current actions are reviewed register seal, exact
+sealed-source validation and immutable candidate publication/verification.
+The following earlier stage/status text retains historical source and
+accepted design/qualification contracts; its earlier open software items
+are superseded by the current [completion register](completion-register.csv).
+Stable hardware/operator/company/design acceptance remains external.
+
+---
+
 **Updated:** 7 December 2026 (AEDT). This supplements the [completion plan](COMPLETION-PLAN.md), [work ledger](work-items.csv) and [fio strategy](FIO-AND-CAPABILITY-STRATEGY.md). F19 and target-specific layout disclosure now have implementation and focused regressions. The original fixture checkpoint below remains historical; no physical qualification or RC5 publication is implied. All 11 acceptance items have a current disposition in [completion-register.csv](completion-register.csv).
 
 ## Executable evidence and limits

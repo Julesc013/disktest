@@ -1,0 +1,32 @@
+{
+  "physical_or_operator_qualification": false,
+  "planning_counts": {
+    "checked_local_links": 781,
+    "completion": 86,
+    "documents": 30,
+    "fio": 24,
+    "fixture_acceptance": 11,
+    "inherited": 172,
+    "physical_cases": 19,
+    "physical_checks": 190,
+    "screens": 82,
+    "work": 51
+  },
+  "runtime_tree_sha256": "963589403b0ebca4851e8ba1e1b01b538cab3becdf1ccc5fe2c7b784c4067124",
+  "schema": 1,
+  "scope": "Independent exact-runtime verification of the reviewed documentation/register working inputs; exact sealed committed package still requires hosted qualification.",
+  "screen_verification": {
+    "closed_screen_contracts": 82,
+    "physical_or_operator_qualification": false,
+    "registered_screens": 82,
+    "remaining": [],
+    "schema": 1,
+    "semantic_frame_bindings": 416,
+    "status": "complete",
+    "with_representative_frames": 82
+  },
+  "source_commit_for_executed_suite": "7e0b6d4f97f16120b7f257c7a293c82864af941f",
+  "source_verification_checks": 2999,
+  "source_verification_status": "passed",
+  "verified_guide_checks": 44
+}

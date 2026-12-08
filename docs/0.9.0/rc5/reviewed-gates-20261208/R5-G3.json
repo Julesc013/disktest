@@ -1,0 +1,31 @@
+{
+  "document_type": "disktest-release-readiness-evidence",
+  "evidence_refs": [
+    {
+      "reference": "docs/0.9.0/rc5/receipts/qualification-7e0b6d4/candidate-validation.zip",
+      "sha256": "683cee2f1745d94a1e7e7420dd92d5b573a201a1c9b0ca02eab544052808b223"
+    },
+    {
+      "reference": "docs/0.9.0/rc5/receipts/qualification-7e0b6d4/screen-review.json",
+      "sha256": "c443ac91ab5ec148e96b66b81e2fce242ad45e394722ee8a3186f003e56f4d23"
+    },
+    {
+      "reference": "docs/0.9.0/rc5/receipts/qualification-7e0b6d4/review-matrix.json.gz",
+      "sha256": "af9bdcffcae14ee6429136025f2052924cf9ca878591a4c3237bd3ff0bec2648"
+    },
+    {
+      "reference": "docs/0.9.0/rc5/receipts/qualification-7e0b6d4/companion.json",
+      "sha256": "f7047dc2e2181dc02cd7d44a90928161616d238d00c1a2af04739c777bbeb77f"
+    },
+    {
+      "reference": "docs/0.9.0/rc5/receipts/qualification-7e0b6d4/system-install.json",
+      "sha256": "e5d223e70dfc87313b5d389a11670aa267e024a867bcf94ca119d0334d332f43"
+    }
+  ],
+  "gate": "R5-G3",
+  "runtime_tree_sha256": "963589403b0ebca4851e8ba1e1b01b538cab3becdf1ccc5fe2c7b784c4067124",
+  "schema": 1,
+  "status": "passed",
+  "summary": "Actual bounded adaptive/stock/kernel/custom/none provider and selector cases, positive and malformed/missing/deadline/cancel/descendant/unsettled controls, literal argv/stream/trust boundaries and no advisory authority. Verified actual delivered and independent companion routes.",
+  "version": "0.9.0-rc.5"
+}

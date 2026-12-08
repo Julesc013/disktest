@@ -1,5 +1,17 @@
 # RC5 recovery design review — 7 December 2026 (AEDT)
 
+**Current closeout — 8 December 2026:** See the [integrated RC5 review](RC5-CLOSEOUT-20261208.md)
+and [retained exact evidence](receipts/qualification-7e0b6d4/README.md).
+Integrated software, screen/requirement/delivery review is complete within
+its declared scope. Current actions are reviewed register seal, exact
+sealed-source validation and immutable candidate publication/verification.
+The following earlier stage/status text retains historical source and
+accepted design/qualification contracts; its earlier open software items
+are superseded by the current [completion register](completion-register.csv).
+Stable hardware/operator/company/design acceptance remains external.
+
+---
+
 **Decision:** planning checkpoint only. Do not publish, merge main, seal release readiness, operate a physical drive, or restart already completed corrections. Stable 0.9 is the intended 1.0-quality foundation, not an automatic consequence of RC5. The existing [completion plan](COMPLETION-PLAN.md), [86-row register](completion-register.csv), [adaptive procedure decisions](ADAPTIVE-PROCEDURE-DECISIONS.md), [test plan](TEST-PLAN.md), [screen map](SCREEN-COVERAGE-STATUS.md), and [stable acceptance protocol](../STABLE-ACCEPTANCE.md) remain authoritative. This is a prioritized recovery and design overlay, not a competing backlog.
 
 ## 1. Exact intake and revised verdict

@@ -1,0 +1,31 @@
+{
+  "document_type": "disktest-release-readiness-evidence",
+  "evidence_refs": [
+    {
+      "reference": "docs/0.9.0/rc5/receipts/qualification-7e0b6d4/candidate-validation.zip",
+      "sha256": "683cee2f1745d94a1e7e7420dd92d5b573a201a1c9b0ca02eab544052808b223"
+    },
+    {
+      "reference": "docs/0.9.0/rc5/receipts/qualification-7e0b6d4/stress.json",
+      "sha256": "25029ec10261c39e5b12141563852f5e1bfd145343c1e9c9604418205717ad21"
+    },
+    {
+      "reference": "docs/0.9.0/rc5/receipts/qualification-7e0b6d4/review-matrix.json.gz",
+      "sha256": "af9bdcffcae14ee6429136025f2052924cf9ca878591a4c3237bd3ff0bec2648"
+    },
+    {
+      "reference": "docs/0.9.0/rc5/receipts/qualification-7e0b6d4/exact-associations.json.gz",
+      "sha256": "c112f008a105cac7b6f7e6e6620bb7e2e08b7899e81ce734b46793462f75fa89"
+    },
+    {
+      "reference": "docs/0.9.0/rc5/receipts/qualification-7e0b6d4/hosted-summary.json",
+      "sha256": "433d3480a2ca9c072ded273ef3b37e43660f633c310791ada9926f5f5d8019ee"
+    }
+  ],
+  "gate": "R5-G8",
+  "runtime_tree_sha256": "963589403b0ebca4851e8ba1e1b01b538cab3becdf1ccc5fe2c7b784c4067124",
+  "schema": 1,
+  "status": "passed",
+  "summary": "Complete integrated suite on nine lanes (2193 each, no skips/failures/errors), 43 CLI cases per lane, 61 native regular-file controls, five exact RC4 paired ten-repeat applied budgets and independently repeated eleven bounded stream/observation cases; 172 inherited, 86 work, 33 supplementary family dispositions linked to actual specific executed methods and scoped conditional/external evidence.",
+  "version": "0.9.0-rc.5"
+}

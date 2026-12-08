@@ -1,5 +1,22 @@
 # DiskTest 0.9.0 development and crash-recovery checkpoint
 
+## Recovery checkpoint — 8 December 2026 (AEDT)
+
+Integrated dev 7e0b6d4 passed both hosted Verify runs and publication
+preflight; documentation commit b1a0aea reconciled the product-first README,
+release usage table and current guides. Exact 2,893-file source tree and
+downloaded full integrated receipt independently acquired/hashed.
+[Current review](0.9.0/rc5/RC5-CLOSEOUT-20261208.md) ·
+[Retained evidence](0.9.0/rc5/receipts/qualification-7e0b6d4/README.md).
+86 work items, 172 inherited IDs, 33 supplemental families, 82 screens,
+44 independent guide checks, native/admin variants and both pinned fio
+source lanes reviewed. Runtime unchanged. Remaining exact-commit tasks:
+register fingerprint/seal, full candidate verification, immutable branch
+publication and G10. Inspect live refs/state first; preserve intervening work.
+Do not repeat earlier development phases or claim stable G11 completion.
+
+---
+
 Updated 7 December 2026 (AEDT). This file is the live recovery entry point. Read the actual Git state before trusting a remembered chat.
 
 ## Resumed RC5 finish — 7 December 2026 (AEDT)

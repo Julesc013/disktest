@@ -1,0 +1,31 @@
+{
+  "document_type": "disktest-release-readiness-evidence",
+  "evidence_refs": [
+    {
+      "reference": "docs/0.9.0/rc5/receipts/qualification-7e0b6d4/candidate-validation.zip",
+      "sha256": "683cee2f1745d94a1e7e7420dd92d5b573a201a1c9b0ca02eab544052808b223"
+    },
+    {
+      "reference": "docs/0.9.0/rc5/receipts/qualification-7e0b6d4/fio-source-master-snapshot.zip",
+      "sha256": "f4c187803d6cf5f9d5be5b39696f2b5f4b68af2c4cfd49c869f5a0d3a76c389a"
+    },
+    {
+      "reference": "docs/0.9.0/rc5/receipts/qualification-7e0b6d4/fio-source-release-3.43.zip",
+      "sha256": "81ec8cf8c99def912633c56cd1de779b82ed0cfac597615f1ad288e08d64be63"
+    },
+    {
+      "reference": "docs/0.9.0/rc5/receipts/qualification-7e0b6d4/review-matrix.json.gz",
+      "sha256": "af9bdcffcae14ee6429136025f2052924cf9ca878591a4c3237bd3ff0bec2648"
+    },
+    {
+      "reference": "docs/0.9.0/rc5/receipts/qualification-7e0b6d4/screen-review.json",
+      "sha256": "c443ac91ab5ec148e96b66b81e2fce242ad45e394722ee8a3186f003e56f4d23"
+    }
+  ],
+  "gate": "R5-G4",
+  "runtime_tree_sha256": "963589403b0ebca4851e8ba1e1b01b538cab3becdf1ccc5fe2c7b784c4067124",
+  "schema": 1,
+  "status": "passed",
+  "summary": "Existing independent identity/effect/coverage/authority/custody checks preserved. Native regular file exact read/compare/tail/persistence, actual native process/pause/leader and alternate backend controls; both pinned fio source lanes pass. One terminal or explicit unresolved state and typed causes; model/regular files do not establish physical behavior.",
+  "version": "0.9.0-rc.5"
+}

@@ -1,5 +1,24 @@
 # DiskTest 0.9.0 candidate qualification status
 
+## Current integrated RC5 review — 8 December 2026
+
+**Integrated software matrix and finite review complete; publication requires
+the sealed register and final exact-commit candidate workflow.** Stable 0.9/1.0
+are not qualified. Integrated dev 7e0b6d4 passed
+[Verify 47927725007](https://github.com/Julesc013/disktest/actions/runs/47927725007)
+and actual publication preflight. The [review](rc5/RC5-CLOSEOUT-20261208.md)
+and [full receipt](rc5/receipts/qualification-7e0b6d4/README.md) record
+2,193 methods per nine passing interpreter lanes, 43 CLI cases per lane,
+12 userspaces, 61 native regular-file checks, both upstream fio source lanes,
+52 administrator-lifecycle checks, applied paired performance, full screen
+evidence and explicit requirement dispositions. The release VALIDATION.json
+binds the actual final packaged commit; prior receipts below remain historical.
+No physical or unassisted operator acceptance performed.
+
+## Historical development checkpoints
+
+---
+
 ## Current development — RC5 closeout, 7 December 2026
 
 **RC5 is partly implemented and not yet released. Stable 0.9 and 1.0 are not

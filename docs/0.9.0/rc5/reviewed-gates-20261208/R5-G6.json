@@ -1,0 +1,35 @@
+{
+  "document_type": "disktest-release-readiness-evidence",
+  "evidence_refs": [
+    {
+      "reference": "docs/0.9.0/rc5/receipts/qualification-7e0b6d4/hosted-summary.json",
+      "sha256": "433d3480a2ca9c072ded273ef3b37e43660f633c310791ada9926f5f5d8019ee"
+    },
+    {
+      "reference": "docs/0.9.0/rc5/receipts/qualification-7e0b6d4/guide-examples.json",
+      "sha256": "1d74003e78f3b35e95a5c991db7c76c0ca567fd5547df33274cffabfdbe4a98c"
+    },
+    {
+      "reference": "docs/0.9.0/rc5/receipts/qualification-7e0b6d4/guide-examples-harness-failed.json",
+      "sha256": "fef7e63c8db2657ae5eefd437083cd46a822f08df0323f2fc40c76fb058ec5c9"
+    },
+    {
+      "reference": "docs/0.9.0/rc5/receipts/qualification-7e0b6d4/system-install.json",
+      "sha256": "e5d223e70dfc87313b5d389a11670aa267e024a867bcf94ca119d0334d332f43"
+    },
+    {
+      "reference": "docs/0.9.0/rc5/receipts/qualification-7e0b6d4/companion.json",
+      "sha256": "f7047dc2e2181dc02cd7d44a90928161616d238d00c1a2af04739c777bbeb77f"
+    },
+    {
+      "reference": "docs/0.9.0/rc5/receipts/qualification-7e0b6d4/review-matrix.json.gz",
+      "sha256": "af9bdcffcae14ee6429136025f2052924cf9ca878591a4c3237bd3ff0bec2648"
+    }
+  ],
+  "gate": "R5-G6",
+  "runtime_tree_sha256": "963589403b0ebca4851e8ba1e1b01b538cab3becdf1ccc5fe2c7b784c4067124",
+  "schema": 1,
+  "status": "passed",
+  "summary": "Four formats rebuilt independently and actual exact downloaded assets/checksums verified; source/pyz/offline wheel/sdist and byte-identical wheel rebuild, 44 guide/disposable lifecycle checks, 52 administrator-scope checks, actual ordinary/managed/shell/relocation/conflict and companion preservation. No native package repository or root pip claim.",
+  "version": "0.9.0-rc.5"
+}

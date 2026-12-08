@@ -1,5 +1,17 @@
 # RC5 delivery, Python and operating-system compatibility
 
+**Current closeout — 8 December 2026:** See the [integrated RC5 review](RC5-CLOSEOUT-20261208.md)
+and [retained exact evidence](receipts/qualification-7e0b6d4/README.md).
+Integrated software, screen/requirement/delivery review is complete within
+its declared scope. Current actions are reviewed register seal, exact
+sealed-source validation and immutable candidate publication/verification.
+The following earlier stage/status text retains historical source and
+accepted design/qualification contracts; its earlier open software items
+are superseded by the current [completion register](completion-register.csv).
+Stable hardware/operator/company/design acceptance remains external.
+
+---
+
 **Current status, 7 December 2026 AEDT:** the assessment sections below retain their original RC4/intake identities. Current development has the [source-bound 8f0cf6d evidence](receipts/qualification-8f0cf6d/README.md): eight stable Python series plus preview, twelve named Linux userspaces, four-format reproduction and scoped actual user lifecycle. Read-only installer status is now implemented and focused-tested. Common Adaptive/custom custody, complete system/lifecycle scope and final-source requalification remain open. Follow [COMPLETION-PLAN.md](COMPLETION-PLAN.md) and [TEST-PLAN.md](TEST-PLAN.md); neither a design row nor a container pass is a physical/booted support claim.
 
 ## 1. How the product is authored and built today

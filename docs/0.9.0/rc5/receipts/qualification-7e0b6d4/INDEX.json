@@ -1,0 +1,113 @@
+{
+  "baseline_commit": "7e0b6d4f97f16120b7f257c7a293c82864af941f",
+  "files": [
+    {
+      "bytes": 2273,
+      "path": "README.md",
+      "sha256": "ca545208a48ec8c13c32531e3c61e81d57bd98b9ee4b5cbfaa8702139c7b73e8"
+    },
+    {
+      "bytes": 1628255,
+      "path": "candidate-validation.zip",
+      "sha256": "683cee2f1745d94a1e7e7420dd92d5b573a201a1c9b0ca02eab544052808b223"
+    },
+    {
+      "bytes": 36863,
+      "path": "companion.json",
+      "sha256": "f7047dc2e2181dc02cd7d44a90928161616d238d00c1a2af04739c777bbeb77f"
+    },
+    {
+      "bytes": 1068,
+      "path": "document-review.json",
+      "sha256": "b7c400413000ecccc975e88171e77d7f59bd57c3677296763769c341b50bfc8a"
+    },
+    {
+      "bytes": 112335,
+      "path": "exact-associations.json.gz",
+      "sha256": "c112f008a105cac7b6f7e6e6620bb7e2e08b7899e81ce734b46793462f75fa89"
+    },
+    {
+      "bytes": 3876,
+      "path": "exploratory-linux-aarch64.zip",
+      "sha256": "ca181e69b64a1689975d71fcfb6ff34bbcef53f7894cf28e6d996e588a371838"
+    },
+    {
+      "bytes": 3397,
+      "path": "exploratory-macos-arm64.zip",
+      "sha256": "ba8aa85cc6e6a466ba7e9b81d2ad5be5fc1e4b018383caf976139cbd4bcc50c4"
+    },
+    {
+      "bytes": 17310,
+      "path": "exploratory-python-3.7.17-refusal.zip",
+      "sha256": "154f1c5554a97983b5173375838b9613bad2d1482f56b128dd8c6dc6171be785"
+    },
+    {
+      "bytes": 18190,
+      "path": "exploratory-python-3.8.0.zip",
+      "sha256": "97268c122ba1931274480a39b943afaec3c7a26c6bd03afb8e3d8fd3d1f2ca56"
+    },
+    {
+      "bytes": 20448,
+      "path": "final-local-document-verification.json.gz",
+      "sha256": "c2b9977dd35ba979a561cf62d32ba8a265e279ecbb57c759ff295408b7305151"
+    },
+    {
+      "bytes": 3110,
+      "path": "final-planning-verification.json.gz",
+      "sha256": "ab2acb72f83d0ba50b7c9593bc7c0f047183300c6099e1101470889bc71bc5b8"
+    },
+    {
+      "bytes": 104923,
+      "path": "fio-source-master-snapshot.zip",
+      "sha256": "f4c187803d6cf5f9d5be5b39696f2b5f4b68af2c4cfd49c869f5a0d3a76c389a"
+    },
+    {
+      "bytes": 109029,
+      "path": "fio-source-release-3.43.zip",
+      "sha256": "81ec8cf8c99def912633c56cd1de779b82ed0cfac597615f1ad288e08d64be63"
+    },
+    {
+      "bytes": 25744,
+      "path": "guide-examples-harness-failed.json",
+      "sha256": "fef7e63c8db2657ae5eefd437083cd46a822f08df0323f2fc40c76fb058ec5c9"
+    },
+    {
+      "bytes": 25673,
+      "path": "guide-examples.json",
+      "sha256": "1d74003e78f3b35e95a5c991db7c76c0ca567fd5547df33274cffabfdbe4a98c"
+    },
+    {
+      "bytes": 16480,
+      "path": "hosted-summary.json",
+      "sha256": "433d3480a2ca9c072ded273ef3b37e43660f633c310791ada9926f5f5d8019ee"
+    },
+    {
+      "bytes": 167631,
+      "path": "review-matrix.json.gz",
+      "sha256": "af9bdcffcae14ee6429136025f2052924cf9ca878591a4c3237bd3ff0bec2648"
+    },
+    {
+      "bytes": 827,
+      "path": "review-summary.json",
+      "sha256": "1c8c9c69ff7e05815cd7f0d532ef151394aae9997dd13649b3f62159847266cf"
+    },
+    {
+      "bytes": 40855,
+      "path": "screen-review.json",
+      "sha256": "c443ac91ab5ec148e96b66b81e2fce242ad45e394722ee8a3186f003e56f4d23"
+    },
+    {
+      "bytes": 17407,
+      "path": "stress.json",
+      "sha256": "25029ec10261c39e5b12141563852f5e1bfd145343c1e9c9604418205717ad21"
+    },
+    {
+      "bytes": 4656,
+      "path": "system-install.json",
+      "sha256": "e5d223e70dfc87313b5d389a11670aa267e024a867bcf94ca119d0334d332f43"
+    }
+  ],
+  "runtime_tree_sha256": "963589403b0ebca4851e8ba1e1b01b538cab3becdf1ccc5fe2c7b784c4067124",
+  "schema": 1,
+  "scope": "Original exact integrated hosted and actual scoped review evidence, not final-commit publication or physical/operator approval."
+}

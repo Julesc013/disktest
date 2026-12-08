@@ -1,0 +1,26 @@
+{
+  "inherited": {
+    "external_open": 3,
+    "reviewed_conditional_boundary": 8,
+    "reviewed_software": 151,
+    "reviewed_software_external_scope_open": 4,
+    "reviewed_software_postpublication_open": 6
+  },
+  "physical_and_operator_qualification": false,
+  "review_sha256": "af9bdcffcae14ee6429136025f2052924cf9ca878591a4c3237bd3ff0bec2648",
+  "runtime_tree_sha256": "963589403b0ebca4851e8ba1e1b01b538cab3becdf1ccc5fe2c7b784c4067124",
+  "schema": 1,
+  "source_commit": "7e0b6d4f97f16120b7f257c7a293c82864af941f",
+  "supplemental_families": {
+    "external_open": 1,
+    "reviewed_representative_software": 32
+  },
+  "work_items": {
+    "conditional_deferred": 6,
+    "external_open": 7,
+    "postpublication_pending": 1,
+    "ready_for_seal": 1,
+    "reviewed_software": 65,
+    "reviewed_software_stable_open": 6
+  }
+}

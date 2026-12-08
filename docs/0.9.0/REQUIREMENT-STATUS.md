@@ -1,5 +1,18 @@
 # DiskTest 0.9 live requirement and evidence map
 
+## Current integrated software disposition
+
+The [current RC5 review](rc5/RC5-CLOSEOUT-20261208.md) adds RC5 disposition
+and review references to all 129 original [rows](requirement-status.csv) and
+172 [inherited rows](rc5/traceability.csv). The
+[review matrix](rc5/receipts/qualification-7e0b6d4/review-matrix.json.gz)
+contains named actually executed method witnesses, work and fixture
+dispositions; earlier RC1/RC4 columns retain historical meaning. Physical,
+operator, conditional exclusions and actual postpublication remain explicit.
+The earlier mappings below retain original scope.
+
+---
+
 The [live CSV](requirement-status.csv) maps **all 129 unique R3 requirement IDs** to source anchors, named software coverage, explicit dispositions and remaining evidence. It is separate from the immutable [planning register](planning/requirements.csv), whose original requirements, acceptance text and planning statuses remain unchanged.
 
 ## Active RC5 implementation register

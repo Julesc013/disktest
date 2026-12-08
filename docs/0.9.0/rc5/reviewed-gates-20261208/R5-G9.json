@@ -1,0 +1,43 @@
+{
+  "document_type": "disktest-release-readiness-evidence",
+  "evidence_refs": [
+    {
+      "reference": "README.md",
+      "sha256": "a0a7573d4daaf8a1738d7716722992bab4ca3310a23c355e00b60b57d73dfffd"
+    },
+    {
+      "reference": "docs/QUICKSTART.md",
+      "sha256": "7307201d528c048710aa367e9e2cb814c02a1728fab31151a9ebfae1297b6874"
+    },
+    {
+      "reference": "docs/INSTALLATION.md",
+      "sha256": "adee64fabbe327851136112cf4f8eb743d99903b179fbc21c4f9500bb2df2666"
+    },
+    {
+      "reference": "docs/RELEASE_0.9.0-rc.5.md",
+      "sha256": "4cbf5d2ea17e413f1abd0fed4e85ce5f09088f12456d3e0a6f4c8f19c2339110"
+    },
+    {
+      "reference": "docs/ROADMAP.md",
+      "sha256": "43c711b0c0836d3d3417a22514104430f0f25f18811e9ecd2aa5aec4785a3312"
+    },
+    {
+      "reference": "docs/0.9.0/rc5/receipts/qualification-7e0b6d4/document-review.json",
+      "sha256": "b7c400413000ecccc975e88171e77d7f59bd57c3677296763769c341b50bfc8a"
+    },
+    {
+      "reference": "docs/0.9.0/rc5/receipts/qualification-7e0b6d4/screen-review.json",
+      "sha256": "c443ac91ab5ec148e96b66b81e2fce242ad45e394722ee8a3186f003e56f4d23"
+    },
+    {
+      "reference": "docs/0.9.0/rc5/receipts/qualification-7e0b6d4/review-matrix.json.gz",
+      "sha256": "af9bdcffcae14ee6429136025f2052924cf9ca878591a4c3237bd3ff0bec2648"
+    }
+  ],
+  "gate": "R5-G9",
+  "runtime_tree_sha256": "963589403b0ebca4851e8ba1e1b01b538cab3becdf1ccc5fe2c7b784c4067124",
+  "schema": 1,
+  "status": "passed",
+  "summary": "Version-neutral product README, current guides and consolidated roadmap, exact release-note asset routes and checked safe examples, source-bound complete screen/text/PNG verification, 2999 local verification checks and planning/link/register integrity, reviewed actual representative visual context; preserve historical evidence, no operator or hardware inference.",
+  "version": "0.9.0-rc.5"
+}

@@ -1,5 +1,17 @@
 # DiskTest RC5 and stable 0.9 — finite completion plan
 
+**Current closeout — 8 December 2026:** See the [integrated RC5 review](RC5-CLOSEOUT-20261208.md)
+and [retained exact evidence](receipts/qualification-7e0b6d4/README.md).
+Integrated software, screen/requirement/delivery review is complete within
+its declared scope. Current actions are reviewed register seal, exact
+sealed-source validation and immutable candidate publication/verification.
+The following earlier stage/status text retains historical source and
+accepted design/qualification contracts; its earlier open software items
+are superseded by the current [completion register](completion-register.csv).
+Stable hardware/operator/company/design acceptance remains external.
+
+---
+
 **Current finishing checkpoint:** [7 December finishing status and exact-scoped local evidence](FINISHING-STATUS-20261207.md). This preserves the adopted milestone/gate boundaries below.
 
 **Reviewed 7 December 2026 (AEDT).** This is the current completion direction,

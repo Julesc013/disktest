@@ -1,5 +1,17 @@
 # RC5 and stable 0.9 test plan
 
+**Current closeout — 8 December 2026:** See the [integrated RC5 review](RC5-CLOSEOUT-20261208.md)
+and [retained exact evidence](receipts/qualification-7e0b6d4/README.md).
+Integrated software, screen/requirement/delivery review is complete within
+its declared scope. Current actions are reviewed register seal, exact
+sealed-source validation and immutable candidate publication/verification.
+The following earlier stage/status text retains historical source and
+accepted design/qualification contracts; its earlier open software items
+are superseded by the current [completion register](completion-register.csv).
+Stable hardware/operator/company/design acceptance remains external.
+
+---
+
 Updated 7 December 2026 (AEDT). This is an execution and acceptance plan, not a new passing receipt.
 The audited implementation baseline is `8f0cf6da9f4a52ce1d08f90a270a924baef3242e`; later commits require the invalidation review below.
 Use [the completion plan](COMPLETION-PLAN.md), [current completion register](completion-register.csv), [TODO](../../../TODO.md), and [stable acceptance](../STABLE-ACCEPTANCE.md) together.

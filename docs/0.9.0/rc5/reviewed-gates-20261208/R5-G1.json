@@ -1,0 +1,31 @@
+{
+  "document_type": "disktest-release-readiness-evidence",
+  "evidence_refs": [
+    {
+      "reference": "docs/0.9.0/rc5/receipts/qualification-7e0b6d4/candidate-validation.zip",
+      "sha256": "683cee2f1745d94a1e7e7420dd92d5b573a201a1c9b0ca02eab544052808b223"
+    },
+    {
+      "reference": "docs/0.9.0/rc5/receipts/qualification-7e0b6d4/review-matrix.json.gz",
+      "sha256": "af9bdcffcae14ee6429136025f2052924cf9ca878591a4c3237bd3ff0bec2648"
+    },
+    {
+      "reference": "docs/0.9.0/rc5/receipts/qualification-7e0b6d4/stress.json",
+      "sha256": "25029ec10261c39e5b12141563852f5e1bfd145343c1e9c9604418205717ad21"
+    },
+    {
+      "reference": "docs/0.9.0/rc5/receipts/continuation-source-and-projection-audit.json.gz",
+      "sha256": "ea2957e76597a4ef749a7fabac5e36645ff438e8ac7d72f44e91c869bac0ec3f"
+    },
+    {
+      "reference": "docs/0.9.0/rc5/receipts/continuation-event-producers.json.gz",
+      "sha256": "44a362cab8ce90be97643035472f05b233f79a4985a2f95e5eabe7b512ef6330"
+    }
+  ],
+  "gate": "R5-G1",
+  "runtime_tree_sha256": "963589403b0ebca4851e8ba1e1b01b538cab3becdf1ccc5fe2c7b784c4067124",
+  "schema": 1,
+  "status": "passed",
+  "summary": "One parent-owned event/sequence, exact native streams, independent presentation/recording, 40 actual display/log combinations and seven documented entry edges at identical runtime bytes; recomputed 57-kind static inventory without unknown producer edges, and tested finalizers/segments/exception cases. Finite declared software scope, no universal branch proof.",
+  "version": "0.9.0-rc.5"
+}

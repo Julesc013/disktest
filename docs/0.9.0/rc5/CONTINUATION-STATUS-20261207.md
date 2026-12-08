@@ -1,5 +1,17 @@
 # RC5 resumed finishing pass — 7 December 2026 (AEDT)
 
+**Current closeout — 8 December 2026:** See the [integrated RC5 review](RC5-CLOSEOUT-20261208.md)
+and [retained exact evidence](receipts/qualification-7e0b6d4/README.md).
+Integrated software, screen/requirement/delivery review is complete within
+its declared scope. Current actions are reviewed register seal, exact
+sealed-source validation and immutable candidate publication/verification.
+The following earlier stage/status text retains historical source and
+accepted design/qualification contracts; its earlier open software items
+are superseded by the current [completion register](completion-register.csv).
+Stable hardware/operator/company/design acceptance remains external.
+
+---
+
 **Publication remains held while current exact qualification executes.** The preceding exact `692e634` development matrix passed all nine Python lanes, 12 userspaces, native-file controls, paired benchmarks, package verification and isolated administrator lifecycle. That source and its independently revalidated [actual hosted evidence](receipts/qualification-692e634/README.md) are immutable historical checkpoints, not evidence for changed source.
 
 This pass independently implemented and tested typed input bounds, journal backing and synchronization, stock/custom provider cancellation, delivered-pyz independent selection, review/operations/settings, actual installer recovery and delivery identity, lightweight optional owners, separate debug control TTYs, typed dialogue and target attribution, real output failure and plain native progress. It added direct source guide checks, executable inherited-requirement associations and a complete explicit producer/material-field inventory. Workstream receipts, earlier failures and remaining boundaries are linked in the [completion register](completion-register.csv) and [integrated preliminary audit](receipts/continuation-integrated-audit-20261207.json).

@@ -1,0 +1,35 @@
+{
+  "document_type": "disktest-release-readiness-evidence",
+  "evidence_refs": [
+    {
+      "reference": "docs/0.9.0/rc5/receipts/qualification-7e0b6d4/screen-review.json",
+      "sha256": "c443ac91ab5ec148e96b66b81e2fce242ad45e394722ee8a3186f003e56f4d23"
+    },
+    {
+      "reference": "docs/0.9.0/rc5/receipts/qualification-7e0b6d4/system-install.json",
+      "sha256": "e5d223e70dfc87313b5d389a11670aa267e024a867bcf94ca119d0334d332f43"
+    },
+    {
+      "reference": "docs/0.9.0/rc5/receipts/qualification-7e0b6d4/exploratory-python-3.7.17-refusal.zip",
+      "sha256": "154f1c5554a97983b5173375838b9613bad2d1482f56b128dd8c6dc6171be785"
+    },
+    {
+      "reference": "docs/0.9.0/rc5/receipts/qualification-7e0b6d4/exploratory-macos-arm64.zip",
+      "sha256": "ba8aa85cc6e6a466ba7e9b81d2ad5be5fc1e4b018383caf976139cbd4bcc50c4"
+    },
+    {
+      "reference": "docs/0.9.0/rc5/screen-evidence.json",
+      "sha256": "76babe6b107f91d65e24e99aa69408c6ab12452f0eca2a2420fb5bcfec841a2d"
+    },
+    {
+      "reference": "docs/0.9.0/rc5/receipts/qualification-7e0b6d4/review-matrix.json.gz",
+      "sha256": "af9bdcffcae14ee6429136025f2052924cf9ca878591a4c3237bd3ff0bec2648"
+    }
+  ],
+  "gate": "R5-G5",
+  "runtime_tree_sha256": "963589403b0ebca4851e8ba1e1b01b538cab3becdf1ccc5fe2c7b784c4067124",
+  "schema": 1,
+  "status": "passed",
+  "summary": "All 82 registered screen contracts independently source/semantic-verified, 416 exact frame bindings, generated setting/operation variants, 19 representative visual frames, narrow/wide/resize, all 48 prior explicit gaps reconciled by exact gallery and actual native/admin supplementary receipts. No human pilot claimed.",
+  "version": "0.9.0-rc.5"
+}

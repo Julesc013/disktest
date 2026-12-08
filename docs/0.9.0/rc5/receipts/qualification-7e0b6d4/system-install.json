@@ -1,0 +1,123 @@
+{
+  "schema": 1,
+  "commit": "7e0b6d4f97f16120b7f257c7a293c82864af941f",
+  "status": "passed",
+  "scope": "system",
+  "effective_uid": 0,
+  "checks": [
+    "Historical installation preview made no directory",
+    "Install immutable RC4 using its own installer",
+    "Read-only installed status",
+    "Recorded owned version 0.9.0-rc.4",
+    "Actual installed version 0.9.0-rc.4",
+    "Installed entrypoint owner/mode",
+    "Current selected-scope preview names recorded/selected versions without changing active entry or operator file",
+    "Upgrade actual older installation to RC5",
+    "Read-only installed status",
+    "Recorded owned version 0.9.0-rc.5",
+    "Selected launcher schema 2",
+    "Actual installed version 0.9.0-rc.5",
+    "Installed entrypoint owner/mode",
+    "Explicit advisory opt-out retained",
+    "Selected scope has actual exact PATH resolution and version",
+    "Actual owned administrator isolated source version",
+    "Actual administrator nonisolated source refuses before dispatch",
+    "Actual administrator source trust refusal on replaceable child parent",
+    "Actual owned source works after restoring trust boundary",
+    "Installed RC5 target-free template",
+    "Installed explicit synthetic plan",
+    "Repeat current delivery is idempotent",
+    "Rollback preview before any changes",
+    "Rollback actual upgrade",
+    "Read-only installed status",
+    "Recorded owned version 0.9.0-rc.4",
+    "Actual installed version 0.9.0-rc.4",
+    "Installed entrypoint owner/mode",
+    "Rollback retained operator file, log and preferences bytes",
+    "Read-only installed status",
+    "Recorded owned version 0.9.0-rc.5",
+    "Selected launcher schema 2",
+    "Actual installed version 0.9.0-rc.5",
+    "Installed entrypoint owner/mode",
+    "Current manager explicitly selects legacy source",
+    "Read-only installed status",
+    "Recorded owned version 0.9.0-rc.4",
+    "Selected launcher schema 1",
+    "Actual installed version 0.9.0-rc.4",
+    "Installed entrypoint owner/mode",
+    "Legacy schema retains future core preference without claiming support",
+    "Read-only installed status",
+    "Recorded owned version 0.9.0-rc.5",
+    "Selected launcher schema 2",
+    "Actual installed version 0.9.0-rc.5",
+    "Installed entrypoint owner/mode",
+    "Recovery preview",
+    "Uninstall preview retained current entry",
+    "Uninstall managed product",
+    "Uninstall retained unrelated operator file, log and preferences bytes",
+    "Fresh status reports not installed",
+    "No real shell or home configuration changed"
+  ],
+  "count": 52,
+  "transitions": [
+    {
+      "action": "historical-install",
+      "version": "0.9.0-rc.4"
+    },
+    {
+      "action": "upgrade",
+      "version": "0.9.0-rc.5",
+      "transaction": "20261207T215821Z-ec690e2ad85b"
+    },
+    {
+      "action": "rollback",
+      "version": "0.9.0-rc.4"
+    },
+    {
+      "action": "selected-downgrade",
+      "version": "0.9.0-rc.4",
+      "launcher_schema": 1
+    },
+    {
+      "action": "uninstall",
+      "version": null
+    }
+  ],
+  "entry_guards": [
+    {
+      "case": "Actual owned administrator isolated source version",
+      "status": 0,
+      "stdout": "disktest 0.9.0-rc.5\n",
+      "stderr": ""
+    },
+    {
+      "case": "Actual administrator nonisolated source refuses before dispatch",
+      "status": 125,
+      "stdout": "",
+      "stderr": "Elevated DiskTest requires isolated initial startup: use a trusted Python with -I -S, or the administrator-owned installed disktest command.\n"
+    },
+    {
+      "case": "Actual administrator source trust refusal on replaceable child parent",
+      "status": 125,
+      "stdout": "",
+      "stderr": "Elevated DiskTest requires administrator-owned source/archive, interpreter and nonreplaceable parent directories. Use a managed system installation.\n"
+    },
+    {
+      "case": "Actual owned source works after restoring trust boundary",
+      "status": 0,
+      "stdout": "disktest 0.9.0-rc.5\n",
+      "stderr": ""
+    }
+  ],
+  "historical_source": "v0.9.0-rc.4 (caller-supplied immutable source)",
+  "current_archive_sha256": "691e7838a6fa1b9d360a3e9c18144415b59816cfa53b9cea0227833d21f85a8d",
+  "installer_sha256": "3af6867db0f4a4ecfc72954b14d694a51a0f86a5337506d2a11a060fe5e0569c",
+  "harness_sha256": "ecd263373e0ffd341cb5658c52350d74d68b8ff9f3364160e4f8608300f5aba7",
+  "historical_launcher_sha256": "6570b858b16f0d48b637b27e7e855135a7881c1319af4a27fdec322b90f46e2c",
+  "physical_target_operations": 0,
+  "actual_system_default_prefix_touched": false,
+  "limitations": [
+    "Disposable prefix and isolated home only",
+    "No physical or operator qualification"
+  ]
+}

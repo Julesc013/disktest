@@ -1,0 +1,359 @@
+{
+  "candidate_validation_artifact_sha256": "683cee2f1745d94a1e7e7420dd92d5b573a201a1c9b0ca02eab544052808b223",
+  "cli_scenarios_per_lane": 43,
+  "companion_methods": 140,
+  "event_kinds": 57,
+  "fio_source": {
+    "fio-source-master-snapshot": {
+      "artifact_sha256": "f4c187803d6cf5f9d5be5b39696f2b5f4b68af2c4cfd49c869f5a0d3a76c389a",
+      "description": "fio-3.43-60-g14cb880",
+      "executable_sha256": "480f975be7ac7ce3278b815ecfa1434c84221bd0ab9cca44ae48c001871dc2b8",
+      "native_checks": 61,
+      "native_methods": 9,
+      "status": "passed",
+      "upstream_commit": "14cb88074d190c5193ad062660ea31ce4aae57b0"
+    },
+    "fio-source-release-3.43": {
+      "artifact_sha256": "81ec8cf8c99def912633c56cd1de779b82ed0cfac597615f1ad288e08d64be63",
+      "description": "fio-3.43-0-gd2dcd7e",
+      "executable_sha256": "54cd6cf20cc2adae26c83586037f363b489610207a12185bc980d1901cf63d4d",
+      "native_checks": 61,
+      "native_methods": 9,
+      "status": "passed",
+      "upstream_commit": "d2dcd7e053d1902d2420f151c83990e6acdd9f8c"
+    }
+  },
+  "fio_source_run": 47969023983,
+  "four_format_delivery": {
+    "commit": "7e0b6d4f97f16120b7f257c7a293c82864af941f",
+    "files": {
+      "DiskTest-0.9.0-rc.5-python.zip": {
+        "bytes": 109217789,
+        "sha256": "691e7838a6fa1b9d360a3e9c18144415b59816cfa53b9cea0227833d21f85a8d"
+      },
+      "DiskTest-0.9.0-rc.5.pyz": {
+        "bytes": 1253176,
+        "sha256": "476c64323dd901f6066260c557b576502e7989028abe08f40169646f9729265c"
+      },
+      "disktest-0.9.0rc5-py3-none-any.whl": {
+        "bytes": 1287630,
+        "sha256": "3cf3358a29dd7997470a9db65299d622488d018766b93b3a9981582c0329c5d2"
+      },
+      "disktest-0.9.0rc5.tar.gz": {
+        "bytes": 341079,
+        "sha256": "714aa574b8f9e8a35478a5699325db61dea51a1f14bee87662635ea048d950fe"
+      }
+    },
+    "formats": {
+      "pyz": "DiskTest-0.9.0-rc.5.pyz",
+      "sdist": "disktest-0.9.0rc5.tar.gz",
+      "source": "DiskTest-0.9.0-rc.5-python.zip",
+      "wheel": "disktest-0.9.0rc5-py3-none-any.whl"
+    },
+    "physical_qualification": false,
+    "privileged_routes": [
+      "administrator-owned source or pyz with initial Python -I -S",
+      "administrator-owned managed system installation"
+    ],
+    "runtime_source_hashes": {
+      "disktest.py": "1a8ae2b941e90e6ee3c0a15bcc8c76fbebb3943c7328658fea3930b21c7b2d20",
+      "disktest_core/__init__.py": "c1839e3453367357021752a09b2b0012323ee8eaf515c4a5bb4bda8230654489",
+      "disktest_core/admission.py": "ed29b4fa2f59c01a0d9404b9b43fb0f734ed6a25e568ed3328480cc68f1b603f",
+      "disktest_core/admission_codes.py": "5e56fe6ce89f4ba4e00037a1f63af71f2e6bd60a6a25ced6e8dd60063e163913",
+      "disktest_core/bootstrap.py": "0b978349062a986047146f80717c674c5eadc4dd5a20392350121cf7c0c5bef4",
+      "disktest_core/capabilities.py": "985dad0a7399d832feaa138a546f3d508bafdb7128ed211648e7c964cebd575e",
+      "disktest_core/cli_schema.py": "e496f77e997b23d824361ca287eed4cdf5e429c24666b119a126076c6621f957",
+      "disktest_core/command_builders.py": "df7420622ab04dff3c15ab3a2854e6d4d61b64b34d998a2d5108dedd7221177b",
+      "disktest_core/command_contracts.py": "da9cc57899c2b36f8827c8f847450b4eec32f8d5f5deb02e733e0f83d214cb24",
+      "disktest_core/command_output.py": "d395fcfe4b9885f8f4fb590e21ca5a216b0f79ae456a9bf926938e0961b408c5",
+      "disktest_core/command_runner.py": "338e5148427b415fc71ccf265e1b9ef9800e4b9174c98294a9debca0a5181bdd",
+      "disktest_core/completion_checks.py": "6353349ddd70e346033fa9224537b2e8420fc0f2d8e8a702de8980740663ed3a",
+      "disktest_core/constants.py": "c92248e966f5ab693ace89c097b70e5e2f1813a67ef7eaa97646c05e25dd84e2",
+      "disktest_core/control_state.py": "ba7e9c87f468776b97bf6933c90ae2123d3b23550294314abb74875e3219c982",
+      "disktest_core/disk_health.py": "4a13b15a6912577e4a8e2415c0d52f1614c806306d787ea58d08865db5ec21ed",
+      "disktest_core/dispatch.py": "385b471da3a5625e70dad16423a9c762fcd69cb2342fb581663900ead7bba7fb",
+      "disktest_core/engine.py": "35d341a9f36b58323dac6817736ce476de48f9844a70256c004c7ce091d9520a",
+      "disktest_core/events.py": "0764aa5cafa2fea41c559b3c4631f99e626722cf4a169aa838f8f0676812a25f",
+      "disktest_core/evidence_ledger.py": "ebb4a460591bd987037e84e6362b50bf9c348afc0112bcbf2a729b283c5dd962",
+      "disktest_core/execution_flow.py": "5c60154ec44f21c2aa40da4a79651ee757f27e67a4ff63a19809e2d7bc24a8c6",
+      "disktest_core/host.py": "58ad40ad6365c0334377dd057eae6beb286fc0959ca62db4fe826cc283268d8f",
+      "disktest_core/inventory_custody.py": "dee5b472a8b034b1f1ef74478fb6cd790acdc48e59fe432deac46cd29a93a08a",
+      "disktest_core/inventory_entry.py": "dff46387bcf4d0b109c22264915bbf81f8b3f307b09a0bc8dec5a8e5998d7530",
+      "disktest_core/journal.py": "d330ebd7e619ad8db72b7d2a84bc211b08982d9f159e74f2d1673a1b44516f92",
+      "disktest_core/journal_setup.py": "79c88d3f7f0a78da185a6a49052ab08020d4104afb2e2d0372e14b11c7568c4d",
+      "disktest_core/linux_discovery.py": "84a30a9ac72967aaded03d359fce463df3b09af39ae388af6519b37ca71e0587",
+      "disktest_core/log_backing.py": "e39fda7a19edb1bbf74d7c6699e76cf0f58276ceddc2e2042d0ab66fcad821ff",
+      "disktest_core/models.py": "b80319d44983436931d7417dcd4ab493c49e0210d804889bf63730317086d9fe",
+      "disktest_core/observation_store.py": "aa2ac5178b73d9db38e799f85b0477414bc449325c8c2e45ff5f85da76e8faea",
+      "disktest_core/operation_catalog.py": "0168bfa7a1a4c25d8f29fd1e83a2d5777bafbe88366461f3bd4e2620080324c8",
+      "disktest_core/operator_review.py": "ee42c1ae182e5c80252ecb2668082b5e079a668e4ba7006ad30f67bfff2f2ee5",
+      "disktest_core/ownership_locks.py": "8a2a6aaa0dcc362adf5e5642ac31618eedb9ed29a8493afa370694ef71fb56a0",
+      "disktest_core/plan_model.py": "0be82f812f8b01e09719d7aacd946fc7a543ba424ce75b43883ad1d3c7b6b8e0",
+      "disktest_core/policy_rules.py": "0bf148b59ded29e03e5129d07038154beed4a8d10b56971a743863c77f6e4adb",
+      "disktest_core/process_supervision.py": "b3eef27ad27f477f03b0924dd04e152f8f443c30199e07285513a0b9f7fc34d9",
+      "disktest_core/provenance.py": "c53e1d3428f05d005ec9994b0c8860d588e697661620af9dac451c7699551b05",
+      "disktest_core/recovery_control.py": "372e136f3c09def49f92552e35f14ef97d546ee5aad28a74cc6370da5b452567",
+      "disktest_core/reporting.py": "71b292bfaed3be5c35990a50b4cdcb757c95f5839154575a1c0614549747ee51",
+      "disktest_core/requests.py": "77018d63c697eeee2a678dc60d10fbf5efe121808d33f274e63acef981c7ad1a",
+      "disktest_core/result_model.py": "c55514ab31a14be240d56e6b584d4b939520f07c29f407964c62dd685a62474c",
+      "disktest_core/runtime_errors.py": "7a1624ad944b56d9574984c658b62bedadfc3a630d4cca6999ad4980263ee2e3",
+      "disktest_core/saved_settings.py": "e421dbb2de9f14c47188b238646812a64ba52497df7b9bd11fb23cc1dbba00bb",
+      "disktest_core/scenario_catalog.py": "ef034cb96489a43639032ade390bb209f61dd9068901058ce72c533878f16ead",
+      "disktest_core/scsi_capacity.py": "4aaa0d21fc6305579863186aca47b1878736a558f653e11426bcca3ad0b77089",
+      "disktest_core/security.py": "7a65757560aee0b4fa410f6b6f1c9154022803ed657e6eac04f3bb312d3874a5",
+      "disktest_core/settings.py": "0bf57048468d20dc2f8b0da7b26a3c4c5e9b31da81ad894168b7a1472184f1c9",
+      "disktest_core/simulation.py": "2f3a330114eff9196e274b62a63368b2755d991046b667b6263ce3c63f913c1d",
+      "disktest_core/startup_inventory.py": "ea5546d916cd45ee9fa808f115565db7b7ab8b3ed1e8815d82b801e5f19b18ba",
+      "disktest_core/status_board.py": "640c6a105659ac83b3cef9620255c1116834a2b2b451abbee84f2df34d70d7fc",
+      "disktest_core/storage_state.py": "0c1b6c16819d882f36de5b1751138d695ce5bdda45e75e51fcfeb8a8f9d0633c",
+      "disktest_core/terminal_ui.py": "d63102f6adb6359601544c87cce90d326684ec4a4e43b871f779ef251b6d0ca4",
+      "disktest_core/text_formatting.py": "6c8a3f389d219077b0cbdabe9d3694de429b9d6455baad278c7a70dece9059af",
+      "disktest_core/usage.py": "1d4677dc334d3089e4e479f89cad34af9557c4b36858d949274616397b3c13f5",
+      "disktest_core/value_parsing.py": "f5af84b77ac88dd685049a70ecbdf3e744f976752d05a4d87833ae96938dbe92",
+      "disktest_core/version.py": "19c448d98c53861881b21e45a890ea70dddffd0f3fe1f90dab2411644955826e"
+    },
+    "runtime_tree_sha256": "963589403b0ebca4851e8ba1e1b01b538cab3becdf1ccc5fe2c7b784c4067124",
+    "schema": 1,
+    "tree": "b1e0024d7749d918766f647371f452b935d601d1",
+    "version": "0.9.0-rc.5",
+    "wheel_scope": "ordinary unprivileged environment; root console refuses"
+  },
+  "guide_checks": 44,
+  "lanes": {
+    "3.10": {
+      "errors": 0,
+      "failures": 0,
+      "methods": 2193,
+      "python": "3.10.22",
+      "skips": 0,
+      "status": "passed"
+    },
+    "3.11": {
+      "errors": 0,
+      "failures": 0,
+      "methods": 2193,
+      "python": "3.11.18",
+      "skips": 0,
+      "status": "passed"
+    },
+    "3.12": {
+      "errors": 0,
+      "failures": 0,
+      "methods": 2193,
+      "python": "3.12.16",
+      "skips": 0,
+      "status": "passed"
+    },
+    "3.13": {
+      "errors": 0,
+      "failures": 0,
+      "methods": 2193,
+      "python": "3.13.18",
+      "skips": 0,
+      "status": "passed"
+    },
+    "3.14": {
+      "errors": 0,
+      "failures": 0,
+      "methods": 2193,
+      "python": "3.14.10",
+      "skips": 0,
+      "status": "passed"
+    },
+    "3.15": {
+      "errors": 0,
+      "failures": 0,
+      "methods": 2193,
+      "python": "3.15.2",
+      "skips": 0,
+      "status": "passed"
+    },
+    "3.16": {
+      "errors": 0,
+      "failures": 0,
+      "methods": 2193,
+      "python": "3.16.0a2",
+      "skips": 0,
+      "status": "passed"
+    },
+    "3.8": {
+      "errors": 0,
+      "failures": 0,
+      "methods": 2193,
+      "python": "3.8.20",
+      "skips": 0,
+      "status": "passed"
+    },
+    "3.9": {
+      "errors": 0,
+      "failures": 0,
+      "methods": 2193,
+      "python": "3.9.25",
+      "skips": 0,
+      "status": "passed"
+    }
+  },
+  "limitations": [
+    "The integrated runtime/source/test/tool/fixture bytes are exact. Subsequent documentation, retained evidence and register commits require their own complete final package/publication validation.",
+    "Native files and modeled actor/host scopes do not certify hardware, quiescence or physical power-loss behavior. Named userspaces share a hosted kernel.",
+    "No blanket function/branch coverage or optimal performance claim; complete observation retention grows with observed commands.",
+    "Original full hosted validation and native artifacts are retained as their own bytes; prior failed runs remain at their real source identities."
+  ],
+  "linux_userspaces": {
+    "alpine": {
+      "image": "alpine:3.23",
+      "image_identity": "sha256:469c9ea410b9215eaee7976ba6c0639039b444be8e5d638f7abbada189971eb2",
+      "pretty_name": "Alpine Linux v3.23",
+      "status": "passed"
+    },
+    "arch": {
+      "image": "archlinux:base",
+      "image_identity": "sha256:7ce4d7b3fadf988721f261c0905557907eaa30f6edc3ada279b0515cdfe567bc",
+      "pretty_name": "Arch Linux",
+      "status": "passed"
+    },
+    "debian": {
+      "image": "debian:13-slim",
+      "image_identity": "sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0",
+      "pretty_name": "Debian GNU/Linux 13 (trixie)",
+      "status": "passed"
+    },
+    "debian12": {
+      "image": "debian:12-slim",
+      "image_identity": "sha256:e67eeead736ff7bbe258ef088bff683635c561b1fcfefad0806c1df4ab49ce0e",
+      "pretty_name": "Debian GNU/Linux 12 (bookworm)",
+      "status": "passed"
+    },
+    "fedora": {
+      "image": "registry.fedoraproject.org/fedora:44",
+      "image_identity": "sha256:cf8ee9c9b81ace2c8f9d8d61508bbced7deba4c98d683b5635633c2f8c796bf7",
+      "pretty_name": "Fedora Linux 44 (Container Image)",
+      "status": "passed"
+    },
+    "rocky": {
+      "image": "rockylinux/rockylinux:9",
+      "image_identity": "sha256:bb5755f96bec05ff26165e779ec843d7167544be9e50770508f307019a6d05c4",
+      "pretty_name": "Rocky Linux 9.9 (Blue Onyx)",
+      "status": "passed"
+    },
+    "rocky10": {
+      "image": "rockylinux/rockylinux:10",
+      "image_identity": "sha256:d24beedc58f79b9e0e9289fedaa4fcbcbe692b1438883a86f177fd7c51053ca8",
+      "pretty_name": "Rocky Linux 10.3 (Red Quartz)",
+      "status": "passed"
+    },
+    "systemrescue": {
+      "image": "systemrescue-13.03-amd64.iso",
+      "image_identity": "sha256:b71b98ba6b92145524cb1a72206b9888a59861ad6fb05d127faf618ca0136891",
+      "pretty_name": "SystemRescue 13.03",
+      "status": "passed"
+    },
+    "ubi10": {
+      "image": "registry.access.redhat.com/ubi10/ubi:latest",
+      "image_identity": "sha256:7985bb8dd16479e7661f067fc612559d9043e7d49febae2298c94929fd305be8",
+      "pretty_name": "Red Hat Enterprise Linux 10.3 (Coughlan)",
+      "status": "passed"
+    },
+    "ubi8": {
+      "image": "registry.access.redhat.com/ubi8/ubi:8.10",
+      "image_identity": "sha256:b02de79e6e3a700f8b0d11045ef49d5d507906af65254a72f6871567522d9ea4",
+      "pretty_name": "Red Hat Enterprise Linux 8.10 (Ootpa)",
+      "status": "passed"
+    },
+    "ubi9": {
+      "image": "registry.access.redhat.com/ubi9/ubi:latest",
+      "image_identity": "sha256:7e9e550cff08de263c70e4808b5d93d3cc9efd371e23e5ef2700919896696609",
+      "pretty_name": "Red Hat Enterprise Linux 9.9 (Plow)",
+      "status": "passed"
+    },
+    "ubuntu": {
+      "image": "ubuntu:24.04",
+      "image_identity": "sha256:168a88cc61bdd95c8f871e3903d4e0a525e340c2b28a70dadd6d1503ecc7c391",
+      "pretty_name": "Ubuntu 24.04.5 LTS",
+      "status": "passed"
+    }
+  },
+  "native_explore": {
+    "exploratory-linux-aarch64": {
+      "architecture": "aarch64",
+      "artifact_sha256": "ca181e69b64a1689975d71fcfb6ff34bbcef53f7894cf28e6d996e588a371838",
+      "checks": 12,
+      "platform": "Linux",
+      "python": "3.12.3",
+      "status": "passed"
+    },
+    "exploratory-macos-arm64": {
+      "architecture": "arm64",
+      "artifact_sha256": "ba8aa85cc6e6a466ba7e9b81d2ad5be5fc1e4b018383caf976139cbd4bcc50c4",
+      "checks": 6,
+      "platform": "Darwin",
+      "python": "3.15.2",
+      "status": "expected-platform-refusal"
+    },
+    "exploratory-python-3.7.17-refusal": {
+      "architecture": "x86_64",
+      "artifact_sha256": "154f1c5554a97983b5173375838b9613bad2d1482f56b128dd8c6dc6171be785",
+      "checks": 12,
+      "platform": "Linux",
+      "python": "3.7.17",
+      "status": "expected-python-refusal"
+    },
+    "exploratory-python-3.8.0": {
+      "architecture": "x86_64",
+      "artifact_sha256": "97268c122ba1931274480a39b943afaec3c7a26c6bd03afb8e3d8fd3d1f2ca56",
+      "checks": 6,
+      "platform": "Linux",
+      "python": "3.8.0",
+      "status": "passed"
+    }
+  },
+  "native_explore_run": 47967356218,
+  "native_regular_file_checks": 61,
+  "operator_qualification_performed": false,
+  "other_integrated_verify_run": 47927739543,
+  "package": {
+    "bytes": 109217789,
+    "commit": "7e0b6d4f97f16120b7f257c7a293c82864af941f",
+    "file": "DiskTest-0.9.0-rc.5-python.zip",
+    "sha256": "691e7838a6fa1b9d360a3e9c18144415b59816cfa53b9cea0227833d21f85a8d",
+    "tree": "b1e0024d7749d918766f647371f452b935d601d1"
+  },
+  "performance_cases": 5,
+  "performance_gate_applied": true,
+  "performance_status": "passed",
+  "physical_qualification_performed": false,
+  "projection_edge_cases": 7,
+  "projection_matrix_cases": 40,
+  "publication_preflight_run": 47927725019,
+  "runtime_files": 55,
+  "runtime_tree_sha256": "963589403b0ebca4851e8ba1e1b01b538cab3becdf1ccc5fe2c7b784c4067124",
+  "schema": 1,
+  "scope": "Exact integrated software baseline and independently acquired/executed review, before documentation and review-register-only finalization.",
+  "screens": {
+    "control_images": 44,
+    "control_sessions": 19,
+    "frame_bindings": 416,
+    "map_contracts": 82,
+    "route_images": 218,
+    "route_sessions": 135,
+    "startup_images": 408,
+    "startup_prompts": 1162,
+    "startup_sessions": 128,
+    "visual_frames_reviewed": 19
+  },
+  "source_commit": "7e0b6d4f97f16120b7f257c7a293c82864af941f",
+  "source_snapshot": {
+    "all_git_blob_hashes_and_modes_match": true,
+    "independent_fingerprint_matches": true,
+    "tracked_files": 2893,
+    "tree_matches": true,
+    "workflow": 47967381789
+  },
+  "source_tree": "b1e0024d7749d918766f647371f452b935d601d1",
+  "static_unknown_edges": 0,
+  "stress_cases": 11,
+  "stress_sha256": "25029ec10261c39e5b12141563852f5e1bfd145343c1e9c9604418205717ad21",
+  "system_install_checks": 52,
+  "validation_sha256": "1c6619a97a3a7db32a8c020f5a081579134d799155300d002afaaf5c291fcbdd",
+  "verify_run": 47927725007
+}

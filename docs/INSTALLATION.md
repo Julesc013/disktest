@@ -2,20 +2,20 @@
 
 The installer offers independent DiskTest and Adaptive LSBLK actions. Its default is a read-only preview. Review the selected prefix, interpreter, owned files, external provider and startup-file edits before adding `--apply`. Installation does not select a drive or approve a test.
 
-[Start here / quick start](QUICKSTART.md) explains how to choose, run and install a format. This page describes the current RC5 development source, including read-only installer status, application config discovery and bounded adaptive/stock/kernel/custom startup inventory. These changes are not in the published RC4 assets. The [RC5 delivery design](0.9.0/rc5/DELIVERY-AND-COMPATIBILITY.md) identifies current lifecycle, compatibility and exact-source qualification requirements; development features are not a published support claim.
+[Start here / quick start](QUICKSTART.md) explains how to choose, run and install a format. This page describes the accompanying source, portable archive and managed application, including read-only installer status, configuration and bounded startup inventory. Use the exact release's assets and [qualification record](0.9.0/QUALIFICATION-STATUS.md).
 
 ## Choose a distribution
 
 | Download | How to use it |
 | --- | --- |
 | Source ZIP | Extract the whole directory and run `python3 -I -S disktest.py --version`. It includes the installer, operator guides and offline validation inputs. |
-| Portable pyz | Run `python3 -I -S DiskTest-0.9.0-rc.4.pyz --version` without extraction. Linux and Python 3.8 or newer are required. |
-| Wheel | In an ordinary user virtual environment run `python -m pip install --no-index --no-deps disktest-0.9.0rc4-py3-none-any.whl`. The console refuses elevated use. |
+| Portable pyz | Run `python3 -I -S DiskTest-RELEASE.pyz --version` without extraction. Linux and Python 3.8 or newer are required. |
+| Wheel | In an ordinary user virtual environment run `python -m pip install --no-index --no-deps disktest-VERSION-py3-none-any.whl`. The console refuses elevated use. |
 | Source distribution | The PEP 517 source package contains the dependency-free build backend. Use it to rebuild a wheel offline with a local packaging frontend. |
 
 For a workshop installation, verify the release checksums, extract the source into an administrator-controlled directory and preview the system install with `sudo /usr/bin/python3 -I -S install.py --scope system`. Repeat with `--apply` to activate it. Ordinary users default to their user scope. Root must supply a scope or explicit prefix.
 
-The names above illustrate the RC4 formats; use actual names from the release you choose. For a single asset, compare its SHA-256 with its exact entry in the downloaded release checksum list. To verify the entire release, put all six listed files and the checksum list in one directory and use `sha256sum -c SHA256SUMS`. Linux with Python 3.8 or newer is required; use a maintained interpreter when available. Native .deb/.rpm packages and package repository hosting are not promised by the GitHub distributions.
+The names above contain placeholders; use the exact filenames from the release you choose. For a single asset, compare its SHA-256 with its exact entry in the downloaded release checksum list. To verify the entire release, put all six listed files and the checksum list in one directory and use `sha256sum -c SHA256SUMS`. Linux with Python 3.8 or newer is required; use a maintained interpreter when available. Native .deb/.rpm packages and package repository hosting are not promised by the GitHub distributions.
 
 ## Local installation
 
@@ -44,7 +44,7 @@ Existing unrelated files at managed destinations are conflicts, even if their by
 python3 -I -S install.py --provider /absolute/path/to/existing/lsblk-auto
 ```
 
-This records an external reference. It does not replace the provider, change its config, require a particular version, take its shell alias or acquire ownership of its files. An omitted provider option retains a previously selected external provider. `--native-inventory` deliberately selects the native fallback for the legacy explicit listing instead. In RC5 development, `--no-inventory` (or `--inventory-mode none`) disables the automatic startup advisory in both the installed executable and generated DiskTest hook; `--inventory-mode auto` resets that default. Omission on a subsequent update preserves the newly recorded choice. Old manifests stored a legacy listing Boolean, not a distinguishable core opt-out; on migration the core defaults to Auto until explicitly set. `disktest-inventory` remains the separate explicit interactive action. These settings do not disable independent target discovery, prove custody, or authorize testing.
+This records an external reference. It does not replace the provider, change its config, require a particular version, take its shell alias or acquire ownership of its files. An omitted provider option retains a previously selected external provider. `--native-inventory` deliberately selects the native fallback for the legacy explicit listing instead. `--no-inventory` (or `--inventory-mode none`) disables the automatic startup advisory in both the installed executable and generated DiskTest hook; `--inventory-mode auto` resets that default. Omission on a subsequent update preserves the newly recorded choice. Old manifests stored a legacy listing Boolean, not a distinguishable core opt-out; on migration the core defaults to Auto until explicitly set. `disktest-inventory` remains the separate explicit interactive action. These settings do not disable independent target discovery, prove custody, or authorize testing.
 
 Bare interactive `disktest` normally enters the engine, which chooses the activity journal before the common Adaptive LSBLK → stock lsblk → kernel advisory inventory and its independently validated target selector. Request the separate legacy advisory inventory explicitly with `disktest-inventory`; an ordinary-account legacy invocation does not repeat the core Auto listing. An explicit engine `--inventory auto|adaptive|stock|kernel|custom|none` overrides a saved preference and the launcher default; a saved preference overrides the launcher default. Argument-bearing calls and redirected input/output skip automatic inventory. Engine arguments, stdin and exit status retain their original meanings. The table is advisory: the engine independently discovers and validates a target. Listing failure can use the bounded native/sysfs fallback; cancellation or unresolved provider activity does not become permission to begin testing. Supervised legacy providers require Linux pidfd open/signal/child-wait support and subreaper custody. If those capabilities are unavailable before any provider exists, basic in-process kernel inventory may still precede the engine. Once a provider exists, uncertain custody refuses the next route. A configured managed/external provider is passed as an argv hint to core Auto (not target evidence); explicit CLI/preferences win. Custom accepts a literal JSON argv, not a shell command string. Each common route has a five-second default with bounded stop/receipt handling; at most three routes. External output is limited to 256 KiB across streams and identifies truncation. An ordinary-account provider is not sandboxed from that account’s own files or privileges; use a trusted listing executable. Its output never authorizes a device. The legacy shell adoption route remains explicit, sharing the pidfd/subreaper owner.
 
@@ -106,11 +106,11 @@ Uninstall removes only the selected product's unchanged owned files and unchange
 Offline/local input is the default. Explicit acquisition uses a product tag and exact asset, never the repository-wide latest endpoint:
 
 ```sh
-python3 -I -S install.py --download-tag v0.9.0-rc.4 --allow-prerelease --expected-sha256 SELECTED-ARCHIVE-SHA256
+python3 -I -S install.py --download-tag EXACT-DISKTEST-TAG --allow-prerelease --expected-sha256 SELECTED-ARCHIVE-SHA256
 python3 -I -S install.py --product lsblk-auto --download-tag adaptive-lsblk-v2.0.0
 ```
 
-These tag/asset examples select explicit identities. At the RC5 intake RC4 and the independent Adaptive LSBLK 2.0.0 are published; check the exact release and expected checksum before acquisition. A prerelease tag also needs explicit `--allow-prerelease`. Drafts, missing/ambiguous assets, wrong versions and hash mismatches are refused. Network acquisition completes before destination changes. An unavailable release/network leaves the working installation intact. SHA-256 verifies bytes against the selected expected identity; an unsigned checksum is not signature authentication. Nothing is downloaded or updated at normal tool startup.
+Replace EXACT-DISKTEST-TAG and SELECTED-ARCHIVE-SHA256 with the actual reviewed tag and archive digest. The companion example identifies its independent release. Verify the exact asset before acquisition. A prerelease tag also needs explicit `--allow-prerelease`. Drafts, missing/ambiguous assets, wrong versions and hash mismatches are refused. Network acquisition completes before destination changes. An unavailable release/network leaves the working installation intact. SHA-256 verifies bytes against the selected expected identity; an unsigned checksum is not signature authentication. Nothing is downloaded or updated at normal tool startup.
 
 ## Customize without adding an alternate runtime
 
@@ -143,14 +143,12 @@ files. The build and verification workflow binds the modified source to its
 own receipt; old release evidence never qualifies edited code.
 
 
-### Exact-version lifecycle qualification
+### Managed launcher compatibility and lifecycle qualification
 
-The selected launcher owns its configuration schema. Installing the actual
-immutable RC4 source with the current manager writes legacy schema 1; RC5
-uses schema 2. Core preferences may be retained in the management manifest
+The selected launcher owns its configuration schema. The older reviewed launcher uses legacy schema 1; the current launcher uses schema 2. Core preferences may be retained in the management manifest
 for a later version without claiming that a legacy launcher implements them.
-The disposable actual-source lifecycle rehearsal checks RC4 installation,
-RC5 upgrade/status, repeat, rollback, selected downgrade and removal while
+The disposable actual-source lifecycle rehearsal checks an older installation,
+current upgrade/status, repeat, rollback, selected downgrade and removal while
 retaining unrelated operator files. Hosted CI additionally runs the same
 rehearsal with an administrator-owned temporary prefix and isolated home,
 never the default system destination.

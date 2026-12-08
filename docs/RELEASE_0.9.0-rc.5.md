@@ -1,87 +1,116 @@
-# DiskTest 0.9.0 RC 5 — development draft
+# DiskTest 0.9.0 RC 5
 
-**Status: UNRELEASED.** Do not publish until the exact committed candidate has passed the
-RC5 acceptance gates. Neither this document nor the version string establishes qualification.
+Linux prerelease for practical workshop evaluation. RC5 is the consolidated
+adaptive-procedure, runtime, interface, evidence and delivery overhaul. It is
+not a stable release or physical-drive/bench certification. Earlier release
+tags and assets remain unchanged.
 
-The [RC5 programme](0.9.0/rc5/README.md) and [implementation status](0.9.0/rc5/IMPLEMENTATION-STATUS.md)
-track concrete changes, regressions and limitations. RC4 and its evidence remain immutable.
-Stable 0.9 and 1.0 require separate hardware and operator acceptance; the candidate
-must not enter the automatic main stable publication route.
+## What's new
 
-## Changes implemented in development
+- **One adaptive procedure:** ordinary HP/HPE drives use the common generic
+  procedure with the full-read default; eligible selected/required HDD zeroing
+  is available through the ordinary gates. EMC/Sun/3PAR specialist preservation
+  permits eligible baseline/read/post work; local completion retains
+  intended-system acceptance (TRANSFER, exit 4). Voluntary Preserve data
+  restricts a generic proposal without waiving missing requirements.
+- **Evidence and safety:** exact target/layout/current-use/geometry binding,
+  optional structured SCSI capacity/protection observations, target-bound
+  reviewed part classification and independently checked effect, coverage,
+  authority and custody. Explicit unavailable requirements remain missing.
+- **Backend resolution:** automatic, preferred and strict full-read selection;
+  narrowly recognized, settled zero-I/O initialization rejection can use an
+  equivalent permitted read. No automatic replay of an ambiguous mutation or
+  silent downgrade of a strict request.
+- **First use:** common journal-first advisory inventory (adaptive, stock,
+  kernel, custom or none), per-route deadline, bounded settlement, blank
+  target default, pagination, filtered/refreshable selector and layout warnings.
+- **Review and control:** consistent Options/Details/Back/Help/quit, explicit
+  selected/effective/origin values, preservation and operation/dependency
+  preview, clear required gaps, retained native progress and current actor/
+  recording status on Ctrl+C. Continued or unresolved activity is not paused.
+- **Recording:** one shared invocation event sequence with protected log
+  segments; independent display and None/Concise/Normal/Verbose/Debug file
+  choices. Meaningful invocations default to Debug files; explicit None is
+  retained. Machine JSON document and JSONL routes are separate. Recovery
+  reuses settings in a new approved run, not prior authority or coverage.
+- **Architecture:** narrow immutable operation context, canonical typed
+  settings and observed capabilities, explicit command/actor/finalization
+  owners, indexed retained observations, deferred unused startup owners and
+  applied performance/stress checks.
+- **Delivery:** four reproducible formats, managed read-only status,
+  source-bound configuration discovery/template, isolated ordinary-user and
+  administrator lifecycle tests, Bash/Zsh activation and separately owned
+  companion. The README and guides describe the product, not development history.
 
-- One protected invocation journal and sequence owner, independent screen/file
-  choices, strict JSON document/event routing, exact native byte and custody evidence.
-- Narrow fio initialization-rejection recognition for the demonstrated zero-I/O
-  settled fallback, plus deterministic negative and disposable-file controls.
-- Explicit target layout and pagination, fresh layout binding before mutation.
-- Restore ordinary HP/HPE selected/required HDD zeroing through independent
-  gates, retaining the full-read default and exact persistence/comparison
-  obligations. Recognize explicit 3PAR/3PARdata separately from ordinary HPE.
-- Preserve eligible EMC/Sun/3PAR disks while completing baseline/full logical
-  read/post work. Local completion returns transfer-local, exit 4, with
-  intended-system acceptance retained; writes, test starts, discard and detach
-  remain prohibited and independent gates still apply.
-- Review **Preserve data** or select `--preserve-data` to restrict a generic proposal to diagnostics and full read without certifying omitted requirements. New approval remains mandatory.
-- Resolve full-read backend selections consistently. Preferred permits disclosed
-  qualified alternatives; strict refuses unavailable named engines and runtime
-  substitutions. Tighten legacy stderr-only fio initialization rejection to the
-  exact initialization-site diagnostic, preserving mixed-error rejection.
-- Retain provisional native progress through stalls; Ctrl+C shows observed
-  worker/task states, freshness, deadline and actual recording state. Repeated
-  interrupts refresh the same observation before labeling pause or continuation.
-- Check present SMART native block counts against their own logical length and
-  capacity before initial/fresh/recovery admission. Missing optional counts stay
-  unknown, and PI bytes are not added to logical data capacity.
-- Prepare explicit stable 0.9/1.0 saved-settings compatibility and correct the
-  main-only publication trigger to the actual version module. These scoped
-  controls are implemented; actual stable packages and acceptance remain open.
-- Preserve explicit self-test requirements across capability loss, preservation
-  caps and disabled steps. Show current choice origin, invalidate stale approval
-  for material edits and disclose saved-value adoption as a new request.
-- Repair linked TODO omission from the source package and make release-review
-  JSON nesting/byte bounds explicit across Python versions.
-- Shared default-on Debug activity logging, target-free resolved configuration
-  show/validate, and preserved explicit None / legacy recovery semantics.
-- Bounded stock/kernel advisory startup, explicit simulated/physical selection
-  with no guessed target, legacy-column selector fallback.
-- Regenerated actual synthetic terminal gallery and reviewed expanded release-lane
-  catalog, with immutable RC4 as the performance reference.
-- Managed advisory opt-out is explicitly selectable, preserved and resettable;
-  retained observation reports are detached on demand instead of duplicated for
-  the lifetime of the invocation. The old legacy inventory Boolean is ambiguous.
-- Exact preceding development source 8f0cf6d passed eight stable plus one preview
-  Python lanes and all twelve declared Linux userspaces. Reduced UBI fio/ext4
-  and SystemRescue fio scope remains explicit. Four-format reproduction and
-  scoped ordinary-user lifecycle passed; later installer/tools/template changes
-  need matching final-source suite and package evidence.
-- Add independently reviewed read-only managed status, coherent bytes/mode
-  observations and strict ownership-record parsing; preserve conflict and
-  unchanged-file lifecycle semantics.
-- Preserve full original qualification evidence, reconcile the finite completion
-  plan/TODO/register and add source-bound release-readiness enforcement before
-  actual publication. All readiness gates remain open, with no physical approval.
+## Download and run
 
-- Qualify canonical typed selection choices, quantity boundaries and literal
-  inventory argument handling; correct old malformed display preferences.
-- Distinguish advisory cancellation from settlement, reject stale/rejected
-  selector defaults, preserve active/unknown consumption evidence, and defer
-  dormant optional owners without changing qualified command effects.
-- Expose protected log file ownership/backing, volatility, destination races,
-  actual sync and post-close boundaries. Directory-only paths are not file
-  requests.
-- Show exact operation IDs, chosen/effective state, dependencies and effects in
-  review, including inventory-only settings and required versus unavailable
-  coverage; disclose selected recovery and presentation preservation.
-- The verified `692e634` development baseline passed 2,128 methods per nine
-  pinned interpreter lanes, twelve Linux userspaces, 61 native regular-file
-  controls, paired performance and 46 isolated system-lifecycle checks. See the
-  [exact retained hosted receipt](0.9.0/rc5/receipts/qualification-692e634/README.md).
-  Later corrections require a distinct final source receipt.
+Use Linux and Python 3.8 or newer (prefer a maintained interpreter).
+Download the exact asset(s) below, then compare the SHA-256 digest against
+`SHA256SUMS`. If you download all six files listed in that checksum file,
+place them in one directory and run `sha256sum -c SHA256SUMS`.
+A checksum is not a publisher signature.
 
-**Remaining:** the [live completion register](0.9.0/rc5/completion-register.csv)
-and [screen evidence](0.9.0/rc5/screen-evidence.json) identify exact still-open
-variants and contracts. Complete the exact-source requalification and reviewed
-G1–G9 closure before publication. Separate physical, operator, company and
-stable/1.0 acceptance remain outstanding. This is not an announced candidate;
-do not create a release branch merely because a focused test passed.
+**Recommended first try:** download the single `.pyz` file. For a persistent
+workshop command, use the full source ZIP and the managed installer instead.
+Each route uses the same authored application; the pyz is the single-file
+Python distribution, not a self-contained Python interpreter.
+
+| Route | Exact asset / example | Benefits and side effects / limitations |
+| --- | --- | --- |
+| **Single-file portable** | `DiskTest-0.9.0-rc.5.pyz`; run `python3 -I -S DiskTest-0.9.0-rc.5.pyz --simulate sata-ssd --plan-only --no-log` in its download folder. | Small, no extraction, installation or PATH change; keep one file. Still needs Python/native tools; real elevated use requires administrator-owned trusted paths. |
+| **Full portable source** | Extract `DiskTest-0.9.0-rc.5-python.zip`; enter `DiskTest-0.9.0-rc.5-python/`; run `python3 -I -S disktest.py --simulate sata-hdd --interactive --no-log`. | All guides, installer, runtime, fixtures and build/validation resources. Larger; keep `disktest.py` and `disktest_core/` together. No installation. |
+| **User-managed command** | From the extracted folder: `python3 -I -S install.py --scope user`; repeat with `--apply`. `"$HOME/.local/bin/disktest" --version`. | Normal user prefix; ownership/status/rollback; optional shell/PATH integration. Does not grant root access; do not elevate user-writable code. |
+| **Custom / movable prefix** | From source: `python3 -I -S install.py --scope custom --prefix "$HOME/Scripts/disktools"` (or use `--scope portable`); review then add `--apply`. Run `"$HOME/Scripts/disktools/bin/disktest" --version`. | Explicit complete prefix, no alias required. Portable prefix may move on the same host if its recorded Python remains available; absolute shell hooks need reactivation. |
+| **Workshop system command** | In a trusted administrator-controlled extracted folder, preview `sudo /usr/bin/python3 -I -S install.py --scope system`; repeat with `--apply`. Run `/usr/local/bin/disktest --version`. | Administrator-owned command and transaction records; no setuid, sudoers change or automatic updater. Requires appropriate administration and trust review. |
+| **Python package / venv** | `disktest-0.9.0rc5-py3-none-any.whl`; `python3 -m venv "$HOME/disktest-venv"`, then `"$HOME/disktest-venv/bin/python" -m pip install --no-index --no-deps disktest-0.9.0rc5-py3-none-any.whl`. | Ordinary isolated Python environment; pip-owned lifecycle, not the managed installer's rollback. The console refuses elevated use. |
+| **Rebuild from Python source** | `disktest-0.9.0rc5.tar.gz`; in the ordinary venv, `"$HOME/disktest-venv/bin/python" -m pip wheel --no-index --no-deps --no-build-isolation -w ./wheelhouse disktest-0.9.0rc5.tar.gz`. | Compact dependency-free backend for offline wheel building; needs a local packaging frontend. Install the rebuilt reviewed wheel into the ordinary venv. |
+
+Installer previews do not write; apply modifies only the displayed managed
+destinations. Read-only check: `python3 -I -S install.py status --scope user`.
+Use the same scope/prefix and a verified selected installer for upgrade,
+`recover`, `rollback` or `uninstall`; preview first. Unrelated/changed files
+and separate logs/preferences are preserved. Consult the
+[installation guide](INSTALLATION.md) for exact options and limitations.
+The independent Adaptive LSBLK download is optional; no companion or native
+package is silently installed by the normal DiskTest runtime.
+
+All entry points accept `--help`, `--version`, `--doctor --no-log` and
+`--simulate sata-hdd --interactive --no-log`. Simulation accesses no real drive.
+For a real workshop test, use an administrator-controlled system command or
+trusted isolated source/pyz, verify actual serial, label, current-use state,
+geometry, work order and planned effects before approving. Ordinary tests can
+erase all data, including those with a full-read default.
+[Quick start](QUICKSTART.md) · [Workshop procedure](WORKSHOP_PROCEDURE.md) ·
+[Settings and policy](SETTINGS_AND_POLICY.md) · [Actual terminal gallery](TERMINAL_GALLERY.md).
+
+## Qualification and remaining limits
+
+The release workflow rebuilds and verifies the exact published commit, all
+required interpreter/userspace lanes, the source-bound screen register, package
+identity and review register before staging and verifying the seven release
+assets. `VALIDATION.json`, `DELIVERY_MANIFEST.json` and `SHA256SUMS` are the
+exact release evidence, not the development version string. The integrated
+reviewed runtime already executed 2,193 passing methods in each of eight
+stable CPython 3.8–3.15 series and a separate 3.16.0a2 preview, all 43 synthetic
+CLI scenarios per lane, 12 named Linux userspaces within their declared
+scopes, 61 native regular-file checks, five applied RC4-paired performance
+cases and a 52-check isolated administrator lifecycle. Native floor/ARM and
+old-Python/macOS refusal, stream/ledger stress and actual capture review are
+separately scoped.
+
+- Linux device support is the current scope. Userspace images share a
+  hosted kernel; reduced UBI fio/ext4 and SystemRescue fio availability,
+  actual RHEL/SELinux, rescue boot and native non-Linux limits remain explicit.
+- Full physical/controller/firmware/cache/persistence, concurrent bench and
+  unassisted operator acceptance are outstanding; the 19-case/190-check
+  physical template is intentionally unexecuted.
+- No automatic format/PI/encryption change, unusual-format native surface
+  backend, alternate ambiguous writer, remote fencing, universal hardware
+  scheduler, or promise of constant-size complete history.
+- Stable 0.9 and 1.0 remain separate versioned acceptance/publication gates.
+  Report exact target-free or redacted hardware findings before approving
+  stable deployment; another immutable candidate is warranted if needed.
+
+See [qualification status](0.9.0/QUALIFICATION-STATUS.md),
+[support boundaries](SUPPORT_MATRIX.md), the [roadmap](ROADMAP.md) and
+[physical qualification](PHYSICAL_QUALIFICATION.md).

@@ -1,17 +1,17 @@
-# DiskTest 0.9.0 RC5 terminal gallery
+# DiskTest terminal gallery
 
 Every frame comes from an actual DiskTest process or managed disposable-file
 fixture driven through a Linux terminal. The canonical procedure hardware is
 synthetic. The native-control supplement uses actual GNU dd/Python processes and
 owned regular files, never disk devices.
 
-The current canonical, native-control and delivery/provider manifests are the
-exact count and case authorities. Each retains runtime/generator identity,
-arguments, dimensions, responses, raw/printable buffers, viewport text and PNG
-hashes. The previously independently verified `692e634` baseline retained 92
-startup sessions, 283 images, 779 prompts, six native-control sessions and 59
-delivery/provider sessions. Earlier manifests and frames remain at their own
-Git commits; never infer current qualification from an old frame count.
+The canonical, native-control and delivery/provider manifests retain exact
+runtime/generator identity, arguments, dimensions, responses, raw/printable
+buffers, viewport text and PNG hashes. The integrated runtime
+`963589403b0ebca4851e8ba1e1b01b538cab3becdf1ccc5fe2c7b784c4067124`
+has 128 startup sessions (408 images, 1,162 prompts), 19 control sessions
+(44 images) and 135 delivery/provider sessions (218 images).
+Earlier manifests and frames remain at their original Git commits.
 
 [Browse procedure captures](images/index.html) ·
 [Canonical manifest](images/startup-manifest.json) ·
@@ -22,8 +22,7 @@ Git commits; never infer current qualification from an old frame count.
 **Evidence boundary:** see the [live checkpoint](WORK_0.9.0.md) for the current
 source-bound qualification and any outstanding failed or unreviewed routes.
 The executable [screen-by-screen evidence map](0.9.0/rc5/screen-evidence.json)
-links registered IDs to actual cases, frames and semantic assertions; explicit
-remaining text identifies unfinished contracts. A complete generator invocation
+links all 82 registered IDs to actual cases, frames and semantic assertions. Native platform/refusal and administrator-scope variants have separate actual command receipts in the current review. A complete generator invocation
 or an image count does not prove every registered variant. Screenshots and
 fixture interactions do not substitute for unassisted operators or actual
 hardware qualification. Historical galleries stay available at their original

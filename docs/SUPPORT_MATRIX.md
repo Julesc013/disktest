@@ -1,8 +1,8 @@
 # DiskTest support envelope
 
-This matrix describes the 0.9.0 software candidate and retained supported scope. Its exact-source software validation is tracked in [qualification status](0.9.0/QUALIFICATION-STATUS.md) and the selected release's permanent validation asset. **Physical qualification of the workshop's hardware remains pending** until completed records name the bench, controller/firmware, tools, target classes and results. A technical PASS applies to the selected procedure and obtained evidence; it is not a guarantee of future reliability or acceptance by an intended storage system.
+This matrix describes the implemented product and its declared qualification boundaries. Its exact-source software validation is tracked in [qualification status](0.9.0/QUALIFICATION-STATUS.md) and the selected release's permanent validation asset. **Physical qualification of the workshop's hardware remains pending** until completed records name the bench, controller/firmware, tools, target classes and results. A technical PASS applies to the selected procedure and obtained evidence; it is not a guarantee of future reliability or acceptance by an intended storage system.
 
-The [RC5 delivery and compatibility plan](0.9.0/rc5/DELIVERY-AND-COMPATIBILITY.md) tracks the next actual interpreter, Linux guest/userspace, rescue-boot and target-free non-Linux investigations. It does not expand the currently implemented support envelope. Rocky userspace evidence is not RHEL qualification; an extracted rescue image is not a boot test, and no Windows/macOS/BSD native runtime or device operation has been qualified at intake.
+Consult the [qualification record](0.9.0/QUALIFICATION-STATUS.md) for exact executed environments and the [roadmap](ROADMAP.md) for separate booted-guest and native-port work. Userspace images do not establish actual distribution-kernel, SELinux, controller or physical support.
 
 ## Runtime and deployment
 
@@ -14,21 +14,32 @@ The [RC5 delivery and compatibility plan](0.9.0/rc5/DELIVERY-AND-COMPATIBILITY.m
 | Configuration | Typed optional preferences and restrictive, source-labelled JSON policy | Preferences cannot persist approval, target identity, exceptions or destructive consent; policy cannot add native commands or override hard gates |
 | Concurrency | Separate independent-device processes; cooperative local endpoint, identity and relevant controller ownership | No remote fencing or global HBA queue/power/thermal/bandwidth scheduler; actual safe concurrency is a bench measurement |
 | Evidence | Exact command results, captured-observation provenance, independently selectable activity logs and settings-recovery sidecars and qualification JSON, separate required/completed coverage and source-bound release reports | Command metadata is not cryptographic executable attestation; unknown versions remain unknown; saved records do not authorize crash resume or import old completion |
-| Installation and inventory | Previewed user/custom/system/portable installation, explicit Bash/Zsh hooks, independently owned products and explicit advisory inventory and journal-first internal inventory | External providers/configuration remain externally owned; inventory text never supplies target authority; elevated launch skips user providers |
+| Installation and inventory | Previewed user/custom/system/portable installation, explicit Bash/Zsh hooks, independently owned products and explicit advisory inventory and journal-first internal inventory | External providers/configuration remain externally owned; inventory text never supplies target authority; core external advisory providers run with an identified ordinary account, never engine root authority; direct root without one uses the stock/kernel route |
 
-## Environment-specific RC 4 qualification matrix
+## Environment-specific software qualification
 
-| Environment | Candidate check | Qualification boundary |
+The current RC5 integrated source at `7e0b6d4` passed its full hosted
+matrix and separately executed native platform controls. Final publication
+retains the exact selected commit and checks in `VALIDATION.json`.
+See the [qualification record](0.9.0/QUALIFICATION-STATUS.md).
+
+| Environment | Executed scope at the integrated review checkpoint | Not established |
 | --- | --- | --- |
-| CPython 3.8, 3.12, 3.15 on Linux | Full offline suite, all synthetic CLI cases and extracted package | Exact patch releases and per-method outcomes are recorded in VALIDATION.json |
-| RC5 preceding development baseline `692e634` | [2,128 methods per lane](0.9.0/rc5/receipts/qualification-692e634/README.md), eight pinned stable series 3.8–3.15, separate 3.16.0a2 preview and twelve named userspaces; required 61 native checks and isolated administrator lifecycle passed | Retained exact preceding-source evidence; later runtime changes require a new exact-source matrix. UBI fio/ext4 and SystemRescue fio remain absent; userspace is not booted kernel or physical qualification |
-| Debian 13, Ubuntu 24.04 | Source, pyz, managed lifecycle, actual doctor journals, exact disposable-file utility controls | The exact userspace images share the CI kernel |
-| Arch Linux base, Fedora 44, Rocky Linux 9 | Same delivery, synthetic inspection, doctor journaling and native regular-file controls | Image digests identify the tested snapshots. SELinux enforcement, Btrfs and vendor kernels need separate evidence |
-| Alpine 3.23 | Minimal musl userspace, delivery, native regular-file controls and missing-tool handling | The doctor result enumerates actually present commands |
-| SystemRescue 13.03 amd64 | Exact ISO hash, extracted userspace, portable/installed entries, available real file utilities and explicit absent fio route | Boot media, persistent overlay, actual controller access and reboot persistence remain unverified |
-| Physical Debian workshop | Operator and hardware acceptance procedure | Unverified until the named expendable device and actual results are recorded |
+| CPython 3.8–3.15 | Full 2,193-method suite and 43 synthetic CLI scenarios for each of eight pinned stable series; zero failures/errors/skips | Every future Python/platform combination |
+| CPython 3.16.0a2 | Same full experimental lane passed | General preview-series compatibility |
+| CPython 3.8.0, Linux AArch64 | Native target-free/synthetic smoke, with portable routes on ARM | Full floor/ARM storage matrix |
+| CPython 3.7.17, native Darwin ARM64 | Explicit early refusal before target access | Native macOS storage support or Python below the floor |
+| Debian 12/13, Ubuntu 24.04 | Named source/portable/managed userspace and native-file controls | Independent booted kernels and physical controllers |
+| Arch Linux, Fedora 44, Rocky 9/10, Alpine 3.23 | Same declared named userspace and available-tool controls | SELinux enforcing systems, vendor kernel and actual bench |
+| UBI 8/9/10 | Reduced RHEL-family userspaces and declared available-tool controls | fio/ext4 absent in these lanes; actual RHEL host not certified |
+| SystemRescue 13.03 | Extracted verified ISO userspace, delivery/available file utilities | fio absence explicit; no boot, controller or overlay/persistence qualification |
+| Windows, BSD, other native Unix | Native storage backends not provided | All native target access and effect qualification |
+| Physical workshop | Named hardware/operator procedure only | No physical acceptance from synthetic or regular-file results |
 
-These are the required RC4 checks. Only the actual source-bound published receipt records which executions passed. In the six container lanes the regular-file controls include exact zero/read, supported direct read, fio, and temporary ext4 creation, read-only filesystem check and signature observation. SystemRescue exercises available utilities and reports absent capability explicitly. The receipt distinguishes a passed check from an unavailable operation with a missing utility and an available tool whose hardware behavior remains unverified. The sdist and wheel use Python packaging. Native deb/rpm products are not part of this RC. [Release notes](RELEASE_0.9.0-rc.4.md)
+Required full software lanes ran actual Python interpreters; userspaces shared
+the hosted Linux kernel. Ordinary-user routes, four formats and the isolated
+administrator-owned disposable installation lifecycle were exercised.
+No native DEB/RPM or external package repository is claimed.
 
 ## Device and connection paths
 
@@ -81,7 +92,7 @@ The program uses capability and observed endpoint conditions rather than assumin
 | Full read | One exact read stream; a supported asynchronous engine may use an equivalent read-only fallback | Full payload write, independently measured optimal queue depth or parallel segmented reads |
 | Optional discard | Exact approved range through the existing `blkdiscard` contract, no outward rounding or forced alternative | Sanitization, automatic SCSI UNMAP/NVMe DSM retry or proof of physical zeroes |
 | Conditional extended self-test | Where firmware tests are permitted, supported long fallback included in the reviewed default short-test scope; run only when no full host pass completes, with fresh completion evidence and ordinary activity checks | Firmware-test starts under specialist preservation, host read/write/compare coverage or satisfaction of an unavailable explicit host requirement |
-| Interruption | Retained reported progress, separate output/progress ages, managed PID/group/task observations, confirmed-pause accounting and recording status; same-worker controls and safe default-No quit | Complete simultaneous all-actor status, guaranteed kernel D-state exit, destructive rollback, automatic crash resume, or status as proof of coverage/hardware quiescence |
+| Interruption | Retained reported progress, separate output/progress ages, managed PID/group/task observations, confirmed-pause accounting and recording status; same-worker controls and safe default-No quit | Discovery of unobserved actors, guaranteed kernel D-state exit, destructive rollback, automatic crash resume, or status as proof of coverage/hardware quiescence |
 
 ## Release evidence and acceptance
 
@@ -92,8 +103,7 @@ prepared in `saved_settings.py` and covered by focused migration tests. RC5 and
 older readers continue to reject future stable records. The stable publication
 workflow now watches the actual `disktest_core/version.py` owner on `main`;
 source-bound validation and release-readiness gates still precede publication.
-These code changes do not qualify distinct stable/1.0 packages, their delivered
-migrations or physical targets. See the
+The isolated rehearsal exercised distinct-version packages and settings-only migration. Stable-source, final deployment and physical acceptance remain separate. See the
 [stable acceptance protocol](0.9.0/STABLE-ACCEPTANCE.md).
 
 Physical compatibility should be advertised only for completed rows in a named bench record. Keep untested hardware classes explicit, preserve unresolved observations, and update the support record after a relevant runtime, kernel, utility, controller or firmware change.

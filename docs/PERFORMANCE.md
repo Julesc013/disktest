@@ -1,21 +1,21 @@
 # Software performance measurements
 
-The 0.9 profiler compares the candidate’s **software process overhead** with a reviewed immutable published runtime; RC4 uses RC3. Earlier releases retain their own historical receipts and comparison baselines. It measures fresh Python processes that use the built-in synthetic backend. It does not measure a drive, controller, native storage utility, read/write throughput or the duration of a workshop qualification.
+The profiler compares **software process overhead** with the reviewed immutable previous runtime; the RC5 qualification uses RC4. Earlier releases retain their own historical receipts and comparison baselines. It measures fresh Python processes that use the built-in synthetic backend. It does not measure a drive, controller, native storage utility, read/write throughput or the duration of a workshop qualification.
 
 ## Run and verify
 
 Use a Linux checkout with the published baseline tag available:
 
 ```bash
-git fetch origin refs/tags/v0.9.0-rc.3:refs/tags/v0.9.0-rc.3
+git fetch origin refs/tags/v0.9.0-rc.4:refs/tags/v0.9.0-rc.4
 python3 -B tools/profile_release083.py \
   --output evidence/performance.json \
-  --baseline-ref v0.9.0-rc.3 \
+  --baseline-ref v0.9.0-rc.4 \
   --repeats 10 --apply-gates
 python3 -B tools/profile_release083.py --verify evidence/performance.json
 ```
 
-The profiler itself never fetches code. It resolves the local reference to a reviewed immutable Git commit, reads the complete authored runtime (launcher plus every package member) and verifies its launcher and tree digests against the published identity. Historical monolithic baselines keep their own exact one-member manifests. RC3 is commit `d1015f08dddd9c60c0c54335c12881382d926b56` with complete runtime SHA-256 `839047b8e02327ea827943f752923ccd56972efaacd4f7aab40c9eaf20402e16`. A matching version or launcher alone cannot substitute a modified core. Both complete runtime copies are checked before and after measurement. Capture files and copies are removed; the retained schema-3 JSON records per-member hashes and measured results.
+The profiler itself never fetches code. It resolves the local reference to a reviewed immutable Git commit, reads the complete authored runtime (launcher plus every package member) and verifies its launcher and tree digests against the published identity. Historical monolithic baselines keep their own exact one-member manifests. The approved baseline tag, exact commit and complete runtime SHA-256 appear in the qualification receipt; historic baseline identities remain immutable. A matching version or launcher alone cannot substitute a modified core. Both complete runtime copies are checked before and after measurement. Capture files and copies are removed; the retained schema-3 JSON records per-member hashes and measured results.
 
 Every measured DiskTest command contains `--simulate`, `--no-log`, `--color never` and `--progress plain`. There is no target argument and no `--doctor` execution. The harness checks the expected exit status, synthetic marker, disposition and relevant coverage text before accepting a sample. The candidate’s output also has to retain its explicit activity/custody and change statements. Each version has its own reviewed output contract; historical fixtures are not rewritten to resemble the new interface. The plan-only case must not execute a synthetic command. Restricted cases also check that the displayed command stream contains no host writer; the release's independent policy and execution tests provide the stronger operation-boundary evidence.
 

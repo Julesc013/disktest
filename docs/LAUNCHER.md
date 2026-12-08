@@ -4,7 +4,7 @@ The complete source directory, portable pyz and installed command enter the comm
 
 For a portable checkout, `python3 -I -S tools/disktest_launcher.py --` starts the ordinary workflow. `python3 -I -S tools/disktest_launcher.py -- --version` delegates directly to the engine. `--inventory` before the delimiter requests listing for another interactive invocation. No launcher action installs software, looks up updates or elevates privileges.
 
-**RC5 development:** The common runtime now supports `--inventory auto|adaptive|stock|kernel|custom|none` and a five-second default per-advisory-route deadline, after journal setup and before a blank-default selector. Its stock route is the code-defined trusted system lsblk, with bounded metadata-only kernel fallback after settlement. Adaptive/custom advisory programs use the separate ordinary-account bounded provider supervisor, not the storage runner. The older explicit launcher below retains its separate ten-second custody contract and may perform a separate listing. The installed launcher records an independent advisory default and skips duplicate core Auto listing after an ordinary-account explicit legacy advisory attempt. An elevated invocation skips that legacy provider, not the core default. The common provider has independently qualified literal arguments, stream retention, fallback and settlement; final integrated route evidence remains a release requirement. Do not treat an advisory observation as a physical eligibility check.
+**Common startup inventory:** The runtime supports `--inventory auto|adaptive|stock|kernel|custom|none` and a five-second default per-advisory-route deadline, after journal setup and before a blank-default selector. Its stock route is the code-defined trusted system lsblk, with bounded metadata-only kernel fallback after settlement. Adaptive/custom advisory programs use the separate ordinary-account bounded provider supervisor, not the storage runner. The older explicit launcher below retains its separate ten-second custody contract and may perform a separate listing. The installed launcher records an independent advisory default and skips duplicate core Auto listing after an ordinary-account explicit legacy advisory attempt. An elevated invocation skips that legacy provider, not the core default. The common provider has independently qualified literal arguments, stream retention, fallback and settlement; actual delivered-route evidence is retained in the qualification record. Do not treat an advisory observation as a physical eligibility check.
 
 ## Configuration and selection
 
@@ -20,6 +20,6 @@ Ctrl+C during inventory requires a new explicit Yes before starting DiskTest. No
 
 An already elevated legacy launcher skips its external convenience inventory and requires administrator-owned configuration, interpreter and runtime paths. It never evaluates a user alias/function or sources user startup files as root. The engine remains responsible for its privilege requirements and target/effect approval.
 
-## Development status
+## Qualification
 
 Launcher, installer, shell fixtures and the fresh package matrix exercise argument/stream preservation, custody, bounded timeout, cancellation and scoped activation. See the candidate validation attachment for actual interpreter and package outcomes.

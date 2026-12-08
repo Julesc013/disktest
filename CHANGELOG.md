@@ -4,82 +4,63 @@ Published release assets and validation receipts identify the exact delivered
 source. Historical entries describe their own revisions, not a validation of
 later changes.
 
-## Unreleased — 0.9.0-rc.5 development
+## 0.9.0-rc.5
 
-- Add a reviewed generic data-preservation action and CLI selection. Preserve
-  all independent restrictions and missing ordinary procedure requirements.
-- Distinguish preferred and strict full-read engine selection, record disclosed
-  alternatives, retain strict/preservation choices in compatible recovery, and
-  require precise legacy stderr-only initialization evidence before fio recovery.
-- Distinguish adaptive self-test defaults from explicit invocation/editor and
-  newly restored selections. Requested unavailable or disabled tests remain
-  missing obligations; current choice origin binds approval and is never loaded
-  as prior authority from preferences or recovery records.
-- Restore ordinary HP/HPE selected/required HDD full zero under the normal
-  identity, geometry, ownership, effect and evidence checks, preserving its
-  efficient full-read default. Recognize explicit 3PAR/3PARdata separately.
-- Permit qualified baseline/full-read/post work under built-in EMC/Sun/3PAR
-  preservation without writes, firmware-test starts, discard or detach. Exact
-  local completion retains intended-system acceptance as transfer-local, exit 4;
-  other missing requirements and faults retain their stronger disposition.
-- Retain the latest provisional native progress during a stall and display
-  observed task states, separate freshness/deadline values and actual recording
-  state in controls. Repeated Ctrl+C uses the current observation before showing
-  paused/continuing status; user-space suspension makes no firmware guarantee.
-- Reject contradictory native SMART block counts during initial, fresh and
-  recovery observations while preserving absent optional counts and the
-  separation between logical data bytes and protection metadata.
-- Add explicit prepared stable 0.9/1.0 settings-reader pairs and correct the
-  main publication trigger to the actual version module. Current RC5 retains
-  future-version rejection. Stable package/hardware acceptance remains open.
-- Include linked TODO in source archives and enforce an explicit review-JSON
-  nesting limit across interpreters. Add actual disposable-fixture control
-  capture tooling; final integrated evidence must match the frozen source.
+- Unify the common adaptive inventory, target selection, procedure review and
+  execution model. Add blank-default and generation-bound paginated selection,
+  explicit current layout/effect warnings, and fresh target/geometry/authority
+  binding before operation dispatch.
+- Restore ordinary HP/HPE full-read default and selected/required HDD zeroing
+  under the normal gates; prioritize explicit 3PAR evidence. Permit eligible
+  EMC/Sun/3PAR baseline/full-read/post without mutation; local completion uses
+  transfer-local (exit 4) and retains intended-system obligations. Add reviewed
+  voluntary Preserve data and exact-part classification without importing
+  authority or removing independent restrictions.
+- Distinguish automatic, preferred and strict read selection; correct the exact
+  fio zero-I/O/settled initialization-rejection recovery and retain malformed,
+  mixed, partial and unresolved negative controls. Separate native logical
+  capacity/count/alignment/protection observations, and parse supported
+  sg_readcap READ CAPACITY(16) text without converting formats.
+- Keep typed selection defaults, origins, current explicit self-test/coverage
+  requirements, provider and operation metadata consistent across CLI,
+  preference, review and compatible restored settings. Expose target-free
+  config show/validate/template. Material changes invalidate stale approval.
+- Add bounded common Adaptive/stock/kernel/custom/none startup routes, per-route
+  timeout, ordinary-provider custody, literal argv and byte-accounted fallback.
+  Preserve the independent companion and explicit shell/managed opt-out.
+- Decompose canonical context and execution/capability/status ownership,
+  independent effect and completion checks, one terminal lifecycle or explicit
+  unresolved actor, exactly attributed observations and detached report
+  snapshots. Defer unused owners from nonexecuting startup paths.
+- Add parent-owned journal/event sequence, protected segments and delivery
+  receipts; complete native stream reconstruction and typed command/dialogue/
+  internal I/O records. Independent normal/concise/verbose/debug display and
+  none/concise/normal/verbose/debug recording; default-on Debug files, one
+  machine document or JSONL, preserved explicit None and no helper log for
+  help/version. Reuse only validated settings in a fresh approved run.
+- Expand review/editor effective states, work-order and preservation review,
+  protected default-No controls, actual last reported progress, current worker/
+  task/advisory/firmware/recording observations, and Result/Why/Next distinctions.
+  Retain exact synthetic, disposable-process and delivery captures.
+- Deliver reproducible full source ZIP, single-file pyz, wheel and sdist. Add
+  read-only coherent installer status, exact managed ownership/conflict,
+  preview/apply/recovery/rollback/downgrade and isolated system/user/custom/
+  portable lifecycle. Preserve Bash/Zsh and independent companion boundaries.
+- Expand the required interpreter and Linux userspace matrix, native disposable
+  file and upstream fio controls, fixed paired performance budgets, bounded
+  long-run stream/ledger tests and traceable screen/requirement review.
+  Correct the stable version-owner publication trigger and prepare explicit
+  known stable-version settings migrations without authorizing past work.
+- Require reviewed exact tracked-input fingerprint and gate-specific records
+  before publication; keep stable hardware/operator/company/design acceptance
+  separate. Reconcile the version-neutral product README, guides, roadmap and
+  precise download/installation routes.
 
-- Correct the HP/HPE completion-plan classification after recovering the owner's
-  4 December clarification and original DT090-013 requirement. Full read is a
-  time-saving default; selected/required HDD zeroing uses ordinary gates. The
-  resulting brand-only regression is corrected at `d500212`; focused software
-  evidence does not establish new physical authority or hardware acceptance.
-- Commit the [finite RC5/stable completion plan](docs/0.9.0/rc5/COMPLETION-PLAN.md),
-  current TODO and 86-row remaining-action map; retain original full hosted and
-  scoped development evidence. Software CI and reviewed release readiness are
-  separate; publication refuses open or stale required gate records.
-- Bind reviewed publication gates to tracked paths, modes and bytes; recheck
-  before each remote mutation. Restrict historical exemptions to 17 known
-  versions and reject opening races, growing or deeply nested review JSON.
-  Eighty-five focused readiness/current/product/historical methods pass;
-  the release register stays open and no acceptance evidence is fabricated.
-- Add read-only managed installer status and independently reviewed ambiguous
-  record, omitted-entrypoint and concurrent bytes/mode protections. Forty-one
-  installer and six delivery focused methods pass; final matrix remains required.
-- Expand actual source-bound qualification to eight stable Python series plus
-  preview and twelve declared Linux userspaces; retain exact floor/ARM safe
-  smoke and Darwin refusal scope, paired performance and bounded stream/ledger
-  evidence. No physical or unassisted-operator qualification is claimed.
-- Remove the duplicate lifetime observation-report copy, retain detached report
-  snapshots, add common stock/kernel inventory and explicit managed opt-out,
-  and regenerate the current runtime gallery. Full common providers and stable
-  registered-screen coverage remain open.
-
-- Show and bind target-specific partition/signature layout, with a fresh pre-mutation review hold for changes; paginate large selectors without accepting hidden row numbers. Early RC5 also introduced an HP/HPE full-zero dd and dependent-compare hold based on an outdated policy interpretation. That regression against the already-clarified workshop contract was corrected at `d500212`; integrated final-source and physical qualification remain separate.
-
-- Preserve exact event context, command executable/input/terminal fields and monotonic sequence; add invocation, dialogue and internal I/O lifecycle records, including descriptor cleanup on required delivery failure. Keep the displayed native body single-copy and receipt scope explicit.
-
-- Fix F19: strictly recognize fio's actual io_uring initialization error prefix with one complete zero-I/O JSON document, consistent errno and settled actor. Exercise bounded equivalent read recovery in simulation and actual native regular-file controls; malformed, mixed, partial and unresolved attempts remain blocked.
-
-- Correct parent-owned journal-open sequencing, early machine rejection routing, frozen invocation representation and single-document doctor output. A protected journal starts with a confirmed writer and synchronization; post-close receipt is separate from the file. Recovery preserves the current display transport. New focused regressions and the prior red observations are tracked in the RC5 checkpoint.
-
-- Establish the distinct RC5 version and explicit RC5 settings-reader compatibility; no saved authority or coverage migrates. This development source is not a qualified release.
-
-- Add a deterministic [synthetic drive and fio matrix](docs/0.9.0/rc5/FIXTURE-MATRIX.md): 57 fake discovery cases and 28 enforced fio classifier controls after the F19 correction; retain the original 14-control/open-F19 intake receipt and 11 follow-up acceptance items. Repair the stale historical replay import, bind its output to the complete runtime tree, and cover the standalone helper. No runtime device or release change.
-
-- Add [fio and graceful degradation research](docs/0.9.0/rc5/FIO-AND-CAPABILITY-STRATEGY.md), 24 mapped backend requirements and actual source-bound RC4/dev disposable-file evidence. Reproduce the io_uring diagnostic-prefix fallback false hold; no product change, system installation or physical test.
-
-
-- After RC4 publication, dev corrects duplicate complete-projection invocation and completion output (commit `6e165a40fce00bacbceb692f8640660899826933`); it is deliberately not a change to RC4's immutable asset or a newly qualified candidate. That historical correction initially invalidated the gallery; a later exact-runtime gallery is now retained, with registered-state closure still open.
-- Retain [new intake observations, design, acceptance registers and implementation handoff](docs/0.9.0/rc5/README.md) for RC5. Planning-only: reproduced journal/machine-output, advisory startup, UX, delivery and compatibility gaps have concrete work packages and evidence limits. No runtime feature or version change in this planning checkpoint.
-- Add a [current quick start](docs/QUICKSTART.md), revise active navigation and qualification status, preserve historical receipts and explicit physical/operator gates.
+See the [release notes](docs/RELEASE_0.9.0-rc.5.md),
+[qualification record](docs/0.9.0/QUALIFICATION-STATUS.md), and
+[historical implementation evidence](docs/0.9.0/rc5/IMPLEMENTATION-STATUS.md)
+for exact scope, failures, fixes and tested source. No physical acceptance is
+implied.
 
 ## 0.9.0-rc.4 — 6 December 2026
 

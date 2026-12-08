@@ -1,8 +1,8 @@
-# DiskTest 0.9.0 candidate architecture and maintenance guide
+# DiskTest architecture and maintenance guide
 
 This guide describes the authored [disktest_core package](../disktest_core), with [engine.py](../disktest_core/engine.py) as the workflow composition root. It uses searchable class and function names rather than line numbers, so ordinary edits do not invalidate navigation. The [diagnostics guide](DIAGNOSTICS_AND_LIMITS.md) explains what the evidence can establish; this document explains where those decisions happen and how to change them safely.
 
-**Current and proposed (7 December 2026):** current development adds parent-owned invocation events/journals, common stock/kernel startup, explicit config discovery and canonical on-demand observation snapshots. The [completion plan](0.9.0/rc5/COMPLETION-PLAN.md) records unfinished narrow Config/authority ownership, common Adaptive/custom custody, execution phases and full event/UI mapping. Existing Config still has 84 fields and the effective view copies them; the proposed split is not implemented. Planned owners become factual only after source and tests change. The relative-import graph is already acyclic; retain that property.
+The application has one parent-owned event/journal and separate settings, observed capability, target/authority and execution owners. `ProcedureContext` projects four disjoint owners (ProcedureSelections, TargetExpectations, ObservedCapabilityContext and ReviewedScopeContext); the mutable invocation Config adds presentation, provider and destination selections that do not enter the immutable operation view. The common advisory provider owner handles adaptive/stock/kernel/custom/none with bounded custody. Status projection and retained observations share source-owned semantics. The [release review](0.9.0/QUALIFICATION-STATUS.md) identifies executed evidence and separate external limits.
 
 ## 1. What runs and what is separate
 
@@ -176,7 +176,7 @@ Do not add a model to a broad success allowlist to make a failing case pass. Fix
 
 ## 8. Structural debt that remains
 
-RC4 removes the former 16,509-line engine namespace, not the complexity of Linux drive qualification. Its composition root is about 700 lines and the largest workflow owner is about 1,920 lines. A structural test rejects cyclic relative imports and duplicated core owners. A shared runtime remains more important than arbitrary target file lengths.
+The former monolithic engine namespace was decomposed into explicit module owners; storage qualification remains inherently complex. A structural test rejects cyclic relative imports and duplicated core owners. A shared runtime remains more important than arbitrary target file lengths.
 
 | Remaining design pressure | Current contract and why it remains |
 | --- | --- |
@@ -207,7 +207,7 @@ The [conditional-scope record](0.9.0/CONDITIONAL-SCOPE.md) names the 0.9 decisio
 `tests/run_suite_08.py` records every executed method, including skips and failed subtests, together with runtime/test/tool/fixture/configuration/template hashes. The release consumes this exact receipt rather than inferring success from a count. The historical harness filename is retained because earlier receipts and workflow tooling identify it; it is not a legacy application entry point. `tools/qualify_software083.py` connects passed method IDs to every physical checklist item and explicitly keeps all physical results unexecuted. The package manifest and extracted-package verifier bind delivered bytes to the committed tree. `tools/assemble_validation.py` combines the required interpreter, CLI, native, profile and package receipts; product publishers preserve exact source/asset identity and immutable releases. Candidate publication remains separate from automatic stable publication on main. See [current qualification status](0.9.0/QUALIFICATION-STATUS.md), the [live requirement map](0.9.0/REQUIREMENT-STATUS.md) and [support scope](SUPPORT_MATRIX.md).
 
 
-### RC5 development event additions
+### Canonical event and activity projection
 
 The application parent assigns event IDs (session plus sequence), UTC and monotonic
 timing. Verbose and JSONL expose the exact command identity, input and stop fields

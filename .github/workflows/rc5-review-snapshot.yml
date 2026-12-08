@@ -1,0 +1,51 @@
+name: RC5 source and package review snapshot
+
+on:
+  push:
+    branches: ['review/disktest-rc5-*']
+
+permissions:
+  contents: read
+
+jobs:
+  export:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          ref: '7e0b6d4f97f16120b7f257c7a293c82864af941f'
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: '3.12'
+      - name: Export exact reviewed commit (read only)
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = '7e0b6d4f97f16120b7f257c7a293c82864af941f'
+          test -z "$(git status --porcelain)"
+          mkdir -p "$RUNNER_TEMP/rc5-review"
+          git archive --format=tar.gz --output="$RUNNER_TEMP/rc5-review/source.tar.gz" HEAD
+          git ls-tree -r -z HEAD > "$RUNNER_TEMP/rc5-review/tracked-tree.bin"
+          git rev-parse HEAD HEAD^{tree} > "$RUNNER_TEMP/rc5-review/identity.txt"
+          python -B tools/release_readiness.py --fingerprint > "$RUNNER_TEMP/rc5-review/fingerprint.json"
+          python -B tools/check_screen_coverage_rc5.py --output "$RUNNER_TEMP/rc5-review/screens.json"
+          python -B tools/check_rc5_completion.py > "$RUNNER_TEMP/rc5-review/planning.json"
+          python -B tools/build_formats.py --output-dir "$RUNNER_TEMP/rc5-packages" > "$RUNNER_TEMP/rc5-review/delivery.json"
+          (cd "$RUNNER_TEMP/rc5-packages" && sha256sum --check SHA256SUMS)
+      - name: Retain complete immutable review snapshot
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: rc5-review-source-7e0b6d4
+          path: ${{ runner.temp }}/rc5-review/
+          retention-days: 7
+          if-no-files-found: error
+      - name: Retain exact rebuilt delivery assets
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: rc5-review-packages-7e0b6d4
+          path: ${{ runner.temp }}/rc5-packages/
+          retention-days: 7
+          if-no-files-found: error

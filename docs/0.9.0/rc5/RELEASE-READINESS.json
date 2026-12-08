@@ -3,17 +3,98 @@
   "version": "0.9.0-rc.5",
   "source": {
     "algorithm": "sha256-tracked-inputs-v1",
-    "sha256": null
+    "sha256": "1b2939231178ac8858ab527fe8f9bba89f0463b544c10e6127b0ca51a6de27d9"
   },
   "gates": [
-    {"id": "R5-G1", "status": "open", "evidence": []},
-    {"id": "R5-G2", "status": "open", "evidence": []},
-    {"id": "R5-G3", "status": "open", "evidence": []},
-    {"id": "R5-G4", "status": "open", "evidence": []},
-    {"id": "R5-G5", "status": "open", "evidence": []},
-    {"id": "R5-G6", "status": "open", "evidence": []},
-    {"id": "R5-G7", "status": "open", "evidence": []},
-    {"id": "R5-G8", "status": "open", "evidence": []},
-    {"id": "R5-G9", "status": "open", "evidence": []}
+    {
+      "id": "R5-G1",
+      "status": "passed",
+      "evidence": [
+        {
+          "path": "docs/0.9.0/rc5/reviewed-gates-20261208/R5-G1.json",
+          "sha256": "d1d04af8a349ce996ca4be42f0f2270b82b16ad4a6d0443eb4647a7cefefc7b0"
+        }
+      ]
+    },
+    {
+      "id": "R5-G2",
+      "status": "passed",
+      "evidence": [
+        {
+          "path": "docs/0.9.0/rc5/reviewed-gates-20261208/R5-G2.json",
+          "sha256": "fee8d3294202f1b30e04f8311246b6ab2565d0039793d44f18a69697882d319a"
+        }
+      ]
+    },
+    {
+      "id": "R5-G3",
+      "status": "passed",
+      "evidence": [
+        {
+          "path": "docs/0.9.0/rc5/reviewed-gates-20261208/R5-G3.json",
+          "sha256": "c0e60b690c40b4e60640d3b747549107245377e2d55cb2d0997e41d47f5aea72"
+        }
+      ]
+    },
+    {
+      "id": "R5-G4",
+      "status": "passed",
+      "evidence": [
+        {
+          "path": "docs/0.9.0/rc5/reviewed-gates-20261208/R5-G4.json",
+          "sha256": "e3963a8ccecfd66a39602dc769bb608e75d4b038b7e9f85a795b7a1cca55d86f"
+        }
+      ]
+    },
+    {
+      "id": "R5-G5",
+      "status": "passed",
+      "evidence": [
+        {
+          "path": "docs/0.9.0/rc5/reviewed-gates-20261208/R5-G5.json",
+          "sha256": "9c1de07d4fff086a5073a57d9911623822e98a0252b5558822e41b1af7ea8c90"
+        }
+      ]
+    },
+    {
+      "id": "R5-G6",
+      "status": "passed",
+      "evidence": [
+        {
+          "path": "docs/0.9.0/rc5/reviewed-gates-20261208/R5-G6.json",
+          "sha256": "19a55a428f6dd33a23f71f113346093bc5d403f0ad6e7239e1d73e532cc964b9"
+        }
+      ]
+    },
+    {
+      "id": "R5-G7",
+      "status": "passed",
+      "evidence": [
+        {
+          "path": "docs/0.9.0/rc5/reviewed-gates-20261208/R5-G7.json",
+          "sha256": "ffeb6ed746eb7455315acbde917a66111b292ee919edf267ced86b583b1a7a88"
+        }
+      ]
+    },
+    {
+      "id": "R5-G8",
+      "status": "passed",
+      "evidence": [
+        {
+          "path": "docs/0.9.0/rc5/reviewed-gates-20261208/R5-G8.json",
+          "sha256": "6ae794d46146f28eb54da94f9ff18ea8fb900a4695a4b3eabfa22a3a262cd64d"
+        }
+      ]
+    },
+    {
+      "id": "R5-G9",
+      "status": "passed",
+      "evidence": [
+        {
+          "path": "docs/0.9.0/rc5/reviewed-gates-20261208/R5-G9.json",
+          "sha256": "a76a839822361fa9a385a9605d1c9ae538d20d87aed1adb4d1b4d81517bb8834"
+        }
+      ]
+    }
   ]
 }

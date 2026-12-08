@@ -1,0 +1,118 @@
+name: Independently verify published RC5 assets
+
+on:
+  push:
+    branches: ['verify-release/disktest-rc5-*']
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          ref: 'v0.9.0-rc.5'
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: '3.12'
+      - name: Fresh public downloads and independent exact-source rebuild
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          PIP_NO_INDEX: '1'
+          PIP_DISABLE_PIP_VERSION_CHECK: '1'
+          PYTHONDONTWRITEBYTECODE: '1'
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = 'f97f8f31b9fe8701a4ca7dd659e0a1bc809f5961'
+          mkdir -p "$RUNNER_TEMP/public-download" "$RUNNER_TEMP/public-evidence"
+          gh api "repos/$GH_REPO/releases/tags/v0.9.0-rc.5" > "$RUNNER_TEMP/public-evidence/release-raw.json"
+          gh api "repos/$GH_REPO/releases/latest" > "$RUNNER_TEMP/public-evidence/latest-raw.json"
+          gh api "repos/$GH_REPO/releases/tags/adaptive-lsblk-v2.0.0" > "$RUNNER_TEMP/public-evidence/companion-raw.json"
+          gh api "repos/$GH_REPO/branches/main" > "$RUNNER_TEMP/public-evidence/main-raw.json"
+          gh release download 'v0.9.0-rc.5' --repo "$GH_REPO" --dir "$RUNNER_TEMP/public-download" --pattern '*'
+          (cd "$RUNNER_TEMP/public-download" && sha256sum --check SHA256SUMS)
+          python3 -B - <<'PY'
+          import hashlib, json, os, subprocess, sys, tempfile, zipfile
+          from pathlib import Path
+          root=Path.cwd()
+          temp=Path(os.environ["RUNNER_TEMP"])
+          directory=temp/"public-download"
+          evidence=temp/"public-evidence"
+          def read(name):
+              return json.loads((evidence/name).read_bytes())
+          def sha(path):
+              return hashlib.sha256(path.read_bytes()).hexdigest()
+          release,latest,companion,main=map(read,["release-raw.json","latest-raw.json","companion-raw.json","main-raw.json"])
+          expected_companion=[{"name":"Adaptive-LSBLK-2.0.0-installer.zip","digest":"sha256:f2c7087baecc124f5d8b8036f136f924517b289a34411a3a35448b214a36b574","size":271321},{"name":"COMPANION_VALIDATION.json","digest":"sha256:16e6615a87318d40e0e2f304c5234bd0f249424f351b636161d333852fde6c66","size":30153},{"name":"lsblk-auto-2.0.zip","digest":"sha256:7f82119bb3205ba2aec1347e3e357f8c99d2eae5e7a885449b75d1fc0a32c367","size":207518},{"name":"SHA256SUMS","digest":"sha256:a77c3290833dbfc250564d54b6eaf78a6e836589a47c5543c39bbf28e38bb3f6","size":278}]
+          observed_companion=[{k:a[k] for k in ("name","digest","size")} for a in companion["assets"]]
+          assert release["tag_name"]=="v0.9.0-rc.5" and release["prerelease"] is True and release["draft"] is False
+          assert latest["tag_name"]=="v0.8.5" and not latest["prerelease"] and not latest["draft"]
+          assert main["commit"]["sha"]=="bb5dda89f516231fb27edff3dd56f7c3e63a52c2"
+          assert sorted(observed_companion,key=lambda x:x["name"])==sorted(expected_companion,key=lambda x:x["name"])
+          assets=sorted([{"name":a["name"],"bytes":a["size"],"sha256":sha(directory/a["name"]),"api_digest":a["digest"]} for a in release["assets"]],key=lambda a:a["name"])
+          assert len(assets)==7 and {a["name"] for a in assets}=={p.name for p in directory.iterdir()}
+          assert all("sha256:"+a["sha256"]==a["api_digest"] and (directory/a["name"]).stat().st_size==a["bytes"] for a in assets)
+          sys.path.insert(0,str(root/"tools"))
+          from publish_release import local_release
+          from release_readiness import check_readiness
+          from check_screen_coverage_rc5 import verify as verify_screen
+          version="0.9.0-rc.5"
+          local_release(root,directory,"f97f8f31b9fe8701a4ca7dd659e0a1bc809f5961",root/"docs"/("RELEASE_"+version+".md"))
+          readiness=check_readiness(root,version)
+          screen=verify_screen(root,require_complete=True)
+          manifest=json.loads((directory/"DELIVERY_MANIFEST.json").read_bytes())
+          validation=json.loads((directory/"VALIDATION.json").read_bytes())
+          assert manifest["commit"]==validation["commit"]=="f97f8f31b9fe8701a4ca7dd659e0a1bc809f5961"
+          assert manifest["tree"]=="481abdae52851f4c2561d5922bb4d9ed596aa490"
+          assert validation["physical_qualification_performed"] is False
+          checks=[]
+          def run(label,argv,cwd=temp,marker=None):
+              process=subprocess.run([str(x) for x in argv],cwd=cwd,
+                                     stdin=subprocess.DEVNULL,stdout=subprocess.PIPE,
+                                     stderr=subprocess.PIPE,timeout=120)
+              assert process.returncode==0,(label,process.returncode,process.stderr.decode("utf-8","replace")[-1000:])
+              assert marker is None or marker.encode() in process.stdout
+              checks.append({"check":label,"exit":process.returncode,
+                             "stdout_sha256":hashlib.sha256(process.stdout).hexdigest(),
+                             "stderr_sha256":hashlib.sha256(process.stderr).hexdigest()})
+          extracted=temp/"verified-extracted"
+          with zipfile.ZipFile(directory/manifest["formats"]["source"]) as package:
+              assert all(not Path(x.filename).is_absolute() and ".." not in Path(x.filename).parts for x in package.infolist())
+              package.extractall(extracted)
+          source=extracted/("DiskTest-"+version+"-python")/"disktest.py"
+          portable=directory/manifest["formats"]["pyz"]
+          for label,launcher in (("extracted source",source),("public pyz",portable)):
+              run(label+" version",[sys.executable,"-I","-S",launcher,"--version"],marker="disktest "+version)
+              run(label+" safe synthetic plan",[sys.executable,"-I","-S",launcher,"--simulate","sata-ssd","--plan-only","--no-log"],marker="SIMULATION")
+          venv=temp/"public-wheel-venv"
+          run("disposable ordinary venv",[sys.executable,"-m","venv",venv])
+          run("offline downloaded wheel",[venv/"bin/python","-m","pip","install","--no-index","--no-deps",directory/manifest["formats"]["wheel"]])
+          run("installed wheel version",[venv/"bin/disktest","--version"],marker="disktest "+version)
+          receipt={"schema":1,"status":"passed","version":version,"tag":"v0.9.0-rc.5","commit":"f97f8f31b9fe8701a4ca7dd659e0a1bc809f5961","tree":"481abdae52851f4c2561d5922bb4d9ed596aa490",
+                   "release_id":release["id"],"release_url":release["html_url"],"published_at":release["published_at"],
+                   "prerelease":True,"draft":False,"github_immutable_flag":release.get("immutable"),
+                   "latest_stable":latest["tag_name"],"main_commit":main["commit"]["sha"],
+                   "companion_assets_unchanged":True,"assets":assets,"readiness":readiness,
+                   "screen_contracts":screen["closed_screen_contracts"],
+                   "validation_sha256":sha(directory/"VALIDATION.json"),"runtime_tree_sha256":manifest["runtime_tree_sha256"],
+                   "independent_exact_rebuild_and_validation":True,"check_results":checks,
+                   "physical_qualification":False,"operator_qualification":False,
+                   "workflow_url":os.environ["GITHUB_SERVER_URL"]+"/"+os.environ["GITHUB_REPOSITORY"]+"/actions/runs/"+os.environ["GITHUB_RUN_ID"]}
+          (evidence/"postpublication-verification.json").write_text(json.dumps(receipt,indent=2)+"\n")
+          print(json.dumps(receipt,indent=2))
+          PY
+      - name: Retain independent public download verification
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: rc5-public-verification
+          path: ${{ runner.temp }}/public-evidence/postpublication-verification.json
+          if-no-files-found: warn
+          retention-days: 7

@@ -13,15 +13,9 @@ The installer offers independent DiskTest and Adaptive LSBLK actions. Its defaul
 | Wheel | In an ordinary user virtual environment run `python -m pip install --no-index --no-deps disktest-VERSION-py3-none-any.whl`. | Installs only into that Python environment, with pip owning upgrade/removal. The console refuses elevated use. It does not use the managed installer's transaction history. |
 | Source distribution | Rebuild a wheel offline with a local packaging frontend and the included dependency-free PEP 517 backend. | Compact application/build source, without the full source ZIP's guides, installer and retained test evidence. Building creates a wheel; it does not install the application. |
 
-The `.pyz` is the single-file distribution. The full source ZIP uses the same
-authored runtime in separate readable Python modules. Neither format includes
-a Python interpreter or silently installs native tools. All four formats are
-bound to the same committed source in `DELIVERY_MANIFEST.json`.
+The `.pyz` is the single-file distribution. The full source ZIP uses the same authored runtime in separate readable Python modules. Neither format includes a Python interpreter or silently installs native tools. All four formats are bound to the same committed source in `DELIVERY_MANIFEST.json`.
 
-Running a portable copy can still create activity logs when recording is
-enabled. Use `--no-log` for the file-free synthetic examples in the quick start;
-`--help` and `--version` never create activity files. Installation and runtime
-recording are independent choices.
+Running a portable copy can still create activity logs when recording is enabled. Use `--no-log` for the file-free synthetic examples in the quick start; `--help` and `--version` never create activity files. Installation and runtime recording are independent choices.
 
 For a workshop installation, verify the release checksums, extract the source into an administrator-controlled directory and preview the system install with `sudo /usr/bin/python3 -I -S install.py --scope system`. Repeat with `--apply` to activate it. Ordinary users default to their user scope. Root must supply a scope or explicit prefix.
 
@@ -29,10 +23,7 @@ The names above contain placeholders; use the exact filenames from the release y
 
 ## Portable file for real work
 
-A single `.pyz` can run real bench work without the managed installer. First
-verify its exact published SHA-256 and establish that you trust the selected
-release source. Replace `YOUR_APPLICATION.pyz` below with that verified file,
-then create an administrator-owned copy for elevated use:
+A single `.pyz` can run real bench work without the managed installer. First verify its exact published SHA-256 and establish that you trust the selected release source. Replace `YOUR_APPLICATION.pyz` below with that verified file, then create an administrator-owned copy for elevated use:
 
 ```sh
 disktest_pyz="$HOME/Downloads/YOUR_APPLICATION.pyz"
@@ -42,10 +33,7 @@ sudo /usr/bin/python3 -I -S "$disktest_portable/disktest.pyz" --version &&
 sudo /usr/bin/python3 -I -S "$disktest_portable/disktest.pyz" --doctor --no-log
 ```
 
-The setup leaves one persistent directory and application file under `/opt`.
-Record its path for later use; no PATH edit, shell hook or managed
-installation/rollback history is created. Python and native storage utilities
-remain prerequisites. Version and doctor checks do not select or test a drive.
+The setup leaves one persistent directory and application file under `/opt`. Record its path for later use; no PATH edit, shell hook or managed installation/rollback history is created. Python and native storage utilities remain prerequisites. Version and doctor checks do not select or test a drive.
 
 For an authorized real procedure, start the interactive workflow separately:
 
@@ -53,24 +41,13 @@ For an authorized real procedure, start the interactive workflow separately:
 sudo /usr/bin/python3 -I -S "$disktest_portable/disktest.pyz"
 ```
 
-Review the selected drive's physical identity, current use, work order and
-planned effects before Start. Activity logging is normally enabled; review
-the recording choice and destination. Elevated startup requires the archive,
-interpreter and parent directories to remain administrator-controlled; do not
-run the user-writable Downloads copy with sudo. The original download remains
-in place, and the staged copy is not removed automatically.
+Review the selected drive's physical identity, current use, work order and planned effects before Start. Activity logging is normally enabled; review the recording choice and destination. Elevated startup requires the archive, interpreter and parent directories to remain administrator-controlled; do not run the user-writable Downloads copy with sudo. The original download remains in place, and the staged copy is not removed automatically.
 
 ## First workshop system installation
 
-Use this route to turn a downloaded source ZIP into an administrator-owned
-`/usr/local/bin/disktest` command. First obtain the full source ZIP and
-`SHA256SUMS` from the selected release, verify the ZIP's exact published
-SHA-256, and establish that you trust that release source. Do not elevate
-`install.py` from a user-writable Downloads folder.
+Use this route to turn a downloaded source ZIP into an administrator-owned `/usr/local/bin/disktest` command. First obtain the full source ZIP and `SHA256SUMS` from the selected release, verify the ZIP's exact published SHA-256, and establish that you trust that release source. Do not elevate `install.py` from a user-writable Downloads folder.
 
-Set `disktest_archive` to the full path of that verified ZIP. Create a new
-administrator-owned staging directory under `/opt`, then extract using the
-isolated system Python interpreter:
+Set `disktest_archive` to the full path of that verified ZIP. Create a new administrator-owned staging directory under `/opt`, then extract using the isolated system Python interpreter:
 
 ```sh
 disktest_archive="$HOME/Downloads/YOUR_SOURCE.zip"
@@ -79,10 +56,7 @@ sudo /usr/bin/python3 -I -S -m zipfile -e "$disktest_archive" "$disktest_stage" 
 sudo ls -- "$disktest_stage"
 ```
 
-Replace `EXTRACTED_DISKTEST_FOLDER` below with the single DiskTest source-folder
-name just listed. The release notes provide the exact versioned filename and
-folder. Preview the managed system installation, review its destinations and
-changes, then apply:
+Replace `EXTRACTED_DISKTEST_FOLDER` below with the single DiskTest source-folder name just listed. The release notes provide the exact versioned filename and folder. Preview the managed system installation, review its destinations and changes, then apply:
 
 ```sh
 disktest_source="$disktest_stage/EXTRACTED_DISKTEST_FOLDER"
@@ -91,14 +65,7 @@ sudo /usr/bin/python3 -I -S "$disktest_source/install.py" --scope system --apply
 /usr/local/bin/disktest --version
 ```
 
-The unique staging directory remains under `/opt`; it is not automatically
-removed. Record its path if you want to retain that exact installer for later
-status, recovery or removal. Applying the preview writes the managed system
-installation and its transaction records; it does not test a drive, download
-a Python interpreter, install native storage packages or install the optional
-Adaptive LSBLK companion. Run `/usr/local/bin/disktest --doctor --no-log` to
-inspect available native tools before a real procedure. The downloaded ZIP
-remains where you obtained it.
+The unique staging directory remains under `/opt`; it is not automatically removed. Record its path if you want to retain that exact installer for later status, recovery or removal. Applying the preview writes the managed system installation and its transaction records; it does not test a drive, download a Python interpreter, install native storage packages or install the optional Adaptive LSBLK companion. Run `/usr/local/bin/disktest --doctor --no-log` to inspect available native tools before a real procedure. The downloaded ZIP remains where you obtained it.
 
 ## Local installation
 
@@ -197,41 +164,20 @@ Replace EXACT-DISKTEST-TAG and SELECTED-ARCHIVE-SHA256 with the actual reviewed 
 
 ## Customize without adding an alternate runtime
 
-For an ordinary user's source-folder wrapper, use a POSIX shell and exec the
-same launcher, preserving the argument vector and process/exit behavior:
+For an ordinary user's source-folder wrapper, use a POSIX shell and exec the same launcher, preserving the argument vector and process/exit behavior:
 
 ```sh
 #!/bin/sh
 exec "$DISKTEST_PYTHON" -I -S "$DISKTEST_SOURCE" "$@"
 ```
 
-Set the two variables to the absolute interpreter and extracted source
-launcher paths (including paths with spaces). Use the complete source folder,
-or set the source to the verified portable pyz. Try `--version`, `catalog
-steps` and synthetic inspection first. Prefer the managed `disktest` command
-when no special wrapper is needed; the managed installation also avoids the
-need for an alias. Do not elevate an untrusted or user-writable wrapper,
-interpreter or source tree.
+Set the two variables to the absolute interpreter and extracted source launcher paths (including paths with spaces). Use the complete source folder, or set the source to the verified portable pyz. Try `--version`, `catalog steps` and synthetic inspection first. Prefer the managed `disktest` command when no special wrapper is needed; the managed installation also avoids the need for an alias. Do not elevate an untrusted or user-writable wrapper, interpreter or source tree.
 
-For normal configuration, copy and edit `preferences.example.json` and
-explicitly pass `--preferences-file PATH`. A reviewed policy file may add
-restrictions or requirements, not commands or approvals. [Settings and
-policy](SETTINGS_AND_POLICY.md) lists each supported choice.
+For normal configuration, copy and edit `preferences.example.json` and explicitly pass `--preferences-file PATH`. A reviewed policy file may add restrictions or requirements, not commands or approvals. [Settings and policy](SETTINGS_AND_POLICY.md) lists each supported choice.
 
-For program changes, edit the relevant owner in `disktest_core/` (see the
-[architecture guide](ARCHITECTURE.md)). Keep the launcher and source folder
-together, run synthetic previews and the offline suite from the checkout, and
-build a new versioned distribution rather than patching managed installation
-files. The build and verification workflow binds the modified source to its
-own receipt; old release evidence never qualifies edited code.
+For program changes, edit the relevant owner in `disktest_core/` (see the [architecture guide](ARCHITECTURE.md)). Keep the launcher and source folder together, run synthetic previews and the offline suite from the checkout, and build a new versioned distribution rather than patching managed installation files. The build and verification workflow binds the modified source to its own receipt; old release evidence never qualifies edited code.
 
 
 ### Managed launcher compatibility and lifecycle qualification
 
-The selected launcher owns its configuration schema. The older reviewed launcher uses legacy schema 1; the current launcher uses schema 2. Core preferences may be retained in the management manifest
-for a later version without claiming that a legacy launcher implements them.
-The disposable actual-source lifecycle rehearsal checks an older installation,
-current upgrade/status, repeat, rollback, selected downgrade and removal while
-retaining unrelated operator files. Hosted CI additionally runs the same
-rehearsal with an administrator-owned temporary prefix and isolated home,
-never the default system destination.
+The selected launcher owns its configuration schema. The older reviewed launcher uses legacy schema 1; the current launcher uses schema 2. Core preferences may be retained in the management manifest for a later version without claiming that a legacy launcher implements them. The disposable actual-source lifecycle rehearsal checks an older installation, current upgrade/status, repeat, rollback, selected downgrade and removal while retaining unrelated operator files. Hosted CI additionally runs the same rehearsal with an administrator-owned temporary prefix and isolated home, never the default system destination.

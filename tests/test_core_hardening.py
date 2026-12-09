@@ -196,7 +196,8 @@ class AuditOutputTests(unittest.TestCase):
         code = "import os,time; os.write(1,b'\\xce'); time.sleep(.08); os.write(1,b'\\xa9\\n')"
         result = runner.run([sys.executable, '-c', code], announce=False)
         self.assertEqual(result.stdout, 'Ω\n')
-        self.assertIn('command.output', output.getvalue())
+        self.assertEqual(output.getvalue().count('Ω\n'), 1)
+        self.assertNotIn('command.output', output.getvalue())
         import base64
         rows = [event.as_dict() for event in captured]
         self.assertEqual(b''.join(base64.b64decode(row['payload']['data']) for row in rows
@@ -256,8 +257,7 @@ class ChildSupervisionTests(unittest.TestCase):
                 if 'command.output' in text:
                     raise BrokenPipeError('synthetic closed terminal')
                 return super().write(text)
-        runner = fixture_runner(terminal_ui.UI('never', BrokenStream(), output='verbose'), heartbeat=0)
-        runner.ui.output = 'verbose'
+        runner = fixture_runner(terminal_ui.UI('never', BrokenStream(), output='debug'), heartbeat=0)
         children, record = self.record_children()
         old_int, old_term = signal.getsignal(signal.SIGINT), signal.getsignal(signal.SIGTERM)
         try:

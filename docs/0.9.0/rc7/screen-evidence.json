@@ -18,7 +18,7 @@
           "case": "source-version",
           "frame": "source-version-result.png",
           "tokens": [
-            "disktest 0.9.0-rc.7"
+            "disktest @CURRENT_VERSION@"
           ]
         },
         {
@@ -26,7 +26,7 @@
           "case": "pyz-relocated-version",
           "frame": "pyz-relocated-version-result.png",
           "tokens": [
-            "disktest 0.9.0-rc.7"
+            "disktest @CURRENT_VERSION@"
           ]
         },
         {
@@ -34,7 +34,7 @@
           "case": "managed-version",
           "frame": "managed-version-result.png",
           "tokens": [
-            "disktest 0.9.0-rc.7"
+            "disktest @CURRENT_VERSION@"
           ]
         },
         {
@@ -42,7 +42,7 @@
           "case": "wheel-version",
           "frame": "wheel-version-result.png",
           "tokens": [
-            "disktest 0.9.0-rc.7"
+            "disktest @CURRENT_VERSION@"
           ]
         },
         {
@@ -50,7 +50,7 @@
           "case": "sdist-version",
           "frame": "sdist-version-result.png",
           "tokens": [
-            "disktest 0.9.0-rc.7"
+            "disktest @CURRENT_VERSION@"
           ]
         },
         {
@@ -76,7 +76,7 @@
           "case": "source-noargs",
           "frame": "source-noargs-result.png",
           "tokens": [
-            "DISKTEST 0.9.0-rc.7",
+            "DISKTEST @CURRENT_VERSION@",
             "Log level",
             "Input ended; no further work was approved",
             "No qualification stage started"
@@ -87,7 +87,7 @@
           "case": "extracted-source-noargs",
           "frame": "extracted-source-noargs-result.png",
           "tokens": [
-            "DISKTEST 0.9.0-rc.7",
+            "DISKTEST @CURRENT_VERSION@",
             "Log level",
             "Input ended; no further work was approved",
             "No qualification stage started"
@@ -98,7 +98,7 @@
           "case": "pyz-noargs",
           "frame": "pyz-noargs-result.png",
           "tokens": [
-            "DISKTEST 0.9.0-rc.7",
+            "DISKTEST @CURRENT_VERSION@",
             "Log level",
             "Input ended; no further work was approved",
             "No qualification stage started"
@@ -109,7 +109,7 @@
           "case": "managed-noargs",
           "frame": "managed-noargs-result.png",
           "tokens": [
-            "DISKTEST 0.9.0-rc.7",
+            "DISKTEST @CURRENT_VERSION@",
             "Log level",
             "Input ended; no further work was approved",
             "No qualification stage started"
@@ -120,7 +120,7 @@
           "case": "wheel-noargs",
           "frame": "wheel-noargs-result.png",
           "tokens": [
-            "DISKTEST 0.9.0-rc.7",
+            "DISKTEST @CURRENT_VERSION@",
             "Log level",
             "Input ended; no further work was approved",
             "No qualification stage started"
@@ -131,7 +131,7 @@
           "case": "sdist-noargs",
           "frame": "sdist-noargs-result.png",
           "tokens": [
-            "DISKTEST 0.9.0-rc.7",
+            "DISKTEST @CURRENT_VERSION@",
             "Log level",
             "Input ended; no further work was approved",
             "No qualification stage started"
@@ -151,7 +151,7 @@
           "case": "extracted-source-version",
           "frame": "extracted-source-version-result.png",
           "tokens": [
-            "disktest 0.9.0-rc.7"
+            "disktest @CURRENT_VERSION@"
           ]
         },
         {
@@ -1955,9 +1955,17 @@
           "frame": "review-detail-operations-fresh-observation.png",
           "tokens": [
             "Investigating current setup",
-            "No format, erase, unlock, reset or workload will be issued",
+            "No format, erase, unlock, reset or workload will be issued"
+          ]
+        },
+        {
+          "catalog": "startup",
+          "case": "review-detail-operations",
+          "frame": "review-detail-operations-fresh-observation-return.png",
+          "tokens": [
             "Health: device reports passed",
-            "Start this procedure [No]"
+            "Start this procedure [No]",
+            "Target:"
           ]
         },
         {
@@ -2367,7 +2375,7 @@
           "case": "settings-step-variant",
           "frame": "settings-step-variant-step-off.png",
           "tokens": [
-            "Changed read selection: auto \u2192 off; required evidence is retained",
+            "Changed read selection: auto → off; required evidence is retained",
             "OFF One full logical read [read: off]"
           ]
         },
@@ -2538,7 +2546,7 @@
           "frame": "settings-recovery-all-stop.png",
           "tokens": [
             "Recovery strategy [Stop]",
-            "Changed Recovery strategy: ask \u2192 stop"
+            "Changed Recovery strategy: ask → stop"
           ]
         }
       ],
@@ -2719,7 +2727,7 @@
           "tokens": [
             "Evidence log failed",
             "No later workload is authorized",
-            "Result: HOLD \u2014 Evidence incomplete"
+            "Result: HOLD — Evidence incomplete"
           ]
         }
       ],
@@ -2963,10 +2971,10 @@
           "case": "debug-recovery-yes-80x40",
           "frame": "debug-recovery-yes-80x40-conclusion.png",
           "tokens": [
-            "Health: before \u2192 after",
+            "Health: before → after",
             "Full readback: full logical read complete",
-            "PASS \u2014 Required tests completed",
-            "PASS \u2014 Required tests completed"
+            "PASS — Required tests completed",
+            "PASS — Required tests completed"
           ]
         }
       ],
@@ -3312,7 +3320,7 @@
           "case": "hdd-success-recorded",
           "frame": "hdd-success-recorded-conclusion.png",
           "tokens": [
-            "PASS \u2014 Required tests completed",
+            "PASS — Required tests completed",
             "Target: /dev/sdz | SIM-SATA-HDD",
             "Why: Every required check in this procedure completed successfully",
             "Why: Every required check in this procedure completed successfully",
@@ -3326,7 +3334,7 @@
           "case": "ssd-success-recorded",
           "frame": "ssd-success-recorded-conclusion.png",
           "tokens": [
-            "PASS \u2014 Required tests completed",
+            "PASS — Required tests completed",
             "Target: /dev/sdz | SIM-SATA-SSD",
             "Why: Every required check in this procedure completed successfully",
             "Why: Every required check in this procedure completed successfully",
@@ -3601,7 +3609,7 @@
           "frame": "journal-fault-final-close-sync-conclusion.png",
           "tokens": [
             "LOG FINALIZATION FAILED",
-            "Result: HOLD \u2014 Evidence incomplete",
+            "Result: HOLD — Evidence incomplete",
             "Keep the partial log"
           ]
         },
@@ -3611,7 +3619,7 @@
           "frame": "journal-fault-segment-close-sync-conclusion.png",
           "tokens": [
             "Evidence log failed",
-            "Result: HOLD \u2014 Evidence incomplete",
+            "Result: HOLD — Evidence incomplete",
             "Keep the partial log"
           ]
         }
@@ -3768,7 +3776,7 @@
           "frame": "managed-custom-preview-opening.png",
           "tokens": [
             "Scope: custom",
-            "selected version: 0.9.0-rc.7"
+            "selected version: @CURRENT_VERSION@"
           ]
         },
         {
@@ -3785,7 +3793,7 @@
           "frame": "managed-portable-preview-opening.png",
           "tokens": [
             "Scope: portable",
-            "selected version: 0.9.0-rc.7"
+            "selected version: @CURRENT_VERSION@"
           ]
         },
         {
@@ -3835,7 +3843,7 @@
           "case": "managed-version",
           "frame": "managed-version-result.png",
           "tokens": [
-            "disktest 0.9.0-rc.7"
+            "disktest @CURRENT_VERSION@"
           ]
         },
         {
@@ -3861,7 +3869,7 @@
           "case": "managed-custom-version",
           "frame": "managed-custom-version-result.png",
           "tokens": [
-            "disktest 0.9.0-rc.7"
+            "disktest @CURRENT_VERSION@"
           ]
         },
         {
@@ -3887,7 +3895,7 @@
           "case": "managed-portable-version",
           "frame": "managed-portable-version-result.png",
           "tokens": [
-            "disktest 0.9.0-rc.7"
+            "disktest @CURRENT_VERSION@"
           ]
         }
       ],
@@ -3928,7 +3936,7 @@
           "frame": "managed-status-result.png",
           "tokens": [
             "record-matches",
-            "0.9.0-rc.7"
+            "@CURRENT_VERSION@"
           ]
         }
       ],
@@ -4144,7 +4152,7 @@
           "case": "managed-bash-version",
           "frame": "managed-bash-version-result.png",
           "tokens": [
-            "disktest 0.9.0-rc.7"
+            "disktest @CURRENT_VERSION@"
           ]
         },
         {
@@ -4152,7 +4160,7 @@
           "case": "managed-zsh-version",
           "frame": "managed-zsh-version-result.png",
           "tokens": [
-            "disktest 0.9.0-rc.7"
+            "disktest @CURRENT_VERSION@"
           ]
         },
         {
@@ -4264,7 +4272,7 @@
           "case": "wheel-install",
           "frame": "wheel-install-result.png",
           "tokens": [
-            "Successfully installed disktest-0.9.0rc7"
+            "Successfully installed disktest-@CURRENT_PACKAGE_VERSION@"
           ]
         },
         {
@@ -4280,7 +4288,7 @@
           "case": "wheel-reupgrade",
           "frame": "wheel-reupgrade-result.png",
           "tokens": [
-            "Successfully installed disktest-0.9.0rc7"
+            "Successfully installed disktest-@CURRENT_PACKAGE_VERSION@"
           ]
         },
         {
@@ -4306,7 +4314,7 @@
           "case": "wheel-uninstall",
           "frame": "wheel-uninstall-result.png",
           "tokens": [
-            "Successfully uninstalled disktest-0.9.0rc7"
+            "Successfully uninstalled disktest-@CURRENT_PACKAGE_VERSION@"
           ]
         },
         {
@@ -4315,7 +4323,7 @@
           "frame": "sdist-install-result.png",
           "tokens": [
             "Successfully built disktest",
-            "Successfully installed disktest-0.9.0rc7"
+            "Successfully installed disktest-@CURRENT_PACKAGE_VERSION@"
           ]
         },
         {
@@ -4323,7 +4331,7 @@
           "case": "sdist-version",
           "frame": "sdist-version-result.png",
           "tokens": [
-            "disktest 0.9.0-rc.7"
+            "disktest @CURRENT_VERSION@"
           ]
         },
         {
@@ -4331,7 +4339,7 @@
           "case": "sdist-uninstall",
           "frame": "sdist-uninstall-result.png",
           "tokens": [
-            "Successfully uninstalled disktest-0.9.0rc7"
+            "Successfully uninstalled disktest-@CURRENT_PACKAGE_VERSION@"
           ]
         }
       ],
@@ -4345,7 +4353,7 @@
           "case": "source-version",
           "frame": "source-version-result.png",
           "tokens": [
-            "disktest 0.9.0-rc.7"
+            "disktest @CURRENT_VERSION@"
           ]
         },
         {
@@ -4353,7 +4361,7 @@
           "case": "pyz-relocated-version",
           "frame": "pyz-relocated-version-result.png",
           "tokens": [
-            "disktest 0.9.0-rc.7"
+            "disktest @CURRENT_VERSION@"
           ]
         },
         {

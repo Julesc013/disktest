@@ -77,7 +77,7 @@ def presentation_diagnostics(lines, limit=6):
 
 
 def progress_log_chunk(text, after_cr=False):
-    """Normalize known native progress CRs across chunks, for logging only."""
+    """Normalize native CR refreshes across chunks into human line history."""
     value = str(text)
     if not value:
         return value, after_cr
@@ -181,6 +181,7 @@ class FioJSONStream:
         self.frames = 0
         self.error = ''
         self.framing_character_visits = 0
+        self.on_frame = None  # Optional presentation observer; no execution credit.
 
     @property
     def buffer(self):
@@ -239,6 +240,8 @@ class FioJSONStream:
                         break
                     self.last_text, self.last_data = frame, obj
                     self.frames += 1
+                    if self.on_frame is not None:
+                        self.on_frame(obj)
                     self._text = io.StringIO()
                     self._bytes = 0
                     start = None

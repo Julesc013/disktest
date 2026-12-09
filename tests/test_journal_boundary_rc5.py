@@ -61,7 +61,7 @@ class JournalBoundaryRC5(unittest.TestCase):
         self.assertEqual(result.returncode, 2, result.stdout + result.stderr)
         self.assertFalse(path.exists())
         self.assertIn("trailing separator names a directory", " ".join(result.stdout.split()))
-        self.assertNotIn("CMD [SYNTHETIC]", result.stdout)
+        self.assertNotIn("  $ ", result.stdout)
 
     def test_existing_directory_fifo_and_symlink_hold_before_new_file(self):
         original = self.root / "existing"
@@ -157,15 +157,18 @@ class JournalBoundaryRC5(unittest.TestCase):
     def test_post_close_machine_receipt_is_outside_the_retained_file(self):
         path = self.root / "closed.jsonl"
         command = [sys.executable, "-I", "-S", "-B", str(ROOT / "disktest.py"), "inspect",
-                   "--simulate", "sata-ssd", "--log", str(path), "--output", "debug"]
+                   "--simulate", "sata-ssd", "--log", str(path), "--log-level", "debug", "--output", "debug"]
         process = subprocess.run(command, capture_output=True, text=True, timeout=30, cwd=self.root)
         self.assertEqual(process.returncode, 0, process.stderr)
         retained = [json.loads(line) for line in path.read_text().splitlines()]
         stdout = [json.loads(line) for line in process.stdout.splitlines()]
         self.assertEqual(retained[-1]["kind"], "journal.close")
         self.assertFalse(any(row["kind"] == "journal.delivery" for row in retained))
-        self.assertEqual(stdout, retained)
-        self.assertEqual(process.stdout.encode(), path.read_bytes())
+        self.assertEqual(stdout[:len(retained)], retained)
+        self.assertTrue(process.stdout.encode().startswith(path.read_bytes()))
+        internal = Path(next(line.split(": ", 1)[1] for line in process.stderr.splitlines()
+                             if line.startswith("Internal Debug saved and synchronized: ")))
+        self.assertEqual(internal.read_bytes(), process.stdout.encode())
         self.assertIn("Log saved and synchronized", process.stderr)
         self.assertIn("Final synchronized sequence: " + str(retained[-1]["sequence"]), process.stderr)
         self.assertIn("not written to the closed journal", process.stderr)
@@ -186,7 +189,7 @@ class JournalBoundaryRC5(unittest.TestCase):
         with mock.patch.object(os, "fsync", controlled_sync), \
                 mock.patch.object(journal.EvidenceLog, "_write_close_content", close_content), \
                 contextlib.redirect_stdout(stdout), contextlib.redirect_stderr(stderr):
-            code = engine.main(["inspect", "--simulate", "sata-ssd", "--log", str(path), "--color", "never"])
+            code = engine.main(["inspect", "--simulate", "sata-ssd", "--log", str(path), "--log-level", "debug", "--color", "never"])
         self.assertEqual(code, 2, stdout.getvalue() + stderr.getvalue())
         self.assertIn("LOG FINALIZATION FAILED", stderr.getvalue())
         self.assertIn("Result: HOLD — Evidence incomplete", stderr.getvalue())
@@ -199,12 +202,12 @@ class JournalBoundaryRC5(unittest.TestCase):
     def test_target_free_scope_records_actual_mount_and_owner(self):
         path = self.root / "doctor.jsonl"
         process = subprocess.run([sys.executable, "-I", "-S", "-B", str(ROOT / "disktest.py"),
-                   "doctor", "--json", "--log", str(path)], capture_output=True, text=True,
+                   "doctor", "--json", "--log", str(path), "--log-level", "debug"], capture_output=True, text=True,
                    timeout=30, cwd=self.root)
         self.assertEqual(process.returncode, 0, process.stderr)
         self.assertFalse(json.loads(process.stdout)["target_accessed"])
         rows = [json.loads(line) for line in path.read_text().splitlines()]
-        selection, = [row["payload"] for row in rows if row["kind"] == "logging.selection"]
+        selection, = [row["payload"] for row in rows if row["kind"] == "logging.selection" and row["payload"].get("role") == "operator"]
         self.assertTrue(selection["backing"]["target_free"])
         self.assertIsNone(selection["backing"]["backing"])
         self.assertEqual(selection["owner_uid"], os.geteuid())

@@ -275,24 +275,24 @@ class RoutingCLITests(unittest.TestCase):
         result = cli("--list-systems", "--color", "never")
         self.assertEqual(result.returncode, 0)
         self.assertIn("emc-vnx2", result.stdout)
-        self.assertNotIn("CMD", result.stdout)
+        self.assertNotIn("  $ ", result.stdout)
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / "policy.json"
             path.write_bytes((ROOT / "policy.example.json").read_bytes())
             result = cli("--policy-file", str(path), "--check-policy", "--color", "never")
             self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
             self.assertIn("SHA256=", result.stdout)
-            self.assertNotIn("CMD", result.stdout)
+            self.assertNotIn("  $ ", result.stdout)
 
     def test_handoff_executes_qualified_reads_but_no_state_change(self):
         result = cli("--simulate", "sas-hdd", "--intended-system", "emc-vnx2",
                      "--allow-destructive", "--yes", "--job-checked", "--color", "never", "--output", "verbose")
         self.assertEqual(result.returncode, 4)
         self.assertIn("HANDOFF emc-vnx2", result.stdout)
-        self.assertIn("CMD [SYNTHETIC] sg_inq", result.stdout)
+        self.assertIn("  $ sg_inq", result.stdout)
         self.assertIn("dd if=", result.stdout)
         for command in ("parted ", "blkdiscard ", "ssh ", "smartctl -t"):
-            self.assertNotIn("CMD [SYNTHETIC] " + command, result.stdout)
+            self.assertNotIn("  $ " + command, result.stdout)
 
     def test_policy_caps_real_plan_and_reports_exact_rule(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -304,7 +304,7 @@ class RoutingCLITests(unittest.TestCase):
         self.assertIn("demonstrate-read-cap", result.stdout)
         self.assertIn("Full read and diagnostics within the permitted scope", result.stdout)
         self.assertNotIn("effective profile=", result.stdout)
-        self.assertNotIn("CMD [SYNTHETIC] parted", result.stdout)
+        self.assertNotIn("  $ parted", result.stdout)
 
     def test_sigterm_outside_native_command_is_structured_and_handler_restored(self):
         before = signal.getsignal(signal.SIGTERM)

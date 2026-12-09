@@ -141,10 +141,12 @@ class EventProjectionRC3Tests(unittest.TestCase):
         self.assertEqual(base64.b64decode(output.as_dict()['payload']['data']), raw)
         self.assertEqual(render_event(output, 'concise'), '')
         self.assertEqual(render_event(output, 'normal'), '')
-        self.assertIn(repr(raw), render_event(output, 'verbose'))
+        self.assertEqual(render_event(output, 'verbose'), '')  # assemble native chunks before human rendering
         self.assertEqual(json.loads(render_event(output, 'debug')), output.as_dict())
         stream.close_stream('C1', 'stdout')
         self.assertEqual(retained[-1].as_dict()['payload']['bytes'], len(raw))
+        terminal = stream.finish_command('C1', {'status': 0})
+        self.assertIn(repr(raw), render_event(terminal, 'verbose'))
 
     def test_debug_ui_and_file_are_jsonl_and_summary_has_no_hidden_raw(self):
         import io
@@ -190,7 +192,10 @@ class EventProjectionRC3Tests(unittest.TestCase):
         original = command_output.CommandOutputCapture.feed
         called = [False]
         def fail_once(capture, stream, data):
-            if not called[0]:
+            # Fail the execution capture, not the independent human view
+            # that observes canonical bytes before the execution decoder.
+            human = any(view.capture is capture for view in runner.ui.events._projection.active.values())
+            if not human and not called[0]:
                 called[0] = True
                 raise ValueError('synthetic decoder failure')
             return original(capture, stream, data)

@@ -197,7 +197,7 @@ class LiveProgressTests(unittest.TestCase):
             ui.transfer(done, 100, 2, force=True)
         first = self.terminal.read()
         self.assertEqual(first.count("\r\x1b[K"), 3)
-        self.assertEqual(first.count("\n"), 1)  # first permanent milestone; later redraw is transient
+        self.assertEqual(first.count("\n"), 0)  # current row only; short activity commits at its boundary
         ui.say("Stage complete", "PASS")
         ending = self.terminal.read()
         self.assertTrue(ending.startswith("\r\x1b[K"))
@@ -267,7 +267,8 @@ class LiveProgressTests(unittest.TestCase):
         output = self.terminal.read()
         self.assertEqual(output.count("\r\x1b[K"), 3)
         progress = [text for category, text in log.rows if category == "progress"]
-        self.assertEqual(len(progress), 2)
+        self.assertEqual(len(progress), 3)
+        self.assertIn("200B/1000B", progress[1])
         self.assertIn("1000B/1000B", progress[-1])
         self.assertNotIn("\x1b", "".join(progress))
         self.assertNotIn("\r", "".join(progress))
@@ -283,19 +284,19 @@ class LiveProgressTests(unittest.TestCase):
         self.assertIn("200B/1000B", log.rows[-2][1])
         self.assertIn("Stage ended", log.rows[-1][1])
 
-    def test_append_progress_throttles_but_keeps_completion(self):
+    def test_append_progress_retains_each_state_and_completion(self):
         screen = io.StringIO()
         ui = terminal_ui.UI("never", screen)
         with mock.patch.object(time, "monotonic", return_value=100):
             ui.progress("first")
         with mock.patch.object(time, "monotonic", return_value=101):
-            ui.progress("hidden intermediate")
+            ui.progress("intermediate")
         with mock.patch.object(time, "monotonic", return_value=116):
             ui.progress("checkpoint")
         with mock.patch.object(time, "monotonic", return_value=117):
             ui.progress("finished", final=True)
-        self.assertNotIn("hidden intermediate", screen.getvalue())
-        self.assertEqual(len(screen.getvalue().splitlines()), 3)
+        self.assertIn("intermediate", screen.getvalue())
+        self.assertEqual(len(screen.getvalue().splitlines()), 4)
         self.assertIn("finished", screen.getvalue())
 
     def test_recent_transfer_observation_suppresses_duplicate_waiting_heartbeat(self):
@@ -316,7 +317,10 @@ class LiveProgressTests(unittest.TestCase):
         self.terminal.read()
         with mock.patch("builtins.input", return_value="no"):
             self.assertEqual(ui.question("Continue", "no", ("yes", "no")), "no")
-        self.assertEqual(self.terminal.read(), "\r\x1b[KYes [y] | No [n]\n")
+        ending = self.terminal.read()
+        self.assertTrue(ending.startswith("\r\x1b[K"))
+        self.assertIn("half complete", ending)
+        self.assertTrue(ending.endswith("Yes [y] | No [n]\n"))
         self.assertFalse(ui._progress_active)
 
     def test_empty_incremental_decoder_chunk_does_not_close_live_row(self):

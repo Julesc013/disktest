@@ -1,7 +1,6 @@
 #!/usr/bin/env python3
 """Bounded synthetic stream/observation stress; only disposable ordinary files."""
 import argparse
-import ast
 import base64
 import gc
 import hashlib
@@ -9,7 +8,6 @@ import io
 import json
 import os
 from pathlib import Path
-import re
 import resource
 import struct
 import subprocess
@@ -61,68 +59,66 @@ def stream_case(n, size, level):
         assert log.last_synchronized_sequence == log.last_written_sequence == stream.sequence
         emit_seconds = time.monotonic() - started
         measurement = usage()
-        opened = set()
         reconstructed = {name: [0, hashlib.sha256()] for name in expected}
-        count, outputs, terminal = 0, 0, 0
-        last_kind = None
+        outputs, terminal = 0, 0
         complete = set()
         file_hash = hashlib.sha256()
         verify_start = time.monotonic()
-        with path.open("rb") as f:
-            for line in f:
-                file_hash.update(line)
-                count += 1
-                if level == "debug":
+        if level == "debug":
+            count, last_kind = 0, None
+            with path.open("rb") as f:
+                for line in f:
+                    file_hash.update(line)
+                    count += 1
                     row = json.loads(line)
                     assert row["sequence"] == count
                     assert row["event_id"] == row["session"] + ":" + str(count)
                     kind, payload = row["kind"], row["payload"]
                     if kind == "command.output":
                         data = base64.b64decode(payload["data"], validate=True)
-                else:
-                    text = line.decode("utf-8")
-                    sequence = re.match(r"\[[^ ]+ #(\d+) [^]]+\] ([^ ]+) ", text)
-                    if not sequence:
-                        # Command start is the only multi-line verbose record;
-                        # its additional exact argv context line is not a new event.
-                        assert text.startswith("  {")
-                        count -= 1
-                        continue
-                    assert int(sequence.group(1)) == count
-                    kind = sequence.group(2)
-                    payload = {}
-                    if kind == "command.output":
-                        match = re.search(r" (stdout|stderr) offset=(\d+) bytes=(\d+) bytes-literal (.+)\n$", text)
-                        assert match
-                        payload = {"stream": match.group(1), "offset": int(match.group(2)), "bytes": int(match.group(3))}
-                        data = ast.literal_eval(match.group(4))
+                        name = payload["stream"]
+                        assert name in reconstructed and name not in complete
+                        state = reconstructed[name]
+                        assert payload["offset"] == state[0] and payload["bytes"] == len(data)
+                        state[0] += len(data)
+                        state[1].update(data)
+                        outputs += 1
                     elif kind == "command.stream_close":
-                        payload = json.loads(text[text.index("{"):])
-                if kind == "command.output":
-                    name = payload["stream"]
-                    assert name in reconstructed and name not in complete
-                    state = reconstructed[name]
-                    assert payload["offset"] == state[0] and payload["bytes"] == len(data)
-                    state[0] += len(data)
-                    state[1].update(data)
-                    outputs += 1
-                elif kind == "command.stream_close":
-                    name = payload["stream"]
-                    assert name not in complete and payload["observed_eof"] is True
-                    state = reconstructed[name]
-                    assert payload["bytes"] == state[0] and payload["sha256"] == state[1].hexdigest()
-                    complete.add(name)
-                elif kind == "command.terminal":
-                    terminal += 1
-                last_kind = kind
-        assert count == stream.sequence and outputs == n * ((size + 65535)//65536)
-        assert complete == set(expected) and terminal == 1 and last_kind == "journal.close"
-        for name, state in reconstructed.items():
-            assert state[0] == expected[name][0] and state[1].hexdigest() == expected[name][1].hexdigest()
+                        name = payload["stream"]
+                        assert name not in complete and payload["observed_eof"] is True
+                        state = reconstructed[name]
+                        assert payload["bytes"] == state[0] and payload["sha256"] == state[1].hexdigest()
+                        complete.add(name)
+                    elif kind == "command.terminal":
+                        terminal += 1
+                    last_kind = kind
+            assert count == stream.sequence and outputs == n * ((size + 65535)//65536)
+            assert complete == set(expected) and terminal == 1 and last_kind == "journal.close"
+            for name, state in reconstructed.items():
+                assert state[0] == expected[name][0] and state[1].hexdigest() == expected[name][1].hexdigest()
+            verified = {name:{"bytes":v[0],"sha256":v[1].hexdigest()} for name,v in reconstructed.items()}
+        else:
+            # Verbose is deliberately not a second raw encoding. Verify
+            # observed byte accounting, explicit non-text/capture notices,
+            # human closure and one attempted command with one terminal status.
+            body = path.read_bytes()
+            file_hash.update(body)
+            text = body.decode("utf-8")
+            assert text.count("  $ fixture --synthetic") == 1
+            assert text.count("Exit status: 0") == 1
+            assert "close requested; synchronization follows" in text
+            assert "exact bytes in Debug" in text
+            assert "bytes-literal" not in text and "offset=" not in text and '{"schema"' not in text
+            for name, value in expected.items():
+                if value[0]:
+                    assert "%s (%d observed bytes)" % (name, value[0]) in text
+            count, verified = stream.sequence, {name: {"observed_bytes": value[0], "human_view": "non-text notice"}
+                                                 for name, value in expected.items()}
+        assert not stream._projection.active
         return {"case":"protected-" + level, "status":"passed", "input_chunks":n,
                 "chunk_bytes":size, "events":count, "native_bytes":n*size,
                 "file_bytes":path.stat().st_size, "file_sha256":file_hash.hexdigest(),
-                "verified_streams":{name:{"bytes":v[0],"sha256":v[1].hexdigest()} for name,v in reconstructed.items()},
+                "verified_streams":verified, "scope": "byte-exact debug" if level == "debug" else "bounded human native view",
                 "emit_wall_seconds":emit_seconds, "checkpoint_wall_seconds":checkpoint_seconds,
                 "verification_wall_seconds":time.monotonic()-verify_start, "before":before, "after":measurement}
 

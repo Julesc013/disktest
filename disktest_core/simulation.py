@@ -14,6 +14,7 @@ from . import command_runner
 from . import constants
 from . import control_state
 from . import disk_health
+from . import health_observation
 from . import linux_discovery
 from . import models
 from . import operation_catalog
@@ -126,7 +127,7 @@ class SimRunner(command_runner.Runner):
         self.bulk_written = False
         self.async_failed = False
         self.surface_faulted = False
-        self.device.health = disk_health.decode_health(self.telemetry(False))
+        self.device.health = health_observation.decode_health(self.telemetry(False))
 
     def available(self, name):
         if self.scenario == "missing-metadata-tools" and name in ("parted", "partprobe"):
@@ -250,7 +251,7 @@ class SimRunner(command_runner.Runner):
         display = bool(requested_display)
         argv = [str(x) for x in argv]
         command_contracts.validate_command_contract(argv)
-        provenance = self.command_started(argv)
+        provenance = self.command_started(argv, display=display, announce=announce)
         try:
             self.dispatch_entered(argv, provenance.command_id)
             self.history.append(list(argv))
@@ -418,7 +419,7 @@ class SimRunner(command_runner.Runner):
             result.stdout = "[SYNTHETIC] %s completed; no hardware operation was performed.\n" % name
         self.report_suppressed_error(result)
         if name == "dd":
-            self.ui.transfer(amount, size, 10.0, label=command_output.transfer_work_label(argv) + " [SYNTHETIC]", final=True)
+            self.ui.transfer(amount, size, 10.0, label=command_output.transfer_work_label(argv), final=True)
         return self.command_finished(result, provenance)
 
 
@@ -439,14 +440,15 @@ class SimProbe(linux_discovery.Probe):
             self._enrich(current, verbose)
             admission.normalize_admission_findings(current)
         else:
-            obj, issues = self.smart(current, announce=verbose)
-            current.health = disk_health.decode_health(obj)
+            with self.ui.native_purpose('Identity and health' if verbose else 'Identity recheck'):
+                obj, issues = self.smart(current, announce=verbose)
+            current.health = health_observation.decode_health(obj)
             current.selftest_active = disk_health.selftest_state(obj, current.protocol)[0]
             admission.record_diagnostic_admission(current, obj, issues, self.last_smart_query)
         if verbose:
             assessed, _layout = admission.target_facts(current)
-            self.ui.say("SYNTHETIC topology: %s, diskseq=%s, children=%s; %s" %
-                        (current.path, current.diskseq, len(current.children), assessed.summary))
+            self.ui.say("Topology: %s, diskseq=%s, children=%s; %s" %
+                        (current.path, current.diskseq, len(current.children), assessed.summary), minimum='verbose')
         return current
 
     def revalidate(self, expected):

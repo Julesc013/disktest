@@ -4,6 +4,12 @@ Published release assets and validation receipts identify the exact delivered so
 
 ## 0.9.0-rc.7
 
+- Promote the previous Normal stage/progress presentation to Concise. Keep the reviewed plan, stage progress, before/after health, coverage and single Result / Why / Next card in both human operator levels.
+- Make Normal disk-diagnostic: dim executed commands, native short results and meaningful longer excerpts, reported transfer counters and exit status. Always show attempted state-changing work, principal I/O and persistence barriers, including failures; suppress routine host and poll noise.
+- Make Verbose a human technical trace. Use native SMART text already present in JSON, labelled structured rows, fio job/status observations, actual dd result lines and compact recovery/coverage facts. Reserve raw chunks, full event envelopes and internal implementation context for Debug.
+- Use one shared ordered transcript projector for both screen and recording; independently replay canonical Debug events into the same human words. Keep bounded capture loss explicit, prevent control-byte injection, preserve the separate journal-delivery receipt and avoid repeating the activity-file path in the result.
+- Default operator recording to Verbose, name files by work order, brand, model and serial/WWN, and record a mandatory private Debug journal independently of the operator-file choice. Preserve every progress state in append history; offer settled-display history without changing any prior log bytes. Preserve explicit recorded preferences and reviewed settings-only compatibility, including the unpublished RC8 working name.
+
 - Verify fresh SCSI self-test completion from ordered insertion/rotation or a matching execution witness, including the same-hour fast-completion case; keep the unchanged ring/wrong-kind/unacknowledged negative controls.
 - Replace the invocation-wide quota of distinct recovery commands with question/epoch-specific selection, justified repeat limits and bounded deadlines. Migrate old zero-retry selections to Stop; new zero permits distinct alternatives only.
 - Use one permanent transcript projection for all five display/file levels, exact equality for equal redirected levels, silent controls, compact normal stages and a single result card. Keep verified identity-derived log files, non-overwrite and separate target segments.

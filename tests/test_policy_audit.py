@@ -360,9 +360,8 @@ class WholeProgramSignalAudit(unittest.TestCase):
             self.assertEqual(argv, inventory, 'No target or workload command is allowed before selection')
             return models.CommandResult(argv, 0, json.dumps({'blockdevices': []}))
         with contextlib.redirect_stdout(output), mock.patch('builtins.input', self.send_term), \
-             mock.patch.object(os, 'geteuid', return_value=0), \
              mock.patch.object(command_runner.Runner, 'run', side_effect=listing_only) as run:
-            result = engine.main([])
+            result = engine.main(['--simulate', 'sata-ssd', '--interactive'])
         run.assert_not_called()  # The log choice precedes target inventory.
         self.assertEqual(result, 130)
         self.assertIn('SIGTERM', output.getvalue())

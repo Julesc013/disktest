@@ -20,6 +20,8 @@ from . import command_output
 from . import constants
 from . import control_state
 from . import disk_health
+from . import recording
+from . import health_observation
 from . import dispatch
 from . import evidence_ledger
 from . import linux_discovery
@@ -501,7 +503,7 @@ class Execution:
         failures, warnings = disk_health.compare_health(baseline, health)
         old_crc = baseline.get("attributes", {}).get("199")
         new_crc = health.get("attributes", {}).get("199")
-        if type(old_crc) is int and type(new_crc) is int and new_crc > old_crc and disk_health.ata_counter_known(baseline, "199") and disk_health.ata_counter_known(health, "199"):
+        if type(old_crc) is int and type(new_crc) is int and new_crc > old_crc and health_observation.ata_counter_known(baseline, "199") and health_observation.ata_counter_known(health, "199"):
             self.outcome.path_fault = True
         # Repeated polls retain the same finding without flooding the terminal
         # or growing an unbounded list of duplicate warnings. Native reports
@@ -644,7 +646,7 @@ class Execution:
             self.ui.say(note)
             return result
         if result.returncode:
-            self.ui.say("Diagnostic unavailable/failed; preserved status and output above, not considered healthy", "WARN")
+            self.ui.say("Supplementary diagnostic failed; not considered healthy. Details in Verbose or Debug.", "WARN")
             kind = command_contracts.command_failure_kind(result)
             if finding:
                 self.evidence.transition(finding, "unresolved", "Compatible report did not close the original failure", command_contracts.command_evidence(result))
@@ -701,20 +703,19 @@ class Execution:
         if not obj:
             self.ui.say(title + ': incomplete or unbound health evidence', 'WARN')
             return
-        health = disk_health.decode_health(obj)
+        health = health_observation.decode_health(obj)
         state = 'passed' if health.get('passed') is True else 'failed' if health.get('passed') is False else 'unknown'
         temperature = health.get('temperature')
-        self.ui.text(title + ': ' + state + (' | %g C' % temperature if type(temperature) in (int, float) else ''), minimum='normal')
-        observation = obj.get('_disktest_observation', {})
+        self.ui.text(title + ': ' + state + (' | %g C' % temperature if type(temperature) in (int, float) else ''), minimum='concise')
         with self.ui.detail_level('verbose'):
+            # A later interpreted/cached report retains its actual source
+            # without pretending to issue the same command a second time.
             argv = obj.get('_disktest_smart_argv')
             if isinstance(argv, list) and argv and all(isinstance(arg, str) for arg in argv):
-                self.ui.command(argv, label='Source: captured response from this earlier query')
+                self.ui.field('Source', 'captured response from this earlier query — ' + shlex.join(argv), role='secondary')
             else:
                 self.ui.text('Source command not recorded; no new query was issued.', role='secondary')
-            if observation:
-                self.ui.text('Observation %s | %s' % (observation.get('id', 'unknown'), observation.get('captured_end_utc') or 'time unavailable'))
-            for line in disk_health.health_lines(health):
+            for line in health_observation.health_lines(health):
                 self.ui.text(line, '  ')
 
     def diagnostics(self):
@@ -723,11 +724,12 @@ class Execution:
         if self.device.protocol == 'nvme' and self.device.selftest_supported is False:
             self.ui.text('NVMe self-test log unsupported by the controller.', minimum='verbose')
 
-    def checked_smart(self, final=False):
+    def checked_smart(self, final=False, announce=False):
         """The fresh query after a gate is evidence too, not an unchecked retry."""
-        obj, issues = self.probe.smart(self.device)
+        with self.ui.native_purpose('Final health read' if final else 'Pre-work health recheck' if announce else 'Health recheck'):
+            obj, issues = self.probe.smart(self.device, announce=final or announce)
         self.check_diagnostic_health()
-        permitted = disk_health.runtime_smart_issues_allowed(disk_health.decode_health(obj), self.config, final=final)
+        permitted = disk_health.runtime_smart_issues_allowed(health_observation.decode_health(obj), self.config, final=final)
         gap = admission.diagnostic_gap_evidence(self.device, obj, issues, getattr(self.probe, "last_smart_query", {}))
         same_gap = bool(gap and gap == self.device.diagnostic_gap)
         finding = next((item for item in admission.admission_findings(self.device) if item.code == operation_catalog.DIAGNOSTIC_EXCEPTION), None)
@@ -754,7 +756,7 @@ class Execution:
             if note not in self.outcome.diagnostic_notes:
                 self.outcome.diagnostic_notes.append(note)
         if not final:
-            self.check_health_delta(disk_health.decode_health(obj))
+            self.check_health_delta(health_observation.decode_health(obj))
         return obj
 
     def run_selftest(self, kind):
@@ -817,14 +819,14 @@ class Execution:
             disk_health.validate_smart_binding(self.device, current)
             if any(note not in self.device.telemetry_limitations for note in getattr(self.probe, "last_smart_limitations", [])):
                 raise runtime_errors.CheckError("Self-test polling found a new unapproved SMART telemetry limitation")
-            self.check_health_delta(disk_health.decode_health(current))
-            disk_health.temperature_guard(self.device, self.config, disk_health.decode_health(current))
+            self.check_health_delta(health_observation.decode_health(current))
+            disk_health.temperature_guard(self.device, self.config, health_observation.decode_health(current))
             running, record, summary = disk_health.selftest_state(current, self.device.protocol)
             self.runner.set_firmware_actor(kind + " self-test",
                 "observed running; cannot suspend firmware" if running is True else
                 "observed idle; fresh result still required" if running is False else "device state unknown",
                 summary)
-            allowed = disk_health.runtime_smart_issues_allowed(disk_health.decode_health(current), self.config)
+            allowed = disk_health.runtime_smart_issues_allowed(health_observation.decode_health(current), self.config)
             if running is None or any(x not in allowed for x in issues):
                 raise runtime_errors.CheckError("Self-test polling failed; completion cannot be inferred")
             if running:
@@ -977,7 +979,7 @@ class Execution:
                 barriers = self.flush(target)
                 self.record_range("persist", absolute, write_bytes, barriers, target, dependencies=(write["id"],))
             self.close_surface_recovery(result, recoveries)
-        self.ui.say("Sample verified (%s bytes compared)" % format(total_read, ','), "PASS", minimum='normal')
+        self.ui.say("Sample verified (%s bytes compared)" % format(total_read, ','), "PASS", minimum='concise')
 
     def filesystem(self):
         self.gate()
@@ -1125,7 +1127,8 @@ class Execution:
             obj = self.checked_smart(final=True)
             issues = getattr(self.probe, "last_smart_issues", [])
         else:
-            obj, issues = self.probe.smart(self.device)
+            with self.ui.native_purpose('Final health read'):
+                obj, issues = self.probe.smart(self.device)
         final_source = self.smart_source(obj)
         if (issues or not obj) and hasattr(self.runner, "show_diagnostics"):
             self.runner.show_diagnostics()
@@ -1134,7 +1137,7 @@ class Execution:
         if any(x in issues for x in ("invalid invocation", "device open/identity failed", "a command failed")):
             bucket = self.outcome.limitations if self.policy.profile == "inventory" else self.outcome.failures
             bucket.append("Final SMART evidence has command/identity errors: " + "; ".join(issues))
-        final = disk_health.decode_health(obj)
+        final = health_observation.decode_health(obj)
         if ("current attribute threshold failure" in issues or
                 "current health failure" in issues and not disk_health.thermal_only_health(final)):
             self.outcome.failures.append("Final SMART status reports current failure")
@@ -1147,13 +1150,13 @@ class Execution:
         self.outcome.failures += failures
         self.outcome.media_failed = self.outcome.media_failed or bool(failures)
         old_crc, new_crc = self.baseline.get("attributes", {}).get("199"), final.get("attributes", {}).get("199")
-        if type(old_crc) is int and type(new_crc) is int and new_crc > old_crc and disk_health.ata_counter_known(self.baseline, "199") and disk_health.ata_counter_known(final, "199"):
+        if type(old_crc) is int and type(new_crc) is int and new_crc > old_crc and health_observation.ata_counter_known(self.baseline, "199") and health_observation.ata_counter_known(final, "199"):
             self.outcome.path_fault = True
         self.outcome.warnings += warnings
         self.record_thermal_health(final, final=True,
             complete=bool(obj) and not any(issue not in disk_health.runtime_smart_issues_allowed(final, self.config)
                                           or issue == "current health failure" for issue in issues))
-        self.ui.text("Health comparison: " + ("; ".join(failures + warnings) if failures or warnings else "no new issue found in the checked fields"), minimum='normal')
+        self.ui.text("Health comparison: " + ("; ".join(failures + warnings) if failures or warnings else "no new issue found in the checked fields"), minimum='concise')
         self.investigate_health(obj)
         self.diagnostics()
         self.kernel_evidence()
@@ -1334,7 +1337,7 @@ class Execution:
                 self.runner.pass_fds.append(self.lock.acquire())
         self.wait_existing_selftest()
         self.gate()
-        obj = self.checked_smart()
+        obj = self.checked_smart(announce=True)
         self.baseline_obj = obj
         self._baseline_source = self.smart_source(obj)
         running, _record, _summary = disk_health.selftest_state(obj, self.device.protocol)
@@ -1361,7 +1364,7 @@ class Execution:
             self.watch_target()
             obj, issues = self.recovery_observe(route, lambda: self.probe.smart(self.device, announce=False))
             disk_health.validate_smart_binding(self.device, obj)
-            health = disk_health.decode_health(obj)
+            health = health_observation.decode_health(obj)
             self.observe_temperatures([health.get("temperature")])
             allowed = disk_health.runtime_smart_issues_allowed(health, self.config)
             if any(issue not in allowed for issue in issues):
@@ -1380,7 +1383,7 @@ class Execution:
                 return
             if running is None:
                 raise runtime_errors.ReviewRequired("Existing self-test state is unknown; no host workload started")
-            disk_health.temperature_guard(self.device, self.config, disk_health.decode_health(obj))
+            disk_health.temperature_guard(self.device, self.config, health_observation.decode_health(obj))
             if time.monotonic() >= deadline:
                 raise runtime_errors.Cancelled("Existing self-test wait reached its deadline; firmware may still be active")
             self.ui.progress("Waiting for existing firmware test: %s; ETA unavailable; remaining wait budget %.0fs" % (summary, max(0, deadline - time.monotonic())))
@@ -1634,7 +1637,7 @@ class Execution:
         former_control = self.ui.control_required
         self.ui.control_required = False
         try:
-            with self.ui.detail_level('normal'):
+            with self.ui.detail_level('concise'):
                 return self._execute()
         finally:
             self.ui.control_required = former_control
@@ -1849,7 +1852,7 @@ class Execution:
                 self.outcome.limitations.append("Investigation diagnostic-health observation: " + str(exc))
             obj = getattr(self.probe, "last_smart", {})
             disk_health.validate_smart_binding(self.device, obj)
-            self.observe_temperatures([disk_health.decode_health(obj).get("temperature")])
+            self.observe_temperatures([health_observation.decode_health(obj).get("temperature")])
             permitted = {"historical threshold failure", "historical error records", "self-test failure records",
                          "current health failure", "current attribute threshold failure"}
             unresolved = [issue for issue in getattr(self.probe, "last_smart_issues", []) if issue not in permitted]
@@ -1861,7 +1864,7 @@ class Execution:
                 self.outcome.limitations.append("Investigation SMART evidence remains incomplete: " + "; ".join(unresolved))
                 self.present_smart(obj, "Read-only investigation evidence (incomplete; not final health)")
             else:
-                self.outcome.final_health = disk_health.decode_health(obj)
+                self.outcome.final_health = health_observation.decode_health(obj)
                 self.present_smart(obj, "Read-only investigation evidence")
                 failures, warnings = disk_health.compare_health(self.baseline, self.outcome.final_health)
                 self.outcome.failures += failures
@@ -2134,8 +2137,8 @@ class Execution:
         if out.partial_io_unknown:
             changes += '; unconfirmed changes receive no coverage credit; partial changes are not rolled back' if out.mutation_attempted else '; unconfirmed read bytes receive no coverage credit'
         # The detailed view is additive, not a second verdict. Normal shows
-        # the compact verified counts; Verbose adds every stage and finding.
-        with self.ui.detail_level('concise' if details else 'normal'):
+        # the human conclusion as well as the compact, verified timeline.
+        with self.ui.detail_level('concise'):
             self._summary_details(assessment, details=details)
         facts = [('Changes', changes), ('Coverage', '%s unique bytes read; %s written; %s compared; %s persisted' %
                   tuple(format(value, ',') for value in (out.read_bytes, out.written_bytes, out.compared_bytes, out.persisted_bytes))),
@@ -2168,7 +2171,7 @@ class Execution:
         not_needed = sum(row.get("status") == "NOT NEEDED" for row in out.stage_results)
         self.ui.field("Steps", "%s complete / %s planned%s | elapsed %.1fs" % (
             complete, len(self.plan), "; %s not needed" % not_needed if not_needed else "", getattr(self, "finished_monotonic", time.monotonic()) - self.started))
-        self.ui.field("Native time", "%.1fs subprocess time; %.1fs controlled pauses; firmware time separate" % (out.command_seconds, out.paused_seconds), minimum='verbose')
+        self.ui.field("Native time", "%.1fs subprocess time; %.1fs controlled pauses; firmware time separate" % (out.command_seconds, out.paused_seconds), minimum='normal')
         self.ui.field("Temperature guard", disk_health.temperature_setting(self.base_config) +
                       (" — temperatures recorded; no thermal pauses/stops" if self.base_config.max_temperature == 0 else " — configured safeguards enabled"))
         if out.peak_temperature is not None:
@@ -2184,34 +2187,43 @@ class Execution:
         if out.final_health:
             self.ui.section("Health: before → after")
             health_rows = disk_health.health_comparison_rows(self.baseline, out.final_health, True)
+            important_rows = set(disk_health.health_comparison_rows(self.baseline, out.final_health))
             for index, (label, before, after) in enumerate(health_rows):
-                self.ui.field(label, '%s → %s' % (before, after), minimum=('normal' if index < 2 or before != after else 'verbose'))
+                minimum = 'concise' if index < 2 or before != after else 'normal' if (label, before, after) in important_rows else 'verbose'
+                self.ui.field(label, '%s → %s' % (before, after), minimum=minimum)
         else:
             self.ui.field('Final health', 'not established')
-        with self.ui.detail_level('normal' if details else 'verbose'):
+        with self.ui.detail_level('concise' if details else 'normal'):
             self.ui.section('Stage results')
             rows = {item['key']: item for item in out.stage_results}
             for step in self.plan:
                 row = rows.get(step.key, {})
                 state = row.get('status', 'NOT RUN')
-                self.ui.text('%-11s %-10s %6.1fs  %s' % (state, step.key, row.get('elapsed', 0.0), step.title),
+                self.ui.text('  %s — %s (%.1fs)' % (state, step.title, row.get('elapsed', 0.0)),
                              role='success' if state == 'COMPLETE' else 'warning' if state in ('LIMITED', 'SKIPPED', 'INTERRUPTED', 'STOPPED') else 'secondary')
         for category, items in (("Failure", out.failures), ("Review", out.warnings), ("Limitation", out.limitations)):
             for item in dict.fromkeys(items):
                 self.ui.say(category + ": " + item, "WARN")
         for finding in out.findings:
-            self.ui.text("%s %s [%s]: %s%s" % (finding["id"], finding["state"].upper(), finding["category"], finding["summary"],
-                                              " — " + finding["resolution"] if finding["resolution"] else ""), minimum='verbose')
+            self.ui.text("Finding (%s): %s%s" % (finding["state"].replace('-', ' '), finding["summary"],
+                                              " — " + finding["resolution"] if finding["resolution"] else ""), minimum='normal',
+                         role='warning' if finding['state'] in ('unresolved', 'investigating') else 'normal')
         for note in dict.fromkeys(out.diagnostic_notes):
-            self.ui.text("Procedure note: " + note, minimum='verbose')
+            self.ui.text("Procedure note: " + note, minimum='normal')
         for gap in dict.fromkeys(out.optional_gaps):
-            self.ui.text("Supplementary: " + gap, minimum='verbose')
+            self.ui.text("Supplementary: " + gap, minimum='normal')
         for line in disk_health.protection_lines(self.device.protection):
-            self.ui.text(line, minimum='verbose')
+            self.ui.text(line, minimum='normal')
         self.ui.field("Work order", "checked by operator; technical result and company acceptance remain distinct" if self.config.job_check == "yes" else "unconfirmed; no qualification authorization")
         log = getattr(self.ui, "log", None)
-        self.ui.field("Evidence", ("%s | %s | %s" % (log.path, log.level, "FAILED / incomplete" if self.ui.log_failed or log.failed else "final synchronization pending"))
-                      if log is not None and log.active else "File logging off; retained structured evidence can be saved explicitly")
+        if self.ui.log_failed or recording.failed(self.ui):
+            self.ui.field("Evidence", "FAILED / incomplete", role="warning")
+        elif log is not None and log.active:
+            pass  # Paths were already shown at setup; do not repeat them.
+        elif recording.debug_log(self.ui) is not None:
+            self.ui.field("Evidence", "Operator activity file off; private Debug retained")
+        else:
+            self.ui.field("Evidence", "File logging off; retained structured evidence can be saved explicitly")
         journal = getattr(self, "recovery_journal", None)
         if journal is not None and journal.enabled:
             self.ui.field("Recovery", "%s | settings only; fresh procedure approval required" % journal.path)

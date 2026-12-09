@@ -12,7 +12,7 @@ import json
 import re
 from pathlib import Path
 
-from source_metadata import verify_runtime_binding
+from source_metadata import runtime_declarations, verify_runtime_binding
 
 ROOT = Path(__file__).resolve().parents[1]
 REGISTER = Path("docs/0.9.0/rc5/screens.csv")
@@ -31,12 +31,21 @@ def sha(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
+def resolve_current_tokens(tokens, version):
+    """Current source/package witnesses, not a substitution of historical tags."""
+    match = re.fullmatch(r'(\d+\.\d+\.\d+)(?:-rc\.(\d+))?', version)
+    require(match is not None, 'Unsupported authored current version for screen bindings')
+    package = match[1] + ('rc' + match[2] if match[2] else '')
+    return [token.replace('@CURRENT_VERSION@', version).replace('@CURRENT_PACKAGE_VERSION@', package) for token in tokens]
+
+
 def verify(root, *, require_complete=False, text_evidence=None):
     with (root / REGISTER).open(encoding="utf-8", newline="") as stream:
         register = list(csv.DictReader(stream))
     ids = {row["screen_id"] for row in register}
     doc = json.loads((root / (Path("docs/0.9.0/rc7/screen-evidence.json") if text_evidence is not None else MAP)).read_text(encoding="utf-8"))
     require(set(doc) == {"schema", "screens"} and doc["schema"] == 1, "Screen evidence schema")
+    version = runtime_declarations(root / "disktest.py")["VERSION"] if text_evidence is not None else None
     records = doc["screens"]
     require(isinstance(records, list) and len(records) == len(ids) and
             {row["screen_id"] for row in records} == ids, "Missing, duplicated or unexpected screen evidence identity")
@@ -92,9 +101,10 @@ def verify(root, *, require_complete=False, text_evidence=None):
             def visible_token(token):
                 wanted = " ".join(token.split()).lower()
                 return (("".join(wanted.split()) in "".join(text.split())) if text_evidence is not None else wanted in text)
+            tokens = resolve_current_tokens(item["tokens"], version) if version is not None else item["tokens"]
             require(all(visible_token(token) and
                         ("".join(token.lower().split()) in "".join(prefix.split()) if text_evidence is not None
-                         else " ".join(token.split()).lower() in prefix) for token in item["tokens"]),
+                         else " ".join(token.split()).lower() in prefix) for token in tokens),
                     "Semantic markers missing from the actual viewport/transcript prefix: " + screen + "/" + filename)
             count_frames += 1
     require(not require_complete or not gaps, "There are %d explicit outstanding registered screen contracts" % len(gaps))

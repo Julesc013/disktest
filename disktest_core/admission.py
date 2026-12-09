@@ -12,6 +12,7 @@ import time
 from . import command_contracts
 from . import command_output
 from . import disk_health
+from . import health_observation
 from . import models
 from . import operation_catalog
 from . import runtime_errors
@@ -53,7 +54,7 @@ def diagnostic_attempt(device, obj, result):
             binding_error = ""
         except runtime_errors.CheckError as exc:
             binding_error = str(exc)
-        health = disk_health.decode_health(obj)
+        health = health_observation.decode_health(obj)
         running = disk_health.selftest_state(obj, target.protocol)[0]
     native = command_output.extract_smart_native(obj) if isinstance(obj, dict) else None
     lines = (native if native is not None else result.stdout).splitlines()
@@ -168,7 +169,7 @@ def diagnostic_gap_evidence(device, obj, issues, query):
     running, _record, _summary = disk_health.selftest_state(obj, device.protocol)
     if running is True or (running is None and device.selftest_supported is not False):
         return {}
-    health = disk_health.decode_health(obj)
+    health = health_observation.decode_health(obj)
     if (disk_health.absolute_health(health)[0] or health.get("invalid") or
             device.security.get("issues") or device.security.get("locked") is True):
         return {}

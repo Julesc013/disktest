@@ -23,6 +23,7 @@ import tempfile
 import time
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+from validate_cli08 import emitted_synthetic_commands
 from source_metadata import (metadata_sources, runtime_files, runtime_binding,
                              runtime_binding_from_hashes, verify_runtime_binding)
 
@@ -54,16 +55,16 @@ MIN_GATE_REPEATS = 10
 CAPTURE_LIMIT = 2 * 1024 * 1024
 CASES = (
     {"id": "hdd-default", "scenario": "sata-hdd", "exit": 0,
-     "required": ("Required tests completed", "Why:", "Next:", "Activity:", "Changes:", "Full zero write: COMPLETE"),
+     "required": ("Required tests completed", "Why:", "Next:", "Coverage:", "Changes:", "Full zero write: COMPLETE"),
      "baseline_required": ("Required tests completed", "Why:", "Next:", "Full zero write: COMPLETE"), "plan_only": False},
     {"id": "ssd-default", "scenario": "sata-ssd", "exit": 0,
-     "required": ("Required tests completed", "Why:", "Next:", "Activity:", "Changes:", "Full readback: full logical read complete"),
+     "required": ("Required tests completed", "Why:", "Next:", "Coverage:", "Changes:", "Full readback: full logical read complete"),
      "baseline_required": ("Required tests completed", "Why:", "Next:", "Full readback: full logical read complete"), "plan_only": False},
     {"id": "restricted-oem", "scenario": "emc-520", "exit": 4,
-     "required": ("Testing needs a compatible system", "Why:", "Next:", "Activity:", "Changes:"),
+     "required": ("Testing needs a compatible system", "Why:", "Next:", "Coverage:", "Changes:"),
      "baseline_required": ("Testing needs a compatible system", "Why:", "Next:"), "plan_only": False},
     {"id": "encrypted-read", "scenario": "encrypted-layout", "exit": 3,
-     "required": ("Not qualified for release", "Why:", "Next:", "Activity:", "Changes:", "Full readback: full logical read complete"),
+     "required": ("Not qualified for release", "Why:", "Next:", "Coverage:", "Changes:", "Full readback: full logical read complete"),
      "baseline_required": ("Not qualified for release", "Why:", "Next:", "Full readback: full logical read complete"), "plan_only": False},
     {"id": "plan-only-startup", "scenario": "sata-hdd", "exit": 0,
      "required": ("Procedure for this drive", "PLAN ONLY: no test"), "plan_only": True},
@@ -299,11 +300,16 @@ def validate_output(case, row, stdout, stderr, variant="current"):
               "no_traceback": "Traceback" not in compact,
               "expected_disposition_and_coverage": all(text in compact for text in required)}
     if case["plan_only"]:
-        checks["plan_did_not_execute"] = ("CMD [SYNTHETIC]" not in stdout and
-                                          "FINAL CONCLUSION" not in stdout and "\nResult\n" not in stdout)
+        # RC8 Normal exposes actual read-only discovery on plan-only runs.
+        # Verify absence of operation/firmware attempts, not absence of every
+        # read-only query. This does not change any wall or RSS budget.
+        emitted = emitted_synthetic_commands(stdout)
+        allowed_query = lambda command: command.startswith('smartctl ') and not re.search(r'(?:^|\s)(?:-t|--test)(?:=|\s|$)', command)
+        checks["plan_did_not_execute"] = (all(allowed_query(command) for command in emitted) and
+                                          "FINAL CONCLUSION" not in stdout and "\nResult\n" not in stdout and
+                                          not re.search(r'(?m)^Step \d+ of ', stdout))
     if case["id"] in ("restricted-oem", "encrypted-read"):
-        emitted = [re.sub(r"\s+", " ", match.group()) for match in re.finditer(
-            r"CMD \[SYNTHETIC\][^\n]*(?:\n[ ]{2,}[^\n]*)*", stdout)]
+        emitted = emitted_synthetic_commands(stdout)
         checks["no_displayed_writer"] = not any(token in line for line in emitted
             for token in ("parted ", "wipefs --all", "--rw=write", "dd if=/dev/zero", "blkdiscard "))
     return checks

@@ -39,7 +39,7 @@ class TranscriptProjection(unittest.TestCase):
                     if screen_level == file_level and file_level != 'none':
                         self.assertEqual(stream.getvalue(), path.read_text())
                     if screen_level in ('concise', 'normal'):
-                        self.assertNotIn('CMD [SYNTHETIC]', stream.getvalue())
+                        self.assertNotIn('  $ ', stream.getvalue())
                         self.assertEqual(stream.getvalue().count('\nResult\n'), 1)
 
     def test_long_token_does_not_force_surrounding_prose_to_soft_wrap_midword(self):
@@ -64,16 +64,16 @@ class TranscriptProjection(unittest.TestCase):
         dev = simulation.simulated_device('sas-short-same-hour')
         with tempfile.TemporaryDirectory() as tmp:
             identity = {'home': tmp, 'route': 'ordinary-user', 'uid': 123, 'gid': 123}
-            config = models.Config(brand='DELL')
+            config = models.Config(brand='DELL', order_ref='qo123456')
             first = Path(journal_setup.target_log_destination('debug', identity, 'fixture', config, dev))
             self.assertEqual(first.parent, Path(tmp))
-            self.assertTrue(first.name.startswith('DELL_'))
+            self.assertTrue(first.name.startswith('QO123456_DELL_'))
             self.assertIn(dev.serial, first.name)
             self.assertEqual(first.suffix, '.jsonl')
             first.touch()
             second = Path(journal_setup.target_log_destination('debug', identity, 'fixture', config, dev))
             self.assertEqual(second.name, first.stem + '_2.jsonl')
-            self.assertEqual(Path(journal_setup.target_log_destination('normal', identity, 'fixture', config, dev)).suffix, '.log')
+            self.assertTrue(Path(journal_setup.target_log_destination('normal', identity, 'fixture', config, dev)).name.endswith('.log.txt'))
 
     def test_public_outcomes_do_not_expose_internal_cause_codes_as_verdicts(self):
         for disposition, verdict in (('pass','PASS'),('fail-drive','FAIL'),('stop-local','STOP'),

@@ -9,6 +9,7 @@ import io
 import json
 import unittest
 
+from disktest_core import health_observation
 from disktest_core import command_runner
 from disktest_core import disk_health
 from disktest_core import linux_discovery
@@ -176,10 +177,10 @@ class ProtocolEvidenceTests(unittest.TestCase):
     def test_optional_drive_trip_limit_is_not_coerced_to_a_safe_zero(self):
         for value in (None, False, 0, 255, -1, "65", float("nan"), float("inf")):
             obj = scsi(); obj["temperature"]["drive_trip"] = value
-            health = disk_health.decode_health(obj)
+            health = health_observation.decode_health(obj)
             self.assertNotIn("temperature_trip", health)
             self.assertEqual(health["invalid"], [])
-        self.assertEqual(disk_health.decode_health(scsi())["temperature_trip"], 65)
+        self.assertEqual(health_observation.decode_health(scsi())["temperature_trip"], 65)
 
 
 class RecoveryExecutionTests(unittest.TestCase):

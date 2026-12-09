@@ -216,6 +216,19 @@ class NativeStatusTests(unittest.TestCase):
                  '  return ["D"]\n'
                  ' return states\n'
                  'process_supervision.owned_group_states=changed_state')
+        temporary = tempfile.TemporaryDirectory(prefix="disktest-status-jsonl-")
+        self.addCleanup(temporary.cleanup)
+        path = Path(temporary.name) / 'actor.jsonl'
+        # The exact actor-state evidence belongs to Debug, not the human
+        # Verbose transcript. Keep the same real supervised worker and
+        # require its canonical actor-state observation.
+        setup += ('\nrecord=d.EvidenceLog(level="debug",isolated=False)\n'
+                  'r.ui.log=record\nrecord.open(%r,lambda fd,info: True)\n' % str(path) +
+                  'actual_run=r.run\n'
+                  'def run_and_close(argv,**kwargs):\n'
+                  ' try: return actual_run(argv,**kwargs)\n'
+                  ' finally: record.close()\n'
+                  'r.run=run_and_close\n')
         session = PtySession(self, duration=1.3, setup=setup)
         self.addCleanup(session.close)
         session.ready()
@@ -223,11 +236,10 @@ class NativeStatusTests(unittest.TestCase):
         session.wait('Worker state: kernel-blocked')
         session.drain(.1)
         observed = []
-        for line in session.text.splitlines():
-            if 'command.status category=' in line and ' {' in line:
-                value = json.loads(line[line.index(' {') + 1:])
-                if value.get('observed_task_states') == {'D': 1}:
-                    observed.append(value)
+        for line in path.read_text().splitlines():
+            event = json.loads(line)
+            if event['kind'] == 'command.status' and event['payload'].get('observed_task_states') == {'D': 1}:
+                observed.append(event['payload'])
         self.assertTrue(observed, session.text)
         self.assertTrue(all(item['state'] == 'kernel-blocked' for item in observed))
         self.assertIn('Control remains open; refreshing observed status.', session.text)

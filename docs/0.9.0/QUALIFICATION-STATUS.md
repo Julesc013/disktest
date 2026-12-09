@@ -1,8 +1,12 @@
 # DiskTest 0.9.0 candidate qualification status
 
-## RC7 preparation — 9 December 2026 (AEDT)
+## Combined RC7 preparation — 10 December 2026 (AEDT)
 
-RC7 is the next candidate for field evaluation. Its [scope and acceptance plan](rc7/PLAN.md) covers adaptive continuation, exact bounded retests and STOP/HOLD/PASS/FAIL. The software and publication gates are open until the new source is verified. RC6 was the most recent published candidate at the start of this preparation; historical receipts below remain unchanged. For publication status use the live release page. Stable and 1.0 physical/operator/company acceptance remains open.
+The active [combined RC7 plan](rc7/PLAN.md) includes the previous unpublished RC8 transcript work and new independent operator/private recording. RC6 remains the latest verified published candidate; current exact-source software, performance, delivery and publication gates remain open. Intermediate development captures are not release or physical qualification.
+
+## Historical RC7 preparation — 9 December 2026 (AEDT)
+
+RC7 was the preceding development checkpoint. Its [scope and acceptance plan](rc7/PLAN.md) covers adaptive continuation, exact bounded retests and STOP/HOLD/PASS/FAIL. The software and publication gates are open until the new source is verified. RC6 was the most recent published candidate at the start of this preparation; historical receipts below remain unchanged. For publication status use the live release page. Stable and 1.0 physical/operator/company acceptance remains open.
 
 ## RC7 current review
 

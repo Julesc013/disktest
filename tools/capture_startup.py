@@ -61,6 +61,8 @@ class JourneyAnswers(ORIGINAL_ANSWERS):
             return self.device_answer
         if prompt.startswith("Brand/OEM"):
             return ""
+        if prompt.startswith("Work order reference"):
+            return "QO123456"
         if prompt.startswith("Log level"):
             return "debug" if self.log_path else "none"
         if prompt.startswith(("Save a log", "Save diagnostic")):
@@ -91,6 +93,8 @@ def prompt_reader(buffer):
     tail = capture.old_gallery.ANSI.sub("", buffer[-4096:])
     # This free-form exact attribution deliberately has no nonempty default.
     # Bind its own final input line, not the preceding Yes/No review prompt.
+    if re.search(r"Work order reference: *\Z", tail):
+        return "Work order reference:"
     if re.search(r"Type the serial and site review reference: *\Z", tail):
         return "Type the serial and site review reference:"
     if tail.endswith((": ", "> ", ":")):
@@ -453,12 +457,12 @@ def cases():
     # visited prompt and the full transcript is separately retained.
     add("review-detail-operations", "sata-ssd", rows=65, script=(
         ("Start this procedure", "details"), ("Detail", "1"), ("Detail", "3"), ("Detail", "4")),
-        images=("plan", "conclusion"), required=("Operation scope and dependencies", "Previously collected observations",
+        images=("plan", "conclusion", "fresh-observation"), required=("Operation scope and dependencies", "Previously collected observations",
         "Investigating current setup", "No format, erase, unlock, reset or workload will be issued."))
     bind("review-detail-operations", **{
         "operation-detail": select("Detail", after=("Detail", "1")),
         "retained-observation": select("Detail", after=("Detail", "3")),
-        "fresh-observation": select("Start this procedure", occurrence=2),
+        "fresh-observation-return": select("Start this procedure", occurrence=2),
     })
     add("review-recheck-stop", script=(("Start this procedure", "investigate"),
         ("Select the device again", "no"), ("Quit this run", "yes")),
@@ -561,7 +565,7 @@ def cases():
     # Every initial choice is an actual independent invocation. Explicit
     # synthetic paths ensure these captures cannot write account state.
     for level in ("none", "concise", "normal", "verbose", "debug", "default"):
-        chosen = "debug" if level == "default" else level
+        chosen = "verbose" if level == "default" else level
         name = "journal-choice-" + level
         script = [("Log level", "?"), ("Log level", "" if level == "default" else level)]
         retained = ()
@@ -571,7 +575,7 @@ def cases():
             retained = (filename,)
             script.append(("Log destination", "__CASE_DIR__/" + filename))
             images += ("log-destination",)
-        required = ("Display level remains independent",)
+        required = ("internal Debug remains on",)
         required += (("no automatic recovery companion",) if chosen == "none" else
             ("new private regular file (0600)", "Log level:",
              "Post-close receipt; not written to the closed journal"))
@@ -775,6 +779,16 @@ def frame_offsets(raw, prompts):
         end = raw.find(b"\n", cooling)
         if end >= 0:
             frames["thermal-wait"] = end + 1
+    # RC8 Normal displays the intervening actual native reports. Capture
+    # the read-only notice at its emitted boundary and the returned review
+    # independently, rather than requiring both to fit one viewport.
+    investigation = raw.find(b"Investigating current setup")
+    if investigation >= 0:
+        notice = raw.find(b"workload will be issued.", investigation)
+        if notice >= 0:
+            end = raw.find(b"\n", notice)
+            if end >= 0:
+                frames["fresh-observation"] = end + 1
     protected = raw.find(b"Log backing:")
     if protected >= 0:
         end = raw.find(b"\n", protected)
@@ -885,9 +899,11 @@ def capture_one(case, runtime, temporary, destination):
     if case.get("redirected"):
         command = [sys.executable, str(ROOT / "disktest.py"), "--simulate", case["scenario"],
                    "--yes", "--allow-destructive", "--job-checked", "--no-log"] + extra
-        completed = subprocess.run(command, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=45,
-            env=dict(os.environ, TERM="xterm-256color", COLUMNS=str(case["columns"]), LINES=str(case["rows"])))
+        completed = subprocess.run(command, stdout=subprocess.PIPE, stderr=subprocess.PIPE if case["name"].startswith("output-debug") else subprocess.STDOUT, timeout=45,
+            env=dict(os.environ, XDG_STATE_HOME=str(capture.DEST / "state"), TERM="xterm-256color", COLUMNS=str(case["columns"]), LINES=str(case["rows"])))
         raw = completed.stdout
+        if completed.stderr:
+            (capture.DEST / "debug-control.txt").write_bytes(completed.stderr)
         result = {"command": command, "exit_status": completed.returncode, "prompts": [], "resize_events": []}
         if b"\x1b" in raw:
             raise RuntimeError("Redirected output contains terminal controls")
@@ -1024,6 +1040,8 @@ def capture_one(case, runtime, temporary, destination):
         retain(log_path, case["name"] + "-activity.jsonl")
         record["log_check"] = {"closed_cleanly": True, "bytes": log_path.stat().st_size,
             "sha256": digest(log_path), "log_retained": True}
+    if (capture.DEST / "debug-control.txt").is_file():
+        retain(capture.DEST / "debug-control.txt", case["name"] + "-control.txt")
     retained = case.get("retained_logs", ())
     for name in retained:
         path = capture.DEST / name
@@ -1127,7 +1145,7 @@ def main():
             # Current freeform inputs move range/format help before the short
             # question. Keep full labels for the authentic historical reader.
             labels.append(re.escape(question[1]))
-    labels += [r"Log level", r"New log destination", r"Option group", r"Detail", r"Completed run", r"Device \(path, number, or filter TEXT\)",
+    labels += [r"Work order reference", r"Log level", r"New log destination", r"Option group", r"Detail", r"Completed run", r"Device \(path, number, or filter TEXT\)",
         r"Device", r"Step", r"Parameter to adjust", r"Collect these diagnostics", r"Start with this SMART limitation",
         r"Advanced setting", r"Require an additional full logical read", r"Add full zero readback/comparison",
         r"Drive self-tests", r"Pause after every completed stage", r"Discard after testing",

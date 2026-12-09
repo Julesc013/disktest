@@ -50,9 +50,19 @@ For multiple approved disks, see [parallel bench testing](docs/WORKSHOP_PROCEDUR
 
 ## Display and recording
 
-The screen and activity file use the same transcript renderer. Each independently selects None, Concise, Normal, Verbose or Debug. Normal is the default display. The activity file is enabled by default; 0.9 uses Debug and 1.0 is planned to use Verbose. None disables routine output (essential interactive controls remain) or disables file recording, as selected.
+The screen and activity file use the same transcript renderer and independent level choices. Normal is the default display. Activity recording is enabled by default at Verbose. A separate private Debug journal records each meaningful invocation even if the operator file is disabled.
 
-Ordinary startup uses the system's native `lsblk` and falls back to bounded kernel inventory if it cannot obtain a usable listing. Review the full selected identity independently. The default per-drive log is named from the reviewed brand, model and serial or WWN; choose a safe destination on separate host storage.
+| Level | What you see and record |
+| --- | --- |
+| None | No routine display or operator file, as selected; essential interactive controls and the private Debug journal remain. |
+| Concise | Selected drive, reviewed procedure, every stage and progress milestone, important findings, coverage and actionable result. |
+| Normal | Concise plus disk-relevant native commands and their actual results. State-changing attempts and failures are visible; routine host probes and non-material query failures are suppressed. |
+| Verbose | Human-readable technical activity: all native command attempts/results, including polling and ancillary reports; structured data is converted to labelled rows. |
+| Debug | Complete ordered machine events, exact argv, observed raw bytes and internal decisions (JSONL). |
+
+Colour and live progress are terminal presentation. Operator activity files append all emitted progress states by default, while `--log-history display` retains the settled logical screen buffer for the selected file level. Neither mode rewrites a file. The private Debug journal always retains the full machine event history.
+
+Ordinary startup uses the system's native `lsblk` and falls back to bounded kernel inventory if it cannot obtain a usable listing. Review the full selected identity independently. The default per-drive Verbose file is written in the verified operator’s home, for example `~/QO123456_DELL_MODEL_SERIAL.log.txt`. Enter a work-order reference when prompted or supply `--work-order QO123456`; an unavailable reference becomes `NO-ORDER`. Choose a safe destination on separate host storage. Existing files are never overwritten. Private Debug journals remain in `~/.local/state/disktest/logs/` (or applicable XDG state location; direct root uses `/var/log/disktest/`). `--no-log` disables only the optional operator file and its automatic recovery companion. Help and version remain file-free.
 
 ## Run, install or develop
 

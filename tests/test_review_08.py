@@ -145,14 +145,14 @@ class Review08Tests(unittest.TestCase):
         self.assertIn("Required zero", out.getvalue())
         self.assertNotIn("Information collection only", out.getvalue())
 
-    def test_bold_command_role_and_raw_native_preservation(self):
+    def test_dim_command_role_and_raw_native_preservation(self):
         out = io.StringIO()
         ui = terminal_ui.UI("always", out)
         ui.say("$ dd if=/dev/SYNTHETIC of=/dev/null")
-        self.assertIn("\x1b[1;36m[", out.getvalue())
+        self.assertIn("\x1b[90m[", out.getvalue())
         self.assertIn("$ dd if=/dev/SYNTHETIC of=/dev/null", out.getvalue())
         self.assertIn("dd if=/dev/SYNTHETIC of=/dev/null\x1b[0m", out.getvalue())
-        self.assertIn("$ dd if=/dev/SYNTHETIC of=/dev/null", out.getvalue().replace("\x1b[1;36m", "").replace("\x1b[0m", ""))
+        self.assertIn("$ dd if=/dev/SYNTHETIC of=/dev/null", out.getvalue().replace("\x1b[90m", "").replace("\x1b[0m", ""))
         out.seek(0); out.truncate(0)
         native = "MODEL: FAILED-SMART-NAME\nunchanged raw evidence\n"
         ui.raw(native)

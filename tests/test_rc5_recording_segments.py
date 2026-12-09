@@ -65,7 +65,8 @@ class RecordingSegments(unittest.TestCase):
         self.assertNotIn(b'earlier screen-only marker', debug.read_bytes())
         self.assertNotIn(b'omitted marker', second.read_bytes())
         self.assertIn(b'new segment marker', second.read_bytes())
-        self.assertIn(b'previous_last_synchronized_sequence', second.read_bytes())
+        self.assertIn(b'previous last synchronized sequence', second.read_bytes())
+        self.assertNotIn(b'previous_last_synchronized_sequence', second.read_bytes())
         self.assertEqual(set(p.name for p in self.root.iterdir()), {'summary.log', 'debug.jsonl', 'second.jsonl'})
 
     def test_startup_collision_displays_destination_not_drive_action(self):

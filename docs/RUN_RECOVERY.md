@@ -41,7 +41,7 @@ Terminal loss, EOF or termination without an interactive answer cannot become pe
 
 ## Reuse settings from a previous run
 
-Operational runs default to a debug journal in 0.9. With an active journal, DiskTest writes a separate private `disktest-<run-id>.recovery.json` file beside the selected log. It records the observed stable identity, geometry, protection/security state, current policy digest, selected settings, last recorded stage and bounded progress context. It saves at run start, before a stage, after that stage's evidence is synchronized, and at finalization. The conclusion shows the recovery path when available.
+Operational runs default to a Verbose operator file and always retain a separate private Debug journal. With an active operator file, DiskTest writes a separate private `disktest-<run-id>.recovery.json` file beside the selected log. It records the observed stable identity, geometry, protection/security state, current policy digest, selected settings, last recorded stage and bounded progress context. It saves at run start, before a stage, after that stage's evidence is synchronized, and at finalization. The conclusion shows the recovery path when available.
 
 The last recorded stage describes where the earlier process had reached. A record saved before a stage does not prove that stage finished; an old completed row does not prove that the drive's contents or health remain unchanged. No row from this record is imported into the new execution ledger.
 

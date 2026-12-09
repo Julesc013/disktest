@@ -27,11 +27,13 @@ from . import evidence_ledger
 from . import models
 from . import observation_store
 from . import process_supervision
+from . import recording
 from . import recovery_control
 from . import runtime_errors
 from . import status_board
 from . import terminal_ui
 from . import text_formatting
+from . import transcript
 
 
 class Runner:
@@ -98,8 +100,7 @@ class Runner:
 
     def bind_recording_status(self):
         """Let emergency log-writer notices observe this actor set without I/O."""
-        log = getattr(self.ui, 'log', None)
-        if log is not None:
+        for log in recording.attached(self.ui):
             log.status_observer = lambda: status_board.snapshot(self)
 
     def set_target_context(self, device=None, reference=""):
@@ -130,8 +131,8 @@ class Runner:
             token = "D%s-%06d" % (self.invocation_id, self.diagnostic_sequence)
             result._diagnostic_id = token
         raw = json.dumps({"stdout": result.stdout, "stderr": result.stderr}, sort_keys=True, ensure_ascii=False).encode("utf-8")
-        log = getattr(self.ui, "log", None)
-        logged = bool(log and log.active and not log.failed and log.level in ('verbose', 'debug'))
+        log = recording.debug_log(self.ui)
+        logged = log is not None
         return {"id": token, "command_id": command_id, "kind": "synthetic" if source.get("simulated") else "captured",
                 "argv": list(result.argv), "status": result.returncode,
                 "captured_start_utc": source.get("started_utc", ""),
@@ -145,7 +146,7 @@ class Runner:
                 "process_model": result.process_model, "elapsed_seconds": result.elapsed,
                 "paused_seconds": result.pause_seconds,
                 "raw_reference": {"sha256": hashlib.sha256(raw).hexdigest(),
-                    "retention": "complete-event-log-and-result" if logged else "bounded-result-only",
+                    "retention": "debug-log-and-result" if logged else "bounded-result-only",
                     "log_path": str(log.path) if logged else ""}}
 
     def record_observation(self, result):
@@ -274,7 +275,7 @@ class Runner:
         reservation.command_id = command_id
         reservation.simulated = self.simulated
 
-    def command_started(self, argv, executable=""):
+    def command_started(self, argv, executable="", display=False, announce=False):
         """Snapshot provenance without running another utility or target probe."""
         identity = ()
         version, version_state = "", "not-observed"
@@ -295,11 +296,15 @@ class Runner:
             datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="microseconds"),
             simulated=self.simulated, command_id="C%s-%06d" % (self.invocation_id, self.command_sequence),
             target_context=self.target_context, started_monotonic=time.monotonic())
+        normal_visibility, presentation_effect = command_contracts.command_transcript_policy(argv, display, announce)
         try:
             self.ui.events.start_command(provenance.command_id, argv, executable=executable,
                                          supplied_input=None, simulated=self.simulated,
                                          executable_identity=identity, reported_version=version,
-                                         version_state=version_state)
+                                         version_state=version_state, normal_visibility=normal_visibility,
+                                         presentation_effect=presentation_effect, presentation_capture_limit=self.capture_limit,
+                                         presentation_purpose=getattr(self.ui, 'presentation_purpose', '')
+                                         if Path(argv[0]).name == 'smartctl' else '')
         except BaseException as exc:
             self.blocked_reason = "Command start evidence delivery failed: " + str(exc)
             raise
@@ -364,6 +369,8 @@ class Runner:
             'stop_details': result.stop_details, 'stalled': result.stalled,
             'stall_reason': result.stall_reason, 'process_model': result.process_model,
             'progress_frames_omitted': result.progress_frames_omitted,
+            'failure_causes': list(command_contracts.command_failure_causes(result)) if result.returncode or result.stop_kind else [],
+            'native_warning_count': len(command_output.native_warning_lines(result)),
             'simulated': provenance.simulated}
         if failure is not None:
             terminal['evidence_finalization_error'] = type(failure).__name__
@@ -584,11 +591,12 @@ class Runner:
             chosen, shortened = command_output.presentation_diagnostics(lines)
             chosen = tuple(dict.fromkeys(tuple(entry.get('stderr', ())) + chosen))[:6]
             chosen = chosen or tuple(lines[:1]) or (reason or 'no complete native explanation',)
+            chosen = tuple(transcript.native_text(line, observation.get('kind') == 'synthetic') for line in chosen)
             self.ui.say('%s returned %s: %s' % (name, status, chosen[0]), 'WARN')
             for line in chosen[1:]:
-                self.ui.text(line, '  ', role='warning', minimum='normal')
+                self.ui.text(line, '  ', role='warning', minimum='concise')
             if shortened or entry.get('shortened'):
-                self.ui.text('Further diagnostic context: Verbose or Debug.', role='secondary', minimum='normal')
+                self.ui.text('Further diagnostic context: Verbose or Debug.', role='secondary', minimum='concise')
             self.ui.text('Captured source: %s | %s | %s' % (observation['id'],
                          observation['captured_end_utc'] or 'capture time not recorded', shlex.join(argv)),
                          role='secondary', minimum='verbose')
@@ -723,24 +731,24 @@ class Runner:
             remaining = snapshot['deadline_remaining_seconds']
             self.ui.field('Deadline', 'none for this command' if remaining is None else
                           '%.1fs active time remaining; confirmed pauses excluded' % remaining)
-        log = getattr(self.ui, 'log', None)
+        log = recording.primary(self.ui)
         destination = getattr(log, 'path', '') or 'not established'
         if log is None or getattr(log, 'discarded', False) or getattr(log, 'level', 'none') == 'none':
-            recording = 'none'
+            recording_text = 'none'
             destination = 'none'
         elif getattr(log, 'failed', False):
-            recording = 'failed; evidence delivery is incomplete'
+            recording_text = 'failed; evidence delivery is incomplete'
         elif getattr(log, 'closed', False):
-            recording = 'closed; final synchronization %s' % ('confirmed' if getattr(log, 'closed_cleanly', False) else 'unconfirmed')
+            recording_text = 'closed; final synchronization %s' % ('confirmed' if getattr(log, 'closed_cleanly', False) else 'unconfirmed')
         elif not getattr(log, 'active', False):
-            recording = '%s; buffered before destination; no file open' % getattr(log, 'level', 'unknown')
+            recording_text = '%s; buffered before destination; no file open' % getattr(log, 'level', 'unknown')
             destination = 'not selected; no file open'
         else:
             writer = getattr(log, '_worker_pid', None)
-            recording = '%s; %s; acknowledged event %s, synchronized event %s' % (
+            recording_text = '%s; %s; acknowledged event %s, synchronized event %s' % (
                 getattr(log, 'level', 'unknown'), 'writer PID %s' % writer if writer is not None else 'no isolated writer',
                 getattr(log, 'last_written_sequence', 0), getattr(log, 'last_synchronized_sequence', 0))
-        self.ui.field('Recording', recording)
+        self.ui.field('Recording', recording_text)
         self.ui.field('Log destination', destination)
         self.show_additional_actors(snapshot, primary_present=True)
 
@@ -1327,7 +1335,7 @@ class Runner:
 
         # The attempt starts only after pure preflight/setup. Every refused
         # attempt after this event receives one explicit not-launched terminal.
-        provenance = self.command_started(argv, real_argv[0])
+        provenance = self.command_started(argv, real_argv[0], display=display, announce=announce)
         spawn_attempted = False
         try:
             self.validate_tool_binding(provenance)

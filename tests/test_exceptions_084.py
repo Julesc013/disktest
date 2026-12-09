@@ -11,9 +11,9 @@ from unittest import mock
 
 import json
 import subprocess
+from disktest_core import health_observation
 from disktest_core import admission
 from disktest_core import constants
-from disktest_core import disk_health
 from disktest_core import execution_flow
 from disktest_core import models
 from disktest_core import operation_catalog
@@ -240,7 +240,7 @@ class DiagnosticException084(unittest.TestCase):
             device, config, _, probe, _ = setup("sas-hdd" if damage == "numeric-conflict" else "sata-hdd",
                                                contradictory, allow_destructive=True)
             with self.subTest(damage=damage):
-                self.assertTrue(disk_health.decode_health(probe.last_smart).get("invalid"))
+                self.assertTrue(health_observation.decode_health(probe.last_smart).get("invalid"))
                 self.assertFalse(device.diagnostic_gap)
                 self.assertEqual(admission.exception_candidates(device, config), [])
                 self.assertEqual(admission.diagnostic_gap_evidence(device, probe.last_smart,

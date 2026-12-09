@@ -20,12 +20,12 @@ Use fresh destinations. Each scenario uses explicitly synthetic device data. The
 
 | Catalog | Contents |
 |---|---|
-| `transcripts` | Every built-in scenario in each equal display/file level, plus every independent combination on the SAS same-hour regression. `console.txt`, `activity.log` or `activity.jsonl` when enabled, separate `control.txt`, and exact hashes/exit/stage assessments. |
+| `transcripts` | Every built-in scenario in each equal display/file level, plus every independent combination on the SAS same-hour regression. `console.txt`, `activity.log` or `activity.jsonl` when enabled, a private `internal_debug.jsonl`, separate `control.txt`, and exact hashes/exit/stage assessments. |
 | `startup` | Actual line/keyboard, resize, monochrome, log setup and fault, settings, safety and report journeys. `.ansi.txt` is the original stream; `.txt` is the printable buffer; `.viewport.txt` is the replay of one exact frame. |
 | `control` | Actual native regular-file worker and control-channel cases, isolated custody and fault injection. |
 | `route` | Target-free commands, native inventory/selector fixtures, exact delivered source, portable and installed entry paths. |
 
-Normal and Concise are the operator's readable permanent text. Verbose adds complete human command/native evidence. Debug is the ordered machine record. None produces an empty unattended buffer. Terminal-only input and redraw are intentionally separate from equal-level permanent file/stdout projections.
+Concise is the complete operator procedure timeline. Normal adds relevant actual native command/results, Verbose adds the human technical trace including every attempted native command and normalized results, and Debug is the complete byte-exact ordered machine record. None produces an empty unattended buffer. Colour-preserving review can use actual ANSI terminal captures converted to selectable HTML; no screenshot is needed. Terminal-only input and redraw are intentionally separate from equal-level plain file/stdout projections. Append history retains all emitted progress states; display history retains settled logical lines. Debug always retains every state, even when the optional operator file is disabled.
 
 The verification program checks all declared cases, raw-file digests, actual exits, the reversible projection, prompt bindings, exact replayed bytes and the registered screen witnesses. It rejects stale, failed or partial catalogs. CI retains these raw text catalogs in its 3.12-lane evidence artifact and assembles the current text acceptance receipt into `VALIDATION.json`; a source/package check alone does not qualify the interface.
 

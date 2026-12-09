@@ -10,6 +10,7 @@ import io
 import json
 import unittest
 from unittest import mock
+from disktest_core import health_observation
 from disktest_core import command_builders
 from disktest_core import command_contracts
 from disktest_core import command_output
@@ -31,7 +32,7 @@ class ScsiHealth08(unittest.TestCase):
             obj = scsi()
             obj.pop("scsi_grown_defect_list", None)
             obj["smartctl"]["output"] += ["Grown defect list length=%s bytes [unknown number of elements]" % length]
-            health = disk_health.decode_health(obj)
+            health = health_observation.decode_health(obj)
             self.assertNotIn("scsi_grown_defect_list", health)
             self.assertTrue(health["scsi_grown_defect_unknown"])
             self.assertEqual(health["scsi_grown_defect_bytes"], length)
@@ -43,7 +44,7 @@ class ScsiHealth08(unittest.TestCase):
         obj = scsi()
         obj["scsi_grown_defect_list"] = 1
         obj["smartctl"]["output"] += ["Grown defect list length=1 bytes [unknown number of elements]"]
-        health = disk_health.decode_health(obj)
+        health = health_observation.decode_health(obj)
         self.assertNotIn("scsi_grown_defect_list", health)
         self.assertTrue(health["invalid"])
 
@@ -53,56 +54,56 @@ class ScsiHealth08(unittest.TestCase):
                    scsi_pending_defects={"count": 0, "table": []})
         obj["smartctl"]["output"] = [line for line in obj["smartctl"]["output"] if not line.strip().startswith("Non-medium error count:")]
         obj["smartctl"]["output"] += ["Non-medium error count: 518"]
-        h = disk_health.decode_health(obj)
+        h = health_observation.decode_health(obj)
         self.assertEqual(h["scsi_percentage_used_endurance_indicator"], 1)
         self.assertEqual(h["scsi_pending_defects"], 0)
         self.assertEqual(h["scsi_non_medium_errors"], 518)
         self.assertNotIn("scsi_uncorrected_verify", h) if "verify" not in obj.get("scsi_error_counter_log", {}) else None
 
     def test_pending_count_is_current_unacceptable_condition(self):
-        h = disk_health.decode_health({"scsi_pending_defects": {"count": 2}, "smart_status": {"passed": True}})
+        h = health_observation.decode_health({"scsi_pending_defects": {"count": 2}, "smart_status": {"passed": True}})
         self.assertTrue(any("pending defects=2" in item for item in disk_health.absolute_health(h)[0]))
 
     def test_malformed_counts_are_unknown_not_zero(self):
         for value in (False, -1, "0", 0.0, None, [], {}):
             for name in ("scsi_pending_defects", "scsi_percentage_used_endurance_indicator"):
                 obj = {name: {"count": value} if name == "scsi_pending_defects" else value}
-                h = disk_health.decode_health(obj)
+                h = health_observation.decode_health(obj)
                 self.assertNotIn(name, h)
                 self.assertTrue(h["invalid"])
 
     def test_native_nonmedium_label_is_anchored_and_contradictions_rejected(self):
         obj = {"smartctl": {"output": ["old text Non-medium error count: 10 garbage"]}}
-        self.assertNotIn("scsi_non_medium_errors", disk_health.decode_health(obj))
+        self.assertNotIn("scsi_non_medium_errors", health_observation.decode_health(obj))
         obj["smartctl"]["output"] = ["Non-medium error count: 10", "Non-medium error count: 11"]
-        self.assertTrue(disk_health.decode_health(obj)["invalid"])
+        self.assertTrue(health_observation.decode_health(obj)["invalid"])
 
     def test_undocumented_nonmedium_json_keys_do_not_invent_telemetry(self):
         for key in ("scsi_non_medium_errors", "scsi_non_medium_error_count"):
             for value in (0, 58888, False, "0", None):
-                self.assertNotIn("scsi_non_medium_errors", disk_health.decode_health({key: value}))
+                self.assertNotIn("scsi_non_medium_errors", health_observation.decode_health({key: value}))
 
     def test_newer_normalized_wear_requires_matching_alias(self):
         obj = {"endurance_used": {"current_percent": 1}, "scsi_percentage_used_endurance_indicator": 1}
-        self.assertEqual(disk_health.decode_health(obj)["endurance_used"], 1)
+        self.assertEqual(health_observation.decode_health(obj)["endurance_used"], 1)
         obj["endurance_used"]["current_percent"] = 2
-        self.assertTrue(disk_health.decode_health(obj)["invalid"])
-        self.assertNotIn("endurance_used", disk_health.decode_health(obj))
+        self.assertTrue(health_observation.decode_health(obj)["invalid"])
+        self.assertNotIn("endurance_used", health_observation.decode_health(obj))
 
     def test_nvme_normalized_alias_mismatch_is_not_overwritten(self):
         obj = {"nvme_smart_health_information_log": {"percentage_used": 5, "available_spare": 99},
                "endurance_used": {"current_percent": 6}, "spare_available": {"current_percent": 100}}
-        h = disk_health.decode_health(obj)
+        h = health_observation.decode_health(obj)
         self.assertEqual(h["percentage_used"], 5)
         self.assertEqual(h["available_spare"], 99)
         self.assertEqual(len(h["invalid"]), 2)
 
     def test_stable_nonmedium_count_does_not_fail_drive(self):
-        h = disk_health.decode_health({"smart_status": {"passed": True}, "smartctl": {"output": ["Non-medium error count: 58888"]}})
+        h = health_observation.decode_health({"smart_status": {"passed": True}, "smartctl": {"output": ["Non-medium error count: 58888"]}})
         self.assertEqual(disk_health.compare_health(h, h), ([], []))
 
     def test_new_nonmedium_count_requires_investigation_not_media_fail(self):
-        h = disk_health.decode_health({"smart_status": {"passed": True}, "smartctl": {"output": ["Non-medium error count: 58888"]}})
+        h = health_observation.decode_health({"smart_status": {"passed": True}, "smartctl": {"output": ["Non-medium error count: 58888"]}})
         after = dict(h, scsi_non_medium_errors=58898)
         failures, warnings = disk_health.compare_health(h, after)
         self.assertFalse(failures)
@@ -116,7 +117,7 @@ class ScsiHealth08(unittest.TestCase):
             self.assertTrue(warnings)
 
     def test_worn_scsi_media_gets_acceptance_review(self):
-        h = disk_health.decode_health({"smart_status": {"passed": True}, "scsi_percentage_used_endurance_indicator": 100})
+        h = health_observation.decode_health({"smart_status": {"passed": True}, "scsi_percentage_used_endurance_indicator": 100})
         failures, warnings = disk_health.absolute_health(h)
         self.assertFalse(failures)
         self.assertTrue(any("endurance" in item for item in warnings))

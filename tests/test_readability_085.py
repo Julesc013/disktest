@@ -96,7 +96,7 @@ class BoundedNativeTests(unittest.TestCase):
         self.assertIn("Input/output error", text)
         self.assertIn("target cache synchronization failed", text)
         self.assertIn(b"fatal: target cache", stream_bytes(path))
-        self.assertLess(len(text.splitlines()), 25)
+        self.assertLessEqual(len(text.splitlines()), 34)  # 24 native rows plus explicit omissions/command/status
         self.assertTrue(all(text_formatting.display_cells(row) <= 240 for row in text.splitlines()))  # bounded logical lines; TTY wraps
 
     def test_absent_log_is_disclosed_without_hiding_critical_context(self):
@@ -108,7 +108,8 @@ class BoundedNativeTests(unittest.TestCase):
         text = " ".join(screen.getvalue().split())
         self.assertIn("fatal: final target identity mismatch", text)
         self.assertIn("Summary only", text)
-        self.assertIn("Verbose or Debug", text)
+        self.assertIn("Verbose", text)
+        self.assertIn("Debug", text)
         self.assertLess(len(screen.getvalue().splitlines()), 20)
 
     def test_long_line_keeps_diagnostic_context_and_original_log(self):

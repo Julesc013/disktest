@@ -8,6 +8,7 @@ import json
 import unittest
 from pathlib import Path
 
+from disktest_core import health_observation
 from disktest_core import disk_health
 from disktest_core import models
 from disktest_core import plan_model
@@ -85,7 +86,7 @@ class FieldParserTests(unittest.TestCase):
                     source = capture(case, label)
                     obj = disk_health.smart_response(models.CommandResult(["smartctl", "--json=o", "-x", "/dev/sdz"],
                                                              source["smartctl"]["exit_status"], json.dumps(source)))
-                    health = disk_health.decode_health(obj)
+                    health = health_observation.decode_health(obj)
                     self.assertIs(health["passed"], True)
                     self.assertEqual(health["invalid"], [])
                     self.assertGreater(obj["user_capacity"]["bytes"], 0)
@@ -93,8 +94,8 @@ class FieldParserTests(unittest.TestCase):
     def test_last_captured_snapshot_has_no_new_media_error_delta(self):
         for case in CASES:
             with self.subTest(case=case):
-                failures, warnings = disk_health.compare_health(disk_health.decode_health(capture(case)),
-                                                       disk_health.decode_health(capture(case, "latest")))
+                failures, warnings = disk_health.compare_health(health_observation.decode_health(capture(case)),
+                                                       health_observation.decode_health(capture(case, "latest")))
                 self.assertEqual(failures, [])
                 self.assertEqual(warnings, [])
 
@@ -174,8 +175,8 @@ class FieldParserTests(unittest.TestCase):
             self.assertIs(disk_health.selftest_state(obj, "ata")[0], False)
 
     def test_oem_raw_timeout_value_is_not_reinterpreted_as_new_media_error(self):
-        initial = disk_health.decode_health(capture("ata_hdd_a"))
-        latest = disk_health.decode_health(capture("ata_hdd_a", "latest"))
+        initial = health_observation.decode_health(capture("ata_hdd_a"))
+        latest = health_observation.decode_health(capture("ata_hdd_a", "latest"))
         self.assertEqual(initial["attributes"]["188"], 8590065666)
         self.assertEqual(disk_health.compare_health(initial, latest), ([], []))
 

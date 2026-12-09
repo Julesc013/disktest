@@ -25,15 +25,17 @@ from typing import Tuple
 from . import command_output
 from . import control_state
 from . import events as events_module
+from . import recording
 from . import runtime_errors
 from . import text_formatting
+from . import transcript
 
 
 # ANSI SGR roles are presentation only. Keep default foreground for important
 # values so the user's light/dark terminal palette remains authoritative.
 # Reference: https://invisible-island.net/xterm/ctlseqs/ctlseqs.html (SGR).
 UI_PALETTE = {
-    "normal": "", "strong": "1", "section": "1;36", "command": "1;36",
+    "normal": "", "strong": "1", "section": "1;36", "command": "90", "native_command": "90",
     "success": "1;32", "warning": "1;33", "danger": "1;31",
     "recovery": "1;35", "activity": "1;36", "secondary": "2",
 }
@@ -508,12 +510,16 @@ class ControlInput:
 
 class UI:
     """Shared permanent transcript plus terminal-only input, style and live redraw."""
-    def __init__(self, color="auto", stream=None, output="normal", progress="auto", log=None, input_mode="auto"):
+    def __init__(self, color="auto", stream=None, output="normal", progress="auto", log=None, input_mode="auto", internal_log=None):
         self.stream = stream if stream is not None else sys.stdout
         self.output_failed = False
         self.log_failed = False
         self._log = log
         self.events = log.events if log is not None else events_module.EventStream()
+        self.internal_log = internal_log
+        if internal_log is not None:
+            internal_log.events = self.events
+            self.events.add_sink(internal_log.accept_event)
         self.events.add_sink(self._display_event)
         self.machine_stream = self.stream
         self.control_stream = None
@@ -526,6 +532,7 @@ class UI:
         self.output = output
         self.quiet_depth = 0
         self.minimum = "concise"
+        self.presentation_purpose = ''
         self.control_required = False
         self.color_mode = color
         self.progress_mode = progress
@@ -540,12 +547,19 @@ class UI:
         self._line_open = False
         self._progress_active = False
         self._progress_width = None
-        self._progress_last = ""
-        self._progress_log_last = ""
+        self._progress_observation = None
+        self._progress_checkpoint_at = None
+        self._progress_retention = transcript.ProgressRetention()
+        self._progress_last_record = None
         self._progress_last_shown = None
-        self._progress_last_logged = None
         self._last_transfer_at = None
         self._refresh_terminal()
+        self.events.terminal_coalescing = self._terminal_coalescing
+
+    def _terminal_coalescing(self, layout):
+        self._refresh_terminal()
+        human_screen = self.output in ('concise', 'normal', 'verbose') or self.output == 'debug' and self.control_stream is not None
+        return self.live and human_screen and (layout != 'progress' or not self.quiet_depth)
 
     @property
     def log(self):
@@ -566,7 +580,7 @@ class UI:
         try:
             return self.events.emit(kind, payload, category, command_id)
         except (runtime_errors.CheckError, OSError, ValueError) as exc:
-            self.log_failed = bool(self.log is not None and self.log.failed)
+            self.log_failed = self.log_failed or recording.failed(self)
             if not self.log_failed:
                 self.output_failed = True
             self._fallback(('AUDIT LOG FAILED' if self.log_failed else 'AUDIT OUTPUT FAILED') + ': no new work is permitted; settle current custody.\n')
@@ -574,7 +588,7 @@ class UI:
 
     @property
     def audit_failed(self):
-        return self.output_failed or self.log_failed or bool(self.log and getattr(self.log, "failed", False))
+        return self.output_failed or self.log_failed or recording.failed(self)
 
     def _display_event(self, event):
         """Deliver the same permanent projection as EvidenceLog, once."""
@@ -595,18 +609,18 @@ class UI:
                 level = 'concise'
             else:
                 level = self.output
-            body = events_module.render_event(event, level)
-            if not body:
-                return
-            style = payload if data['kind'] == 'message' else {'layout': 'raw'}
-            if data['kind'] == 'stage.terminal':
-                style = {'role': 'success' if payload['status'] == 'COMPLETE' else 'warning'}
-            elif data['kind'] == 'stage.start':
-                style = {'role': 'section'}
-            elif data['kind'] == 'activity.snapshot':
-                # Actor status is semantic prose, not a native byte dump.
-                style = {'layout': 'text'}
-            self._render_human(body, style)
+            if data['kind'] in ('progress.boundary', 'journal.close'):
+                self._commit_progress()
+            for body, style in events_module.render_records(event, level):
+                if not body:
+                    continue
+                if style.get('layout') == 'progress':
+                    self._progress_last_record = body, style
+                durable, transient = self._progress_retention.observe((body, style), data.get('terminal_coalescing', False))
+                for row, metadata in durable:
+                    self._render_human(row, metadata)
+                if transient is not None:
+                    self._draw_progress(*transient)
         except (OSError, ValueError) as exc:
             self.output_failed = True
             self._fallback("AUDIT OUTPUT FAILED: no new work is permitted; settle current custody.\n")
@@ -617,11 +631,7 @@ class UI:
         self._refresh_terminal()
         if self._control is not None:
             self._control.end_region()
-        if self._progress_active:
-            self._emit('\r\033[K')
-            self._progress_active = False
-            self._progress_width = None
-            self._line_open = False
+        self._clear_progress_row()
         role = metadata.get('role') or 'normal'
         layout = metadata.get('layout', 'text')
         def style(text):
@@ -822,13 +832,22 @@ class UI:
         finally:
             self.minimum = previous
 
+    @contextlib.contextmanager
+    def native_purpose(self, purpose):
+        """Name the actual observation's purpose; never modify its authority."""
+        previous, self.presentation_purpose = self.presentation_purpose, purpose
+        try:
+            yield
+        finally:
+            self.presentation_purpose = previous
+
     def record(self, text, category="display", event_fields=None,
                minimum=None, role=None, layout='text'):
         """Publish a logical message once. Never assemble sink-specific copy."""
         if self.log_failed or self.output_failed:
             return None
-        minimum = minimum or ({'native': 'verbose', 'debug': 'verbose',
-                                'progress': 'normal'}.get(category, self.minimum))
+        minimum = minimum or ({'native': 'verbose', 'debug': 'debug',
+                                'progress': 'concise'}.get(category, self.minimum))
         if self.quiet_depth:
             category = 'debug'
             minimum = 'debug' if minimum == 'debug' else 'verbose'
@@ -847,24 +866,52 @@ class UI:
     def log_native(self, text, machine=False, stream="stdout"):
         self.record(text, 'debug' if machine else 'native', layout='raw')
 
-    def _progress_milestone(self, text, detail=None):
-        self.record(self._stamp() + ' ' + text + '\n', 'progress',
-                    event_fields={'progress_detail': detail or text}, role='activity')
-        self._progress_log_last = text
-        self._progress_last_logged = time.monotonic()
-
-    def finish_progress(self, log=True):
-        if log and self._progress_last and self._progress_last != self._progress_log_last:
-            self._progress_milestone(self._progress_last, self._progress_detail)
+    def _clear_progress_row(self):
         if self._progress_active:
-            self._emit('\r\033[K')
+            # Resizing or loss of cursor capability makes old row coordinates
+            # unreliable. End the region instead of erasing unrelated text.
+            self._emit('\r\033[K' if self.live and self._progress_width == self.width else '\n')
             self._line_open = False
         self._progress_active = False
         self._progress_width = None
-        self._progress_last = ""
+
+    def _commit_progress(self):
+        """Freeze the last projected live observation on the terminal only.
+
+        The canonical observation has already been appended to the journal;
+        committing a cursor row must not generate a second event or file row.
+        """
+        for pending in self._progress_retention.flush():
+            self._render_human(*pending)
+
+    def _draw_progress(self, body, metadata):
+        self._refresh_terminal()
+        if not self.live:
+            # Capability changed after the event-time decision. Do not issue
+            # unsafe cursor controls; the shared boundary still commits it.
+            return
+        now = time.monotonic()
+        if (metadata.get('progress_force') or self._progress_last_shown is None or
+                now - self._progress_last_shown >= 1 or self._progress_width != self.width):
+            if self._control is not None:
+                self._control.end_region()
+            if self._progress_active and self._progress_width != self.width:
+                self._clear_progress_row()
+            row = text_formatting.clip_cells(self._terminal_text(metadata.get('progress_row', body.splitlines()[0])), self.width - 1)
+            self._emit('\r\033[K' + self._role(row, 'activity'))
+            self._progress_active, self._progress_width = True, self.width
+            self._progress_last_shown = now
+
+    def finish_progress(self):
+        self._refresh_terminal()
+        if self._progress_observation is not None and not self.audit_failed:
+            self.event('progress.boundary', {'meaning': 'commit current logical display row'}, 'progress')
+        self._commit_progress()
+        self._clear_progress_row()
+        self._progress_observation = None
+        self._progress_checkpoint_at = None
+        self._progress_last_record = None
         self._progress_last_shown = None
-        self._progress_last_logged = None
-        self._progress_log_last = ""
         self._last_transfer_at = None
 
     def _begin_output(self):
@@ -979,42 +1026,36 @@ class UI:
             selected, shortened = command_output.presentation_diagnostics(clean.splitlines())
             excerpt = '\n'.join(selected) + '\n' if selected else ''
             if selected and (shortened or len(selected) < len(clean.splitlines())):
-                complete_log = self.log is not None and getattr(self.log, 'active', False) and self.log.level in ('verbose', 'debug')
+                complete_log = recording.debug_log(self) is not None or any(log.level == 'verbose' for log in recording.active(self))
                 excerpt += ('Full native details retained in the activity file.\n' if complete_log else
-                            'Summary only; select Verbose or Debug on a future run for full native detail.\n')
+                            'Summary only; select Verbose for the human native trace or Debug for exact bytes.\n')
             self._begin_output()
             self.record(clean, 'native', layout='raw', event_fields={'normal_text': excerpt})
 
     def progress(self, value, force=False, final=False, category='progress', log_text=None):
         now = time.monotonic()
         clean = text_formatting.safe_text(value)
-        self._progress_last = clean
-        self._progress_detail = text_formatting.safe_text(log_text if log_text is not None else value)
-        if final or self._progress_last_logged is None or now - self._progress_last_logged >= 15:
-            if clean != self._progress_log_last:
-                self._progress_milestone(clean, self._progress_detail)
-        if self.quiet_depth or self.output not in ('normal', 'verbose'):
-            if final:
-                self.finish_progress(log=False)
-            return
-        self._refresh_terminal()
-        if self._progress_active and (not self.live or self._progress_width != self.width):
-            self._emit('\n')
-            self._progress_active = False
-            self._progress_last_shown = None
-        # Live rows are transient; only milestones above commit to a buffer.
-        if self.live and not final and (force or self._progress_last_shown is None or now - self._progress_last_shown >= 1):
-            if self._control is not None:
-                self._control.end_region()
-            if self._progress_active and self._progress_width != self.width:
-                self._emit('\r\033[K')
-            row = text_formatting.clip_cells(self._terminal_text(clean), self.width - 1)
-            self._emit('\r\033[K' + self._role(row, 'activity'))
-            self._progress_active = True
-            self._progress_width = self.width
-            self._progress_last_shown = now
+        detail = text_formatting.safe_text(log_text if log_text is not None else value)
+        observation = (clean, detail)
+        if self._progress_observation != observation:
+            checkpoint = self._progress_checkpoint_at is not None and now - self._progress_checkpoint_at >= 15
+            if checkpoint or self._progress_checkpoint_at is None:
+                self._progress_checkpoint_at = now
+            self._progress_observation = observation
+            self.record(self._stamp() + ' ' + clean + '\n', 'progress', role='activity', layout='progress',
+                        event_fields={'progress_detail': detail, 'progress_row': clean, 'progress_final': final,
+                                      'progress_force': force, 'progress_milestone': checkpoint})
+        elif force and not final and self._progress_last_record is not None:
+            # Redraw an unchanged value if requested (e.g. after resize), but
+            # do not manufacture another identical journal observation.
+            self._refresh_terminal()
+            if self.live:
+                body, metadata = self._progress_last_record
+                self._draw_progress(body, {**metadata, 'progress_force': True})
+            else:
+                self._commit_progress()
         if final:
-            self.finish_progress(log=False)
+            self.finish_progress()
 
     def transfer(self, done, total, elapsed=None, label='Transfer', force=False, final=False):
         if type(done) is not int or type(total) is not int or done < 0 or total <= 0:

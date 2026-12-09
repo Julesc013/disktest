@@ -11,6 +11,7 @@ import json
 import unittest
 from unittest import mock
 
+from disktest_core import health_observation
 from disktest_core import command_builders
 from disktest_core import disk_health
 from disktest_core import execution_flow
@@ -85,7 +86,7 @@ def synthetic_device(**changes):
                   protocol="ata", transport="sas", media="ssd", rpm=0,
                   logical=512, physical=4096, size=67108864, diskseq="7",
                   smart_type="sat", selftest_supported=True,
-                  health=disk_health.decode_health(evidence()))
+                  health=health_observation.decode_health(evidence()))
     values.update(changes)
     return models.Device(**values)
 

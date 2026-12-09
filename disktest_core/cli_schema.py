@@ -29,14 +29,14 @@ def parse_exception_request(text):
 
 def argument_parser():
     parser = argparse.ArgumentParser(usage="%(prog)s [wizard|inspect|plan|run|doctor|catalog|config] [options] [device]", description="One automatic Linux disk-testing procedure with integrated workshop rules. Python 3.8+; independent activity logging.", allow_abbrev=False,
-                                     epilog="No arguments starts the audited wizard. Operational logging defaults to " + events_module.default_log_level(version_module.VERSION) + "; use --log-level none to opt out. Saved recovery restores selections for a fresh review. --simulate uses no hardware commands.")
+                                     epilog="No arguments starts the audited wizard. Operational logging defaults to " + events_module.default_log_level(version_module.VERSION) + "; use --log-level none to disable the operator file only. Private Debug remains on. Saved recovery restores selections for a fresh review. --simulate uses no hardware commands.")
     parser.add_argument("device_ref", nargs="?", help="Exact /dev reference or kernel name, e.g. sda or nvme0n1; never guessed")
     parser.add_argument("--device", default="", help="Same as positional device; do not provide both")
     parser.add_argument("--brand", default="", help="Audited physical-label/OEM brand; can strengthen restrictions, never remove measured restrictions")
     parser.add_argument("--job-checked", dest="job_check", action="store_const", const="yes", default="unknown",
                         help="Confirm reviewed QO/instructions, part/carrier match, permitted local intended-system testing, and that the displayed coverage meets the order; this does not authorize erasing data")
     parser.add_argument("--intended-system", dest="platform", default="generic-linux", help="Optional known required-system restriction (see --list-systems). The default only proposes a local procedure; --job-checked or interactive confirmation must establish that it is appropriate")
-    parser.add_argument("--order-ref", default="", help="Operator-audited Quality Order reference")
+    parser.add_argument("--order-ref", "--work-order", default="", help="Quality Order reference (e.g. QO123456); used in the disk-identifiable activity filename. This is not a work-order confirmation or erase approval.")
     parser.add_argument("--part-number", default="", help="Physical/carrier part number checked against QO and any compatibility matrix")
     parser.add_argument("--target-system", default="", help="Optional recorded destination-system name. Required system acceptance is separate from permitted local tests. Never a remote connection target")
     for setting in ("order-reviewed", "part-match", "system-match", "full-write-required"):
@@ -92,13 +92,14 @@ def argument_parser():
     doctor_group.add_argument("--doctor-json", action="store_true", help="Machine-readable host/tool report on stdout; no target access or installation")
     settings_module.add_setting_argument(parser, "color")
     settings_module.add_setting_argument(parser, "audit_output", flag="--output",
-                        help_text="none: silent; concise: identity, approval, exceptions and result; normal: phase/progress (default); verbose: native activity; debug: JSONL")
+                        help_text="none: silent; concise: procedure and progress; normal: disk-relevant commands/results (default); verbose: human native trace; debug: exact JSONL")
     settings_module.add_setting_argument(parser, "progress")
     settings_module.add_setting_argument(parser, "input_mode")
     log_group = parser.add_mutually_exclusive_group()
-    log_group.add_argument("--log", dest="log_path", nargs="?", const="", default=None, metavar="PATH", help="Choose a new private activity-log destination; defaults are protected account state storage (direct root: /var/log/disktest). No overwrite or append")
-    log_group.add_argument("--no-log", action="store_true", help="Alias for --log-level none: no activity file or automatic recovery companion")
-    settings_module.add_setting_argument(parser, "log_level", help_text="none/concise/normal/verbose/debug; operational default " + events_module.default_log_level(version_module.VERSION) + ". Concise/normal are summaries; verbose/debug complete. Meaningful helpers and simulations share the release default; pure help/version are file-free")
+    log_group.add_argument("--log", dest="log_path", nargs="?", const="", default=None, metavar="PATH", help="Choose a new private operator activity file; disk defaults are ORDER_BRAND_MODEL_SERIAL.log.txt in the verified operator home. Never overwrites existing files.")
+    log_group.add_argument("--no-log", action="store_true", help="Disable the optional operator file and its automatic settings-recovery companion. The private internal Debug journal remains mandatory.")
+    settings_module.add_setting_argument(parser, "log_level", help_text="Operator file: none/concise/normal/verbose/debug; device-session default " + events_module.default_log_level(version_module.VERSION) + ". Internal Debug is independent and always on for managed sessions.")
+    settings_module.add_setting_argument(parser, "log_history")
     parser.add_argument("--control-terminal", action="store_true", help="Explicit human /dev/tty control channel for interactive --output debug; stdin must be that controlling terminal")
     parser.add_argument("--report", dest="report_path", default=None, metavar="PATH",
                         help="Opt-in final qualification JSON file after an executed procedure; new private path outside the target, never overwritten. Delivery status is separate from the drive result")

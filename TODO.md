@@ -1,13 +1,17 @@
 # DiskTest completion TODO
 
-## RC7 — current candidate
+## RC7 — combined current candidate
 
 - [x] Implement exact aligned checkpoint replay, bounded fault-range retests and STOP disposition; add regression cases.
 - [ ] Complete the new exact-source software, platform, screen, packaging and publication gates; retain the actual receipts.
 - [ ] Field evaluation on eight independently authorized targets; record logs and test results.
 - [ ] Complete the separate stable acceptance and 1.0 readiness work.
 
-[RC7 plan](docs/0.9.0/rc7/PLAN.md) · [Current qualification](docs/0.9.0/QUALIFICATION-STATUS.md)
+- [x] Implement Concise/Normal/Verbose/Debug transcript hierarchy, shared native-result rendering, colour and retained journal scope.
+- [x] Use Verbose named operator files by default; keep a separate mandatory private Debug journal, append history and optional settled-display retention.
+- [ ] Complete all exact-source transcript, software and release gates; review selectable-text colour previews.
+
+[Combined RC7 plan](docs/0.9.0/rc7/PLAN.md) · [Transcript design (formerly RC8)](docs/0.9.0/rc8/PLAN.md) · [Current qualification](docs/0.9.0/QUALIFICATION-STATUS.md)
 
 ## Prior RC6 work
 

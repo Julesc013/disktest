@@ -56,10 +56,13 @@ class InvocationEventRoutes(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         file_rows = rows(path.read_text(encoding="utf-8"))
         screen_rows = rows(result.stdout)
-        self.assertEqual(file_rows, screen_rows)
-        self.assertEqual(result.stdout.encode(), path.read_bytes())
+        self.assertEqual(file_rows, screen_rows[:len(file_rows)])
+        self.assertTrue(result.stdout.encode().startswith(path.read_bytes()))
+        internal = Path(next(line.split(": ", 1)[1] for line in result.stderr.splitlines()
+                             if line.startswith("Internal Debug saved and synchronized: ")))
+        self.assertEqual(internal.read_bytes(), result.stdout.encode())
         self.assertEqual([r["sequence"] for r in screen_rows], list(range(1, len(screen_rows) + 1)))
-        self.assertEqual([r["kind"] for r in file_rows].count("journal.open"), 1)
+        self.assertEqual(sum(r["kind"] == "journal.open" and r["payload"].get("role") == "operator" for r in file_rows), 1)
         self.assertEqual(file_rows[-1]["kind"], "journal.close")
         self.assertEqual(screen_rows[-1]["kind"], "journal.close")
         self.assertIn("Final synchronized sequence: " + str(file_rows[-1]["sequence"]), result.stderr)
@@ -143,8 +146,9 @@ class CompleteHumanEventTests(unittest.TestCase):
             stored = path.read_text()
             self.assertEqual(screen.getvalue(), stored)
             self.assertEqual(stored.count("Decision body"), 1)
-            self.assertIn('"fixture_context": "complete"', stored)
-            self.assertIn("monotonic_seconds=", stored)
+            self.assertNotIn('fixture_context', stored)
+            self.assertNotIn("monotonic_seconds", stored)
+            self.assertIn("Recording: status: close requested", stored)
 
     def test_verbose_command_preserves_exact_context_input_and_terminal_flags(self):
         from disktest_core import events
@@ -153,9 +157,12 @@ class CompleteHumanEventTests(unittest.TestCase):
         started = stream.start_command("cmd-1", ["fixture", "literal argument"],
             executable="/synthetic/utility", supplied_input=b"input\0", simulated=True)
         shown = events.render_event(started, "verbose")
-        self.assertIn("/synthetic/utility", shown)
-        self.assertIn("aW5wdXQA", shown)
-        self.assertIn("cmd-1", shown)
+        self.assertNotIn("/synthetic/utility", shown)
+        self.assertEqual(started.as_dict()["payload"]["executable"], "/synthetic/utility")
+        self.assertIn("Supplied input (6 bytes): b'input\\x00'", shown)
+        self.assertNotIn("aW5wdXQA", shown)
+        self.assertEqual(started.as_dict()["payload"]["input"], "aW5wdXQA")
+        self.assertEqual(started.as_dict()["command_id"], "cmd-1")
         self.assertEqual(shown.count("fixture 'literal argument'"), 1)
         terminal = stream.finish_command("cmd-1", {
             "status": 7, "interrupted": True, "timed_out": False, "skipped": False,
@@ -163,9 +170,13 @@ class CompleteHumanEventTests(unittest.TestCase):
             "stop_kind": "operator", "capture_truncated": True, "simulated": True,
             "actor_state": "terminated", "cleanup_causes": [{"kind": "synthetic"}]})
         visible = events.render_event(terminal, "verbose")
-        for fragment in ('1.234567', '0.123456', '"interrupted": true', '"timed_out": false',
-                         '"skipped": false', '"capture_truncated": true', '"cleanup_causes"'):
+        for fragment in ('elapsed 1.235s', 'paused 0.123s', 'interrupted',
+                         'native capture incomplete', 'cleanup causes'):
             self.assertIn(fragment, visible)
+        self.assertNotIn('"capture_truncated"', visible)
+        self.assertEqual(terminal.as_dict()["payload"]["elapsed_seconds"], 1.234567)
+        self.assertEqual(terminal.as_dict()["payload"]["paused_seconds"], 0.123456)
+        self.assertFalse(terminal.as_dict()["payload"]["timed_out"])
         self.assertEqual([event.as_dict()["event_id"] for event in captured],
                          ["synthetic:%d" % n for n in range(1, len(captured) + 1)])
         times = [event.as_dict()["monotonic_seconds"] for event in captured]

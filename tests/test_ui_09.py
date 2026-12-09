@@ -313,7 +313,11 @@ class KeyboardQuestions(unittest.TestCase):
         process.send('yes\r')
         process.wait('EXIT 130')
         process.wait('RESTORED True')
-        self.assertNotIn('CMD [SYNTHETIC]', process.text)
+        # Normal now shows actual read-only discovery. Leaving the review
+        # still must never enter an approved stage or start firmware/workload.
+        for forbidden in ('  $ parted', '  $ dd ', '  $ fio ',
+                          '  $ smartctl -t', '  $ wipefs --all', 'Step 1 of'):
+            self.assertNotIn(forbidden, process.text)
         plain = re.sub(r'\x1b\[[?0-9;]*[A-Za-z]', '', process.text)
         visible = ' '.join(plain.split())
         for action in ('Options [o]', 'Details [d]', 'Change drive [c]', 'Help [h]', 'Quit [q]'):
@@ -672,7 +676,7 @@ class ResultProjectionTests(unittest.TestCase):
         before = copy.deepcopy(exe.outcome)
         exe.summary()
         compact = exe.ui.stream.getvalue()
-        self.assertNotIn('Completed work', compact)
+        self.assertIn('Completed work', compact)
         self.assertIn('Completed work', ''.join(value for _, value in exe.ui.log.rows))
         self.assertIn('Coverage:', compact)
         self.assertIn('Next:', compact)

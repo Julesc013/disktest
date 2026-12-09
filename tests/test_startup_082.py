@@ -136,7 +136,7 @@ class StartupTests(unittest.TestCase):
         self.assertIn("Start this procedure [No]:", run.stdout)
         self.assertIn("Not started — you chose to quit", " ".join(run.stdout.split()))
         self.assertIn("Quit this run? [No]", run.stdout)
-        self.assertNotIn("CMD [SYNTHETIC]", run.stdout)
+        self.assertNotIn("  $ ", run.stdout)
 
     def test_ssd_finish_summary_tracks_selected_tail_and_discard_operations(self):
         device = simulation.SimRunner("sata-ssd").device

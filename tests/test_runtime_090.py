@@ -316,7 +316,7 @@ class TerminalEvidence090Tests(unittest.TestCase):
     def test_final_display_failure_cannot_erase_a_successfully_reaped_result(self):
         class Output(io.StringIO):
             def write(self, text):
-                if 'Command ended:' in text:
+                if 'Exit status:' in text:
                     raise BrokenPipeError('synthetic late terminal failure')
                 return super().write(text)
         runner = fixture_runner()

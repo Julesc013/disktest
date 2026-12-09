@@ -337,9 +337,9 @@ class RC1SettingsMigrationTests(unittest.TestCase):
             with self.subTest(change=change), mock.patch.object(version_module, "VERSION", "0.9.0-rc.2"), \
                     self.assertRaisesRegex(runtime_errors.CheckError, "missing, unknown or authority"):
                 saved_settings.parse_recovery_record(encode_record(record), self.device, now=120)
-        # RC3 through RC7 have explicit reviewed migration contracts. An unknown next
+        # RC3 through RC8 have explicit reviewed migration contracts. An unknown next
         # reader still cannot inherit compatibility from its version spelling.
-        with mock.patch.object(version_module, "VERSION", "0.9.0-rc.8"), self.assertRaisesRegex(runtime_errors.CheckError, "not supported"):
+        with mock.patch.object(version_module, "VERSION", "0.9.0-rc.9"), self.assertRaisesRegex(runtime_errors.CheckError, "not supported"):
             saved_settings.parse_recovery_record(encode_record(self.record), self.device, now=120)
 
 

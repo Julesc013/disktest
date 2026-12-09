@@ -23,6 +23,7 @@ from runner_fixtures import fixture_runner
 ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
+from disktest_core import health_observation
 from disktest_core import command_output
 from disktest_core import disk_health
 from disktest_core import linux_discovery
@@ -91,8 +92,8 @@ class ParsingTests(unittest.TestCase):
         self.assertFalse(any("199" in item for item in failures))
 
     def test_unknown_overall_health_stays_unknown(self):
-        self.assertIsNone(disk_health.decode_health({})["passed"])
-        self.assertIs(disk_health.decode_health({"smart_status": {"passed": False}})["passed"], False)
+        self.assertIsNone(health_observation.decode_health({})["passed"])
+        self.assertIs(health_observation.decode_health({"smart_status": {"passed": False}})["passed"], False)
 
     def test_malformed_health_cannot_be_silently_healthy_or_crash(self):
         malformed = ({"smart_status": None}, {"smart_status": {"passed": "true"}},
@@ -103,7 +104,7 @@ class ParsingTests(unittest.TestCase):
                      {"scsi_error_counter_log": {"read": "invalid"}})
         for data in malformed:
             with self.subTest(data=data):
-                decoded = disk_health.decode_health(data)
+                decoded = health_observation.decode_health(data)
                 self.assertTrue(decoded.get("invalid"), decoded)
 
     def test_missing_grown_defect_baseline_is_uncertainty_not_a_new_fault(self):
@@ -219,7 +220,8 @@ class RunnerTests(unittest.TestCase):
             self.assertIsNone(status["reported_bytes"])
             self.assertFalse(status["coverage_validated"])
         output = self.output.getvalue()
-        self.assertLess(output.index("command.status"), output.index("command.terminal"))
+        self.assertLess(output.index("waiting for native result"), output.index("Exit status:"))
+        self.assertNotIn("command.status", output)
 
     def test_timeout_stops_actual_child_and_never_looks_successful(self):
         result = self.runner.run([sys.executable, "-c", "import time; time.sleep(30)"], timeout=0.1)

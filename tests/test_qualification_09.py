@@ -133,7 +133,7 @@ class QualificationReports(unittest.TestCase):
         self.assertIsNone(execution)
         self.assertEqual(path.read_bytes(), b'EXISTING USER RECORD\n')
         self.assertIn('Report destination already exists', ' '.join(ui.stream.getvalue().split()))
-        self.assertNotIn('CMD [SYNTHETIC] fio ', ui.stream.getvalue())
+        self.assertNotIn('  $ fio ', ui.stream.getvalue())
 
     def test_late_collision_keeps_cli_assessment_exit_and_the_existing_bytes(self):
         path = self.base / 'raced.json'
@@ -307,7 +307,7 @@ class QualificationReports(unittest.TestCase):
         report = json.loads(path.read_text())
         self.assertEqual(report['assessment']['disposition'], 'pass')
         self.assertTrue(report['retention']['late_save'])
-        self.assertTrue(report['retention']['earlier_native_detail_unavailable'])
+        self.assertFalse(report['retention']['earlier_native_detail_unavailable'])
         self.assertEqual(process.text.count('Approved plan SHA256:'), 0)  # debug-only data stays off the readable screen.
 
 

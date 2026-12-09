@@ -89,20 +89,20 @@ class CLITests(unittest.TestCase):
         result = cli("--simulate", "sata-hdd", "--plan-only", "--color", "never")
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         self.assertIn("PLAN ONLY", result.stdout)
-        self.assertNotIn("CMD [SYNTHETIC] parted", result.stdout)
-        self.assertNotIn("CMD [SYNTHETIC] smartctl -t", result.stdout)
+        self.assertNotIn("  $ parted", result.stdout)
+        self.assertNotIn("  $ smartctl -t", result.stdout)
 
     def test_yes_never_bypasses_mutation_authorization(self):
         result = cli("--simulate", "sata-hdd", "--job-checked", "--yes", "--color", "never")
         self.assertEqual(result.returncode, 3)
         self.assertIn("Not qualified for release", result.stdout)
-        self.assertNotIn("CMD [SYNTHETIC] parted", result.stdout)
+        self.assertNotIn("  $ parted", result.stdout)
         self.assertIn("allow-destructive", result.stdout)
 
     def test_expected_serial_mismatch_stops_before_workload(self):
         result = cli("--simulate", "sata-hdd", "--expect-serial", "WRONG", "--yes", "--color", "never")
         self.assertEqual(result.returncode, 2)
-        self.assertNotIn("CMD [SYNTHETIC] dd", result.stdout)
+        self.assertNotIn("  $ dd", result.stdout)
         self.assertIn("contradicts observed", result.stdout)
 
     def test_invalid_finite_parameters_are_rejected(self):
@@ -112,7 +112,7 @@ class CLITests(unittest.TestCase):
             with self.subTest(option=option, value=value):
                 result = cli("--simulate", "sata-hdd", option, value, "--yes")
                 self.assertEqual(result.returncode, 2, result.stdout + result.stderr)
-                self.assertNotIn("CMD [SYNTHETIC] dd", result.stdout)
+                self.assertNotIn("  $ dd", result.stdout)
 
     def test_unknown_arguments_cannot_be_passed_through_to_native_tools(self):
         result = cli("--simulate", "sata-hdd", "--native-argument=--sanitize", "--yes")
@@ -123,7 +123,7 @@ class CLITests(unittest.TestCase):
         result = cli("--simulate", "sata-hdd", "--job-checked", "--color", "never", input_text="yes\n")
         self.assertEqual(result.returncode, 2)
         self.assertIn("No interactive terminal", result.stdout)
-        self.assertNotIn("CMD [SYNTHETIC] dd", result.stdout)
+        self.assertNotIn("  $ dd", result.stdout)
 
     def test_color_control_does_not_change_conclusion(self):
         plain = cli("--simulate", "sata-hdd", "--job-checked", "--allow-destructive", "--yes", "--color", "never")
@@ -219,7 +219,7 @@ class WizardTests(unittest.TestCase):
         self.assertEqual(code, 130)
         self.assertTrue(prompts[-2].startswith("Start this procedure [No]"), prompts)
         self.assertTrue(prompts[-1].startswith("Quit this run? [No]"), prompts)
-        self.assertNotIn("CMD [SYNTHETIC] dd", output)
+        self.assertNotIn("  $ dd", output)
         self.assertIn("Not started — you chose to quit", output)
 
     def test_rejected_identity_then_eof_never_executes(self):
@@ -233,7 +233,7 @@ class WizardTests(unittest.TestCase):
             code, prompts, output = self.run_wizard(response)
         self.assertEqual(code, 130)
         self.assertEqual(sum(p.startswith("Device") for p in prompts), 2)
-        self.assertNotIn("CMD [SYNTHETIC] dd", output)
+        self.assertNotIn("  $ dd", output)
         self.assertIn("\nResult\n", output)
 
     def test_eof_at_first_question_gives_incomplete_conclusion(self):

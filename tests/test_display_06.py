@@ -94,7 +94,7 @@ class NativePipelineTests(unittest.TestCase):
         self.assertNotIn("\r", path.read_text())
         self.assertEqual(screen.getvalue().count("3+0 records in"), 1)
         self.assertEqual(screen.getvalue().count("3+0 records out"), 1)
-        self.assertIn("Command ended: status=0", screen.getvalue())
+        self.assertIn("Exit status: 0", screen.getvalue())
 
     def test_progress_event_cannot_join_a_native_fragment_in_log(self):
         runner, _, log, path = self.fixture.pipeline()
@@ -116,7 +116,7 @@ class NativePipelineTests(unittest.TestCase):
         self.assertEqual(result.returncode, 4)
         self.assertEqual(screen.getvalue().count("$ " + shlex.join(argv)), 1)
         self.assertIn("fixture device I/O error", screen.getvalue())
-        self.assertIn("status=4", screen.getvalue())
+        self.assertIn("Exit status: 4", screen.getvalue())
 
     def test_normal_workload_tools_stream_their_native_output(self):
         # Complete production argument shapes; each named executable is still a

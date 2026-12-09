@@ -27,6 +27,7 @@ from . import capabilities
 from . import plan_model
 from . import policy_rules
 from . import recovery_control
+from . import recording
 from . import reporting
 from . import requests
 from . import result_model
@@ -36,6 +37,7 @@ from . import settings as settings_module
 from . import simulation
 from . import terminal_ui
 from . import text_formatting
+from . import transcript
 from . import version as version_module
 
 
@@ -173,6 +175,7 @@ def offer_session_recovery(config, device, runner, ui, explicit_path=""):
 
 def new_target_runtime(config, ui):
     """A distinct target session has fresh worker, probe and observation state."""
+    ui.events.simulated_context = bool(config.simulate)
     runner = simulation.SimRunner(config.simulate, ui, config.heartbeat) if config.simulate else command_runner.Runner(ui, config.heartbeat)
     runner.interactive = ui.interactive_control_available()
     probe = simulation.SimProbe(runner, ui) if config.simulate else linux_discovery.Probe(runner, ui)
@@ -191,17 +194,16 @@ def change_target_session(config, ui, runner, probe, execution_started=False):
     if execution_started or getattr(runner, "active", None) is not None or getattr(runner, "blocked_reason", ""):
         raise runtime_errors.CheckError("Change drive is unavailable while work or worker custody is unresolved")
     previous_log = ui.log
+    ui.event('target.closed', {'reason': 'operator selected another drive', 'qualification_started': False})
+    log_backing.checkpoint_log(ui)
     if previous_log is not None and previous_log.active:
-        ui.event('target.closed', {'reason': 'operator selected another drive',
-                                 'qualification_started': False})
-        log_backing.checkpoint_log(ui)
         # Release the old target while its own epoch and journal still own
         # any resulting evidence. Only a clean close can admit the next log.
         probe.release()
         previous_log.close()
         if not previous_log.closed_cleanly:
             raise runtime_errors.CheckError('Previous target log did not synchronize; no next target is authorized')
-        ui.log = journal_store.EvidenceLog(level=config.log_level)
+        ui.log = journal_store.EvidenceLog(level=config.log_level, history=config.log_history)
         config.log_path, config.log_setup_done = None, False
     else:
         probe.release()
@@ -223,6 +225,7 @@ def change_target_session(config, ui, runner, probe, execution_started=False):
     config._selection_origins = {name: origin for name, origin in config._selection_origins.items()
                                  if not name.startswith("step.")}
     config._exception_activation = {}
+    config._order_ref_prompted = False
     config.profile, config.interactive = "auto", True
     ui.text("Choose the next physical drive. Identity, current use, work order and Start approval will be checked afresh.")
     next_runner, next_probe = new_target_runtime(config, ui)
@@ -279,12 +282,12 @@ def _run_main(argv=None, ui=None):
         helper_ui = ui
         helper_config = models.Config(command=request.verb, log_path=args.log_path,
             log_level=args.log_level, audit_output=args.audit_output, color=args.color,
-            progress=args.progress, input_mode=args.input_mode, log_explicit=True,
+            progress=args.progress, input_mode=args.input_mode, log_explicit=True, log_history=args.log_history,
             inventory_mode=args.inventory_mode, inventory_timeout=args.inventory_timeout, inventory_argv=args.inventory_argv,
             preferences_file=args.preferences_file)
         explicit = settings_module.explicit_selection_origins(helper_config, parser, supplied)
         preferences = settings_module.apply_preferences(helper_config, parser, supplied,
-            None if request.verb == 'config' else {"audit_output", "log_level", "color", "progress", "input_mode"})
+            None if request.verb == 'config' else {"audit_output", "log_level", "log_history", "color", "progress", "input_mode"})
         if request.verb == 'config':
             settings_module.resolve_inventory_preference(helper_config, supplied, preferences)
         helper_ui.output, helper_ui.color_mode, helper_ui.progress_mode = (
@@ -304,7 +307,7 @@ def _run_main(argv=None, ui=None):
                 raise runtime_errors.CheckError("config validate requires --preferences-file PATH")
             settings_module.validate_config(helper_config)
         if helper_ui.log is None:
-            helper_ui.log = journal_store.EvidenceLog(level=helper_config.log_level)
+            helper_ui.log = journal_store.EvidenceLog(level=helper_config.log_level, history=helper_config.log_history)
         journal_setup.configure_logging(helper_config, None, helper_ui, command_runner.Runner(helper_ui), target_free=True)
         if args.doctor or args.doctor_json:
             from . import host as host_module
@@ -444,7 +447,9 @@ def _run_main(argv=None, ui=None):
             if not config.policy_file:
                 raise runtime_errors.CheckError("--check-policy requires an explicit --policy-file")
             ui.say("POLICY VALID: %s | schema=1 | SHA256=%s" % (config.policy_data["policy_id"], config.policy_digest), "PASS")
-            ui.raw(json.dumps(config.policy_data, indent=2, ensure_ascii=True, sort_keys=True) + "\n")
+            ui.record("Policy snapshot: " + json.dumps(config.policy_data, ensure_ascii=True, sort_keys=True) + "\n", "debug")
+            for row in transcript.labelled_rows(config.policy_data, "Policy"):
+                ui.text(row)
             ui.say("Validation establishes schema/trust only, not company approval or compatibility. No device was accessed.")
             return 0
         settings_module.validate_config(config)
@@ -701,7 +706,7 @@ def _run_main(argv=None, ui=None):
                 raise
             except (runtime_errors.CheckError, argparse.ArgumentTypeError) as exc:
                 control_state._raise_if_session_stopped(runner)
-                if config.interactive and not ui.output_failed and not ui.log.failed and not execution_started and runner.active is None and not runner.blocked_reason:
+                if config.interactive and not ui.audit_failed and not execution_started and runner.active is None and not runner.blocked_reason:
                     ui.event('target.selection_rejected', {'reference': config.device, 'reason': str(exc)})
                     ui.say(operator_review.human_error(str(exc)), "FAIL")
                     action = ui.question("Select the device again", "no", ("yes", "no"), quit_on_no=True)
@@ -755,7 +760,8 @@ def _run_main(argv=None, ui=None):
 def _main(argv=None):
     """Finalize the current target's log after explicit session transitions."""
     log = journal_store.EvidenceLog()
-    ui = terminal_ui.UI(log=log)
+    internal = journal_store.EvidenceLog(level='debug', role='internal-debug')
+    ui = terminal_ui.UI(log=log, internal_log=internal)
     code = 2
     try:
         code = _run_main(argv, ui)
@@ -778,6 +784,18 @@ def _main(argv=None):
     finally:
         failed = False
         current_log = ui.log or log
+        # Parser/help/version paths have no events and remain side-effect
+        # free. A managed configuration rejection before any target setup can
+        # still preserve its prelude as a strictly target-free Debug record.
+        if ui.events.sequence and not internal.active and not internal.failed and not internal.closed:
+            try:
+                if ui.events.target_epoch:
+                    raise runtime_errors.CheckError('Required internal Debug was not established before target context')
+                journal_setup.configure_internal_logging(ui, command_runner.Runner(ui), target_free=True)
+            except (runtime_errors.CheckError, OSError, ValueError, KeyboardInterrupt) as exc:
+                failed = True
+                ui.log_failed = True
+                ui._fallback('INTERNAL DEBUG UNAVAILABLE: ' + str(exc) + '\n')
         try:
             ui.finish_progress()
         except (runtime_errors.CheckError, OSError, ValueError, KeyboardInterrupt) as exc:
@@ -790,26 +808,42 @@ def _main(argv=None):
             except (runtime_errors.CheckError, OSError, ValueError, KeyboardInterrupt) as exc:
                 failed = True
                 ui._fallback("INVOCATION RESULT DELIVERY FAILED: " + str(exc) + "\n")
-        try:
-            current_log.close()  # Always release the file, even if terminal output failed.
-            if current_log is not log and not log.closed:
-                log.close()
-        except (runtime_errors.CheckError, OSError, ValueError, KeyboardInterrupt) as exc:
-            failed = True
-            ui._fallback("LOG FINALIZATION FAILED: " + str(exc) + "\n")
-        failed = failed or current_log.failed or log.failed or ui.log_failed or ui.output_failed
-        ui.log = None  # A closed log cannot accept a claim about its own sync.
+        # The internal journal is last: it observes the operator file's
+        # closing boundary. A failure in either must not abandon the other
+        # writer's descriptors, ownership or retained prefix.
+        for item in (current_log, log, internal):
+            try:
+                if not item.closed:
+                    item.close()
+            except (runtime_errors.CheckError, OSError, ValueError, KeyboardInterrupt) as exc:
+                failed = True
+                ui._fallback("LOG FINALIZATION FAILED: " + str(exc) + "\n")
+            finally:
+                ui.events.remove_sink(item.accept_event)
+        failed = failed or current_log.failed or log.failed or internal.failed or ui.log_failed or ui.output_failed
+        ui.log = None
+        ui.internal_log = None
         if failed:
             code = 2
             ui._fallback("Result: HOLD — Evidence incomplete\nWhy: The requested log or display could not be finalized.\nNext: Keep the partial log and recorded stage results; resolve the output/storage failure before restarting.\n")
-        elif current_log.closed_cleanly:
+        elif current_log.closed_cleanly or internal.closed_cleanly:
             # Post-close delivery is intentionally outside the closed file's
             # event range. It is never manufactured by the isolated writer.
-            message = ("Log saved and synchronized: " + current_log.path
-                       + "\nFinal synchronized sequence: " + str(current_log.last_synchronized_sequence)
-                       + ". Post-close receipt; not written to the closed journal.")
+            receipts = []
+            if current_log.closed_cleanly:
+                receipts.append("Log saved and synchronized: " + current_log.path
+                                + "\nFinal synchronized sequence: " + str(current_log.last_synchronized_sequence))
+            if internal.closed_cleanly:
+                receipts.append("Internal Debug saved and synchronized: " + internal.path
+                                + "\nInternal synchronized sequence: " + str(internal.last_synchronized_sequence))
+            message = '\n'.join(receipts) + "\nPost-close receipt; not written to the closed journals."
             try:
-                if ui.output != 'none' or ui.silent_control_stream is not None:
+                # A rejected interactive Debug route can share stdout and
+                # stderr on the very same terminal. Its JSONL close events
+                # already carry the paths; never contaminate that stream
+                # with a post-close human receipt.
+                shared_machine_terminal = ui.debug and ui.control_stream is None and ui.machine_stream.isatty()
+                if not shared_machine_terminal and (ui.output != 'none' or ui.silent_control_stream is not None):
                     ui._fallback(message + '\n')
             except (runtime_errors.CheckError, OSError, ValueError):
                 code = 2

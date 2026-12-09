@@ -197,7 +197,7 @@ class OrdinaryDiagnosticEvidenceTests(unittest.TestCase):
             execution.present_smart(obj, "Required core SMART evidence")
         text = " ".join(output.getvalue().split())
         self.assertIn("Source: captured response from this earlier query", text)
-        self.assertIn("$ " + shlex.join(source), text)
+        self.assertIn("earlier query — " + shlex.join(source), text)
         self.assertIn("SYNTHETIC CORE REPORT", obj["smartctl"]["output"])
         self.assertNotIn("SYNTHETIC CORE REPORT", text)  # do not dump the same native response twice
         self.assertNotIn(" -x ", text)

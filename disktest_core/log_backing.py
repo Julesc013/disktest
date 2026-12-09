@@ -5,6 +5,7 @@ import stat
 from pathlib import Path
 
 from . import runtime_errors
+from . import recording
 
 
 # Linux log-destination verification. Reads procfs/sysfs only; never opens a
@@ -385,19 +386,22 @@ def verified_log_owner(parent_stat, environ=None, euid=None, pwd_lookup=None):
 
 def verify_selected_log_backing(ui, device, simulated=False):
     """Selection can be rejected while a healthy invocation journal stays open."""
-    log = getattr(ui, "log", None)
-    if log is not None and log.active:
+    internal = getattr(ui, 'internal_log', None)
+    if internal is not None and (not internal.active or internal.failed):
+        raise runtime_errors.CheckError('Required internal Debug journal is not available before target selection')
+    for log in recording.active(ui):
         log.validate_location(lambda fd, info: log_directory_guard(fd, info, device, simulated=simulated), selecting=True)
 
 
 def checkpoint_log(ui, device=None, runner=None):
-    log = getattr(ui, "log", None)
-    if log is None or not log.active:
-        return
     try:
-        if device is not None:
-            log.validate_location(lambda fd, st: log_directory_guard(fd, st, device, simulated=bool(runner and runner.simulated)))
-        log.checkpoint()
+        internal = getattr(ui, 'internal_log', None)
+        if recording.failed(ui) or internal is not None and not internal.active:
+            raise runtime_errors.CheckError('An attached required evidence destination is unavailable')
+        for log in recording.active(ui):
+            if device is not None:
+                log.validate_location(lambda fd, st: log_directory_guard(fd, st, device, simulated=bool(runner and runner.simulated)))
+            log.checkpoint()
     except (runtime_errors.CheckError, OSError, ValueError) as exc:
         ui.log_failed = True
         ui.output_failed = True

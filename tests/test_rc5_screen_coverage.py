@@ -44,6 +44,13 @@ class ScreenEvidenceTests(unittest.TestCase):
              "source_sha256": hashlib.sha256(self.raw).hexdigest(),
              "viewport_sha256": hashlib.sha256(self.view.encode()).hexdigest()}]}]}))
 
+    def test_current_version_tokens_never_change_historical_downgrade(self):
+        tokens = ['disktest @CURRENT_VERSION@', 'installed disktest-@CURRENT_PACKAGE_VERSION@', 'disktest 0.9.0-rc.4']
+        self.assertEqual(checker.resolve_current_tokens(tokens, '0.9.0-rc.8'),
+                         ['disktest 0.9.0-rc.8', 'installed disktest-0.9.0rc8', 'disktest 0.9.0-rc.4'])
+        self.assertEqual(checker.resolve_current_tokens(tokens, '1.0.0'),
+                         ['disktest 1.0.0', 'installed disktest-1.0.0', 'disktest 0.9.0-rc.4'])
+
     def test_explicit_gaps_are_not_complete(self):
         report = checker.verify(self.root)
         self.assertEqual(report["registered_screens"], 2)

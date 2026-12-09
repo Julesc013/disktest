@@ -26,6 +26,7 @@ INPUTS = {
     'cooldown_seconds': ('60', '-1'), 'max_temperature': ('42', 'nan'),
     'recovery': ('stop', 'unknown'), 'retries': ('0', '6'),
     'audit_output': ('concise', 'unknown'), 'log_level': ('verbose', 'unknown'),
+    'log_history': ('display', 'unknown'),
     'progress': ('plain', 'unknown'), 'color': ('never', 'unknown'),
     'input_mode': ('line', 'unknown'), 'inventory_mode': ('kernel', 'unknown'),
     'inventory_timeout': ('0.1', '31'), 'inventory_argv': ('["fixture", "two words", ""]', '{}'),
@@ -128,7 +129,7 @@ class CanonicalSelections(unittest.TestCase):
     def test_all_direct_editor_fields_reject_invalid_and_preserve_pending_review(self):
         device = simulation.simulated_device('sata-ssd')
         for name, (valid, invalid) in INPUTS.items():
-            if name == 'log_level':
+            if name in ('log_level', 'log_history'):
                 continue  # Recording changes are tested through journal_setup, never an unbound field edit.
             with self.subTest(field=name):
                 config = models.Config(job_check='yes', allow_destructive=True, approved_plan_digest='pending')

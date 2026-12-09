@@ -59,21 +59,28 @@ class LoggingCLITests(unittest.TestCase):
             os.chdir(old)
         return code, output.getvalue(), errors.getvalue(), prompts, runners
 
-    def test_defaults_are_thorough_normal_display_and_independent_debug_log(self):
+    def private_logs(self):
+        return sorted(self.base.glob("session-*.jsonl"))
+
+    def operator_logs(self):
+        return sorted((self.base / "operator-logs").glob("*.jsonl"))
+
+    def test_defaults_are_thorough_normal_display_and_independent_verbose_log(self):
         parsed = cli_schema.argument_parser().parse_args([])
         self.assertEqual((parsed.self_test, parsed.recovery, parsed.audit_output,
                           parsed.progress, parsed.log_level, parsed.log_path),
-                         ("short", "auto", "normal", "auto", "debug", None))
+                         ("short", "auto", "normal", "auto", "verbose", None))
 
-    def test_wizard_none_creates_no_file_and_precedes_device_selection(self):
+    def test_wizard_none_creates_only_private_debug_and_precedes_device_selection(self):
         result = self.invoke(["--simulate", "sata-ssd", "--interactive", "--plan-only"],
                              lambda prompt: "none" if prompt.startswith("Log level") else "")
         code, screen, errors, prompts, runners = result
         self.assertEqual(code, 0, screen + errors)
-        self.assertTrue(prompts[0].startswith("Log level [Debug]"))
+        self.assertTrue(prompts[0].startswith("Log level [Verbose]"))
         self.assertTrue(prompts[1].startswith("Device"))
         self.assertFalse(any("Log destination" in prompt for prompt in prompts))
-        self.assertEqual(list(self.base.iterdir()), [])
+        self.assertEqual(list(self.base.iterdir()), self.private_logs())
+        self.assertEqual(len(self.private_logs()), 1)
         self.assertFalse(runners[0].payload_mutations)
 
     def test_no_log_suppresses_only_logging_question(self):
@@ -82,18 +89,21 @@ class LoggingCLITests(unittest.TestCase):
         self.assertEqual(code, 0, screen + errors)
         self.assertTrue(any("Brand/OEM" in prompt for prompt in prompts))
         self.assertFalse(any("log file" in prompt.lower() or "Log destination" in prompt for prompt in prompts))
-        self.assertEqual(list(self.base.iterdir()), [])
+        self.assertEqual(list(self.base.iterdir()), self.private_logs())
+        self.assertEqual(len(self.private_logs()), 1)
+        self.assertFalse(any("Work order reference" in prompt for prompt in prompts))
 
     def test_blocked_discovery_can_save_full_diagnostic_evidence_before_exit(self):
         code, screen, errors, prompts, runners = self.invoke(
             ["--simulate", "nvme-permission-denied", "--interactive"],
             lambda prompt: "debug" if prompt.startswith("Log level") else "")
         self.assertEqual(code, 130, screen + errors)
-        self.assertTrue(any(prompt.startswith("Log level [Debug]") for prompt in prompts))
+        self.assertTrue(any(prompt.startswith("Log level [Verbose]") for prompt in prompts))
         self.assertTrue(prompts[-2].startswith("Collect these diagnostics"))
         self.assertTrue(prompts[-1].startswith("Quit this run"))
-        files = list(self.base.iterdir())
+        files = self.operator_logs()
         self.assertEqual(len(files), 1)
+        self.assertEqual(len(self.private_logs()), 1)
         self.assertTrue(files[0].name.endswith(".jsonl"))
         evidence = files[0].read_text()
         self.assertIn("Available diagnostics and testing restrictions", evidence)
@@ -102,7 +112,7 @@ class LoggingCLITests(unittest.TestCase):
         self.assertIn(b'"exit_status": 4', stream_bytes(files[0]))
         self.assertFalse(runners[0].payload_mutations)
 
-    def test_blocked_discovery_no_log_does_not_ask_or_write(self):
+    def test_blocked_discovery_no_log_retains_only_private_debug(self):
         code, screen, errors, prompts, runners = self.invoke(
             ["--simulate", "nvme-permission-denied", "--interactive", "--no-log"])
         self.assertEqual(code, 130, screen + errors)
@@ -110,7 +120,8 @@ class LoggingCLITests(unittest.TestCase):
         self.assertTrue(prompts[-2].startswith("Collect these diagnostics"))
         self.assertTrue(prompts[-1].startswith("Quit this run"))
         self.assertFalse(any("Save a log" in prompt or "Log destination" in prompt for prompt in prompts))
-        self.assertFalse(list(self.base.iterdir()))
+        self.assertEqual(list(self.base.iterdir()), self.private_logs())
+        self.assertEqual(len(self.private_logs()), 1)
         self.assertFalse(runners[0].payload_mutations)
 
     def test_wizard_yes_default_name_replays_setup_and_machine_evidence(self):
@@ -123,7 +134,7 @@ class LoggingCLITests(unittest.TestCase):
         code, screen, errors, prompts, runners = self.invoke(
             ["--simulate", "nvme-legacy-dell", "--interactive", "--plan-only"], answer)
         self.assertEqual(code, 0, screen + errors)
-        files = list(self.base.glob("*.jsonl"))
+        files = self.operator_logs()
         self.assertEqual(len(files), 1)
         expected = files[0]
         evidence = expected.read_text()
@@ -131,12 +142,13 @@ class LoggingCLITests(unittest.TestCase):
         self.assertIn(b'"nvme_smart_health_information_log":', stream_bytes(expected))
         self.assertNotIn('"nvme_smart_health_information_log":', screen)
         self.assertIn("journal.close", [row["kind"] for row in rows])
-        opening = next(i for i, row in enumerate(rows) if row["kind"] == "journal.open")
+        opening = next(i for i, row in enumerate(rows) if row["kind"] == "journal.open" and row["payload"].get("role") == "operator")
         checking = next(i for i, row in enumerate(rows) if "Checking identity" in str(row["payload"]))
         self.assertLess(checking, opening)  # bounded prelude is retained before identity-named open
-        self.assertIn("DELL_", expected.name)
+        self.assertTrue(expected.name.startswith("NO-ORDER_DELL_"))
+        self.assertEqual(len(self.private_logs()), 1)
         self.assertIn(runners[0].device.serial, expected.name)
-        self.assertIn(expected.name, " ".join(prompts))
+        self.assertIn(expected.name, screen.replace("\n", "").replace("  ", "") + " ".join(prompts))
         self.assertEqual(expected.stat().st_mode & 0o777, 0o600)
         self.assertIn("Log saved and synchronized", errors)
         self.assertNotIn("\x1b", evidence)
@@ -145,15 +157,15 @@ class LoggingCLITests(unittest.TestCase):
     def test_explicit_cli_log_needs_no_input_and_contains_final_evidence(self):
         path = self.base / "selected.log.txt"
         code, screen, errors, prompts, runners = self.invoke(
-            ["--simulate", "nvme-ssd", "--job-checked", "--allow-destructive", "--yes", "--log", str(path)])
+            ["--simulate", "nvme-ssd", "--job-checked", "--allow-destructive", "--yes", "--log-level", "debug", "--log", str(path)])
         self.assertEqual(code, 0, screen + errors)
         self.assertEqual(prompts, [])
         evidence = path.read_text()
         self.assertIn(b'"jobs":', stream_bytes(path))
         self.assertNotIn('"jobs":', screen)
-        self.assertIn("Initial SMART / health evidence", screen)
-        self.assertIn("Final SMART / health evidence", screen)
-        self.assertNotIn("SMART overall-health self-assessment", screen)
+        self.assertIn("Identity and health", screen)
+        self.assertIn("Pre-work health", screen)
+        self.assertIn("PASS", screen)
         self.assertIn("SMART overall-health self-assessment", stream_bytes(path).decode(errors="replace"))
         self.assertIn("Result", evidence)
         self.assertIn("Next:", evidence)
@@ -173,7 +185,7 @@ class LoggingCLITests(unittest.TestCase):
         self.assertNotIn('"ata_smart_attributes":', evidence)
         self.assertIn("PASS", evidence)
         self.assertIn("Coverage:", evidence)
-        self.assertNotIn("CMD [SYNTHETIC]", evidence)
+        self.assertNotIn("  $ ", evidence)
         self.assertIn("Result", evidence)
         self.assertIn("Next:", evidence)
 
@@ -185,19 +197,20 @@ class LoggingCLITests(unittest.TestCase):
                 ["--simulate", "sata-ssd", "--yes", "--job-checked", "--allow-destructive", "--log", str(path)])
         self.assertEqual(code, 2, screen + errors)
         self.assertEqual(path.read_text(), "ORIGINAL RECORD\n")
-        self.assertEqual(list(self.base.iterdir()), [path])
+        self.assertEqual(set(self.base.iterdir()), {path, *self.private_logs()})
+        self.assertEqual(len(self.private_logs()), 1)
         self.assertFalse(runners[0].payload_mutations)
 
     def test_automatic_names_preserve_distinct_invocations(self):
-        args = ["--simulate", "sata-ssd", "--plan-only", "--log"]
+        args = ["--simulate", "sata-ssd", "--plan-only", "--log-level", "debug", "--log"]
         code, screen, errors, _, _ = self.invoke(args)
         self.assertEqual(code, 0, screen + errors)
-        original, = self.base.glob("*.jsonl")
+        original, = self.operator_logs()
         contents = original.read_bytes()
         code, screen, errors, _, _ = self.invoke(args)
         self.assertEqual(code, 0, screen + errors)
         self.assertEqual(original.read_bytes(), contents)
-        paths = list(self.base.glob("*.jsonl"))
+        paths = self.operator_logs()
         self.assertEqual(len(paths), 2)
         self.assertEqual(len({events(path)[0]["session"] for path in paths}), 2)
 
@@ -224,7 +237,12 @@ class LoggingCLITests(unittest.TestCase):
 
     def test_cancelled_guard_does_not_reprompt_or_start_work(self):
         path = self.base / "cancelled.log.txt"
-        with mock.patch.object(log_backing, "log_directory_guard", side_effect=runtime_errors.Cancelled("synthetic cancellation")):
+        actual_open = journal_setup.open_protected_log
+        def open_log(log, *args, **kwargs):
+            if log.role == "operator":
+                raise runtime_errors.Cancelled("synthetic cancellation")
+            return actual_open(log, *args, **kwargs)
+        with mock.patch.object(journal_setup, "open_protected_log", side_effect=open_log):
             code, screen, errors, prompts, runners = self.invoke(
                 ["--simulate", "sata-ssd", "--interactive", "--plan-only", "--log", str(path)])
         self.assertEqual(code, 130, screen + errors)
@@ -300,7 +318,7 @@ class LoggingCLITests(unittest.TestCase):
                 mock.patch.object(log_backing, "log_directory_guard", side_effect=guard), \
                 mock.patch.object(execution_flow, "execute", side_effect=AssertionError("No approved workload here")):
             code, screen, errors, prompts, runners = self.invoke(
-                ["--simulate", "sata-ssd", "--interactive", "--log", str(path)], answer)
+                ["--simulate", "sata-ssd", "--interactive", "--log-level", "debug", "--log", str(path)], answer)
         self.assertEqual(code, 130, screen + errors)
         self.assertEqual(len(approvals), 2)
         calls = guard_calls.read_text().splitlines()
@@ -311,15 +329,17 @@ class LoggingCLITests(unittest.TestCase):
         self.assertTrue(all(not runner.payload_mutations for runner in runners))
         self.assertIn("Previous target closed. The next drive has its own log and review.", screen)
         rows = events(path)
-        self.assertEqual([r["kind"] for r in rows].count("journal.open"), 1)
+        self.assertEqual(sum(r["kind"] == "journal.open" and r["payload"].get("role") == "operator" for r in rows), 1)
         self.assertEqual([r["kind"] for r in rows].count("journal.close"), 1)
         self.assertIn("target.closed", [r["kind"] for r in rows])
         self.assertIn(devices[0].model, messages(path))
-        other_files = [file for file in self.base.iterdir() if file not in (path, guard_calls)]
+        other_files = [file for file in self.base.rglob("*.jsonl") if file not in self.private_logs()]
+        self.assertEqual(len(self.private_logs()), 1)
+        self.assertIn("target.closed", [r["kind"] for r in events(self.private_logs()[0])])
         self.assertEqual(len(other_files), 1)
         second_path = other_files[0]
         new_rows = events(second_path)
-        self.assertEqual([r["kind"] for r in new_rows].count("journal.open"), 1)
+        self.assertEqual(sum(r["kind"] == "journal.open" and r["payload"].get("role") == "operator" for r in new_rows), 1)
         self.assertEqual(new_rows[-1]["kind"], "journal.close")
         self.assertIn(devices[1].model, messages(second_path))
         self.assertNotEqual(next(r["target_epoch"] for r in rows if r["target_epoch"]),

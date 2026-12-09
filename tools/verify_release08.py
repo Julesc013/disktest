@@ -170,12 +170,12 @@ def verify_startup_captures(root, version, source_hash, require):
             answers = [prompt["answer"] for prompt in case["prompts"] if prompt["prompt"].startswith("Log level")]
             require(answers == ["?", "" if choice == "default" else choice],
                     "Actual initial log choice and help/default interaction: " + name)
-            chosen = "debug" if choice == "default" else choice
+            chosen = ("verbose" if version == "0.9.0-rc.7" else "debug") if choice == "default" else choice
             files = [item["file"] for item in case["files"] if item["file"].startswith(name + "-activity.")]
             require(len(files) == (0 if chosen == "none" else 1), "Initial choice has its exact retained log: " + name)
             if files:
                 evidence = (images / files[0]).read_text(encoding="utf-8")
-                require("journal.close" in evidence and "journal.delivery" not in evidence,
+                require(("journal.close" in evidence if chosen == "debug" else "Recording: status: close requested" in evidence) and "journal.delivery" not in evidence,
                         "Initial retained log has close request and no post-close receipt: " + name)
                 if chosen == "debug":
                     events = [json.loads(line) for line in evidence.splitlines()]

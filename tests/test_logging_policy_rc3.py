@@ -22,7 +22,7 @@ from disktest_core.events import resolve_log_level
 
 class JournalPolicyTests(unittest.TestCase):
     def test_level_precedence_survives_release_default_change(self):
-        for version, default in (("0.9.0-rc.3", "debug"), ("1.0.0", "verbose")):
+        for version, default in (("0.9.0-rc.3", "debug"), ("0.9.0-rc.7", "verbose"), ("1.0.0", "verbose")):
             for saved in (None, "none", "normal", "debug"):
                 with self.subTest(version=version, saved=saved):
                     self.assertEqual(resolve_log_level(version, "run", saved_level=saved)[0], saved or default)
@@ -30,18 +30,18 @@ class JournalPolicyTests(unittest.TestCase):
                     self.assertEqual(resolve_log_level(version, "inspect", explicit_path="/log",
                                      saved_level=saved)[0], saved if saved not in (None, "none") else default)
                     for scope in ("doctor", "catalog", "validate", "config", "simulation"):
-                        self.assertEqual(resolve_log_level(version, scope, saved_level=saved)[0], saved or default)
+                        self.assertEqual(resolve_log_level(version, scope, saved_level=saved)[0], saved or (default if scope == "simulation" else "none"))
                     self.assertEqual(resolve_log_level(version, "help", saved_level=saved)[0], "none")
         with self.assertRaises(ValueError):
             resolve_log_level("0.9.0", explicit_path="/private/log", no_log=True)
 
-    def test_real_run_produces_ordered_journal_and_no_record_on_none(self):
+    def test_real_run_produces_ordered_journal_and_only_private_debug_on_none(self):
         entry = Path(__file__).resolve().parents[1] / "disktest.py"
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             log = root / "chosen.jsonl"
             args = [sys.executable, "-I", "-S", "-B", str(entry), "inspect", "--simulate", "sata-ssd"]
-            recorded = subprocess.run(args + ["--log", str(log), "--output", "concise"], cwd=root,
+            recorded = subprocess.run(args + ["--log", str(log), "--log-level", "debug", "--output", "concise"], cwd=root,
                                       capture_output=True, text=True, timeout=20)
             self.assertEqual(recorded.returncode, 0, recorded.stdout + recorded.stderr)
             events = [json.loads(line) for line in log.read_text().splitlines()]

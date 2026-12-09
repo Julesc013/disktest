@@ -161,7 +161,7 @@ class TargetSystemRecordAcceptance(unittest.TestCase):
             '--job-checked', '--allow-destructive', '--yes', '--color', 'never'])
         self.assertEqual(code, 4, output)
         self.assertFalse(runners[0].payload_mutations)
-        self.assertNotIn('CMD [SYNTHETIC] parted', output)
+        self.assertNotIn('  $ parted', output)
 
     def test_unresolved_record_keeps_acceptance_open_without_fuzzy_brand_inference(self):
         for record in ('Unlisted rack system', 'Dell', 'not Dell EqualLogic'):
@@ -304,7 +304,7 @@ class JobAndExecutionApprovalAcceptance(unittest.TestCase):
             ['--simulate', 'sata-hdd', '--allow-destructive', '--yes', '--color', 'never'])
         self.assertEqual(code, 2, output)
         self.assertFalse(runners[0].payload_mutations)
-        self.assertNotIn('CMD [SYNTHETIC] parted', output)
+        self.assertNotIn('  $ parted', output)
 
     def test_changing_coverage_requires_a_fresh_job_confirmation_before_start(self):
         jobs, final_questions = [], []

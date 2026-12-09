@@ -13,6 +13,7 @@ from . import command_contracts
 from . import command_output
 from . import completion_checks
 from . import disk_health
+from . import health_observation
 from . import dispatch
 from . import models
 from . import result_model
@@ -280,7 +281,7 @@ class EvidenceLedger:
             raise runtime_errors.CheckError("Current-state closure needs the fresh matching SMART result")
         if not observation["complete"] or observation["actor_state"] != "terminated":
             raise runtime_errors.CheckError("Incomplete current-state evidence cannot close a finding")
-        obj, health = disk_health.smart_response(source), disk_health.decode_health(disk_health.smart_response(source))
+        obj, health = disk_health.smart_response(source), health_observation.decode_health(disk_health.smart_response(source))
         if category == "firmware-temperature":
             if type(health.get("critical_warning")) is not int or health["critical_warning"] != 0 or health.get("passed") is not True:
                 raise runtime_errors.CheckError("Firmware temperature closure needs a fresh clear critical flag and passed health")

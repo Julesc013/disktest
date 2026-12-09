@@ -9,6 +9,7 @@ import json
 import unittest
 from unittest import mock
 
+from disktest_core import health_observation
 from disktest_core import constants
 from disktest_core import disk_health
 from disktest_core import execution_flow
@@ -68,7 +69,7 @@ class OptionalSensorEvidenceTests(unittest.TestCase):
                       {"current": "35"}, {"current": True}, {"current": float("nan")},
                       {"current": 999}, {"current": -100}):
             with self.subTest(value=value):
-                health = disk_health.decode_health({"smart_status": {"passed": True}, "temperature": value})
+                health = health_observation.decode_health({"smart_status": {"passed": True}, "temperature": value})
                 self.assertEqual(health["invalid"], [])
                 self.assertNotIn("temperature", health)
                 self.assertTrue(health["temperature_note"])
@@ -76,7 +77,7 @@ class OptionalSensorEvidenceTests(unittest.TestCase):
     def test_optional_sensor_does_not_hide_a_malformed_media_counter(self):
         obj = {"smart_status": {"passed": True}, "temperature": {"current": "bad"},
                "nvme_smart_health_information_log": {"media_errors": "bad"}}
-        self.assertTrue(disk_health.decode_health(obj)["invalid"])
+        self.assertTrue(health_observation.decode_health(obj)["invalid"])
 
     def test_discovery_does_not_reject_otherwise_usable_disk_for_optional_sensor(self):
         with LinuxFixture() as fixture:
@@ -87,7 +88,7 @@ class OptionalSensorEvidenceTests(unittest.TestCase):
 
     def test_explicit_guard_still_rejects_unusable_sensor(self):
         device = disk(health={"passed": True, "temperature": 30})
-        health = disk_health.decode_health({"smart_status": {"passed": True}, "temperature": {"current": "bad"}})
+        health = health_observation.decode_health({"smart_status": {"passed": True}, "temperature": {"current": "bad"}})
         with self.assertRaises(runtime_errors.CheckError):
             disk_health.temperature_guard(device, models.Config(max_temperature=60), health)
         disk_health.temperature_guard(device, models.Config(max_temperature=0), health)
@@ -170,7 +171,7 @@ class FirmwareThermalEvidenceTests(unittest.TestCase):
         ex.record_thermal_health(good)
         self.assertTrue(ex.open_findings(), "Intermediate readings must not replace final evidence")
         runner.warning = 0
-        good = disk_health.decode_health(probe.smart(ex.device)[0])
+        good = health_observation.decode_health(probe.smart(ex.device)[0])
         ex.record_thermal_health(good, final=True)
         self.assertFalse(ex.open_findings())
         self.assertFalse(ex.outcome.thermal_fault)
@@ -196,7 +197,7 @@ class FirmwareThermalEvidenceTests(unittest.TestCase):
         with self.assertRaises(runtime_errors.ReviewRequired):
             ex.check_health_delta(ex.baseline)
         runner.warning = 0
-        ex.record_thermal_health(disk_health.decode_health(probe.smart(ex.device)[0]), final=True)
+        ex.record_thermal_health(health_observation.decode_health(probe.smart(ex.device)[0]), final=True)
         self.assertTrue(ex.outcome.thermal_fault)
         self.assertEqual(ex.conclude(), "HOLD INCOMPLETE — THERMAL")
 
@@ -204,7 +205,7 @@ class FirmwareThermalEvidenceTests(unittest.TestCase):
         ex, runner, probe = thermal_session()
         ex.outcome.warnings.append("Independent interface evidence needs review")
         runner.warning = 0
-        ex.record_thermal_health(disk_health.decode_health(probe.smart(ex.device)[0]), final=True)
+        ex.record_thermal_health(health_observation.decode_health(probe.smart(ex.device)[0]), final=True)
         self.assertIn("Independent interface evidence needs review", ex.open_notices())
 
 

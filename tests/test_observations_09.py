@@ -43,7 +43,7 @@ class ObservationTests(unittest.TestCase):
         self.assertIn("Captured source:", text)
         self.assertIn("Captured target:", text)
         self.assertNotIn("$ nvme", text)
-        self.assertNotIn("CMD", text)
+        self.assertNotIn("  $ ", text)
         self.assertEqual(runner.history, before)
         self.assertTrue(runner.ui.log is None or not runner.ui.log.active)
         self.assertEqual(runner.observations[0]["command_id"], result.provenance.command_id)

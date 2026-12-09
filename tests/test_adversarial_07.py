@@ -9,6 +9,7 @@ import json
 import unittest
 from unittest import mock
 
+from disktest_core import health_observation
 from disktest_core import command_contracts
 from disktest_core import simulation
 from disktest_core import command_builders
@@ -52,13 +53,13 @@ class AbsoluteHealth07(unittest.TestCase):
     def test_spare_below_reported_threshold_never_silent(self):
         obj = {'smart_status': {'passed': True}, 'nvme_smart_health_information_log':
                {'critical_warning': 0, 'available_spare': 2, 'available_spare_threshold': 10}}
-        self.require_attention(disk_health.decode_health(obj))
+        self.require_attention(health_observation.decode_health(obj))
 
     def test_current_normalized_attribute_failure_beats_overall_pass(self):
         obj = {'smart_status': {'passed': True}, 'ata_smart_attributes': {'table': [
             {'id': 5, 'name': 'Reallocated_Sector_Ct', 'value': 1, 'worst': 1, 'thresh': 10,
              'when_failed': 'FAILING_NOW', 'raw': {'value': 0}}]}}
-        self.require_attention(disk_health.decode_health(obj))
+        self.require_attention(health_observation.decode_health(obj))
 
     def test_clean_comparable_health_does_not_require_intervention(self):
         health = {'passed': True, 'attributes': {'5': 0, '197': 0, '198': 0, '199': 0},

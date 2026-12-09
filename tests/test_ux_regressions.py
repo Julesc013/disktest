@@ -112,12 +112,13 @@ class TranscriptUX(unittest.TestCase):
         code, output, prompts, runners = invoke(['--simulate', 'sata-ssd', '--interactive', '--color', 'never'],
             lambda prompt, seen: 'yes' if prompt.startswith('Are all these work-order') else '')
         self.assertEqual(code, 130)
-        # Default-on logging intentionally adds exactly one path selection.
+        # Default-on logging adds the work-order identifier and path selection.
         # A wrapped default path may put its label in the printed view, not
         # the final input() fragment; assert that actual context as well.
-        self.assertEqual(len(prompts), 8, prompts)
-        self.assertTrue(prompts[0].startswith('Log level [Debug]'))
+        self.assertEqual(len(prompts), 9, prompts)
+        self.assertTrue(prompts[0].startswith('Log level [Verbose]'))
         self.assertIn('Log destination', output + ''.join(prompts))
+        self.assertEqual(sum(prompt.startswith("Work order reference") for prompt in prompts), 1)
         self.assertEqual(sum(prompt.startswith('Log level') for prompt in prompts), 1)
         self.assertEqual(sum(prompt.startswith('Device') for prompt in prompts), 1)
         self.assertEqual(sum(prompt.startswith('Start this procedure') for prompt in prompts), 1)
@@ -212,7 +213,7 @@ class TranscriptUX(unittest.TestCase):
         self.assertEqual(code, 0)
         self.assertFalse(any(ord(c) < 32 and c not in '\n\t' for c in output))
         self.assertEqual(output.count('\nResult\n'), 1)
-        self.assertFalse(any('CMD [SYNTHETIC]' in line for line in output.splitlines()))
+        self.assertFalse(any('  $ ' in line for line in output.splitlines()))
 
     def test_help_about_discard_never_counts_as_yes(self):
         out = io.StringIO()

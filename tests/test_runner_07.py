@@ -34,6 +34,10 @@ from disktest_core import process_supervision
 from disktest_core import runtime_errors
 from disktest_core import terminal_ui
 
+# One live worker marker, whether emitted by the independent fixture or
+# the earlier/current human native projection.
+WORKER_READY = re.compile(r'\r\n(?:  \| | {2}| {6})?WORKER_READY (\d+)')
+
 
 
 class PtySession:
@@ -189,7 +193,7 @@ class PtySession:
             # Terminal mode restoration is a nonprinting CSI sequence; it
             # must not hide the independently printed worker PID marker.
             plain = re.sub(r'\x1b\[[0-?]*[ -/]*[@-~]', '', self.text)
-            match = re.search(r'\r\n(?:  \| )?WORKER_READY (\d+)', plain)
+            match = WORKER_READY.search(plain)
             if match:
                 break
             self.drain(.05)
@@ -267,7 +271,7 @@ class InterruptPTYTests(unittest.TestCase):
         self.assertGreaterEqual(result['pause_seconds'],.15)
         self.assertIn('WORKER_DONE %s' % pid,result['stdout'])
         self.assertIn('RESUME_CHECK_OK',s.text)
-        self.assertEqual(len(re.findall(r'\r\n(?:  \| )?WORKER_READY ', s.text)),1)
+        self.assertEqual(len(WORKER_READY.findall(s.text)),1)
 
     def test_skip_waits_for_exit_and_cannot_be_a_success(self):
         s=self.session(duration=15);pid=s.ready();s.interrupt();s.wait('Worker state: paused');s.answer('s')
@@ -375,7 +379,7 @@ class InterruptPTYTests(unittest.TestCase):
     def test_invalid_choice_reprompts_without_restarting(self):
         s=self.session(duration=.8);s.ready();s.interrupt();s.wait('Worker state: paused');s.answer('nonsense')
         s.wait('Resume this run', after='Choose a displayed action.');s.answer('r');self.assertEqual(s.result()['returncode'],0)
-        self.assertEqual(len(re.findall(r'\r\n(?:  \| )?WORKER_READY ', s.text)),1)
+        self.assertEqual(len(WORKER_READY.findall(s.text)),1)
 
     def test_sigterm_outside_menu_cancels_no_prompt(self):
         s=self.session(duration=15);s.ready();os.kill(s.pid,signal.SIGTERM)

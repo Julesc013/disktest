@@ -8,6 +8,7 @@ all 25 independent combinations on the same representative workload.
 """
 import argparse
 import concurrent.futures
+from collections import Counter
 import hashlib
 import json
 import os
@@ -19,7 +20,7 @@ import time
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
-from disktest_core import events
+from disktest_core import events, transcript
 from source_metadata import runtime_binding, verify_runtime_binding
 from validate_cli08 import EXPECTED, RESULT_LABELS, check_cli_result, runtime_metadata
 
@@ -41,11 +42,10 @@ def event_rows(body):
 
 
 def project(rows, level):
-    return ''.join(events.render_event(events.Event(json.dumps(row, ensure_ascii=True, sort_keys=True,
-        separators=(',', ':'), allow_nan=False)), level) for row in rows)
+    return ''.join(events.project_events(rows, level))
 
 
-def validate_case(name, display, log, code, console, journal, stderr):
+def validate_case(name, display, log, code, console, journal, stderr, internal_debug):
     expected_code, expected_disposition = EXPECTED[name]
     if code != expected_code:
         raise ValueError('Expected exit %s, got %s' % (expected_code, code))
@@ -55,21 +55,47 @@ def validate_case(name, display, log, code, console, journal, stderr):
         raise ValueError('Silent display emitted routine output')
     if log == 'none' and journal is not None or log != 'none' and journal is None:
         raise ValueError('Log choice does not match actual activity file')
-    if display == log and display != 'none' and console != journal:
-        raise ValueError('Equal-level console and activity file are not byte-identical')
-    rows = event_rows(console) if display == 'debug' else event_rows(journal) if log == 'debug' else None
-    if rows:
-        if log != 'none' and rows[-1]['kind'] != 'journal.close':
-            raise ValueError('Debug record did not reach its journal close boundary')
-        if log != 'debug' and journal is not None and project(rows, log) != journal:
+    if display == log and display not in ('none', 'debug') and console != journal:
+        raise ValueError('Equal-level human console and activity file are not byte-identical')
+    rows = event_rows(internal_debug)
+    if rows[-1]['kind'] != 'journal.close' or rows[-1]['payload'].get('role') != 'internal-debug':
+        raise ValueError('Required internal Debug did not reach its close boundary')
+    if display == 'debug' and console != internal_debug:
+        raise ValueError('Debug stdout differs from the mandatory private journal')
+    operator_closes = [r for r in rows if r['kind'] == 'journal.close' and r['payload'].get('role') == 'operator']
+    if log != 'none':
+        if len(operator_closes) != 1:
+            raise ValueError('Missing operator segment close')
+        operator_rows = rows[:operator_closes[0]['sequence']]
+        if log == 'debug':
+            if event_rows(journal) != operator_rows:
+                raise ValueError('Operator Debug differs from its canonical event prefix')
+        elif project(operator_rows, log) != journal:
             raise ValueError('Journal differs from its Debug-event projection')
-        if display != 'debug' and project(rows, display) != console:
-            raise ValueError('Console differs from its Debug-event projection')
+    elif operator_closes:
+        raise ValueError('No-operator-file invocation closed an operator file')
+    if display != 'debug' and project(rows, display) != console:
+        raise ValueError('Console differs from its Debug-event projection')
+    if rows:
         # Evaluate commands and result in a human projection of the actual
         # Debug stream, rather than require technical dumps in Normal.
         verbose = project(rows, 'verbose')
         if not check_cli_result(name, code, verbose):
             raise ValueError('Debug command/coverage data contradicts expected outcome')
+        actual = Counter(line.strip() for line in verbose.splitlines() if line.startswith('  $ '))
+        starts = [row['payload'] for row in rows if row['kind'] == 'command.start']
+        expected = Counter(transcript.command_text(item).strip() for item in starts)
+        if actual != expected:
+            raise ValueError('Verbose does not retain each actual command start exactly once')
+        normal = project(rows, 'normal')
+        normal_commands = Counter(line.strip() for line in normal.splitlines() if line.startswith('  $ '))
+        mandatory = Counter(transcript.command_text(item).strip() for item in starts if item.get('normal_visibility') == 'live')
+        if any(normal_commands[command] < count for command, count in mandatory.items()):
+            raise ValueError('Normal omitted a state-changing/principal-I/O attempt')
+        concise = project(rows, 'concise')
+        for stage in (row['payload'] for row in rows if row['kind'] == 'stage.start'):
+            if 'Step %s of %s - %s' % (stage['index'], stage['total'], stage['title']) not in concise:
+                raise ValueError('Concise omits an attempted stage')
     for level, body in ((display, console), (log, journal)):
         if level not in ('concise', 'normal', 'verbose') or body is None:
             continue
@@ -78,8 +104,12 @@ def validate_case(name, display, log, code, console, journal, stderr):
         card = re.split(r'\nResult\n-+\n', body)[-1]
         if len(cards) != 1 or expected not in ' '.join(card.split()) or 'Why:' not in card or 'Next:' not in card:
             raise ValueError('Missing, duplicate or incorrect result card (%s)' % level)
-        if level in ('concise', 'normal') and 'CMD [SYNTHETIC]' in body:
+        if level == 'concise' and any(line.startswith('  $ ') for line in body.splitlines()):
             raise ValueError('Routine native command leaked into %s' % level)
+        if level in ('normal', 'verbose') and re.search(r'^\s*\{"(?:category|schema|event_id|command_id|jobs|blockdevices|smartctl)"\s*:', body, re.M):
+            raise ValueError('Raw machine event/native body leaked into ' + level)
+        if '[SYNTHETIC]' in body or re.search(r'^\s*stdout:', body, re.M):
+            raise ValueError('Redundant output/provenance labels in ' + level)
         if level == 'verbose' and not check_cli_result(name, code, body):
             raise ValueError('Verbose commands/coverage contradict expected outcome')
     guidance = None
@@ -96,7 +126,7 @@ def validate_case(name, display, log, code, console, journal, stderr):
         stages = []
     return {'expected_disposition': expected_disposition, 'result': guidance,
             'events': len(rows or []), 'stages': [{'key': s['key'], 'status': s['status'], 'attempted': s.get('attempted')} for s in stages],
-            'equal_bytes': display == log, 'debug_projection_verified': bool(rows), 'status': 'passed'}
+            'equal_bytes': display == log and display != 'debug', 'debug_projection_verified': bool(rows), 'status': 'passed'}
 
 
 def verify(directory, root=ROOT):
@@ -122,7 +152,7 @@ def verify(directory, root=ROOT):
             require(path.is_file() and not path.is_symlink() and path.stat().st_size == artifact['bytes'] and sha(path) == artifact['sha256'],
                     'Changed/missing transcript ' + str(relative))
             contents[kind] = path.read_text(encoding='utf-8')
-        actual = validate_case(row['scenario'], row['display'], row['log'], row['exit'], contents['console'], contents.get('journal'), contents['control'])
+        actual = validate_case(row['scenario'], row['display'], row['log'], row['exit'], contents['console'], contents.get('journal'), contents['control'], contents['internal_debug'])
         require(actual == row['assessment'], 'Transcript assessment differs from actual bytes: ' + str(keys))
     require(not any(p.suffix.lower() in ('.png', '.jpg', '.jpeg') for p in directory.rglob('*')), 'Text evidence contains an image')
     return report
@@ -155,15 +185,21 @@ def capture(directory, selected, workers=8, cross=True):
             argv.append('--discard')
         began = time.monotonic()
         proc = subprocess.run(argv, cwd=str(ROOT), stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=90,
-            env=dict(os.environ, TERM='dumb', COLUMNS='100', LINES='30', PYTHONIOENCODING='utf-8'))
+            env=dict(os.environ, XDG_STATE_HOME=str(folder / 'state'), TERM='dumb', COLUMNS='100', LINES='30', PYTHONIOENCODING='utf-8'))
         paths = {'console': folder / 'console.txt', 'control': folder / 'control.txt'}
         paths['console'].write_bytes(proc.stdout)
         paths['control'].write_bytes(proc.stderr)
         if log_path.is_file():
             paths['journal'] = log_path
+        internal = list((folder / 'state' / 'disktest' / 'logs').glob('session-*.jsonl'))
+        if len(internal) == 1:
+            paths['internal_debug'] = folder / 'internal_debug.jsonl'
+            internal[0].rename(paths['internal_debug'])
         try:
+            if len(internal) != 1:
+                raise ValueError('Expected exactly one private Debug journal')
             result = validate_case(name, display, log, proc.returncode, proc.stdout.decode('utf-8'),
-                log_path.read_text() if log_path.is_file() else None, proc.stderr.decode('utf-8'))
+                log_path.read_text() if log_path.is_file() else None, proc.stderr.decode('utf-8'), paths['internal_debug'].read_text())
         except (UnicodeError, ValueError, KeyError) as exc:
             result = {'status': 'failed', 'reason': str(exc)}
         row = {'scenario': name, 'display': display, 'log': log, 'exit': proc.returncode,

@@ -232,7 +232,7 @@ def main():
                         receipt['columns'], receipt['resize_events'], title))
             else:
                 guard = raw.find(b'Temperature guard:')
-                command = raw.find(b'CMD [SYNTHETIC]', guard) if guard >= 0 else -1
+                command = raw.find(b'  $ ', guard) if guard >= 0 else -1
                 if command < 0:
                     raise RuntimeError('Temperature preview did not reach a reviewable plan: ' + name)
                 # An enabled guard may correctly stop in preflight, before

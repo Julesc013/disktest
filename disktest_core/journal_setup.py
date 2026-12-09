@@ -10,43 +10,63 @@ from . import events as events_module
 from . import disk_health
 from . import log_backing
 from . import process_supervision
+from . import recording
 from . import runtime_errors
 from . import settings as settings_module
 from . import terminal_ui
 
 
-def enable_recording(config, device, ui, runner):
-    """Change the single log choice only at a settled, reviewable boundary."""
+def enable_recording(config, device, ui, runner, *, select_history=False):
+    """Change the operator projection only at a settled boundary."""
     if runner is None:
         ui.text('Logging can be configured once a target context is available; no file was created.')
         return
     if (runner.active is not None or getattr(runner, 'blocked_reason', '') or ui.audit_failed or
             any(getattr(runner, name, None) is not None for name in ('internal_actor', 'advisory_actor', 'firmware_actor')) or
-            getattr(ui.log, 'pending_io', None) is not None):
+            recording.pending(ui)):
         raise runtime_errors.CheckError('Logging cannot change while activity or custody is unresolved')
     old_log = ui.log
     try:
-        selected = ui.question('Log level', config.log_level, events_module.LOG_LEVELS,
-            help_text='Concise/normal are summaries; verbose/debug cover complete application events. A new segment cannot reconstruct earlier omitted history.')
-        if selected == config.log_level and ((old_log is not None and old_log.active) or selected == 'none'):
+        history = config.log_history
+        selected = config.log_level
+        if select_history:
+            history = ui.question('Activity-file history', history, events_module.LOG_HISTORY_MODES,
+                help_text='Append retains every sampled state. Display retains the logical terminal buffer. Both append without rewriting; internal Debug is unchanged.')
+        else:
+            selected = ui.question('Log level', selected, events_module.LOG_LEVELS,
+                help_text='Concise records the procedure; Normal adds key commands; Verbose is the human trace; Debug is an optional extra machine copy. The internal Debug journal is always on.')
+        if selected == config.log_level and (history == config.log_history or selected == 'none') and ((old_log is not None and old_log.active) or selected == 'none'):
+            config.log_history = history
+            if select_history:
+                settings_module.record_origin(config, 'log_history', 'editor')
             config.log_origin, config.log_explicit = 'explicit settled-boundary choice', True
             settings_module.record_origin(config, 'log_level', 'editor')
             ui.event('settings.selection', {**settings_module.selection_metadata(config, 'log_level'),
                      'operation_authorization': False}, 'debug')
-            ui.text('Log choice unchanged.', role='secondary')
+            if select_history:
+                ui.event('settings.selection', {**settings_module.selection_metadata(config, 'log_history'),
+                         'operation_authorization': False}, 'debug')
+                ui.text('Activity-file history preference: ' + history + '.', role='secondary')
+            else:
+                ui.text('Log choice unchanged.', role='secondary')
             return
         destination = None
         if selected != 'none':
             identity = log_operator_identity()
-            proposed = default_log_destination(selected, identity, ui.events.session_id + '-%06d' % ui.events.sequence)
+            proposed = (target_log_destination(selected, identity, ui.events.session_id, config, device, runner.simulated)
+                        if device is not None else helper_log_destination(selected, identity, config))
             destination = ui.question('New log destination', proposed,
                 hint='A new exact path is required. Back preserves the existing log and settings; earlier files remain retained.')
+            if destination == proposed:
+                destination = None  # Use the code-owned default preparation/collision path.
     except runtime_errors.Back:
         ui.text('Log choice unchanged.', role='secondary')
         return
     if old_log is not None and old_log.active:
+        ui.finish_progress()
         ui.event('journal.segment_change', {'old_path': old_log.path, 'old_level': old_log.level,
-                 'new_level': selected, 'reason': 'explicit operator choice at settled boundary'})
+                 'new_level': selected, 'old_history': old_log.history, 'new_history': history,
+                 'reason': 'explicit operator choice at settled boundary'})
         try:
             old_log.close()
         except BaseException:
@@ -61,19 +81,25 @@ def enable_recording(config, device, ui, runner):
                 + '. Final synchronized sequence: ' + str(old_log.last_synchronized_sequence)
                 + '. This receipt is outside that closed file; earlier writes and coverage remain unchanged.')
     config.log_level, config.log_origin, config.log_explicit = selected, 'explicit settled-boundary choice', True
+    config.log_history = history
     settings_module.record_origin(config, 'log_level', 'editor')
+    if select_history:
+        settings_module.record_origin(config, 'log_history', 'editor')
+        ui.event('settings.selection', {**settings_module.selection_metadata(config, 'log_history'),
+                 'operation_authorization': False}, 'debug')
     config.log_path, config.log_setup_done = destination, False
-    ui.log = journal_store.EvidenceLog(level=selected)
-    ui.event('journal.capture_boundary', {'meaning': ('Recording stops here; later activity is screen-only' if selected == 'none' else
-        'Recording begins here; earlier discarded or filtered output is unavailable'),
+    ui.log = journal_store.EvidenceLog(level=selected, history=history)
+    ui.event('journal.capture_boundary', {'meaning': ('Operator recording stops here; internal Debug continues' if selected == 'none' else
+        'New operator segment begins here; earlier content remains in internal Debug'),
         'previous_path': old_log.path if old_log is not None else None,
         'previous_level': old_log.level if old_log is not None else 'none',
         'previous_last_synchronized_sequence': old_log.last_synchronized_sequence if old_log is not None else None,
-        'new_level': selected, 'new_path': destination})
+        'new_level': selected, 'new_path': destination, 'new_history': history})
     ui.event('settings.selection', {**settings_module.selection_metadata(config, 'log_level'),
              'operation_authorization': False}, 'debug')
-    ui.field('Recording boundary', 'Stops here; later activity is screen-only' if selected == 'none' else
-             'Begins here; earlier discarded or filtered output is unavailable')
+    ui.field('Recording boundary', 'Operator file stops here; internal Debug continues' if selected == 'none' else
+             'New operator segment begins here; earlier content remains in internal Debug' +
+             (' | SIMULATION — no real device access' if runner.simulated else ''))
     interactive = config.interactive
     config.interactive = False  # The exact level/path were just reviewed once.
     try:
@@ -151,10 +177,24 @@ def target_log_destination(level, identity, session_id, config, device, simulate
     brand = config.brand or disk_health.suggested_brand(device)
     if brand.lower() == 'unknown' and device.vendor:
         brand = device.vendor
-    name = journal_store.suggested_log_name(brand.upper(), device.model, device.serial or device.wwn, level)
+    name = journal_store.suggested_log_name(brand.upper(), device.model, device.serial or device.wwn, level,
+                                           order_ref=config.order_ref)
     # Synthetic fixtures retain the test/state-directory isolation; physical
     # target records use the verified invoking account's home.
-    parent = Path(default_log_destination(level, identity, session_id)).parent if simulated else Path(identity['home'])
+    parent = operator_state_directory(identity) if simulated else Path(identity['home'])
+    return unused_log_name(parent / name)
+
+
+def operator_state_directory(identity):
+    private = Path(default_log_destination('debug', identity, '')).parent
+    return (private.parent if private.name == 'logs' else private) / 'operator-logs'
+
+
+def helper_log_destination(level, identity, config):
+    """An explicitly requested device-free file has no disk identity."""
+    parent = operator_state_directory(identity)
+    name = journal_store.suggested_log_name('DiskTest', config.command.upper(), 'NO-TARGET', level,
+                                           order_ref=config.order_ref)
     return unused_log_name(parent / name)
 
 
@@ -238,6 +278,72 @@ def normalize_log_destination(path, identity):
         path = str(Path(identity['home']) / path[2:])
     return os.path.abspath(path)
 
+
+def open_protected_log(log, destination, identity, runner, device=None, *, target_free=False, prepare=False):
+    """The same owner, no-follow, backing, and read-access contract for both roles."""
+    if prepare:
+        prepare_default_log_directory(destination, identity, runner, target_free=target_free)
+    def inspect_parent():
+        parent = os.stat(str(Path(destination).parent), follow_symlinks=False)
+        if parent.st_uid != identity['uid']:
+            raise runtime_errors.CheckError('Log parent is not owned by the verified intended account; choose an account-owned private destination')
+        return {'device': parent.st_dev, 'inode': parent.st_ino}
+    parent = runner.local_io('Checking the selected log directory', inspect_parent)
+    def guard(fd, opened_parent):
+        if (opened_parent.st_dev, opened_parent.st_ino) != (parent['device'], parent['inode']):
+            raise runtime_errors.CheckError('Log parent directory changed during selection')
+        if target_free:
+            return log_backing.target_free_log_directory_guard(fd, opened_parent)
+        return log_backing.log_directory_guard(fd, opened_parent, device, simulated=runner.simulated)
+    log.open(destination, directory_guard=guard, owner=(identity['uid'], identity['gid']))
+    verify_log_operator_access(log, identity, runner)
+
+
+def configure_internal_logging(ui, runner, device=None, *, target_free=False):
+    """Establish mandatory private Debug before any target-capable work."""
+    log = getattr(ui, 'internal_log', None)
+    if log is None:
+        return
+    if log.failed or log.closed:
+        raise runtime_errors.CheckError('Required internal Debug journal is unavailable')
+    if log.active:
+        return
+    try:
+        identity = log_operator_identity()
+        destination = unused_log_name(default_log_destination('debug', identity, ui.events.session_id))
+        open_protected_log(log, destination, identity, runner, device, target_free=target_free, prepare=True)
+        ui.event('logging.selection', {'role': 'internal-debug', 'path': log.path, 'level': 'debug', 'history': 'append',
+                 'owner_uid': identity['uid'], 'owner_gid': identity['gid'], 'owner_route': identity['route'],
+                 'operator_access_verified': True, 'backing': log.directory_observation})
+        if log.directory_observation.get('volatile'):
+            ui.say('Internal Debug is on volatile storage; copy evidence before shutdown.', 'WARN')
+    except BaseException as exc:
+        log.failed = True
+        log.failure_reason = 'Required internal Debug journal could not be established: ' + str(exc)
+        ui.log_failed = True
+        runner.blocked_reason = log.failure_reason
+        raise
+
+
+def collect_order_reference(config, device, ui, *, ask=False):
+    """Collect an identifier for the file and evidence, never attest the order."""
+    if device is None or getattr(config, '_order_ref_prompted', False):
+        return
+    if ask and not config.order_ref:
+        while True:
+            value = ui.question('Work order reference', '',
+                hint='Usually QO followed by six digits (e.g. QO123456). Enter a reference, or leave blank if unavailable. This does not confirm the order.')
+            if isinstance(value, str) and len(value) <= 2000 and all(c.isprintable() for c in value):
+                value = value.strip()
+                config.order_ref = value.upper() if re.fullmatch(r'qo[0-9]{6}', value, re.I) else value
+                break
+            ui.text('Enter a bounded order reference without control characters, or leave blank.', role='warning')
+    config._order_ref_prompted = True
+    if config.order_ref:
+        ui.field('Work order reference', config.order_ref)
+    ui.event('target.identity', {'path': device.path, 'serial': device.serial, 'model': device.model,
+             'wwn': device.wwn, 'size': device.size, 'work_order_reference': config.order_ref})
+
 def configure_logging(config, device, ui, runner, diagnostic=False, *, target_free=False, force_open=False):
     """Retain a bounded prelude, then establish the protected named journal."""
     if target_free and device is not None:
@@ -247,24 +353,31 @@ def configure_logging(config, device, ui, runner, diagnostic=False, *, target_fr
         raise runtime_errors.CheckError('Evidence logger was not initialized')
     if runner is not None:
         runner.bind_recording_status()
+    configure_internal_logging(ui, runner, device, target_free=target_free)
     if config.log_setup_done:
+        collect_order_reference(config, device, ui)
         if device is not None:
             log_backing.checkpoint_log(ui, device, runner)
         return
     if config.interactive and not config.log_explicit:
-        ui.text('Activity files can include device serials and local paths. Concise/normal retain summaries; verbose/debug retain complete application events. Nothing is uploaded.')
+        ui.text('Activity files can include device serials and local paths. Verbose is the default operator log. The separate private Debug journal is always retained; nothing is uploaded.')
         config.log_level = ui.question('Log level', config.log_level, events_module.LOG_LEVELS,
-            help_text='none creates no activity file or automatic recovery companion. Early events are retained; the default file is named after target identity is confirmed. Display level remains independent.')
+            help_text='None disables the optional operator file and its recovery companion only. The default operator filename includes the order and disk identity; internal Debug remains on.')
         config.log_origin = 'interactive choice'
         config.log_explicit = True
         settings_module.record_origin(config, 'log_level', 'editor')
         ui.event('settings.selection', {**settings_module.selection_metadata(config, 'log_level'),
                  'operation_authorization': False}, 'debug')
     log.level = config.log_level
+    log.history = config.log_history
+    collect_order_reference(config, device, ui, ask=bool(
+        getattr(ui, 'internal_log', None) is not None and config.interactive and
+        config.log_level != 'none' and not config.log_path))
     if config.log_level == 'none':
         log.discard()
         config.log_setup_done = True
-        ui.text('Activity logging: none; no automatic recovery companion. Save the terminal buffer if needed.', role='secondary')
+        ui.text('Activity logging: none; no automatic recovery companion. Internal Debug remains on.' if getattr(ui, 'internal_log', None) else
+                'Activity logging: none; no automatic recovery companion. Save the terminal buffer if needed.', role='secondary')
         return
     if device is None and not config.log_path and not target_free and not force_open:
         ui.text('Log: preparing a private activity file after target identity is checked.', role='secondary')
@@ -273,7 +386,7 @@ def configure_logging(config, device, ui, runner, diagnostic=False, *, target_fr
     explicit_path = bool(config.log_path)
     session_id = ui.events.session_id + '-%06d' % ui.events.sequence
     suggested = config.log_path or (target_log_destination(config.log_level, identity, session_id, config, device, runner.simulated)
-                    if device is not None else default_log_destination(config.log_level, identity, session_id))
+                    if device is not None else helper_log_destination(config.log_level, identity, config))
     # Keep the raw proposal until validation so an invalid directory-only name
     # cannot silently become a file name after abspath().
     ui.field('Log owner', '%s (UID %d, GID %d)' % (identity['route'], identity['uid'], identity['gid']), minimum='verbose')
@@ -283,31 +396,14 @@ def configure_logging(config, device, ui, runner, diagnostic=False, *, target_fr
         destination = None
         try:
             destination = normalize_log_destination(proposed, identity)
-            if not explicit_path and proposed == suggested:
-                prepare_default_log_directory(destination, identity, runner, target_free=target_free)
-            def inspect_parent():
-                parent = os.stat(str(Path(destination).parent), follow_symlinks=False)
-                if parent.st_uid != identity['uid']:
-                    raise runtime_errors.CheckError('Log parent is not owned by the verified intended account; choose an account-owned private destination')
-                return {'device': parent.st_dev, 'inode': parent.st_ino}
-            parent = runner.local_io('Checking the selected log directory', inspect_parent)
-            def guard(fd, opened_parent):
-                if (opened_parent.st_dev, opened_parent.st_ino) != (parent['device'], parent['inode']):
-                    raise runtime_errors.CheckError('Log parent directory changed during selection')
-                if target_free:
-                    return log_backing.target_free_log_directory_guard(fd, opened_parent)
-                return log_backing.log_directory_guard(fd, opened_parent, device, simulated=runner.simulated)
-            log.open(destination, directory_guard=guard, owner=(identity['uid'], identity['gid']))
-            verify_log_operator_access(log, identity, runner)
+            open_protected_log(log, destination, identity, runner, device, target_free=target_free,
+                               prepare=not explicit_path and proposed == suggested)
             config.log_path, config.log_setup_done = log.path, True
-            ui.event('logging.selection', {'path': log.path, 'level': log.level, 'origin': config.log_origin,
+            ui.event('logging.selection', {'role': 'operator', 'path': log.path, 'level': log.level, 'origin': config.log_origin,
+                     'history': log.history, 'work_order_reference': config.order_ref,
                      'owner_uid': identity['uid'], 'owner_gid': identity['gid'], 'owner_route': identity['route'],
                      'operator_access_verified': True, 'backing': log.directory_observation})
-            if device is not None:
-                ui.event('target.identity', {'path': device.path, 'serial': device.serial, 'model': device.model,
-                         'wwn': device.wwn, 'size': device.size})
-            ui.field('Log', log.path)
-            ui.field('Log level', log.level)
+            ui.field('Log', log.path + ' | Log level: ' + log.level + (' | display history' if log.history == 'display' else ''))
             ui.field('Log protection', 'Private file (0600); intended-account read access verified', minimum='verbose')
             ui.field('Log backing', log_backing.describe_checked_backing(log.directory_observation), minimum='verbose')
             if identity['route'] == 'direct-root':
@@ -340,7 +436,8 @@ def configure_logging(config, device, ui, runner, diagnostic=False, *, target_fr
                 log.level = 'none'
                 log.discard()
                 config.log_path, config.log_setup_done = None, True
-                ui.text('Activity logging: none; no automatic recovery companion. Save the terminal buffer if needed.', role='secondary')
+                ui.text('Activity logging: none; no automatic recovery companion. Internal Debug remains on.' if getattr(ui, 'internal_log', None) else
+                        'Activity logging: none; no automatic recovery companion. Save the terminal buffer if needed.', role='secondary')
                 return
             if action == 'cancel':
                 raise runtime_errors.OperatorQuit('Operator cancelled protected journal setup')

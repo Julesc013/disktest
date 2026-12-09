@@ -17,6 +17,7 @@ from . import command_contracts
 from . import command_output
 from . import control_state
 from . import disk_health
+from . import health_observation
 from . import dispatch
 from . import log_backing
 from . import models
@@ -113,9 +114,9 @@ class Probe:
         if not self.runner.available("smartctl"):
             self.last_smart_issues = ["smartctl unavailable; health telemetry not established"]
             return {}, self.last_smart_issues
-        result = (self.recovery.run(self.recovery_observation_route, args, timeout=45, display=False, announce=True)
+        result = (self.recovery.run(self.recovery_observation_route, args, timeout=45, display=False, announce=announce)
                   if self.recovery_observation_route is not None else
-                  self.runner.run(args, timeout=45, display=False, announce=True))
+                  self.runner.run(args, timeout=45, display=False, announce=announce))
         self.last_smart_result = result
         if result.returncode and self.ui.quiet_depth and not self.ui.debug and hasattr(self.runner, "remember_diagnostic"):
             self.runner.remember_diagnostic(result)
@@ -166,7 +167,7 @@ class Probe:
             core_args = command_builders.smart_command(dataclasses.replace(device, protocol=protocol), core=True)
             route = self.recovery_observation_route or self.recovery.route("smart-query", result, repr(device.identity()),
                 "Collect the supported narrower read-only SMART query; original command and required evidence remain recorded.")
-            alternative = self.recovery.run(route, core_args, timeout=45, display=False, announce=True)
+            alternative = self.recovery.run(route, core_args, timeout=45, display=False, announce=announce)
             if alternative.interrupted or alternative.timed_out or alternative.returncode < 0:
                 raise runtime_errors.Cancelled("Core SMART query did not complete; no testing can be approved")
             attempt = admission.diagnostic_attempt(comparison_target, None, alternative)
@@ -184,7 +185,7 @@ class Probe:
                     # unknown error. Request one expanded read-only trace; only
                     # an identified optional unsupported operation may recover.
                     trace_args = args[:-1] + ["-r", "scsiioctl,2", args[-1]]
-                    trace = self.recovery.run(route, trace_args, timeout=45, display=False, announce=True)
+                    trace = self.recovery.run(route, trace_args, timeout=45, display=False, announce=announce)
                     if trace.interrupted or trace.timed_out or trace.returncode < 0:
                         raise runtime_errors.Cancelled("Expanded SCSI diagnostic did not complete; no testing can be approved")
                     trace_attempt = admission.diagnostic_attempt(comparison_target, None, trace)
@@ -207,7 +208,7 @@ class Probe:
                 if hasattr(self.runner, "mark_diagnostic_recovered"):
                     self.runner.mark_diagnostic_recovered(result, alternative, cause)
                 self.last_smart_recovered = [note]
-                original_health = disk_health.decode_health(obj)
+                original_health = health_observation.decode_health(obj)
                 if original_health.get("scsi_grown_defect_unknown"):
                     self.last_smart_limitations.append("Grown-defect element count remains unknown; the native byte length is not a count")
                     core["_disktest_grown_defect_unknown"] = original_health["scsi_grown_defect_bytes"]
@@ -704,7 +705,8 @@ class Probe:
 
     def _enrich(self, dev, verbose):
         dev.kernel_identity = {key: getattr(dev, key) for key in ("serial", "model", "vendor", "wwn")}
-        obj, issues = self.smart(dev, announce=verbose)
+        with self.ui.native_purpose('Identity and health' if verbose else 'Identity recheck'):
+            obj, issues = self.smart(dev, announce=verbose)
         dev.telemetry_limitations = list(self.last_smart_limitations)
         dev.recovered_diagnostics = list(self.last_smart_recovered)
         dev.selftest_estimates = disk_health.reported_selftest_seconds(obj)
@@ -765,7 +767,7 @@ class Probe:
         if "scsi_grown_defect_list" in obj and value_parsing.exact_int(obj["scsi_grown_defect_list"]) is None:
             admission_codes.add(dev, "H-HEALTH-EVIDENCE", "Malformed grown-defect count")
             return
-        dev.health = disk_health.decode_health(obj)
+        dev.health = health_observation.decode_health(obj)
         if dev.health.get("invalid"):
             admission_codes.add(dev, "H-HEALTH-EVIDENCE", "Health telemetry contains malformed or unavailable numeric fields")
         if not obj:

@@ -68,11 +68,19 @@ def emitted_synthetic_commands(buffer):
     """Rejoin wrapped command continuations before checking forbidden effects."""
     commands, current = [], None
     for line in buffer.splitlines():
+        if line.startswith('  $ '):
+            # Current runtime emits exact argv on an unbroken logical line.
+            # The planned command preview is unindented. Do not append the
+            # following native result to the command under test.
+            commands.append(line[4:])
+            current = None
+            continue
         match = re.search(r'CMD \[SYNTHETIC\]\s+(.*)', line)
         if match:
             current = match[1]
             commands.append(current)
-        elif current is not None and re.match(r'^\s{2,}\S', line):
+        elif current is not None and re.match(r'^\s{2,}\S', line) and not re.match(
+                r'^\s*(?:Effect:|stdout:|stderr:|Exit status:|EXIT \[SYNTHETIC\]:|executable:|Supplied input|command:|fio status sample)', line):
             commands[-1] += ' ' + line.strip()
         else:
             current = None

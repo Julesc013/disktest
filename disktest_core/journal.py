@@ -23,6 +23,7 @@ from . import events as events_module
 from . import runtime_errors
 from . import status_board
 from . import text_formatting
+from . import transcript
 from . import value_parsing
 
 
@@ -31,7 +32,7 @@ from . import process_supervision
 LOG_CATEGORIES = events_module.EVENT_CATEGORIES
 
 
-def suggested_log_name(brand, model, serial, level=None):
+def suggested_log_name(brand, model, serial, level=None, *, order_ref=None):
     """Portable identity-derived filename; its components never become paths."""
     import unicodedata
 
@@ -44,9 +45,14 @@ def suggested_log_name(brand, model, serial, level=None):
             clean = clean[:limit - 9].rstrip("_-") + "_" + hashlib.sha256(original.encode("utf-8", "surrogatepass")).hexdigest()[:8]
         return clean
 
-    return "_".join((component(brand, "UNKNOWN-BRAND", 32),
-                     component(model, "UNKNOWN-MODEL", 80),
-                     component(serial, "UNKNOWN-SERIAL", 64))) + (".jsonl" if level == "debug" else ".log" if level is not None else ".log.txt")
+    parts = [component(brand, "UNKNOWN-BRAND", 32), component(model, "UNKNOWN-MODEL", 80),
+             component(serial, "UNKNOWN-SERIAL", 64)]
+    if order_ref is not None:
+        order = str(order_ref).strip()
+        if re.fullmatch(r'qo[0-9]{6}', order, re.I):
+            order = order.upper()
+        parts.insert(0, component(order, "NO-ORDER", 32))
+    return "_".join(parts) + (".jsonl" if level == "debug" else ".log.txt")
 
 
 class EvidenceLog:
@@ -62,7 +68,7 @@ class EvidenceLog:
     None. The log is not a tamper-proof or crash-proof audit system.
     """
     def __init__(self, level="debug", max_buffer_bytes=4 * 1024 * 1024,
-                 max_buffer_records=4096, isolated=True):
+                 max_buffer_records=4096, isolated=True, *, history='append', role='operator'):
         if type(max_buffer_bytes) is not int or max_buffer_bytes <= 0:
             raise runtime_errors.CheckError("Log prelude byte limit must be a positive integer")
         if type(max_buffer_records) is not int or max_buffer_records <= 0:
@@ -91,6 +97,11 @@ class EvidenceLog:
         self._file_identity = None
         self._owner = None
         self.directory_observation = {}
+        if role not in ('operator', 'internal-debug'):
+            raise runtime_errors.CheckError('Unknown journal role')
+        self.role = role
+        self._history = 'append'
+        self._progress_retention = transcript.ProgressRetention()
         self._level = "debug"
         self.events = events_module.EventStream(self.accept_event)
         self.last_written_sequence = 0
@@ -100,6 +111,7 @@ class EvidenceLog:
         self.pending_io = None
         self.status_observer = None
         self.level = level
+        self.history = history
 
     def _io_notice(self, message):
         # The writer is itself an event sink. Reporting its wait through that
@@ -368,17 +380,27 @@ class EvidenceLog:
     def level(self, value):
         if value not in events_module.LOG_LEVELS:
             raise runtime_errors.CheckError("Unknown log level; choose none, concise, normal, verbose or debug")
+        if self.role == 'internal-debug' and value != 'debug':
+            raise runtime_errors.CheckError('The internal Debug journal cannot be downgraded')
         if self.active and self._level != value:
             raise runtime_errors.CheckError("Changing a live log projection requires finalizing its segment at a settled boundary")
         self._level = value
 
+    @property
+    def history(self):
+        return self._history
+
+    @history.setter
+    def history(self, value):
+        if value not in events_module.LOG_HISTORY_MODES or self.role == 'internal-debug' and value != 'append':
+            raise runtime_errors.CheckError('Invalid journal history mode')
+        if self.active and self._history != value:
+            raise runtime_errors.CheckError('Changing live journal history requires a new settled segment')
+        self._history = value
+
     @staticmethod
     def _stamp():
         return datetime.datetime.now().astimezone().strftime("%Y-%m-%d %H:%M:%S %Z")
-
-    def _accept(self, category):
-        return self.level != 'none' and (category in ("display", "progress") or
-            self.level in ("verbose", "debug") or category == 'native' and self.level == 'normal')
 
     def _fail(self, reason, cause=None):
         self.failed = True
@@ -402,6 +424,8 @@ class EvidenceLog:
             identity = (current.st_dev, current.st_ino)
             if not stat.S_ISREG(current.st_mode) or not stat.S_ISREG(entry.st_mode):
                 raise runtime_errors.CheckError("the destination is no longer a regular file")
+            if not fcntl.fcntl(self.fd, fcntl.F_GETFL) & os.O_APPEND:
+                raise runtime_errors.CheckError("the journal descriptor is no longer append-only")
             if identity != self._file_identity or (entry.st_dev, entry.st_ino) != identity:
                 raise runtime_errors.CheckError("the named log file was replaced or moved")
             if current.st_nlink != 1 or current.st_size != self.bytes_written:
@@ -446,9 +470,11 @@ class EvidenceLog:
         if self.closed:
             raise runtime_errors.CheckError("Evidence log was already closed; later evidence cannot be recorded")
         if self.active:
-            data = events_module.render_event(event, self.level).encode('utf-8')
-            if data:
-                self._write_bytes(data)
+            records = events_module.retained_records(event, self.level, self._progress_retention, self.history)
+            if records:
+                for body, _style in records:
+                    if body:
+                        self._write_bytes(body.encode('utf-8'))
                 self.last_written_sequence = event.as_dict()['sequence']
                 if self.first_written_sequence is None:
                     self.first_written_sequence = self.last_written_sequence
@@ -558,7 +584,10 @@ class EvidenceLog:
             if observation is False:
                 raise runtime_errors.CheckError("Log directory is not confirmed separate from the tested disk")
             self.directory_observation = observation if isinstance(observation, dict) else {}
-            descriptor = os.open(parts[-1], os.O_WRONLY | os.O_CREAT | os.O_EXCL |
+            # Exclusive creation is still required. O_APPEND additionally
+            # makes every write append even if an owned descriptor's offset
+            # changes; a live file is never used as a terminal canvas.
+            descriptor = os.open(parts[-1], os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_APPEND |
                                  os.O_NOFOLLOW | os.O_CLOEXEC, 0o600, dir_fd=directory)
             created = True
             file_stat = os.fstat(descriptor)
@@ -621,19 +650,19 @@ class EvidenceLog:
         self.segment_start_sequence = prelude[0].as_dict()['sequence'] if prelude else self.events.sequence + 1
         for event in prelude:
             self.accept_event(event)
-        self.events.emit('journal.open', {'path': self.path, 'level': self.level,
-            'coverage': 'complete-application-events' if self.level in ('verbose', 'debug') else 'filtered-summary',
+        self.events.emit('journal.open', {'path': self.path, 'level': self.level, 'role': self.role, 'history': self.history,
+            'coverage': ('complete-application-events' if self.level == 'debug' else 'human-native-activity' if self.level == 'verbose' else 'filtered-summary'),
             'representation': 'jsonl' if self.level == 'debug' else 'human-readable',
             'segment_start_sequence': self.segment_start_sequence,
             'first_retained_sequence': self.first_written_sequence or self.events.sequence + 1,
             'scope': 'this recorded segment only; earlier omitted events are unavailable',
-            'native_bytes': 'base64 chunks in JSONL; reversible bytes literals in verbose',
+            'native_bytes': 'byte-exact base64 chunks in Debug; human-readable native results in Verbose/Normal',
             'persistence': 'volatile' if self.directory_observation.get('volatile') else 'local-filesystem',
             'prelude': 'bounded application observations; interpreter/pre-sink failures are outside coverage',
             'prior_target_writes': 'Journal setup writes precede target admission and are not undone by reselection'})
 
     def _write_close_content(self):
-        self.events.emit('journal.close', {'path': self.path, 'level': self.level,
+        self.events.emit('journal.close', {'path': self.path, 'level': self.level, 'role': self.role, 'history': self.history,
             'segment_start_sequence': self.segment_start_sequence,
             'first_retained_sequence': self.first_written_sequence,
             'last_written_sequence': self.last_written_sequence,
@@ -674,6 +703,8 @@ class EvidenceLog:
             self._fail(str(exc), exc)
 
     def discard(self):
+        if self.role == 'internal-debug':
+            raise runtime_errors.CheckError('The internal Debug journal cannot be discarded')
         if self.active:
             raise runtime_errors.CheckError("An active requested evidence log cannot be silently disabled")
         self._prelude.clear()
@@ -683,11 +714,23 @@ class EvidenceLog:
     def close(self):
         if self.closed:
             return self.closed_cleanly
+        failure = None
         try:
             if self.active and not self.failed:
-                self._write_close_content()
-                self.checkpoint()
-                self.closed_cleanly = True
+                try:
+                    self._write_close_content()
+                except BaseException as exc:
+                    failure = exc
+                # An unrelated sink may have rejected the close event after
+                # this journal accepted it. Still settle our own writer and
+                # synchronize the retained prefix; propagate the global error.
+                if not self.failed:
+                    try:
+                        self.checkpoint()
+                        self.closed_cleanly = True
+                    except BaseException as exc:
+                        if failure is None:
+                            failure = exc
         finally:
             self._stop_worker()
             if self.fd is not None:
@@ -699,4 +742,6 @@ class EvidenceLog:
             self._prelude.clear()
             self.buffered_bytes = 0
             self.closed = True
+        if failure is not None:
+            raise failure
         return self.closed_cleanly

@@ -16,7 +16,7 @@ FORMER_AUDIT_OUTPUT = {"compact": "concise", "full": "debug"}
 HELPER_FLAGS = {"--doctor", "--doctor-json", "--list-steps", "--list-systems",
                 "--list-scenarios", "--check-policy", "--config-show", "--config-validate", "--config-template"}
 PRESENTATION_FLAGS = {"--help", "--version", "--output", "--color", "--progress",
-                      "--input-mode", "--log", "--log-level", "--no-log", "--control-terminal", "--preferences-file"}
+                      "--input-mode", "--log", "--log-level", "--log-history", "--no-log", "--control-terminal", "--preferences-file"}
 INSPECTION_CONFLICTS = {
     "--allow-destructive", "--discard", "--remove", "--hotplug-confirmed", "--slot",
     "--exception", "--set-step", "--step-param", "--plan-only", "--full-compare",

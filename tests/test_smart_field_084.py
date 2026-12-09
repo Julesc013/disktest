@@ -7,6 +7,7 @@ import unittest
 from unittest import mock
 
 import subprocess
+from disktest_core import health_observation
 from disktest_core import command_contracts
 from disktest_core import command_output
 from disktest_core import constants
@@ -104,7 +105,7 @@ class FieldSmartRecovery084(unittest.TestCase):
                 self.recorded_history = [capture()["scsi_self_test_" + str(i)] for i in range(5)]
                 self.synthetic_history = []
                 self.completed_sequence = self.selftest_sequence
-                self.device.health = disk_health.decode_health(capture())
+                self.device.health = health_observation.decode_health(capture())
 
             def telemetry(self, advance=True):
                 if not hasattr(self, "recorded_history"):
@@ -322,7 +323,7 @@ class FieldSmartRecovery084(unittest.TestCase):
         probe = linux_discovery.Probe(queue)
         obj, issues = probe.smart(device())
         self.assertFalse(issues)
-        health = disk_health.decode_health(obj)
+        health = health_observation.decode_health(obj)
         self.assertTrue(health["scsi_grown_defect_unknown"])
         self.assertNotIn("scsi_grown_defect_list", health)
         self.assertTrue(probe.last_smart_limitations)

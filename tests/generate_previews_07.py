@@ -199,7 +199,7 @@ def capture_case(name, case, runtime):
     old_gallery.PROMPT_LABEL = re.compile('|'.join(labels))
     master, slave = pty.openpty()
     fcntl.ioctl(slave, termios.TIOCSWINSZ, struct.pack('HHHH', ROWS, columns, 0, 0))
-    env = dict(os.environ,TERM=term,COLUMNS=str(columns),LINES=str(ROWS),PYTHONIOENCODING='utf-8')
+    env = dict(os.environ, XDG_STATE_HOME=str(DEST / "state"), TERM=term,COLUMNS=str(columns),LINES=str(ROWS),PYTHONIOENCODING='utf-8')
     env.pop('NO_COLOR',None)
     process = launch_pty(args, slave, env)
     os.close(slave)

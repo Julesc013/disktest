@@ -10,15 +10,16 @@ import hashlib
 import json
 import os
 import re
-import shlex
 import time
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 from . import text_formatting
 from . import status_board
+from . import transcript
 
 SCHEMA_REVISION = 1
 DISPLAY_LEVELS = LOG_LEVELS = ('none', 'concise', 'normal', 'verbose', 'debug')
+LOG_HISTORY_MODES = ('append', 'display')
 MAX_CHUNK_BYTES = 64 * 1024
 EVENT_CATEGORIES = ('display', 'native', 'debug', 'progress')
 
@@ -27,6 +28,9 @@ EVENT_CATEGORIES = ('display', 'native', 'debug', 'progress')
 class Event:
     """An immutable serialized record; decoded views cannot mutate its payload."""
     encoded: str
+    # Derived presentation is not part of the immutable Debug envelope.
+    # The same projection reconstructs it when replaying recorded events.
+    blocks: object = field(default=None, compare=False, repr=False)
 
     def as_dict(self):
         return json.loads(self.encoded)
@@ -42,6 +46,8 @@ class EventStream:
         self.sequence = 0
         self.started_monotonic = time.monotonic()
         self.target_epoch = ''
+        self.simulated_context = False
+        self.terminal_coalescing = None
         self._sinks = [] if sink is None else [sink]
         self._streams = {}
         # Outstanding command lifecycles are distinct from output streams.
@@ -49,6 +55,7 @@ class EventStream:
         # per actual runner rather than keeping every retired command record.
         self._commands = set()
         self._command_watermarks = {}
+        self._projection = transcript.NativeProjection()
 
     def add_sink(self, sink):
         if sink not in self._sinks:
@@ -70,8 +77,25 @@ class EventStream:
                 'monotonic_seconds': time.monotonic() - self.started_monotonic,
                 'kind': str(kind), 'category': str(category),
                 'command_id': str(command_id), 'payload': payload or {}}
-        event = Event(json.dumps(data, ensure_ascii=True, sort_keys=True,
-                                 separators=(',', ':'), allow_nan=False))
+        if self.simulated_context:
+            # The whole invocation/segment is labelled as simulated. Keep
+            # that context on the canonical event for independent replay of
+            # higher-level findings that quote native fixture diagnostics.
+            data['simulated_context'] = True
+        encoded = json.dumps(data, ensure_ascii=True, sort_keys=True, separators=(',', ':'), allow_nan=False)
+        # Terminal details contain nested maps: project the canonical key
+        # ordering so raw Debug replay cannot rearrange human rows.
+        projected = json.loads(encoded) if kind == 'command.terminal' else {**data, 'payload': dict(data['payload'])}
+        blocks = self._projection.feed(projected, record_failure=True)
+        layout = data['payload'].get('layout')
+        if layout == 'progress' or blocks and any(block.layout == 'native_history' for block in blocks):
+            # Freeze the actual display's logical retention decision on the
+            # event, before either journal or terminal sees it. Independent
+            # Debug replay can then reconstruct the same durable buffer.
+            projected['terminal_coalescing'] = bool(self.terminal_coalescing(layout or 'native_history')) if callable(self.terminal_coalescing) else False
+        if 'terminal_coalescing' in projected or projected['payload'].get('human_capture_failed') and not data['payload'].get('human_capture_failed'):
+            encoded = json.dumps(projected, ensure_ascii=True, sort_keys=True, separators=(',', ':'), allow_nan=False)
+        event = Event(encoded, blocks)
         # A rejected serialization is not a published event. Surviving sinks
         # still receive a contiguous sequence when another sink fails.
         self.sequence = sequence
@@ -91,13 +115,18 @@ class EventStream:
         return self.emit('target.context', facts or {})
 
     def start_command(self, command_id, argv, executable='', supplied_input=None, simulated=False,
-                      executable_identity=(), reported_version='', version_state='not-observed'):
+                      executable_identity=(), reported_version='', version_state='not-observed',
+                      normal_visibility='hidden', presentation_effect='', presentation_capture_limit=transcript.HUMAN_STREAM_LIMIT,
+                      presentation_purpose=''):
         if not isinstance(command_id, str) or not command_id or command_id in self._commands:
             raise ValueError('Command event identity must be new and nonempty')
         arguments = list(argv)
         payload = {'argv': arguments, 'executable': str(executable), 'simulated': bool(simulated),
                    'executable_identity': list(executable_identity), 'reported_version': str(reported_version),
                    'version_state': str(version_state), 'phase': 'attempt',
+                   'normal_visibility': str(normal_visibility), 'presentation_effect': str(presentation_effect),
+                   'presentation_purpose': str(presentation_purpose),
+                   'presentation_capture_limit': int(presentation_capture_limit),
                    'input_encoding': 'base64', 'input': None if supplied_input is None else
                    base64.b64encode(supplied_input).decode('ascii')}
         owned = re.fullmatch(r'C([0-9a-f]{16})-([0-9]+)', command_id)
@@ -180,109 +209,104 @@ class EventStream:
         return event
 
 
-def verbose_context(data):
-    """Exact event identity/time and causal context, with no duplicate body."""
-    return "[%s #%s %s] %s" % (data['session'], data['sequence'], data['time_utc'], data['kind']) + \
-        " category=%s target=%s command=%s monotonic_seconds=%r" % (
-            data['category'], json.dumps(data['target_epoch'], ensure_ascii=True),
-            json.dumps(data['command_id'], ensure_ascii=True), data.get('monotonic_seconds', 0.0))
+def render_records(event, level):
+    """Select one canonical sequence of styled logical records for both sinks.
 
-
-def render_event(event, level):
-    """One permanent projection used by terminal, file and evidence viewer.
-
-    Selection depends on event meaning and selected level, not sink or width.
-    Debug preserves every ordered event and native byte chunk. Human modes
-    present committed logical lines; terminal-only styling and wrapping follow.
+    The terminal applies the styles; files contain the same permanent words.
+    Debug is the exact envelope, never a formatted or filtered approximation.
     """
     if level not in LOG_LEVELS:
         raise ValueError('Unknown transcript level: ' + str(level))
     if level == 'none':
-        return ''
+        return ()
     if level == 'debug':
-        return event.json_line
+        return ((event.json_line, {'layout': 'raw'}),)
+    if event.blocks is not None:
+        return tuple((block.text, {'role': block.role, 'layout': block.layout})
+                     for block in event.blocks if block.visible(level))
     data = event.as_dict()
     category, kind, payload = data['category'], data['kind'], data['payload']
+    if kind in ('journal.open', 'journal.close') and payload.get('role') == 'internal-debug':
+        return ()  # Internal delivery details stay in the exact Debug record.
+    def human(body, style):
+        if data.get('simulated_context'):
+            body = transcript.context_text(body)
+            if style.get('progress_row'):
+                style = {**style, 'progress_row': transcript.context_text(style['progress_row'])}
+        return ((body, style),) if body else ()
     if kind == 'message':
-        if level in ('concise', 'normal') and payload.get('normal_text') is not None:
-            return payload['normal_text']
-        minimum = payload.get('minimum', {'debug': 'verbose', 'native': 'verbose',
-                                          'progress': 'normal'}.get(category, 'concise'))
-        if minimum not in LOG_LEVELS or LOG_LEVELS.index(level) < LOG_LEVELS.index(minimum):
-            return ''
+        minimum = payload.get('minimum', {'debug': 'debug', 'native': 'verbose',
+                                          'progress': 'concise'}.get(category, 'concise'))
         maximum = payload.get('maximum')
+        if level in ('concise', 'normal') and payload.get('normal_text') is not None:
+            return human(payload['normal_text'], payload)
+        if minimum not in LOG_LEVELS or LOG_LEVELS.index(level) < LOG_LEVELS.index(minimum):
+            return ()
         if maximum in LOG_LEVELS and LOG_LEVELS.index(level) > LOG_LEVELS.index(maximum):
-            return ''
+            return ()
         body = payload.get('text', '')
-        if level == 'verbose':
-            metadata = {key: value for key, value in payload.items() if key not in (
-                'text', 'minimum', 'maximum', 'role', 'layout', 'label', 'prefix', 'control_required', 'progress_detail', 'normal_text', 'result_guidance')}
-            if metadata:
-                body = verbose_context(data) + '; ' + json.dumps(metadata, ensure_ascii=True, sort_keys=True) + '\n' + body
         if level == 'verbose' and payload.get('progress_detail') and payload['progress_detail'] not in body:
             body += '  ' + str(payload['progress_detail']) + '\n'
-        return body
-    if kind == 'stage.start' and level != 'concise':
-        return '\nStep %s of %s - %s\n' % (payload.get('index', '?'), payload.get('total', '?'), payload['title'])
+        return human(body, payload)
+    if kind == 'stage.start':
+        return human('\nStep %s of %s - %s\n' % (payload.get('index', '?'), payload.get('total', '?'), payload['title']), {'role': 'section'})
     if kind == 'stage.terminal' and payload.get('attempted'):
-        if level == 'concise' and payload['status'] == 'COMPLETE':
-            return ''
         if payload['status'] == 'COMPLETE' and payload['key'] in ('short', 'long'):
-            return '  OK  %s self-test passed\n' % payload['key'].capitalize()
-        return '  %s  %s%s\n' % ('OK' if payload['status'] == 'COMPLETE' else payload['status'],
-            payload['title'], ' (%.1fs)' % payload['elapsed'] if level == 'verbose' else '')
-    if kind == 'stage.terminal' and level != 'verbose':
-        return ''  # Conditional/dependency changes have their own material messages.
+            body = '  OK  %s self-test passed\n' % payload['key'].capitalize()
+        else:
+            body = '  %s  %s%s\n' % ('OK' if payload['status'] == 'COMPLETE' else payload['status'],
+                payload['title'], ' (%.1fs)' % payload['elapsed'] if level == 'verbose' else '')
+        return human(body, {'role': 'success' if payload['status'] == 'COMPLETE' else 'warning'})
+    if kind == 'stage.terminal':
+        return ()
     if kind == 'activity.snapshot':
-        if level == 'concise':
-            return ''
         lines = ''.join('  %s: %s\n' % (label, text_formatting.safe_output(value))
                         for label, value in status_board.additional_lines(payload))
-        return lines + ('  Observed actor status only; no coverage or hardware quiescence established.\n' if lines and level == 'verbose' else '')
-    if level != 'verbose':
-        # Program-owned semantic messages contain the operator decision and
-        # stage/coverage findings. Routine native command internals are not
-        # progress or material exceptions.
-        return ''
-    prefix = verbose_context(data)
-    if kind == 'command.start':
-        marker = 'CMD [SYNTHETIC] ' if payload.get('simulated') else '$ '
-        display = text_formatting.safe_output(marker + shlex.join(payload.get('argv', ())))
-        details = {key: value for key, value in payload.items() if key != 'argv'}
-        if any(any(not char.isprintable() for char in arg) for arg in payload.get('argv', ())):
-            details['exact_argv'] = payload['argv']
-        return prefix + ' ' + display + '\n  ' + json.dumps(details, ensure_ascii=True, sort_keys=True) + '\n'
-    if kind == 'command.terminal':
-        status = payload.get('status', 'unknown')
-        label = 'EXIT [SYNTHETIC]' if payload.get('simulated') else 'Command ended'
-        return prefix + ' ' + label + ': status=' + str(status) + '; ' + json.dumps(
-            payload, ensure_ascii=True, sort_keys=True) + '\n'
-    if kind == 'command.output':
-        raw = base64.b64decode(payload['data'].encode('ascii'), validate=True)
-        header = '%s %s offset=%s bytes=%s' % (
-            prefix, payload['stream'], payload['offset'], payload['bytes'])
-        try:
-            content = raw.decode('utf-8')
-        except UnicodeDecodeError:
-            content = None
-        if content is not None and all(char.isprintable() or char in "\n\t" for char in content):
-            newline = content.endswith('\n')
-            lines = content.split('\n')
-            if newline:
-                lines.pop()
-            return header + ' utf8-lines final-newline=%s\n' % ('yes' if newline else 'no') + ''.join(
-                '  | ' + line + '\n' for line in lines)
-        return header + ' bytes-literal %r\n' % raw
-    # Complete internal state, offsets and hashes remain available in Debug.
-    # Verbose also retains the original structured causal evidence so a native
-    # response need not be copied into a second human report.
-    return prefix + ' ' + json.dumps(payload, ensure_ascii=True, sort_keys=True) + '\n'
+        if lines and level == 'verbose':
+            lines += '  Observed actor status only; no coverage or hardware quiescence established.\n'
+        return human(lines, {'layout': 'text'})
+    if level == 'verbose':
+        body = transcript.semantic_facts(data)
+        return human(body, {'role': 'secondary'})
+    return ()
+
+
+def render_event(event, level):
+    """Plain form of the exact same permanent records used on-screen."""
+    return ''.join(body for body, _style in render_records(event, level))
+
+
+def retained_records(event, level, retention, history='append'):
+    """Select durable file records; Debug records are never coalesced."""
+    records = render_records(event, level)
+    if level == 'debug' or history == 'append' or level == 'none':
+        return records
+    if history != 'display':
+        raise ValueError('Unknown activity history mode')
+    data = event.as_dict()
+    output = list(retention.flush()) if data['kind'] in ('progress.boundary', 'journal.close') else []
+    for record in records:
+        durable, _transient = retention.observe(record, data.get('terminal_coalescing', False))
+        output.extend(durable)
+    return tuple(output)
+
+
+def project_events(rows, level, history='append'):
+    """Replay ordered canonical Debug rows through the live projector."""
+    projector = transcript.NativeProjection()
+    retention = transcript.ProgressRetention()
+    for row in rows:
+        encoded = json.dumps(row, ensure_ascii=True, sort_keys=True, separators=(',', ':'), allow_nan=False)
+        event = Event(encoded, projector.feed(row))
+        yield from (body for body, _style in retained_records(event, level, retention, history))
 
 
 def default_log_level(version):
-    """Release policy changes only an unset choice, never explicit preferences."""
-    major_minor = tuple(int(part) for part in version.split('-', 1)[0].split('.')[:2])
-    return 'debug' if major_minor < (1, 0) else 'verbose'
+    """Final RC7 changes the unset operator-file choice; explicit choices survive."""
+    core, _, suffix = version.partition('-')
+    major_minor = tuple(int(part) for part in core.split('.')[:2])
+    earlier_rc = core == '0.9.0' and suffix.startswith('rc.') and suffix[3:].isdigit() and int(suffix[3:]) < 7
+    return 'debug' if major_minor < (0, 9) or earlier_rc else 'verbose'
 
 
 def resolve_log_level(version, command='wizard', explicit_level=None, explicit_path=None,
@@ -304,4 +328,6 @@ def resolve_log_level(version, command='wizard', explicit_level=None, explicit_p
         return 'none', 'pure helper default'
     if saved_level is not None:
         return saved_level, 'saved preference'
+    if command in ('doctor', 'catalog', 'config', 'validate'):
+        return 'none', 'target-free helper; internal Debug only'
     return default_log_level(version), 'release default'

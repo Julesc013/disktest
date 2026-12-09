@@ -178,7 +178,9 @@ class RegisteredMatrix(unittest.TestCase):
                 self.assertEqual(run.returncode, 2, run.stderr)
                 self.assertEqual(run.stdout, '')
                 self.assertNotIn('Traceback', run.stderr)
-                self.assertFalse((Path(directory)/'state').exists())
+                state = Path(directory)/'state'/'disktest'
+                self.assertEqual(len(list((state/'logs').glob('session-*.jsonl'))), schema)
+                self.assertEqual(list((state/'operator-logs').glob('*')), [])
 
 
 if __name__ == '__main__':

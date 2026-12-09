@@ -15,7 +15,7 @@ The installer offers independent DiskTest and Adaptive LSBLK actions. Its defaul
 
 The `.pyz` is the single-file distribution. The full source ZIP uses the same authored runtime in separate readable Python modules. Neither format includes a Python interpreter or silently installs native tools. All four formats are bound to the same committed source in `DELIVERY_MANIFEST.json`.
 
-Running a portable copy can still create activity logs when recording is enabled. Use `--no-log` for the file-free synthetic examples in the quick start; `--help` and `--version` never create activity files. Installation and runtime recording are independent choices.
+Running a portable copy retains a private Debug journal. Use `--no-log` in the synthetic examples to disable the optional human file; `--help` and `--version` never create activity files. Installation and runtime recording are independent choices.
 
 For a workshop installation, verify the release checksums, extract the source into an administrator-controlled directory and preview the system install with `sudo /usr/bin/python3 -I -S install.py --scope system`. Repeat with `--apply` to activate it. Ordinary users default to their user scope. Root must supply a scope or explicit prefix.
 

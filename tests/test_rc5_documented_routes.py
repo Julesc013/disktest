@@ -26,6 +26,11 @@ class DocumentedRoutes(unittest.TestCase):
         self.assertNotIn('Traceback', result.stdout + result.stderr)
         return result
 
+    def check_private_only(self, directory, count):
+        state = Path(directory)/'state'/'disktest'
+        self.assertEqual(len(list((state/'logs').glob('session-*.jsonl'))), count)
+        self.assertEqual(list((state/'operator-logs').glob('*')), [])
+
     def test_source_discovery_and_simulated_plan_examples(self):
         with tempfile.TemporaryDirectory() as directory:
             for args, token in ((('--version',), version.VERSION),
@@ -37,7 +42,7 @@ class DocumentedRoutes(unittest.TestCase):
                 with self.subTest(args=args):
                     completed = self.invoke(args, directory)
                     self.assertIn(token, completed.stdout)
-            self.assertFalse((Path(directory)/'state').exists())
+            self.check_private_only(directory, 4)
 
     def test_doctor_and_configuration_examples_are_single_target_free_documents(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -56,7 +61,7 @@ class DocumentedRoutes(unittest.TestCase):
             result = self.invoke(('config','validate','--preferences-file',str(preferences),'--json','--no-log'), directory)
             doc = json.loads(result.stdout)
             self.assertFalse(doc['target_accessed'] or doc['operation_authorization'])
-            self.assertFalse((Path(directory)/'state').exists())
+            self.check_private_only(directory, 5)
 
     def test_documented_policy_example_on_an_owned_trusted_path(self):
         # A world-writable ancestor of a checkout (including /tmp) is not a
@@ -69,4 +74,4 @@ class DocumentedRoutes(unittest.TestCase):
             result = self.invoke(('--policy-file',str(path),'--check-policy','--no-log'), directory)
             self.assertIn('SHA256=', result.stdout)
             self.assertIn('No device was accessed', result.stdout)
-            self.assertFalse((Path(directory)/'state').exists())
+            self.check_private_only(directory, 1)

@@ -12,6 +12,7 @@ from . import command_builders
 from . import command_output
 from . import control_state
 from . import disk_health
+from . import health_observation
 from . import dispatch
 from . import journal_setup
 from . import linux_discovery
@@ -26,6 +27,7 @@ from . import security as security_module
 from . import settings as settings_module
 from . import terminal_ui
 from . import text_formatting
+from . import transcript
 from . import value_parsing
 
 
@@ -33,8 +35,7 @@ def announce_policy_snapshot(config, ui):
     if config.policy_file:
         ui.say("Validated policy snapshot %s; SHA256=%s; loaded once for this plan" %
                (config.policy_data["policy_id"], config.policy_digest))
-        if config.audit_output == "debug":
-            ui.raw(json.dumps(config.policy_data, indent=2, ensure_ascii=True, sort_keys=True) + "\n")
+        ui.record("Policy snapshot: " + json.dumps(config.policy_data, ensure_ascii=True, sort_keys=True) + "\n", "debug")
 
 
 def print_routing(device, config, ui):
@@ -46,7 +47,7 @@ def print_routing(device, config, ui):
         ui.say("Frozen policy=%s; schema=1; SHA256=%s; path=%s" % (config.policy_data["policy_id"], config.policy_digest, config.policy_file))
     for rule in route["matches"]:
         ui.say("Matched restrictive rule %s: %s; effect=%s; sources=%s" %
-               (rule["id"], rule["reason"], json.dumps(rule["effect"], sort_keys=True), ",".join(rule["sources"])), "WARN")
+               (rule["id"], rule["reason"], "; ".join(transcript.labelled_rows(rule["effect"])), ",".join(rule["sources"])), "WARN")
     if len(route["routes"]) > 1:
         ui.say("Multiple manual routes remain: resolve the part/platform classification; no first-match override is used.", "WARN")
     for pid in route["routes"]:
@@ -111,13 +112,13 @@ def print_device_card(device, ui):
     ui.field("Layout", layout.summary, role="warning" if layout.state != "unrecognized" else "secondary")
     ui.record("Target usage/layout: " + json.dumps({"usage": dataclasses.asdict(usage), "layout": dataclasses.asdict(layout)}, sort_keys=True) + "\n", "debug")
     ui.field("Self-tests", "already active - wait for its result" if device.selftest_active is True else "unsupported" if device.selftest_supported is False else "supported" if device.selftest_supported is True else device.selftest_source or "support not yet established")
-    health = disk_health.health_lines(device.health)
+    health = health_observation.health_lines(device.health)
     summary = health[0][len("Overall health: "):] if health[0].startswith("Overall health: ") else health[0]
     ui.field("Health", summary, role="warning" if device.health.get("passed") is False or device.health.get("critical_warning", 0) else None)
     if len(health) > 1:
-        ui.text(" | ".join(health[1:]), "  ", role="secondary", minimum="normal")
+        ui.text(" | ".join(health[1:]), "  ", role="secondary", minimum="concise")
     for note in device.identity_notes:
-        ui.text(note, role="secondary", minimum="normal")
+        ui.text(note, role="secondary", minimum="concise")
     for note in getattr(device, "recovered_diagnostics", []):
         ui.text(note, role="recovery", minimum="verbose")
     for note in device.telemetry_limitations:
@@ -205,10 +206,10 @@ def print_plan(device, config, policy, steps, ui, commands=False, proposal=False
         # every width; a trailing marker can otherwise wrap onto its own line.
         state = "Conditional" if step.condition else "Required" if step.required else "Optional"
         ui.text("%2d. %s%s: %s" % (i, "* " if step.required else "", state, step.title),
-                role="strong" if step.mutation else None, minimum="normal" if not ui.control_required else "concise")
+                role="strong" if step.mutation else None, minimum="concise" if not ui.control_required else "concise")
         if step.condition == "host-coverage-incomplete":
-            ui.text("Only if the full host pass is incomplete.", "    ", role="secondary", minimum="normal")
-    ui.text("* Required evidence; missing required checks prevent PASS.", role="secondary", minimum="normal")
+            ui.text("Only if the full host pass is incomplete.", "    ", role="secondary", minimum="concise")
+    ui.text("* Required evidence; missing required checks prevent PASS.", role="secondary", minimum="concise")
     states = plan_model.operation_states(device, config, policy)
     unavailable = [row for row in states if row.state != "ON" and row.required]
     grouped = {}
@@ -888,8 +889,8 @@ def settings_rows(config, device, ui):
         "display": (
             UISetting("audit_output", "Display detail", config.audit_output, config.audit_output),
             UISetting("recording", "Activity log", config.log_level,
-                      (config.log_level + ': ' + ui.log.path) if active else 'none; no activity file or automatic recovery companion',
-                      'One independent choice: none, concise, normal, verbose or debug. Changing an active projection creates a new segment.'),
+                      (config.log_level + ': ' + ui.log.path) if active else 'none; internal Debug stays on',
+                      'Operator file level is independent. Changing an active projection creates a new segment; internal Debug remains on.'),
             UISetting("progress", "Progress display", config.progress, config.progress),
             UISetting("color", "Terminal colour", config.color, config.color),
             UISetting("input_mode", "Input mode", config.input_mode, config.input_mode),
@@ -897,7 +898,9 @@ def settings_rows(config, device, ui):
                       "An optional JSON file uses the same final assessment. It cannot recreate discarded native output or authorize a future run."),
             UISetting("inventory", "Startup inventory", config.inventory_mode,
                       "%s; %g s per route (%s)" % (config.inventory_mode, config.inventory_timeout, config.inventory_origin),
-                      "Changes apply to a later invocation or drive selection; advisory listing does not authorize a target.")),
+                      "Changes apply to a later invocation or drive selection; advisory listing does not authorize a target."),
+            UISetting("log_history", "Activity-file history", config.log_history, config.log_history,
+                      'Append retains all sampled states; display retains the settled logical terminal buffer. Both are append-only files.')),
     }
 
 
@@ -930,6 +933,8 @@ def settings_group(config, device, ui, group, title, runner=None):
             edit_setting(config, key, device, ui)
         elif key == "recording":
             journal_setup.enable_recording(config, device, ui, runner)
+        elif key == "log_history":
+            journal_setup.enable_recording(config, device, ui, runner, select_history=True)
         elif key == "report":
             reporting.choose_report_destination(config, device, ui, runner)
         elif key == "inventory":

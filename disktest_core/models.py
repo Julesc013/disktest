@@ -233,9 +233,11 @@ class Config(ProcedureContext):
     progress: str = "auto"
     log_path: Optional[str] = None
     log_level: str = field(default_factory=lambda: events.default_log_level(version.VERSION))
+    log_history: str = 'append'
     log_setup_done: bool = False
     log_origin: str = "release default"
     log_explicit: bool = False
+    _order_ref_prompted: bool = field(default=False, repr=False)
     control_terminal: bool = False
     report_path: Optional[str] = None
     advanced: bool = False

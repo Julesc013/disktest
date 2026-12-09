@@ -228,6 +228,56 @@ def command_effect(argv):
     return "observe"
 
 
+def command_transcript_policy(argv, display=False, announce=False):
+    """Operator visibility from known command intent; no execution authority.
+
+    Always show an attempted state-changing/firmware action, a principal
+    workload and persistence barrier. Selected disk report success is shown
+    on settlement; optional failed probes and routine polls are technical
+    details unless a material fault is observed. Do not use this result in
+    admission, retry policy, completion or health assessment.
+    """
+    if not argv:
+        return 'hidden', ''
+    name, args = Path(argv[0]).name, list(argv[1:])
+    if (args in (['--version'], ['--help'], ['-V'], ['--enghelp'], ['--cmdhelp=thread'])
+            or name == 'nvme' and args == ['version']):
+        return 'hidden', ''
+    try:
+        effect = command_effect(argv)
+    except runtime_errors.CheckError:
+        # Advisory providers and test fixtures have their own boundaries.
+        # A presentation hint must not grant or deny native command authority.
+        effect = 'unclassified'
+    effects = {'metadata': 'changes on-disk metadata',
+               'payload-write': 'writes target payload',
+               'deallocate': 'deallocates target blocks'}
+    if effect in effects:
+        return 'live', effects[effect]
+    if (name == 'smartctl' and any(arg in ('-t', '--test') or arg.startswith('--test=') for arg in args)
+            or name == 'nvme' and args[:1] == ['device-self-test']):
+        return 'live', 'starts autonomous drive firmware test'
+    if name in ('sg_start',):
+        return 'live', 'changes device operating state'
+    if (name == 'sg_sync' or name == 'hdparm' and '-F' in args or
+            name == 'nvme' and args[:1] == ['flush'] or
+            name == 'blockdev' and '--flushbufs' in args):
+        return 'live', 'persistence barrier'
+    if name == 'partprobe' or name == 'blockdev' and '--rereadpt' in args:
+        return 'live', 'refreshes kernel partition state'
+    if name in ('dd', 'fio', 'e2fsck'):
+        return 'live', ''
+    if name == 'smartctl':
+        return ('report' if announce else 'hidden'), ''
+    # The selected-drive and final assessment already describe the identity
+    # and health. Repeated supplementary inquiry/capability/log-page reports
+    # add little to the operator timeline; faults still promote themselves.
+    # Native capacity/PI and post-cleanup signatures are distinct evidence.
+    if name in ('sg_readcap', 'wipefs'):
+        return ('report' if display and announce else 'hidden'), ''
+    return 'hidden', ''
+
+
 def command_failure_text(result):
     """Use recognized diagnostic structure instead of scanning quoted identifiers."""
     lines = result.stdout.splitlines()

@@ -8,6 +8,7 @@ import json
 import unittest
 from unittest import mock
 
+from disktest_core import health_observation
 from disktest_core import command_builders
 from disktest_core import constants
 from disktest_core import disk_health
@@ -397,7 +398,7 @@ class FreshBindingTests(unittest.TestCase):
         # topology/identity is rechecked without the workload health gate.
         ex.gate.assert_not_called()
         probe.discover.assert_called_once_with(dev.path, verbose=False)
-        probe.smart.assert_called_once_with(dev)
+        probe.smart.assert_called_once_with(dev, announce=True)
         ex.present_smart.assert_not_called()
         ex.diagnostics.assert_not_called()
         self.assertEqual(ex.outcome.final_health, {})
@@ -426,7 +427,7 @@ class FreshBindingTests(unittest.TestCase):
 
     def test_explained_evidence_holds_cannot_be_lost_between_probe_and_execution(self):
         dev, obj = normalized_field("scsi_hdd_pi")
-        dev.health = disk_health.decode_health(obj)
+        dev.health = health_observation.decode_health(obj)
         for issue in ("Required SMART evidence unresolved: cached route lost history",
                       "SCSI idle state unresolved: REQUEST SENSE failed"):
             for final in (False, True):
@@ -439,7 +440,7 @@ class FreshBindingTests(unittest.TestCase):
     def test_cached_core_history_loss_after_a_clean_gate_blocks_final_conclusion(self):
         from test_recovery_06 import Queue, reply, scsi, SCSI_CAUSES
         dev, initial = normalized_field("scsi_hdd_pi")
-        dev.health = disk_health.decode_health(initial)
+        dev.health = health_observation.decode_health(initial)
         bad = scsi()
         for key in list(bad):
             if key.startswith("scsi_self_test_") and key.rsplit("_", 1)[-1].isdigit():
@@ -499,7 +500,7 @@ class KernelAttributionTests(unittest.TestCase):
 class InvestigationAttributionTests(unittest.TestCase):
     def make_execution(self):
         dev, obj = normalized_field("ata_hdd_a")
-        dev.health = disk_health.decode_health(obj)
+        dev.health = health_observation.decode_health(obj)
         ex, runner, probe = execution(dev, config(profile="read", recovery="auto"))
         runner.blocked_reason = ""
         probe.discover.return_value = dev

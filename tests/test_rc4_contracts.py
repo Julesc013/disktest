@@ -111,7 +111,7 @@ class CanonicalInputTests(unittest.TestCase):
             wrapper = root / "test command"
             wrapper.write_text('#!/bin/sh\nexec "$DISKTEST_PYTHON" -I -S "$DISKTEST_SOURCE" "$@"\n')
             wrapper.chmod(0o700)
-            env = dict(os.environ, DISKTEST_PYTHON=sys.executable,
+            env = dict(os.environ, XDG_STATE_HOME=str(root / "state"), DISKTEST_PYTHON=sys.executable,
                        DISKTEST_SOURCE=str(source / "disktest.py"))
             for arguments in (["--version"], ["catalog", "steps", "--no-log"],
                               ["inspect", "--simulate", "sata-ssd", "--no-log",
@@ -127,7 +127,18 @@ class CanonicalInputTests(unittest.TestCase):
                     self.assertNotEqual(wrapped.returncode, 0)
                 else:
                     self.assertEqual(wrapped.stdout, direct.stdout)
-                    self.assertEqual(wrapped.stderr, direct.stderr)
+                    # A meaningful helper has its own mandatory private journal.
+                    # Normalize only its unique pathname, not its exit or output.
+                    import re
+                    def receipt(proc):
+                        line = next((row for row in proc.stderr.splitlines()
+                                     if row.startswith("Internal Debug saved and synchronized: ")), None)
+                        if line:
+                            raw = Path(line.split(": ", 1)[1])
+                            self.assertTrue(raw.is_file())
+                            self.assertEqual(json.loads(raw.read_text().splitlines()[-1])["payload"]["role"], "internal-debug")
+                        return re.sub(r"session-[0-9a-f]{32}\.jsonl", "session-ID.jsonl", proc.stderr)
+                    self.assertEqual(receipt(wrapped), receipt(direct))
 
     def test_material_parameter_projection_preserves_both_review_scopes(self):
         import dataclasses
@@ -157,7 +168,9 @@ class CanonicalInputTests(unittest.TestCase):
     def test_release_default_and_reviewed_settings_producers(self):
         with mock.patch.object(version, "VERSION", "1.0.0"):
             self.assertEqual(models.Config().log_level, "verbose")
-        self.assertEqual(models.Config().log_level, "debug")
+        self.assertEqual(models.Config().log_level, "verbose")
+        with mock.patch.object(version, "VERSION", "0.9.0-rc.6"):
+            self.assertEqual(models.Config().log_level, "debug")
         for source in ("0.9.0-rc.3", "0.9.0-rc.4"):
             self.assertEqual(saved_settings.recovery_settings_semantics(source, "0.9.0-rc.4"), "settings-rc3")
         for source in ("0.9.0-rc.1", "0.9.0-rc.2", "0.9.0-rc.3", "0.9.0-rc.4", "0.9.0-rc.5"):
@@ -211,14 +224,14 @@ class CompleteEventTests(unittest.TestCase):
 
         self.assertEqual(result.returncode, 0)
         visible = stream.getvalue()
-        self.assertEqual(visible.count("CMD [SYNTHETIC] smartctl"), 1)
-        self.assertEqual(visible.count("EXIT [SYNTHETIC]: status=0"), 1)
+        self.assertEqual(visible.count("  $ smartctl"), 1)
+        self.assertEqual(visible.count("Exit status: 0"), 1)
         self.assertFalse(any(item.as_dict()["kind"] == "message" and
                              str(item.as_dict()["payload"].get("text", "")).startswith((
-                                 "CMD [SYNTHETIC]", "EXIT [SYNTHETIC]")) for item in rows))
+                                 "  $ ", "Exit status")) for item in rows))
         terminal = next(item for item in rows if item.as_dict()["kind"] == "command.terminal")
         self.assertTrue(terminal.as_dict()["payload"]["simulated"])
-        self.assertIn("EXIT [SYNTHETIC]", events.render_event(terminal, "verbose"))
+        self.assertIn("Exit status", events.render_event(terminal, "verbose"))
         self.assertEqual(json.loads(events.render_event(terminal, "debug"))["payload"]["status"], 0)
 
     def test_complete_render_has_one_native_body_and_normal_excerpt_is_separate(self):

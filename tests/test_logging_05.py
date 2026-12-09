@@ -115,12 +115,18 @@ class EvidenceLogTests(unittest.TestCase):
 
     def test_directory_sync_failure_latches_and_prevents_workload(self):
         log = self.logger()
+        private = self.logger(level="debug", role="internal-debug")
         sync = os.fsync
+        selected_parent = self.root.stat()
         def fail_directory(fd):
-            if stat.S_ISDIR(os.fstat(fd).st_mode):
+            observed = os.fstat(fd)
+            if (stat.S_ISDIR(observed.st_mode) and
+                    (observed.st_dev, observed.st_ino) == (selected_parent.st_dev, selected_parent.st_ino)):
                 raise OSError(errno.EIO, "synthetic directory synchronization failure")
             return sync(fd)
-        with mock.patch.object(journal_store, "EvidenceLog", return_value=log), \
+        def factory(*args, **kwargs):
+            return private if kwargs.get("role") == "internal-debug" else log
+        with mock.patch.object(journal_store, "EvidenceLog", side_effect=factory), \
                 mock.patch.object(os, "fsync", side_effect=fail_directory), \
                 mock.patch.object(execution_flow, "execute", side_effect=AssertionError("workload cannot start")) as execute, \
                 contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
@@ -134,10 +140,11 @@ class EvidenceLogTests(unittest.TestCase):
         self.assertFalse(log.closed_cleanly)
         self.assertIn("directory entry", log.failure_reason)
         self.assertTrue(self.path.exists())
+        self.assertTrue(private.closed_cleanly)
 
     def test_log_verbosity_filters_prelude_and_live_output_independently(self):
         for level, native, debug in (("concise", False, False), ("normal", False, False),
-                                      ("verbose", True, True), ("debug", True, True)):
+                                      ("verbose", True, False), ("debug", True, True)):
             with self.subTest(level=level):
                 path = self.root / (level + ".txt")
                 log = self.logger(level=level)
@@ -150,7 +157,7 @@ class EvidenceLogTests(unittest.TestCase):
                 text = path.read_text()
                 for prefix in ("pre", "post"):
                     self.assertIn(prefix + "-display", text)
-                    self.assertEqual(prefix + "-progress" in text, level != "concise")
+                    self.assertIn(prefix + "-progress", text)
                     self.assertEqual(prefix + "-native" in text, native)
                     self.assertEqual(prefix + "-debug" in text, debug)
 

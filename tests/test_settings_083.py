@@ -88,7 +88,7 @@ class SettingsSchemaTests(unittest.TestCase):
                 self.assertEqual(result.returncode, 2, result.stdout + result.stderr)
                 self.assertIn("Step read: psync", " ".join(result.stdout.split()))
                 self.assertNotIn("Checking identity", result.stdout)
-                self.assertNotIn("CMD [SYNTHETIC]", result.stdout)
+                self.assertNotIn("  $ ", result.stdout)
 
 
 class TransactionalEditorTests(unittest.TestCase):
@@ -237,7 +237,7 @@ class ReviewJourneyTests(unittest.TestCase):
             text=True, capture_output=True, timeout=20,
             env=dict(os.environ, COLUMNS="80", LINES="50"))
         self.assertEqual(result.returncode, 130, result.stdout + result.stderr)
-        self.assertNotIn("CMD [SYNTHETIC]", result.stdout)
+        self.assertNotIn("  $ ", result.stdout)
         return result.stdout
 
     def test_unchanged_settings_do_not_repeat_the_whole_plan_or_order_check(self):

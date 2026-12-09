@@ -28,7 +28,10 @@ class ConfigRecordingRC5(unittest.TestCase):
     def logs(self):
         return sorted(Path(self.env["XDG_STATE_HOME"]).glob("disktest/logs/*.jsonl"))
 
-    def test_meaningful_defaults_log_but_pure_helpers_and_explicit_none_do_not(self):
+    def operator_files(self):
+        return list(Path(self.env["XDG_STATE_HOME"]).glob("disktest/operator-logs/*"))
+
+    def test_meaningful_defaults_log_but_pure_helpers_do_not(self):
         self.run_cli(["--version"])
         self.run_cli(["--help"])
         self.assertEqual(self.logs(), [])
@@ -50,7 +53,8 @@ class ConfigRecordingRC5(unittest.TestCase):
                     self.assertTrue(opening["payload"]["backing"]["target_free"])
         previous = self.logs()
         self.run_cli(["config", "show", "--json", "--no-log"])
-        self.assertEqual(self.logs(), previous)
+        self.assertEqual(len(self.logs()), len(previous) + 1)
+        self.assertTrue(set(previous) <= set(self.logs()))
 
     def test_config_show_validate_origins_and_explicit_override(self):
         path = self.base / "prefs.json"
@@ -68,7 +72,8 @@ class ConfigRecordingRC5(unittest.TestCase):
         self.assertEqual((values["read_depth"]["value"], values["read_depth"]["origin"]),
                          (8, "preference file"))
         self.assertEqual(values["log_level"]["value"], "none")
-        self.assertEqual(self.logs(), [])
+        self.assertTrue(self.logs())
+        self.assertEqual(self.operator_files(), [])
         invalid = self.run_cli(["config", "validate", "--json", "--no-log"], expected=2)
         self.assertEqual(invalid.stdout, "")
         rejected = self.run_cli(["config", "show", "--json", "--output", "debug"], expected=2)
@@ -79,7 +84,8 @@ class ConfigRecordingRC5(unittest.TestCase):
         path.write_text(json.dumps({"schema_version": 2, "preferences": {"log_level": "none"}}))
         result = self.run_cli(["doctor", "--json", "--preferences-file", str(path)])
         self.assertFalse(json.loads(result.stdout)["target_accessed"])
-        self.assertEqual(self.logs(), [])
+        self.assertTrue(self.logs())
+        self.assertEqual(self.operator_files(), [])
 
     def test_template_is_valid_data_only_and_does_not_pin_unset_logging_or_launcher_hint(self):
         self.env["DISKTEST_ADVISORY_PROVIDER"] = json.dumps({
@@ -106,7 +112,8 @@ class ConfigRecordingRC5(unittest.TestCase):
         self.assertFalse(rows["log_level"]["material_plan_parameter"])
         self.assertEqual(rows["log_level"]["default_strategy"], "release version")
         self.assertTrue(rows["read_engine_policy"]["material_plan_parameter"])
-        self.assertEqual(self.logs(), [])
+        self.assertTrue(self.logs())
+        self.assertEqual(self.operator_files(), [])
 
     def test_template_keeps_explicit_saved_choices_and_literal_custom_argv(self):
         path = self.base / "choices.json"
@@ -120,7 +127,8 @@ class ConfigRecordingRC5(unittest.TestCase):
         self.assertEqual(values["max_temperature"], "auto")
         self.assertEqual(values["inventory_argv"], ["/unexecuted/provider", "an argument", ""])
         self.assertEqual(values["inventory_mode"], "custom")
-        self.assertEqual(self.logs(), [])
+        self.assertTrue(self.logs())
+        self.assertEqual(self.operator_files(), [])
 
     def test_launcher_advisory_preference_precedence_is_target_free(self):
         marker = "DISKTEST_ADVISORY_DEFAULT"
@@ -138,7 +146,8 @@ class ConfigRecordingRC5(unittest.TestCase):
                 row = next(row for row in got["settings"] if row["name"] == "inventory_mode")
                 self.assertEqual((row["value"], row["origin"]), (value, origin))
                 self.assertFalse(got["target_accessed"] or got["operation_authorization"])
-        self.assertEqual(self.logs(), [])
+        self.assertTrue(self.logs())
+        self.assertEqual(self.operator_files(), [])
 
 
 if __name__ == "__main__":

@@ -42,7 +42,9 @@ def main(argv=None):
             def race(runner, label, callback, *params, **kwargs):
                 result = actual(runner, label, callback, *params, **kwargs)
                 parent = directory / "race-parent"
-                if label == "Checking the selected log directory" and not (directory / "old-parent").exists():
+                if (label == "Checking the selected log directory" and not (directory / "old-parent").exists()
+                        and isinstance(result, dict) and result.get("inode") == parent.stat().st_ino
+                        and result.get("device") == parent.stat().st_dev):
                     parent.rename(directory / "old-parent")
                     parent.mkdir()
                 return result
@@ -70,7 +72,14 @@ def main(argv=None):
                 # A deliberately different, unprivileged test identity; the
                 # actual directory owner check must refuse before creation.
                 return dict(own, uid=(own["uid"] + 1) % (2 ** 31), route="synthetic mismatched owner")
+            actual_internal = journal_setup.configure_internal_logging
+            def establish_required(*params, **kwargs):
+                # This fixture tests the independently optional operator
+                # destination. The required journal uses the actual account.
+                with mock.patch.object(journal_setup, "log_operator_identity", actual_identity):
+                    return actual_internal(*params, **kwargs)
             seams.enter_context(mock.patch.object(journal_setup, "log_operator_identity", different_owner))
+            seams.enter_context(mock.patch.object(journal_setup, "configure_internal_logging", establish_required))
         if fault in ("segment-close-sync", "final-close-sync"):
             trigger = directory / "injected-sync-failure"
             actual_sync, actual_close_content = os.fsync, journal.EvidenceLog._write_close_content

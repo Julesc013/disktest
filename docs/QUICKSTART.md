@@ -17,11 +17,7 @@ This guide describes the software accompanying the selected download. The [relea
 
 Python 3.8+ and Linux are required for the current application. Prefer a security-maintained Python. No third-party Python package installation is needed for the source/pyz/managed runtime; real tests need appropriate installed storage utilities. The exact [OS and tool support](SUPPORT_MATRIX.md) and [qualification status](0.9.0/QUALIFICATION-STATUS.md) distinguish exercised combinations from unverified hosts.
 
-The `.pyz` is the complete single-file Python application. The much larger
-source ZIP also carries the complete guides, terminal captures, fixtures and
-retained validation records. Use either runtime route according to how much
-of that accompanying material you want locally. The lone `disktest.py` inside
-the source ZIP is a launcher and requires its adjacent package directory.
+The `.pyz` is the complete single-file Python application. The much larger source ZIP also carries the complete guides, terminal captures, fixtures and retained validation records. Use either runtime route according to how much of that accompanying material you want locally. The lone `disktest.py` inside the source ZIP is a launcher and requires its adjacent package directory.
 
 ### Download the actual release
 
@@ -52,10 +48,7 @@ python3 -I -S DiskTest-RELEASE.pyz --simulate sata-ssd --plan-only --no-log
 
 The simulator announces **SIMULATION — no real device access**. The synthetic drive names, model, serial and steps are illustrative, not observed hardware. Plan-only returns without a qualification workload. `--no-log` explicitly selects no activity file for these first trials. Do not remove the simulation argument or substitute a real target to reproduce the demo.
 
-For real bench work from the single file, follow
-[portable file for real work](INSTALLATION.md#portable-file-for-real-work):
-stage the verified archive under an administrator-owned path, check version
-and native tools, then enter the real interactive workflow separately.
+For real bench work from the single file, follow [portable file for real work](INSTALLATION.md#portable-file-for-real-work): stage the verified archive under an administrator-owned path, check version and native tools, then enter the real interactive workflow separately.
 
 ### Walk through the interactive demo
 

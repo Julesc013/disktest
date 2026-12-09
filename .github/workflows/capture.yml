@@ -1,121 +1,30 @@
-name: Refresh DiskTest terminal gallery
-
+name: Import reviewed DiskTest RC7 source
 on:
   push:
-    branches: ['capture/disktest-*']
-  workflow_dispatch:
-
+    branches: ['capture/disktest-rc7-source-import']
 permissions:
   contents: read
-
 jobs:
-  capture:
-    if: startsWith(github.ref, 'refs/heads/capture/disktest-')
+  import:
+    if: github.ref == 'refs/heads/capture/disktest-rc7-source-import'
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 5
     permissions:
       contents: write
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
           fetch-depth: 0
-          ref: ${{ github.ref_name }}
-      - name: Install terminal rendering dependencies
-        run: |
-          sudo apt-get update -qq
-          sudo apt-get install -y --no-install-recommends python3-pil python3-venv fonts-dejavu-core zsh
-      - name: Regenerate and independently verify the terminal journeys
+          persist-credentials: true
+      - name: Reconstruct and verify the exact locally authored Git bundle
         run: |
           set -euo pipefail
-          version=$(/usr/bin/python3 -I -S -B disktest.py --version | cut -d ' ' -f 2)
-          if [[ "$(/usr/bin/python3 -B tools/validation_lanes.py --expanded)" == 'true' ]]; then
-            # Reuse only still-exact runtime/generator/fixture captures. A
-            # delivery-only edit does not invalidate their actual PTY bytes.
-            # Any mismatch forces regeneration; never reuse by version alone.
-            if /usr/bin/python3 -B - <<'PY'
-          import sys
-          from pathlib import Path
-          sys.path.insert(0, "tools")
-          from verify_release08 import verify_startup_captures, digest
-          from verify_control_rc5 import verify_control_gallery
-          from validation_lanes import current_version
-          def require(value, label):
-              if not value:
-                  raise ValueError(label)
-          root=Path.cwd()
-          version=current_version(root)
-          verify_startup_captures(root,version,digest(root/"disktest.py"),require)
-          verify_control_gallery(root,version)
-          PY
-            then
-              cp -a docs/images "$RUNNER_TEMP/gallery"
-              cp -a docs/0.9.0/rc5/control-gallery "$RUNNER_TEMP/control-gallery"
-              echo 'Reused independently verified exact runtime/generator captures'
-            else
-              /usr/bin/python3 -B tools/capture_startup.py --baseline --output "$RUNNER_TEMP/gallery"
-              /usr/bin/python3 -B tools/capture_control_rc5.py --output "$RUNNER_TEMP/control-gallery"
-            fi
-            /usr/bin/python3 -B tools/capture_routes_rc5.py --output "$RUNNER_TEMP/route-gallery"
-          else
-            /usr/bin/python3 -B tools/capture_startup.py --baseline --output "$RUNNER_TEMP/gallery"
-          fi
-          /usr/bin/python3 -B - <<'PY'
-          import json
-          from pathlib import Path
-          import os, shutil, sys
-          sys.path.insert(0, "tools")
-          from verify_release08 import digest, verify_startup_captures
-          from verify_control_rc5 import verify_control_gallery
-          from verify_route_gallery_rc5 import verify_route_gallery
-          from validation_lanes import expanded
-          source, destination = Path(os.environ["RUNNER_TEMP"])/"gallery", Path("docs/images")
-          old = json.loads((destination/"startup-manifest.json").read_text())
-          owned = {item["file"] for case in old["cases"] for item in case["files"]}
-          owned.update((old["gallery"]["file"], "startup-manifest.json"))
-          for name in owned:
-              if Path(name).name != name:
-                  raise ValueError(name)
-              (destination/name).unlink()
-          shutil.copytree(source, destination, dirs_exist_ok=True)
-          def require(condition, description):
-              if not condition:
-                  raise ValueError(description)
-          metadata = json.loads((destination/"startup-manifest.json").read_text())
-          verify_startup_captures(Path.cwd(), metadata["program_version"], digest(Path("disktest.py")), require)
-          print(metadata["summary"])
-          control = Path(os.environ["RUNNER_TEMP"])/"control-gallery"
-          if expanded(metadata["program_version"]):
-              shutil.copytree(control, Path("docs/0.9.0/rc5/control-gallery"), dirs_exist_ok=True)
-              route = Path("docs/0.9.0/rc5/route-gallery")
-              if (route/"route-manifest.json").is_file():
-                  previous = json.loads((route/"route-manifest.json").read_text())
-                  for name in {f["file"] for c in previous["cases"] for f in c["files"]} | {"route-manifest.json"}:
-                      if Path(name).name != name:
-                          raise ValueError(name)
-                      (route/name).unlink()
-              shutil.copytree(Path(os.environ["RUNNER_TEMP"])/"route-gallery", route, dirs_exist_ok=True)
-              print(verify_route_gallery(Path.cwd(), metadata["program_version"]))
-          print(verify_control_gallery(Path.cwd(), metadata["program_version"]))
-          if expanded(metadata["program_version"]):
-              from check_screen_coverage_rc5 import verify
-              print(verify(Path.cwd(), require_complete=True))
-          PY
-      - name: Commit the verified captures to their development branch
-        run: |
-          set -euo pipefail
-          git add -- docs/images docs/0.9.0/rc5/control-gallery
-          if [[ -d docs/0.9.0/rc5/route-gallery ]]; then git add -- docs/0.9.0/rc5/route-gallery; fi
-          if git diff --cached --quiet; then exit 0; fi
-          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m "docs(terminal): regenerate source-bound startup and native control captures"
-          git push origin "HEAD:refs/heads/$GITHUB_REF_NAME"
-      - name: Retain actual generated gallery bytes and partial failure evidence
-        if: always()
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
-        with:
-          name: rc5-terminal-gallery-${{ github.run_id }}
-          path: |
-            ${{ runner.temp }}/gallery
-            ${{ runner.temp }}/control-gallery
-            ${{ runner.temp }}/route-gallery
-          retention-days: 7
-          if-no-files-found: warn
+          cat docs/0.9.0/rc7/import-staging/part-* > "$RUNNER_TEMP/rc7.bundle"
+          printf '%s  %s\n' 'abff3972a77395fc52498ccd6cc1f21781b4fff8c2036c519436603fe6a00d53' "$RUNNER_TEMP/rc7.bundle" | sha256sum -c -
+          git bundle verify "$RUNNER_TEMP/rc7.bundle"
+          git fetch "$RUNNER_TEMP/rc7.bundle" HEAD:refs/heads/rc7-import
+          test "$(git rev-parse refs/heads/rc7-import)" = '8bb9ea91091d18985aeb8587d8b13f1c4c01d866'
+          test "$(git rev-parse refs/heads/rc7-import^{tree})" = 'bc4a552519d238b3cc2ddfad3d741205e5c06269'
+          git merge-base --is-ancestor '4b9742904424408164881cd133a7ea8166aa7ca6' refs/heads/rc7-import
+          git push origin refs/heads/rc7-import:refs/heads/candidate-prep/disktest-rc7
+          echo 'Verified exact source import; no change to dev, main, tags or releases.'

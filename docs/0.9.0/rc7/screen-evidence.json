@@ -4264,7 +4264,7 @@
           "case": "wheel-install",
           "frame": "wheel-install-result.png",
           "tokens": [
-            "Successfully installed disktest-0.9.0rc6"
+            "Successfully installed disktest-0.9.0rc7"
           ]
         },
         {
@@ -4280,7 +4280,7 @@
           "case": "wheel-reupgrade",
           "frame": "wheel-reupgrade-result.png",
           "tokens": [
-            "Successfully installed disktest-0.9.0rc6"
+            "Successfully installed disktest-0.9.0rc7"
           ]
         },
         {
@@ -4306,7 +4306,7 @@
           "case": "wheel-uninstall",
           "frame": "wheel-uninstall-result.png",
           "tokens": [
-            "Successfully uninstalled disktest-0.9.0rc6"
+            "Successfully uninstalled disktest-0.9.0rc7"
           ]
         },
         {
@@ -4315,7 +4315,7 @@
           "frame": "sdist-install-result.png",
           "tokens": [
             "Successfully built disktest",
-            "Successfully installed disktest-0.9.0rc6"
+            "Successfully installed disktest-0.9.0rc7"
           ]
         },
         {
@@ -4331,7 +4331,7 @@
           "case": "sdist-uninstall",
           "frame": "sdist-uninstall-result.png",
           "tokens": [
-            "Successfully uninstalled disktest-0.9.0rc6"
+            "Successfully uninstalled disktest-0.9.0rc7"
           ]
         }
       ],

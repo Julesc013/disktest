@@ -1,7 +1,6 @@
 # Interruption and run recovery — 0.9.0 candidate
 
-DiskTest supports continuing a paused live operation and reusing saved settings
-after a process has ended. These have different evidence and approval rules.
+DiskTest supports continuing a paused live operation and reusing saved settings after a process has ended. These have different evidence and approval rules.
 
 | Situation | Available action | What carries forward |
 | --- | --- | --- |
@@ -14,78 +13,42 @@ Startup inventory preferences are invocation-only in RC5. The reviewed saved-run
 
 ## Pause, return or quit deliberately
 
-Ctrl+C opens or retains safe interruption controls in an interactive terminal.
-Repeated Ctrl+C keeps the controls open. Read the status: a host transfer can be
-paused as the same owned worker, a metadata operation may need to reach a
-boundary, and an autonomous firmware self-test may continue inside the drive.
+Ctrl+C opens or retains safe interruption controls in an interactive terminal. Repeated Ctrl+C keeps the controls open. Read the status: a host transfer can be paused as the same owned worker, a metadata operation may need to reach a boundary, and an autonomous firmware self-test may continue inside the drive.
 
-The available choices appear once after that status and any relevant warning,
-above the short question or in its menu. Brackets show the initial default.
-In line mode, a blank Enter uses that default; keyboard arrows/Tab change focus,
-the brackets update, and Enter selects the focused choice. **No or Enter** below
-means leaving the initial No default selected.
+The available choices appear once after that status and any relevant warning, above the short question or in its menu. Brackets show the initial default. In line mode, a blank Enter uses that default; keyboard arrows/Tab change focus, the brackets update, and Enter selects the focused choice. **No or Enter** below means leaving the initial No default selected.
 
-**Resume this run** defaults to No. Yes resumes when its current execution
-requirements are satisfied. No or Enter opens **Quit this run?**. Yes there
-ends the run once the required worker state is established; No or Enter returns
-to Resume without restarting work. A skip action, where offered, ends that step
-at its supported boundary and leaves required uncompleted evidence missing.
+**Resume this run** defaults to No. Yes resumes when its current execution requirements are satisfied. No or Enter opens **Quit this run?**. Yes there ends the run once the required worker state is established; No or Enter returns to Resume without restarting work. A skip action, where offered, ends that step at its supported boundary and leaves required uncompleted evidence missing.
 
-At the work-order, Start or scoped-continuation question, No or Enter also opens
-the quit question without approving work. Declining to quit returns to the
-pending decision. Accepting a scoped continuation still needs only one Yes;
-there is no second approval after acceptance.
+At the work-order, Start or scoped-continuation question, No or Enter also opens the quit question without approving work. Declining to quit returns to the pending decision. Accepting a scoped continuation still needs only one Yes; there is no second approval after acceptance.
 
-Optional **Pause after stages** is off by default. When enabled, a completed
-stage waits for Enter to resume the already approved plan after current checks.
-That acknowledgement does not require typing Yes. The screen names the completed
-stage, then shows these choices and the short prompt:
+Optional **Pause after stages** is off by default. When enabled, a completed stage waits for Enter to resume the already approved plan after current checks. That acknowledgement does not require typing Yes. The screen names the completed stage, then shows these choices and the short prompt:
 
 ```text
 Continue [Enter] | Back [b] | Quit [q]
 Next action [Continue]:
 ```
 
-Back redisplays the approved plan; completed work cannot be undone. Use q or
-Ctrl+C to open quit controls instead.
+Back redisplays the approved plan; completed work cannot be undone. Use q or Ctrl+C to open quit controls instead.
 
-Terminal loss, EOF or termination without an interactive answer cannot become
-permission to continue. A kernel task blocked in uninterruptible I/O may outlive
-userspace signals. DiskTest retains containment and ownership while an owned
-worker could still affect the target; it cannot promise immediate cancellation,
-rollback or recovery after loss of power.
+Terminal loss, EOF or termination without an interactive answer cannot become permission to continue. A kernel task blocked in uninterruptible I/O may outlive userspace signals. DiskTest retains containment and ownership while an owned worker could still affect the target; it cannot promise immediate cancellation, rollback or recovery after loss of power.
 
 ## Reuse settings from a previous run
 
-Operational runs default to a debug journal in 0.9. With an active journal, DiskTest writes a separate private
-`disktest-<run-id>.recovery.json` file beside the selected log. It records the
-observed stable identity, geometry, protection/security state, current policy
-digest, selected settings, last recorded stage and bounded progress context.
-It saves at run start, before a stage, after that stage's evidence is synchronized,
-and at finalization. The conclusion shows the recovery path when available.
+Operational runs default to a debug journal in 0.9. With an active journal, DiskTest writes a separate private `disktest-<run-id>.recovery.json` file beside the selected log. It records the observed stable identity, geometry, protection/security state, current policy digest, selected settings, last recorded stage and bounded progress context. It saves at run start, before a stage, after that stage's evidence is synchronized, and at finalization. The conclusion shows the recovery path when available.
 
-The last recorded stage describes where the earlier process had reached. A
-record saved before a stage does not prove that stage finished; an old completed
-row does not prove that the drive's contents or health remain unchanged. No row
-from this record is imported into the new execution ledger.
+The last recorded stage describes where the earlier process had reached. A record saved before a stage does not prove that stage finished; an old completed row does not prove that the drive's contents or health remain unchanged. No row from this record is imported into the new execution ledger.
 
 For the ordinary interactive workflow:
 
 1. Choose an activity log in the directory holding the previous recovery record.
 2. Select the drive and check its physical identity.
-3. Review **Previous run found**, including the matching drive, saved age and
-   recorded stage.
-4. Answer **Reuse these settings for a fresh run**. No or Enter keeps the current
-   selections. Yes restores validated selections; neither answer starts a test.
-5. Review the newly derived procedure and complete fresh work-order, exception
-   and Start approvals before testing.
+3. Review **Previous run found**, including the matching drive, saved age and recorded stage.
+4. Answer **Reuse these settings for a fresh run**. No or Enter keeps the current selections. Yes restores validated selections; neither answer starts a test.
+5. Review the newly derived procedure and complete fresh work-order, exception and Start approvals before testing.
 
-Automatic discovery checks only the selected enabled log directory, for an
-interactive invocation without `--yes`. Default journal filenames use the verified account’s private state directory. Direct root uses /var/log/disktest. It offers the newest eligible unfinished record updated
-within 24 hours. It does not search other directories or follow links.
+Automatic discovery checks only the selected enabled log directory, for an interactive invocation without `--yes`. Default journal filenames use the verified account’s private state directory. Direct root uses /var/log/disktest. It offers the newest eligible unfinished record updated within 24 hours. It does not search other directories or follow links.
 
-To review a specific record, including one older than 24 hours, use an interactive
-terminal and replace both paths below with the actual selected target and record:
+To review a specific record, including one older than 24 hours, use an interactive terminal and replace both paths below with the actual selected target and record:
 
 ```sh
 sudo /usr/local/bin/disktest \
@@ -93,95 +56,36 @@ sudo /usr/local/bin/disktest \
   --recover /off-target/logs/disktest-REPLACE_WITH_RUN_ID.recovery.json
 ```
 
-This flag selects a record for review; it does not start work automatically.
-The 24-hour suggestion window is a convenience, not an authorization or a claim
-that yesterday's contents are unchanged. Explicit older records must pass the
-same identity and settings checks.
+This flag selects a record for review; it does not start work automatically. The 24-hour suggestion window is a convenience, not an authorization or a claim that yesterday's contents are unchanged. Explicit older records must pass the same identity and settings checks.
 
 ## What a fresh run requires
 
-Restoration requires matching observed model, serial/WWN, firmware, protocol,
-medium, namespace, capacity, logical/physical geometry and protection/security
-observations. A serial number, filename or timestamp alone is insufficient.
-A new device path or Linux instance number is checked through fresh discovery
-and ownership; it is not trusted merely because an old record names a drive.
+Restoration requires matching observed model, serial/WWN, firmware, protocol, medium, namespace, capacity, logical/physical geometry and protection/security observations. A serial number, filename or timestamp alone is insufficient. A new device path or Linux instance number is checked through fresh discovery and ownership; it is not trusted merely because an old record names a drive.
 
-The independently loaded current policy digest must match. Recovery cannot load
-an old policy path or weaken the current full-write, full-read or full-compare
-requirements. Restored settings and step selections pass the ordinary typed
-configuration validators. The selected current log path remains current.
+The independently loaded current policy digest must match. Recovery cannot load an old policy path or weaken the current full-write, full-read or full-compare requirements. Restored settings and step selections pass the ordinary typed configuration validators. The selected current log path remains current.
 
-A saved record does not establish whether its self-test value was originally a
-default or an explicit choice. Before the adoption question, recovery explains
-that reusing it makes a new current self-test request. Requested tests remain
-unmet obligations when unsupported, prohibited or disabled. Declining adoption
-keeps the current choice; adopting settings does not import an earlier origin,
-approval or test result.
+A saved record does not establish whether its self-test value was originally a default or an explicit choice. Before the adoption question, recovery explains that reusing it makes a new current self-test request. Requested tests remain unmet obligations when unsupported, prohibited or disabled. Declining adoption keeps the current choice; adopting settings does not import an earlier origin, approval or test result.
 
-The new run obtains fresh observations and command-backend selections. It clears
-old work-order approval, destructive permission, plan approval, exceptions and
-removal/hotplug permission. A physical-label check already completed against the
-fresh target in this invocation can remain; the recovery file cannot supply it.
+The new run obtains fresh observations and command-backend selections. It clears old work-order approval, destructive permission, plan approval, exceptions and removal/hotplug permission. A physical-label check already completed against the fresh target in this invocation can remain; the recovery file cannot supply it.
 
-**A recovered run starts the selected procedure from the beginning.** It does
-not skip a previously completed stage, resume a byte offset, count an incomplete
-write as complete or reuse an old PASS. Earlier writes may already have altered
-the drive. A new approved write can overwrite it again; no rollback is promised.
-Keep the original log as evidence of the earlier run.
+**A recovered run starts the selected procedure from the beginning.** It does not skip a previously completed stage, resume a byte offset, count an incomplete write as complete or reuse an old PASS. Earlier writes may already have altered the drive. A new approved write can overwrite it again; no rollback is promised. Keep the original log as evidence of the earlier run.
 
 ## Bounded files and honest failure reporting
 
-Recovery records contain known structured data, never executable commands.
-Reads are limited to 64 KiB per record and reject unknown or duplicate keys,
-invalid types, future timestamps, checksum mismatches, symlinks, hardlinks,
-non-private permissions and files that change during the read. The checksum
-detects corruption; it is not proof of company authority or of completed effects.
+Recovery records contain known structured data, never executable commands. Reads are limited to 64 KiB per record and reject unknown or duplicate keys, invalid types, future timestamps, checksum mismatches, symlinks, hardlinks, non-private permissions and files that change during the read. The checksum detects corruption; it is not proof of company authority or of completed effects.
 
-Automatic discovery examines at most 4,096 directory entries and considers at
-most 128 candidate records. A truncated search is reported; use `--recover PATH`
-to select a specific record. The directory must pass the off-target backing
-storage checks. File operations are supervised and bounded. Each saved snapshot
-is synchronized and published atomically beside the enabled log; the original
-text log is not overwritten.
+Automatic discovery examines at most 4,096 directory entries and considers at most 128 candidate records. A truncated search is reported; use `--recover PATH` to select a specific record. The directory must pass the off-target backing storage checks. File operations are supervised and bounded. Each saved snapshot is synchronized and published atomically beside the enabled log; the original text log is not overwritten.
 
-If the auxiliary snapshot cannot be saved, DiskTest reports recovery unavailable
-without reclassifying that filesystem failure as a failed drive. An existing
-primary-log failure, lost worker containment or failed command supervision still
-blocks affected progression. After a crash, the latest complete record may
-predate the last operation; this cannot become completion credit.
+If the auxiliary snapshot cannot be saved, DiskTest reports recovery unavailable without reclassifying that filesystem failure as a failed drive. An existing primary-log failure, lost worker containment or failed command supervision still blocks affected progression. After a crash, the latest complete record may predate the last operation; this cannot become completion credit.
 
-With logging off, no recovery sidecar is created and no automatic saved-run
-search occurs. The display explicitly says saved recovery is off. Save the
-terminal buffer if it is needed for later review.
+With logging off, no recovery sidecar is created and no automatic saved-run search occurs. The display explicitly says saved recovery is off. Save the terminal buffer if it is needed for later review.
 
-The separate `--recovery auto/ask/stop` setting controls bounded diagnostic
-investigation after an operation fails. It is not the saved-run `--recover PATH`
-option. See [settings and policy](SETTINGS_AND_POLICY.md) and
-[diagnostics and limits](DIAGNOSTICS_AND_LIMITS.md) for those execution rules.
+The separate `--recovery auto/ask/stop` setting controls bounded diagnostic investigation after an operation fails. It is not the saved-run `--recover PATH` option. See [settings and policy](SETTINGS_AND_POLICY.md) and [diagnostics and limits](DIAGNOSTICS_AND_LIMITS.md) for those execution rules.
 
 ## Supported saved-settings versions
 
-Current RC5 accepts validated schema 1 recovery records from 0.8.5 and the
-reviewed 0.9.0 RC1–RC5 producers. Each producer has an explicit settings
-interpretation. Prepared stable 0.9.0 readers accept that history plus 0.9.0;
-prepared 1.0.0 readers also accept 1.0.0. RC5 does not accept either future stable
-producer, and 0.9.0 does not accept a 1.0.0 record. These explicit mappings were
-implemented and independently reviewed at `c8c48ea`; actual stable packages
-and their delivery/migration rehearsal remain separate qualification gates.
-Other old, future and custom versions are rejected with an instruction to retain
-the earlier evidence and select settings afresh. Matching a version-shaped string
-is not evidence of a compatible settings contract.
+Current RC5 accepts validated schema 1 recovery records from 0.8.5 and the reviewed 0.9.0 RC1–RC5 producers. Each producer has an explicit settings interpretation. Prepared stable 0.9.0 readers accept that history plus 0.9.0; prepared 1.0.0 readers also accept 1.0.0. RC5 does not accept either future stable producer, and 0.9.0 does not accept a 1.0.0 record. These explicit mappings were implemented and independently reviewed at `c8c48ea`; actual stable packages and their delivery/migration rehearsal remain separate qualification gates. Other old, future and custom versions are rejected with an instruction to retain the earlier evidence and select settings afresh. Matching a version-shaped string is not evidence of a compatible settings contract.
 
-The RC 1 to RC 2 migration uses the same strict settings schema. It preserves
-validated selections, input mode, Auto/Ask/Stop and retry limits. The review
-explicitly states that approval, coverage and used recovery allowance start
-fresh. It does not resume earlier work, import completion or grant authority;
-the target and current policy must still match before fresh procedure approval.
-This reviewed compatibility path does not implicitly admit another candidate.
+The RC 1 to RC 2 migration uses the same strict settings schema. It preserves validated selections, input mode, Auto/Ask/Stop and retry limits. The review explicitly states that approval, coverage and used recovery allowance start fresh. It does not resume earlier work, import completion or grant authority; the target and current policy must still match before fresh procedure approval. This reviewed compatibility path does not implicitly admit another candidate.
 
-The 0.8.5 migration requires its complete original allowlist and preserves each
-existing selection, including Auto/Ask/Stop and the exact retries value from 0–5.
-The new input mode starts at Auto. The review explains that every optional route
-now uses the shared `min(16, 8 × retries)` allowance; no used allowance, old consent,
-completion or successful result is imported. Unknown, added and missing old fields
-are rejected. Preferences use a separate schema 2 format with allowlisted selections. A schema 1 preference file requires an explicit new logging choice when its old enable/detail combination is ambiguous. Neither format carries execution authority.
+The 0.8.5 migration requires its complete original allowlist and preserves each existing selection, including Auto/Ask/Stop and the exact retries value from 0–5. The new input mode starts at Auto. The review explains that every optional route now uses the shared `min(16, 8 × retries)` allowance; no used allowance, old consent, completion or successful result is imported. Unknown, added and missing old fields are rejected. Preferences use a separate schema 2 format with allowlisted selections. A schema 1 preference file requires an explicit new logging choice when its old enable/detail combination is ambiguous. Neither format carries execution authority.

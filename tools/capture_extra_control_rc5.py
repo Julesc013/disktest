@@ -107,14 +107,14 @@ def capture_extra(case, destination, render_frame, printable):
                 session.answer('yes')
             mark('skipped' if kind == 'worker-skip' else 'stopped', 'not a pass.', at)
         elif kind == 'recovery-strict':
-            at = mark('strict', 'remains uncredited.')
+            at = mark('strict', 'One full logical read is unavailable.')
             at = mark('continuation', 'Try this recovery route [No]:', at)
             session.answer('yes')
         else:
             at = mark('choice', 'Try this recovery route [No]:')
             session.answer('yes' if kind == 'recovery-accepted' else '')
             if kind == 'recovery-accepted':
-                mark('remedy', 'no writes were added.', at)
+                mark('remedy', 'no writes are added.', at)
         code = session.finish()
         expected = 2 if kind in ('cli-reject','worker-sink') else 0 if kind == 'recovery-accepted' else 3 if kind.startswith('recovery-') or kind in ('worker-skip','worker-timeout') else 130
         if code != expected:

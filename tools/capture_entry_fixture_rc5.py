@@ -11,7 +11,7 @@ ROOT = Path(__file__).resolve().parents[1]
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("mode", choices=("doctor-human", "doctor-json", "interrupt"))
+    parser.add_argument("mode", choices=("doctor-human", "doctor-json", "interrupt", "review-without-elevation"))
     parser.add_argument("root", type=Path)
     parser.add_argument("installer", type=Path, nargs="?")
     args = parser.parse_args()
@@ -20,6 +20,22 @@ def main():
     directory = args.root.resolve(strict=True)
     if directory != args.root.absolute() or directory.stat().st_uid != os.geteuid() or not directory.is_dir():
         parser.error("Expected exact ordinary-account-owned fixture directory")
+    if args.mode == "review-without-elevation":
+        if list(directory.iterdir()):
+            parser.error("Expected an empty fixture directory")
+        sys.path.insert(0, str(ROOT))
+        from disktest_core import engine, simulation, execution_flow
+        from unittest import mock
+        # Actual ordinary-user Start privilege boundary with only fabricated
+        # target discovery. The workload executor is forbidden independently.
+        print("SYNTHETIC REVIEW FIXTURE; no physical target or workload.", flush=True)
+        def factory(config, ui):
+            runner = simulation.SimRunner("nvme-ssd", ui)
+            return runner, simulation.SimProbe(runner)
+        with mock.patch.object(engine, "new_target_runtime", side_effect=factory), \
+                mock.patch.object(execution_flow, "execute", side_effect=AssertionError("Fixture forbids host workload")):
+            return engine.main(["nvme7n1", "--yes", "--job-checked", "--allow-destructive",
+                                "--no-log", "--color", "never"])
     if args.mode.startswith("doctor-"):
         if list(directory.iterdir()): parser.error("Expected an empty fixture directory")
         # Real harmless executables with controlled outputs and exit statuses.

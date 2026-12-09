@@ -35,7 +35,7 @@ def verify(root, *, require_complete=False, text_evidence=None):
     with (root / REGISTER).open(encoding="utf-8", newline="") as stream:
         register = list(csv.DictReader(stream))
     ids = {row["screen_id"] for row in register}
-    doc = json.loads((root / MAP).read_text(encoding="utf-8"))
+    doc = json.loads((root / (Path("docs/0.9.0/rc7/screen-evidence.json") if text_evidence is not None else MAP)).read_text(encoding="utf-8"))
     require(set(doc) == {"schema", "screens"} and doc["schema"] == 1, "Screen evidence schema")
     records = doc["screens"]
     require(isinstance(records, list) and len(records) == len(ids) and
@@ -85,8 +85,16 @@ def verify(root, *, require_complete=False, text_evidence=None):
                     "Semantic frame source transcript changed: " + filename)
             prefix = raw[:end].decode("utf-8", "replace")
             prefix = " ".join(re.sub(r"\x1b\[[0-?]*[ -/]*[@-~]", "", prefix).split()).lower()
-            require(all(" ".join(token.split()).lower() in text and
-                        " ".join(token.split()).lower() in prefix for token in item["tokens"]),
+            # Native soft wraps may split a copyable token or a redirected
+            # logical line across physical cells. Exact cell replay is checked
+            # separately. Match words against the raw prefix, and ignore only
+            # whitespace in the text viewport (never missing characters).
+            def visible_token(token):
+                wanted = " ".join(token.split()).lower()
+                return (("".join(wanted.split()) in "".join(text.split())) if text_evidence is not None else wanted in text)
+            require(all(visible_token(token) and
+                        ("".join(token.lower().split()) in "".join(prefix.split()) if text_evidence is not None
+                         else " ".join(token.split()).lower() in prefix) for token in item["tokens"]),
                     "Semantic markers missing from the actual viewport/transcript prefix: " + screen + "/" + filename)
             count_frames += 1
     require(not require_complete or not gaps, "There are %d explicit outstanding registered screen contracts" % len(gaps))

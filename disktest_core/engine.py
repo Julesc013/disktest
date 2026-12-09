@@ -675,7 +675,8 @@ def _run_main(argv=None, ui=None):
                     ui.result("HOLD — Administrator access required to start",
                               "Read-only discovery and plan review are available; the complete protected execution boundary needs administrator access.",
                               "Restart using the administrator-owned installation, verify the same identity and approve the plan again.",
-                              role="warning", next_command=["sudo", "/usr/local/bin/disktest"] + arguments)
+                              role="warning", target="%s | %s" % (device.path, device.serial or device.wwn or "unverified"),
+                              next_command=["sudo", "/usr/local/bin/disktest"] + arguments)
                     return 2
                 plan_model.approve_plan(device, config, policy, plan)
                 ui.text("Approved: the reviewed procedure for this target.", role="strong", minimum="concise")
@@ -805,7 +806,7 @@ def _main(argv=None):
             # Post-close delivery is intentionally outside the closed file's
             # event range. It is never manufactured by the isolated writer.
             message = ("Log saved and synchronized: " + current_log.path
-                       + ". Final synchronized sequence: " + str(current_log.last_synchronized_sequence)
+                       + "\nFinal synchronized sequence: " + str(current_log.last_synchronized_sequence)
                        + ". Post-close receipt; not written to the closed journal.")
             try:
                 if ui.output != 'none' or ui.silent_control_stream is not None:

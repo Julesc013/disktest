@@ -579,6 +579,10 @@ def cases():
             retained_logs=retained, required=required)
         bind(name, **{"log-help": select("Log level", occurrence=2),
                       "after-choice": select("Device")})
+    add("journal-protection-verbose", columns=120, rows=90, extra=("--output", "verbose"),
+        script=(("Log level", "debug"), ("Log destination", "__CASE_DIR__/protected.jsonl")),
+        images=("log-destination", "protected-open", "conclusion"), retained_logs=("protected.jsonl",),
+        required=("Log owner", "Log protection", "intended-account read access verified", "Synthetic target only; no physical backing comparison"))
     for choice in ("none", "cancel"):
         name = "journal-collision-" + choice
         add(name, script=(("Log level", "debug"), ("Log destination", "__CASE_DIR__/occupied"),
@@ -635,7 +639,7 @@ def cases():
         images=("conclusion",), journal_fault="volatile-backing", retained_logs=("activity.jsonl",),
         required=("DEVELOPMENT FIXTURE: volatile-backing", "volatile memory storage",
                   "synchronization does not provide reboot persistence"))
-    bind("journal-fault-volatile-backing", **{"after-choice": select("Device")})
+    bind("journal-fault-volatile-backing", **{"after-choice": select("Are all these work-order")})
     add("journal-fault-segment-close-sync", scenario="sata-ssd", expected=2, script=(
         ("Log level", "debug"), ("Log destination", "__CASE_DIR__/active.jsonl"),
         ("Start this procedure", "options"), ("Option group", "3"), ("Setting", "2"),
@@ -771,6 +775,11 @@ def frame_offsets(raw, prompts):
         end = raw.find(b"\n", cooling)
         if end >= 0:
             frames["thermal-wait"] = end + 1
+    protected = raw.find(b"Log backing:")
+    if protected >= 0:
+        end = raw.find(b"\n", protected)
+        if end >= 0:
+            frames["protected-open"] = end + 1
     frames["conclusion"] = len(raw)
     return frames
 

@@ -391,12 +391,25 @@ def stock_listing(executable, config, runner, ui, human_terminal):
                 ui.event('inventory.attempt', {'provider':'stock', 'argv':argv,
                          'deadline_seconds':remaining, 'stdin':'closed', 'authorization':False}, 'debug')
                 result = runner.run(argv, timeout=remaining, display=False, announce=False)
-                success = settled_result(result, runner, ui, stock_continuation=runner._settled_stock_interrupt)
+                # Every actually attempted native listing must retain a terminal
+                # provider disposition, including a stopped or unresolved actor.
+                # Recording the result cannot authorize a replacement.
+                terminal = {'provider': 'stock',
+                            'command_id': result.provenance.command_id if result.provenance else '',
+                            'returncode': result.returncode, 'timed_out': result.timed_out,
+                            'actor_state': result.actor_state, 'capture_truncated': result.truncated,
+                            'authorization': False}
+                try:
+                    success = settled_result(result, runner, ui, stock_continuation=runner._settled_stock_interrupt)
+                except runtime_errors.Cancelled:
+                    ui.event('inventory.terminal', {**terminal, 'status': 'stopped'}, 'debug')
+                    raise
+                except runtime_errors.SupervisionError:
+                    ui.event('inventory.terminal', {**terminal, 'status': 'unresolved'}, 'debug')
+                    raise
                 interrupted = result.stop_details.get('stock_advisory_continuation_signal') == 'SIGINT'
-                ui.event('inventory.terminal', {'provider':'stock', 'status':'completed' if success and result.stdout.strip() else 'interrupted' if interrupted else 'unavailable',
-                    'command_id':result.provenance.command_id if result.provenance else '', 'returncode':result.returncode,
-                    'timed_out':result.timed_out, 'actor_state':result.actor_state, 'capture_truncated':result.truncated,
-                    'authorization':False}, 'debug')
+                status = 'completed' if success and result.stdout.strip() else 'interrupted' if interrupted else 'unavailable'
+                ui.event('inventory.terminal', {**terminal, 'status': status}, 'debug')
                 if continue_after_settled_pause(config, runner, ui, human_terminal):
                     return True
                 if success and result.stdout.strip():

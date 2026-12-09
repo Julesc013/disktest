@@ -646,7 +646,7 @@ def extra_frame_witness(kind, role, viewport, prefix):
         'settled': ('Evidence incomplete','requested log or display could not be finalized'),
         'firmware': ('Modelled autonomous self-test','synthetic fixture','Firmware activity continues.','Resume this run [No]'),
         'choice': ('Async initialization was rejected.','same read-only range','Try this recovery route [No]'),
-        'remedy': ('read-only range with psync/depth 1','no writes were added.'),
+        'remedy': ('read-only range with psync/depth 1','no writes are added.'),
         'strict': ('Strict read-engine selection','synchronous fallback is not authorized','failed range remains uncredited.'),
         'continuation': ('Leave its requirement incomplete','independent steps already approved.'),
         'conclusion': ('PASS — Required tests completed',) if kind == 'recovery-accepted' else ('Not qualified for release','One full logical read'),

@@ -128,6 +128,9 @@ def run_capture(destination, text_only=False):
         execute("doctor-json", base+["doctor", "--json"]+no)
         execute("doctor-json-error", base+["doctor", "--json", "--output", "debug", "--no-log"])
         entry_fixture = ROOT/"tools/capture_entry_fixture_rc5.py"
+        guard_fixture = root / "ordinary-review-guard"
+        guard_fixture.mkdir(mode=0o700)
+        execute("source-unprivileged-start", base[:-1]+[entry_fixture, "review-without-elevation", guard_fixture])
         for mode in ("human","json"):
             selected = root/("controlled-doctor-"+mode); selected.mkdir(mode=0o700)
             execute("doctor-controlled-"+mode, base[:-1]+[entry_fixture,"doctor-"+mode,selected],

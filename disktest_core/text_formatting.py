@@ -100,12 +100,14 @@ def clip_cells(value, width):
     return "".join(result)
 
 
-def wrap_cells(value, width, initial_indent="", subsequent_indent=""):
+def wrap_cells(value, width, initial_indent="", subsequent_indent="", preserve_tokens=False):
     """Wrap whitespace-normalized prose in linear character work.
 
     A glyph wider than the available row is emitted intact; width is never a
     reason to discard a character. Indents are caller-owned and may themselves
-    exceed the requested width. Commands use their separate exact renderer.
+    exceed the requested width. With preserve_tokens, an unbreakable
+    identifier/path occupies its own logical line and soft-wraps in the
+    terminal; ordinary surrounding prose still wraps at word boundaries.
     """
     width = max(1, width)
     result, line = [], initial_indent
@@ -129,6 +131,11 @@ def wrap_cells(value, width, initial_indent="", subsequent_indent=""):
             result.append(line)
             prefix, prefix_width = subsequent_indent, continuation_width
             line, used = prefix, prefix_width
+        if preserve_tokens and prefix_width + word_width > width:
+            result.append(prefix + word)
+            prefix, prefix_width = subsequent_indent, continuation_width
+            line, used = prefix, prefix_width
+            continue
         start = 0
         while prefix_width + word_width > width:
             room = max(1, width - prefix_width)

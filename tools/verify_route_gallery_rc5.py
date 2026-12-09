@@ -96,6 +96,13 @@ def route_rules(version):
         rules["inventory-native-auto"] = ("fixture-provider", 0, "stdout",
             ("stock (release default)", "Native lsblk", "FIXTURE STOCK TABLE"))
         rules["inventory-stock"] = ("fixture-provider", 0, "stdout", ("Native lsblk", "FIXTURE STOCK TABLE"))
+        rules["inventory-stock-failure"] = ("fixture-provider", 0, "stdout",
+                ("lsblk returned 7", "Native inventory unavailable", "Basic kernel inventory", "/dev/fixture-kernel"))
+        rules["inventory-stock-deadline"] = ("fixture-provider", 0, "stdout",
+                ("0.35 s per route", "Native inventory unavailable", "Basic kernel inventory", "/dev/fixture-kernel"))
+        for name in ("inventory-stock-pause-default", "inventory-stock-pause-yes", "inventory-stock-pause-eof", "inventory-stock-pause-term"):
+            scope, code, channel, tokens = rules[name]
+            rules[name] = (scope, code, channel, tuple("Native lsblk" if token == "Stock lsblk listing" else token for token in tokens))
         rules["inventory-delivered-pyz"] = ("fixture-provider", 0, "stdout",
             ("DELIVERED PORTABLE FIXTURE", "stock (release default)", "DELIVERED FIXTURE STOCK TABLE",
              "Select the physical drive", "DELIVERED-FIXTURE-SELECT-SERIAL", "Quit this run? [No]", "No qualification stage started"))

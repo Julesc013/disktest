@@ -69,6 +69,14 @@ def delivery_rules(version):
         "managed-external-version": ("target-free", 0, "stdout", ("disktest " + version,)),
         "managed-external-uninstall": ("disposable-installation", 0, "stdout", ("Product: disktest", "Status: committed")),
     }
+    from validation_lanes import text_transcripts
+    if text_transcripts(version):
+        noargs = ("DISKTEST " + version, "Log level", "Input ended; no further work was approved", "No qualification stage started")
+        for name in ("source-noargs", "extracted-source-noargs", "pyz-noargs", "managed-noargs", "wheel-noargs", "sdist-noargs"):
+            rules[name] = ("guard-refusal", 130, "stdout", noargs)
+        rules["source-unprivileged-start"] = ("fixture-review-guard", 2, "stdout",
+            ("SYNTHETIC REVIEW FIXTURE", "Selected drive", "Administrator access required to start",
+             "Read-only discovery and plan review are available", "sudo /usr/local/bin/disktest"))
     return rules
 
 

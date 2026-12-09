@@ -42,6 +42,16 @@ class TranscriptProjection(unittest.TestCase):
                         self.assertNotIn('CMD [SYNTHETIC]', stream.getvalue())
                         self.assertEqual(stream.getvalue().count('\nResult\n'), 1)
 
+    def test_long_token_does_not_force_surrounding_prose_to_soft_wrap_midword(self):
+        from disktest_core import text_formatting
+        token = "/SYNTHETIC/" + "very-long-identifier-" * 7
+        reason = "Log destination shares physical backing with the selected drive."
+        lines = text_formatting.wrap_cells("Cannot open " + token + " " + reason, 40,
+                                           subsequent_indent="  ", preserve_tokens=True)
+        self.assertEqual(sum(token in row for row in lines), 1)
+        self.assertTrue(all(text_formatting.display_cells(row) <= 40 for row in lines if token not in row))
+        self.assertIn(reason, " ".join(" ".join(lines).split()))
+
     def test_native_columns_and_wide_terminal_have_no_arbitrary_ceiling(self):
         profiles = {'39':'NAME,SIZE', '40':'NAME,SIZE,RO,MOUNTPOINT', '60':'NAME,SIZE,SERIAL,RO,MOUNTPOINT',
                     '80':'NAME,SIZE,MODEL,SERIAL,RO,MOUNTPOINT', '100':'NAME,SIZE,TYPE,MODEL,SERIAL,TRAN,RO,MOUNTPOINT',

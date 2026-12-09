@@ -655,10 +655,8 @@ class UI:
                 hanging = min(4, self.width // 4)
             initial = ' ' * min(indent, self.width // 4)
             subsequent = ' ' * hanging
-            if any(text_formatting.display_cells(word) > self.width - max(len(initial), hanging) for word in logical.split()):
-                rendered.append(logical + ending)
-                continue
-            rendered.append('\n'.join(text_formatting.wrap_cells(logical.lstrip(), self.width, initial, subsequent)) + ending)
+            rendered.append('\n'.join(text_formatting.wrap_cells(
+                logical.lstrip(), self.width, initial, subsequent, preserve_tokens=True)) + ending)
         self._emit(style(''.join(rendered)))
 
     def _write_stream(self, stream, text):

@@ -1003,3 +1003,9 @@ retains exact support/fixture/test input hashes. Runtime and previously
 verified PTY/native captures are unchanged. All 59 real route cases passed.
 The readiness guard continues to reject the unsealed fingerprint and the
 screen guard continues to reject 48 outstanding contracts.
+
+### RC7 — workshop procedure and text evidence checkpoint, 9 December 2026
+
+The SAS same-hour shifted-history regression was reproduced and corrected. The recovery controller now separates distinct applicable alternatives from the configured repeat count. Default native inventory and reviewed identity-based journal paths are implemented. A single shared text projection replaces routine native dumps, separate screen/file wording and repeated result footers. Text-only acceptance includes original bytes, five-level matrices, replayed terminal cells, control and delivery catalogs; unclosed screen coverage prevents release.
+
+The intermediate device-free scenario capture at runtime commit `288c074c81a52efa78f048eb2fcc9ea604f48231` passed 275/275 invocations and 129/129 startup journeys (408 viewports, 1,182 prompts). A later regression found the previous epoch on a new journal's first message. Release the old target inside its original journal boundary, then begin the blank new epoch, and rerun evidence against that revised runtime. The unused separate command excerpt and duplicate footer paths were retired. Local and hosted release gates must still bind the final source. Neither these tests nor qualified software establish physical/controller success.

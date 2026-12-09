@@ -20,7 +20,7 @@ from verify_control_rc5 import verify_control_gallery
 from verify_route_gallery_rc5 import verify_route_gallery
 from check_screen_coverage_rc5 import verify as verify_screen_coverage
 from screen_prompts_rc5 import prompt_frames
-from validation_lanes import expanded
+from validation_lanes import expanded, text_transcripts
 
 
 def digest(path):
@@ -402,18 +402,28 @@ def verify(root, suite_report=None):
         require(not formatting, "Public prose wraps naturally and release body starts with substance" +
                 (": " + "; ".join(formatting) if formatting else ""))
 
-    verify_startup_captures(root, version, source_hash, require)
-    control_captures = verify_control_gallery(root, version)
-    if control_captures is not None:
-        require(True, 'Supplemental control gallery verified: ' + control_captures['scope'])
-    if expanded(version):
-        route_checks = verify_route_gallery(root, version)
-        require(route_checks['status'] == 'passed', 'Actual non-workload/delivery route captures')
-        screen_coverage = verify_screen_coverage(root, require_complete=True)
-        require(screen_coverage["registered_screens"] == 82,
-                "Registered screen map checked: %s representative screens, %s bindings, %s closed; open contracts remain explicit" %
-                (screen_coverage["with_representative_frames"], screen_coverage["semantic_frame_bindings"],
-                 screen_coverage["closed_screen_contracts"]))
+    control_captures = None
+    if text_transcripts(version):
+        # This is a source/package check, not an execution receipt. The full
+        # text catalogs are independently replayed from CI-retained bytes in
+        # assemble_validation; publication refuses a missing/currently failed
+        # text acceptance receipt. Historical image hashes cannot satisfy it.
+        for name in ("capture_transcripts_rc7.py", "capture_startup.py", "capture_control_rc5.py",
+                     "capture_routes_rc5.py", "verify_rc7_text.py", "terminal_cells_evidence.py"):
+            require((root / "tools" / name).is_file(), "Current text acceptance harness: " + name)
+    else:
+        verify_startup_captures(root, version, source_hash, require)
+        control_captures = verify_control_gallery(root, version)
+        if control_captures is not None:
+            require(True, 'Supplemental control gallery verified: ' + control_captures['scope'])
+        if expanded(version):
+            route_checks = verify_route_gallery(root, version)
+            require(route_checks['status'] == 'passed', 'Actual non-workload/delivery route captures')
+            screen_coverage = verify_screen_coverage(root, require_complete=True)
+            require(screen_coverage["registered_screens"] == 82,
+                    "Registered screen map checked: %s representative screens, %s bindings, %s closed; open contracts remain explicit" %
+                    (screen_coverage["with_representative_frames"], screen_coverage["semantic_frame_bindings"],
+                     screen_coverage["closed_screen_contracts"]))
 
     field = root / 'tests/fixtures/field_08'
     replay = json.loads((field / 'FIELD_REPLAY.json').read_text())

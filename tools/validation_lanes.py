@@ -49,6 +49,16 @@ def expanded(version):
     return True
 
 
+
+def text_transcripts(version):
+    """RC7 and later require actual text evidence, not screenshots."""
+    match = re.fullmatch(r"(\d+)\.(\d+)\.(\d+)(?:-rc\.(\d+))?", version)
+    if not match:
+        return False
+    release = tuple(map(int, match.groups()[:3]))
+    return release > (0, 9, 0) or release == (0, 9, 0) and (match[4] is None or int(match[4]) >= 7)
+
+
 def required_python(version):
     """Series -> exact pinned patch for RC5; historical series remain intact."""
     return dict(RC5_PYTHON) if expanded(version) else {series: series for series in LEGACY_SERIES}
@@ -117,6 +127,7 @@ def main(argv=None):
     mode.add_argument("--image", choices=tuple(LINUX_IMAGES))
     mode.add_argument("--baseline", action="store_true")
     mode.add_argument("--expanded", action="store_true", help="Print whether complete current qualification is required")
+    mode.add_argument("--text-transcripts", action="store_true", help="Require the complete text-only acceptance matrix")
     args = parser.parse_args(argv)
     if args.image:
         print(LINUX_IMAGES[args.image])
@@ -132,6 +143,8 @@ def main(argv=None):
         print("\n".join(linux_images(version)))
     elif args.expanded:
         print("true" if expanded(version) else "false")
+    elif args.text_transcripts:
+        print("true" if text_transcripts(version) else "false")
     else:
         print(baseline_reference(version))
     return 0

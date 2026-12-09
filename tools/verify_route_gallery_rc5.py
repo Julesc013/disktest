@@ -8,7 +8,7 @@ from pathlib import Path
 from source_metadata import verify_runtime_binding, runtime_declarations
 from capture_entry_delivery_rc5 import delivery_rules
 from verify_control_rc5 import require, ordinary_path
-from validation_lanes import expanded
+from validation_lanes import expanded, text_transcripts
 from selector_gallery_cases_rc5 import PROVIDERS, PROVIDER_RULES, REVIEW_RULES, verify_additional_provider_events, verify_review_events
 
 DIRECTORY = Path("docs/0.9.0/rc5/route-gallery")
@@ -91,6 +91,17 @@ def route_rules(version):
     rules.update(PROVIDER_RULES)
     rules.update(REVIEW_RULES)
     rules.update(delivery_rules(version))
+    if text_transcripts(version):
+        rules["config-template"] = ("target-free", 0, "stdout", ('"schema_version": 3', '"preferences"'))
+        rules["inventory-native-auto"] = ("fixture-provider", 0, "stdout",
+            ("stock (release default)", "Native lsblk", "FIXTURE STOCK TABLE"))
+        rules["inventory-stock"] = ("fixture-provider", 0, "stdout", ("Native lsblk", "FIXTURE STOCK TABLE"))
+        rules["inventory-delivered-pyz"] = ("fixture-provider", 0, "stdout",
+            ("DELIVERED PORTABLE FIXTURE", "stock (release default)", "DELIVERED FIXTURE STOCK TABLE",
+             "Select the physical drive", "DELIVERED-FIXTURE-SELECT-SERIAL", "Quit this run? [No]", "No qualification stage started"))
+        scope, code, channel, tokens = rules["review-stale-retry"]
+        rules["review-stale-retry"] = (scope, code, channel,
+            tuple("Previous target closed" if item == "Closing the reviewed target epoch" else item for item in tokens))
     return rules
 
 
@@ -141,13 +152,13 @@ def verify_observation(name, status, stdout, stderr, version=None):
                     "Controlled doctor states did not match actual probe results")
     if name == "config-template":
         doc = json.loads(stdout)
-        require(doc["schema_version"] == 2 and isinstance(doc["preferences"], dict), "Invalid preference template")
+        require(doc["schema_version"] == (3 if text_transcripts(version or VERSION) else 2) and isinstance(doc["preferences"], dict), "Invalid preference template")
     if scope == "synthetic-observation":
         require(b"Stage 1/" not in stdout, "Inspect/plan started a qualification workload")
     return raw
 
 
-def verify_provider_events(name, raw):
+def verify_provider_events(name, raw, version=VERSION):
     rows = [json.loads(line) for line in raw.splitlines()]
     require(bool(rows) and [r["sequence"] for r in rows] == list(range(1, len(rows)+1))
             and all(r["payload"].get("authorization") is not True for r in rows),
@@ -187,7 +198,9 @@ def verify_provider_events(name, raw):
         "inventory-kernel": [], "inventory-none": [], "inventory-selector": [], "inventory-mounted-hold": [],
     }
     expected.update({"inventory-" + mode: list(outcomes) for mode, outcomes in PROVIDERS.items()})
-    expected["inventory-delivered-pyz"] = [("adaptive", "completed")]
+    expected["inventory-delivered-pyz"] = [("stock" if text_transcripts(version) else "adaptive", "completed")]
+    if text_transcripts(version):
+        expected["inventory-native-auto"] = [("stock", "completed")]
     terminals = [(r["payload"]["provider"],r["payload"]["status"]) for r in rows
                  if r["kind"] == "inventory.terminal"]
     require(terminals == expected[name], "Provider route did not retain expected observed disposition")
@@ -200,20 +213,20 @@ def verify_provider_events(name, raw):
         require([r["generation"] for r in snapshots] == [1,2] and len(choices)==1 and
                 choices[0]["generation"]==2 and choices[0]["row"]==2 and
                 choices[0]["requires_fresh_discovery"] is True, "Selected stale/hidden row")
-    verify_additional_provider_events(name, rows, require)
+    verify_additional_provider_events(name, rows, require, native_auto=text_transcripts(version))
     return len(rows)
 
-def verify_route_gallery(root, version):
+def verify_route_gallery(root, version, directory=None):
     root = Path(root).resolve()
     require(runtime_declarations(root / "disktest.py").get("VERSION") == version,
             "Requested route version differs from the authored runtime")
     if not expanded(version):
         return {"status": "not-applicable"}
     rules = route_rules(version)
-    directory = ordinary_path(root, DIRECTORY.as_posix())
+    directory = Path(directory).resolve() if directory is not None else ordinary_path(root, DIRECTORY.as_posix())
     require(directory.is_dir(), "Current release requires its route gallery")
     manifest = json.loads((directory / "route-manifest.json").read_text())
-    require(manifest["schema"] == 1 and manifest["version"] == version and
+    require(manifest["schema"] in (1, 2) and manifest["version"] == version and
             manifest["physical_target_operations"] == 0, "Route evidence scope/schema")
     verify_runtime_binding(manifest, root, require)
     require(manifest["build_runtime_tree_sha256"] == manifest["runtime_tree_sha256"] and
@@ -250,7 +263,7 @@ def verify_route_gallery(root, version):
         raw = verify_observation(name, row["exit_status"], stdout, stderr, version=version)
         require(by_file[name+".ansi.txt"] == raw, "Rendered source stream is not actual stdout/stderr: " + name)
         if row["scope"] in ("fixture-provider", "fixture-provider-hold"):
-            verify_provider_events(name, by_file[name+".events.jsonl"])
+            verify_provider_events(name, by_file[name+".events.jsonl"], version)
             if name == "inventory-delivered-pyz":
                 witness = next(json.loads(line)["payload"] for line in by_file[name+".events.jsonl"].splitlines()
                                if json.loads(line)["kind"] == "fixture.delivery.archive")
@@ -263,14 +276,22 @@ def verify_route_gallery(root, version):
         require(bool(frames), "Missing route viewport: " + name)
         for frame in frames:
             filename = frame["file"]
-            png = by_file[filename]
-            view = by_file[str(Path(filename).with_suffix(".viewport.txt"))]
+            text_only = manifest["schema"] == 2
+            view = by_file[filename if text_only else str(Path(filename).with_suffix(".viewport.txt"))]
             require(frame["source_sha256"] == digest(raw) and frame["viewport_sha256"] == digest(view)
-                    and type(frame["source_end_byte"]) is int and 0 <= frame["source_end_byte"] <= len(raw)
-                    and png[:8] == b"\x89PNG\r\n\x1a\n"
-                    and int.from_bytes(png[16:20], "big") == frame["pixel_width"]
-                    and int.from_bytes(png[20:24], "big") == frame["pixel_height"],
-                    "Route viewport source or dimensions changed: " + filename)
+                    and type(frame["source_end_byte"]) is int and 0 <= frame["source_end_byte"] <= len(raw),
+                    "Route viewport source changed: " + filename)
+            if text_only:
+                from terminal_cells_evidence import replay_viewport
+                require(filename.endswith(".viewport.txt") and frame["columns"] == 100 and frame["rows"] == 42
+                        and view == replay_viewport(root, raw, 100, 42, frame["source_end_byte"]),
+                        "Route text viewport differs from the actual terminal bytes: " + filename)
+            else:
+                png = by_file[filename]
+                require(png[:8] == b"\x89PNG\r\n\x1a\n"
+                        and int.from_bytes(png[16:20], "big") == frame["pixel_width"]
+                        and int.from_bytes(png[20:24], "big") == frame["pixel_height"],
+                        "Route PNG dimensions changed: " + filename)
     require({p.name for p in directory.iterdir()} == files, "Unbound route gallery member")
     require(manifest["ordinary_account"] is True and manifest["managed_checks"]["operator_file_preserved"] is True
             and manifest["managed_checks"]["preview_no_prefix"] is True

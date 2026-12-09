@@ -120,19 +120,22 @@ def wait_for_result(session):
 
 def render_frame(destination, name, raw, end, columns, rows, title, caption="ACTUAL RUNNER PTY / DISPOSABLE FIXTURE"):
     screen = renderer.replay(raw, columns, rows, end=end)
-    picture = renderer.png_view(screen, title, caption)
-    image = destination / (name + '.png')
-    picture.save(image, 'PNG', optimize=True)
     visible = screen.lines[-rows:]
     lines = [''.join(cell[0] for cell in row[:columns]) for row in visible]
     lines += [''] * (rows - len(lines))
     viewport = destination / (name + '.viewport.txt')
     viewport.write_text('\n'.join(lines) + '\n', encoding='utf-8')
-    return {'file': image.name, 'sha256': digest(image), 'bytes': image.stat().st_size,
-            'viewport': viewport.name, 'viewport_sha256': digest(viewport),
-            'columns': columns, 'rows': rows, 'source_end_byte': end,
-            'source_sha256': hashlib.sha256(raw).hexdigest(),
-            'pixel_width': picture.width, 'pixel_height': picture.height, 'title': title}
+    record = {'file': viewport.name, 'sha256': digest(viewport), 'bytes': viewport.stat().st_size,
+              'viewport': viewport.name, 'viewport_sha256': digest(viewport),
+              'columns': columns, 'rows': rows, 'source_end_byte': end,
+              'source_sha256': hashlib.sha256(raw).hexdigest(), 'title': title}
+    if not renderer.TEXT_ONLY:
+        picture = renderer.png_view(screen, title, caption)
+        image = destination / (name + '.png')
+        picture.save(image, 'PNG', optimize=True)
+        record.update(file=image.name, sha256=digest(image), bytes=image.stat().st_size,
+                      pixel_width=picture.width, pixel_height=picture.height)
+    return record
 
 
 def capture_case(case, destination):
@@ -257,7 +260,9 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--output', type=Path, required=True)
     parser.add_argument('--case', action='append', choices=[case[0] for case in CASES], default=[])
+    parser.add_argument('--text-only', action='store_true', help='Retain terminal cells and real event files; do not render images')
     args = parser.parse_args()
+    renderer.TEXT_ONLY = args.text_only
     destination = args.output.resolve()
     destination.mkdir(parents=True, exist_ok=True)
     before = runtime_binding(ROOT)
@@ -279,7 +284,7 @@ def main():
             records.append(capture_case(case, destination))
     if runtime_binding(ROOT) != before or any(digest(ROOT / name) != value for name, value in inputs.items()):
         raise RuntimeError('Runtime or capture inputs changed; retain as exploratory only and regenerate')
-    manifest = {'schema_version': 1, **before, 'generator_inputs': inputs,
+    manifest = {'schema_version': 2 if args.text_only else 1, **before, 'generator_inputs': inputs,
                 'program_version': runtime_declarations(ROOT / 'disktest.py')['VERSION'],
                 'captured_at': datetime.datetime.now(datetime.timezone.utc).isoformat(),
                 'method': 'Actual PTY bytes, product debug journals and separate machine JSONL, replayed into terminal cells',
@@ -287,7 +292,8 @@ def main():
                 'hardware_qualified': False, 'gnu_dd': dependency,
                 'fio': {'used': False, 'reason': 'This harness requires only verified GNU dd and controlled Python workers'},
                 'complete_declared_cases': not bool(args.case), 'cases': records,
-                'summary': {'sessions': len(records), 'images': sum(len(item['images']) for item in records)}}
+                'summary': ({'sessions': len(records), 'images': 0, 'text_viewports': sum(len(item['images']) for item in records)}
+                            if args.text_only else {'sessions': len(records), 'images': sum(len(item['images']) for item in records)})}
     lines = ['<!doctype html><html lang=en><meta charset=utf-8>',
              '<meta name=viewport content="width=device-width,initial-scale=1">',
              '<title>DiskTest actual control captures</title>',
@@ -299,8 +305,12 @@ def main():
         lines.append('<h2>' + html.escape(record['name']) + '</h2>')
         lines.append('<p><a href="%s.txt">Complete terminal transcript</a> · <a href="%s.events.jsonl">Actual debug journal</a></p>' % (record['name'], record['name']))
         for frame in record['images']:
-            lines.append('<figure><img src="%s" alt="%s"><figcaption>%s</figcaption></figure>' %
-                         (frame['file'], html.escape(frame['title'], quote=True), html.escape(frame['title'])))
+            if args.text_only:
+                lines.append('<p><a href="%s">%s (monospaced terminal cells)</a></p>' %
+                             (frame['file'], html.escape(frame['title'])))
+            else:
+                lines.append('<figure><img src="%s" alt="%s"><figcaption>%s</figcaption></figure>' %
+                             (frame['file'], html.escape(frame['title'], quote=True), html.escape(frame['title'])))
     (destination / 'index.html').write_text('\n'.join(lines) + '\n', encoding='utf-8')
     manifest['gallery'] = {'file': 'index.html', 'sha256': digest(destination / 'index.html')}
     (destination / 'control-manifest.json').write_text(json.dumps(manifest, indent=2) + '\n', encoding='utf-8')

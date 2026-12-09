@@ -108,10 +108,10 @@ def capture_extra(case, destination, render_frame, printable):
             mark('skipped' if kind == 'worker-skip' else 'stopped', 'not a pass.', at)
         elif kind == 'recovery-strict':
             at = mark('strict', 'remains uncredited.')
-            at = mark('continuation', 'Attempt this bounded recovery [No]:', at)
+            at = mark('continuation', 'Try this recovery route [No]:', at)
             session.answer('yes')
         else:
-            at = mark('choice', 'Attempt this bounded recovery [No]:')
+            at = mark('choice', 'Try this recovery route [No]:')
             session.answer('yes' if kind == 'recovery-accepted' else '')
             if kind == 'recovery-accepted':
                 mark('remedy', 'no writes were added.', at)

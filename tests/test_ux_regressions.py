@@ -184,7 +184,9 @@ class TranscriptUX(unittest.TestCase):
         self.assertNotIn('"nvme_smart_health_information_log":', output)
         self.assertNotIn('Revalidating identity, geometry', output)
         self.assertNotIn('Audited completion record: {', output)
-        self.assertIn('Exact verification complete', output)
+        self.assertIn('PASS', output)
+        self.assertIn('Coverage:', output)
+        self.assertTrue(runners[0].full_read)
         # Additional persistence barriers and interpreted findings remain
         # visible; still bound an entire ordinary synthetic run to <300 lines.
         self.assertLess(len(output.splitlines()), 300)

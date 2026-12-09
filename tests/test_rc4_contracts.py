@@ -237,10 +237,9 @@ class CompleteEventTests(unittest.TestCase):
         output = [item for item in rows if item.as_dict()["kind"] == "command.output"]
         self.assertEqual(b"".join(base64.b64decode(item.as_dict()["payload"]["data"]) for item in output),
                          (marker + "\n").encode())
-        excerpt = next(item for item in rows if item.as_dict()["kind"] == "command.excerpt")
-        self.assertEqual(events.render_event(excerpt, "normal"), "")
-        self.assertNotIn(marker, excerpt.json_line)
-        self.assertNotIn(marker, events.render_event(excerpt, "verbose"))
+        self.assertFalse(any(item.as_dict()["kind"] == "command.excerpt" for item in rows))
+        self.assertNotIn(marker, "".join(events.render_event(item, "normal") for item in rows))
+        self.assertEqual("".join(events.render_event(item, "verbose") for item in rows).count(marker), 1)
 
     def test_decision_record_includes_context_without_duplicate_card(self):
         ui = terminal_ui.UI("never", io.StringIO())

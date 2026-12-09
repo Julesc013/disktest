@@ -41,9 +41,11 @@ jobs:
           python -B tools/build_formats.py --output-dir dist
           bash tools/download_validation.sh "$GITHUB_RUN_ID" "$RUNNER_TEMP"
           version=$(python -I -S -B disktest.py --version | cut -d ' ' -f 2)
-          if [[ "$(python -B tools/validation_lanes.py --expanded)" == 'true' ]]; then
+          if [[ "$(python -B tools/validation_lanes.py --expanded)" == 'true' && "$(python -B tools/validation_lanes.py --text-transcripts)" != 'true' ]]; then
             python -B tools/check_screen_coverage_rc5.py --require-complete
           fi
+          # RC7+ assembly independently replays every text viewport and the
+          # complete scenario/verbosity matrix before publication.
           python -B tools/assemble_validation.py \
             --evidence-root "$RUNNER_TEMP" \
             --archive "dist/DiskTest-${version}-python.zip" --commit "$GITHUB_SHA" \

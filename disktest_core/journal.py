@@ -453,7 +453,7 @@ class EvidenceLog:
                 if self.first_written_sequence is None:
                     self.first_written_sequence = self.last_written_sequence
             return
-        data_size = len(event.json_line.encode('utf-8')) + len(event.summary_text.encode('utf-8'))
+        data_size = len(event.json_line.encode('utf-8'))
         if self.prelude_truncated:
             return
         if self.buffered_bytes + data_size > self.max_buffer_bytes or len(self._prelude) >= self.max_buffer_records:

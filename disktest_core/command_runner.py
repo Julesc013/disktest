@@ -355,13 +355,6 @@ class Runner:
                         return True
                     complete = finalizer(retain_stream) is True
                     finalizer(lambda: self.ui.events.close_stream(provenance.command_id, stream, complete=complete))
-        if not any(arg.startswith("--json") or arg == "--output-format=json" for arg in provenance.requested_argv):
-            body = result.stderr or result.stdout
-            excerpt = body[:512]
-            if excerpt:
-                finalizer(lambda: self.ui.event("command.excerpt", {"stream": "stderr" if result.stderr else "stdout",
-                              "decoded_characters": len(excerpt), "truncated": result.truncated or len(body) > 512},
-                              "native", provenance.command_id, summary_text=text_formatting.safe_output(excerpt)))
         terminal = {
             'status': result.returncode, 'interrupted': result.interrupted,
             'timed_out': result.timed_out, 'stop_kind': result.stop_kind,

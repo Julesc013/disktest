@@ -31,7 +31,7 @@ def sha(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
-def verify(root, *, require_complete=False):
+def verify(root, *, require_complete=False, text_evidence=None):
     with (root / REGISTER).open(encoding="utf-8", newline="") as stream:
         register = list(csv.DictReader(stream))
     ids = {row["screen_id"] for row in register}
@@ -42,9 +42,10 @@ def verify(root, *, require_complete=False):
             {row["screen_id"] for row in records} == ids, "Missing, duplicated or unexpected screen evidence identity")
     manifests = {}
     for key, (directory, filename) in CATALOGS.items():
-        manifest = json.loads((root / directory / filename).read_text(encoding="utf-8"))
+        location = Path(text_evidence) / key if text_evidence is not None else root / directory
+        manifest = json.loads((location / filename).read_text(encoding="utf-8"))
         verify_runtime_binding(manifest, root, require)
-        manifests[key] = (root / directory, {row["name"]: row for row in manifest["cases"]})
+        manifests[key] = (location, {row["name"]: row for row in manifest["cases"]})
     count_frames = 0
     gaps = []
     for row in records:
@@ -68,10 +69,12 @@ def verify(root, *, require_complete=False):
             seen.add(identity)
             require(item["case"] in cases, "Missing actual case for " + screen + ": " + item["case"])
             case = cases[item["case"]]
+            if text_evidence is not None:
+                filename = str(Path(filename).with_suffix(".viewport.txt"))
             images = [record for record in case["images"] if record["file"] == filename]
             require(len(images) == 1, "Frame is not bound to the asserted case: " + screen + "/" + filename)
             frame = images[0]
-            viewport = directory / str(Path(filename).with_suffix(".viewport.txt"))
+            viewport = directory / (filename if text_evidence is not None else str(Path(filename).with_suffix(".viewport.txt")))
             require(viewport.is_file() and sha(viewport) == frame["viewport_sha256"],
                     "Viewport is missing/stale: " + filename)
             text = " ".join(viewport.read_text(encoding="utf-8").split()).lower()
@@ -98,8 +101,9 @@ def main():
     parser.add_argument("--root", type=Path, default=ROOT)
     parser.add_argument("--require-complete", action="store_true")
     parser.add_argument("--output", type=Path)
+    parser.add_argument("--text-evidence", type=Path, help="Current raw terminal catalogs")
     args = parser.parse_args()
-    result = verify(args.root.resolve(), require_complete=args.require_complete)
+    result = verify(args.root.resolve(), require_complete=args.require_complete, text_evidence=args.text_evidence)
     raw = json.dumps(result, indent=2) + "\n"
     if args.output:
         args.output.write_text(raw)

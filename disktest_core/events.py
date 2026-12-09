@@ -27,7 +27,6 @@ EVENT_CATEGORIES = ('display', 'native', 'debug', 'progress')
 class Event:
     """An immutable serialized record; decoded views cannot mutate its payload."""
     encoded: str
-    summary_text: str = ""  # Derived excerpt used only by a summary projection.
 
     def as_dict(self):
         return json.loads(self.encoded)
@@ -59,7 +58,7 @@ class EventStream:
         if sink in self._sinks:
             self._sinks.remove(sink)
 
-    def emit(self, kind, payload=None, category='display', command_id='', summary_text=''):
+    def emit(self, kind, payload=None, category='display', command_id=''):
         if not isinstance(kind, str) or not kind or category not in EVENT_CATEGORIES or (
                 payload is not None and not isinstance(payload, dict)):
             raise ValueError('Event kind, category and payload must follow the application envelope')
@@ -72,7 +71,7 @@ class EventStream:
                 'kind': str(kind), 'category': str(category),
                 'command_id': str(command_id), 'payload': payload or {}}
         event = Event(json.dumps(data, ensure_ascii=True, sort_keys=True,
-                                 separators=(',', ':'), allow_nan=False), str(summary_text))
+                                 separators=(',', ':'), allow_nan=False))
         # A rejected serialization is not a published event. Surviving sinks
         # still receive a contiguous sequence when another sink fails.
         self.sequence = sequence
@@ -187,12 +186,6 @@ def verbose_context(data):
         " category=%s target=%s command=%s monotonic_seconds=%r" % (
             data['category'], json.dumps(data['target_epoch'], ensure_ascii=True),
             json.dumps(data['command_id'], ensure_ascii=True), data.get('monotonic_seconds', 0.0))
-
-
-def verbose_message_context(event):
-    data = event.as_dict()
-    fields = {key: value for key, value in data['payload'].items() if key != 'text'}
-    return verbose_context(data) + ('; ' + json.dumps(fields, ensure_ascii=True, sort_keys=True) if fields else '') + "\n"
 
 
 def render_event(event, level):

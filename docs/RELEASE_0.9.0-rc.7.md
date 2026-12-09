@@ -2,6 +2,12 @@ This prerelease improves DiskTest's ability to complete an ordinary drive qualif
 
 ## What changed
 
+- **Firmware freshness:** a successful SCSI short result can complete before the first poll even when the newest entry is identical to the previous one. Verify the ordered history insertion/rotation and test kind, not just the top row. Identical unchanged rings, missing records, ambiguous activity and wrong-kind results remain unresolved.
+- **Useful recovery alternatives:** select actions by the missing fact, target and observation state; reuse settled evidence before launching more work. Separate the limit on repeat attempts from distinct alternative actions. Keep explicit Auto/Ask/Stop, deadline and effects/identity/custody restrictions. Do not perform a redundant diagnostic write when the observed result already resolves the required decision.
+- **Unified text:** one permanent projection for five independently selectable screen/file levels, no duplicated result footer, exact command/native evidence only in Verbose/Debug, material diagnostics in Normal and a compact actionable result. Identity-derived activity filenames, no overwrite, separate logs on target change, and post-close receipt separated from the finalized file.
+- **Native startup:** use trusted system lsblk with width-adaptive columns and bounded fallback. Permit read-only preview before the administrator-required execution boundary. Explicit legacy companion routes remain compatible; Auto does not launch them.
+- **Text verification:** the current release gate retains actual console/log/PTY bytes and terminal-cell replays, not images. It requires the complete current scenario, verbosity, startup, control, delivery and screen-register evidence.
+
 - **Adaptive continuation:** larger full-device operations use exact aligned checkpoints. A pure settled interruption can replay the unproved range from the last accepted checkpoint, including up to 1 GiB of read/compare overlap or 64 MiB of already persisted zero-write overlap. Unproved in-flight bytes never count; overlap is not counted twice. Explicit Skip/Quit, unsafe changes, unresolved workers and mixed media/path errors cannot silently resume.
 - **Targeted diagnosis:** when an attributable command or fresh native error log identifies a logical window, DiskTest prioritizes bounded repeated reads or approved deterministic zero-write retests. Successful retests retain the original evidence; new confirmed media faults are FAIL and prohibit more diagnostic writes. Unexplained path/media ambiguity stays HOLD rather than becoming an unjustified PASS.
 - **Geometry:** ordinary supported Linux block paths can use positive logical sector sizes divisible by 512. The actual endpoint, alignment, transfer buffer, protection configuration and each backend must still be supported. Specialized disks retain their preservation restrictions.
@@ -10,7 +16,7 @@ This prerelease improves DiskTest's ability to complete an ordinary drive qualif
 
 ## Download and verify
 
-Choose one distribution from Assets: `DiskTest-0.9.0-rc.7.pyz` (portable Python archive), `DiskTest-0.9.0-rc.7-python.zip` (complete source and managed installer), or the Python wheel and source distribution. Download `SHA256SUMS` and check the exact chosen asset in the same folder before running or installing it. For example:
+Choose one distribution from Assets: `DiskTest-0.9.0-rc.7.pyz` (portable Python archive), `DiskTest-0.9.0-rc.7-python.zip` (complete source and managed installer), or the wheel and Python source archive. Download `SHA256SUMS` and check the exact chosen asset in the same folder before running or installing it. For example:
 
 ```sh
 sha256sum --ignore-missing -c SHA256SUMS

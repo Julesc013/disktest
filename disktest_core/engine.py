@@ -195,14 +195,18 @@ def change_target_session(config, ui, runner, probe, execution_started=False):
         ui.event('target.closed', {'reason': 'operator selected another drive',
                                  'qualification_started': False})
         log_backing.checkpoint_log(ui)
+        # Release the old target while its own epoch and journal still own
+        # any resulting evidence. Only a clean close can admit the next log.
+        probe.release()
         previous_log.close()
         if not previous_log.closed_cleanly:
             raise runtime_errors.CheckError('Previous target log did not synchronize; no next target is authorized')
         ui.log = journal_store.EvidenceLog(level=config.log_level)
         config.log_path, config.log_setup_done = None, False
-    ui.text('Previous target closed. The next drive has its own log and review.')
-    probe.release()
+    else:
+        probe.release()
     ui.events.bind_target('', {'state': 'awaiting fresh selection'})
+    ui.text('Previous target closed. The next drive has its own log and review.')
     if config.report_path:
         ui.text("The qualification-report destination is cleared for the new target; choose it again explicitly.")
     config.report_path = None

@@ -218,7 +218,12 @@ def verify_publication(root, repository, commit, directory, preserve_receipt=Non
     local = dict(local, prerelease=("-rc." in version))
     require(remote_release(client, repository, local)["state"] == "published", "Release changed during download")
     readiness = check_readiness(root, version)
-    screen = verify_screen(root, require_complete=True)
+    from validation_lanes import text_transcripts
+    if text_transcripts(version):
+        # local_release has independently validated the delivered attachment.
+        screen = json.loads((directory / "VALIDATION.json").read_text(encoding="utf-8"))["text_acceptance"]["screens"]
+    else:
+        screen = verify_screen(root, require_complete=True)
     manifest = json.loads((directory / "DELIVERY_MANIFEST.json").read_text(encoding="utf-8"))
     results = (smoke or smoke_entries)(directory, manifest, version)
     clean_snapshot(root, commit)

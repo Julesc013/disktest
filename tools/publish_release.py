@@ -19,7 +19,7 @@ from build_release import (PackageError, atomic_write, build_release, checksum_t
 from publish_historical import (GitHubCLI, PublicationError, release_record, require,
                                 tag_commit, verify_release_access)
 from source_metadata import runtime_declarations, runtime_binding, verify_runtime_binding
-from validation_lanes import required_python, preview_lane, require_interpreter, require_preview_status, expanded, RC4_COMMIT
+from validation_lanes import required_python, preview_lane, require_interpreter, require_preview_status, expanded, text_transcripts, RC4_COMMIT
 from release_readiness import check_readiness, required_gates
 
 
@@ -108,6 +108,9 @@ in this attachment; publication does not pretend to recover those raw buffers.
         require(record.get("software_performance", {}).get("baseline", {}).get("commit") == RC4_COMMIT,
                 "Publication requires an applied profile against immutable RC4")
         validate_managed_lifecycle(record.get("managed_lifecycle"), root, version, commit, package)
+    if text_transcripts(version):
+        from verify_rc7_text import verify_summary
+        verify_summary(root, version, record.get("text_acceptance"), require)
 
 
 def file_info(path, label=None):
@@ -167,6 +170,13 @@ def local_release(root, directory, commit, notes):
     candidate_title = re.fullmatch(r"([0-9]+\.[0-9]+\.[0-9]+)-rc\.([0-9]+)", version)
     title = ("DiskTest %s RC %s" % candidate_title.groups()
              if candidate_title else "DiskTest " + version)
+    if text_transcripts(version):
+        labels = {delivery["formats"]["source"]: "installable", delivery["formats"]["pyz"]: "portable",
+                  delivery["formats"]["wheel"]: "wheel", delivery["formats"]["sdist"]: "source",
+                  "DELIVERY_MANIFEST.json": "manifest", "SHA256SUMS": "checksums", "VALIDATION.json": "validation"}
+        require(set(labels) == set(files), "Release label set differs from the actual assets")
+        for name, label in labels.items():
+            files[name]["label"] = title + " (" + label + ")"
     return {"version": version, "tag": "v" + version, "commit": commit,
             "title": title, "notes": notes_info,
             "body": notes_bytes.decode("utf-8"), "root": str(root),

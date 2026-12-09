@@ -4,6 +4,12 @@ Published release assets and validation receipts identify the exact delivered so
 
 ## 0.9.0-rc.7
 
+- Verify fresh SCSI self-test completion from ordered insertion/rotation or a matching execution witness, including the same-hour fast-completion case; keep the unchanged ring/wrong-kind/unacknowledged negative controls.
+- Replace the invocation-wide quota of distinct recovery commands with question/epoch-specific selection, justified repeat limits and bounded deadlines. Migrate old zero-retry selections to Stop; new zero permits distinct alternatives only.
+- Use one permanent transcript projection for all five display/file levels, exact equality for equal redirected levels, silent controls, compact normal stages and a single result card. Keep verified identity-derived log files, non-overwrite and separate target segments.
+- Default to actual native lsblk columns for terminal width, retain bounded fallback and allow read-only preview before the active-test privilege gate.
+- Require complete byte-bound text-only terminal/control/delivery evidence instead of new screenshots; label assets installable, portable, wheel, source, manifest, checksums and validation without renaming the files.
+
 - Support verified positive logical sectors divisible by 512 through aligned direct-read/zero/sample planning; incompatible filesystems and specialist restrictions remain independently assessed.
 - Divide larger surface work into exact aligned checkpoints and recover pure settled interruptions within the approved invocation, with 1 GiB read/compare and 64 MiB persisted-zero overlap. Do not credit unproved in-flight bytes or duplicate coverage.
 - Prioritize bounded logical-range diagnostic rereads and authorized deterministic zero retests, using native request boundaries or fresh address-bearing ATA/NVMe logs. Preserve original unexplained I/O errors and decisive media-failure evidence.

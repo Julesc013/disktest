@@ -4,6 +4,10 @@
 
 RC7 is the next candidate for field evaluation. Its [scope and acceptance plan](rc7/PLAN.md) covers adaptive continuation, exact bounded retests and STOP/HOLD/PASS/FAIL. The software and publication gates are open until the new source is verified. RC6 was the most recent published candidate at the start of this preparation; historical receipts below remain unchanged. For publication status use the live release page. Stable and 1.0 physical/operator/company acceptance remains open.
 
+## RC7 current review
+
+The [procedure and text ownership review](rc7/TEXT-AND-PROCEDURE.md) defines the common transcript and question-based recovery. Intermediate current-development capture runs exercised 275 scenario/verbosity invocations and 129 interactive journeys, including 408 actual text viewports; they passed the startup byte-replay check. They are not a final-source release receipt. The release gate now requires current raw text catalogs and all registered screen witnesses, plus the complete existing native, interpreter, Linux, package, performance and lifecycle evidence. No screenshot is required. Final software, physical and publication scopes remain distinct.
+
 ## RC6 and RC5 publication history
 
 **RC5 and RC6 are published and independently verified. RC6 completed its software, documentation and delivery scope. Stable 0.9 and 1.0 remain unqualified.**

@@ -410,26 +410,37 @@ def verify_case(case, directory, artifact, dd_path):
 
 def verify_frames(case, raw, artifact, name, columns, frames, witness):
     images = case.get('images')
+    # A current text capture has a single cell artifact per frame. Historical
+    # immutable PNG captures keep their original independent byte checks.
+    text_only = bool(images) and all(row.get('file', '').endswith('.viewport.txt') for row in images)
+    extension = '.viewport.txt' if text_only else '.png'
     require(isinstance(images, list) and len(images) == len(frames) and
             {row.get('file') for row in images if isinstance(row, dict)} ==
-            {name + '-' + frame + '.png' for frame in frames}, 'Control capture frame set is incomplete')
+            {name + '-' + frame + extension for frame in frames}, 'Control capture frame set is incomplete')
     previous_end = 0
     for frame, expected_frame in zip(images, frames):
-        picture = artifact(frame)
-        viewport_name = str(PurePosixPath(frame['file']).with_suffix('.viewport.txt'))
+        retained = artifact(frame)
+        viewport_name = frame['file'] if text_only else str(PurePosixPath(frame['file']).with_suffix('.viewport.txt'))
         require(frame.get('viewport') == viewport_name, 'Control viewport name differs from its frame')
-        viewport = artifact({'file': viewport_name, 'sha256': frame.get('viewport_sha256')}, size_required=False)
-        require(frame['file'] == name + '-' + expected_frame + '.png' and
+        viewport = retained if text_only else artifact({'file': viewport_name, 'sha256': frame.get('viewport_sha256')}, size_required=False)
+        require(frame['file'] == name + '-' + expected_frame + extension and
                 frame.get('source_sha256') == sha256(raw) and integer(frame.get('source_end_byte'), 1) and
                 previous_end < frame['source_end_byte'] <= len(raw) and
-                frame.get('columns') == columns and frame.get('rows') == 40,
+                frame.get('columns') == columns and frame.get('rows') == 40 and
+                sha256(viewport) == frame.get('viewport_sha256'),
                 'Control viewport is not bound to its exact transcript and dimensions')
         previous_end = frame['source_end_byte']
-        require(len(picture) >= 33 and picture[:16] == b'\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR' and
-                integer(frame.get('pixel_width'), 1) and integer(frame.get('pixel_height'), 1) and
-                int.from_bytes(picture[16:20], 'big') == frame['pixel_width'] and
-                int.from_bytes(picture[20:24], 'big') == frame['pixel_height'],
-                'Control PNG header/dimensions differ from its frame')
+        if text_only:
+            from terminal_cells_evidence import replay_viewport
+            require(viewport == replay_viewport(Path(__file__).resolve().parents[1], raw, columns, 40, frame['source_end_byte']),
+                    'Control viewport differs from replay of the retained terminal bytes')
+        else:
+            picture = retained
+            require(len(picture) >= 33 and picture[:16] == b'\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR' and
+                    integer(frame.get('pixel_width'), 1) and integer(frame.get('pixel_height'), 1) and
+                    int.from_bytes(picture[16:20], 'big') == frame['pixel_width'] and
+                    int.from_bytes(picture[20:24], 'big') == frame['pixel_height'],
+                    'Control PNG header/dimensions differ from its frame')
         try:
             lines = viewport.decode('utf-8').splitlines()
         except UnicodeError as error:
@@ -634,7 +645,7 @@ def extra_frame_witness(kind, role, viewport, prefix):
         'failed': ('AUDIT OUTPUT FAILED:',),
         'settled': ('Evidence incomplete','requested log or display could not be finalized'),
         'firmware': ('Modelled autonomous self-test','synthetic fixture','Firmware activity continues.','Resume this run [No]'),
-        'choice': ('Async initialization was rejected.','same read-only range','Attempt this bounded recovery [No]'),
+        'choice': ('Async initialization was rejected.','same read-only range','Try this recovery route [No]'),
         'remedy': ('read-only range with psync/depth 1','no writes were added.'),
         'strict': ('Strict read-engine selection','synchronous fallback is not authorized','failed range remains uncredited.'),
         'continuation': ('Leave its requirement incomplete','independent steps already approved.'),
@@ -679,20 +690,20 @@ def verify_extra_case(case, artifact):
     verify_frames(case, raw, artifact, name, columns, frames,
                   lambda role, viewport, prefix: extra_frame_witness(kind, role, viewport, prefix))
 
-def _verify_control_gallery(root, version):
+def _verify_control_gallery(root, version, directory=None):
     """Return a scoped summary; never execute or open paths from command records."""
     root = Path(root).resolve()
     require(runtime_declarations(root / 'disktest.py').get('VERSION') == version,
             'Requested control version differs from the authored runtime')
     current = expanded(version)
-    directory = ordinary_path(root, DIRECTORY.as_posix())
+    directory = Path(directory).resolve() if directory is not None else ordinary_path(root, DIRECTORY.as_posix())
     if not directory.exists():
         require(not current, 'Current release requires its supplemental control gallery')
         return None
     require(directory.is_dir(), 'Control gallery is not an ordinary directory')
     manifest = parse_json(read_file(directory / 'control-manifest.json', 1024 * 1024))
     require(isinstance(manifest, dict) and type(manifest.get('schema_version')) is int and
-            manifest['schema_version'] == 1 and manifest.get('program_version') == (version if current else VERSION) and
+            manifest['schema_version'] in (1, 2) and manifest.get('program_version') == (version if current else VERSION) and
             manifest.get('complete_declared_cases') is True and manifest.get('hardware_qualified') is False and
             manifest.get('scope') == 'Supplementary native-control gallery; not all registered screens',
             'Control manifest version, scope or completeness is invalid')
@@ -750,18 +761,21 @@ def _verify_control_gallery(root, version):
     artifact(manifest['gallery'], size_required=False)
     require({path.name for path in directory.iterdir()} == names,
             'Control gallery contains missing or unlisted artifacts')
-    totals = {'sessions': len(declared), 'images': sum(len(spec[2]) for spec in declared.values())}
+    total_frames = sum(len(spec[2]) for spec in declared.values())
+    totals = ({'sessions': len(declared), 'images': 0, 'text_viewports': total_frames}
+              if manifest['schema_version'] == 2 else {'sessions': len(declared), 'images': total_frames})
     require(manifest.get('summary') == totals, 'Control gallery summary counts differ')
     return {'captured_version': manifest['program_version'], 'current_runtime_bound': current,
             'scope': ('current ' + version + ' control captures') if current else 'historical RC5 control captures; not evidence of the current runtime',
             **totals, 'physical_hardware_qualified': False,
-            'frame_check': 'raw-prefix and viewport semantic witnesses; renderer/pixels not re-executed'}
+            'frame_check': ('exact terminal-cell replay and raw-prefix witnesses' if manifest['schema_version'] == 2 else
+                            'raw-prefix and viewport semantic witnesses; renderer/pixels not re-executed')}
 
 
-def verify_control_gallery(root, version):
+def verify_control_gallery(root, version, directory=None):
     """Reject malformed external data predictably, without executing its paths."""
     try:
-        return _verify_control_gallery(root, version)
+        return _verify_control_gallery(root, version, directory)
     except ControlCaptureError:
         raise
     except (OSError, UnicodeError, ValueError, TypeError, KeyError, AttributeError, RuntimeError, SyntaxError) as error:

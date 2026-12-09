@@ -9,7 +9,7 @@ Consult the [qualification record](0.9.0/QUALIFICATION-STATUS.md) for exact exec
 | Area | Implemented scope | Boundary |
 | --- | --- | --- |
 | Host | Linux, standard-library Python 3.8 or newer, a trusted root-owned installation and installed native utilities | Executed interpreter/tool versions are those in the release receipt; syntax compatibility does not certify every OS/tool combination |
-| Deployment | Complete source directory or portable pyz with a shared runtime; no daemon, service, database, network access or Python package installation needed for ordinary use | Development tests, screenshot rendering and release tooling have separate dependencies |
+| Deployment | Complete source directory or portable pyz with a shared runtime; no daemon, service, database, network access or Python package installation needed for ordinary use | Development tests, terminal-cell verification and release tooling have separate dependencies |
 | Operator interfaces | Keyboard and line-mode Review with Options, Details, Change drive, Help and Quit; explicit command-line invocation; plan-only review; target-free doctor; synthetic demonstration | No GUI, remote array orchestration or automatic package installation |
 | Configuration | Typed optional preferences and restrictive, source-labelled JSON policy | Preferences cannot persist approval, target identity, exceptions or destructive consent; policy cannot add native commands or override hard gates |
 | Concurrency | Separate independent-device processes; cooperative local endpoint, identity and relevant controller ownership | No remote fencing or global HBA queue/power/thermal/bandwidth scheduler; actual safe concurrency is a bench measurement |

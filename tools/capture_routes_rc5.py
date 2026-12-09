@@ -29,7 +29,7 @@ from verify_control_rc5 import require
 from selector_gallery_cases_rc5 import PROVIDERS, REVIEW_RULES, FRAME_ANCHORS, run_signal_fixture, verify_review_events
 
 
-def run_capture(destination):
+def run_capture(destination, text_only=False):
     if os.geteuid() == 0:
         raise RuntimeError("Route gallery requires an ordinary account, not root")
     destination = Path(destination).resolve()
@@ -53,7 +53,13 @@ def run_capture(destination):
             print("Capturing " + name, flush=True)
             p = (run_signal_fixture(args, cwd=root, env={**env, **(extra_env or {})}, ready=ready, mode=signal_mode)
                  if signal_mode else run(args, extra_env=extra_env, stdin_data=stdin_data))
-            raw = verify_observation(name, p.returncode, p.stdout, p.stderr)
+            try:
+                raw = verify_observation(name, p.returncode, p.stdout, p.stderr)
+            except Exception:
+                (destination / (name + ".failed.stdout")).write_bytes(p.stdout)
+                (destination / (name + ".failed.stderr")).write_bytes(p.stderr)
+                (destination / (name + ".failed.exit.txt")).write_text(str(p.returncode) + "\n")
+                raise
             row = {"name": name, "scope": RULES[name][0], "command": [str(x) for x in args],
                    "exit_status": p.returncode, "files": [], "images": []}
             def keep(filename, data):
@@ -96,16 +102,20 @@ def run_capture(destination):
                 offsets.append((label,len(raw) if end==-1 else end+1))
             for label, end in offsets:
                 screen = replay(raw, 100, 42, [], end=end)
-                png = png_view(screen, name+" / "+label, "ACTUAL PROCESS / "+RULES[name][0].upper())
-                image_name = name+"-"+label+".png"
-                import io
-                buffer = io.BytesIO(); png.save(buffer, "PNG", optimize=True)
-                keep(image_name, buffer.getvalue())
+                viewport_name = name+"-"+label+".viewport.txt"
                 text = ["".join(cell[0] for cell in line[:screen.columns]) for line in screen.lines[-screen.rows:]]
                 viewport = ("\n".join(text + [""]*(screen.rows-len(text)))+"\n").encode()
-                keep(name+"-"+label+".viewport.txt", viewport)
-                row["images"].append({"file": image_name, "source_end_byte": end, "source_sha256": digest(raw),
-                    "viewport_sha256": digest(viewport), "pixel_width": png.width, "pixel_height": png.height})
+                keep(viewport_name, viewport)
+                frame = {"file": viewport_name, "source_end_byte": end, "source_sha256": digest(raw),
+                         "viewport_sha256": digest(viewport), "columns": 100, "rows": 42}
+                if not text_only:
+                    png = png_view(screen, name+" / "+label, "ACTUAL PROCESS / "+RULES[name][0].upper())
+                    image_name = name+"-"+label+".png"
+                    import io
+                    buffer = io.BytesIO(); png.save(buffer, "PNG", optimize=True)
+                    keep(image_name, buffer.getvalue())
+                    frame.update(file=image_name, pixel_width=png.width, pixel_height=png.height)
+                row["images"].append(frame)
             cases.append(row)
             return p
         execute("source-help", base+["--help"])
@@ -131,7 +141,7 @@ def run_capture(destination):
         execute("catalog", base+["catalog"]+no)
         for name in ("inspect", "plan"):
             execute(name, base+[name, "--simulate", "sata-ssd"]+no)
-        for mode in ("adaptive","custom","stock","kernel","fallback","timeout","none","selector","mounted-hold"):
+        for mode in ("adaptive","native-auto","custom","stock","kernel","fallback","timeout","none","selector","mounted-hold"):
             event_path = root/(mode+".events.jsonl")
             execute("inventory-"+mode, base[:-1]+[ROOT/"tools/capture_inventory_fixture_rc5.py", mode,
                 "--events", event_path],
@@ -272,7 +282,7 @@ def run_capture(destination):
         execute("sdist-uninstall", pip+["uninstall","-y","disktest"])
         if (venv/"bin/disktest").exists(): raise RuntimeError("Sdist uninstall retained entry")
         if set(RULES) != {r["name"] for r in cases}: raise RuntimeError("Incomplete route catalogue")
-        manifest = {"schema": 1, "version": VERSION, **before, "generator_inputs": inputs,
+        manifest = {"schema": 2 if text_only else 1, "version": VERSION, **before, "generator_inputs": inputs,
             "captured_at": datetime.datetime.now(datetime.timezone.utc).isoformat(),
             "ordinary_account": True, "physical_target_operations": 0, "source_commit": formats["commit"],
             "build_runtime_tree_sha256": formats["runtime_tree_sha256"],
@@ -287,4 +297,6 @@ def run_capture(destination):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output", type=Path, required=True)
-    run_capture(parser.parse_args().output)
+    parser.add_argument("--text-only", action="store_true", help="Retain actual terminal text instead of rendering images")
+    args = parser.parse_args()
+    run_capture(args.output, args.text_only)

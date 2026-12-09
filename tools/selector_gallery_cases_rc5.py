@@ -190,10 +190,10 @@ def run_signal_fixture(argv, *, cwd, env, ready, mode):
         os.close(master)
 
 
-def verify_additional_provider_events(name, rows, require):
+def verify_additional_provider_events(name, rows, require, native_auto=False):
     mode = name[len("inventory-"):]
     if mode == "delivered-pyz":
-        verify_delivered_provider_events(rows, require)
+        verify_delivered_provider_events(rows, require, native_auto)
         return
     if mode not in PROVIDERS:
         return
@@ -304,7 +304,7 @@ def verify_review_events(name, rows, require):
                     "Read-only recheck acceptance/refusal evidence changed")
 
 
-def verify_delivered_provider_events(rows, require):
+def verify_delivered_provider_events(rows, require, native_auto=False):
     witnesses = [row["payload"] for row in rows if row["kind"] == "fixture.delivery.archive"]
     require(len(witnesses) == 1 and witnesses[0]["ordinary_account"] is True and
             witnesses[0]["physical_target_operations"] == 0 and witnesses[0]["target_authority"] is False and
@@ -314,10 +314,12 @@ def verify_delivered_provider_events(rows, require):
     listing = [row for row in rows if row["kind"] == "inventory.terminal"]
     selectors_seen = [row for row in rows if row["kind"] == "inventory.selector"]
     commands = [row for row in rows if row["kind"] == "command.start"]
-    require(len(requests) == 1 and requests[0]["requested"] == "auto" and requests[0]["effective"] == "adaptive" and
+    require(len(requests) == 1 and requests[0]["requested"] == "auto" and requests[0]["effective"] == ("stock" if native_auto else "adaptive") and
             len(commands) == 2 and len(listing) == 1 and len(selectors_seen) == 1 and
             listing[0]["sequence"] < commands[1]["sequence"] < selectors_seen[0]["sequence"] and
-            commands[0]["payload"]["argv"] == ["lsblk-auto"] and
+            (Path(commands[0]["payload"]["argv"][0]).name == "lsblk" and "--output" in commands[0]["payload"]["argv"]
+                and "--json" not in commands[0]["payload"]["argv"] if native_auto else
+                commands[0]["payload"]["argv"] == ["lsblk-auto"]) and
             Path(commands[1]["payload"]["argv"][0]).parent.name.startswith("disktest-delivered-fixture-") and
             selectors_seen[0]["payload"]["source"] == "lsblk-json" and selectors_seen[0]["payload"]["rows"] == 1,
             "Delivered entry did not use auto provider then independent structured selector")

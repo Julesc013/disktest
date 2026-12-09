@@ -545,8 +545,6 @@ class UI:
         self._progress_last_shown = None
         self._progress_last_logged = None
         self._last_transfer_at = None
-        self._native_log_open = False
-        self._native_log_category = "native"
         self._refresh_terminal()
 
     @property
@@ -564,9 +562,9 @@ class UI:
                 self.events.add_sink(value.accept_event)
         self._log = value
 
-    def event(self, kind, payload=None, category='display', command_id='', summary_text=''):
+    def event(self, kind, payload=None, category='display', command_id=''):
         try:
-            return self.events.emit(kind, payload, category, command_id, summary_text)
+            return self.events.emit(kind, payload, category, command_id)
         except (runtime_errors.CheckError, OSError, ValueError) as exc:
             self.log_failed = bool(self.log is not None and self.log.failed)
             if not self.log_failed:
@@ -823,7 +821,7 @@ class UI:
         finally:
             self.minimum = previous
 
-    def record(self, text, category="display", _native=False, event_fields=None,
+    def record(self, text, category="display", event_fields=None,
                minimum=None, role=None, layout='text'):
         """Publish a logical message once. Never assemble sink-specific copy."""
         if self.log_failed or self.output_failed:
@@ -955,11 +953,6 @@ class UI:
         if next_command:
             self.command(next_command)
 
-    def result_footer(self, result, next_action, role='warning'):
-        # A single result card is the sole conclusion. Keep this compatibility
-        # method for callers during migration without a duplicate transcript.
-        pass
-
     def say(self, text, level='INFO', role=None, log=True, minimum=None):
         clean = text_formatting.safe_text(text)
         label = {'INFO': '', 'PASS': 'OK', 'WARN': 'NOTE', 'FAIL': 'ERROR', 'STEP': 'STEP'}.get(level, level)
@@ -978,10 +971,8 @@ class UI:
         elif not self.quiet_depth:
             self._render_human(clean, {'layout': 'raw'})
 
-    def native_report(self, text, log=True, omitted=False, captured=False):
-        """Native bytes reside in their command events; no second dump."""
-        if captured:
-            return
+    def native_report(self, text, log=True):
+        """Project a standalone native message; command bodies use command events."""
         if log:
             clean = text_formatting.safe_output(text)
             selected, shortened = command_output.presentation_diagnostics(clean.splitlines())

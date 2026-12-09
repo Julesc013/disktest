@@ -33,7 +33,7 @@ jobs:
     needs: lanes
     name: Python ${{ matrix.version }}
     runs-on: ubuntu-24.04
-    timeout-minutes: 25
+    timeout-minutes: 45
     continue-on-error: ${{ matrix.preview }}
     strategy:
       fail-fast: false
@@ -67,6 +67,16 @@ jobs:
         run: python -B tools/qualify_software083.py --suite-report evidence/suite-${{ matrix.python }}.json --output-json evidence/qualification-${{ matrix.python }}.json
       - name: All synthetic CLI scenarios
         run: python -B tools/validate_cli08.py --output-dir evidence/cli-${{ matrix.python }}
+      - name: Capture and independently verify complete text-only terminal evidence
+        if: matrix.python == '3.12'
+        run: |
+          set -euo pipefail
+          if [[ "$(python -B tools/validation_lanes.py --text-transcripts)" != 'true' ]]; then exit 0; fi
+          python -B tools/capture_transcripts_rc7.py --output evidence/text-acceptance/transcripts --workers 4
+          python -B tools/capture_startup.py --text-only --retain-failures --output evidence/text-acceptance/startup
+          python -B tools/capture_control_rc5.py --text-only --output evidence/text-acceptance/control
+          python -B tools/capture_routes_rc5.py --text-only --output evidence/text-acceptance/route
+          python -B tools/verify_rc7_text.py --evidence evidence/text-acceptance --output evidence/text-acceptance.json
       - name: Native commands on disposable regular files
         if: matrix.python == '3.12'
         run: python -B tests/native_08/run_native_file_checks.py --output-dir evidence/native

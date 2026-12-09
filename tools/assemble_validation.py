@@ -278,6 +278,10 @@ def assemble(root, evidence_root, versions, archive_path, commit, workflow_url):
         lifecycle = read_json(evidence_root / "validation-3.12/system-install.json")
         validate_managed_lifecycle(lifecycle, root, version, commit, receipt["package"])
         receipt["managed_lifecycle"] = lifecycle
+    from validation_lanes import text_transcripts
+    if text_transcripts(version):
+        from verify_rc7_text import verify_all
+        receipt["text_acceptance"] = verify_all(root, evidence_root / "validation-3.12/text-acceptance")
     return receipt
 
 

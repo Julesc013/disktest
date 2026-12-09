@@ -15,7 +15,7 @@ python3 -I -S ./DiskTest-*.pyz --simulate sata-hdd --interactive --no-log
 
 The simulator uses a fictional drive and makes no hardware changes. Open **Details** to inspect the plan, **Options** to change preferences, and **Start** to run it. [More terminal examples](docs/TERMINAL_GALLERY.md).
 
-![DiskTest options and review in an 80-column terminal](docs/images/keyboard-80x24-options.png)
+[Inspect the actual text-only terminal tour and reproduction commands.](docs/TERMINAL_GALLERY.md)
 
 ## What DiskTest tests
 
@@ -48,6 +48,12 @@ Ordinary procedures add the applicable health observations, self-tests, temporar
 
 For multiple approved disks, see [parallel bench testing](docs/WORKSHOP_PROCEDURE.md#parallel-bench-testing). The physical qualification and company acceptance requirements are separate from software delivery.
 
+## Display and recording
+
+The screen and activity file use the same transcript renderer. Each independently selects None, Concise, Normal, Verbose or Debug. Normal is the default display. The activity file is enabled by default; 0.9 uses Debug and 1.0 is planned to use Verbose. None disables routine output (essential interactive controls remain) or disables file recording, as selected.
+
+Ordinary startup uses the system's native `lsblk` and falls back to bounded kernel inventory if it cannot obtain a usable listing. Review the full selected identity independently. The default per-drive log is named from the reviewed brand, model and serial or WWN; choose a safe destination on separate host storage.
+
 ## Run, install or develop
 
 | Distribution | Use |
@@ -55,7 +61,7 @@ For multiple approved disks, see [parallel bench testing](docs/WORKSHOP_PROCEDUR
 | Python archive (.pyz) | Portable single-file application; uses the host Python interpreter |
 | Source ZIP | Complete source, documentation, verification tools and managed installer |
 | Wheel (.whl) | Ordinary-user Python virtual environment |
-| Source distribution (.tar.gz) | Rebuild or inspect ordinary Python packaging |
+| Python source (.tar.gz) | Rebuild or inspect ordinary Python packaging |
 
 See the [installation guide](docs/INSTALLATION.md) for verified downloads and installation, upgrade, rollback and removal. Real work uses applicable installed Linux storage utilities. `--help` explains commands, `--doctor --no-log` checks the host tools without choosing a disk, and `--list-scenarios --no-log` lists safe simulations.
 

@@ -291,7 +291,12 @@ class LoggingCLITests(unittest.TestCase):
             with guard_calls.open("a") as stream:
                 stream.write((device.media if device else "setup") + "\n")
             return {"fstype": "simulation", "volatile": False}
-        with mock.patch.object(simulation.SimProbe, "discover", side_effect=[copy.deepcopy(d) for d in devices]), \
+        selections_to_discover = iter(devices)
+        def discover(probe, reference, verbose=True):
+            device = copy.deepcopy(next(selections_to_discover))
+            probe.runner.set_target_context(device)
+            return device
+        with mock.patch.object(simulation.SimProbe, "discover", autospec=True, side_effect=discover), \
                 mock.patch.object(log_backing, "log_directory_guard", side_effect=guard), \
                 mock.patch.object(execution_flow, "execute", side_effect=AssertionError("No approved workload here")):
             code, screen, errors, prompts, runners = self.invoke(

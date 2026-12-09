@@ -19,7 +19,7 @@ from disktest_core import admission, command_runner, control_state, models, oper
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("mode", choices=("adaptive", "custom", "stock", "kernel", "fallback", "timeout", "none", "selector", "mounted-hold",
+    parser.add_argument("mode", choices=("adaptive", "native-auto", "custom", "stock", "kernel", "fallback", "timeout", "none", "selector", "mounted-hold",
                                          "adaptive-select", "stock-failure", "stock-deadline", "pause-default", "pause-yes", "pause-eof", "pause-term", "receipt-unresolved",
                                          "stock-pause-default", "stock-pause-yes", "stock-pause-eof", "stock-pause-term"))
     parser.add_argument("--events", type=Path, required=True)
@@ -95,10 +95,10 @@ def main():
             (node/"size").write_text("8\n"); (node/"diskseq").write_text("17\n")
             kernel_reader = inventory.kernel_snapshot
             context = (None, {"HOME":str(root),"PATH":str(root)+":/usr/bin:/bin","LC_ALL":"C","TERM":"dumb"})
-            cfg.inventory_mode = "auto" if args.mode in ("adaptive", "adaptive-select") else (
+            cfg.inventory_mode = "adaptive" if args.mode in ("adaptive", "adaptive-select") else "auto" if args.mode == "native-auto" else (
                 "stock" if stock_interrupt or args.mode in ("stock-failure", "stock-deadline") else
                 "custom" if args.mode in ("fallback", "timeout", "receipt-unresolved") or interrupt_case else args.mode)
-            cfg.inventory_origin = "release default" if args.mode in ("adaptive", "adaptive-select") else "explicit invocation"
+            cfg.inventory_origin = "release default" if args.mode == "native-auto" else "explicit invocation"
             if args.mode == "stock-deadline": cfg.inventory_timeout = .35
             if args.mode in ("custom","fallback","timeout"):
                 script = ("print('FIXTURE CUSTOM TABLE')" if args.mode=="custom" else

@@ -12,9 +12,14 @@ The older checkpoint below predates those completed operations.
 Follow the [RC6 plan](0.9.0/rc6/PLAN.md) and [current status](0.9.0/rc6/STATUS.md).
 Independent reviews found concrete saved-settings compatibility, release
 verification version switches, packaging destination/preflight and redundant
-full-bundle read issues. Focused fixes and current-document reconciliation are
-in progress. Final RC6 captures, exact-source matrix, reviewed gate evidence,
-publication and public-download verification are not yet complete.
+full-bundle read issues. These fixes and current-document reconciliation are
+implemented with focused passing regressions. RC5's original publication
+receipt is retained. RC6 now has a separate read-only public-download
+verification job and permanent exact-source administrator lifecycle evidence.
+The isolated lifecycle invocation and stale screen/version tokens were caught
+and corrected during independent review. Authored code is ready for fresh
+captures; final RC6 captures, exact-source matrix, reviewed gate evidence,
+publication and actual public-download verification are not yet complete.
 
 No physical drives are exercised by this task; hardware/operator/stable
 acceptance remain open. Do not enable GitHub release immutability or replace

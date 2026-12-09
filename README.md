@@ -276,7 +276,7 @@ distinguishes PASS (0), HOLD (3), information/transfer (4), interruption/decline
 | [Contributing](CONTRIBUTING.md) | Reproducible tests, building, development and reporting defects |
 
 DiskTest's launcher and `disktest_core/` form the shared authored runtime.
-The source distribution includes the offline regression and release-build
+The full source ZIP includes the offline regression and release-build
 tools. Report reproducible issues with the exact program version, environment,
 command and redacted logs through [GitHub Issues](https://github.com/Julesc013/disktest/issues).
 

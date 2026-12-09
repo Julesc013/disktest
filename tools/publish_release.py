@@ -32,7 +32,7 @@ def validate_receipt(root, record, version, commit, package):
 The assembler has already verified separate CLI buffers. Their digests remain
 in this attachment; publication does not pretend to recover those raw buffers.
 """
-    from assemble_validation import validate_suite, validate_package, validate_native
+    from assemble_validation import validate_suite, validate_package, validate_native, validate_managed_lifecycle
     from qualify_software083 import build_report
     from profile_release083 import verify_report
     from validate_cli08 import EXPECTED, runtime_metadata
@@ -107,6 +107,7 @@ in this attachment; publication does not pretend to recover those raw buffers.
     if expanded(version):
         require(record.get("software_performance", {}).get("baseline", {}).get("commit") == RC4_COMMIT,
                 "Publication requires an applied profile against immutable RC4")
+        validate_managed_lifecycle(record.get("managed_lifecycle"), root, version, commit, package)
 
 
 def file_info(path, label=None):

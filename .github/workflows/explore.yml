@@ -52,8 +52,10 @@ jobs:
           persist-credentials: false
       - name: Build and exercise actual native AArch64 source and portable routes
         run: |
+          set -euo pipefail
+          version=$(python3 -I -S -B disktest.py --version | cut -d ' ' -f 2)
           python3 -B tools/build_formats.py --output-dir "$RUNNER_TEMP/disktest-exports"
-          python3 -B tools/explore_platform_rc5.py --platform Linux --architecture aarch64 --portable "$RUNNER_TEMP/disktest-exports/DiskTest-0.9.0-rc.5.pyz" --output evidence/native-probe.json
+          python3 -B tools/explore_platform_rc5.py --platform Linux --architecture aarch64 --portable "$RUNNER_TEMP/disktest-exports/DiskTest-${version}.pyz" --output evidence/native-probe.json
       - name: Retain architecture observations
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
@@ -90,6 +92,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          version=$(python3 -I -S -B "$GITHUB_WORKSPACE/disktest.py" --version | cut -d ' ' -f 2)
           mkdir -p evidence
           # This intentionally uses the hosted runner's existing toolchain;
           # no package/host changes or elevated commands in this refusal lane.
@@ -107,7 +110,7 @@ jobs:
             exit 1
           fi
           ./python -B "$GITHUB_WORKSPACE/tools/explore_platform_rc5.py" --platform Linux --architecture x86_64 \
-            --python-version 3.7.17 --expect-python-refusal --portable "$RUNNER_TEMP/disktest-exports/DiskTest-0.9.0-rc.5.pyz" \
+            --python-version 3.7.17 --expect-python-refusal --portable "$RUNNER_TEMP/disktest-exports/DiskTest-${version}.pyz" \
             --output "$GITHUB_WORKSPACE/evidence/native-probe.json"
       - name: Retain actual below-floor refusal evidence
         if: always()

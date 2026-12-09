@@ -186,6 +186,36 @@ def validate_archive(archive_path, root, version, commit):
             "sha256": digest(archive_path), "commit": commit, "tree": manifest["tree"]}
 
 
+def validate_managed_lifecycle(report, root, version, commit, package):
+    """Retain and independently bind the required administrator rehearsal."""
+    require(isinstance(report, dict) and type(report.get("schema")) is int and report["schema"] == 1 and
+            report.get("status") == "passed" and report.get("scope") == "system" and
+            type(report.get("effective_uid")) is int and report["effective_uid"] == 0 and report.get("version") == version and
+            report.get("commit") == commit and type(report.get("physical_target_operations")) is int and
+            report["physical_target_operations"] == 0 and
+            report.get("actual_system_default_prefix_touched") is False,
+            "Managed lifecycle evidence is missing, failed, stale or outside its disposable scope")
+    require(report.get("current_archive_sha256") == package["sha256"] and
+            report.get("installer_sha256") == digest(root / "install.py") and
+            report.get("harness_sha256") == digest(root / "tools/qualify_managed_lifecycle_rc5.py"),
+            "Managed lifecycle evidence does not bind the exact installer, harness and delivered archive")
+    checks = report.get("checks")
+    require(isinstance(checks, list) and len(checks) >= 52 and
+            type(report.get("count")) is int and report["count"] == len(checks) and all(isinstance(x, str) and x for x in checks),
+            "Managed lifecycle does not contain its complete required checks")
+    transitions = report.get("transitions")
+    require(isinstance(transitions, list) and
+            [(row.get("action"), row.get("version")) for row in transitions if isinstance(row, dict)] ==
+            [("historical-install", "0.9.0-rc.4"), ("upgrade", version),
+             ("rollback", "0.9.0-rc.4"), ("selected-downgrade", "0.9.0-rc.4"), ("uninstall", None)] and
+            len(transitions) == 5,
+            "Managed lifecycle is missing an actual install, upgrade, rollback, downgrade or removal")
+    guards = report.get("entry_guards")
+    require(isinstance(guards, list) and len(guards) == 4 and
+            [row.get("status") for row in guards if isinstance(row, dict)] == [0, 125, 125, 0],
+            "Managed lifecycle is missing administrator entry/trust refusal evidence")
+
+
 def assemble(root, evidence_root, versions, archive_path, commit, workflow_url):
     require(re.fullmatch(r"[0-9a-f]{40}", commit) is not None, "A full release commit is required")
     version, _ = runtime_metadata(root / "disktest.py")
@@ -244,6 +274,10 @@ def assemble(root, evidence_root, versions, archive_path, commit, workflow_url):
         verify(matrix, receipt)
         receipt["linux_userspace"] = matrix
     receipt["package"] = validate_archive(archive_path, root, version, commit)
+    if expanded(version):
+        lifecycle = read_json(evidence_root / "validation-3.12/system-install.json")
+        validate_managed_lifecycle(lifecycle, root, version, commit, receipt["package"])
+        receipt["managed_lifecycle"] = lifecycle
     return receipt
 
 

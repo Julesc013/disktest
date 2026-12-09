@@ -116,6 +116,7 @@ def main(argv=None):
     mode.add_argument("--list-linux", action="store_true")
     mode.add_argument("--image", choices=tuple(LINUX_IMAGES))
     mode.add_argument("--baseline", action="store_true")
+    mode.add_argument("--expanded", action="store_true", help="Print whether complete current qualification is required")
     args = parser.parse_args(argv)
     if args.image:
         print(LINUX_IMAGES[args.image])
@@ -129,6 +130,8 @@ def main(argv=None):
         print("\n".join(row["python"] for row in python_matrix(version)["include"]))
     elif args.list_linux:
         print("\n".join(linux_images(version)))
+    elif args.expanded:
+        print("true" if expanded(version) else "false")
     else:
         print(baseline_reference(version))
     return 0

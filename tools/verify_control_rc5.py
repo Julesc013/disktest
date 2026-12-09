@@ -1,8 +1,8 @@
-"""Verify retained RC5 control captures without rendering, importing or running them.
+"""Verify retained control captures without rendering, importing or running them.
 
-The RC5 gallery is required and source-bound for RC5. Later versions may retain
-it as historical RC5 evidence; successful archival checks never claim that it
-captures the later runtime. Paths and commands in the records are data only.
+RC5 and successor releases require captures of their exact current runtime.
+Only earlier releases may retain the original RC5 gallery as archival evidence.
+Paths and commands in the records are data only.
 Frame checks bind semantic witnesses in the viewport and raw prefix; they do
 not re-execute the terminal renderer or establish pixel/text equivalence.
 """
@@ -15,8 +15,9 @@ from pathlib import Path, PurePosixPath
 import re
 import stat
 
-from source_metadata import runtime_binding, runtime_binding_from_hashes
+from source_metadata import runtime_binding, runtime_binding_from_hashes, runtime_declarations
 from control_finishing_spec import KINDS as EXTRA_CASES, INPUTS as EXTRA_INPUTS, SCOPE as EXTRA_SCOPE
+from validation_lanes import expanded
 
 
 VERSION = '0.9.0-rc.5'
@@ -681,14 +682,17 @@ def verify_extra_case(case, artifact):
 def _verify_control_gallery(root, version):
     """Return a scoped summary; never execute or open paths from command records."""
     root = Path(root).resolve()
+    require(runtime_declarations(root / 'disktest.py').get('VERSION') == version,
+            'Requested control version differs from the authored runtime')
+    current = expanded(version)
     directory = ordinary_path(root, DIRECTORY.as_posix())
     if not directory.exists():
-        require(version != VERSION, 'Current RC5 requires its supplemental control gallery')
+        require(not current, 'Current release requires its supplemental control gallery')
         return None
     require(directory.is_dir(), 'Control gallery is not an ordinary directory')
     manifest = parse_json(read_file(directory / 'control-manifest.json', 1024 * 1024))
     require(isinstance(manifest, dict) and type(manifest.get('schema_version')) is int and
-            manifest['schema_version'] == 1 and manifest.get('program_version') == VERSION and
+            manifest['schema_version'] == 1 and manifest.get('program_version') == (version if current else VERSION) and
             manifest.get('complete_declared_cases') is True and manifest.get('hardware_qualified') is False and
             manifest.get('scope') == 'Supplementary native-control gallery; not all registered screens',
             'Control manifest version, scope or completeness is invalid')
@@ -706,7 +710,6 @@ def _verify_control_gallery(root, version):
     inputs = manifest.get('generator_inputs')
     require(isinstance(inputs, dict) and set(inputs) == INPUTS and all(hash_value(value) for value in inputs.values()),
             'Control generator input set/hashes are incomplete')
-    current = version == VERSION
     if current:
         require(expected == runtime_binding(root), 'Control capture does not bind the complete current runtime')
         for name, expected_hash in inputs.items():
@@ -749,8 +752,8 @@ def _verify_control_gallery(root, version):
             'Control gallery contains missing or unlisted artifacts')
     totals = {'sessions': len(declared), 'images': sum(len(spec[2]) for spec in declared.values())}
     require(manifest.get('summary') == totals, 'Control gallery summary counts differ')
-    return {'captured_version': VERSION, 'current_runtime_bound': current,
-            'scope': 'current RC5 control captures' if current else 'historical RC5 control captures; not evidence of the current runtime',
+    return {'captured_version': manifest['program_version'], 'current_runtime_bound': current,
+            'scope': ('current ' + version + ' control captures') if current else 'historical RC5 control captures; not evidence of the current runtime',
             **totals, 'physical_hardware_qualified': False,
             'frame_check': 'raw-prefix and viewport semantic witnesses; renderer/pixels not re-executed'}
 
@@ -761,6 +764,6 @@ def verify_control_gallery(root, version):
         return _verify_control_gallery(root, version)
     except ControlCaptureError:
         raise
-    except (OSError, UnicodeError, ValueError, TypeError, KeyError, AttributeError, RuntimeError) as error:
+    except (OSError, UnicodeError, ValueError, TypeError, KeyError, AttributeError, RuntimeError, SyntaxError) as error:
         raise ControlCaptureError('Malformed control gallery data (%s): %s' %
                                   (type(error).__name__, str(error)[:256])) from error

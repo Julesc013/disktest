@@ -41,7 +41,7 @@ jobs:
           python -B tools/build_formats.py --output-dir dist
           bash tools/download_validation.sh "$GITHUB_RUN_ID" "$RUNNER_TEMP"
           version=$(python -I -S -B disktest.py --version | cut -d ' ' -f 2)
-          if [[ "$version" == '0.9.0-rc.5' ]]; then
+          if [[ "$(python -B tools/validation_lanes.py --expanded)" == 'true' ]]; then
             python -B tools/check_screen_coverage_rc5.py --require-complete
           fi
           python -B tools/assemble_validation.py \
@@ -62,3 +62,35 @@ jobs:
           path: evidence/candidate-publication.json
           retention-days: 30
           if-no-files-found: ignore
+  verify-publication:
+    needs: publish
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: '3.12'
+      - name: Independently verify fresh public downloads and preserve RC5
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          python -B tools/verify_published_release.py \
+            --repo "$GH_REPO" --commit "$GITHUB_SHA" \
+            --directory "$RUNNER_TEMP/public-download" \
+            --preserve-receipt docs/0.9.0/rc5/receipts/publication-f97f8f3/postpublication-verification.json \
+            --report-json evidence/postpublication-verification.json
+      - name: Retain public-download verification receipt
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: candidate-public-verification
+          path: evidence/postpublication-verification.json
+          retention-days: 90
+          if-no-files-found: error

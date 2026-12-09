@@ -20,6 +20,7 @@ from verify_control_rc5 import verify_control_gallery
 from verify_route_gallery_rc5 import verify_route_gallery
 from check_screen_coverage_rc5 import verify as verify_screen_coverage
 from screen_prompts_rc5 import prompt_frames
+from validation_lanes import expanded
 
 
 def digest(path):
@@ -30,6 +31,7 @@ def verify_startup_captures(root, version, source_hash, require):
     """Verify executable, transcript, viewport and gallery provenance separately."""
     images = root / 'docs/images'
     if not images.exists():
+        require(not expanded(version), 'Current qualification requires actual startup captures')
         return
     capture_file = images / 'startup-manifest.json'
     require(capture_file.is_file(), 'Published startup images include their capture manifest')
@@ -151,7 +153,7 @@ def verify_startup_captures(root, version, source_hash, require):
              'output-concise', 'output-concise-persistence', 'output-normal', 'output-normal-persistence',
              'output-verbose', 'output-verbose-persistence', 'output-debug', 'output-debug-persistence'}.issubset(case_names),
             'Terminal matrix covers ordinary startup, advanced navigation, terminal modes, scoped exception decisions, validation retries and every verbosity')
-    if version == '0.9.0-rc.5':
+    if expanded(version):
         require({'settings-output', 'hpe-required-full-write', '3par'} <= case_names,
                 'RC5 capture includes the actual nested log editor, required HPE write and restricted 3PAR')
         journal_cases = {"journal-choice-" + value for value in
@@ -398,10 +400,10 @@ def verify(root, suite_report=None):
     control_captures = verify_control_gallery(root, version)
     if control_captures is not None:
         require(True, 'Supplemental control gallery verified: ' + control_captures['scope'])
-    if version == '0.9.0-rc.5':
+    if expanded(version):
         route_checks = verify_route_gallery(root, version)
         require(route_checks['status'] == 'passed', 'Actual non-workload/delivery route captures')
-        screen_coverage = verify_screen_coverage(root)
+        screen_coverage = verify_screen_coverage(root, require_complete=True)
         require(screen_coverage["registered_screens"] == 82,
                 "Registered screen map checked: %s representative screens, %s bindings, %s closed; open contracts remain explicit" %
                 (screen_coverage["with_representative_frames"], screen_coverage["semantic_frame_bindings"],

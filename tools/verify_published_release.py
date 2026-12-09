@@ -1,0 +1,240 @@
+#!/usr/bin/env python3
+"""Read-only verification of fresh public release downloads and delivered entries.
+
+Run after publication from the exact clean release checkout. GitHub metadata
+uses GET requests; asset bytes use anonymous public URLs. No tag, release or
+asset is created, edited or deleted. All application smoke uses simulations.
+"""
+import argparse
+from datetime import datetime, timezone
+import hashlib
+import json
+import os
+from pathlib import Path, PurePosixPath
+import re
+import subprocess
+import sys
+import tempfile
+import urllib.request
+import zipfile
+
+from build_release import PackageError, atomic_write, clean_snapshot, digest, git
+from check_screen_coverage_rc5 import verify as verify_screen
+from publish_historical import GitHubCLI, PublicationError, require, tag_commit
+from publish_release import local_release, remote_release
+from release_readiness import check_readiness
+from source_metadata import runtime_declarations
+
+ROOT = Path(__file__).resolve().parents[1]
+MAX_ASSET_BYTES = 128 * 1024 * 1024
+
+
+def asset_names(version):
+    match = re.fullmatch(r"([0-9]+\.[0-9]+\.[0-9]+)(?:-rc\.([1-9][0-9]*))?", version)
+    require(match is not None, "Expected an ordinary stable or rc.N application version")
+    package = match[1] + ("rc" + match[2] if match[2] else "")
+    return {"DiskTest-" + version + "-python.zip", "DiskTest-" + version + ".pyz",
+            "disktest-" + package + "-py3-none-any.whl", "disktest-" + package + ".tar.gz",
+            "DELIVERY_MANIFEST.json", "VALIDATION.json", "SHA256SUMS"}
+
+
+def file_hash(path):
+    checksum = hashlib.sha256()
+    with Path(path).open("rb") as stream:
+        for block in iter(lambda: stream.read(1024 * 1024), b""):
+            checksum.update(block)
+    return checksum.hexdigest()
+
+
+def download_public(url, path, expected_bytes):
+    """Fetch only public bytes, with bounded reads and no authorization header."""
+    request = urllib.request.Request(url, headers={"User-Agent": "DiskTest-public-verification"})
+    with urllib.request.urlopen(request, timeout=60) as response, Path(path).open("xb") as output:
+        received = 0
+        while True:
+            block = response.read(min(1024 * 1024, expected_bytes - received + 1))
+            if not block:
+                break
+            received += len(block)
+            require(received <= expected_bytes, "Public asset exceeds its declared size")
+            output.write(block)
+    require(received == expected_bytes, "Public asset download was truncated")
+
+
+def check_metadata(release, repository, version, commit):
+    tag = "v" + version
+    require(isinstance(release, dict) and type(release.get("id")) is int and release["id"] > 0 and
+            release.get("tag_name") == tag and release.get("target_commitish") == commit and
+            release.get("draft") is False and release.get("prerelease") is ("-rc." in version),
+            "Published release identity or state differs from the expected source")
+    require(release.get("immutable") is False, "Expected GitHub release immutability to remain disabled")
+    require(release.get("html_url") == "https://github.com/" + repository + "/releases/tag/" + tag,
+            "Unexpected published release URL")
+    require(isinstance(release.get("published_at"), str) and bool(release["published_at"]),
+            "Published release has no publication timestamp")
+    rows = release.get("assets")
+    require(isinstance(rows, list) and all(isinstance(row, dict) for row in rows), "Missing asset metadata")
+    names = [row.get("name") for row in rows]
+    require(all(isinstance(name, str) for name in names) and len(names) == len(set(names)) and
+            set(names) == asset_names(version), "Published release must contain exactly the seven expected assets")
+    for row in rows:
+        require(row.get("state") == "uploaded" and type(row.get("size")) is int and
+                0 < row["size"] <= MAX_ASSET_BYTES and type(row.get("id")) is int and row["id"] > 0,
+                "Incomplete or oversized public asset: " + row["name"])
+        require(row.get("browser_download_url") == "https://github.com/" + repository +
+                "/releases/download/" + tag + "/" + row["name"], "Unexpected public asset URL")
+        require(isinstance(row.get("digest"), str) and re.fullmatch(r"sha256:[0-9a-f]{64}", row["digest"]),
+                "Public asset has no usable API SHA-256: " + row["name"])
+    # Counts and other observational API fields legitimately change when these
+    # very downloads run. Compare only asset identity and publication fields.
+    keys = ("id", "name", "size", "digest", "browser_download_url", "state", "label")
+    return sorted(({key: row.get(key) for key in keys} for row in rows), key=lambda row: row["name"])
+
+
+def preserve_previous(client, repository, receipt):
+    """Compare the previous candidate's recorded identities; perform no writes."""
+    require(isinstance(receipt, dict) and receipt.get("status") == "passed", "Invalid preservation receipt")
+    tag, commit = receipt["tag"], receipt["commit"]
+    require(tag == "v" + receipt["version"] and re.fullmatch(r"[0-9a-f]{40}", commit),
+            "Invalid preserved release identity")
+    release = client.api("repos/" + repository + "/releases/tags/" + tag)
+    rows = check_metadata(release, repository, receipt["version"], commit)
+    require(release["id"] == receipt["release_id"] and release.get("published_at") == receipt["published_at"] and
+            tag_commit(client, repository, tag) == commit, "Earlier release identity changed")
+    actual = [{"name": row["name"], "bytes": row["size"], "sha256": row["digest"][7:]} for row in rows]
+    expected = sorted(({key: row[key] for key in ("name", "bytes", "sha256")} for row in receipt["assets"]),
+                      key=lambda row: row["name"])
+    require(actual == expected, "Earlier release asset identity changed")
+    latest = client.api("repos/" + repository + "/releases/latest")
+    main = client.api("repos/" + repository + "/branches/main")
+    require(isinstance(latest, dict) and latest.get("tag_name") == receipt["latest_stable"] and
+            latest.get("draft") is False and latest.get("prerelease") is False,
+            "Latest stable release changed during candidate publication")
+    require(isinstance(main, dict) and isinstance(main.get("commit"), dict) and
+            main["commit"].get("sha") == receipt["main_commit"], "Stable main changed during candidate publication")
+    return {"tag": tag, "commit": commit, "release_id": release["id"], "assets_unchanged": True,
+            "latest_stable": latest["tag_name"], "main_commit": main["commit"]["sha"],
+            "github_immutable_flag": release["immutable"], "comparison": "recorded tag and public asset metadata SHA-256"}
+
+
+def smoke_entries(directory, manifest, version):
+    require(os.geteuid() != 0, "Public wheel verification must use an ordinary account")
+    results = []
+    with tempfile.TemporaryDirectory(prefix="disktest-public-smoke-") as temporary:
+        temporary = Path(temporary)
+        environment = dict(os.environ, PIP_NO_INDEX="1", PIP_DISABLE_PIP_VERSION_CHECK="1",
+                           PIP_CONFIG_FILE=os.devnull, PYTHONDONTWRITEBYTECODE="1")
+
+        def run(label, arguments, marker=None):
+            result = subprocess.run([str(value) for value in arguments], cwd=str(temporary), env=environment,
+                                    stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=120)
+            require(result.returncode == 0, label + " failed: " + result.stderr.decode("utf-8", "replace")[-1000:])
+            require(marker is None or marker.encode("utf-8") in result.stdout, label + " omitted expected output")
+            results.append({"check": label, "exit": result.returncode,
+                            "stdout_sha256": digest(result.stdout), "stderr_sha256": digest(result.stderr)})
+
+        extracted = temporary / "source"
+        with zipfile.ZipFile(directory / manifest["formats"]["source"]) as archive:
+            for name in archive.namelist():
+                path = PurePosixPath(name)
+                require(not path.is_absolute() and ".." not in path.parts and "\\" not in name,
+                        "Unsafe source archive member")
+            archive.extractall(extracted)
+        source = extracted / ("DiskTest-" + version + "-python") / "disktest.py"
+        portable = directory / manifest["formats"]["pyz"]
+        for label, entry in (("extracted source", source), ("public pyz", portable)):
+            run(label + " version", [sys.executable, "-I", "-S", entry, "--version"], "disktest " + version)
+            run(label + " safe synthetic plan", [sys.executable, "-I", "-S", entry,
+                                                 "--simulate", "sata-ssd", "--plan-only", "--no-log"], "SIMULATION")
+        virtual = temporary / "wheel-venv"
+        run("disposable ordinary venv", [sys.executable, "-m", "venv", virtual])
+        run("offline public wheel install", [virtual / "bin/python", "-m", "pip", "install", "--no-index", "--no-deps",
+                                             directory / manifest["formats"]["wheel"]])
+        run("installed wheel version", [virtual / "bin/disktest", "--version"], "disktest " + version)
+        run("installed wheel safe synthetic plan", [virtual / "bin/disktest", "--simulate", "sata-ssd",
+                                                     "--plan-only", "--no-log"], "SIMULATION")
+    return results
+
+
+def verify_publication(root, repository, commit, directory, preserve_receipt=None,
+                       client=None, download=None, smoke=None):
+    root, directory = Path(root).resolve(), Path(directory).resolve()
+    require(isinstance(repository, str) and re.fullmatch(r"[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+", repository),
+            "Repository must use owner/name form")
+    require(isinstance(commit, str) and re.fullmatch(r"[0-9a-f]{40}", commit), "Exact release commit required")
+    clean_snapshot(root, commit)
+    version = runtime_declarations(root / "disktest.py")["VERSION"]
+    tag = "v" + version
+    client = client or GitHubCLI()
+    release = client.api("repos/" + repository + "/releases/tags/" + tag)
+    rows = check_metadata(release, repository, version, commit)
+    require(tag_commit(client, repository, tag) == commit, "Published tag differs from the exact checkout")
+    preserved = preserve_previous(client, repository, preserve_receipt) if preserve_receipt else None
+    require(not directory.exists(), "Use a new empty download destination")
+    directory.mkdir(parents=True)
+    download = download or download_public
+    assets = []
+    for row in rows:
+        path = directory / row["name"]
+        download(row["browser_download_url"], path, row["size"])
+        checksum = file_hash(path)
+        require(path.is_file() and not path.is_symlink() and path.stat().st_size == row["size"] and
+                "sha256:" + checksum == row["digest"], "Public downloaded bytes differ: " + row["name"])
+        assets.append({"name": row["name"], "id": row["id"], "bytes": row["size"], "sha256": checksum,
+                       "api_digest": row["digest"]})
+    # This rebuilds every format, checks exact checksum membership, and checks
+    # all downloaded software/lifecycle receipts against the checked-out source.
+    local = local_release(root, directory, commit, root / "docs" / ("RELEASE_" + version + ".md"))
+    local = dict(local, prerelease=("-rc." in version))
+    require(remote_release(client, repository, local)["state"] == "published", "Release changed during download")
+    readiness = check_readiness(root, version)
+    screen = verify_screen(root, require_complete=True)
+    manifest = json.loads((directory / "DELIVERY_MANIFEST.json").read_text(encoding="utf-8"))
+    results = (smoke or smoke_entries)(directory, manifest, version)
+    clean_snapshot(root, commit)
+    require(check_metadata(client.api("repos/" + repository + "/releases/tags/" + tag), repository, version, commit) == rows,
+            "Public asset metadata changed during verification")
+    require(tag_commit(client, repository, tag) == commit, "Published tag changed during verification")
+    require(preserve_receipt is None or preserve_previous(client, repository, preserve_receipt) == preserved,
+            "Preserved release state changed during verification")
+    return {"schema": 1, "status": "passed", "generated_at_utc": datetime.now(timezone.utc).isoformat(),
+            "repository": repository, "version": version, "tag": tag, "commit": commit,
+            "tree": git(root, "rev-parse", "HEAD^{tree}").decode("ascii").strip(),
+            "release_id": release["id"], "release_url": release["html_url"], "published_at": release["published_at"],
+            "prerelease": release["prerelease"], "draft": False, "github_immutable_flag": release["immutable"],
+            "assets": assets, "anonymous_public_downloads": True, "readiness": readiness,
+            "screen_contracts": screen["closed_screen_contracts"], "preserved_release": preserved,
+            "independent_exact_rebuild_and_validation": True, "check_results": results,
+            "validation_sha256": file_hash(directory / "VALIDATION.json"),
+            "runtime_tree_sha256": manifest["runtime_tree_sha256"],
+            "physical_qualification": False, "operator_qualification": False,
+            "workflow_url": os.environ.get("GITHUB_SERVER_URL", "https://github.com") + "/" + repository +
+                            "/actions/runs/" + os.environ.get("GITHUB_RUN_ID", "local")}
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--root", type=Path, default=ROOT)
+    parser.add_argument("--repo", required=True)
+    parser.add_argument("--commit", required=True)
+    parser.add_argument("--directory", type=Path, required=True)
+    parser.add_argument("--preserve-receipt", type=Path)
+    parser.add_argument("--report-json", type=Path, required=True)
+    args = parser.parse_args(argv)
+    try:
+        previous = json.loads(args.preserve_receipt.read_text(encoding="utf-8")) if args.preserve_receipt else None
+        report = verify_publication(args.root, args.repo, args.commit, args.directory, previous)
+        code = 0
+    except (PackageError, OSError, ValueError, KeyError, TypeError, RuntimeError, subprocess.SubprocessError,
+            zipfile.BadZipFile) as error:
+        report = {"schema": 1, "status": "failed", "commit": args.commit, "error": str(error),
+                  "physical_qualification": False}
+        code = 1
+    args.report_json.parent.mkdir(parents=True, exist_ok=True)
+    atomic_write(args.report_json, (json.dumps(report, indent=2, sort_keys=True) + "\n").encode("utf-8"))
+    print(json.dumps(report, indent=2, sort_keys=True))
+    return code
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

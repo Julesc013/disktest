@@ -2,86 +2,99 @@
 import base64
 import hashlib
 import json
+import re
 from pathlib import Path
 
-from source_metadata import verify_runtime_binding
-from capture_entry_delivery_rc5 import DELIVERY_RULES
+from source_metadata import verify_runtime_binding, runtime_declarations
+from capture_entry_delivery_rc5 import delivery_rules
 from verify_control_rc5 import require, ordinary_path
+from validation_lanes import expanded
 from selector_gallery_cases_rc5 import PROVIDERS, PROVIDER_RULES, REVIEW_RULES, verify_additional_provider_events, verify_review_events
 
 DIRECTORY = Path("docs/0.9.0/rc5/route-gallery")
-VERSION = "0.9.0-rc.5"
-# Each item specifies route scope, status, displayed stream, semantic assertions.
-RULES = {
-    "source-help": ("target-free", 0, "stdout", ("usage:", "No arguments starts the audited wizard")),
-    "source-version": ("target-free", 0, "stdout", ("disktest " + VERSION,)),
-    "source-incomplete": ("guard-refusal", 125, "stderr", ("source is incomplete", "entire source bundle")),
-    "doctor-human": ("target-free", 0, "stdout", ("host and command capabilities", "No target is opened", "Missing utilities affect")),
-    "doctor-json": ("target-free", 0, "stdout", ('"target_accessed": false', '"operation_authorization": false')),
-    "doctor-json-error": ("guard-refusal", 2, "stderr", ("--json emits one document", "Choose one")),
-    "config-show": ("target-free", 0, "stdout", ("Resolved configuration", "no device selected", "release default", "prior approval")),
-    "config-template": ("target-free", 0, "stdout", ('"schema_version": 2', '"preferences"')),
-    "config-valid": ("target-free", 0, "stdout", ("valid", "no device selected")),
-    "config-invalid": ("guard-refusal", 2, "stdout", ("Unable to continue", "Why:", "Next:")),
-    "catalog": ("target-free", 0, "stdout", ("baseline observe", "discard deallocate", "remove detach")),
-    "inspect": ("synthetic-observation", 0, "stdout", ("SIMULATION", "No qualification workload was started")),
-    "plan": ("synthetic-observation", 0, "stdout", ("SIMULATION", "PLAN ONLY", "no test, self-test, metadata change, write, discard or removal")),
-    "pyz-help": ("target-free", 0, "stdout", ("usage:", "Python 3.8+")),
-    "pyz-relocated-version": ("target-free", 0, "stdout", ("disktest " + VERSION,)),
-    "pyz-incomplete": ("guard-refusal", 125, "stderr", ("source is incomplete", "entire source bundle")),
-    "pyz-missing-interpreter": ("guard-refusal", 127, "stderr", ("python3", "No such file")),
+VERSION = runtime_declarations(Path(__file__).resolve().parents[1] / "disktest.py")["VERSION"]
 
-    "managed-rc4-preview": ("disposable-installation", 0, "stdout", ("DiskTools install preview", "No installation changes")),
-    "managed-rc4-install": ("disposable-installation", 0, "stdout", ("Status: committed", "0.9.0-rc.4")),
-    "managed-upgrade": ("disposable-installation", 0, "stdout", ("Status: committed", VERSION)),
-    "managed-status": ("disposable-installation", 0, "stdout", ("read-only status", "record-matches", VERSION, "No changes")),
-    "managed-version": ("target-free", 0, "stdout", ("disktest " + VERSION,)),
-    "managed-repeat": ("disposable-installation", 0, "stdout", ("Status: unchanged",)),
-    "managed-rollback-preview": ("disposable-installation", 0, "stdout", ("rollback", "preview", "--apply")),
-    "managed-rollback": ("disposable-installation", 0, "stdout", ("rolled-back",)),
-    "managed-old-version": ("target-free", 0, "stdout", ("disktest 0.9.0-rc.4",)),
-    "managed-reinstall": ("disposable-installation", 0, "stdout", ("Status: committed", VERSION)),
-    "managed-recovery-preview": ("disposable-installation", 0, "stdout", ("recover", "preview", "--apply")),
-    "managed-uninstall-preview": ("disposable-installation", 0, "stdout", ("No installation changes", "remove")),
-    "managed-uninstall": ("disposable-installation", 0, "stdout", ("Status: committed",)),
-    "managed-uninstalled-status": ("disposable-installation", 0, "stdout", ("not-installed", "No changes")),
-    "installer-invalid-prefix": ("guard-refusal", 2, "stderr", ("Custom installation requires --prefix",)),
-    "managed-shell-install": ("disposable-installation", 0, "stdout", ("Status: committed",)),
-    "managed-bash-version": ("target-free", 0, "stdout", ("disktest " + VERSION,)),
-    "managed-zsh-version": ("target-free", 0, "stdout", ("disktest " + VERSION,)),
-    "managed-shell-status": ("disposable-installation", 0, "stdout", ("disktest: record-matches", "lsblk-auto: not-installed")),
-    "managed-shell-uninstall": ("disposable-installation", 0, "stdout", ("Status: committed",)),
 
-    "wheel-rc4-install": ("disposable-venv", 0, "stdout", ("Successfully installed disktest-0.9.0rc4",)),
-    "wheel-rc4-version": ("target-free", 0, "stdout", ("disktest 0.9.0-rc.4",)),
-    "wheel-install": ("disposable-venv", 0, "stdout", ("Successfully installed disktest-0.9.0rc5",)),
-    "wheel-missing-venv": ("guard-refusal", 125, "stderr", ("requires an isolated environment", "bin/python")),
-    "wheel-downgrade": ("disposable-venv", 0, "stdout", ("Successfully installed disktest-0.9.0rc4",)),
-    "wheel-downgraded-version": ("target-free", 0, "stdout", ("disktest 0.9.0-rc.4",)),
-    "wheel-reupgrade": ("disposable-venv", 0, "stdout", ("Successfully installed disktest-0.9.0rc5",)),
+def route_rules(version):
+    """Bind current route/version tokens while preserving the RC4 baseline."""
+    match = re.fullmatch(r"(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(?:-rc\.([1-9][0-9]*))?", version)
+    require(match is not None, "Unsupported route capture release version")
+    package_version = ".".join(match.group(index) for index in (1, 2, 3)) + ("rc" + match[4] if match[4] else "")
+    # Each item specifies route scope, status, displayed stream, semantic assertions.
+    rules = {
+        "source-help": ("target-free", 0, "stdout", ("usage:", "No arguments starts the audited wizard")),
+        "source-version": ("target-free", 0, "stdout", ("disktest " + version,)),
+        "source-incomplete": ("guard-refusal", 125, "stderr", ("source is incomplete", "entire source bundle")),
+        "doctor-human": ("target-free", 0, "stdout", ("host and command capabilities", "No target is opened", "Missing utilities affect")),
+        "doctor-json": ("target-free", 0, "stdout", ('"target_accessed": false', '"operation_authorization": false')),
+        "doctor-json-error": ("guard-refusal", 2, "stderr", ("--json emits one document", "Choose one")),
+        "config-show": ("target-free", 0, "stdout", ("Resolved configuration", "no device selected", "release default", "prior approval")),
+        "config-template": ("target-free", 0, "stdout", ('"schema_version": 2', '"preferences"')),
+        "config-valid": ("target-free", 0, "stdout", ("valid", "no device selected")),
+        "config-invalid": ("guard-refusal", 2, "stdout", ("Unable to continue", "Why:", "Next:")),
+        "catalog": ("target-free", 0, "stdout", ("baseline observe", "discard deallocate", "remove detach")),
+        "inspect": ("synthetic-observation", 0, "stdout", ("SIMULATION", "No qualification workload was started")),
+        "plan": ("synthetic-observation", 0, "stdout", ("SIMULATION", "PLAN ONLY", "no test, self-test, metadata change, write, discard or removal")),
+        "pyz-help": ("target-free", 0, "stdout", ("usage:", "Python 3.8+")),
+        "pyz-relocated-version": ("target-free", 0, "stdout", ("disktest " + version,)),
+        "pyz-incomplete": ("guard-refusal", 125, "stderr", ("source is incomplete", "entire source bundle")),
+        "pyz-missing-interpreter": ("guard-refusal", 127, "stderr", ("python3", "No such file")),
 
-    "wheel-help": ("target-free", 0, "stdout", ("usage: disktest", "Python 3.8+")),
-    "wheel-version": ("target-free", 0, "stdout", ("disktest " + VERSION,)),
-    "wheel-uninstall": ("disposable-venv", 0, "stdout", ("Successfully uninstalled disktest-",)),
-    "sdist-install": ("disposable-venv", 0, "stdout", ("Successfully installed disktest-",)),
-    "sdist-version": ("target-free", 0, "stdout", ("disktest " + VERSION,)),
-    "sdist-uninstall": ("disposable-venv", 0, "stdout", ("Successfully uninstalled disktest-0.9.0rc5",)),
+        "managed-rc4-preview": ("disposable-installation", 0, "stdout", ("DiskTools install preview", "No installation changes")),
+        "managed-rc4-install": ("disposable-installation", 0, "stdout", ("Status: committed", "0.9.0-rc.4")),
+        "managed-upgrade": ("disposable-installation", 0, "stdout", ("Status: committed", version)),
+        "managed-status": ("disposable-installation", 0, "stdout", ("read-only status", "record-matches", version, "No changes")),
+        "managed-version": ("target-free", 0, "stdout", ("disktest " + version,)),
+        "managed-repeat": ("disposable-installation", 0, "stdout", ("Status: unchanged",)),
+        "managed-rollback-preview": ("disposable-installation", 0, "stdout", ("rollback", "preview", "--apply")),
+        "managed-rollback": ("disposable-installation", 0, "stdout", ("rolled-back",)),
+        "managed-old-version": ("target-free", 0, "stdout", ("disktest 0.9.0-rc.4",)),
+        "managed-reinstall": ("disposable-installation", 0, "stdout", ("Status: committed", version)),
+        "managed-recovery-preview": ("disposable-installation", 0, "stdout", ("recover", "preview", "--apply")),
+        "managed-uninstall-preview": ("disposable-installation", 0, "stdout", ("No installation changes", "remove")),
+        "managed-uninstall": ("disposable-installation", 0, "stdout", ("Status: committed",)),
+        "managed-uninstalled-status": ("disposable-installation", 0, "stdout", ("not-installed", "No changes")),
+        "installer-invalid-prefix": ("guard-refusal", 2, "stderr", ("Custom installation requires --prefix",)),
+        "managed-shell-install": ("disposable-installation", 0, "stdout", ("Status: committed",)),
+        "managed-bash-version": ("target-free", 0, "stdout", ("disktest " + version,)),
+        "managed-zsh-version": ("target-free", 0, "stdout", ("disktest " + version,)),
+        "managed-shell-status": ("disposable-installation", 0, "stdout", ("disktest: record-matches", "lsblk-auto: not-installed")),
+        "managed-shell-uninstall": ("disposable-installation", 0, "stdout", ("Status: committed",)),
 
-}
-RULES.update({
-    "inventory-adaptive": ("fixture-provider", 0, "stdout", ("adaptive", "5 s per route", "FIXTURE ADAPTIVE TABLE", "without elevated disk authority")),
-    "inventory-custom": ("fixture-provider", 0, "stdout", ("custom", "explicit invocation", "FIXTURE CUSTOM TABLE")),
-    "inventory-stock": ("fixture-provider", 0, "stdout", ("Stock lsblk listing", "FIXTURE STOCK TABLE")),
-    "inventory-kernel": ("fixture-provider", 0, "stdout", ("Basic kernel inventory", "/dev/fixture-kernel")),
-    "inventory-fallback": ("fixture-provider", 0, "stdout", ("Owned activity has settled", "trying stock lsblk", "FIXTURE STOCK TABLE")),
-    "inventory-timeout": ("fixture-provider", 0, "stdout", ("0.35 s per route", "timeout", "Owned activity has settled", "Basic kernel inventory")),
-    "inventory-none": ("fixture-provider", 0, "stdout", ("Advisory inventory disabled", "Independent target selection")),
-    "inventory-mounted-hold": ("fixture-provider", 0, "stdout", ("Available diagnostics and testing restrictions", "Mounted or held", "No workload, format, write, discard or removal")),
-    "inventory-selector": ("fixture-provider", 0, "stdout", ("Page:", "1/2", "2/2", "Choose a row number actually shown", "No matching list entries", "FIXTURE-SERIAL-01-2")),
-})
-RULES.update(PROVIDER_RULES)
-RULES.update(REVIEW_RULES)
-RULES.update(DELIVERY_RULES)
+        "wheel-rc4-install": ("disposable-venv", 0, "stdout", ("Successfully installed disktest-0.9.0rc4",)),
+        "wheel-rc4-version": ("target-free", 0, "stdout", ("disktest 0.9.0-rc.4",)),
+        "wheel-install": ("disposable-venv", 0, "stdout", ("Successfully installed disktest-" + package_version,)),
+        "wheel-missing-venv": ("guard-refusal", 125, "stderr", ("requires an isolated environment", "bin/python")),
+        "wheel-downgrade": ("disposable-venv", 0, "stdout", ("Successfully installed disktest-0.9.0rc4",)),
+        "wheel-downgraded-version": ("target-free", 0, "stdout", ("disktest 0.9.0-rc.4",)),
+        "wheel-reupgrade": ("disposable-venv", 0, "stdout", ("Successfully installed disktest-" + package_version,)),
+
+        "wheel-help": ("target-free", 0, "stdout", ("usage: disktest", "Python 3.8+")),
+        "wheel-version": ("target-free", 0, "stdout", ("disktest " + version,)),
+        "wheel-uninstall": ("disposable-venv", 0, "stdout", ("Successfully uninstalled disktest-" + package_version,)),
+        "sdist-install": ("disposable-venv", 0, "stdout", ("Successfully installed disktest-" + package_version,)),
+        "sdist-version": ("target-free", 0, "stdout", ("disktest " + version,)),
+        "sdist-uninstall": ("disposable-venv", 0, "stdout", ("Successfully uninstalled disktest-" + package_version,)),
+
+    }
+    rules.update({
+        "inventory-adaptive": ("fixture-provider", 0, "stdout", ("adaptive", "5 s per route", "FIXTURE ADAPTIVE TABLE", "without elevated disk authority")),
+        "inventory-custom": ("fixture-provider", 0, "stdout", ("custom", "explicit invocation", "FIXTURE CUSTOM TABLE")),
+        "inventory-stock": ("fixture-provider", 0, "stdout", ("Stock lsblk listing", "FIXTURE STOCK TABLE")),
+        "inventory-kernel": ("fixture-provider", 0, "stdout", ("Basic kernel inventory", "/dev/fixture-kernel")),
+        "inventory-fallback": ("fixture-provider", 0, "stdout", ("Owned activity has settled", "trying stock lsblk", "FIXTURE STOCK TABLE")),
+        "inventory-timeout": ("fixture-provider", 0, "stdout", ("0.35 s per route", "timeout", "Owned activity has settled", "Basic kernel inventory")),
+        "inventory-none": ("fixture-provider", 0, "stdout", ("Advisory inventory disabled", "Independent target selection")),
+        "inventory-mounted-hold": ("fixture-provider", 0, "stdout", ("Available diagnostics and testing restrictions", "Mounted or held", "No workload, format, write, discard or removal")),
+        "inventory-selector": ("fixture-provider", 0, "stdout", ("Page:", "1/2", "2/2", "Choose a row number actually shown", "No matching list entries", "FIXTURE-SERIAL-01-2")),
+    })
+    rules.update(PROVIDER_RULES)
+    rules.update(REVIEW_RULES)
+    rules.update(delivery_rules(version))
+    return rules
+
+
+RULES = route_rules(VERSION)
 INPUTS = ("tools/capture_routes_rc5.py", "tools/verify_route_gallery_rc5.py",
           "tools/capture_entry_delivery_rc5.py", "tools/capture_entry_fixture_rc5.py",
           "tools/capture_inventory_fixture_rc5.py", "tools/capture_selector_fixture_rc5.py", "tools/selector_gallery_cases_rc5.py",
@@ -89,20 +102,29 @@ INPUTS = ("tools/capture_routes_rc5.py", "tools/verify_route_gallery_rc5.py",
           "tests/test_probe.py",
           "tools/build_formats.py", "tools/build_release.py", "disktest_build.py",
           "install.py", "tools/disktest_launcher.py", "tests/generate_previews_07.py",
-          "tests/generate_previews_06.py", "tests/generate_mock_buffers.py", "tools/source_metadata.py")
+          "tests/generate_previews_06.py", "tests/generate_mock_buffers.py", "tools/source_metadata.py",
+          "tools/validation_lanes.py")
 
 
 def digest(raw):
     return hashlib.sha256(raw).hexdigest()
 
 
-def verify_observation(name, status, stdout, stderr):
-    scope, code, channel, tokens = RULES[name]
+def verify_observation(name, status, stdout, stderr, version=None):
+    rules = RULES if version is None else route_rules(version)
+    scope, code, channel, tokens = rules[name]
     require(type(status) is int and status == code, "Unexpected route status: " + name)
     raw = stdout if channel == "stdout" else stderr
     shown = " ".join(raw.decode("utf-8").split()).lower()
     require(raw and all(" ".join(token.split()).lower() in shown for token in tokens),
             "Actual route output is missing semantic assertions: " + name)
+    if name.endswith("-version"):
+        require(stdout.decode("utf-8").strip() == tokens[0],
+                "Actual route version is not the exact declared version: " + name)
+    if name in ("wheel-rc4-install", "wheel-install", "wheel-downgrade", "wheel-reupgrade",
+                "wheel-uninstall", "sdist-install", "sdist-uninstall"):
+        require(tokens[0] in [line.strip() for line in stdout.decode("utf-8").splitlines()],
+                "Actual package route did not report the exact declared version: " + name)
     require(b"Traceback (most recent call last)" not in stdout + stderr, "Unhandled route error: " + name)
     if channel == "stderr":
         require(not stdout, "Refusal polluted stdout: " + name)
@@ -182,12 +204,16 @@ def verify_provider_events(name, raw):
     return len(rows)
 
 def verify_route_gallery(root, version):
-    if version != VERSION:
+    root = Path(root).resolve()
+    require(runtime_declarations(root / "disktest.py").get("VERSION") == version,
+            "Requested route version differs from the authored runtime")
+    if not expanded(version):
         return {"status": "not-applicable"}
-    root = Path(root)
-    directory = root / DIRECTORY
+    rules = route_rules(version)
+    directory = ordinary_path(root, DIRECTORY.as_posix())
+    require(directory.is_dir(), "Current release requires its route gallery")
     manifest = json.loads((directory / "route-manifest.json").read_text())
-    require(manifest["schema"] == 1 and manifest["version"] == VERSION and
+    require(manifest["schema"] == 1 and manifest["version"] == version and
             manifest["physical_target_operations"] == 0, "Route evidence scope/schema")
     verify_runtime_binding(manifest, root, require)
     require(manifest["build_runtime_tree_sha256"] == manifest["runtime_tree_sha256"] and
@@ -196,12 +222,12 @@ def verify_route_gallery(root, version):
     require(manifest["generator_inputs"] == {name: digest((root / name).read_bytes()) for name in INPUTS},
             "Route generator inputs changed")
     cases = manifest["cases"]
-    require(len(cases) == len(RULES) and {row["name"] for row in cases} == set(RULES),
+    require(len(cases) == len(rules) and {row["name"] for row in cases} == set(rules),
             "Missing or repeated route evidence cases")
     files = {"route-manifest.json"}
     for row in cases:
         name = row["name"]
-        require(row["scope"] == RULES[name][0] and bool(row["command"]) and
+        require(row["scope"] == rules[name][0] and bool(row["command"]) and
                 all(isinstance(x, str) for x in row["command"]), "Missing actual route identity: " + name)
         if name in ("managed-upgrade","managed-repeat","managed-reinstall","managed-shell-install",
                     "managed-custom-install","managed-portable-install","managed-companion-reference","managed-external-reference"):
@@ -221,7 +247,7 @@ def verify_route_gallery(root, version):
                     "Route artifact changed: " + filename)
             files.add(filename); by_file[filename] = data
         stdout, stderr = by_file[name+".stdout"], by_file[name+".stderr"]
-        raw = verify_observation(name, row["exit_status"], stdout, stderr)
+        raw = verify_observation(name, row["exit_status"], stdout, stderr, version=version)
         require(by_file[name+".ansi.txt"] == raw, "Rendered source stream is not actual stdout/stderr: " + name)
         if row["scope"] in ("fixture-provider", "fixture-provider-hold"):
             verify_provider_events(name, by_file[name+".events.jsonl"])

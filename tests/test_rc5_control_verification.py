@@ -87,13 +87,13 @@ class ControlGalleryVerificationTests(unittest.TestCase):
         self.root = Path(self.temporary.name) / 'source'
         self.reset_fixture()
 
-    def reset_fixture(self):
+    def reset_fixture(self, version=verifier.VERSION):
         if self.root.exists():
             shutil.rmtree(self.root)
         self.root.mkdir()
         files = {'disktest.py': '# synthetic launcher; never execute\n',
                  'disktest_core/__init__.py': '',
-                 'disktest_core/version.py': 'VERSION = "0.9.0-rc.5"\n',
+                 'disktest_core/version.py': 'VERSION = ' + repr(version) + '\n',
                  'disktest_core/engine.py': 'raise RuntimeError("fixture must not execute")\n'}
         files.update({name: 'raise RuntimeError("generator fixture must not execute")\n'
                       for name in verifier.INPUTS})
@@ -108,7 +108,7 @@ class ControlGalleryVerificationTests(unittest.TestCase):
         index = b'<!doctype html><title>Verifier unit fixture, not an actual capture</title>\n'
         (self.gallery / 'index.html').write_bytes(index)
         self.manifest = {'schema_version': 1, **source_metadata.runtime_binding(self.root),
-            'program_version': verifier.VERSION, 'complete_declared_cases': True,
+            'program_version': version, 'complete_declared_cases': True,
             'hardware_qualified': False,
             'scope': 'Supplementary native-control gallery; not all registered screens',
             'generator_inputs': {name: verifier.sha256((self.root / name).read_bytes()) for name in verifier.INPUTS},
@@ -243,22 +243,51 @@ class ControlGalleryVerificationTests(unittest.TestCase):
         self.assertTrue(result['current_runtime_bound'])
         self.assertEqual((result['sessions'], result['images']), (6, 14))
         self.assertFalse(result['physical_hardware_qualified'])
-        (self.root / 'disktest_core/version.py').write_text('VERSION = "1.0.0"\n')
+        (self.root / 'disktest_core/version.py').write_text('VERSION = "0.8.5"\n')
         (self.root / 'tests/test_runner_07.py').write_text('different future generator\n')
         with mock.patch.object(verifier, 'runtime_binding', side_effect=AssertionError('Historical source must not be rebound')):
-            result = self.verify('1.0.0')
+            result = self.verify('0.8.5')
         self.assertFalse(result['current_runtime_bound'])
         self.assertIn('historical RC5', result['scope'])
         self.assertIn('not evidence of the current runtime', result['scope'])
         (self.gallery / self.case()['files'][0]['file']).write_bytes(b'corrupted historical capture')
         with self.assertRaisesRegex(verifier.ControlCaptureError, 'hash/size'):
-            self.verify('1.0.0')
+            self.verify('0.8.5')
 
-    def test_current_rc5_requires_gallery_but_other_versions_do_not_invent_one(self):
+    def test_expanded_releases_require_gallery_but_earlier_versions_do_not_invent_one(self):
+        for version in (verifier.VERSION, '0.9.0-rc.6', '0.9.0', '1.0.0'):
+            with self.subTest(version=version):
+                self.reset_fixture(version)
+                shutil.rmtree(self.gallery)
+                with self.assertRaisesRegex(verifier.ControlCaptureError, 'requires'):
+                    verifier.verify_control_gallery(self.root, version)
+        (self.root / 'disktest_core/version.py').write_text('VERSION = "0.9.0-rc.4"\n')
+        self.assertIsNone(verifier.verify_control_gallery(self.root, '0.9.0-rc.4'))
+
+    def test_rc6_and_successors_require_matching_version_runtime_and_generator(self):
+        for version in ('0.9.0-rc.6', '0.9.0', '1.0.0'):
+            with self.subTest(version=version):
+                self.reset_fixture(version)
+                result = self.verify(version)
+                self.assertTrue(result['current_runtime_bound'])
+                self.assertEqual(result['captured_version'], version)
+                self.manifest['program_version'] = verifier.VERSION
+                with self.assertRaisesRegex(verifier.ControlCaptureError, 'version'):
+                    self.verify(version)
+                self.manifest['program_version'] = version
+                (self.root / 'disktest_core/engine.py').write_text('raise RuntimeError("changed fixture")\n')
+                with self.assertRaisesRegex(verifier.ControlCaptureError, 'runtime'):
+                    self.verify(version)
+                self.reset_fixture(version)
+                (self.root / 'tools/capture_control_rc5.py').write_text('changed generator\n')
+                with self.assertRaisesRegex(verifier.ControlCaptureError, 'generator'):
+                    self.verify(version)
+
+    def test_requested_older_version_cannot_skip_current_source_gate(self):
+        self.reset_fixture('0.9.0-rc.6')
         shutil.rmtree(self.gallery)
-        with self.assertRaisesRegex(verifier.ControlCaptureError, 'requires'):
-            verifier.verify_control_gallery(self.root, verifier.VERSION)
-        self.assertIsNone(verifier.verify_control_gallery(self.root, '0.9.0'))
+        with self.assertRaisesRegex(verifier.ControlCaptureError, 'authored runtime'):
+            verifier.verify_control_gallery(self.root, '0.9.0-rc.4')
 
     def test_current_runtime_change_addition_and_incomplete_generator_binding_reject(self):
         for change in ('runtime-change', 'runtime-addition', 'generator-change', 'generator-omission', 'generator-output-cycle'):

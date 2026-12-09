@@ -12,56 +12,67 @@ import shutil
 import sys
 import zipfile
 
-VERSION = "0.9.0-rc.5"
-NO_ARGUMENTS = ("DISKTEST " + VERSION, "administrator access required", "No disk command was run")
-DELIVERY_RULES = {
-    "source-noargs": ("guard-refusal", 2, "stdout", NO_ARGUMENTS),
-    "extracted-source-help": ("target-free", 0, "stdout", ("usage:", "Python 3.8+")),
-    "extracted-source-version": ("target-free", 0, "stdout", ("disktest " + VERSION,)),
-    "extracted-source-noargs": ("guard-refusal", 2, "stdout", NO_ARGUMENTS),
-    "pyz-noargs": ("guard-refusal", 2, "stdout", NO_ARGUMENTS),
-    "managed-help": ("target-free", 0, "stdout", ("usage:", "Python 3.8+")),
-    "managed-noargs": ("guard-refusal", 2, "stdout", NO_ARGUMENTS),
-    "wheel-noargs": ("guard-refusal", 2, "stdout", NO_ARGUMENTS),
-    "sdist-help": ("target-free", 0, "stdout", ("usage: disktest", "Python 3.8+")),
-    "sdist-noargs": ("guard-refusal", 2, "stdout", NO_ARGUMENTS),
-    "doctor-controlled-human": ("fixture-host-capabilities", 0, "stdout", ("No target is opened", "FIXTURE smartctl 1.0", "version unverified", "not installed")),
-    "doctor-controlled-json": ("fixture-host-capabilities", 0, "stdout", ('"operation_authorization": false', '"target_accessed": false', "FIXTURE smartctl 1.0")),
-    "installer-system-refusal": ("guard-refusal", 2, "stderr", ("System installation requires an explicitly elevated invocation",)),
-    "installer-system-status": ("target-free", 0, "stdout", ("read-only status", "Scope: system", "not-installed", "No changes")),
-    "installer-missing-python": ("guard-refusal", 2, "stderr", ("Selected Python interpreter is unavailable", "--interpreter")),
-    "installer-prefix-conflict": ("guard-refusal", 2, "stderr", ("Existing file is externally owned", "choose another prefix")),
-    "installer-permission-refusal": ("guard-refusal", 2, "stderr", ("Permission denied", "Choose a writable owned", "Check status and pending recovery", "no automatic elevation")),
-    "managed-custom-preview": ("disposable-installation", 0, "stdout", ("DiskTools install preview", "Scope: custom", "selected version: " + VERSION, "No installation changes")),
-    "managed-custom-install": ("disposable-installation", 0, "stdout", ("Scope: custom", "Status: committed", VERSION)),
-    "managed-custom-status": ("disposable-installation", 0, "stdout", ("Scope: custom", "record-matches", "PATH:", VERSION, "No changes")),
-    "managed-custom-version": ("target-free", 0, "stdout", ("disktest " + VERSION,)),
-    "managed-custom-uninstall-preview": ("disposable-installation", 0, "stdout", ("Scope: custom", "remove recorded product", "Python: not required", "No installation changes")),
-    "managed-custom-uninstall": ("disposable-installation", 0, "stdout", ("Scope: custom", "Status: committed", "remove recorded product")),
-    "managed-portable-preview": ("disposable-installation", 0, "stdout", ("Scope: portable", "selected version: " + VERSION, "No installation changes")),
-    "managed-portable-install": ("disposable-installation", 0, "stdout", ("Scope: portable", "Status: committed", VERSION)),
-    "managed-portable-status": ("disposable-installation", 0, "stdout", ("Scope: portable", "record-matches", "PATH:", VERSION)),
-    "managed-portable-version": ("target-free", 0, "stdout", ("disktest " + VERSION,)),
-    "managed-portable-uninstall": ("disposable-installation", 0, "stdout", ("Scope: portable", "Status: committed")),
-    "managed-interrupted-preview": ("disposable-installation", 0, "stdout", ('"journal_status": "applying"', '"transaction":', '"writes_performed": false', "--apply")),
-    "managed-interrupted-recover": ("disposable-installation", 0, "stdout", ('"status": "rolled-back"', '"conflicts": []', '"transaction":')),
-    "managed-conflict-preview": ("disposable-installation", 0, "stdout", ('"journal_status": "applying"', '"writes_performed": false', '"transaction":')),
-    "managed-conflict-recover": ("disposable-installation", 2, "stdout", ('"status": "rollback-pending"', '"conflicts":', '"transaction":')),
-    "managed-conflict-retained": ("disposable-installation", 0, "stdout", ('"journal_status": "rollback-pending"', '"recorded_conflicts":', '"writes_performed": false')),
-    "companion-preview": ("disposable-installation", 0, "stdout", ("Product: lsblk-auto", "selected version: 2.0.0", "No installation changes")),
-    "companion-install": ("disposable-installation", 0, "stdout", ("Product: lsblk-auto", "Status: committed", "2.0.0")),
-    "companion-bash-help": ("target-free", 0, "stdout", ("--auto-help",)),
-    "companion-zsh-help": ("target-free", 0, "stdout", ("--auto-help",)),
-    "managed-companion-reference": ("disposable-installation", 0, "stdout", ("Keep external reference: bin/lsblk-auto", "Status: committed", VERSION)),
-    "managed-companion-status": ("disposable-installation", 0, "stdout", ("disktest: record-matches", "lsblk-auto: record-matches", "Recorded provider:", '"ownership": "managed"', "Shell: bash", "Shell: zsh")),
-    "managed-companion-disktest-uninstall": ("disposable-installation", 0, "stdout", ("Product: disktest", "Status: committed")),
-    "managed-companion-retained": ("disposable-installation", 0, "stdout", ("disktest: not-installed", "lsblk-auto: record-matches", "2.0.0")),
-    "companion-independent-uninstall": ("disposable-installation", 0, "stdout", ("Product: lsblk-auto", "Status: committed")),
-    "managed-external-reference": ("disposable-installation", 0, "stdout", ("Keep external reference:", "Status: committed", VERSION)),
-    "managed-external-status": ("disposable-installation", 0, "stdout", ("record-matches", "Recorded provider:", '"ownership": "external"', "external provider fixture")),
-    "managed-external-version": ("target-free", 0, "stdout", ("disktest " + VERSION,)),
-    "managed-external-uninstall": ("disposable-installation", 0, "stdout", ("Product: disktest", "Status: committed")),
-}
+from source_metadata import runtime_declarations
+
+
+VERSION = runtime_declarations(Path(__file__).resolve().parents[1] / "disktest.py")["VERSION"]
+
+
+def delivery_rules(version):
+    """Version-specific route expectations; source declarations are parsed only."""
+    NO_ARGUMENTS = ("DISKTEST " + version, "administrator access required", "No disk command was run")
+    rules = {
+        "source-noargs": ("guard-refusal", 2, "stdout", NO_ARGUMENTS),
+        "extracted-source-help": ("target-free", 0, "stdout", ("usage:", "Python 3.8+")),
+        "extracted-source-version": ("target-free", 0, "stdout", ("disktest " + version,)),
+        "extracted-source-noargs": ("guard-refusal", 2, "stdout", NO_ARGUMENTS),
+        "pyz-noargs": ("guard-refusal", 2, "stdout", NO_ARGUMENTS),
+        "managed-help": ("target-free", 0, "stdout", ("usage:", "Python 3.8+")),
+        "managed-noargs": ("guard-refusal", 2, "stdout", NO_ARGUMENTS),
+        "wheel-noargs": ("guard-refusal", 2, "stdout", NO_ARGUMENTS),
+        "sdist-help": ("target-free", 0, "stdout", ("usage: disktest", "Python 3.8+")),
+        "sdist-noargs": ("guard-refusal", 2, "stdout", NO_ARGUMENTS),
+        "doctor-controlled-human": ("fixture-host-capabilities", 0, "stdout", ("No target is opened", "FIXTURE smartctl 1.0", "version unverified", "not installed")),
+        "doctor-controlled-json": ("fixture-host-capabilities", 0, "stdout", ('"operation_authorization": false', '"target_accessed": false', "FIXTURE smartctl 1.0")),
+        "installer-system-refusal": ("guard-refusal", 2, "stderr", ("System installation requires an explicitly elevated invocation",)),
+        "installer-system-status": ("target-free", 0, "stdout", ("read-only status", "Scope: system", "not-installed", "No changes")),
+        "installer-missing-python": ("guard-refusal", 2, "stderr", ("Selected Python interpreter is unavailable", "--interpreter")),
+        "installer-prefix-conflict": ("guard-refusal", 2, "stderr", ("Existing file is externally owned", "choose another prefix")),
+        "installer-permission-refusal": ("guard-refusal", 2, "stderr", ("Permission denied", "Choose a writable owned", "Check status and pending recovery", "no automatic elevation")),
+        "managed-custom-preview": ("disposable-installation", 0, "stdout", ("DiskTools install preview", "Scope: custom", "selected version: " + version, "No installation changes")),
+        "managed-custom-install": ("disposable-installation", 0, "stdout", ("Scope: custom", "Status: committed", version)),
+        "managed-custom-status": ("disposable-installation", 0, "stdout", ("Scope: custom", "record-matches", "PATH:", version, "No changes")),
+        "managed-custom-version": ("target-free", 0, "stdout", ("disktest " + version,)),
+        "managed-custom-uninstall-preview": ("disposable-installation", 0, "stdout", ("Scope: custom", "remove recorded product", "Python: not required", "No installation changes")),
+        "managed-custom-uninstall": ("disposable-installation", 0, "stdout", ("Scope: custom", "Status: committed", "remove recorded product")),
+        "managed-portable-preview": ("disposable-installation", 0, "stdout", ("Scope: portable", "selected version: " + version, "No installation changes")),
+        "managed-portable-install": ("disposable-installation", 0, "stdout", ("Scope: portable", "Status: committed", version)),
+        "managed-portable-status": ("disposable-installation", 0, "stdout", ("Scope: portable", "record-matches", "PATH:", version)),
+        "managed-portable-version": ("target-free", 0, "stdout", ("disktest " + version,)),
+        "managed-portable-uninstall": ("disposable-installation", 0, "stdout", ("Scope: portable", "Status: committed")),
+        "managed-interrupted-preview": ("disposable-installation", 0, "stdout", ('"journal_status": "applying"', '"transaction":', '"writes_performed": false', "--apply")),
+        "managed-interrupted-recover": ("disposable-installation", 0, "stdout", ('"status": "rolled-back"', '"conflicts": []', '"transaction":')),
+        "managed-conflict-preview": ("disposable-installation", 0, "stdout", ('"journal_status": "applying"', '"writes_performed": false', '"transaction":')),
+        "managed-conflict-recover": ("disposable-installation", 2, "stdout", ('"status": "rollback-pending"', '"conflicts":', '"transaction":')),
+        "managed-conflict-retained": ("disposable-installation", 0, "stdout", ('"journal_status": "rollback-pending"', '"recorded_conflicts":', '"writes_performed": false')),
+        "companion-preview": ("disposable-installation", 0, "stdout", ("Product: lsblk-auto", "selected version: 2.0.0", "No installation changes")),
+        "companion-install": ("disposable-installation", 0, "stdout", ("Product: lsblk-auto", "Status: committed", "2.0.0")),
+        "companion-bash-help": ("target-free", 0, "stdout", ("--auto-help",)),
+        "companion-zsh-help": ("target-free", 0, "stdout", ("--auto-help",)),
+        "managed-companion-reference": ("disposable-installation", 0, "stdout", ("Keep external reference: bin/lsblk-auto", "Status: committed", version)),
+        "managed-companion-status": ("disposable-installation", 0, "stdout", ("disktest: record-matches", "lsblk-auto: record-matches", "Recorded provider:", '"ownership": "managed"', "Shell: bash", "Shell: zsh")),
+        "managed-companion-disktest-uninstall": ("disposable-installation", 0, "stdout", ("Product: disktest", "Status: committed")),
+        "managed-companion-retained": ("disposable-installation", 0, "stdout", ("disktest: not-installed", "lsblk-auto: record-matches", "2.0.0")),
+        "companion-independent-uninstall": ("disposable-installation", 0, "stdout", ("Product: lsblk-auto", "Status: committed")),
+        "managed-external-reference": ("disposable-installation", 0, "stdout", ("Keep external reference:", "Status: committed", version)),
+        "managed-external-status": ("disposable-installation", 0, "stdout", ("record-matches", "Recorded provider:", '"ownership": "external"', "external provider fixture")),
+        "managed-external-version": ("target-free", 0, "stdout", ("disktest " + version,)),
+        "managed-external-uninstall": ("disposable-installation", 0, "stdout", ("Product: disktest", "Status: committed")),
+    }
+    return rules
+
+
+DELIVERY_RULES = delivery_rules(VERSION)
 
 
 def extracted_and_portable(execute, root, base, archive, portable):

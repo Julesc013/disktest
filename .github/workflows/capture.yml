@@ -28,7 +28,7 @@ jobs:
         run: |
           set -euo pipefail
           version=$(/usr/bin/python3 -I -S -B disktest.py --version | cut -d ' ' -f 2)
-          if [[ "$version" == '0.9.0-rc.5' ]]; then
+          if [[ "$(/usr/bin/python3 -B tools/validation_lanes.py --expanded)" == 'true' ]]; then
             # Reuse only still-exact runtime/generator/fixture captures. A
             # delivery-only edit does not invalidate their actual PTY bytes.
             # Any mismatch forces regeneration; never reuse by version alone.
@@ -38,12 +38,14 @@ jobs:
           sys.path.insert(0, "tools")
           from verify_release08 import verify_startup_captures, digest
           from verify_control_rc5 import verify_control_gallery
+          from validation_lanes import current_version
           def require(value, label):
               if not value:
                   raise ValueError(label)
           root=Path.cwd()
-          verify_startup_captures(root,"0.9.0-rc.5",digest(root/"disktest.py"),require)
-          verify_control_gallery(root,"0.9.0-rc.5")
+          version=current_version(root)
+          verify_startup_captures(root,version,digest(root/"disktest.py"),require)
+          verify_control_gallery(root,version)
           PY
             then
               cp -a docs/images "$RUNNER_TEMP/gallery"
@@ -65,6 +67,7 @@ jobs:
           from verify_release08 import digest, verify_startup_captures
           from verify_control_rc5 import verify_control_gallery
           from verify_route_gallery_rc5 import verify_route_gallery
+          from validation_lanes import expanded
           source, destination = Path(os.environ["RUNNER_TEMP"])/"gallery", Path("docs/images")
           old = json.loads((destination/"startup-manifest.json").read_text())
           owned = {item["file"] for case in old["cases"] for item in case["files"]}
@@ -81,7 +84,7 @@ jobs:
           verify_startup_captures(Path.cwd(), metadata["program_version"], digest(Path("disktest.py")), require)
           print(metadata["summary"])
           control = Path(os.environ["RUNNER_TEMP"])/"control-gallery"
-          if metadata["program_version"] == "0.9.0-rc.5":
+          if expanded(metadata["program_version"]):
               shutil.copytree(control, Path("docs/0.9.0/rc5/control-gallery"), dirs_exist_ok=True)
               route = Path("docs/0.9.0/rc5/route-gallery")
               if (route/"route-manifest.json").is_file():
@@ -93,9 +96,9 @@ jobs:
               shutil.copytree(Path(os.environ["RUNNER_TEMP"])/"route-gallery", route, dirs_exist_ok=True)
               print(verify_route_gallery(Path.cwd(), metadata["program_version"]))
           print(verify_control_gallery(Path.cwd(), metadata["program_version"]))
-          if metadata["program_version"] == "0.9.0-rc.5":
+          if expanded(metadata["program_version"]):
               from check_screen_coverage_rc5 import verify
-              print(verify(Path.cwd()))
+              print(verify(Path.cwd(), require_complete=True))
           PY
       - name: Commit the verified captures to their development branch
         run: |

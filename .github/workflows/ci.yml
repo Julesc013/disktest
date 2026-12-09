@@ -85,7 +85,7 @@ jobs:
         run: |
           set -euo pipefail
           version=$(python -I -S -B disktest.py --version | cut -d ' ' -f 2)
-          if [[ "$version" != '0.9.0-rc.5' ]]; then echo 'This exact RC4-to-RC5 rehearsal does not apply to this version'; exit 0; fi
+          if [[ "$(python -B tools/validation_lanes.py --expanded)" != 'true' ]]; then echo 'Historical source predates the current lifecycle qualification'; exit 0; fi
           mkdir -p "$RUNNER_TEMP/rc4-install-source"
           git archive v0.9.0-rc.4 -- disktest.py disktest_core install.py tools/disktest_launcher.py | tar -x -C "$RUNNER_TEMP/rc4-install-source"
           sudo /usr/bin/python3 -I -S -B tools/qualify_managed_lifecycle_rc5.py --system \

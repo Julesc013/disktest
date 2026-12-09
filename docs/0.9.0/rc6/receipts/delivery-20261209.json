@@ -188,6 +188,20 @@
   "generated_at_utc": "2026-12-09T01:06:35.142876+00:00",
   "interpreter": "3.12.16",
   "physical_device_operations": 0,
+  "postpublication_verifier_tests": {
+    "actual_rc6_publication_verified": false,
+    "command": "python3 -B -m unittest discover -s tests -p 'test_public_verification_rc6.py' -v",
+    "error": 0,
+    "exit_code": 0,
+    "failure": 0,
+    "methods": 6,
+    "scope": "Read-only metadata/download contract uses synthetic GitHub responses; delivered-entry smoke executes eight actual commands against disposable authored source, pyz and offline wheel fixtures. No network or physical drive access.",
+    "skipped": 0,
+    "test_module": "tests/test_public_verification_rc6.py",
+    "test_module_sha256": "6bb7bb4d3127010d50f4ae2ffbc6a81e8dff4b5d16e535b5ed9d4717c29cc4a2",
+    "tool": "tools/verify_published_release.py",
+    "tool_sha256": "43ac53d12befd87105e202805e4a2c86ec2411472a09cc324d92728eea839992"
+  },
   "regression_reproduction": {
     "builder": "RC5",
     "fixture": "disposable tracked pyz in selected output directory",

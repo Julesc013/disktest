@@ -1,0 +1,50 @@
+{
+  "actual_rc6_publication_verified": false,
+  "executed": {
+    "actual_commands": [
+      "extracted source version",
+      "extracted source safe synthetic plan",
+      "public pyz version",
+      "public pyz safe synthetic plan",
+      "disposable ordinary venv",
+      "offline public wheel install",
+      "installed wheel version",
+      "installed wheel safe synthetic plan"
+    ],
+    "actual_disposable_entry_commands": 8,
+    "command": "python3 -B -m unittest discover -s tests -p 'test_public_verification_rc6.py' -v",
+    "errors": 0,
+    "exit_code": 0,
+    "failures": 0,
+    "methods": 6,
+    "skipped": 0
+  },
+  "generated_at_utc": "2026-12-09T01:15:43.496341+00:00",
+  "input_sha256": {
+    ".github/workflows/candidate.yml": "f9b491608acc1e7b1ea94a33a04eb01fa614429506e8c132fbd3f8436ba5ec0f",
+    "tests/test_public_verification_rc6.py": "6bb7bb4d3127010d50f4ae2ffbc6a81e8dff4b5d16e535b5ed9d4717c29cc4a2",
+    "tools/verify_published_release.py": "43ac53d12befd87105e202805e4a2c86ec2411472a09cc324d92728eea839992"
+  },
+  "limitations": [
+    "Unit metadata and HTTP responses are synthetic. Actual public RC6 download verification requires the postpublication Actions job.",
+    "Smoke commands use disposable authored fixtures and simulations, never physical drives.",
+    "The retained RC5 receipt has asset content identities, not original asset IDs or release-body bytes; preservation compares the metadata actually recorded."
+  ],
+  "network_requests_during_focused_tests": 0,
+  "operator_qualification": false,
+  "physical_target_operations": 0,
+  "reviewed_contracts": [
+    "Only read-only GitHub metadata requests; asset download uses anonymous canonical public URLs.",
+    "Exact seven-asset set, uploaded state, bounded sizes, API SHA-256 and downloaded bytes.",
+    "Independent exact-source rebuild, complete software and managed lifecycle receipt validation, current readiness and screen coverage.",
+    "Current release GitHub immutable flag remains false; final tag and stable asset identity rechecked.",
+    "Prior RC5 tag/commit, release ID/publication time and seven recorded asset content identities preserved; stable main/latest pointer unchanged.",
+    "Separate read-permission postpublication job depends on publication; retrying verification does not republish.",
+    "Changing download counters are excluded from asset identity comparison.",
+    "Existing download files are not replaced; wrong/short/oversized bytes fail verification."
+  ],
+  "reviewer": "independent delivery agent",
+  "schema": 1,
+  "scope": "Focused verifier implementation and candidate workflow review before RC6 source freeze; no actual RC6 publication or hardware qualification is asserted.",
+  "status": "passed"
+}

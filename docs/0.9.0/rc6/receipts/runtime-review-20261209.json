@@ -1,0 +1,264 @@
+{
+  "schema": 1,
+  "generated_at_utc": "2026-12-09T01:16:04+00:00",
+  "candidate_version": "0.9.0-rc.6",
+  "scope": "Bounded runtime review, focused regressions, and successor qualification guard review. This is not final integrated release qualification or physical-device qualification.",
+  "review_base_commit": "8321aaa83b2c44a5786bb60622667a8c554ae233",
+  "interpreter": "3.12.16",
+  "reviewed_file_sha256": {
+    "disktest_core/saved_settings.py": "59d8b6ef58cc1e8f1a4607a1290ef5cf7ada7fc03e90b6c05b7edeaf684d3246",
+    "tests/test_stable_recovery_090.py": "b70c27b4636621de6da34fdfe93643f8fd59edc3b2b7e0fe0e4c00ebb02328e1",
+    "tools/verify_control_rc5.py": "cd04f653ca231c84503d3c87d4750a3c96d58e164c5553befd2c092907776a30",
+    "tools/verify_route_gallery_rc5.py": "e4fc24c505b1f805dfa767afa018c75c5f54249b1bb5e757d327ecc5b394b084",
+    "tools/capture_entry_delivery_rc5.py": "4b2682db2388c1cd4d28a7a11bb4cea1b0c3ba4e39ea3963ed7255f8bb67065e",
+    "tests/test_rc5_control_verification.py": "ad40d81f849dc8e11a54b293f1537e685eba3ae2eba737f647f1ca95102110d7",
+    "tests/test_rc5_route_gallery.py": "2d20a5ff2d7ffb6844ebc23001ae683756e68f75bab3d830cae696f42580f760",
+    "tools/qualify_managed_lifecycle_rc5.py": "d42abd2186d749c283d4b7a4a517005ed43e2022625b5bf81c643aebeb4fc369",
+    "tests/test_rc6_qualification.py": "5fd97e1ae8e593dcade130973632ea6d7ffd7be4e539084815bf2691f57ad989",
+    ".github/workflows/explore.yml": "c3e5280fc16488606a547c8bfe52fc4f6cd271860b7153ae057c1b81b205bc39",
+    ".github/workflows/fio-source-qualification.yml": "46d3547eaf5b36e9a8ae9ae5ada99db6fd8b2eea0bd0f9372dbdcf360bb68d56",
+    "tools/qualify_fio_source_rc5.py": "9bc637dcd870b96ca35afa02469f46fe7a5215a683549aa49bd1e219dd1773ce"
+  },
+  "hash_scope": "File hashes at review closeout; individual focused runs occurred while unrelated project work continued. Final exact-source qualification is separately required.",
+  "resolved_findings": [
+    {
+      "id": "recovery-version-compatibility",
+      "reproduced": "An RC6 VERSION change made its own recovery journal fail as an unsupported producer and omitted reviewed preservation/strict-backend extension serialization.",
+      "resolution": "Added explicit RC6 producer/reader compatibility and a shared closed set for preserved selection extensions. Unknown producer versions, authority fields, and RC6 input to RC5 readers still reject.",
+      "evidence": "Positive and negative recovery regressions; 46 focused runtime methods passed."
+    },
+    {
+      "id": "control-successor-evidence",
+      "reproduced": "RC5-only condition treated RC6 control captures as historical and allowed missing current captures.",
+      "resolution": "Expanded releases require exact authored requested version, current runtime binding and current generator/custody/artifact evidence. Earlier unexpanded versions retain historical behavior.",
+      "evidence": "22 control verifier methods passed, including RC6/stable missing/stale capture rejection."
+    },
+    {
+      "id": "route-successor-evidence",
+      "reproduced": "Route verification skipped RC6 and capture assertions remained pinned to RC5 product/package version strings.",
+      "resolution": "Expanded releases require the complete current route gallery. Authored version is parsed without application execution; rules are parameterized for exact product and package versions. RC4 transition baseline remains fixed.",
+      "evidence": "8 route verifier methods passed. Current authored RC6 catalog resolves 135 required routes. Synthetic verifier fixtures are not claimed as actual capture evidence."
+    },
+    {
+      "id": "isolated-managed-lifecycle",
+      "reproduced": "Actual python -I -S -B lifecycle --help failed with ModuleNotFoundError after sibling imports were added.",
+      "resolution": "Replaced local imports with a stdlib-only AST literal VERSION parser, preserving isolated invocation and the minimum expanded contract. Duplicate declarations, wrong types, syntax errors and executable expressions reject without executing source.",
+      "evidence": "6 qualification methods passed, including actual isolated subprocess --help and executable-expression nonexecution."
+    },
+    {
+      "id": "exploration-portable-paths",
+      "reproduced": "Two exploratory workflow invocations requested an RC5 .pyz after the builder would emit an RC6 .pyz.",
+      "resolution": "AArch64 and below-floor Python routes derive the current version using supported isolated Python before selecting the built asset. The below-floor lane resolves the version before changing directory/building its unsupported interpreter.",
+      "evidence": "Workflow YAML parsed and every run block passed bash -n. Runtime metadata resolves the expected asset name to DiskTest-0.9.0-rc.6.pyz."
+    },
+    {
+      "id": "screen-map-current-version",
+      "reproduced": "The screen evidence map retained 28 current-product RC5/PEP440rc5 tokens.",
+      "resolution": "Parent updated current-product semantic bindings to RC6 while retaining historical RC4 transition evidence.",
+      "evidence": "Read-only diff review; actual fresh capture/semantic verification remains a final qualification gate."
+    }
+  ],
+  "focused_tests": [
+    {
+      "command": "python3 -B -m unittest discover -s tests -p 'test_stable_recovery_090.py' -v",
+      "methods": 10,
+      "status": "OK",
+      "unittest_duration_seconds": 0.089,
+      "failures": 0,
+      "errors": 0,
+      "skips": 0,
+      "local_log_sha256": "79463e88fc1f049d45cb9e9f8d1aad6a0462bf0571bedd17ae7dd46434456a51"
+    },
+    {
+      "command": "python3 -B -m unittest discover -s tests -p 'test_recovery_085.py' -v",
+      "methods": 21,
+      "status": "OK",
+      "unittest_duration_seconds": 0.202,
+      "failures": 0,
+      "errors": 0,
+      "skips": 0,
+      "local_log_sha256": "8908efb183ae0b82f1f9a0193f1be9a7489cf484b135eeafdc44ac21e2ccebe6"
+    },
+    {
+      "command": "python3 -B -m unittest discover -s tests -p 'test_rc5_preservation_backend.py' -v",
+      "methods": 9,
+      "status": "OK",
+      "unittest_duration_seconds": 0.106,
+      "failures": 0,
+      "errors": 0,
+      "skips": 0,
+      "local_log_sha256": "cf98aa5986dd0e3244e95c445ce4596194bd6cd9455ce590a3822c2ee0eb7d4a"
+    },
+    {
+      "command": "python3 -B -m unittest discover -s tests -p 'test_rc5_selection_origins.py' -v",
+      "methods": 6,
+      "status": "OK",
+      "unittest_duration_seconds": 0.054,
+      "failures": 0,
+      "errors": 0,
+      "skips": 0,
+      "local_log_sha256": "d7a6e7598ebf7c0461cc6afa5d7cc1e47e7eacc86689d57967243a8fbebbaba3"
+    },
+    {
+      "command": "python3 -B -m unittest discover -s tests -p 'test_rc5_control_verification.py' -v",
+      "methods": 22,
+      "status": "OK",
+      "unittest_duration_seconds": 0.597,
+      "failures": 0,
+      "errors": 0,
+      "skips": 0,
+      "local_log_sha256": "61eb77c1bcc0ab1ba038885af115f543e673de00ae59d959af149112cef37d04"
+    },
+    {
+      "command": "python3 -B -m unittest discover -s tests -p 'test_rc5_route_gallery.py' -v",
+      "methods": 8,
+      "status": "OK",
+      "unittest_duration_seconds": 0.014,
+      "failures": 0,
+      "errors": 0,
+      "skips": 0,
+      "local_log_sha256": "e1fbe6564d2e8b670b796f3228ae740492a65e58ed53ad6b8e3205911aaf1784"
+    },
+    {
+      "command": "python3 -B -m unittest discover -s tests -p 'test_rc5_control_capture.py' -v",
+      "methods": 7,
+      "status": "OK",
+      "unittest_duration_seconds": 9.139,
+      "failures": 0,
+      "errors": 0,
+      "skips": 0,
+      "local_log_sha256": "b6787734e9724818cfae9cad8548ce1cb63b437ac6906e8ebecceb71439a301d"
+    },
+    {
+      "command": "python3 -B -m unittest discover -s tests -p 'test_rc5_control_finishing.py' -v",
+      "methods": 9,
+      "status": "OK",
+      "unittest_duration_seconds": 2.02,
+      "failures": 0,
+      "errors": 0,
+      "skips": 0,
+      "local_log_sha256": "9535da0175ca319e199b67237235cf983c94cade3159c3889f772fcda8f4c426"
+    },
+    {
+      "command": "python3 -B -m unittest discover -s tests -p 'test_rc6_qualification.py' -v",
+      "methods": 6,
+      "status": "OK",
+      "unittest_duration_seconds": 0.058,
+      "failures": 0,
+      "errors": 0,
+      "skips": 0,
+      "local_log_sha256": "5dda47382e559270c857996cc108d1739e575e43bff20e5e13ce1fc9de2bf831"
+    }
+  ],
+  "focused_methods_total": 98,
+  "additional_checks": [
+    {
+      "command": "python3 -I -S -B tools/qualify_managed_lifecycle_rc5.py --help",
+      "exit_code": 0
+    },
+    {
+      "command": "python3 -B tools/qualify_fio_source_rc5.py --help",
+      "exit_code": 0
+    },
+    {
+      "scope": "YAML parse and bash -n for every run block in explore.yml and fio-source-qualification.yml",
+      "status": "passed"
+    },
+    {
+      "scope": "Pinned upstream fio source helper compatibility inspection",
+      "status": "no RC6-specific invocation incompatibility found",
+      "catalog_methods_loaded": 9,
+      "native_methods_executed": false,
+      "source_build_or_network_performed": false
+    },
+    {
+      "scope": "git diff --check on owned runtime/qualification/workflow edits",
+      "exit_code": 0
+    }
+  ],
+  "exploratory_baseline": {
+    "command": "python3 -B tests/run_suite_08.py --report-json evidence/rc6-runtime-review/suite-initial.json",
+    "receipt_sha256": "7daf6f16423acca7dc5231e6fbf443599d3ded8a2bb3d909efaac4a559232b73",
+    "started_utc": "2026-12-09T01:02:19+00:00",
+    "finished_utc": "2026-12-09T01:04:47+00:00",
+    "duration_seconds": 147.579,
+    "test_methods_run": 2193,
+    "failure_entries": 0,
+    "error_entries": 0,
+    "skips": [
+      {
+        "test": "test_active_observation_090.ActiveObservation090Tests.test_observer_timeout_stops_native_before_helper_settlement",
+        "reason": "Native Flexible I/O Tester is unavailable"
+      },
+      {
+        "test": "test_active_observation_090.ActiveObservation090Tests.test_pause_reaches_native_before_observer_returns",
+        "reason": "Native Flexible I/O Tester is unavailable"
+      },
+      {
+        "test": "test_active_observation_090.ActiveObservation090Tests.test_sigint_without_active_input_stops_native_even_on_a_tty",
+        "reason": "Native Flexible I/O Tester is unavailable"
+      },
+      {
+        "test": "test_active_observation_090.ActiveObservation090Tests.test_termination_stops_native_before_helper_settlement",
+        "reason": "Native Flexible I/O Tester is unavailable"
+      },
+      {
+        "test": "test_native_runtime_090.NativeAsyncRuntime090Tests.test_io_uring_host_availability_stays_distinct_from_completed_coverage",
+        "reason": "Native Flexible I/O Tester is unavailable"
+      },
+      {
+        "test": "test_native_runtime_090.NativeAsyncRuntime090Tests.test_killed_fio_leader_has_no_surviving_job_or_credited_range",
+        "reason": "Native Flexible I/O Tester is unavailable"
+      },
+      {
+        "test": "test_native_runtime_090.NativeAsyncRuntime090Tests.test_libaio_exact_coverage_default_and_explicit_depths_with_aligned_tails",
+        "reason": "Native Flexible I/O Tester is unavailable"
+      },
+      {
+        "test": "test_native_runtime_090.NativeAsyncRuntime090Tests.test_libaio_submission_pause_resume_keeps_exact_pin_and_lock",
+        "reason": "Native Flexible I/O Tester is unavailable"
+      },
+      {
+        "test": "test_native_runtime_090.NativeAsyncRuntime090Tests.test_native_fio_keeps_cooperative_lock_after_controller_is_killed",
+        "reason": "Native Flexible I/O Tester is unavailable"
+      },
+      {
+        "test": "test_rc5_fio.FioRC5Recovery.test_actual_file_supervisor_accepts_reproduced_pure_rejection_or_direct_read",
+        "reason": "Native Flexible I/O Tester is unavailable"
+      },
+      {
+        "test": "test_runner_07.InterruptPTYTests.test_native_fio_read_pause_resume_exact_coverage",
+        "reason": "Native Flexible I/O Tester with status-interval is unavailable"
+      },
+      {
+        "test": "test_runner_07.InterruptPTYTests.test_native_fio_stream_live_progress_and_bounded_final_document",
+        "reason": "Native Flexible I/O Tester with status-interval is unavailable"
+      },
+      {
+        "test": "test_runtime_090.NativeProcessContract090Tests.test_production_pinned_fio_modes_keep_exact_main_and_tail_coverage",
+        "reason": "Native Flexible I/O Tester is unavailable"
+      },
+      {
+        "test": "test_runtime_090.NativeProcessContract090Tests.test_production_pinned_fio_pause_stops_actual_submissions",
+        "reason": "Native Flexible I/O Tester is unavailable"
+      }
+    ],
+    "source_tests_and_fixtures_unchanged": false,
+    "runner_exit_code": 1,
+    "usable_as_final_qualification": false,
+    "disposition": "Assertions passed with native fio skips, but source/tests/fixtures changed during parallel work. The runner correctly rejected this as final source-bound evidence."
+  },
+  "runtime_observations": [
+    "Synthetic ordinary HPE route retained required full read and disclosed metadata/sample writes.",
+    "Synthetic specialist Sun route retained preservation/read restrictions and outstanding specialist acceptance.",
+    "Synthetic missing-fio/dd route reported required gaps without a PASS claim."
+  ],
+  "physical_target_operations": 0,
+  "release_readiness_attested": false,
+  "remaining_evidence": [
+    "Fresh source-bound startup, control, route and complete screen evidence after source freeze.",
+    "Exact integrated hosted interpreter/userspace/native qualification and managed lifecycle on the final source/archive.",
+    "Public asset download identity and launch verification after publication.",
+    "Real-world controller, firmware, media, physical interruption and operator usability qualification remain outside these software fixtures."
+  ]
+}

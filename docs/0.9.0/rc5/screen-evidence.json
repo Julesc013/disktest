@@ -18,7 +18,7 @@
           "case": "source-version",
           "frame": "source-version-result.png",
           "tokens": [
-            "disktest 0.9.0-rc.5"
+            "disktest 0.9.0-rc.6"
           ]
         },
         {
@@ -26,7 +26,7 @@
           "case": "pyz-relocated-version",
           "frame": "pyz-relocated-version-result.png",
           "tokens": [
-            "disktest 0.9.0-rc.5"
+            "disktest 0.9.0-rc.6"
           ]
         },
         {
@@ -34,7 +34,7 @@
           "case": "managed-version",
           "frame": "managed-version-result.png",
           "tokens": [
-            "disktest 0.9.0-rc.5"
+            "disktest 0.9.0-rc.6"
           ]
         },
         {
@@ -42,7 +42,7 @@
           "case": "wheel-version",
           "frame": "wheel-version-result.png",
           "tokens": [
-            "disktest 0.9.0-rc.5"
+            "disktest 0.9.0-rc.6"
           ]
         },
         {
@@ -50,7 +50,7 @@
           "case": "sdist-version",
           "frame": "sdist-version-result.png",
           "tokens": [
-            "disktest 0.9.0-rc.5"
+            "disktest 0.9.0-rc.6"
           ]
         },
         {
@@ -76,7 +76,7 @@
           "case": "source-noargs",
           "frame": "source-noargs-result.png",
           "tokens": [
-            "DISKTEST 0.9.0-rc.5",
+            "DISKTEST 0.9.0-rc.6",
             "administrator access required",
             "No disk command was run"
           ]
@@ -86,7 +86,7 @@
           "case": "extracted-source-noargs",
           "frame": "extracted-source-noargs-result.png",
           "tokens": [
-            "DISKTEST 0.9.0-rc.5",
+            "DISKTEST 0.9.0-rc.6",
             "administrator access required",
             "No disk command was run"
           ]
@@ -96,7 +96,7 @@
           "case": "pyz-noargs",
           "frame": "pyz-noargs-result.png",
           "tokens": [
-            "DISKTEST 0.9.0-rc.5",
+            "DISKTEST 0.9.0-rc.6",
             "administrator access required",
             "No disk command was run"
           ]
@@ -106,7 +106,7 @@
           "case": "managed-noargs",
           "frame": "managed-noargs-result.png",
           "tokens": [
-            "DISKTEST 0.9.0-rc.5",
+            "DISKTEST 0.9.0-rc.6",
             "administrator access required",
             "No disk command was run"
           ]
@@ -116,7 +116,7 @@
           "case": "wheel-noargs",
           "frame": "wheel-noargs-result.png",
           "tokens": [
-            "DISKTEST 0.9.0-rc.5",
+            "DISKTEST 0.9.0-rc.6",
             "administrator access required",
             "No disk command was run"
           ]
@@ -126,7 +126,7 @@
           "case": "sdist-noargs",
           "frame": "sdist-noargs-result.png",
           "tokens": [
-            "DISKTEST 0.9.0-rc.5",
+            "DISKTEST 0.9.0-rc.6",
             "administrator access required",
             "No disk command was run"
           ]
@@ -145,7 +145,7 @@
           "case": "extracted-source-version",
           "frame": "extracted-source-version-result.png",
           "tokens": [
-            "disktest 0.9.0-rc.5"
+            "disktest 0.9.0-rc.6"
           ]
         },
         {
@@ -3777,7 +3777,7 @@
           "frame": "managed-custom-preview-opening.png",
           "tokens": [
             "Scope: custom",
-            "selected version: 0.9.0-rc.5"
+            "selected version: 0.9.0-rc.6"
           ]
         },
         {
@@ -3794,7 +3794,7 @@
           "frame": "managed-portable-preview-opening.png",
           "tokens": [
             "Scope: portable",
-            "selected version: 0.9.0-rc.5"
+            "selected version: 0.9.0-rc.6"
           ]
         },
         {
@@ -3844,7 +3844,7 @@
           "case": "managed-version",
           "frame": "managed-version-result.png",
           "tokens": [
-            "disktest 0.9.0-rc.5"
+            "disktest 0.9.0-rc.6"
           ]
         },
         {
@@ -3870,7 +3870,7 @@
           "case": "managed-custom-version",
           "frame": "managed-custom-version-result.png",
           "tokens": [
-            "disktest 0.9.0-rc.5"
+            "disktest 0.9.0-rc.6"
           ]
         },
         {
@@ -3896,7 +3896,7 @@
           "case": "managed-portable-version",
           "frame": "managed-portable-version-result.png",
           "tokens": [
-            "disktest 0.9.0-rc.5"
+            "disktest 0.9.0-rc.6"
           ]
         }
       ],
@@ -3937,7 +3937,7 @@
           "frame": "managed-status-result.png",
           "tokens": [
             "record-matches",
-            "0.9.0-rc.5"
+            "0.9.0-rc.6"
           ]
         }
       ],
@@ -4153,7 +4153,7 @@
           "case": "managed-bash-version",
           "frame": "managed-bash-version-result.png",
           "tokens": [
-            "disktest 0.9.0-rc.5"
+            "disktest 0.9.0-rc.6"
           ]
         },
         {
@@ -4161,7 +4161,7 @@
           "case": "managed-zsh-version",
           "frame": "managed-zsh-version-result.png",
           "tokens": [
-            "disktest 0.9.0-rc.5"
+            "disktest 0.9.0-rc.6"
           ]
         },
         {
@@ -4275,7 +4275,7 @@
           "case": "wheel-install",
           "frame": "wheel-install-result.png",
           "tokens": [
-            "Successfully installed disktest-0.9.0rc5"
+            "Successfully installed disktest-0.9.0rc6"
           ]
         },
         {
@@ -4291,7 +4291,7 @@
           "case": "wheel-reupgrade",
           "frame": "wheel-reupgrade-result.png",
           "tokens": [
-            "Successfully installed disktest-0.9.0rc5"
+            "Successfully installed disktest-0.9.0rc6"
           ]
         },
         {
@@ -4317,7 +4317,7 @@
           "case": "wheel-uninstall",
           "frame": "wheel-uninstall-result.png",
           "tokens": [
-            "Successfully uninstalled disktest-0.9.0rc5"
+            "Successfully uninstalled disktest-0.9.0rc6"
           ]
         },
         {
@@ -4326,7 +4326,7 @@
           "frame": "sdist-install-result.png",
           "tokens": [
             "Successfully built disktest",
-            "Successfully installed disktest-0.9.0rc5"
+            "Successfully installed disktest-0.9.0rc6"
           ]
         },
         {
@@ -4334,7 +4334,7 @@
           "case": "sdist-version",
           "frame": "sdist-version-result.png",
           "tokens": [
-            "disktest 0.9.0-rc.5"
+            "disktest 0.9.0-rc.6"
           ]
         },
         {
@@ -4342,7 +4342,7 @@
           "case": "sdist-uninstall",
           "frame": "sdist-uninstall-result.png",
           "tokens": [
-            "Successfully uninstalled disktest-0.9.0rc5"
+            "Successfully uninstalled disktest-0.9.0rc6"
           ]
         }
       ],
@@ -4356,7 +4356,7 @@
           "case": "source-version",
           "frame": "source-version-result.png",
           "tokens": [
-            "disktest 0.9.0-rc.5"
+            "disktest 0.9.0-rc.6"
           ]
         },
         {
@@ -4364,7 +4364,7 @@
           "case": "pyz-relocated-version",
           "frame": "pyz-relocated-version-result.png",
           "tokens": [
-            "disktest 0.9.0-rc.5"
+            "disktest 0.9.0-rc.6"
           ]
         },
         {

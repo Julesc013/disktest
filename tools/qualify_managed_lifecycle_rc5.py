@@ -1,19 +1,51 @@
 #!/usr/bin/env python3
-"""Actual RC4 -> RC5 managed lifecycle in an isolated temporary prefix.
+"""Actual RC4 -> current candidate managed lifecycle in a temporary prefix.
 
 No target devices, system default installation path, real profile or network
 are used. --system is only for an explicitly authorized disposable root guest.
 The current source may be the exact delivered source ZIP.
 """
 import argparse
+import ast
 import hashlib
 import json
 import os
 from pathlib import Path
+import re
 import subprocess
 import shutil
 import sys
 import tempfile
+
+def candidate_version(root):
+    """Read one literal authority using stdlib only under Python -I -S.
+
+    The administrator harness deliberately has no checkout imports. Parse
+    source as data; never execute it to obtain its version. Keep the minimum
+    qualification boundary aligned with validation_lanes.expanded.
+    """
+    root = Path(root)
+    source = (root / "disktest_core/version.py" if (root / "disktest_core/engine.py").is_file()
+              else root / "disktest.py")
+    try:
+        declarations = [node.value for node in ast.parse(source.read_text(encoding="utf-8")).body
+                        if isinstance(node, ast.Assign) and
+                        any(isinstance(target, ast.Name) and target.id == "VERSION" for target in node.targets)]
+        if len(declarations) != 1:
+            raise ValueError("Expected one literal VERSION authority")
+        version = ast.literal_eval(declarations[0])
+    except (OSError, UnicodeError, SyntaxError, ValueError, TypeError) as error:
+        raise ValueError("Cannot read literal authored lifecycle version") from error
+    if not isinstance(version, str):
+        raise ValueError("Lifecycle VERSION authority must be a string")
+    match = re.fullmatch(r"([0-9]+)\.([0-9]+)\.([0-9]+)(?:-([A-Za-z0-9.-]+))?", version)
+    if match is None:
+        raise ValueError("Unsupported release version in lifecycle qualification")
+    numbers = tuple(int(item) for item in match.groups()[:3])
+    if numbers < (0, 9, 0) or (numbers == (0, 9, 0) and
+                               match.group(4) in tuple("rc.%d" % number for number in range(1, 5))):
+        raise ValueError("Current lifecycle qualification requires the expanded release contract")
+    return version
 
 
 def main():
@@ -80,7 +112,8 @@ def main():
             require(entry.stat().st_uid == os.geteuid() and not entry.stat().st_mode & 0o022,
                     "Installed entrypoint owner/mode")
             return product
-        prior, candidate = "0.9.0-rc.4", "0.9.0-rc.5"
+        prior = "0.9.0-rc.4"
+        candidate = candidate_version(Path(__file__).resolve().parents[1])
         require(install(effective_old / "install.py", effective_old, False)["status"] == "preview" and not prefix.exists(),
                 "Historical installation preview made no directory")
         installed = install(effective_old / "install.py", effective_old)
@@ -100,7 +133,7 @@ def main():
                 and marker.read_bytes() == saved and run([entry,"--version"]).strip() == "disktest " + prior,
                 "Current selected-scope preview names recorded/selected versions without changing active entry or operator file")
         upgrade = install(effective_installer, effective_current)
-        require(upgrade["status"] == "committed", "Upgrade actual older installation to RC5")
+        require(upgrade["status"] == "committed", "Upgrade actual older installation to " + candidate)
         active = status(candidate, 2)
         require(active["core_inventory"] == "none", "Explicit advisory opt-out retained")
         path_environment = dict(environment, PATH=str(prefix / "bin") + os.pathsep + os.defpath)
@@ -136,7 +169,7 @@ def main():
             guard("Actual owned source works after restoring trust boundary",isolated,0,"disktest "+candidate)
         result = json.loads(run([entry, "config", "template", "--no-log"]))
         require(set(result) == {"schema_version", "preferences"} and result["schema_version"] == 2,
-                "Installed RC5 target-free template")
+                "Installed current target-free template")
         synthetic = run([entry, "--simulate", "sata-ssd", "--plan-only", "--no-log", "--inventory", "none", "--color", "never"])
         require("SYNTHETIC" in synthetic and "Procedure for this drive" in synthetic and
                 "planned, not yet verified" in synthetic and "Stage 1/" not in synthetic,
@@ -171,7 +204,7 @@ def main():
         require(observation["products"][0]["state"] == "not-installed", "Fresh status reports not installed")
         transitions.append({"action": "uninstall", "version": None})
         require(not list(home.iterdir()), "No real shell or home configuration changed")
-    report = {"schema": 1, "commit": args.commit or None, "status": "passed", "scope": scope,
+    report = {"schema": 1, "commit": args.commit or None, "version": candidate, "status": "passed", "scope": scope,
         "effective_uid": os.geteuid(), "checks": checks, "count": len(checks), "transitions": transitions,
         "entry_guards": entry_guards,
         "historical_source": "v0.9.0-rc.4 (caller-supplied immutable source)",

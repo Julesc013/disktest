@@ -190,9 +190,18 @@ def capture_case(case, destination):
                     wait_for_status(session, log_path, lambda item:
                                     (item.get('no_increase_active_seconds') or 0) >= 15.1, seconds=20)
                     session.wait('B reported;', deadline=3)
+                    if '-plain-' not in name:
+                        import re
+                        deadline = time.monotonic() + 3
+                        while not any(float(age) >= 15 for age in re.findall(rb'no increase ([0-9]+\.[0-9]+)s', session.buffer)):
+                            if time.monotonic() >= deadline:
+                                raise RuntimeError("Observed stalled status was not yet visible in the terminal")
+                            session.drain(.05)
                     session.drain(.05)
                     frames.append(('stalled', len(session.buffer), 'Intentional producer gap; last native count retained'))
                 else:
+                    session.wait('B reported;', deadline=3)
+                    session.drain(.05)
                     frames.append(('running', len(session.buffer), 'Actual GNU dd progress on an 8 MiB regular file'))
                 session.interrupt()
                 session.wait('Worker state: paused')

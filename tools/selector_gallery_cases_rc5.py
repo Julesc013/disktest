@@ -398,7 +398,9 @@ def run_delivered_inventory_fixture(argv, *, cwd, env):
             if len(output)+len(error)>1024*1024:
                 raise RuntimeError("Delivered fixture PTY output exceeded bound")
         if not sent_quit or not sent_confirm:
-            raise RuntimeError("Delivered fixture did not reach actual independent selector/quit confirmation")
+            raise RuntimeError("Delivered fixture did not reach actual independent selector/quit confirmation:\n"
+                               + bytes(output[-4000:]).decode("utf-8", "replace") + "\n"
+                               + bytes(error[-3000:]).decode("utf-8", "replace"))
         return subprocess.CompletedProcess(argv,process.wait(),bytes(output),bytes(error))
     finally:
         mux.close()

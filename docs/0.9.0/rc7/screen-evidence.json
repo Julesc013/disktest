@@ -4206,8 +4206,6 @@
           "tokens": [
             "disktest: record-matches",
             "lsblk-auto: record-matches",
-            "Recorded provider:",
-            "\"ownership\": \"managed\"",
             "Shell: bash",
             "Shell: zsh"
           ]

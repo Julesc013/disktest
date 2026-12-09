@@ -74,6 +74,12 @@ def delivery_rules(version):
         noargs = ("DISKTEST " + version, "Log level", "Input ended; no further work was approved", "No qualification stage started")
         for name in ("source-noargs", "extracted-source-noargs", "pyz-noargs", "managed-noargs", "wheel-noargs", "sdist-noargs"):
             rules[name] = ("guard-refusal", 130, "stdout", noargs)
+        # --no-inventory intentionally avoids registering a new implicit
+        # companion provider. The actual separate product must remain intact.
+        rules["managed-companion-reference"] = ("disposable-installation", 0, "stdout",
+                ("Product: disktest", "selected version: " + version, "Status: committed"))
+        rules["managed-companion-status"] = ("disposable-installation", 0, "stdout",
+                ("disktest: record-matches", "lsblk-auto: record-matches", "Shell: bash", "Shell: zsh"))
         rules["source-unprivileged-start"] = ("fixture-review-guard", 2, "stdout",
             ("SYNTHETIC REVIEW FIXTURE", "Selected drive", "Administrator access required to start",
              "Read-only discovery and plan review are available", "sudo /usr/local/bin/disktest"))

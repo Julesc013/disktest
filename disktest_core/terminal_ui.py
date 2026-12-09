@@ -603,6 +603,9 @@ class UI:
                 style = {'role': 'success' if payload['status'] == 'COMPLETE' else 'warning'}
             elif data['kind'] == 'stage.start':
                 style = {'role': 'section'}
+            elif data['kind'] == 'activity.snapshot':
+                # Actor status is semantic prose, not a native byte dump.
+                style = {'layout': 'text'}
             self._render_human(body, style)
         except (OSError, ValueError) as exc:
             self.output_failed = True

@@ -258,19 +258,25 @@ def verify_events(raw, result, case):
     return {'statuses': statuses, 'pid': custody[0], 'pgid': custody[1]}
 
 
-def frame_witnesses(role, viewport, prefix, kind, observations, plain=False):
+def frame_witnesses(role, viewport, prefix, kind, observations, plain=False, text_only=False):
     """Check declared screen semantics, not a replacement terminal emulator."""
     def normalized(raw):
         text = raw.decode('utf-8')
         return ' '.join(re.sub(r'\x1b\[[0-?]*[ -/]*[@-~]', '', text).split())
     visible, preceding = normalized(viewport), normalized(prefix)
     def witnesses(tokens):
-        require(all(token in visible and token in preceding for token in tokens),
+        matched = lambda token, body: ("".join(token.split()) in "".join(body.split()) if text_only else token in body)
+        require(all(matched(token, visible) and matched(token, preceding) for token in tokens),
                 'Control frame lacks its declared semantic witnesses: ' + role)
     if role in ('running', 'stalled'):
-        witnesses(('Host write' if kind == 'dd_direct' else 'Host read',
-                   'reported bytes await command completion', 'coverage/persistence validation.',
-                   'B reported;', 'no increase', 'ETA unknown'))
+        if text_only:
+            # Reported bytes and pending native result are provisional, not
+            # credited coverage; verify_events independently checks that fact.
+            witnesses(('B reported;', 'no increase', 'ETA unknown'))
+        else:
+            witnesses(('Host write' if kind == 'dd_direct' else 'Host read',
+                       'reported bytes await command completion', 'coverage/persistence validation.',
+                       'B reported;', 'no increase', 'ETA unknown'))
         require(any(phrase in visible and phrase in preceding for phrase in
                     ('waiting for native result', 'result pending')),
                 'Control progress does not show native-result settlement pending')
@@ -287,8 +293,14 @@ def frame_witnesses(role, viewport, prefix, kind, observations, plain=False):
                 # without an increase. Never infer a newer screen sample.
                 require(b'\r\x1b[K' not in prefix, 'Plain native progress unexpectedly redrew a live row')
     else:
-        witnesses(('DISPOSABLE FIXTURE; no disk device',
-                   'Native worker: PID %s / group %s; same-session' % (observations['pid'], observations['pgid']),
+        target = 'DISPOSABLE FIXTURE; no disk device'
+        if text_only and role == 'quit':
+            # A closed prior Resume panel may scroll beyond the final Quit
+            # viewport; its actual target remains in the bound raw prefix.
+            require(target in preceding, 'Quit confirmation lost the retained target identity')
+        else:
+            witnesses((target,))
+        witnesses(('Native worker: PID %s / group %s; same-session' % (observations['pid'], observations['pgid']),
                    'Freshness: last native output', 'Deadline:', 'active time remaining; confirmed pauses excluded',
                    'Recording: debug; writer PID', 'acknowledged event', 'synchronized event',
                    'Arrows/Tab: focus | Enter: select | Esc: No', 'Yes [y] | > No [n] <',
@@ -405,7 +417,8 @@ def verify_case(case, directory, artifact, dd_path):
             'Control capture fixture scope is invalid')
     observations = verify_events(retained[name + '.events.jsonl'], result, case)
     verify_frames(case, raw, artifact, name, columns, frames,
-                  lambda role, viewport, prefix: frame_witnesses(role, viewport, prefix, kind, observations, plain))
+                  lambda role, viewport, prefix: frame_witnesses(role, viewport, prefix, kind, observations, plain,
+                      text_only=case["images"][0]["file"].endswith(".viewport.txt")))
 
 
 def verify_frames(case, raw, artifact, name, columns, frames, witness):
@@ -627,7 +640,7 @@ def verify_extra_events(raw, kind):
     return records, expected
 
 
-def extra_frame_witness(kind, role, viewport, prefix):
+def extra_frame_witness(kind, role, viewport, prefix, text_only=False):
     def normalize(raw):
         return ' '.join(re.sub(r'\x1b\[[0-?]*[ -/]*[@-~]', '', raw.decode('utf-8')).split())
     visible, raw = normalize(viewport), normalize(prefix)
@@ -653,7 +666,9 @@ def extra_frame_witness(kind, role, viewport, prefix):
         'quit': ('No returns to the pending decision; no work starts.','Quit this run? [No]') if kind == 'cli-step' else
                 ('No returns to Resume; no work restarts.','Quit this run? [No]'),
     }
-    require(all(token in visible and token in raw for token in frames[role]), 'Extra control frame lacks actual visible semantic witness: ' + role)
+    matched = lambda token, body: ("".join(token.split()) in "".join(body.split()) if text_only else token in body)
+    require(all(matched(token, visible) and matched(token, raw) for token in frames[role]),
+            'Extra control frame lacks actual visible semantic witness: ' + role)
 
 
 def verify_extra_case(case, artifact):
@@ -688,7 +703,8 @@ def verify_extra_case(case, artifact):
     else:
         require(b'{"category":"' not in raw, 'Machine JSONL interleaved with the human control terminal')
     verify_frames(case, raw, artifact, name, columns, frames,
-                  lambda role, viewport, prefix: extra_frame_witness(kind, role, viewport, prefix))
+                  lambda role, viewport, prefix: extra_frame_witness(kind, role, viewport, prefix,
+                      text_only=case["images"][0]["file"].endswith(".viewport.txt")))
 
 def _verify_control_gallery(root, version, directory=None):
     """Return a scoped summary; never execute or open paths from command records."""

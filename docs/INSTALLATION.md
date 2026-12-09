@@ -27,6 +27,39 @@ For a workshop installation, verify the release checksums, extract the source in
 
 The names above contain placeholders; use the exact filenames from the release you choose. For a single asset, compare its SHA-256 with its exact entry in the downloaded release checksum list. To verify the entire release, put every listed file and the checksum list in one directory and use `sha256sum -c SHA256SUMS`. Linux with Python 3.8 or newer is required; use a maintained interpreter when available. Native .deb/.rpm packages and package repository hosting are not promised by the GitHub distributions.
 
+## Portable file for real work
+
+A single `.pyz` can run real bench work without the managed installer. First
+verify its exact published SHA-256 and establish that you trust the selected
+release source. Replace `YOUR_APPLICATION.pyz` below with that verified file,
+then create an administrator-owned copy for elevated use:
+
+```sh
+disktest_pyz="$HOME/Downloads/YOUR_APPLICATION.pyz"
+disktest_portable=$(sudo mktemp -d /opt/disktest-portable.XXXXXX) &&
+sudo install -o root -g root -m 0644 -- "$disktest_pyz" "$disktest_portable/disktest.pyz" &&
+sudo /usr/bin/python3 -I -S "$disktest_portable/disktest.pyz" --version &&
+sudo /usr/bin/python3 -I -S "$disktest_portable/disktest.pyz" --doctor --no-log
+```
+
+The setup leaves one persistent directory and application file under `/opt`.
+Record its path for later use; no PATH edit, shell hook or managed
+installation/rollback history is created. Python and native storage utilities
+remain prerequisites. Version and doctor checks do not select or test a drive.
+
+For an authorized real procedure, start the interactive workflow separately:
+
+```sh
+sudo /usr/bin/python3 -I -S "$disktest_portable/disktest.pyz"
+```
+
+Review the selected drive's physical identity, current use, work order and
+planned effects before Start. Activity logging is normally enabled; review
+the recording choice and destination. Elevated startup requires the archive,
+interpreter and parent directories to remain administrator-controlled; do not
+run the user-writable Downloads copy with sudo. The original download remains
+in place, and the staged copy is not removed automatically.
+
 ## First workshop system installation
 
 Use this route to turn a downloaded source ZIP into an administrator-owned

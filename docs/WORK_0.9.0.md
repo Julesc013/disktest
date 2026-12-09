@@ -10,27 +10,25 @@ RC5. Recovered live `dev` and RC5 tag/release branch at
 The older checkpoint below predates those completed operations.
 
 Follow the [RC6 plan](0.9.0/rc6/PLAN.md) and [current status](0.9.0/rc6/STATUS.md).
-Independent reviews found concrete saved-settings compatibility, release
-verification version switches, packaging destination/preflight and redundant
-full-bundle read issues. These fixes and current-document reconciliation are
-implemented with focused passing regressions. RC5's original publication
-receipt is retained. RC6 now has a separate read-only public-download
-verification job and permanent exact-source administrator lifecycle evidence.
-The isolated lifecycle invocation and stale screen/version tokens were caught
-and corrected during independent review. Fresh RC6 capture run 48203563896
-passed and its generated commit is integrated. Eleven bounded stress workloads
-passed. The first full local run retained one obsolete future-version fixture
-failure and fourteen missing-fio skips; the corrected RC7 fixture passes all
-eighteen affected methods. Supplemental platform and pinned-fio workflows
-passed. The integrated source also passed all nine interpreter and twelve
-userspace jobs in run 48205293574. Fresh 27-image visual, 40-mode/7-edge
-projection and 114-check guide reviews are retained. Final review found that
-the original preservation baseline would reject the authorized README-only
-main update on later retries. The verifier now permits only a verified
-README-only descendant, still refusing code/divergent/mid-run changes; nine
-focused methods pass. Repeat hosted qualification for this final verifier
-correction, review/associate the original receipt, seal readiness, then
-publish and verify actual downloads.
+Authored implementation `91f190e1d229f2e880d5763391f6f2091a927796`
+passed direct-push Verify 48206606477. Separate PR run 48206613425 tested
+merge commit `6a1116d78daf7ff87fd993752a848583c945b62f`, with the identical
+Git tree `15e7c1ece6b52953f2e0302b74adcb7ae6efd82e`; preserve that distinction.
+The [integrated RC6 review](0.9.0/rc6/REVIEW-20261209.md) records runtime,
+packaging, successor qualification and public-verification fixes. Fresh
+capture, 27-image visual, 40-mode/7-edge projection, 114-check guide,
+11-case stress and pinned platform/fio receipts are retained. The final
+verifier permits only a verified README-only main descendant, while retaining
+code/asset/tag and mid-run movement guards. Original failed attempts stay
+labelled failed.
+
+Next: commit reviewed receipts and current documentation, seal the exact
+tracked-input readiness fingerprint in its own commit, create the exact
+`release/disktest-0.9.0-rc.6` candidate branch, and let its complete validation,
+publication and public-download verification finish. Do not move main's
+prepared README until public verification succeeds. Then retain the actual
+publication result and close the development TODO/checkpoint. The packaged
+checkpoint identifies this prepublication freeze and links to live state.
 
 No physical drives are exercised by this task; hardware/operator/stable
 acceptance remain open. Do not enable GitHub release immutability or replace

@@ -2,8 +2,9 @@
 
 ## Current publication and RC6 work — 9 December 2026 (AEDT)
 
-**RC5 is published and independently verified. RC6 is the current requested
-software completion release. Stable 0.9 and 1.0 remain unqualified.**
+**RC5 is published and independently verified. RC6 software review is complete;
+its sealed candidate workflow records the publication phase. Stable 0.9 and 1.0
+remain unqualified.**
 
 | Boundary | Verified state |
 | --- | --- |
@@ -12,7 +13,8 @@ software completion release. Stable 0.9 and 1.0 remain unqualified.**
 | Final candidate qualification | [Workflow 47973033301](https://github.com/Julesc013/disktest/actions/runs/47973033301) succeeded; the published [VALIDATION.json](https://github.com/Julesc013/disktest/releases/download/v0.9.0-rc.5/VALIDATION.json) binds the actual packaged source |
 | Independent public verification | [Workflow 47974290764](https://github.com/Julesc013/disktest/actions/runs/47974290764) downloaded all seven assets, checked their sizes and SHA-256 digests, independently rebuilt/validated exact source, checked G1–G9 and 82 screen contracts, and exercised safe source/pyz and offline wheel routes |
 | Permanent G10 receipt | [Original downloaded artifact and provenance](rc5/receipts/publication-f97f8f3/README.md); unchanged receipt records stable `v0.8.5`, unchanged companion assets and no physical/operator qualification |
-| RC6 | [Plan](rc6/PLAN.md) and [current evidence/status](rc6/STATUS.md); RC5 results do not qualify altered RC6 source |
+| RC6 authored source | `91f190e1d229f2e880d5763391f6f2091a927796`; [direct push qualification](https://github.com/Julesc013/disktest/actions/runs/48206606477) passed. [Integrated review](rc6/REVIEW-20261209.md) and original current receipts preserve its scope. |
+| RC6 publication phase | [Live release](https://github.com/Julesc013/disktest/releases/tag/v0.9.0-rc.6) and [current evidence/status](rc6/STATUS.md); packaged checkpoints predate publication, and RC5 results are not relabelled as RC6 tests. |
 | Physical, operator and stable acceptance | Open: named drive/controller/cache/firmware behavior, observed unassisted tasks, applicable company acceptance and actual stable-version qualification |
 
 Earlier development statements below describe their dated source. Their

@@ -1,0 +1,89 @@
+{
+  "association": {
+    "command": "python3 -B tools/associate_rc5_requirements.py --validation docs/0.9.0/rc6/receipts/qualification-91f190e/candidate-validation.zip --output /workspace/scratch/b3fa46ac8f11/rc6-association-91f190e.json",
+    "compression": "gzip level 9, mtime 0; original generated association JSON bytes recover exactly",
+    "retained_path": "exact-associations.json.gz",
+    "uncompressed_bytes": 2536586,
+    "uncompressed_sha256": "6948a38243d4696bc96822c23a18b823ce82ac1e2756a1800a85babbeb4f5c36"
+  },
+  "document_type": "disktest-hosted-qualification-provenance",
+  "files": [
+    {
+      "bytes": 1649977,
+      "kind": "original",
+      "path": "candidate-validation.zip",
+      "sha256": "4f051c7dd36985118b2801a5ebac86bbf7fb4074fb5488c985451d65e50d241c"
+    },
+    {
+      "bytes": 4694,
+      "kind": "original",
+      "path": "system-install.json",
+      "sha256": "04c89c4f58ebf3114fe3b0bc2232336308fcb10e76a334894be0bfa4cbf41ce4"
+    },
+    {
+      "bytes": 121584,
+      "kind": "derived-review",
+      "path": "exact-associations.json.gz",
+      "sha256": "8b0130e9b709e7102a560eab809684b36358c191d73712176a09efad9304fda5"
+    },
+    {
+      "bytes": 45207,
+      "kind": "derived-review",
+      "path": "hosted-summary.json",
+      "sha256": "f8edacc64911d5b020dc23d4a50e94bc3d6cfa8dc5e557faf3c9c8b31d726775"
+    }
+  ],
+  "original_candidate_artifact": {
+    "artifact_id": 16237738888,
+    "artifact_url": "https://github.com/Julesc013/disktest/actions/runs/48206606477/artifacts/16237738888",
+    "bytes": 1649977,
+    "members": [
+      {
+        "bytes": 21475213,
+        "name": "VALIDATION.json",
+        "sha256": "3f7487d8a078e07bd74d5bcdd82c597583d875df9bd718a68b93fe3a710f2b97"
+      }
+    ],
+    "name": "candidate-validation",
+    "retained_path": "candidate-validation.zip",
+    "sha256": "4f051c7dd36985118b2801a5ebac86bbf7fb4074fb5488c985451d65e50d241c"
+  },
+  "original_lifecycle_source_artifact": {
+    "archive_retained_in_repository": false,
+    "artifact_id": 16237923418,
+    "artifact_url": "https://github.com/Julesc013/disktest/actions/runs/48206606477/artifacts/16237923418",
+    "bytes": 443516,
+    "member_json_equals_aggregate_lifecycle": true,
+    "name": "validation-3.12",
+    "original_member": "system-install.json",
+    "retained_member_bytes": 4694,
+    "retained_member_path": "system-install.json",
+    "retained_member_sha256": "04c89c4f58ebf3114fe3b0bc2232336308fcb10e76a334894be0bfa4cbf41ce4",
+    "sha256": "d615c163dd74e323c65f4b9366088b3796e43733d3d6323b8c18fe3b8b279769"
+  },
+  "parallel_pr_merge_artifact": {
+    "archive_retained_in_repository": false,
+    "artifact_bytes": 1651951,
+    "artifact_id": 16239477248,
+    "artifact_sha256": "853ced22efcf8a4509dbaa60ef78638b77b6d4c787b045965dd4537f472a5269",
+    "authored_head_commit": "91f190e1d229f2e880d5763391f6f2091a927796",
+    "recorded_commit": "6a1116d78daf7ff87fd993752a848583c945b62f",
+    "recorded_tree": "15e7c1ece6b52953f2e0302b74adcb7ae6efd82e",
+    "same_git_tree_independently_verified": true,
+    "scope": "Parallel successful pull_request merge qualification. Its commit and package metadata are not relabelled as direct authored-source evidence.",
+    "validation_json_bytes": 21512332,
+    "validation_json_sha256": "dbc1fb6754fe2977f8a86d359e9a09f4480b00cc9159a4395ace01c25cc5424e",
+    "workflow_run_id": 48206613425,
+    "workflow_url": "https://github.com/Julesc013/disktest/actions/runs/48206613425"
+  },
+  "physical_or_operator_qualification": false,
+  "primary_event": "push",
+  "primary_workflow_run_id": 48206606477,
+  "primary_workflow_url": "https://github.com/Julesc013/disktest/actions/runs/48206606477",
+  "release_readiness_attested": false,
+  "reviewed_at_utc": "2026-12-09T01:52:57.423374+00:00",
+  "runtime_tree_sha256": "16fab379c2f8c8ec949cfee877e8ce1cef3ef01eac265fd3779544b0c4303028",
+  "schema": 1,
+  "source_commit": "91f190e1d229f2e880d5763391f6f2091a927796",
+  "source_tree": "15e7c1ece6b52953f2e0302b74adcb7ae6efd82e"
+}

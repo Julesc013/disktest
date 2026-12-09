@@ -1,0 +1,496 @@
+{
+  "schema": 1,
+  "document_type": "disktest-source-continuity-review",
+  "generated_at_utc": "2026-12-09T01:48:52+00:00",
+  "scope": "Read-only Git-object and byte-hash continuity review. No tests, product execution, installation, native workloads or operating qualification were performed for this receipt.",
+  "version": "0.9.0-rc.6",
+  "current_commit": "91f190e1d229f2e880d5763391f6f2091a927796",
+  "compared_commits": {
+    "current": "91f190e1d229f2e880d5763391f6f2091a927796",
+    "events_review": "1fb7d44d8d14fb658d7044fe172f73f2f79515a2",
+    "pre_capture": "ccd9cb1dbbc10cb73754dd157fb8a1f3dabdb50f",
+    "rc5": "f97f8f31b9fe8701a4ca7dd659e0a1bc809f5961"
+  },
+  "runtime_bindings": {
+    "current": {
+      "runtime_source_schema": 1,
+      "runtime_source_hashes": {
+        "disktest.py": "1a8ae2b941e90e6ee3c0a15bcc8c76fbebb3943c7328658fea3930b21c7b2d20",
+        "disktest_core/__init__.py": "c1839e3453367357021752a09b2b0012323ee8eaf515c4a5bb4bda8230654489",
+        "disktest_core/admission.py": "ed29b4fa2f59c01a0d9404b9b43fb0f734ed6a25e568ed3328480cc68f1b603f",
+        "disktest_core/admission_codes.py": "5e56fe6ce89f4ba4e00037a1f63af71f2e6bd60a6a25ced6e8dd60063e163913",
+        "disktest_core/bootstrap.py": "0b978349062a986047146f80717c674c5eadc4dd5a20392350121cf7c0c5bef4",
+        "disktest_core/capabilities.py": "985dad0a7399d832feaa138a546f3d508bafdb7128ed211648e7c964cebd575e",
+        "disktest_core/cli_schema.py": "e496f77e997b23d824361ca287eed4cdf5e429c24666b119a126076c6621f957",
+        "disktest_core/command_builders.py": "df7420622ab04dff3c15ab3a2854e6d4d61b64b34d998a2d5108dedd7221177b",
+        "disktest_core/command_contracts.py": "da9cc57899c2b36f8827c8f847450b4eec32f8d5f5deb02e733e0f83d214cb24",
+        "disktest_core/command_output.py": "d395fcfe4b9885f8f4fb590e21ca5a216b0f79ae456a9bf926938e0961b408c5",
+        "disktest_core/command_runner.py": "338e5148427b415fc71ccf265e1b9ef9800e4b9174c98294a9debca0a5181bdd",
+        "disktest_core/completion_checks.py": "6353349ddd70e346033fa9224537b2e8420fc0f2d8e8a702de8980740663ed3a",
+        "disktest_core/constants.py": "c92248e966f5ab693ace89c097b70e5e2f1813a67ef7eaa97646c05e25dd84e2",
+        "disktest_core/control_state.py": "ba7e9c87f468776b97bf6933c90ae2123d3b23550294314abb74875e3219c982",
+        "disktest_core/disk_health.py": "4a13b15a6912577e4a8e2415c0d52f1614c806306d787ea58d08865db5ec21ed",
+        "disktest_core/dispatch.py": "385b471da3a5625e70dad16423a9c762fcd69cb2342fb581663900ead7bba7fb",
+        "disktest_core/engine.py": "35d341a9f36b58323dac6817736ce476de48f9844a70256c004c7ce091d9520a",
+        "disktest_core/events.py": "0764aa5cafa2fea41c559b3c4631f99e626722cf4a169aa838f8f0676812a25f",
+        "disktest_core/evidence_ledger.py": "ebb4a460591bd987037e84e6362b50bf9c348afc0112bcbf2a729b283c5dd962",
+        "disktest_core/execution_flow.py": "5c60154ec44f21c2aa40da4a79651ee757f27e67a4ff63a19809e2d7bc24a8c6",
+        "disktest_core/host.py": "58ad40ad6365c0334377dd057eae6beb286fc0959ca62db4fe826cc283268d8f",
+        "disktest_core/inventory_custody.py": "dee5b472a8b034b1f1ef74478fb6cd790acdc48e59fe432deac46cd29a93a08a",
+        "disktest_core/inventory_entry.py": "dff46387bcf4d0b109c22264915bbf81f8b3f307b09a0bc8dec5a8e5998d7530",
+        "disktest_core/journal.py": "d330ebd7e619ad8db72b7d2a84bc211b08982d9f159e74f2d1673a1b44516f92",
+        "disktest_core/journal_setup.py": "79c88d3f7f0a78da185a6a49052ab08020d4104afb2e2d0372e14b11c7568c4d",
+        "disktest_core/linux_discovery.py": "84a30a9ac72967aaded03d359fce463df3b09af39ae388af6519b37ca71e0587",
+        "disktest_core/log_backing.py": "e39fda7a19edb1bbf74d7c6699e76cf0f58276ceddc2e2042d0ab66fcad821ff",
+        "disktest_core/models.py": "b80319d44983436931d7417dcd4ab493c49e0210d804889bf63730317086d9fe",
+        "disktest_core/observation_store.py": "aa2ac5178b73d9db38e799f85b0477414bc449325c8c2e45ff5f85da76e8faea",
+        "disktest_core/operation_catalog.py": "0168bfa7a1a4c25d8f29fd1e83a2d5777bafbe88366461f3bd4e2620080324c8",
+        "disktest_core/operator_review.py": "ee42c1ae182e5c80252ecb2668082b5e079a668e4ba7006ad30f67bfff2f2ee5",
+        "disktest_core/ownership_locks.py": "8a2a6aaa0dcc362adf5e5642ac31618eedb9ed29a8493afa370694ef71fb56a0",
+        "disktest_core/plan_model.py": "0be82f812f8b01e09719d7aacd946fc7a543ba424ce75b43883ad1d3c7b6b8e0",
+        "disktest_core/policy_rules.py": "0bf148b59ded29e03e5129d07038154beed4a8d10b56971a743863c77f6e4adb",
+        "disktest_core/process_supervision.py": "b3eef27ad27f477f03b0924dd04e152f8f443c30199e07285513a0b9f7fc34d9",
+        "disktest_core/provenance.py": "c53e1d3428f05d005ec9994b0c8860d588e697661620af9dac451c7699551b05",
+        "disktest_core/recovery_control.py": "372e136f3c09def49f92552e35f14ef97d546ee5aad28a74cc6370da5b452567",
+        "disktest_core/reporting.py": "71b292bfaed3be5c35990a50b4cdcb757c95f5839154575a1c0614549747ee51",
+        "disktest_core/requests.py": "77018d63c697eeee2a678dc60d10fbf5efe121808d33f274e63acef981c7ad1a",
+        "disktest_core/result_model.py": "c55514ab31a14be240d56e6b584d4b939520f07c29f407964c62dd685a62474c",
+        "disktest_core/runtime_errors.py": "7a1624ad944b56d9574984c658b62bedadfc3a630d4cca6999ad4980263ee2e3",
+        "disktest_core/saved_settings.py": "59d8b6ef58cc1e8f1a4607a1290ef5cf7ada7fc03e90b6c05b7edeaf684d3246",
+        "disktest_core/scenario_catalog.py": "ef034cb96489a43639032ade390bb209f61dd9068901058ce72c533878f16ead",
+        "disktest_core/scsi_capacity.py": "4aaa0d21fc6305579863186aca47b1878736a558f653e11426bcca3ad0b77089",
+        "disktest_core/security.py": "7a65757560aee0b4fa410f6b6f1c9154022803ed657e6eac04f3bb312d3874a5",
+        "disktest_core/settings.py": "0bf57048468d20dc2f8b0da7b26a3c4c5e9b31da81ad894168b7a1472184f1c9",
+        "disktest_core/simulation.py": "2f3a330114eff9196e274b62a63368b2755d991046b667b6263ce3c63f913c1d",
+        "disktest_core/startup_inventory.py": "ea5546d916cd45ee9fa808f115565db7b7ab8b3ed1e8815d82b801e5f19b18ba",
+        "disktest_core/status_board.py": "640c6a105659ac83b3cef9620255c1116834a2b2b451abbee84f2df34d70d7fc",
+        "disktest_core/storage_state.py": "0c1b6c16819d882f36de5b1751138d695ce5bdda45e75e51fcfeb8a8f9d0633c",
+        "disktest_core/terminal_ui.py": "d63102f6adb6359601544c87cce90d326684ec4a4e43b871f779ef251b6d0ca4",
+        "disktest_core/text_formatting.py": "6c8a3f389d219077b0cbdabe9d3694de429b9d6455baad278c7a70dece9059af",
+        "disktest_core/usage.py": "1d4677dc334d3089e4e479f89cad34af9557c4b36858d949274616397b3c13f5",
+        "disktest_core/value_parsing.py": "f5af84b77ac88dd685049a70ecbdf3e744f976752d05a4d87833ae96938dbe92",
+        "disktest_core/version.py": "4ad55a1c2fb6519c99be2e4be03e458527a0676ca789bf8ba01926cda0b51bb3"
+      },
+      "runtime_tree_sha256": "16fab379c2f8c8ec949cfee877e8ce1cef3ef01eac265fd3779544b0c4303028"
+    },
+    "events_review": {
+      "runtime_source_schema": 1,
+      "runtime_source_hashes": {
+        "disktest.py": "1a8ae2b941e90e6ee3c0a15bcc8c76fbebb3943c7328658fea3930b21c7b2d20",
+        "disktest_core/__init__.py": "c1839e3453367357021752a09b2b0012323ee8eaf515c4a5bb4bda8230654489",
+        "disktest_core/admission.py": "ed29b4fa2f59c01a0d9404b9b43fb0f734ed6a25e568ed3328480cc68f1b603f",
+        "disktest_core/admission_codes.py": "5e56fe6ce89f4ba4e00037a1f63af71f2e6bd60a6a25ced6e8dd60063e163913",
+        "disktest_core/bootstrap.py": "0b978349062a986047146f80717c674c5eadc4dd5a20392350121cf7c0c5bef4",
+        "disktest_core/capabilities.py": "985dad0a7399d832feaa138a546f3d508bafdb7128ed211648e7c964cebd575e",
+        "disktest_core/cli_schema.py": "e496f77e997b23d824361ca287eed4cdf5e429c24666b119a126076c6621f957",
+        "disktest_core/command_builders.py": "df7420622ab04dff3c15ab3a2854e6d4d61b64b34d998a2d5108dedd7221177b",
+        "disktest_core/command_contracts.py": "da9cc57899c2b36f8827c8f847450b4eec32f8d5f5deb02e733e0f83d214cb24",
+        "disktest_core/command_output.py": "d395fcfe4b9885f8f4fb590e21ca5a216b0f79ae456a9bf926938e0961b408c5",
+        "disktest_core/command_runner.py": "338e5148427b415fc71ccf265e1b9ef9800e4b9174c98294a9debca0a5181bdd",
+        "disktest_core/completion_checks.py": "6353349ddd70e346033fa9224537b2e8420fc0f2d8e8a702de8980740663ed3a",
+        "disktest_core/constants.py": "c92248e966f5ab693ace89c097b70e5e2f1813a67ef7eaa97646c05e25dd84e2",
+        "disktest_core/control_state.py": "ba7e9c87f468776b97bf6933c90ae2123d3b23550294314abb74875e3219c982",
+        "disktest_core/disk_health.py": "4a13b15a6912577e4a8e2415c0d52f1614c806306d787ea58d08865db5ec21ed",
+        "disktest_core/dispatch.py": "385b471da3a5625e70dad16423a9c762fcd69cb2342fb581663900ead7bba7fb",
+        "disktest_core/engine.py": "35d341a9f36b58323dac6817736ce476de48f9844a70256c004c7ce091d9520a",
+        "disktest_core/events.py": "0764aa5cafa2fea41c559b3c4631f99e626722cf4a169aa838f8f0676812a25f",
+        "disktest_core/evidence_ledger.py": "ebb4a460591bd987037e84e6362b50bf9c348afc0112bcbf2a729b283c5dd962",
+        "disktest_core/execution_flow.py": "5c60154ec44f21c2aa40da4a79651ee757f27e67a4ff63a19809e2d7bc24a8c6",
+        "disktest_core/host.py": "58ad40ad6365c0334377dd057eae6beb286fc0959ca62db4fe826cc283268d8f",
+        "disktest_core/inventory_custody.py": "dee5b472a8b034b1f1ef74478fb6cd790acdc48e59fe432deac46cd29a93a08a",
+        "disktest_core/inventory_entry.py": "dff46387bcf4d0b109c22264915bbf81f8b3f307b09a0bc8dec5a8e5998d7530",
+        "disktest_core/journal.py": "d330ebd7e619ad8db72b7d2a84bc211b08982d9f159e74f2d1673a1b44516f92",
+        "disktest_core/journal_setup.py": "79c88d3f7f0a78da185a6a49052ab08020d4104afb2e2d0372e14b11c7568c4d",
+        "disktest_core/linux_discovery.py": "84a30a9ac72967aaded03d359fce463df3b09af39ae388af6519b37ca71e0587",
+        "disktest_core/log_backing.py": "e39fda7a19edb1bbf74d7c6699e76cf0f58276ceddc2e2042d0ab66fcad821ff",
+        "disktest_core/models.py": "b80319d44983436931d7417dcd4ab493c49e0210d804889bf63730317086d9fe",
+        "disktest_core/observation_store.py": "aa2ac5178b73d9db38e799f85b0477414bc449325c8c2e45ff5f85da76e8faea",
+        "disktest_core/operation_catalog.py": "0168bfa7a1a4c25d8f29fd1e83a2d5777bafbe88366461f3bd4e2620080324c8",
+        "disktest_core/operator_review.py": "ee42c1ae182e5c80252ecb2668082b5e079a668e4ba7006ad30f67bfff2f2ee5",
+        "disktest_core/ownership_locks.py": "8a2a6aaa0dcc362adf5e5642ac31618eedb9ed29a8493afa370694ef71fb56a0",
+        "disktest_core/plan_model.py": "0be82f812f8b01e09719d7aacd946fc7a543ba424ce75b43883ad1d3c7b6b8e0",
+        "disktest_core/policy_rules.py": "0bf148b59ded29e03e5129d07038154beed4a8d10b56971a743863c77f6e4adb",
+        "disktest_core/process_supervision.py": "b3eef27ad27f477f03b0924dd04e152f8f443c30199e07285513a0b9f7fc34d9",
+        "disktest_core/provenance.py": "c53e1d3428f05d005ec9994b0c8860d588e697661620af9dac451c7699551b05",
+        "disktest_core/recovery_control.py": "372e136f3c09def49f92552e35f14ef97d546ee5aad28a74cc6370da5b452567",
+        "disktest_core/reporting.py": "71b292bfaed3be5c35990a50b4cdcb757c95f5839154575a1c0614549747ee51",
+        "disktest_core/requests.py": "77018d63c697eeee2a678dc60d10fbf5efe121808d33f274e63acef981c7ad1a",
+        "disktest_core/result_model.py": "c55514ab31a14be240d56e6b584d4b939520f07c29f407964c62dd685a62474c",
+        "disktest_core/runtime_errors.py": "7a1624ad944b56d9574984c658b62bedadfc3a630d4cca6999ad4980263ee2e3",
+        "disktest_core/saved_settings.py": "59d8b6ef58cc1e8f1a4607a1290ef5cf7ada7fc03e90b6c05b7edeaf684d3246",
+        "disktest_core/scenario_catalog.py": "ef034cb96489a43639032ade390bb209f61dd9068901058ce72c533878f16ead",
+        "disktest_core/scsi_capacity.py": "4aaa0d21fc6305579863186aca47b1878736a558f653e11426bcca3ad0b77089",
+        "disktest_core/security.py": "7a65757560aee0b4fa410f6b6f1c9154022803ed657e6eac04f3bb312d3874a5",
+        "disktest_core/settings.py": "0bf57048468d20dc2f8b0da7b26a3c4c5e9b31da81ad894168b7a1472184f1c9",
+        "disktest_core/simulation.py": "2f3a330114eff9196e274b62a63368b2755d991046b667b6263ce3c63f913c1d",
+        "disktest_core/startup_inventory.py": "ea5546d916cd45ee9fa808f115565db7b7ab8b3ed1e8815d82b801e5f19b18ba",
+        "disktest_core/status_board.py": "640c6a105659ac83b3cef9620255c1116834a2b2b451abbee84f2df34d70d7fc",
+        "disktest_core/storage_state.py": "0c1b6c16819d882f36de5b1751138d695ce5bdda45e75e51fcfeb8a8f9d0633c",
+        "disktest_core/terminal_ui.py": "d63102f6adb6359601544c87cce90d326684ec4a4e43b871f779ef251b6d0ca4",
+        "disktest_core/text_formatting.py": "6c8a3f389d219077b0cbdabe9d3694de429b9d6455baad278c7a70dece9059af",
+        "disktest_core/usage.py": "1d4677dc334d3089e4e479f89cad34af9557c4b36858d949274616397b3c13f5",
+        "disktest_core/value_parsing.py": "f5af84b77ac88dd685049a70ecbdf3e744f976752d05a4d87833ae96938dbe92",
+        "disktest_core/version.py": "4ad55a1c2fb6519c99be2e4be03e458527a0676ca789bf8ba01926cda0b51bb3"
+      },
+      "runtime_tree_sha256": "16fab379c2f8c8ec949cfee877e8ce1cef3ef01eac265fd3779544b0c4303028"
+    },
+    "pre_capture": {
+      "runtime_source_schema": 1,
+      "runtime_source_hashes": {
+        "disktest.py": "1a8ae2b941e90e6ee3c0a15bcc8c76fbebb3943c7328658fea3930b21c7b2d20",
+        "disktest_core/__init__.py": "c1839e3453367357021752a09b2b0012323ee8eaf515c4a5bb4bda8230654489",
+        "disktest_core/admission.py": "ed29b4fa2f59c01a0d9404b9b43fb0f734ed6a25e568ed3328480cc68f1b603f",
+        "disktest_core/admission_codes.py": "5e56fe6ce89f4ba4e00037a1f63af71f2e6bd60a6a25ced6e8dd60063e163913",
+        "disktest_core/bootstrap.py": "0b978349062a986047146f80717c674c5eadc4dd5a20392350121cf7c0c5bef4",
+        "disktest_core/capabilities.py": "985dad0a7399d832feaa138a546f3d508bafdb7128ed211648e7c964cebd575e",
+        "disktest_core/cli_schema.py": "e496f77e997b23d824361ca287eed4cdf5e429c24666b119a126076c6621f957",
+        "disktest_core/command_builders.py": "df7420622ab04dff3c15ab3a2854e6d4d61b64b34d998a2d5108dedd7221177b",
+        "disktest_core/command_contracts.py": "da9cc57899c2b36f8827c8f847450b4eec32f8d5f5deb02e733e0f83d214cb24",
+        "disktest_core/command_output.py": "d395fcfe4b9885f8f4fb590e21ca5a216b0f79ae456a9bf926938e0961b408c5",
+        "disktest_core/command_runner.py": "338e5148427b415fc71ccf265e1b9ef9800e4b9174c98294a9debca0a5181bdd",
+        "disktest_core/completion_checks.py": "6353349ddd70e346033fa9224537b2e8420fc0f2d8e8a702de8980740663ed3a",
+        "disktest_core/constants.py": "c92248e966f5ab693ace89c097b70e5e2f1813a67ef7eaa97646c05e25dd84e2",
+        "disktest_core/control_state.py": "ba7e9c87f468776b97bf6933c90ae2123d3b23550294314abb74875e3219c982",
+        "disktest_core/disk_health.py": "4a13b15a6912577e4a8e2415c0d52f1614c806306d787ea58d08865db5ec21ed",
+        "disktest_core/dispatch.py": "385b471da3a5625e70dad16423a9c762fcd69cb2342fb581663900ead7bba7fb",
+        "disktest_core/engine.py": "35d341a9f36b58323dac6817736ce476de48f9844a70256c004c7ce091d9520a",
+        "disktest_core/events.py": "0764aa5cafa2fea41c559b3c4631f99e626722cf4a169aa838f8f0676812a25f",
+        "disktest_core/evidence_ledger.py": "ebb4a460591bd987037e84e6362b50bf9c348afc0112bcbf2a729b283c5dd962",
+        "disktest_core/execution_flow.py": "5c60154ec44f21c2aa40da4a79651ee757f27e67a4ff63a19809e2d7bc24a8c6",
+        "disktest_core/host.py": "58ad40ad6365c0334377dd057eae6beb286fc0959ca62db4fe826cc283268d8f",
+        "disktest_core/inventory_custody.py": "dee5b472a8b034b1f1ef74478fb6cd790acdc48e59fe432deac46cd29a93a08a",
+        "disktest_core/inventory_entry.py": "dff46387bcf4d0b109c22264915bbf81f8b3f307b09a0bc8dec5a8e5998d7530",
+        "disktest_core/journal.py": "d330ebd7e619ad8db72b7d2a84bc211b08982d9f159e74f2d1673a1b44516f92",
+        "disktest_core/journal_setup.py": "79c88d3f7f0a78da185a6a49052ab08020d4104afb2e2d0372e14b11c7568c4d",
+        "disktest_core/linux_discovery.py": "84a30a9ac72967aaded03d359fce463df3b09af39ae388af6519b37ca71e0587",
+        "disktest_core/log_backing.py": "e39fda7a19edb1bbf74d7c6699e76cf0f58276ceddc2e2042d0ab66fcad821ff",
+        "disktest_core/models.py": "b80319d44983436931d7417dcd4ab493c49e0210d804889bf63730317086d9fe",
+        "disktest_core/observation_store.py": "aa2ac5178b73d9db38e799f85b0477414bc449325c8c2e45ff5f85da76e8faea",
+        "disktest_core/operation_catalog.py": "0168bfa7a1a4c25d8f29fd1e83a2d5777bafbe88366461f3bd4e2620080324c8",
+        "disktest_core/operator_review.py": "ee42c1ae182e5c80252ecb2668082b5e079a668e4ba7006ad30f67bfff2f2ee5",
+        "disktest_core/ownership_locks.py": "8a2a6aaa0dcc362adf5e5642ac31618eedb9ed29a8493afa370694ef71fb56a0",
+        "disktest_core/plan_model.py": "0be82f812f8b01e09719d7aacd946fc7a543ba424ce75b43883ad1d3c7b6b8e0",
+        "disktest_core/policy_rules.py": "0bf148b59ded29e03e5129d07038154beed4a8d10b56971a743863c77f6e4adb",
+        "disktest_core/process_supervision.py": "b3eef27ad27f477f03b0924dd04e152f8f443c30199e07285513a0b9f7fc34d9",
+        "disktest_core/provenance.py": "c53e1d3428f05d005ec9994b0c8860d588e697661620af9dac451c7699551b05",
+        "disktest_core/recovery_control.py": "372e136f3c09def49f92552e35f14ef97d546ee5aad28a74cc6370da5b452567",
+        "disktest_core/reporting.py": "71b292bfaed3be5c35990a50b4cdcb757c95f5839154575a1c0614549747ee51",
+        "disktest_core/requests.py": "77018d63c697eeee2a678dc60d10fbf5efe121808d33f274e63acef981c7ad1a",
+        "disktest_core/result_model.py": "c55514ab31a14be240d56e6b584d4b939520f07c29f407964c62dd685a62474c",
+        "disktest_core/runtime_errors.py": "7a1624ad944b56d9574984c658b62bedadfc3a630d4cca6999ad4980263ee2e3",
+        "disktest_core/saved_settings.py": "59d8b6ef58cc1e8f1a4607a1290ef5cf7ada7fc03e90b6c05b7edeaf684d3246",
+        "disktest_core/scenario_catalog.py": "ef034cb96489a43639032ade390bb209f61dd9068901058ce72c533878f16ead",
+        "disktest_core/scsi_capacity.py": "4aaa0d21fc6305579863186aca47b1878736a558f653e11426bcca3ad0b77089",
+        "disktest_core/security.py": "7a65757560aee0b4fa410f6b6f1c9154022803ed657e6eac04f3bb312d3874a5",
+        "disktest_core/settings.py": "0bf57048468d20dc2f8b0da7b26a3c4c5e9b31da81ad894168b7a1472184f1c9",
+        "disktest_core/simulation.py": "2f3a330114eff9196e274b62a63368b2755d991046b667b6263ce3c63f913c1d",
+        "disktest_core/startup_inventory.py": "ea5546d916cd45ee9fa808f115565db7b7ab8b3ed1e8815d82b801e5f19b18ba",
+        "disktest_core/status_board.py": "640c6a105659ac83b3cef9620255c1116834a2b2b451abbee84f2df34d70d7fc",
+        "disktest_core/storage_state.py": "0c1b6c16819d882f36de5b1751138d695ce5bdda45e75e51fcfeb8a8f9d0633c",
+        "disktest_core/terminal_ui.py": "d63102f6adb6359601544c87cce90d326684ec4a4e43b871f779ef251b6d0ca4",
+        "disktest_core/text_formatting.py": "6c8a3f389d219077b0cbdabe9d3694de429b9d6455baad278c7a70dece9059af",
+        "disktest_core/usage.py": "1d4677dc334d3089e4e479f89cad34af9557c4b36858d949274616397b3c13f5",
+        "disktest_core/value_parsing.py": "f5af84b77ac88dd685049a70ecbdf3e744f976752d05a4d87833ae96938dbe92",
+        "disktest_core/version.py": "4ad55a1c2fb6519c99be2e4be03e458527a0676ca789bf8ba01926cda0b51bb3"
+      },
+      "runtime_tree_sha256": "16fab379c2f8c8ec949cfee877e8ce1cef3ef01eac265fd3779544b0c4303028"
+    },
+    "rc5": {
+      "runtime_source_schema": 1,
+      "runtime_source_hashes": {
+        "disktest.py": "1a8ae2b941e90e6ee3c0a15bcc8c76fbebb3943c7328658fea3930b21c7b2d20",
+        "disktest_core/__init__.py": "c1839e3453367357021752a09b2b0012323ee8eaf515c4a5bb4bda8230654489",
+        "disktest_core/admission.py": "ed29b4fa2f59c01a0d9404b9b43fb0f734ed6a25e568ed3328480cc68f1b603f",
+        "disktest_core/admission_codes.py": "5e56fe6ce89f4ba4e00037a1f63af71f2e6bd60a6a25ced6e8dd60063e163913",
+        "disktest_core/bootstrap.py": "0b978349062a986047146f80717c674c5eadc4dd5a20392350121cf7c0c5bef4",
+        "disktest_core/capabilities.py": "985dad0a7399d832feaa138a546f3d508bafdb7128ed211648e7c964cebd575e",
+        "disktest_core/cli_schema.py": "e496f77e997b23d824361ca287eed4cdf5e429c24666b119a126076c6621f957",
+        "disktest_core/command_builders.py": "df7420622ab04dff3c15ab3a2854e6d4d61b64b34d998a2d5108dedd7221177b",
+        "disktest_core/command_contracts.py": "da9cc57899c2b36f8827c8f847450b4eec32f8d5f5deb02e733e0f83d214cb24",
+        "disktest_core/command_output.py": "d395fcfe4b9885f8f4fb590e21ca5a216b0f79ae456a9bf926938e0961b408c5",
+        "disktest_core/command_runner.py": "338e5148427b415fc71ccf265e1b9ef9800e4b9174c98294a9debca0a5181bdd",
+        "disktest_core/completion_checks.py": "6353349ddd70e346033fa9224537b2e8420fc0f2d8e8a702de8980740663ed3a",
+        "disktest_core/constants.py": "c92248e966f5ab693ace89c097b70e5e2f1813a67ef7eaa97646c05e25dd84e2",
+        "disktest_core/control_state.py": "ba7e9c87f468776b97bf6933c90ae2123d3b23550294314abb74875e3219c982",
+        "disktest_core/disk_health.py": "4a13b15a6912577e4a8e2415c0d52f1614c806306d787ea58d08865db5ec21ed",
+        "disktest_core/dispatch.py": "385b471da3a5625e70dad16423a9c762fcd69cb2342fb581663900ead7bba7fb",
+        "disktest_core/engine.py": "35d341a9f36b58323dac6817736ce476de48f9844a70256c004c7ce091d9520a",
+        "disktest_core/events.py": "0764aa5cafa2fea41c559b3c4631f99e626722cf4a169aa838f8f0676812a25f",
+        "disktest_core/evidence_ledger.py": "ebb4a460591bd987037e84e6362b50bf9c348afc0112bcbf2a729b283c5dd962",
+        "disktest_core/execution_flow.py": "5c60154ec44f21c2aa40da4a79651ee757f27e67a4ff63a19809e2d7bc24a8c6",
+        "disktest_core/host.py": "58ad40ad6365c0334377dd057eae6beb286fc0959ca62db4fe826cc283268d8f",
+        "disktest_core/inventory_custody.py": "dee5b472a8b034b1f1ef74478fb6cd790acdc48e59fe432deac46cd29a93a08a",
+        "disktest_core/inventory_entry.py": "dff46387bcf4d0b109c22264915bbf81f8b3f307b09a0bc8dec5a8e5998d7530",
+        "disktest_core/journal.py": "d330ebd7e619ad8db72b7d2a84bc211b08982d9f159e74f2d1673a1b44516f92",
+        "disktest_core/journal_setup.py": "79c88d3f7f0a78da185a6a49052ab08020d4104afb2e2d0372e14b11c7568c4d",
+        "disktest_core/linux_discovery.py": "84a30a9ac72967aaded03d359fce463df3b09af39ae388af6519b37ca71e0587",
+        "disktest_core/log_backing.py": "e39fda7a19edb1bbf74d7c6699e76cf0f58276ceddc2e2042d0ab66fcad821ff",
+        "disktest_core/models.py": "b80319d44983436931d7417dcd4ab493c49e0210d804889bf63730317086d9fe",
+        "disktest_core/observation_store.py": "aa2ac5178b73d9db38e799f85b0477414bc449325c8c2e45ff5f85da76e8faea",
+        "disktest_core/operation_catalog.py": "0168bfa7a1a4c25d8f29fd1e83a2d5777bafbe88366461f3bd4e2620080324c8",
+        "disktest_core/operator_review.py": "ee42c1ae182e5c80252ecb2668082b5e079a668e4ba7006ad30f67bfff2f2ee5",
+        "disktest_core/ownership_locks.py": "8a2a6aaa0dcc362adf5e5642ac31618eedb9ed29a8493afa370694ef71fb56a0",
+        "disktest_core/plan_model.py": "0be82f812f8b01e09719d7aacd946fc7a543ba424ce75b43883ad1d3c7b6b8e0",
+        "disktest_core/policy_rules.py": "0bf148b59ded29e03e5129d07038154beed4a8d10b56971a743863c77f6e4adb",
+        "disktest_core/process_supervision.py": "b3eef27ad27f477f03b0924dd04e152f8f443c30199e07285513a0b9f7fc34d9",
+        "disktest_core/provenance.py": "c53e1d3428f05d005ec9994b0c8860d588e697661620af9dac451c7699551b05",
+        "disktest_core/recovery_control.py": "372e136f3c09def49f92552e35f14ef97d546ee5aad28a74cc6370da5b452567",
+        "disktest_core/reporting.py": "71b292bfaed3be5c35990a50b4cdcb757c95f5839154575a1c0614549747ee51",
+        "disktest_core/requests.py": "77018d63c697eeee2a678dc60d10fbf5efe121808d33f274e63acef981c7ad1a",
+        "disktest_core/result_model.py": "c55514ab31a14be240d56e6b584d4b939520f07c29f407964c62dd685a62474c",
+        "disktest_core/runtime_errors.py": "7a1624ad944b56d9574984c658b62bedadfc3a630d4cca6999ad4980263ee2e3",
+        "disktest_core/saved_settings.py": "e421dbb2de9f14c47188b238646812a64ba52497df7b9bd11fb23cc1dbba00bb",
+        "disktest_core/scenario_catalog.py": "ef034cb96489a43639032ade390bb209f61dd9068901058ce72c533878f16ead",
+        "disktest_core/scsi_capacity.py": "4aaa0d21fc6305579863186aca47b1878736a558f653e11426bcca3ad0b77089",
+        "disktest_core/security.py": "7a65757560aee0b4fa410f6b6f1c9154022803ed657e6eac04f3bb312d3874a5",
+        "disktest_core/settings.py": "0bf57048468d20dc2f8b0da7b26a3c4c5e9b31da81ad894168b7a1472184f1c9",
+        "disktest_core/simulation.py": "2f3a330114eff9196e274b62a63368b2755d991046b667b6263ce3c63f913c1d",
+        "disktest_core/startup_inventory.py": "ea5546d916cd45ee9fa808f115565db7b7ab8b3ed1e8815d82b801e5f19b18ba",
+        "disktest_core/status_board.py": "640c6a105659ac83b3cef9620255c1116834a2b2b451abbee84f2df34d70d7fc",
+        "disktest_core/storage_state.py": "0c1b6c16819d882f36de5b1751138d695ce5bdda45e75e51fcfeb8a8f9d0633c",
+        "disktest_core/terminal_ui.py": "d63102f6adb6359601544c87cce90d326684ec4a4e43b871f779ef251b6d0ca4",
+        "disktest_core/text_formatting.py": "6c8a3f389d219077b0cbdabe9d3694de429b9d6455baad278c7a70dece9059af",
+        "disktest_core/usage.py": "1d4677dc334d3089e4e479f89cad34af9557c4b36858d949274616397b3c13f5",
+        "disktest_core/value_parsing.py": "f5af84b77ac88dd685049a70ecbdf3e744f976752d05a4d87833ae96938dbe92",
+        "disktest_core/version.py": "19c448d98c53861881b21e45a890ea70dddffd0f3fe1f90dab2411644955826e"
+      },
+      "runtime_tree_sha256": "963589403b0ebca4851e8ba1e1b01b538cab3becdf1ccc5fe2c7b784c4067124"
+    }
+  },
+  "runtime_continuity": {
+    "current_equals_events_review": true,
+    "current_equals_pre_capture": true,
+    "total_files": 55,
+    "unchanged_from_rc5": 53,
+    "changed_from_rc5": [
+      "disktest_core/saved_settings.py",
+      "disktest_core/version.py"
+    ]
+  },
+  "reviewed_input_groups": {
+    "installer_and_launcher": {
+      "paths": [
+        "install.py",
+        "tools/disktest_launcher.py"
+      ],
+      "sha256_at_current": {
+        "install.py": "3af6867db0f4a4ecfc72954b14d694a51a0f86a5337506d2a11a060fe5e0569c",
+        "tools/disktest_launcher.py": "13ede9a2d1d348d7be92ce8603f3c0f491b983d782313a7c365a0b0ab5cf988f"
+      },
+      "changed_from": {
+        "events_review": [],
+        "pre_capture": [],
+        "rc5": []
+      }
+    },
+    "packaging": {
+      "paths": [
+        "tools/build_formats.py",
+        "tools/build_release.py",
+        "disktest_build.py",
+        "tools/source_metadata.py"
+      ],
+      "sha256_at_current": {
+        "tools/build_formats.py": "bf4379b490aa6364ba325ba2a8dd44ad08273bf738e24dc58badee601bcfb7eb",
+        "tools/build_release.py": "5573f7923c8c4ee949b48bed99db227f43efd8d8b65508a539ce7d9d3edfabe6",
+        "disktest_build.py": "94e80eab5afda5590a7c0c9ce50fe709b22f96ac381b0c0749258d514f1dd841",
+        "tools/source_metadata.py": "e8e46118704368b360657404f3183da87118a30745e4ef61d849a66631180f29"
+      },
+      "changed_from": {
+        "events_review": [],
+        "pre_capture": [],
+        "rc5": [
+          "tools/build_formats.py"
+        ]
+      }
+    },
+    "capture_generators": {
+      "paths": [
+        "tools/capture_startup.py",
+        "tools/capture_control_rc5.py",
+        "tools/capture_routes_rc5.py",
+        "tools/capture_entry_delivery_rc5.py",
+        "tools/capture_entry_fixture_rc5.py",
+        "tools/capture_inventory_fixture_rc5.py",
+        "tools/capture_selector_fixture_rc5.py",
+        "tools/selector_gallery_cases_rc5.py",
+        "tools/capture_delivered_inventory_fixture_rc5.py",
+        "tests/generate_previews_07.py",
+        "tests/generate_previews_06.py",
+        "tests/generate_mock_buffers.py"
+      ],
+      "sha256_at_current": {
+        "tools/capture_startup.py": "01b308fa5e2cba6ceb83ef187076f71421e579b962c0255ec0b43872ad783498",
+        "tools/capture_control_rc5.py": "ddf6f9da20211d663ab3bfbc0b6e9bc0c9073a280229d93979a2f8234a1ce1f7",
+        "tools/capture_routes_rc5.py": "e6bf286a3ed2f231f1f4ebc0f21f787b859eef02a88d3390ce1952d94a73eac9",
+        "tools/capture_entry_delivery_rc5.py": "4b2682db2388c1cd4d28a7a11bb4cea1b0c3ba4e39ea3963ed7255f8bb67065e",
+        "tools/capture_entry_fixture_rc5.py": "d032c24e99a9abeb0bf4223bcf9c1ab4541bae0509e0ea157dd5fb7cfe0449ca",
+        "tools/capture_inventory_fixture_rc5.py": "51f745d76240d00a9ad972fe5f13afaf5045816de6363b274cca0b99d6302c51",
+        "tools/capture_selector_fixture_rc5.py": "51d7804f1c28eff82d2c75517724db836cf81df1117caa205e6c488b071933ad",
+        "tools/selector_gallery_cases_rc5.py": "aa1a10eda2404f99aa77b40f576020da28d64a6636a5bcd2d1f48cbe714b3902",
+        "tools/capture_delivered_inventory_fixture_rc5.py": "ab347f9d63a1633f8c7d41111725dbefd6a6176b740f35b4d2b6ef1515b783ea",
+        "tests/generate_previews_07.py": "b227289e2f7d44bf0c76ebb8397bc1ae91bb4bf158dc3bfa6c035bd4b93fe0d2",
+        "tests/generate_previews_06.py": "e9061bfd79bfaf06ad1b2d4f6aceb2038d05d17aa3b3e438411e35e1df53d87b",
+        "tests/generate_mock_buffers.py": "f9194132029fba1ecf254daffb06e6d2e4da4ef4743deb726d2af2eae7326223"
+      },
+      "changed_from": {
+        "events_review": [],
+        "pre_capture": [],
+        "rc5": [
+          "tools/capture_entry_delivery_rc5.py"
+        ]
+      }
+    },
+    "capture_verifiers": {
+      "paths": [
+        "tools/verify_release08.py",
+        "tools/verify_control_rc5.py",
+        "tools/verify_route_gallery_rc5.py",
+        "tools/check_screen_coverage_rc5.py",
+        "tools/validation_lanes.py"
+      ],
+      "sha256_at_current": {
+        "tools/verify_release08.py": "c0dcec21335305c32c1f62f6507af66463a27dceb7a0f28473d69f23292a7b0d",
+        "tools/verify_control_rc5.py": "cd04f653ca231c84503d3c87d4750a3c96d58e164c5553befd2c092907776a30",
+        "tools/verify_route_gallery_rc5.py": "e4fc24c505b1f805dfa767afa018c75c5f54249b1bb5e757d327ecc5b394b084",
+        "tools/check_screen_coverage_rc5.py": "52f92a7d9d51a9274e244212231b445bdd5cc3cd99182d310a7dc0aab412f0e7",
+        "tools/validation_lanes.py": "a2fdcf869ee09501439318abd966b5170889429e88a8213a4ed520b7b2a6cf63"
+      },
+      "changed_from": {
+        "events_review": [],
+        "pre_capture": [],
+        "rc5": [
+          "tools/verify_release08.py",
+          "tools/verify_control_rc5.py",
+          "tools/verify_route_gallery_rc5.py",
+          "tools/validation_lanes.py"
+        ]
+      }
+    },
+    "native_and_lifecycle_harnesses": {
+      "paths": [
+        "tests/native_08/run_native_file_checks.py",
+        "tools/qualify_managed_lifecycle_rc5.py",
+        "tools/qualify_fio_source_rc5.py",
+        "tools/qualify_linux_image.sh",
+        "tools/profile_release083.py"
+      ],
+      "sha256_at_current": {
+        "tests/native_08/run_native_file_checks.py": "5fa8c117e8ab42c3ea5f1d55e51d1285133b44660c462177e7dcdd4bf99ae5f5",
+        "tools/qualify_managed_lifecycle_rc5.py": "d42abd2186d749c283d4b7a4a517005ed43e2022625b5bf81c643aebeb4fc369",
+        "tools/qualify_fio_source_rc5.py": "9bc637dcd870b96ca35afa02469f46fe7a5215a683549aa49bd1e219dd1773ce",
+        "tools/qualify_linux_image.sh": "d0f1367e948cad3629f23002c3438b090d3e01439d89bac3f23ea0fc2c03e787",
+        "tools/profile_release083.py": "329fc694f59e032ea006f7a76f69ba418bb34ac896cf6a13a3693840b0b7705a"
+      },
+      "changed_from": {
+        "events_review": [],
+        "pre_capture": [],
+        "rc5": [
+          "tools/qualify_managed_lifecycle_rc5.py"
+        ]
+      }
+    },
+    "event_review_harnesses": {
+      "paths": [
+        "docs/0.9.0/rc5/audit_baseline.py",
+        "docs/0.9.0/rc5/audit_final.py",
+        "tools/inventory_event_producers_rc5.py",
+        "tools/stress_events_rc5.py",
+        "tests/run_suite_08.py"
+      ],
+      "sha256_at_current": {
+        "docs/0.9.0/rc5/audit_baseline.py": "432e4fcdc3c23348147faf36267b866a9c3b6548843cc45c75949041a90ac023",
+        "docs/0.9.0/rc5/audit_final.py": "7798782c9247fb6519c2bca0dcfa6acb1c35e609ce2d0892f8fe4d3faedeca75",
+        "tools/inventory_event_producers_rc5.py": "d353a9ef6ca6c688bbfbdb7a1738b27521e723965c459f771c54fac255bdf45a",
+        "tools/stress_events_rc5.py": "f78f91fcf018b980efd3885d7f50b6bef9efe236e700c3e0ea5c7c2ec67638b6",
+        "tests/run_suite_08.py": "1dd4d19091be24258a66975a167f4dbe533db282037c33b626ae8c0313d28b2e"
+      },
+      "changed_from": {
+        "events_review": [],
+        "pre_capture": [],
+        "rc5": []
+      }
+    }
+  },
+  "precise_deltas": {
+    "events_review": {
+      "commit": "1fb7d44d8d14fb658d7044fe172f73f2f79515a2",
+      "changed_tests": [
+        "tests/test_public_verification_rc6.py"
+      ],
+      "changed_tools": [
+        "tools/verify_published_release.py"
+      ],
+      "changed_workflows": [],
+      "changed_runtime": [],
+      "other_changed_path_count": 15
+    },
+    "pre_capture": {
+      "commit": "ccd9cb1dbbc10cb73754dd157fb8a1f3dabdb50f",
+      "changed_tests": [
+        "tests/test_prompts_rc2.py",
+        "tests/test_public_verification_rc6.py"
+      ],
+      "changed_tools": [
+        "tools/verify_published_release.py"
+      ],
+      "changed_workflows": [],
+      "changed_runtime": [],
+      "other_changed_path_count": 1191
+    },
+    "rc5": {
+      "commit": "f97f8f31b9fe8701a4ca7dd659e0a1bc809f5961",
+      "changed_tests": [
+        "tests/test_delivery_rc6.py",
+        "tests/test_prompts_rc2.py",
+        "tests/test_public_verification_rc6.py",
+        "tests/test_rc5_control_verification.py",
+        "tests/test_rc5_route_gallery.py",
+        "tests/test_rc6_qualification.py",
+        "tests/test_stable_recovery_090.py"
+      ],
+      "changed_tools": [
+        "tools/assemble_validation.py",
+        "tools/build_formats.py",
+        "tools/capture_entry_delivery_rc5.py",
+        "tools/publish_release.py",
+        "tools/qualify_managed_lifecycle_rc5.py",
+        "tools/validation_lanes.py",
+        "tools/verify_control_rc5.py",
+        "tools/verify_published_release.py",
+        "tools/verify_release08.py",
+        "tools/verify_route_gallery_rc5.py"
+      ],
+      "changed_workflows": [
+        ".github/workflows/candidate.yml",
+        ".github/workflows/capture.yml",
+        ".github/workflows/ci.yml",
+        ".github/workflows/explore.yml"
+      ],
+      "changed_runtime": [
+        "disktest_core/saved_settings.py",
+        "disktest_core/version.py"
+      ],
+      "other_changed_path_count": 1223
+    }
+  },
+  "applicability": {
+    "events_and_recovery": "The executed focused/projection review remains evidence at its actual 1fb7d44 execution commit. All 55 runtime files, its focused test modules, event-review harnesses and current capture/native/lifecycle inputs are identical at 91f190e; the unrelated public-verifier test module is the sole later test-source change.",
+    "captures": "Current startup/control/route generator and verifier inputs are identical to reviewed 1fb7d44. Capture artifacts were integrated by b1255b7; execution/capture source identities remain as recorded in their manifests.",
+    "native": "Runtime, native harnesses, installer/launcher and packaging inputs are unchanged from 1fb7d44. Prior 1fb hosted or source-fio receipts retain their original executed commits. This continuity review supports their unchanged-input applicability and does not relabel them as 91f execution.",
+    "full_matrix": "The current 91f hosted rerun is separate evidence and was still pending at preparation; no final matrix completion is attested here."
+  },
+  "last_public_verifier_delta_review": {
+    "files": [
+      "tools/verify_published_release.py",
+      "tests/test_public_verification_rc6.py"
+    ],
+    "behavior": "A changed main commit is accepted only when the API comparison identifies a descendant of the recorded baseline with positive integer ahead count, zero behind count, equal total count, exact baseline and merge-base identities, and exactly one modified README.md entry without rename metadata and with a valid blob identity. Prior candidate assets and stable release identity remain independently checked; verification still compares preserved state before and after downloads.",
+    "test_delta": "Three new regression methods cover the positive README-only descendant, code/divergence/malformed comparison refusal, and main movement during verification. Their execution evidence is separate and was not rerun here.",
+    "concrete_blocker_found": false,
+    "limits": "Logical review of the authored delta and Git-object continuity only; API execution and publication verification are separate records."
+  },
+  "physical_target_operations": 0,
+  "release_gate_closure_attested": false,
+  "tests_executed_for_this_receipt": 0
+}

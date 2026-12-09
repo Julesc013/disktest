@@ -1,0 +1,31 @@
+{
+  "schema": 1,
+  "document_type": "disktest-release-readiness-evidence",
+  "version": "0.9.0-rc.6",
+  "runtime_tree_sha256": "16fab379c2f8c8ec949cfee877e8ce1cef3ef01eac265fd3779544b0c4303028",
+  "gate": "R5-G7",
+  "status": "passed",
+  "summary": "Eight pinned stable Python series and a separate 3.16.0a2 preview each pass 2,219 methods and 44 CLI scenarios; all 12 named Linux userspaces pass their declared scopes. Actual 3.8.0 source, ARM source/pyz and below-floor/Darwin refusal supplements retain exact scope. Containers share a host kernel; reduced-tool, booted-guest, SELinux and physical boundaries are not expanded.",
+  "evidence_refs": [
+    {
+      "reference": "docs/0.9.0/rc6/receipts/source-continuity-20261209.json",
+      "sha256": "883a130be27ac461fff6079c4e85fdd7e71c6bc8d555010d5f43bd0f12f64360"
+    },
+    {
+      "reference": "docs/0.9.0/rc6/receipts/qualification-91f190e/candidate-validation.zip",
+      "sha256": "4f051c7dd36985118b2801a5ebac86bbf7fb4074fb5488c985451d65e50d241c"
+    },
+    {
+      "reference": "docs/0.9.0/rc6/receipts/qualification-91f190e/hosted-summary.json",
+      "sha256": "f8edacc64911d5b020dc23d4a50e94bc3d6cfa8dc5e557faf3c9c8b31d726775"
+    },
+    {
+      "reference": "docs/0.9.0/rc6/receipts/platform-and-fio/provenance.json",
+      "sha256": "d1a00c42fc587a30d9c7e5c7d06af69f5438dfc4a2466162be3dcfef052fb98d"
+    },
+    {
+      "reference": "docs/0.9.0/rc6/receipts/qualification-91f190e/provenance.json",
+      "sha256": "497c92a364cc6cd6d001b0bae648e9fe7a6a9881d34f2775355f57948f4bdd4e"
+    }
+  ]
+}

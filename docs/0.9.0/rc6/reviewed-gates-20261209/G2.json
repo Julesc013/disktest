@@ -1,0 +1,35 @@
+{
+  "schema": 1,
+  "document_type": "disktest-release-readiness-evidence",
+  "version": "0.9.0-rc.6",
+  "runtime_tree_sha256": "16fab379c2f8c8ec949cfee877e8ce1cef3ef01eac265fd3779544b0c4303028",
+  "gate": "R5-G2",
+  "status": "passed",
+  "summary": "Reviewed explicit RC5/RC6 data-only settings compatibility, stricter choice retention, selection origins and fresh authority/coverage boundaries. The obsolete future-reader negative fixture was corrected to RC7; final hosted source passes all 2219 methods per lane. Historical failed receipts remain unchanged.",
+  "evidence_refs": [
+    {
+      "reference": "docs/0.9.0/rc6/receipts/source-continuity-20261209.json",
+      "sha256": "883a130be27ac461fff6079c4e85fdd7e71c6bc8d555010d5f43bd0f12f64360"
+    },
+    {
+      "reference": "docs/0.9.0/rc6/receipts/qualification-91f190e/candidate-validation.zip",
+      "sha256": "4f051c7dd36985118b2801a5ebac86bbf7fb4074fb5488c985451d65e50d241c"
+    },
+    {
+      "reference": "docs/0.9.0/rc6/receipts/qualification-91f190e/hosted-summary.json",
+      "sha256": "f8edacc64911d5b020dc23d4a50e94bc3d6cfa8dc5e557faf3c9c8b31d726775"
+    },
+    {
+      "reference": "docs/0.9.0/rc6/receipts/runtime-review-20261209.json",
+      "sha256": "ade30478ad3f757408096954122fac6cb5d4a0045fa4414f7fe9025b99ca60c5"
+    },
+    {
+      "reference": "docs/0.9.0/rc6/receipts/events-review-20261209.json",
+      "sha256": "1f1be1aec894c749d2ab7ce4fad8762a6b403e66b180988d0d2d8aed813ab8e0"
+    },
+    {
+      "reference": "docs/0.9.0/rc6/receipts/local-freeze-first-review.json",
+      "sha256": "d94d1bc065123e0c2912e831edca232943c0f41e67bd62247beb454ff9ecdbc5"
+    }
+  ]
+}

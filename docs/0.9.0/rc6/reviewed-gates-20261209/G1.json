@@ -1,0 +1,35 @@
+{
+  "schema": 1,
+  "document_type": "disktest-release-readiness-evidence",
+  "version": "0.9.0-rc.6",
+  "runtime_tree_sha256": "16fab379c2f8c8ec949cfee877e8ce1cef3ef01eac265fd3779544b0c4303028",
+  "gate": "R5-G1",
+  "status": "passed",
+  "summary": "Reviewed current typed events, exact protected stream closure and independent display/log projection. All 40 mode cases and seven entry edges pass; 879 static calls cover 57 event kinds without unknown edges. Native gaps in the local focused run are resolved by the required zero-skip hosted suite. Finite software scope only.",
+  "evidence_refs": [
+    {
+      "reference": "docs/0.9.0/rc6/receipts/source-continuity-20261209.json",
+      "sha256": "883a130be27ac461fff6079c4e85fdd7e71c6bc8d555010d5f43bd0f12f64360"
+    },
+    {
+      "reference": "docs/0.9.0/rc6/receipts/qualification-91f190e/candidate-validation.zip",
+      "sha256": "4f051c7dd36985118b2801a5ebac86bbf7fb4074fb5488c985451d65e50d241c"
+    },
+    {
+      "reference": "docs/0.9.0/rc6/receipts/qualification-91f190e/hosted-summary.json",
+      "sha256": "f8edacc64911d5b020dc23d4a50e94bc3d6cfa8dc5e557faf3c9c8b31d726775"
+    },
+    {
+      "reference": "docs/0.9.0/rc6/receipts/events-review-20261209.json",
+      "sha256": "1f1be1aec894c749d2ab7ce4fad8762a6b403e66b180988d0d2d8aed813ab8e0"
+    },
+    {
+      "reference": "docs/0.9.0/rc6/receipts/events-evidence-20261209.tar.xz",
+      "sha256": "ba97cb10fdc856ecd39718a76423d3b85ff8ca526ecd4d4ab56bf95771786884"
+    },
+    {
+      "reference": "docs/0.9.0/rc6/receipts/stress-20261209.json",
+      "sha256": "86574ba826ff02080b1655f915b5a6fe63c34e93439284f56f1c32bd9a75209a"
+    }
+  ]
+}

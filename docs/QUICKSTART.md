@@ -52,6 +52,11 @@ python3 -I -S DiskTest-RELEASE.pyz --simulate sata-ssd --plan-only --no-log
 
 The simulator announces **SIMULATION — no real device access**. The synthetic drive names, model, serial and steps are illustrative, not observed hardware. Plan-only returns without a qualification workload. `--no-log` explicitly selects no activity file for these first trials. Do not remove the simulation argument or substitute a real target to reproduce the demo.
 
+For real bench work from the single file, follow
+[portable file for real work](INSTALLATION.md#portable-file-for-real-work):
+stage the verified archive under an administrator-owned path, check version
+and native tools, then enter the real interactive workflow separately.
+
 ### Walk through the interactive demo
 
 1. Read the simulation banner and recording choice. For this example choose **None** (already selected by `--no-log`). The five file choices are None, Concise, Normal, Verbose and Debug. Meaningful invocations default to file recording, including simulations and helpers; use the resolved log level in configuration or the recording prompt; explicitly select None when no activity file is wanted. The screen level is independent.

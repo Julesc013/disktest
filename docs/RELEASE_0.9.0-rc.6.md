@@ -52,7 +52,7 @@ with its `disktest_core/` directory.
 
 | Route | Asset and exact example | Benefits, side effects and limitations |
 | --- | --- | --- |
-| **One-file portable** | `DiskTest-0.9.0-rc.6.pyz`; use the command above in its download folder. | Small and movable; no extraction, installation or PATH change. Needs Python/native tools. Portable runs normally create logs unless `--no-log` is selected. |
+| **One-file portable** | `DiskTest-0.9.0-rc.6.pyz`; try the simulation above, or use [portable real-work staging](#portable-file-for-real-work) below. | Small and movable; no extraction or managed installation. Elevated real work needs an administrator-owned copy. No PATH change; native tools required; normal runs create logs. |
 | **Full portable source** | Extract `DiskTest-0.9.0-rc.6-python.zip`; enter `DiskTest-0.9.0-rc.6-python`; run `python3 -I -S disktest.py --simulate sata-hdd --interactive --no-log`. | Readable modules, installer, operator guides, fixtures and retained evidence. Larger complete audit bundle; keep the folder together. No installation. |
 | **Command for your account** | Inside the extracted folder: `python3 -I -S install.py --scope user`; review, then repeat with `--apply`. Run `"$HOME/.local/bin/disktest" --version`. | Managed files and transaction history under `~/.local`; optional shell activation. Does not grant administrator access; user-owned installed code cannot be elevated. |
 | **Custom folder** | `python3 -I -S install.py --scope custom --prefix "$HOME/Scripts/disktools"`; review, then repeat with `--apply`. Run `"$HOME/Scripts/disktools/bin/disktest" --version`. | Explicit destination with managed rollback/removal. Setup writes only the displayed owned destinations; no alias is required. |
@@ -67,6 +67,36 @@ changes. Read-only status uses the same scope/prefix, for example
 preserve unrelated files and separate logs/preferences; the
 [installation guide](https://github.com/Julesc013/disktest/blob/v0.9.0-rc.6/docs/INSTALLATION.md)
 describes exact commands and ownership/conflict rules.
+
+### Portable file for real work
+
+First verify the downloaded `.pyz` against its published SHA-256 and establish
+that you trust its source. From that download folder, create an
+administrator-owned copy and check it using the isolated system interpreter:
+
+```sh
+disktest_pyz="$PWD/DiskTest-0.9.0-rc.6.pyz"
+disktest_portable=$(sudo mktemp -d /opt/disktest-portable.XXXXXX) &&
+sudo install -o root -g root -m 0644 -- "$disktest_pyz" "$disktest_portable/disktest.pyz" &&
+sudo /usr/bin/python3 -I -S "$disktest_portable/disktest.pyz" --version &&
+sudo /usr/bin/python3 -I -S "$disktest_portable/disktest.pyz" --doctor --no-log
+```
+
+This leaves one persistent directory and application file under `/opt`;
+record `disktest_portable` for later use. There is no PATH edit, shell hook or
+managed installation/rollback history. Python and the appropriate native
+utilities must already be installed. These setup checks do not test a drive.
+
+When ready for an authorized real procedure, start the interactive workflow:
+
+```sh
+sudo /usr/bin/python3 -I -S "$disktest_portable/disktest.pyz"
+```
+
+Review the actual serial, current use, work order and planned effects before
+approving Start. Normal runs enable activity logging; review its destination
+and recording choice. Keep the application and its parent directories
+administrator-owned; a user-writable Downloads copy cannot be elevated.
 
 ### First system installation from a downloaded ZIP
 

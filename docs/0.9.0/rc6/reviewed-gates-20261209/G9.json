@@ -1,0 +1,51 @@
+{
+  "schema": 1,
+  "document_type": "disktest-release-readiness-evidence",
+  "version": "0.9.0-rc.6",
+  "runtime_tree_sha256": "16fab379c2f8c8ec949cfee877e8ce1cef3ef01eac265fd3779544b0c4303028",
+  "gate": "R5-G9",
+  "status": "passed",
+  "summary": "Reviewed the product-focused README, current guides, consolidated roadmap, truthful freeze/publication checkpoints, exact release links and eight usage routes. Current gallery and 27 sampled visuals pass; 114 guide checks exercise documented entry/lifecycle routes. New administrator-owned portable/source staging examples preserve exact syntax, trust and effect scope. Historical receipt identities and 172 inherited requirements are retained; physical acceptance and the owner license decision remain explicit.",
+  "evidence_refs": [
+    {
+      "reference": "docs/0.9.0/rc6/receipts/source-continuity-20261209.json",
+      "sha256": "883a130be27ac461fff6079c4e85fdd7e71c6bc8d555010d5f43bd0f12f64360"
+    },
+    {
+      "reference": "docs/0.9.0/rc6/receipts/qualification-91f190e/candidate-validation.zip",
+      "sha256": "4f051c7dd36985118b2801a5ebac86bbf7fb4074fb5488c985451d65e50d241c"
+    },
+    {
+      "reference": "docs/0.9.0/rc6/receipts/qualification-91f190e/hosted-summary.json",
+      "sha256": "f8edacc64911d5b020dc23d4a50e94bc3d6cfa8dc5e557faf3c9c8b31d726775"
+    },
+    {
+      "reference": "docs/0.9.0/rc6/REVIEW-20261209.md",
+      "sha256": "6eb2501ecb989d0842bf782cc35b6aa96f99550e3c9af4a6eb8db4ba68411b41"
+    },
+    {
+      "reference": "docs/0.9.0/rc6/receipts/visual-review-20261209.json",
+      "sha256": "2de19aefd5042e1bef7066a0ca8404a360b9afee6a6bdf9e0acd0d6524dba4eb"
+    },
+    {
+      "reference": "docs/0.9.0/rc6/receipts/guide-review-20261209.json",
+      "sha256": "8eca67029f946ba1134a546e14d0135dc64401d933fcf1b622c4fa38ec254a24"
+    },
+    {
+      "reference": "docs/0.9.0/rc6/receipts/portable-real-work-guide-20261209.json",
+      "sha256": "a326a9ec3fc7454d7424986f7da909876fe8cf3a94f3f9b757bfefa8781bb894"
+    },
+    {
+      "reference": "docs/0.9.0/rc6/receipts/planning-consistency-20261209.json",
+      "sha256": "ac5a7686d84049cf36c2ed09f12fac5ff89c8c7e0bff21c8a95fde3057563b70"
+    },
+    {
+      "reference": "README.md",
+      "sha256": "6c4a9cfd7c7d7bb64c4b17bbaf9950eec18a47ceaa42a6a4f3efae869cbda008"
+    },
+    {
+      "reference": "docs/RELEASE_0.9.0-rc.6.md",
+      "sha256": "ee39f60ac90c5efca0c67f3e7417dc5100e558fca5a6f427e05ab9b454f69a4f"
+    }
+  ]
+}

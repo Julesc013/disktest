@@ -1,0 +1,39 @@
+{
+  "schema": 1,
+  "document_type": "disktest-release-readiness-evidence",
+  "version": "0.9.0-rc.6",
+  "runtime_tree_sha256": "16fab379c2f8c8ec949cfee877e8ce1cef3ef01eac265fd3779544b0c4303028",
+  "gate": "R5-G8",
+  "status": "passed",
+  "summary": "Current complete hosted source qualification passes with zero failed, errored or skipped methods, 61 native checks, five paired software profile cases with unchanged budgets applied, 11 bounded stress workloads and a current 172-row executed-method association. The 129 original requirement clauses, 51 work items, 24 backend rows, 11 fixture acceptances and conditional/external dispositions are retained. Association is not universal branch coverage; retained history grows and physical throughput remains unmeasured.",
+  "evidence_refs": [
+    {
+      "reference": "docs/0.9.0/rc6/receipts/source-continuity-20261209.json",
+      "sha256": "883a130be27ac461fff6079c4e85fdd7e71c6bc8d555010d5f43bd0f12f64360"
+    },
+    {
+      "reference": "docs/0.9.0/rc6/receipts/qualification-91f190e/candidate-validation.zip",
+      "sha256": "4f051c7dd36985118b2801a5ebac86bbf7fb4074fb5488c985451d65e50d241c"
+    },
+    {
+      "reference": "docs/0.9.0/rc6/receipts/qualification-91f190e/hosted-summary.json",
+      "sha256": "f8edacc64911d5b020dc23d4a50e94bc3d6cfa8dc5e557faf3c9c8b31d726775"
+    },
+    {
+      "reference": "docs/0.9.0/rc6/receipts/stress-20261209.json",
+      "sha256": "86574ba826ff02080b1655f915b5a6fe63c34e93439284f56f1c32bd9a75209a"
+    },
+    {
+      "reference": "docs/0.9.0/rc6/receipts/qualification-91f190e/exact-associations.json.gz",
+      "sha256": "8b0130e9b709e7102a560eab809684b36358c191d73712176a09efad9304fda5"
+    },
+    {
+      "reference": "docs/0.9.0/rc6/receipts/planning-consistency-20261209.json",
+      "sha256": "ac5a7686d84049cf36c2ed09f12fac5ff89c8c7e0bff21c8a95fde3057563b70"
+    },
+    {
+      "reference": "docs/0.9.0/rc6/receipts/events-review-20261209.json",
+      "sha256": "1f1be1aec894c749d2ab7ce4fad8762a6b403e66b180988d0d2d8aed813ab8e0"
+    }
+  ]
+}

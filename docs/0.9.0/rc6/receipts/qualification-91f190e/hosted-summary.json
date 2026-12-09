@@ -1,0 +1,1411 @@
+{
+  "document_type": "disktest-reviewed-hosted-qualification-summary",
+  "independent_receipt_checks_passed": [
+    "Original artifact archive size and API SHA256; ZIP CRC; exact single VALIDATION.json member",
+    "Recorded authored commit, source tree, current complete runtime manifest and original workflow URL",
+    "Every one of the nine suite method catalogs and runtime/test/tool/support/fixture/document hashes against exact Git source",
+    "44 distinct CLI scenarios in each lane equal the actual authored scenario catalog; all case outcomes pass",
+    "Native disposable-file receipt validator",
+    "Recomputed paired performance receipt and unchanged original applied limits",
+    "Named Linux userspace matrix validator",
+    "Exact-archive administrator lifecycle receipt validator",
+    "Original system-install.json extracted unchanged from direct Python 3.12 lane equals nested aggregate lifecycle",
+    "Inherited requirement association tool verifies every lane and actual literal method identities"
+  ],
+  "limitations": [
+    "This is integrated-source qualification at 91f190e, before later documentation/evidence/readiness-only commits and final candidate publication.",
+    "The original ZIP and standalone lifecycle bytes remain unchanged. Derived summary/association are identified separately.",
+    "Module association is not semantic or exhaustive branch coverage; eight inherited rows intentionally reference non-suite evidence or external acceptance.",
+    "Hosted userspaces share the runner kernel; no booted rescue image, independent distro kernel, RHEL SELinux bench or physical controller is qualified.",
+    "Administrator lifecycle used a disposable prefix/home, not real /usr/local deployment; exact five transitions and four guards are retained.",
+    "No physical drive/cache/firmware, real hotplug/concurrency, unassisted operator, company acceptance or stable approval is established."
+  ],
+  "linux_userspaces": {
+    "alpine": {
+      "image": "alpine:3.23",
+      "image_identity": "sha256:469c9ea410b9215eaee7976ba6c0639039b444be8e5d638f7abbada189971eb2",
+      "native_regular_files": {
+        "ext4": {
+          "fsck_status": 0,
+          "signature": "ext4",
+          "status": "passed"
+        },
+        "fio": {
+          "bytes": 33554432,
+          "status": "passed",
+          "version": "fio-3.41"
+        },
+        "read": {
+          "bytes": 33554432,
+          "status": "passed"
+        },
+        "zero": {
+          "bytes": 33554432,
+          "status": "passed"
+        }
+      },
+      "routes": {
+        "managed": {
+          "journal": {
+            "events": 50,
+            "sha256": "a7f4cefe360a8b27b6d36c3a7b7ea3c37433f4088f47b1f291ea212eb3485567",
+            "status": "passed"
+          },
+          "synthetic_inspection": "passed",
+          "version": "disktest 0.9.0-rc.6"
+        },
+        "pyz": {
+          "journal": {
+            "events": 50,
+            "sha256": "2dd9f11ff96e8e35e0a17f34326c9e990a3f8deab6aad435af9d551a6aa8869c",
+            "status": "passed"
+          },
+          "synthetic_inspection": "passed",
+          "version": "disktest 0.9.0-rc.6"
+        },
+        "source": {
+          "journal": {
+            "events": 50,
+            "sha256": "6b732244f1244cff8f4508d868b779e95d363b5cf3407b0e5180d21480197fb2",
+            "status": "passed"
+          },
+          "synthetic_inspection": "passed",
+          "version": "disktest 0.9.0-rc.6"
+        }
+      },
+      "scope": "Linux userspace under the runner kernel; no physical device or boot qualification",
+      "status": "passed"
+    },
+    "arch": {
+      "image": "archlinux:base",
+      "image_identity": "sha256:7ce4d7b3fadf988721f261c0905557907eaa30f6edc3ada279b0515cdfe567bc",
+      "native_regular_files": {
+        "ext4": {
+          "fsck_status": 0,
+          "signature": "ext4",
+          "status": "passed"
+        },
+        "fio": {
+          "bytes": 33554432,
+          "status": "passed",
+          "version": "fio-3.43"
+        },
+        "read": {
+          "bytes": 33554432,
+          "status": "passed"
+        },
+        "zero": {
+          "bytes": 33554432,
+          "status": "passed"
+        }
+      },
+      "routes": {
+        "managed": {
+          "journal": {
+            "events": 50,
+            "sha256": "5d29f6c3d4aea90f4d622ba7526fa9e1cc23a895fd5198c1419051a0786a2b50",
+            "status": "passed"
+          },
+          "synthetic_inspection": "passed",
+          "version": "disktest 0.9.0-rc.6"
+        },
+        "pyz": {
+          "journal": {
+            "events": 50,
+            "sha256": "2a931f3948266040476734328441ecbeb564a2baca2a55b51334e8fa10e1d45c",
+            "status": "passed"
+          },
+          "synthetic_inspection": "passed",
+          "version": "disktest 0.9.0-rc.6"
+        },
+        "source": {
+          "journal": {
+            "events": 50,
+            "sha256": "8fef50fedf1b7d71a34fbb09f28d0a5aafb700a336237db2c7dd8e92986c22d8",
+            "status": "passed"
+          },
+          "synthetic_inspection": "passed",
+          "version": "disktest 0.9.0-rc.6"
+        }
+      },
+      "scope": "Linux userspace under the runner kernel; no physical device or boot qualification",
+      "status": "passed"
+    },
+    "debian": {
+      "image": "debian:13-slim",
+      "image_identity": "sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0",
+      "native_regular_files": {
+        "ext4": {
+          "fsck_status": 0,
+          "signature": "ext4",
+          "status": "passed"
+        },
+        "fio": {
+          "bytes": 33554432,
+          "status": "passed",
+          "version": "fio-3.39"
+        },
+        "read": {
+          "bytes": 33554432,
+          "status": "passed"
+        },
+        "zero": {
+          "bytes": 33554432,
+          "status": "passed"
+        }
+      },
+      "routes": {
+        "managed": {
+          "journal": {
+            "events": 50,
+            "sha256": "257db94e11466f353a7f0a43db437206d39c9fed2d748a4bbe5df75bf81b2ea4",
+            "status": "passed"
+          },
+          "synthetic_inspection": "passed",
+          "version": "disktest 0.9.0-rc.6"
+        },
+        "pyz": {
+          "journal": {
+            "events": 50,
+            "sha256": "045e186e6b04c3afca41b1c6bbaf8c1cd6578b76878ab0c4abea6a522e216864",
+            "status": "passed"
+          },
+          "synthetic_inspection": "passed",
+          "version": "disktest 0.9.0-rc.6"
+        },
+        "source": {
+          "journal": {
+            "events": 50,
+            "sha256": "21e87c760b71a79c70a8ee978b5779812d6c5f912ed4f2a60c3f9687d63db79d",
+            "status": "passed"
+          },
+          "synthetic_inspection": "passed",
+          "version": "disktest 0.9.0-rc.6"
+        }
+      },
+      "scope": "Linux userspace under the runner kernel; no physical device or boot qualification",
+      "status": "passed"
+    },
+    "debian12": {
+      "image": "debian:12-slim",
+      "image_identity": "sha256:e67eeead736ff7bbe258ef088bff683635c561b1fcfefad0806c1df4ab49ce0e",
+      "native_regular_files": {
+        "ext4": {
+          "fsck_status": 0,
+          "signature": "ext4",
+          "status": "passed"
+        },
+        "fio": {
+          "bytes": 33554432,
+          "status": "passed",
+          "version": "fio-3.33"
+        },
+        "read": {
+          "bytes": 33554432,
+          "status": "passed"
+        },
+        "zero": {
+          "bytes": 33554432,
+          "status": "passed"
+        }
+      },
+      "routes": {
+        "managed": {
+          "journal": {
+            "events": 50,
+            "sha256": "bab90f0bf6a1f3f636acc3fa6c9a520df85c1bc23bc9eb44cd6a7afe4889a7f2",
+            "status": "passed"
+          },
+          "synthetic_inspection": "passed",
+          "version": "disktest 0.9.0-rc.6"
+        },
+        "pyz": {
+          "journal": {
+            "events": 50,
+            "sha256": "eacbb87c333acc5bb6e2b1748023fda5e78cdff97d319663f57a2d049414317d",
+            "status": "passed"
+          },
+          "synthetic_inspection": "passed",
+          "version": "disktest 0.9.0-rc.6"
+        },
+        "source": {
+          "journal": {
+            "events": 50,
+            "sha256": "e5e95e011aaf5f9645545dcf9d038352325a7f83d152295dccf11cdca1062f4b",
+            "status": "passed"
+          },
+          "synthetic_inspection": "passed",
+          "version": "disktest 0.9.0-rc.6"
+        }
+      },
+      "scope": "Linux userspace under the runner kernel; no physical device or boot qualification",
+      "status": "passed"
+    },
+    "fedora": {
+      "image": "registry.fedoraproject.org/fedora:44",
+      "image_identity": "sha256:db99246427f7ed618f836363686e0aae7397821493e6cbf35f4edf06348b2683",
+      "native_regular_files": {
+        "ext4": {
+          "fsck_status": 0,
+          "signature": "ext4",
+          "status": "passed"
+        },
+        "fio": {
+          "bytes": 33554432,
+          "status": "passed",
+          "version": "fio-3.40"
+        },
+        "read": {
+          "bytes": 33554432,
+          "status": "passed"
+        },
+        "zero": {
+          "bytes": 33554432,
+          "status": "passed"
+        }
+      },
+      "routes": {
+        "managed": {
+          "journal": {
+            "events": 50,
+            "sha256": "e98f8b71d2efe8acf3bfa74fe00a6bb141a2f70501adab8785b5ac49ec47a5ba",
+            "status": "passed"
+          },
+          "synthetic_inspection": "passed",
+          "version": "disktest 0.9.0-rc.6"
+        },
+        "pyz": {
+          "journal": {
+            "events": 50,
+            "sha256": "ae53ac12c00defce2cca6e012c534dafcd02f552890ac13f04dde437a7342542",
+            "status": "passed"
+          },
+          "synthetic_inspection": "passed",
+          "version": "disktest 0.9.0-rc.6"
+        },
+        "source": {
+          "journal": {
+            "events": 50,
+            "sha256": "928dd46e5f0a046590365d7670b1061533ee6219ec41f445c7564eeeb77a9d33",
+            "status": "passed"
+          },
+          "synthetic_inspection": "passed",
+          "version": "disktest 0.9.0-rc.6"
+        }
+      },
+      "scope": "Linux userspace under the runner kernel; no physical device or boot qualification",
+      "status": "passed"
+    },
+    "rocky": {
+      "image": "rockylinux/rockylinux:9",
+      "image_identity": "sha256:bb5755f96bec05ff26165e779ec843d7167544be9e50770508f307019a6d05c4",
+      "native_regular_files": {
+        "ext4": {
+          "fsck_status": 0,
+          "signature": "ext4",
+          "status": "passed"
+        },
+        "fio": {
+          "bytes": 33554432,
+          "status": "passed",
+          "version": "fio-3.35"
+        },
+        "read": {
+          "bytes": 33554432,
+          "status": "passed"
+        },
+        "zero": {
+          "bytes": 33554432,
+          "status": "passed"
+        }
+      },
+      "routes": {
+        "managed": {
+          "journal": {
+            "events": 50,
+            "sha256": "f7b1eb1853dae5d1eda1537cf6a78d3d3b1f069771f77f345d4faa47e9c6d44a",
+            "status": "passed"
+          },
+          "synthetic_inspection": "passed",
+          "version": "disktest 0.9.0-rc.6"
+        },
+        "pyz": {
+          "journal": {
+            "events": 50,
+            "sha256": "c6c643e443ca6e8614c93a64f6e306ba7068e437b64e926bcef72b3f0d2d4886",
+            "status": "passed"
+          },
+          "synthetic_inspection": "passed",
+          "version": "disktest 0.9.0-rc.6"
+        },
+        "source": {
+          "journal": {
+            "events": 50,
+            "sha256": "b8f5b81a368b0919873f5725483ed3e2ddd6de4db407d6533448b67ebd4445f0",
+            "status": "passed"
+          },
+          "synthetic_inspection": "passed",
+          "version": "disktest 0.9.0-rc.6"
+        }
+      },
+      "scope": "Linux userspace under the runner kernel; no physical device or boot qualification",
+      "status": "passed"
+    },
+    "rocky10": {
+      "image": "rockylinux/rockylinux:10",
+      "image_identity": "sha256:d24beedc58f79b9e0e9289fedaa4fcbcbe692b1438883a86f177fd7c51053ca8",
+      "native_regular_files": {
+        "ext4": {
+          "fsck_status": 0,
+          "signature": "ext4",
+          "status": "passed"
+        },
+        "fio": {
+          "bytes": 33554432,
+          "status": "passed",
+          "version": "fio-3.36"
+        },
+        "read": {
+          "bytes": 33554432,
+          "status": "passed"
+        },
+        "zero": {
+          "bytes": 33554432,
+          "status": "passed"
+        }
+      },
+      "routes": {
+        "managed": {
+          "journal": {
+            "events": 50,
+            "sha256": "1c9687ce89508abaf84668312c7af013cba92aec57fc3a03558f36818aaf7209",
+            "status": "passed"
+          },
+          "synthetic_inspection": "passed",
+          "version": "disktest 0.9.0-rc.6"
+        },
+        "pyz": {
+          "journal": {
+            "events": 50,
+            "sha256": "1da7731121847e018bfe977d589a67cd1182e94b4175bd2c2a0cc01dc42f3cf1",
+            "status": "passed"
+          },
+          "synthetic_inspection": "passed",
+          "version": "disktest 0.9.0-rc.6"
+        },
+        "source": {
+          "journal": {
+            "events": 50,
+            "sha256": "e7bb31cd3b5f530f7ae28bdf8496dfc111c370981a588cb266c15aada955563f",
+            "status": "passed"
+          },
+          "synthetic_inspection": "passed",
+          "version": "disktest 0.9.0-rc.6"
+        }
+      },
+      "scope": "Linux userspace under the runner kernel; no physical device or boot qualification",
+      "status": "passed"
+    },
+    "systemrescue": {
+      "image": "systemrescue-13.03-amd64.iso",
+      "image_identity": "sha256:b71b98ba6b92145524cb1a72206b9888a59861ad6fb05d127faf618ca0136891",
+      "native_regular_files": {
+        "ext4": {
+          "fsck_status": 0,
+          "signature": "ext4",
+          "status": "passed"
+        },
+        "fio": {
+          "reason": "fio absent from the extracted userspace",
+          "status": "unavailable"
+        },
+        "read": {
+          "bytes": 33554432,
+          "status": "passed"
+        },
+        "zero": {
+          "bytes": 33554432,
+          "status": "passed"
+        }
+      },
+      "routes": {
+        "managed": {
+          "journal": {
+            "events": 50,
+            "sha256": "92dd5eb997d0d62214dbdb2c3fcf9a19e1f0ba5d2a7f819917c36a06fef6c5d3",
+            "status": "passed"
+          },
+          "synthetic_inspection": "passed",
+          "version": "disktest 0.9.0-rc.6"
+        },
+        "pyz": {
+          "journal": {
+            "events": 50,
+            "sha256": "fe9bebf17a28dd55fbad2497b422154fd508adfaeaca3122952d444a1dc484ca",
+            "status": "passed"
+          },
+          "synthetic_inspection": "passed",
+          "version": "disktest 0.9.0-rc.6"
+        },
+        "source": {
+          "journal": {
+            "events": 50,
+            "sha256": "af413a12229637c4984ff2d1d397e0e0dde84eeeb23b5416f18aae6458337b3c",
+            "status": "passed"
+          },
+          "synthetic_inspection": "passed",
+          "version": "disktest 0.9.0-rc.6"
+        }
+      },
+      "scope": "Linux userspace under the runner kernel; no physical device or boot qualification",
+      "status": "passed"
+    },
+    "ubi10": {
+      "image": "registry.access.redhat.com/ubi10/ubi:latest",
+      "image_identity": "sha256:7985bb8dd16479e7661f067fc612559d9043e7d49febae2298c94929fd305be8",
+      "native_regular_files": {
+        "ext4": {
+          "missing_tools": [
+            "mkfs.ext4",
+            "mke2fs",
+            "e2fsck"
+          ],
+          "reason": "Required ext4 utilities absent in prepared UBI userspace",
+          "status": "unavailable",
+          "synthetic_planner_negative": {
+            "enabled_missing_operations": [],
+            "status": "passed",
+            "target_accessed": false
+          }
+        },
+        "fio": {
+          "reason": "fio absent from the extracted userspace",
+          "status": "unavailable"
+        },
+        "read": {
+          "bytes": 33554432,
+          "status": "passed"
+        },
+        "zero": {
+          "bytes": 33554432,
+          "status": "passed"
+        }
+      },
+      "routes": {
+        "managed": {
+          "journal": {
+            "events": 50,
+            "sha256": "6c3923cf5081cf8c4e6a3cecb5206a4f9a4b2744431b443dde8066ff35bdc288",
+            "status": "passed"
+          },
+          "synthetic_inspection": "passed",
+          "version": "disktest 0.9.0-rc.6"
+        },
+        "pyz": {
+          "journal": {
+            "events": 50,
+            "sha256": "4ed5648f9ecb83fccef3c825869e408eb69799bddcba1f11c37d8a9addc96a52",
+            "status": "passed"
+          },
+          "synthetic_inspection": "passed",
+          "version": "disktest 0.9.0-rc.6"
+        },
+        "source": {
+          "journal": {
+            "events": 50,
+            "sha256": "c629b4b02d3980e2b3453577f4ce0761992d541e7f0b1b1bc3c464e911beec4b",
+            "status": "passed"
+          },
+          "synthetic_inspection": "passed",
+          "version": "disktest 0.9.0-rc.6"
+        }
+      },
+      "scope": "Linux userspace under the runner kernel; no physical device or boot qualification",
+      "status": "passed"
+    },
+    "ubi8": {
+      "image": "registry.access.redhat.com/ubi8/ubi:8.10",
+      "image_identity": "sha256:b02de79e6e3a700f8b0d11045ef49d5d507906af65254a72f6871567522d9ea4",
+      "native_regular_files": {
+        "ext4": {
+          "missing_tools": [
+            "mkfs.ext4",
+            "mke2fs",
+            "e2fsck"
+          ],
+          "reason": "Required ext4 utilities absent in prepared UBI userspace",
+          "status": "unavailable",
+          "synthetic_planner_negative": {
+            "enabled_missing_operations": [],
+            "status": "passed",
+            "target_accessed": false
+          }
+        },
+        "fio": {
+          "reason": "fio absent from the extracted userspace",
+          "status": "unavailable"
+        },
+        "read": {
+          "bytes": 33554432,
+          "status": "passed"
+        },
+        "zero": {
+          "bytes": 33554432,
+          "status": "passed"
+        }
+      },
+      "routes": {
+        "managed": {
+          "journal": {
+            "events": 50,
+            "sha256": "bf217abfb030f1d79de1d54222510360e6df6ca2e17d2bb303f6c2a01501783b",
+            "status": "passed"
+          },
+          "synthetic_inspection": "passed",
+          "version": "disktest 0.9.0-rc.6"
+        },
+        "pyz": {
+          "journal": {
+            "events": 50,
+            "sha256": "bafc992ede9957f24c1981b2ab72498add28458994cab5c44c06c0c498f43169",
+            "status": "passed"
+          },
+          "synthetic_inspection": "passed",
+          "version": "disktest 0.9.0-rc.6"
+        },
+        "source": {
+          "journal": {
+            "events": 50,
+            "sha256": "8d86ec41e0e87694f2c92039469b48460b56681dd4542a190749b9c787e7e96e",
+            "status": "passed"
+          },
+          "synthetic_inspection": "passed",
+          "version": "disktest 0.9.0-rc.6"
+        }
+      },
+      "scope": "Linux userspace under the runner kernel; no physical device or boot qualification",
+      "status": "passed"
+    },
+    "ubi9": {
+      "image": "registry.access.redhat.com/ubi9/ubi:latest",
+      "image_identity": "sha256:737372cd5a3c4df27e642c932737787c1374241ba616b1dea5277e1a8264f252",
+      "native_regular_files": {
+        "ext4": {
+          "missing_tools": [
+            "mkfs.ext4",
+            "mke2fs",
+            "e2fsck"
+          ],
+          "reason": "Required ext4 utilities absent in prepared UBI userspace",
+          "status": "unavailable",
+          "synthetic_planner_negative": {
+            "enabled_missing_operations": [],
+            "status": "passed",
+            "target_accessed": false
+          }
+        },
+        "fio": {
+          "reason": "fio absent from the extracted userspace",
+          "status": "unavailable"
+        },
+        "read": {
+          "bytes": 33554432,
+          "status": "passed"
+        },
+        "zero": {
+          "bytes": 33554432,
+          "status": "passed"
+        }
+      },
+      "routes": {
+        "managed": {
+          "journal": {
+            "events": 50,
+            "sha256": "944f0cfb2ce74b09e81df1e719330bd3e2760c3f16424be58c21817550403692",
+            "status": "passed"
+          },
+          "synthetic_inspection": "passed",
+          "version": "disktest 0.9.0-rc.6"
+        },
+        "pyz": {
+          "journal": {
+            "events": 50,
+            "sha256": "c41bb20e23e0ae3bf9595b4fc52992a14b767f4f751922e044350573f3eb2e5e",
+            "status": "passed"
+          },
+          "synthetic_inspection": "passed",
+          "version": "disktest 0.9.0-rc.6"
+        },
+        "source": {
+          "journal": {
+            "events": 50,
+            "sha256": "6f99019ae855b0deab3403da4c35313d6ba18067d41d76f542f726982a38290b",
+            "status": "passed"
+          },
+          "synthetic_inspection": "passed",
+          "version": "disktest 0.9.0-rc.6"
+        }
+      },
+      "scope": "Linux userspace under the runner kernel; no physical device or boot qualification",
+      "status": "passed"
+    },
+    "ubuntu": {
+      "image": "ubuntu:24.04",
+      "image_identity": "sha256:168a88cc61bdd95c8f871e3903d4e0a525e340c2b28a70dadd6d1503ecc7c391",
+      "native_regular_files": {
+        "ext4": {
+          "fsck_status": 0,
+          "signature": "ext4",
+          "status": "passed"
+        },
+        "fio": {
+          "bytes": 33554432,
+          "status": "passed",
+          "version": "fio-3.36"
+        },
+        "read": {
+          "bytes": 33554432,
+          "status": "passed"
+        },
+        "zero": {
+          "bytes": 33554432,
+          "status": "passed"
+        }
+      },
+      "routes": {
+        "managed": {
+          "journal": {
+            "events": 50,
+            "sha256": "20819737e9f278bc6a2757a41d5607c500d050e833965b1753695080649001d9",
+            "status": "passed"
+          },
+          "synthetic_inspection": "passed",
+          "version": "disktest 0.9.0-rc.6"
+        },
+        "pyz": {
+          "journal": {
+            "events": 50,
+            "sha256": "1014cc3aed4cef7be24684e2b2bd68c7bc8a919f307f321ae2cfad0e1c857495",
+            "status": "passed"
+          },
+          "synthetic_inspection": "passed",
+          "version": "disktest 0.9.0-rc.6"
+        },
+        "source": {
+          "journal": {
+            "events": 50,
+            "sha256": "693074d4be97165b5c0006c15679aad9b5b49bbf75bb389c911e5452e5663d09",
+            "status": "passed"
+          },
+          "synthetic_inspection": "passed",
+          "version": "disktest 0.9.0-rc.6"
+        }
+      },
+      "scope": "Linux userspace under the runner kernel; no physical device or boot qualification",
+      "status": "passed"
+    }
+  },
+  "managed_lifecycle": {
+    "actual_system_default_prefix_touched": false,
+    "commit": "91f190e1d229f2e880d5763391f6f2091a927796",
+    "count": 52,
+    "current_archive_sha256": "4c95ffb2b1a44eaccc886263b0f0a33a913100fb4b50130daa061f57a4383202",
+    "effective_uid": 0,
+    "entry_guards": [
+      {
+        "case": "Actual owned administrator isolated source version",
+        "status": 0,
+        "stderr": "",
+        "stdout": "disktest 0.9.0-rc.6\n"
+      },
+      {
+        "case": "Actual administrator nonisolated source refuses before dispatch",
+        "status": 125,
+        "stderr": "Elevated DiskTest requires isolated initial startup: use a trusted Python with -I -S, or the administrator-owned installed disktest command.\n",
+        "stdout": ""
+      },
+      {
+        "case": "Actual administrator source trust refusal on replaceable child parent",
+        "status": 125,
+        "stderr": "Elevated DiskTest requires administrator-owned source/archive, interpreter and nonreplaceable parent directories. Use a managed system installation.\n",
+        "stdout": ""
+      },
+      {
+        "case": "Actual owned source works after restoring trust boundary",
+        "status": 0,
+        "stderr": "",
+        "stdout": "disktest 0.9.0-rc.6\n"
+      }
+    ],
+    "harness_sha256": "d42abd2186d749c283d4b7a4a517005ed43e2022625b5bf81c643aebeb4fc369",
+    "installer_sha256": "3af6867db0f4a4ecfc72954b14d694a51a0f86a5337506d2a11a060fe5e0569c",
+    "limitations": [
+      "Disposable prefix and isolated home only",
+      "No physical or operator qualification"
+    ],
+    "physical_target_operations": 0,
+    "scope": "system",
+    "status": "passed",
+    "transitions": [
+      {
+        "action": "historical-install",
+        "version": "0.9.0-rc.4"
+      },
+      {
+        "action": "upgrade",
+        "transaction": "20261209T014443Z-e9479d8b564e",
+        "version": "0.9.0-rc.6"
+      },
+      {
+        "action": "rollback",
+        "version": "0.9.0-rc.4"
+      },
+      {
+        "action": "selected-downgrade",
+        "launcher_schema": 1,
+        "version": "0.9.0-rc.4"
+      },
+      {
+        "action": "uninstall",
+        "version": null
+      }
+    ],
+    "version": "0.9.0-rc.6"
+  },
+  "native_regular_files": {
+    "checks": 61,
+    "physical_qualification": false,
+    "status": "passed",
+    "unavailable": []
+  },
+  "package": {
+    "bytes": 113132798,
+    "commit": "91f190e1d229f2e880d5763391f6f2091a927796",
+    "file": "DiskTest-0.9.0-rc.6-python.zip",
+    "sha256": "4c95ffb2b1a44eaccc886263b0f0a33a913100fb4b50130daa061f57a4383202",
+    "tree": "15e7c1ece6b52953f2e0302b74adcb7ae6efd82e"
+  },
+  "performance": {
+    "baseline": {
+      "commit": "ab611498f3c0c3a3e660eca3ac373bc44a391170",
+      "version": "0.9.0-rc.4"
+    },
+    "cases": [
+      {
+        "comparison": {
+          "cpu_seconds": {
+            "current_to_baseline_median_ratio": 1.0486757276268563,
+            "median_difference": 0.01716899999999999
+          },
+          "peak_rss_kib": {
+            "current_to_baseline_median_ratio": 1.062841877623712,
+            "median_difference": 1976.0
+          },
+          "wall_seconds": {
+            "current_to_baseline_median_ratio": 1.0525751999737645,
+            "median_difference": 0.018583032499975616
+          }
+        },
+        "id": "hdd-default",
+        "sample_counts": {
+          "baseline": 10,
+          "current": 10
+        },
+        "summary": {
+          "baseline": {
+            "cpu_seconds": {
+              "maximum": 0.359156,
+              "median": 0.352722,
+              "minimum": 0.347651
+            },
+            "peak_rss_kib": {
+              "maximum": 31456,
+              "median": 31444.0,
+              "minimum": 31384
+            },
+            "system_cpu_seconds": {
+              "maximum": 0.026965,
+              "median": 0.0180255,
+              "minimum": 0.015002
+            },
+            "user_cpu_seconds": {
+              "maximum": 0.339065,
+              "median": 0.333823,
+              "minimum": 0.32558499999999996
+            },
+            "wall_seconds": {
+              "maximum": 0.35964449599998716,
+              "median": 0.3534562400000141,
+              "minimum": 0.34931934899998396
+            }
+          },
+          "current": {
+            "cpu_seconds": {
+              "maximum": 0.37898699999999996,
+              "median": 0.36989099999999997,
+              "minimum": 0.365381
+            },
+            "peak_rss_kib": {
+              "maximum": 33424,
+              "median": 33420.0,
+              "minimum": 33292
+            },
+            "system_cpu_seconds": {
+              "maximum": 0.028950999999999998,
+              "median": 0.023511999999999998,
+              "minimum": 0.01503
+            },
+            "user_cpu_seconds": {
+              "maximum": 0.359988,
+              "median": 0.349974,
+              "minimum": 0.33643
+            },
+            "wall_seconds": {
+              "maximum": 0.3803633719999766,
+              "median": 0.3720392724999897,
+              "minimum": 0.3659306069999957
+            }
+          }
+        }
+      },
+      {
+        "comparison": {
+          "cpu_seconds": {
+            "current_to_baseline_median_ratio": 1.0503382370500294,
+            "median_difference": 0.018338999999999994
+          },
+          "peak_rss_kib": {
+            "current_to_baseline_median_ratio": 1.0650095602294456,
+            "median_difference": 2040.0
+          },
+          "wall_seconds": {
+            "current_to_baseline_median_ratio": 1.0508886493798195,
+            "median_difference": 0.018618488500038666
+          }
+        },
+        "id": "ssd-default",
+        "sample_counts": {
+          "baseline": 10,
+          "current": 10
+        },
+        "summary": {
+          "baseline": {
+            "cpu_seconds": {
+              "maximum": 0.37066599999999994,
+              "median": 0.36431549999999996,
+              "minimum": 0.35623499999999997
+            },
+            "peak_rss_kib": {
+              "maximum": 31456,
+              "median": 31380.0,
+              "minimum": 31348
+            },
+            "system_cpu_seconds": {
+              "maximum": 0.026975,
+              "median": 0.021046999999999996,
+              "minimum": 0.018987999999999998
+            },
+            "user_cpu_seconds": {
+              "maximum": 0.34879699999999997,
+              "median": 0.3432455,
+              "minimum": 0.334221
+            },
+            "wall_seconds": {
+              "maximum": 0.3721469779999893,
+              "median": 0.36586721649999276,
+              "minimum": 0.357530641999972
+            }
+          },
+          "current": {
+            "cpu_seconds": {
+              "maximum": 0.39093999999999995,
+              "median": 0.38265449999999995,
+              "minimum": 0.378568
+            },
+            "peak_rss_kib": {
+              "maximum": 33444,
+              "median": 33420.0,
+              "minimum": 33316
+            },
+            "system_cpu_seconds": {
+              "maximum": 0.03902,
+              "median": 0.0215225,
+              "minimum": 0.016996999999999998
+            },
+            "user_cpu_seconds": {
+              "maximum": 0.37394299999999997,
+              "median": 0.358345,
+              "minimum": 0.34918699999999997
+            },
+            "wall_seconds": {
+              "maximum": 0.39122628000001214,
+              "median": 0.38448570500003143,
+              "minimum": 0.38021788599996853
+            }
+          }
+        }
+      },
+      {
+        "comparison": {
+          "cpu_seconds": {
+            "current_to_baseline_median_ratio": 1.072034764452945,
+            "median_difference": 0.019734499999999933
+          },
+          "peak_rss_kib": {
+            "current_to_baseline_median_ratio": 1.063856879098491,
+            "median_difference": 2006.0
+          },
+          "wall_seconds": {
+            "current_to_baseline_median_ratio": 1.0680230136984388,
+            "median_difference": 0.018732100000050877
+          }
+        },
+        "id": "restricted-oem",
+        "sample_counts": {
+          "baseline": 10,
+          "current": 10
+        },
+        "summary": {
+          "baseline": {
+            "cpu_seconds": {
+              "maximum": 0.27964,
+              "median": 0.27395800000000003,
+              "minimum": 0.2694
+            },
+            "peak_rss_kib": {
+              "maximum": 31476,
+              "median": 31414.0,
+              "minimum": 31384
+            },
+            "system_cpu_seconds": {
+              "maximum": 0.027024,
+              "median": 0.019501499999999998,
+              "minimum": 0.012988999999999999
+            },
+            "user_cpu_seconds": {
+              "maximum": 0.263661,
+              "median": 0.255806,
+              "minimum": 0.24645199999999998
+            },
+            "wall_seconds": {
+              "maximum": 0.2813104420000059,
+              "median": 0.27537886049998406,
+              "minimum": 0.2708768069999792
+            }
+          },
+          "current": {
+            "cpu_seconds": {
+              "maximum": 0.300651,
+              "median": 0.29369249999999997,
+              "minimum": 0.290385
+            },
+            "peak_rss_kib": {
+              "maximum": 33444,
+              "median": 33420.0,
+              "minimum": 33180
+            },
+            "system_cpu_seconds": {
+              "maximum": 0.027003,
+              "median": 0.022468,
+              "minimum": 0.016961999999999998
+            },
+            "user_cpu_seconds": {
+              "maximum": 0.279418,
+              "median": 0.27209300000000003,
+              "minimum": 0.26703899999999997
+            },
+            "wall_seconds": {
+              "maximum": 0.3014984369999638,
+              "median": 0.29411096050003493,
+              "minimum": 0.2915372940000225
+            }
+          }
+        }
+      },
+      {
+        "comparison": {
+          "cpu_seconds": {
+            "current_to_baseline_median_ratio": 1.061389787304693,
+            "median_difference": 0.01885749999999997
+          },
+          "peak_rss_kib": {
+            "current_to_baseline_median_ratio": 1.062845874944342,
+            "median_difference": 1976.0
+          },
+          "wall_seconds": {
+            "current_to_baseline_median_ratio": 1.0596160514727389,
+            "median_difference": 0.018407068000016125
+          }
+        },
+        "id": "encrypted-read",
+        "sample_counts": {
+          "baseline": 10,
+          "current": 10
+        },
+        "summary": {
+          "baseline": {
+            "cpu_seconds": {
+              "maximum": 0.312766,
+              "median": 0.30717649999999996,
+              "minimum": 0.303582
+            },
+            "peak_rss_kib": {
+              "maximum": 31460,
+              "median": 31442.0,
+              "minimum": 31360
+            },
+            "system_cpu_seconds": {
+              "maximum": 0.021983,
+              "median": 0.0175105,
+              "minimum": 0.014983999999999999
+            },
+            "user_cpu_seconds": {
+              "maximum": 0.293562,
+              "median": 0.28994949999999997,
+              "minimum": 0.285607
+            },
+            "wall_seconds": {
+              "maximum": 0.31428128199996763,
+              "median": 0.3087602674999914,
+              "minimum": 0.30399522699997306
+            }
+          },
+          "current": {
+            "cpu_seconds": {
+              "maximum": 0.327764,
+              "median": 0.32603399999999993,
+              "minimum": 0.32409899999999997
+            },
+            "peak_rss_kib": {
+              "maximum": 33420,
+              "median": 33418.0,
+              "minimum": 33276
+            },
+            "system_cpu_seconds": {
+              "maximum": 0.02698,
+              "median": 0.0230335,
+              "minimum": 0.012981999999999999
+            },
+            "user_cpu_seconds": {
+              "maximum": 0.312567,
+              "median": 0.30257749999999994,
+              "minimum": 0.29909199999999997
+            },
+            "wall_seconds": {
+              "maximum": 0.32879037700001845,
+              "median": 0.32716733550000754,
+              "minimum": 0.324580042999969
+            }
+          }
+        }
+      },
+      {
+        "comparison": {
+          "cpu_seconds": {
+            "current_to_baseline_median_ratio": 0.9715503636454462,
+            "median_difference": -0.007688499999999987
+          },
+          "peak_rss_kib": {
+            "current_to_baseline_median_ratio": 0.9282034976152623,
+            "median_difference": -2258.0
+          },
+          "wall_seconds": {
+            "current_to_baseline_median_ratio": 0.977306292534711,
+            "median_difference": -0.006147625500034337
+          }
+        },
+        "id": "plan-only-startup",
+        "sample_counts": {
+          "baseline": 10,
+          "current": 10
+        },
+        "summary": {
+          "baseline": {
+            "cpu_seconds": {
+              "maximum": 0.29230199999999995,
+              "median": 0.2702495,
+              "minimum": 0.267697
+            },
+            "peak_rss_kib": {
+              "maximum": 31468,
+              "median": 31450.0,
+              "minimum": 31376
+            },
+            "system_cpu_seconds": {
+              "maximum": 0.025987999999999997,
+              "median": 0.019505,
+              "minimum": 0.015021999999999999
+            },
+            "user_cpu_seconds": {
+              "maximum": 0.27228199999999997,
+              "median": 0.2517505,
+              "minimum": 0.244887
+            },
+            "wall_seconds": {
+              "maximum": 0.29375268300003654,
+              "median": 0.2708956000000171,
+              "minimum": 0.26883097000001044
+            }
+          },
+          "current": {
+            "cpu_seconds": {
+              "maximum": 0.267382,
+              "median": 0.262561,
+              "minimum": 0.25659899999999997
+            },
+            "peak_rss_kib": {
+              "maximum": 29244,
+              "median": 29192.0,
+              "minimum": 28976
+            },
+            "system_cpu_seconds": {
+              "maximum": 0.021960999999999998,
+              "median": 0.01848,
+              "minimum": 0.011996
+            },
+            "user_cpu_seconds": {
+              "maximum": 0.24956499999999998,
+              "median": 0.246195,
+              "minimum": 0.23762899999999998
+            },
+            "wall_seconds": {
+              "maximum": 0.2688608820000127,
+              "median": 0.2647479744999828,
+              "minimum": 0.25844039599996904
+            }
+          }
+        }
+      }
+    ],
+    "gates": {
+      "applied": true,
+      "contract": "rc3-p04-v1",
+      "failures": [],
+      "minimum_repeats": 10,
+      "noise_policy": "One retained alternating paired run; no automatic rerun or discarded sample",
+      "rules": {
+        "peak_rss_kib": {
+          "absolute_increase": 8192,
+          "relative_increase": 0.1
+        },
+        "wall_seconds": {
+          "absolute_increase": 0.025,
+          "relative_increase": 0.15
+        }
+      },
+      "schema": 1,
+      "status": "passed"
+    },
+    "hardware_throughput_measured": false,
+    "limitations": [
+      "Not a physical drive, controller, native utility or I/O throughput benchmark",
+      "Child RSS includes its lightweight collector's pre-exec footprint; that footprint is recorded separately and never subtracted",
+      "Small samples on a shared host; no CPU affinity, cache isolation or statistical significance claim",
+      "Version changes include added validation/provenance; a longer software run is not a storage throughput regression",
+      "A passed applied gate meets the declared software wall/RSS limits; it makes no storage throughput claim"
+    ],
+    "measurement": {
+      "collector_resources_included": false,
+      "concurrent_measured_processes": 1,
+      "cpu_and_memory": "Per-child Linux wait4 rusage from a fresh lightweight collector; CPU in seconds, peak resident set in KiB",
+      "environment": {
+        "COLUMNS": "80",
+        "LC_ALL": "C",
+        "LINES": "50",
+        "NO_COLOR": "1",
+        "TERM": "dumb",
+        "TZ": "UTC"
+      },
+      "fresh_resource_collector_per_process": true,
+      "ordering": "Alternating baseline/current order in paired iterations after one verified warm-up each",
+      "output": "Regular temporary files; digests retained, buffers removed",
+      "per_process_timeout_seconds": 30,
+      "repeats_per_source_and_case": 10,
+      "wall_clock": "perf_counter around process launch through wait4 completion; includes up to 2ms polling delay",
+      "warmups_per_source_and_case": 1
+    },
+    "physical_qualification_performed": false,
+    "status": "passed"
+  },
+  "python_lanes": {
+    "3.10": {
+      "cli_scenarios": 44,
+      "cli_status": "passed",
+      "method_count": 2219,
+      "method_outcomes": {
+        "passed": 2219
+      },
+      "package_status": "passed",
+      "python_version": "3.10.22"
+    },
+    "3.11": {
+      "cli_scenarios": 44,
+      "cli_status": "passed",
+      "method_count": 2219,
+      "method_outcomes": {
+        "passed": 2219
+      },
+      "package_status": "passed",
+      "python_version": "3.11.18"
+    },
+    "3.12": {
+      "cli_scenarios": 44,
+      "cli_status": "passed",
+      "method_count": 2219,
+      "method_outcomes": {
+        "passed": 2219
+      },
+      "package_status": "passed",
+      "python_version": "3.12.16"
+    },
+    "3.13": {
+      "cli_scenarios": 44,
+      "cli_status": "passed",
+      "method_count": 2219,
+      "method_outcomes": {
+        "passed": 2219
+      },
+      "package_status": "passed",
+      "python_version": "3.13.18"
+    },
+    "3.14": {
+      "cli_scenarios": 44,
+      "cli_status": "passed",
+      "method_count": 2219,
+      "method_outcomes": {
+        "passed": 2219
+      },
+      "package_status": "passed",
+      "python_version": "3.14.10"
+    },
+    "3.15": {
+      "cli_scenarios": 44,
+      "cli_status": "passed",
+      "method_count": 2219,
+      "method_outcomes": {
+        "passed": 2219
+      },
+      "package_status": "passed",
+      "python_version": "3.15.2"
+    },
+    "3.8": {
+      "cli_scenarios": 44,
+      "cli_status": "passed",
+      "method_count": 2219,
+      "method_outcomes": {
+        "passed": 2219
+      },
+      "package_status": "passed",
+      "python_version": "3.8.20"
+    },
+    "3.9": {
+      "cli_scenarios": 44,
+      "cli_status": "passed",
+      "method_count": 2219,
+      "method_outcomes": {
+        "passed": 2219
+      },
+      "package_status": "passed",
+      "python_version": "3.9.25"
+    },
+    "preview": {
+      "cli_scenarios": 44,
+      "cli_status": "passed",
+      "method_count": 2219,
+      "method_outcomes": {
+        "passed": 2219
+      },
+      "package_status": "passed",
+      "python_version": "3.16.0a2"
+    }
+  },
+  "requirement_association": {
+    "all_lane_method_catalogs_identical": true,
+    "rows_without_suite_association": [
+      {
+        "external_or_deferred": true,
+        "prior_id": "DT090-048",
+        "source_disposition": "external_open",
+        "source_register": "original"
+      },
+      {
+        "external_or_deferred": true,
+        "prior_id": "AM090-034",
+        "source_disposition": "external_open",
+        "source_register": "original"
+      },
+      {
+        "external_or_deferred": true,
+        "prior_id": "AM090-035",
+        "source_disposition": "external_open",
+        "source_register": "original"
+      },
+      {
+        "external_or_deferred": false,
+        "prior_id": "PERF-02",
+        "source_disposition": "review_residual_and_requalify",
+        "source_register": "rc3_finding"
+      },
+      {
+        "external_or_deferred": false,
+        "prior_id": "PERF-03",
+        "source_disposition": "review_residual_and_requalify",
+        "source_register": "rc3_finding"
+      },
+      {
+        "external_or_deferred": false,
+        "prior_id": "TOOL-02",
+        "source_disposition": "review_residual_and_requalify",
+        "source_register": "rc3_finding"
+      },
+      {
+        "external_or_deferred": false,
+        "prior_id": "QA-01",
+        "source_disposition": "review_residual_and_requalify",
+        "source_register": "rc3_finding"
+      },
+      {
+        "external_or_deferred": true,
+        "prior_id": "R4-07",
+        "source_disposition": "retain_and_requalify",
+        "source_register": "rc4_work"
+      }
+    ],
+    "semantic_requirement_acceptance_attested": false,
+    "summary": {
+      "inherited_rows": 172,
+      "reference_counts_by_kind": {
+        "document_or_receipt_reference": 2819,
+        "explicit_method": 6,
+        "external_acceptance_reference": 17,
+        "implementation_reference": 390,
+        "independent_companion": 26,
+        "module_association": 1036,
+        "test_support_or_unexecuted": 4,
+        "tool_or_harness_reference": 238
+      },
+      "row_flags_nonexclusive": {
+        "explicit_method_association": 2,
+        "external_or_deferred": 13,
+        "independent_companion_reference": 18,
+        "module_association": 164,
+        "no_suite_association": 8
+      }
+    }
+  },
+  "review_history": [
+    {
+      "observation": "First retrieved artifact belonged to the parallel pull_request merge run; recorded merge commit 6a1116d has the same Git tree as authored 91f190e. Primary evidence was then obtained from direct push run 48206606477 without relabelling either receipt."
+    },
+    {
+      "observation": "An initial local review assertion expected the historical 43 CLI count and stopped. The original current receipt and authored scenario catalog each contain 44 distinct passing scenarios; the assertion and current documentation were corrected. No product check failed."
+    }
+  ],
+  "reviewed_at_utc": "2026-12-09T01:52:57.194872+00:00",
+  "runtime_tree_sha256": "16fab379c2f8c8ec949cfee877e8ce1cef3ef01eac265fd3779544b0c4303028",
+  "schema": 1,
+  "source_commit": "91f190e1d229f2e880d5763391f6f2091a927796",
+  "source_tree": "15e7c1ece6b52953f2e0302b74adcb7ae6efd82e",
+  "status": "passed-for-recorded-software-scope",
+  "workflow_url": "https://github.com/Julesc013/disktest/actions/runs/48206606477"
+}

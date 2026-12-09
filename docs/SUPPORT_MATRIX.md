@@ -18,24 +18,29 @@ Consult the [qualification record](0.9.0/QUALIFICATION-STATUS.md) for exact exec
 
 ## Environment-specific software qualification
 
-Published RC5 source `f97f8f3` passed its final candidate workflow and
-independent public-download verification. Its permanent `VALIDATION.json`
-binds the released commit. The table below retains the integrated `7e0b6d4`
-review and separately executed native controls at their recorded source;
-those results are not relabelled as RC6 execution. See the
+RC6 integrated source `91f190e` passed its
+[complete hosted qualification](https://github.com/Julesc013/disktest/actions/runs/48206606477).
+The table describes that executed software scope. The separately retained
+[platform and pinned-fio receipts](0.9.0/rc6/receipts/platform-and-fio/README.md)
+bind `ccd9cb1` and the identical complete RC6 runtime. Historical RC5 results,
+including the 2,193-method review at `7e0b6d4`, retain their original source
+and are not counted as RC6 execution. The release workflow repeats validation
+against the final candidate commit; the selected release's permanent
+`VALIDATION.json` records that exact source. See the
 [qualification record](0.9.0/QUALIFICATION-STATUS.md) and
 [current RC6 status](0.9.0/rc6/STATUS.md).
 
-| Environment | Executed scope at the integrated review checkpoint | Not established |
+| Environment | Executed RC6 scope | Not established |
 | --- | --- | --- |
-| CPython 3.8–3.15 | Full 2,193-method suite and 43 synthetic CLI scenarios for each of eight pinned stable series; zero failures/errors/skips | Every future Python/platform combination |
+| CPython 3.8–3.15 | Full 2,219-method suite and 44 synthetic CLI scenarios for each of eight pinned stable series; zero failures/errors/skips | Every future Python/platform combination |
 | CPython 3.16.0a2 | Same full experimental lane passed | General preview-series compatibility |
-| CPython 3.8.0, Linux AArch64 | Native target-free/synthetic smoke, with portable routes on ARM | Full floor/ARM storage matrix |
-| CPython 3.7.17, native Darwin ARM64 | Explicit early refusal before target access | Native macOS storage support or Python below the floor |
+| CPython 3.8.0, Linux AArch64 | Six source-entry smoke checks on exact Python 3.8.0; 12 source/portable checks on native Linux AArch64 | Full floor/ARM storage matrix |
+| CPython 3.7.17, native Darwin ARM64 | 12 source/portable below-floor refusals and six source-entry Darwin refusals, all before target access | Native macOS storage support or Python below the floor |
 | Debian 12/13, Ubuntu 24.04 | Named source/portable/managed userspace and native-file controls | Independent booted kernels and physical controllers |
 | Arch Linux, Fedora 44, Rocky 9/10, Alpine 3.23 | Same declared named userspace and available-tool controls | SELinux enforcing systems, vendor kernel and actual bench |
 | UBI 8/9/10 | Reduced RHEL-family userspaces and declared available-tool controls | fio/ext4 absent in these lanes; actual RHEL host not certified |
 | SystemRescue 13.03 | Extracted verified ISO userspace, delivery/available file utilities | fio absence explicit; no boot, controller or overlay/persistence qualification |
+| fio 3.43 and pinned development snapshot | 61 disposable-file controls and nine named native runtime methods passed for each exact source build | Every fio version/build, physical behavior or production approval of the development snapshot |
 | Windows, BSD, other native Unix | Native storage backends not provided | All native target access and effect qualification |
 | Physical workshop | Named hardware/operator procedure only | No physical acceptance from synthetic or regular-file results |
 

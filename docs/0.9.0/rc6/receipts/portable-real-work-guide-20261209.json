@@ -1,0 +1,79 @@
+{
+  "schema": 1,
+  "status": "passed_for_documentation_scope",
+  "reviewed_at_utc": "2026-12-09T01:46:18.872214+00:00",
+  "reviewer": "independent delivery agent /root/rc6_delivery",
+  "base_commit": "91f190e1d229f2e880d5763391f6f2091a927796",
+  "scope": "Explicit administrator-owned portable pyz bench-use recipe, separate safe setup/diagnostics and interactive real procedure, in release notes and installation guide with quick-start link.",
+  "documentation_sha256": {
+    "docs/RELEASE_0.9.0-rc.6.md": "ee39f60ac90c5efca0c67f3e7417dc5100e558fca5a6f427e05ab9b454f69a4f",
+    "docs/INSTALLATION.md": "b3d7a2cee03f95b477085416833490c1ab5fbe2d8d1d1713c93c6d9d00abacb5",
+    "docs/QUICKSTART.md": "c699cf5873f962c705fc8d6c08fb25c4f21ec86413dfbb2492a04129d17787af"
+  },
+  "source_review_sha256": {
+    "disktest.py": "1a8ae2b941e90e6ee3c0a15bcc8c76fbebb3943c7328658fea3930b21c7b2d20",
+    "disktest_core/bootstrap.py": "0b978349062a986047146f80717c674c5eadc4dd5a20392350121cf7c0c5bef4",
+    "disktest_core/cli_schema.py": "e496f77e997b23d824361ca287eed4cdf5e429c24666b119a126076c6621f957",
+    "disktest_core/engine.py": "35d341a9f36b58323dac6817736ce476de48f9844a70256c004c7ce091d9520a",
+    "tests/test_delivery_rc3.py": "7f1c511a20c44284b36d15db9b1bfbabd4c136de9b46dc426632a9d7d8a0bbb0"
+  },
+  "syntax_checks": [
+    {
+      "path": "docs/RELEASE_0.9.0-rc.6.md",
+      "block": 1,
+      "command": [
+        "/bin/sh",
+        "-n"
+      ],
+      "script": "disktest_pyz=\"$PWD/DiskTest-0.9.0-rc.6.pyz\"\ndisktest_portable=$(sudo mktemp -d /opt/disktest-portable.XXXXXX) &&\nsudo install -o root -g root -m 0644 -- \"$disktest_pyz\" \"$disktest_portable/disktest.pyz\" &&\nsudo /usr/bin/python3 -I -S \"$disktest_portable/disktest.pyz\" --version &&\nsudo /usr/bin/python3 -I -S \"$disktest_portable/disktest.pyz\" --doctor --no-log",
+      "exit_status": 0
+    },
+    {
+      "path": "docs/RELEASE_0.9.0-rc.6.md",
+      "block": 2,
+      "command": [
+        "/bin/sh",
+        "-n"
+      ],
+      "script": "sudo /usr/bin/python3 -I -S \"$disktest_portable/disktest.pyz\"",
+      "exit_status": 0
+    },
+    {
+      "path": "docs/INSTALLATION.md",
+      "block": 1,
+      "command": [
+        "/bin/sh",
+        "-n"
+      ],
+      "script": "disktest_pyz=\"$HOME/Downloads/YOUR_APPLICATION.pyz\"\ndisktest_portable=$(sudo mktemp -d /opt/disktest-portable.XXXXXX) &&\nsudo install -o root -g root -m 0644 -- \"$disktest_pyz\" \"$disktest_portable/disktest.pyz\" &&\nsudo /usr/bin/python3 -I -S \"$disktest_portable/disktest.pyz\" --version &&\nsudo /usr/bin/python3 -I -S \"$disktest_portable/disktest.pyz\" --doctor --no-log",
+      "exit_status": 0
+    },
+    {
+      "path": "docs/INSTALLATION.md",
+      "block": 2,
+      "command": [
+        "/bin/sh",
+        "-n"
+      ],
+      "script": "sudo /usr/bin/python3 -I -S \"$disktest_portable/disktest.pyz\"",
+      "exit_status": 0
+    }
+  ],
+  "syntax_check_count": 4,
+  "source_findings": [
+    "Source/pyz bootstrap checks Linux/Python floor, isolated plus no-site flags for root, and administrator ownership/nonreplaceable parents for archive and interpreter before application imports.",
+    "A root-owned mode-0644 archive in a fresh administrator-owned mktemp directory meets the documented ordinary-file ownership/mode requirement; the trusted system interpreter is an explicit prerequisite.",
+    "CLI declares doctor as read-only without target access or installation; engine device-free helper path rejects target references.",
+    "Existing tests/test_delivery_rc3.py exercises source/pyz initial-startup guards with controlled production-guard invocation; this documentation review does not claim a new administrator execution."
+  ],
+  "effective_uid": 1000,
+  "privileged_commands_executed": 0,
+  "physical_target_operations": 0,
+  "runtime_changes": false,
+  "new_tests_added": false,
+  "limitations": [
+    "The four recipe shell blocks were syntax-checked, not executed with sudo; this ordinary-account review did not create /opt staging.",
+    "No real interactive target-selection or physical operation was run. Existing hosted bootstrap and administrator lifecycle results retain their separately recorded scopes.",
+    "Final candidate validation must bind the eventual documentation source commit; no hosted run was restarted by this documentation review."
+  ]
+}

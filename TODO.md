@@ -14,23 +14,33 @@ candidate with its own source, verification and publication.
 
 ## RC6 software, delivery and documentation
 
+This is the software review checkpoint before publication. The sealed candidate
+workflow executes the remaining publication-phase items. Its live result is on
+[the release page](https://github.com/Julesc013/disktest/releases/tag/v0.9.0-rc.6);
+[the development checklist](https://github.com/Julesc013/disktest/blob/dev/TODO.md)
+records subsequent closeout without changing the downloaded source snapshot.
+
 - [x] Recover actual RC5 tag, commit, release, seven assets and successful
   independent public-download verification; retain its original receipt.
-- [ ] Complete the bounded implementation and delivery audit, repair concrete
-  defects, and record focused regression evidence.
-- [ ] Reconcile the product README, current guidance, roadmap, requirement
-  status and release notes with actual behavior and publication state.
-- [ ] Verify the advertised single-file, portable source, managed install,
-  wheel and source-build routes with exact commands and side effects.
-- [ ] Close applicable performance and footprint findings with measurements;
-  keep unmeasured physical throughput and long-run behavior explicit.
-- [ ] Complete RC6 version/source/package identity and current reviewed
-  readiness evidence without relabelling RC5 receipts.
-- [ ] Run the required final exact-source regression, CLI, native-file,
-  userspace, screen and package gates; retain actual failures and skips.
-- [ ] Publish the new non-latest RC6 prerelease, preserving RC5.
-- [ ] Independently download and verify the published RC6 assets, source,
-  checksums, rebuild and safe launch routes; retain the result on dev.
+- [x] Complete the bounded implementation/delivery audit, repair concrete
+  findings and retain focused regression evidence.
+- [x] Reconcile the product README, current guides, roadmap, requirements and
+  release notes with actual behavior and recorded publication state.
+- [x] Check single-file, portable source, managed, wheel and source-build
+  routes, with exact commands, ownership requirements and local effects.
+- [x] Close applicable performance/footprint findings with measured scope;
+  keep physical throughput and sustained-history limitations explicit.
+- [x] Qualify the authored runtime/tools in the full interpreter, CLI,
+  native-file, userspace, capture, package and lifecycle matrix; retain
+  original failures, skips and their resolutions.
+- [x] Review current gate-specific evidence and requirement associations
+  without relabelling historical execution commits.
+- [ ] Run the final sealed-source candidate workflow and publish the new
+  ordinary, non-latest RC6 prerelease, preserving RC5.
+- [ ] Independently verify actual public downloads, source/checksums/rebuild
+  and safe entry routes; retain the resulting receipt on dev.
+- [ ] Apply the prepared product homepage README after successful public
+  verification, preserving the stable runtime and latest stable release.
 
 ## Completed RC5 software and documentation
 

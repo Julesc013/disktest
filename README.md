@@ -1,54 +1,31 @@
 # DiskTest
 
-**An adaptive Linux drive-testing and qualification workflow.**
+DiskTest helps a Linux workshop answer three questions about a drive: **Which drive am I testing? What will the test do to it? What did it actually pass?** It checks what the system can see, shows the proposed operations for your approval, and records completed checks, failures and anything it could not verify.
 
-DiskTest identifies a drive, checks its current state, builds an applicable procedure and records what actually completed. Native Linux storage tools work through one reviewed interface with explicit target approval, checked operation effects and clear results.
-
-[Downloads](https://github.com/Julesc013/disktest/releases) · [Quick start](https://github.com/Julesc013/disktest/blob/v0.9.0-rc.6/docs/QUICKSTART.md) · [Installation](https://github.com/Julesc013/disktest/blob/v0.9.0-rc.6/docs/INSTALLATION.md) · [Support](https://github.com/Julesc013/disktest/blob/v0.9.0-rc.6/docs/SUPPORT_MATRIX.md) · [Terminal gallery](https://github.com/Julesc013/disktest/blob/v0.9.0-rc.6/docs/TERMINAL_GALLERY.md)
-
-![DiskTest options and review in an 80-column terminal](https://raw.githubusercontent.com/Julesc013/disktest/v0.9.0-rc.6/docs/images/keyboard-80x24-options.png)
-
-Actual application output using synthetic hardware. The gallery demonstrates software behavior; it does not establish acceptance of a physical drive.
+[Download the application used in these examples](https://github.com/Julesc013/disktest/releases/tag/v0.9.0-rc.6) · [All releases](https://github.com/Julesc013/disktest/releases) · [Quick start](https://github.com/Julesc013/disktest/blob/v0.9.0-rc.6/docs/QUICKSTART.md) · [Installation](https://github.com/Julesc013/disktest/blob/v0.9.0-rc.6/docs/INSTALLATION.md)
 
 ## Start with a download
 
-Use a complete release download for the workflow described here. Its linked guides match that download; files on a selected repository branch may differ. Linux and Python 3.8 or newer are required. Prefer a maintained interpreter. The application uses the Python standard library. Real storage work also requires the native utilities applicable to the selected procedure.
+Try the simulator first. You need Linux and Python 3.8 or newer. You can do this without connecting a test drive, installing DiskTest or using administrator privileges.
 
-**For a first try, download the single-file Python archive (`.pyz`).** Compare its SHA-256 with the matching entry in the release's `SHA256SUMS`. You can then name the verified file `disktest.pyz` and keep it in a folder such as `~/Tools/DiskTest/`. Open a terminal in that folder and run:
-
-```sh
-python3 -I -S disktest.pyz --simulate sata-hdd --interactive --no-log
-```
-
-Inspect an SSD plan without running the simulated procedure:
+1. Open the download linked above. Under **Assets**, download the file ending in `.pyz` and the file named `SHA256SUMS` into the same empty folder.
+2. Open a terminal in that folder. Run the commands below in order. Continue only if the checksum reports **OK** for the downloaded application.
+3. In the simulation, open **Details** to inspect the proposed work. Choose **Start** to see the simulated procedure, or **Quit** to leave. The example uses a fictional hard drive and disables file logging.
 
 ```sh
-python3 -I -S disktest.pyz --simulate sata-ssd --plan-only --no-log
+sha256sum --ignore-missing -c SHA256SUMS
+python3 -I -S DiskTest-0.9.0-rc.6.pyz --simulate sata-hdd --interactive --no-log
 ```
 
-Simulation does not access real drives. These examples disable activity-file recording. The archive contains the application, not a Python interpreter.
+![DiskTest options and review in an 80-column terminal](https://raw.githubusercontent.com/Julesc013/disktest/v0.9.0-rc.6/docs/images/keyboard-80x24-options.png)
 
-## Choose how to use it
-
-| Route | How to run it | Benefits and local effects |
-| --- | --- | --- |
-| Single-file portable | Run the verified `.pyz` with `python3 -I -S` and its filename or quoted full path. | One file, no extraction, installation or PATH change. Requires Python and applicable native tools. |
-| Portable source folder | Extract the entire source ZIP; from that folder run `python3 -I -S disktest.py`. | Readable source, installer, guides and retained evidence. Keep `disktest.py` beside `disktest_core/`; the launcher alone is not the application. |
-| Command for your account | From extracted source, preview `python3 -I -S install.py --scope user`, then repeat with `--apply`. Run `"$HOME/.local/bin/disktest"`. | Owned installation under `~/.local`, with status, upgrade, rollback and removal. No administrator authority is granted. |
-| Custom or movable folder | Add `--scope custom --prefix "$HOME/Scripts/disktools"`, or use `--scope portable` with that prefix; preview, then add `--apply`. | Run `"$HOME/Scripts/disktools/bin/disktest"`. Portable installations can move on the same host while their recorded interpreter remains available; optional absolute shell hooks need reactivation. |
-| Workshop system command | In a verified administrator-controlled source directory, preview `sudo /usr/bin/python3 -I -S install.py --scope system`, then repeat with `--apply`. | Installs under `/usr/local`; run `sudo /usr/local/bin/disktest` for authorized real work. No setuid helper, sudoers entry or automatic updater. |
-| Python virtual environment | Install the downloaded wheel with the environment's `python -m pip install --no-index --no-deps WHEEL_FILE`. | Ordinary isolated Python package; pip owns its lifecycle. Its console refuses elevated use. |
-| Build from Python source | Use the source distribution with a local packaging frontend to build a wheel offline. | Compact application/build source; building writes a wheel without installing it. Full operator guides and the managed installer come in the source ZIP. |
-
-The release page supplies exact asset names, checksum commands and copyable examples. The [installation guide](https://github.com/Julesc013/disktest/blob/v0.9.0-rc.6/docs/INSTALLATION.md) covers first-time system setup, PATH, shell activation, upgrades, status, rollback and removal. Installer previews are read-only; `--apply` performs the displayed changes. Portable execution can still write activity logs when recording is enabled. Use administrator-controlled code and interpreter paths for elevated work; do not elevate a user-writable installation or environment.
-
-Adaptive LSBLK is an optional independent companion. DiskTest can use an existing supported inventory provider, stock `lsblk` or kernel observations. It never silently replaces the companion or installs native packages.
+The review screen shows the selected target, proposed work and available controls. [More terminal examples](https://github.com/Julesc013/disktest/blob/v0.9.0-rc.6/docs/TERMINAL_GALLERY.md).
 
 ## One procedure adapted to the drive
 
-**Normal qualification can erase all data.** A full-read workload does not by itself make the whole procedure non-destructive: applicable temporary metadata, filesystem and sample writes can still be included. Review the actual plan.
+**A normal real-drive procedure can erase all data on the selected drive.** The full-device workload is only one part of the plan. Even a drive with a full-read default can receive writes during temporary partition, filesystem or sample checks.
 
-| Drive or selected scope | Typical full-device work | Other applicable work |
+| Drive or selection | Usual full-device operation | Other work or restrictions |
 | --- | --- | --- |
 | Ordinary generic HDD | Full persisted zero write | Health, supported self-test, temporary metadata/filesystem, verified samples and cleanup |
 | Generic SATA/SAS/NVMe SSD | Full logical read | Health, supported self-test, temporary metadata and verified samples; final discard is opt-in |
@@ -57,52 +34,48 @@ Adaptive LSBLK is an optional independent companion. DiskTest can use an existin
 | EMC/Sun/3PAR specialist | Eligible full logical read | Preserve contents/configuration, retain observations and intended-system acceptance obligations |
 | Active, conflicting, unsupported or unsafe endpoint | Supported observations where safe | Explicit hold or handoff with missing coverage explained |
 
-Identity, geometry, media, security, current use, tool capabilities and work requirements determine the proposal. Ordinary HP/HPE branding is not a write prohibition; explicit 3PAR evidence takes specialist precedence. Selecting preservation never waives an unmet requirement. DiskTest does not change sector format, disable protection information, unlock encryption or repair firmware.
-
-For a trusted system installation, `sudo /usr/local/bin/disktest` starts the reviewed workshop flow. Select the exact target and compare its physical label, serial and capacity. Check the work order, data/layout warnings, proposed operations and required evidence before approving. No drive is preselected; Start defaults to No. Mounted, system, active and unresolved-use targets remain technical holds. See the [workshop procedure](https://github.com/Julesc013/disktest/blob/v0.9.0-rc.6/docs/WORKSHOP_PROCEDURE.md).
-
 ## Review, control and record
 
-Options changes the proposed coverage and run settings. Details explains the plan, exact commands and retained observations. Help explains the current choice; Back returns to the previous view. Changing the target or material scope requires new approval.
+1. **Prepare the bench.** Follow the [system installation guide](https://github.com/Julesc013/disktest/blob/v0.9.0-rc.6/docs/INSTALLATION.md#first-workshop-system-installation) for a trusted administrator-owned installation. Confirm which physical drive is expendable, which changes are authorized and where its log will be kept. Choose a log destination on separate storage.
+2. **Select the target.** Start the installed workshop command with `sudo /usr/local/bin/disktest`. Choose the log level and compare the listed model, serial and capacity with the physical label. No drive is selected by default.
+3. **Read the proposed work.** Open **Details** for commands and required checks. **Options** changes settings. If the drive must retain its contents, select **Preserve data** and review the resulting restrictions. Leave Start at **No** whenever the target or scope is uncertain.
+4. **Watch and finish.** Ctrl+C opens the control view. Check the reported worker state before taking further action. At the end, read **Result**, **Why** and **Next**, including any missing checks. Save the qualification report if required.
 
-During work, Ctrl+C opens the current status/control view with observed progress, activity and recording state. Repeated Ctrl+C retains those controls. A continuing or unresolved worker is not described as safely paused. Required ownership remains held until the actual activity can be accounted for.
-
-Display and file recording are independent. Log choices are **None, Concise, Normal, Verbose and Debug**. Meaningful invocations enable recording by default; choose None or `--no-log` to disable it. Help and version queries create no activity file. Log destinations must remain safe for the selected drive. Qualification-report export is optional.
-
-Recovery can reuse reviewed settings in a fresh run. It never imports earlier approval, worker ownership or completed coverage, and it does not undo earlier changes to a drive. See [run recovery](https://github.com/Julesc013/disktest/blob/v0.9.0-rc.6/docs/RUN_RECOVERY.md).
-
-## Discover and configure
-
-From the folder containing the verified single-file archive:
-
-```sh
-python3 -I -S disktest.pyz --help
-python3 -I -S disktest.pyz --doctor --no-log
-python3 -I -S disktest.pyz --list-scenarios --no-log
-python3 -I -S disktest.pyz config show --json --no-log
-```
-
-These helpers do not start a drive procedure. The doctor reports observed tool presence and capabilities; those observations do not prove suitability for a particular target. Typical Linux tools include `smartmontools`, `util-linux`, `coreutils`, `fio` (Flexible I/O Tester), `parted`, `e2fsprogs`, `sg3-utils`, `hdparm` and `nvme-cli`. The applicable subset depends on the procedure. See [settings and policy](https://github.com/Julesc013/disktest/blob/v0.9.0-rc.6/docs/SETTINGS_AND_POLICY.md) and [diagnostics and limits](https://github.com/Julesc013/disktest/blob/v0.9.0-rc.6/docs/DIAGNOSTICS_AND_LIMITS.md).
+[Workshop procedure](https://github.com/Julesc013/disktest/blob/v0.9.0-rc.6/docs/WORKSHOP_PROCEDURE.md) · [Physical qualification](https://github.com/Julesc013/disktest/blob/v0.9.0-rc.6/docs/PHYSICAL_QUALIFICATION.md) · [Settings and policy](https://github.com/Julesc013/disktest/blob/v0.9.0-rc.6/docs/SETTINGS_AND_POLICY.md)
 
 ## Understand the result
 
-| Disposition | Meaning |
+| Result | What to do with it |
 | --- | --- |
-| PASS — procedure completed | Required technical evidence for the approved procedure is established; deployment acceptance is separate. |
-| FAIL DRIVE | Established evidence indicates an unacceptable device condition. |
-| HOLD | Missing, contradictory or incomplete evidence, current use or another restriction prevents qualification. |
-| TRANSFER — diagnostics only | Useful observations retained; a compatible intended environment or backend is still needed. |
-| TRANSFER — local checks completed | Required permitted local work completed; specialist intended-system acceptance remains pending. |
-| STOPPED UNSAFE | A specific hazard stopped progression. |
+| PASS — procedure completed | Review the evidence for the approved procedure and apply your deployment acceptance criteria. |
+| FAIL DRIVE | Record the demonstrated fault and follow your workshop's fault disposition. |
+| HOLD | Read the missing requirement, conflicting observation or current-use restriction before deciding on further work. |
+| TRANSFER | Hand the evidence to the intended system or specialist. The summary distinguishes diagnostic observations from completed local checks. |
+| STOPPED UNSAFE | Read the hazard and resolve it before attempting another procedure. |
 
-The summary separates the result, its cause, next action, achieved/missing coverage and recording delivery. A completed write is not a readback; progress bytes are not completed coverage. Automated software, simulation and regular- file tests do not establish physical controller, cache, firmware or operator acceptance. The selected release includes its exact validation record.
+## Choose how to use it
+
+| I want to… | Use |
+| --- | --- |
+| Try DiskTest on one machine | The single-file `.pyz` shown above. It contains the application and uses the host Python interpreter. |
+| Read the source or run without installing | Extract the complete source ZIP. Keep `disktest.py` beside `disktest_core/`. Run the launcher from that directory. |
+| Install a workshop command | Use `install.py` from the verified source ZIP. It previews by default. The installation guide covers user, system, custom and portable prefixes, upgrades, rollback and removal. Elevated runs require administrator-controlled code and interpreter paths. |
+| Use Python packaging | Use the wheel in an ordinary user virtual environment, or build the wheel offline from the source distribution. The wheel's console entry refuses elevated use. |
+
+## Discover and configure
+
+Run `--help` for commands, `--doctor --no-log` for the host tool inventory, or `--list-scenarios --no-log` for other simulations. Supply those arguments after the same Python interpreter and archive name used above. Real operations use the applicable installed Linux utilities. [Support matrix](https://github.com/Julesc013/disktest/blob/v0.9.0-rc.6/docs/SUPPORT_MATRIX.md) · [Diagnostics and limits](https://github.com/Julesc013/disktest/blob/v0.9.0-rc.6/docs/DIAGNOSTICS_AND_LIMITS.md).
+
+## Display, activity logs and recovery
+
+Screen detail and file recording are independent. Choose **Debug** logging for detailed workshop feedback, **Verbose** for a complete human-readable record, or **None** for no activity file. Concise and Normal logs are summaries. Recovery can reuse reviewed settings in a fresh run. It requires fresh target approval and starts with no inherited coverage. [Recovery guide](https://github.com/Julesc013/disktest/blob/v0.9.0-rc.6/docs/RUN_RECOVERY.md).
 
 ## Documentation and development
 
-[Quick start](https://github.com/Julesc013/disktest/blob/v0.9.0-rc.6/docs/QUICKSTART.md) · [Installation and lifecycle](https://github.com/Julesc013/disktest/blob/v0.9.0-rc.6/docs/INSTALLATION.md) · [Support matrix](https://github.com/Julesc013/disktest/blob/v0.9.0-rc.6/docs/SUPPORT_MATRIX.md) · [Physical qualification](https://github.com/Julesc013/disktest/blob/v0.9.0-rc.6/docs/PHYSICAL_QUALIFICATION.md) · [Architecture](https://github.com/Julesc013/disktest/blob/v0.9.0-rc.6/docs/ARCHITECTURE.md) · [Roadmap](https://github.com/Julesc013/disktest/blob/v0.9.0-rc.6/docs/ROADMAP.md) · [Contributing](https://github.com/Julesc013/disktest/blob/v0.9.0-rc.6/CONTRIBUTING.md)
+[Architecture](https://github.com/Julesc013/disktest/blob/v0.9.0-rc.6/docs/ARCHITECTURE.md) · [Release evidence](https://github.com/Julesc013/disktest/blob/v0.9.0-rc.6/docs/0.9.0/QUALIFICATION-STATUS.md) · [Roadmap](https://github.com/Julesc013/disktest/blob/v0.9.0-rc.6/docs/ROADMAP.md) · [Contributing](https://github.com/Julesc013/disktest/blob/v0.9.0-rc.6/CONTRIBUTING.md) · [Report an issue](https://github.com/Julesc013/disktest/issues)
 
-Report reproducible defects through [GitHub Issues](https://github.com/Julesc013/disktest/issues) with the exact program version, environment, command and redacted logs.
+For a bug report, include the program version, Linux and controller details, expected and observed behavior, and a redacted log. Replace real serial numbers with consistent aliases so observations can still be matched to the same drive.
 
 ### License
 
-No license file is currently included; licensing terms have not been declared.
+No license file is currently included. Licensing terms have not been declared.

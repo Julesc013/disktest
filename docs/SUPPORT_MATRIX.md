@@ -18,10 +18,13 @@ Consult the [qualification record](0.9.0/QUALIFICATION-STATUS.md) for exact exec
 
 ## Environment-specific software qualification
 
-The current RC5 integrated source at `7e0b6d4` passed its full hosted
-matrix and separately executed native platform controls. Final publication
-retains the exact selected commit and checks in `VALIDATION.json`.
-See the [qualification record](0.9.0/QUALIFICATION-STATUS.md).
+Published RC5 source `f97f8f3` passed its final candidate workflow and
+independent public-download verification. Its permanent `VALIDATION.json`
+binds the released commit. The table below retains the integrated `7e0b6d4`
+review and separately executed native controls at their recorded source;
+those results are not relabelled as RC6 execution. See the
+[qualification record](0.9.0/QUALIFICATION-STATUS.md) and
+[current RC6 status](0.9.0/rc6/STATUS.md).
 
 | Environment | Executed scope at the integrated review checkpoint | Not established |
 | --- | --- | --- |

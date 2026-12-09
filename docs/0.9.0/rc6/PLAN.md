@@ -30,6 +30,7 @@ authorized by the owner, not a request for another planning-only handoff.
 | Qualify the actual candidate | Run required interpreter/userspace/software/native-file/package/profile lanes, review failures, keep skipped/unsupported evidence explicit |
 | Publish RC6 | Commit reviewed inputs and gate evidence, seal the exact input register, execute the candidate release workflow, publish seven assets |
 | Verify the download | Independently obtain published assets, verify checksums/source/package identity and safe smoke commands, retain the result and final source identity on dev |
+| Refresh the repository homepage | After successful publication verification, update main's README only with product-focused download guidance; do not change its runtime or trigger stable publication |
 
 ## Work ownership and continuity
 

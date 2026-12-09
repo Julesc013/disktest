@@ -1,0 +1,135 @@
+{
+  "schema": 1,
+  "status": "passed",
+  "version": "0.9.0-rc.5",
+  "tag": "v0.9.0-rc.5",
+  "commit": "f97f8f31b9fe8701a4ca7dd659e0a1bc809f5961",
+  "tree": "481abdae52851f4c2561d5922bb4d9ed596aa490",
+  "release_id": 473170023,
+  "release_url": "https://github.com/Julesc013/disktest/releases/tag/v0.9.0-rc.5",
+  "published_at": "2026-12-08T02:51:58Z",
+  "prerelease": true,
+  "draft": false,
+  "github_immutable_flag": false,
+  "latest_stable": "v0.8.5",
+  "main_commit": "bb5dda89f516231fb27edff3dd56f7c3e63a52c2",
+  "companion_assets_unchanged": true,
+  "assets": [
+    {
+      "name": "DELIVERY_MANIFEST.json",
+      "bytes": 7121,
+      "sha256": "70dd4656ebbeade117b01a72e19b969373d2a168ae8d0a05dc788185b447b32d",
+      "api_digest": "sha256:70dd4656ebbeade117b01a72e19b969373d2a168ae8d0a05dc788185b447b32d"
+    },
+    {
+      "name": "DiskTest-0.9.0-rc.5-python.zip",
+      "bytes": 111653477,
+      "sha256": "3464968a5d444d14aa0dc0dc66cf65c7c02aa17ad422e13cd974da2ede76c79f",
+      "api_digest": "sha256:3464968a5d444d14aa0dc0dc66cf65c7c02aa17ad422e13cd974da2ede76c79f"
+    },
+    {
+      "name": "DiskTest-0.9.0-rc.5.pyz",
+      "bytes": 1253176,
+      "sha256": "cff06b8fac126f173766ac1344ac83743553c554f39de996a41b3d3b28d151cf",
+      "api_digest": "sha256:cff06b8fac126f173766ac1344ac83743553c554f39de996a41b3d3b28d151cf"
+    },
+    {
+      "name": "SHA256SUMS",
+      "bytes": 550,
+      "sha256": "0208dc04dd41c78e53f0b711954cd745bdb71c97018d28b34f656f1aea173bbf",
+      "api_digest": "sha256:0208dc04dd41c78e53f0b711954cd745bdb71c97018d28b34f656f1aea173bbf"
+    },
+    {
+      "name": "VALIDATION.json",
+      "bytes": 21346011,
+      "sha256": "271f2f5c430559d06aa5f3bbd1a10742964d0cb3a6958862c5ecc1d923a0c6fe",
+      "api_digest": "sha256:271f2f5c430559d06aa5f3bbd1a10742964d0cb3a6958862c5ecc1d923a0c6fe"
+    },
+    {
+      "name": "disktest-0.9.0rc5-py3-none-any.whl",
+      "bytes": 1271163,
+      "sha256": "2b5b5f64ce8420ccaf31a2660a7c7f6ffcb1fc5c4818de121a5ae6d2e25d31fe",
+      "api_digest": "sha256:2b5b5f64ce8420ccaf31a2660a7c7f6ffcb1fc5c4818de121a5ae6d2e25d31fe"
+    },
+    {
+      "name": "disktest-0.9.0rc5.tar.gz",
+      "bytes": 324905,
+      "sha256": "a6d578ce8dc3ea63e852a61a78df660e2e028eabc6f55e872e29a952f9221665",
+      "api_digest": "sha256:a6d578ce8dc3ea63e852a61a78df660e2e028eabc6f55e872e29a952f9221665"
+    }
+  ],
+  "readiness": {
+    "required": true,
+    "status": "passed",
+    "version": "0.9.0-rc.5",
+    "source": {
+      "algorithm": "sha256-tracked-inputs-v1",
+      "sha256": "1b2939231178ac8858ab527fe8f9bba89f0463b544c10e6127b0ca51a6de27d9"
+    },
+    "register": "docs/0.9.0/rc5/RELEASE-READINESS.json",
+    "register_sha256": "96f5d92fa494b414688bdc604d3c7856a7efd13c1af46ba06b4cd272b9c345f4",
+    "gates": [
+      "R5-G1",
+      "R5-G2",
+      "R5-G3",
+      "R5-G4",
+      "R5-G5",
+      "R5-G6",
+      "R5-G7",
+      "R5-G8",
+      "R5-G9"
+    ],
+    "stable_components": []
+  },
+  "screen_contracts": 82,
+  "validation_sha256": "271f2f5c430559d06aa5f3bbd1a10742964d0cb3a6958862c5ecc1d923a0c6fe",
+  "runtime_tree_sha256": "963589403b0ebca4851e8ba1e1b01b538cab3becdf1ccc5fe2c7b784c4067124",
+  "independent_exact_rebuild_and_validation": true,
+  "check_results": [
+    {
+      "check": "extracted source version",
+      "exit": 0,
+      "stdout_sha256": "1213068b4de4e29e84756f069f68c31cf63ee35fd4b56c87f7228e6bdd9e08e4",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "check": "extracted source safe synthetic plan",
+      "exit": 0,
+      "stdout_sha256": "5b13d00b43173113a35a50f070d3b85e54cfe87be691b4200c8f73c650f7fa05",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "check": "public pyz version",
+      "exit": 0,
+      "stdout_sha256": "1213068b4de4e29e84756f069f68c31cf63ee35fd4b56c87f7228e6bdd9e08e4",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "check": "public pyz safe synthetic plan",
+      "exit": 0,
+      "stdout_sha256": "5b13d00b43173113a35a50f070d3b85e54cfe87be691b4200c8f73c650f7fa05",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "check": "disposable ordinary venv",
+      "exit": 0,
+      "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "check": "offline downloaded wheel",
+      "exit": 0,
+      "stdout_sha256": "95d6f87ab117a4133963f70a1edaae4dd6da93c055126caa6ae591f621a64f46",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "check": "installed wheel version",
+      "exit": 0,
+      "stdout_sha256": "1213068b4de4e29e84756f069f68c31cf63ee35fd4b56c87f7228e6bdd9e08e4",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    }
+  ],
+  "physical_qualification": false,
+  "operator_qualification": false,
+  "workflow_url": "https://github.com/Julesc013/disktest/actions/runs/47974290764"
+}

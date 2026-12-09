@@ -11,13 +11,17 @@ rewrites. [Current qualification](0.9.0/QUALIFICATION-STATUS.md) ·
 
 | Milestone | Scope and exit criterion |
 | --- | --- |
-| 0.9 RC5 | Integrated runtime, canonical settings/capabilities, execution and evidence, UI/gallery, four-format delivery, current docs; exact-source software matrix, reviewed G1–G9 and immutable release verification G10. |
-| Field evaluation | Use the actual published candidate on named authorized expendable media and record unexpected behavior, permitted scope, results and usability. A new RC is conditional on findings, not automatic. |
+| 0.9 RC5 — published | Integrated runtime, canonical settings/capabilities, execution and evidence, UI/gallery and four-format delivery. Exact-source candidate workflow and G1–G10 passed at `f97f8f3`; [public-download receipt](0.9.0/rc5/receipts/publication-f97f8f3/README.md) is retained. |
+| 0.9 RC6 — current completion | Repair concrete implementation/delivery findings; reconcile current docs and source-bound status; verify portable and installed usage; qualify and publish a new downloadable candidate while preserving RC5. Follow the [plan](0.9.0/rc6/PLAN.md) and [actual status](0.9.0/rc6/STATUS.md). |
+| Field evaluation | Use the actual published candidate on named authorized expendable media and record unexpected behavior, permitted scope, results and usability. Feed reproducible findings into the next candidate or stable work. |
 | 0.9 stable | Complete applicable hardware, operator, company, design and 1.0-readiness acceptance (G11); distinct stable build, migration and exact-source qualification. Freeze the supported public contract. |
 | 1.0 | Consolidate fixes from practical use, independently qualify its actual source/package; unset activity-file level becomes Verbose while explicitly saved choices remain explicit. Linux-first scope continues. |
 | Later major versions | Consider native non-Linux storage backends, additional adapters and delivery packaging only with independent effect, identity, ownership and lifecycle evidence. |
 
 Historical planning/failed attempts remain in the [RC5 dossier](0.9.0/rc5/README.md).
+RC6 is explicitly requested; it does not wait for physical testing before
+software completion and prerelease publication. Each new candidate still
+requires its own applicable software and delivery evidence.
 The [stable protocol](0.9.0/STABLE-ACCEPTANCE.md) defines the mandatory external
 gate. A synthetic PASS, userspace image or full automated suite is not a
 physical acceptance or a guarantee of no future defects.
@@ -48,9 +52,11 @@ with the authorized owner. See the [operator procedure](WORKSHOP_PROCEDURE.md).
 
 ## Engineering and optimization after the software freeze
 
-The software is decomposed into explicit source owners. Continue changes only
-for a measured defect, duplicated responsibility or demonstrated maintenance
-benefit; preserve independent checks of authority, effect and completion.
+The software is decomposed into explicit source owners. Investigate unfinished
+requirements and measured defects, duplicated responsibility or demonstrated
+maintenance improvements; preserve independent checks of authority, effect
+and completion. Keep completed software work distinct from the physical
+measurements and conditional capabilities below.
 
 | Work | Trigger and acceptance |
 | --- | --- |
@@ -80,8 +86,9 @@ benefit; preserve independent checks of authority, effect and completion.
 ## Project maintenance and source history
 
 The maintainer must explicitly select a project license; none is inferred.
-Recover missing original 0.6.0/0.7.0 only from authentic bytes. Keep reviewed
-historical releases and independent Adaptive LSBLK bytes immutable.
+Recover missing original 0.6.0/0.7.0 only from authentic bytes. Preserve reviewed
+historical releases and independent Adaptive LSBLK bytes. New changes ship in
+a new version; GitHub release immutability is not required.
 Retain [source history](HISTORY.md) and [contribution/release instructions](../CONTRIBUTING.md).
 Dev is the recoverable development branch; a reviewed exact candidate
 branch publishes only the corresponding non-latest prerelease. Main remains

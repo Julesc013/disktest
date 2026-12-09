@@ -20,21 +20,26 @@ DiskTest requires Linux and Python 3.8 or later; its Python runtime uses the
 standard library. Use a security-maintained interpreter where available. Native
 storage tools are needed for actual operations, not for the built-in simulator.
 
-Download the full source ZIP, extract the entire directory, open a terminal
-there and run:
+For the smallest download, choose the portable Python archive (`.pyz`) from
+[Downloads](https://github.com/Julesc013/disktest/releases). Verify its checksum;
+you may then rename that verified file to `disktest.pyz` for these examples:
 
 ```sh
-python3 -I -S disktest.py --simulate sata-hdd --interactive --no-log
+python3 -I -S disktest.pyz --simulate sata-hdd --interactive --no-log
 ```
 
 Inspect an SSD plan without running a test:
 
 ```sh
-python3 -I -S disktest.py --simulate sata-ssd --plan-only --no-log
+python3 -I -S disktest.pyz --simulate sata-ssd --plan-only --no-log
 ```
 
 Simulation never operates on real storage targets. The same review, settings,
 navigation and result contracts are exercised by its synthetic backend.
+
+For readable source and the installer, extract the complete source ZIP, open
+a terminal in its extracted folder and substitute `disktest.py` in those
+commands. Keep the launcher and `disktest_core/` directory together.
 
 ## Choose how to use DiskTest
 
@@ -71,6 +76,8 @@ installation with `sudo /usr/bin/python3 -I -S install.py --scope system`,
 then add `--apply` only after review. DiskTest does not add setuid helpers,
 sudoers entries or automatic updates. Do not elevate a user-writable launcher,
 source/archive, interpreter, shell hook or virtual environment.
+The [first system installation example](docs/INSTALLATION.md#first-workshop-system-installation)
+shows the complete staging, preview and installation commands.
 
 ## Discover and configure
 

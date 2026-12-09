@@ -1,0 +1,19 @@
+{
+  "schema": 1,
+  "kind": "original-github-actions-artifact-acquisition",
+  "acquired_date": "2026-12-09",
+  "source_repository": "Julesc013/disktest",
+  "source_workflow_url": "https://github.com/Julesc013/disktest/actions/runs/47974290764",
+  "source_workflow_commit": "9bf1f1ed002fa548bed0d1a46fc8932d28908540",
+  "source_job_id": 147167752853,
+  "artifact_id": 16130345176,
+  "artifact_name": "rc5-public-verification",
+  "artifact_url": "https://github.com/Julesc013/disktest/actions/runs/47974290764/artifacts/16130345176",
+  "artifact_zip_bytes": 1746,
+  "artifact_zip_sha256": "f49c71e81eab9c88e2cccdabec1178658779d38659f012a294b5ee033682ba75",
+  "file": "postpublication-verification.json",
+  "file_bytes": 5169,
+  "file_sha256": "5aa05e002397dd1d72b5b584f433ecbdc16d84b886ac480e46d8f0bab8979dcd",
+  "original_receipt_rewritten": false,
+  "scope": "Original RC5 public-download verification performed 8 December 2026; this acquisition is not a fresh RC5 or RC6 test run."
+}

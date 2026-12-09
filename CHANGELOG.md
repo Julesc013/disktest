@@ -4,6 +4,31 @@ Published release assets and validation receipts identify the exact delivered
 source. Historical entries describe their own revisions, not a validation of
 later changes.
 
+## 0.9.0-rc.6
+
+- Preserve explicit data-preservation and strict read-engine selections in
+  RC6 recovery records. Accept the reviewed RC5-to-RC6 and RC6-to-RC6 migrations
+  while retaining fresh target approval and zero inherited completed coverage.
+- Carry the complete startup, native-control, delivery-route and 82-screen
+  qualification into successor candidates. A version change no longer skips
+  RC5-only verification branches or accepts historical captures as current.
+- Bind managed installation rehearsal to the actual candidate version and
+  retain its administrator-owned disposable lifecycle receipt in permanent
+  validation. Publication independently rechecks installer, harness, archive,
+  source identity, upgrade, rollback, downgrade and removal evidence.
+- Preflight every format-builder destination before writing. Refuse a tracked
+  output collision without overwriting it or leaving partial distribution
+  outputs. Read only runtime/build members when assembling compact formats;
+  preserve complete source evidence and reproducible artifact bytes.
+- Recover and retain RC5's original public-download verification, reconcile
+  stale publication TODOs and requirement dispositions, and establish one
+  current RC6 checkpoint and roadmap with honest hardware/operator boundaries.
+- Explain compact pyz, complete portable source, managed prefixes and Python
+  packages with exact examples and local effects. Add administrator-owned
+  staging instructions and absolute version-specific release guide links.
+- Make fresh public-download verification a separate dependent release job,
+  retaining exact asset and smoke evidence without republishing on retry.
+
 ## 0.9.0-rc.5
 
 - Unify the common adaptive inventory, target selection, procedure review and

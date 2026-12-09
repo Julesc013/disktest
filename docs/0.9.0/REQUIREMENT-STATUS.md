@@ -1,25 +1,28 @@
 # DiskTest 0.9 live requirement and evidence map
 
-## Current integrated software disposition
+## Current RC6 work and published RC5 disposition — 9 December 2026
 
-The [current RC5 review](rc5/RC5-CLOSEOUT-20261208.md) adds RC5 disposition
+The [RC5 integrated review](rc5/RC5-CLOSEOUT-20261208.md) adds RC5 disposition
 and review references to all 129 original [rows](requirement-status.csv) and
 172 [inherited rows](rc5/traceability.csv). The
 [review matrix](rc5/receipts/qualification-7e0b6d4/review-matrix.json.gz)
 contains named actually executed method witnesses, work and fixture
 dispositions; earlier RC1/RC4 columns retain historical meaning. Physical,
-operator, conditional exclusions and actual postpublication remain explicit.
-The earlier mappings below retain original scope.
+operator and conditional exclusions remain explicit. RC5 publication and G10
+are complete at `f97f8f3`; the [original public-download receipt](rc5/receipts/publication-f97f8f3/README.md)
+is retained. The [RC6 plan](rc6/PLAN.md) and [status](rc6/STATUS.md)
+track new findings and their actual verification. Earlier mappings below
+retain their original source and scope.
 
 ---
 
 The [live CSV](requirement-status.csv) maps **all 129 unique R3 requirement IDs** to source anchors, named software coverage, explicit dispositions and remaining evidence. It is separate from the immutable [planning register](planning/requirements.csv), whose original requirements, acceptance text and planning statuses remain unchanged.
 
-## Active RC5 implementation register
+## Historical RC5 planning register
 
 [RC5 work items (51)](rc5/work-items.csv) · [Prior traceability (172)](rc5/traceability.csv) · [Screen/state coverage (82)](rc5/screens.csv) · [RC5 acceptance and next actions](rc5/PLAN.md).
 
-The new trace maps every original 129 ID, 22 RC3 findings, 14 amendment decisions and seven RC4 work packages without overwriting their historical dispositions. It also records deliberate amendments to earlier Linux-only target-free scope and default-on recording coverage. R5-G0 is the completed planning boundary; implementation, candidate and stable qualification remain open. The older CSV below still records the source owners at RC4 and historical qualification; it is not evidence of RC5 implementation. Update the new ledger against actual changed code, tests and exact-source receipts, then reconcile live source-owner mappings.
+The new trace maps every original 129 ID, 22 RC3 findings, 14 amendment decisions and seven RC4 work packages without overwriting their historical dispositions. It also records deliberate amendments to earlier Linux-only target-free scope and default-on recording coverage. At that planning checkpoint only R5-G0 was complete. The later RC5 integrated review and public release closed the candidate software and publication gates; stable qualification remains open. The older CSV below still records the source owners at RC4 and historical qualification; it is not evidence of RC5 implementation. Update the new ledger against actual changed code, tests and exact-source receipts, then reconcile live source-owner mappings.
 
 ## Prior RC4 map
 

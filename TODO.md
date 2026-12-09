@@ -1,12 +1,43 @@
 # DiskTest completion TODO
 
-Current RC5 closeout: 8 December 2026 (AEDT).
+Current work: RC6 completion, 9 December 2026 (AEDT).
+[RC6 plan](docs/0.9.0/rc6/PLAN.md) ·
+[Current status](docs/0.9.0/rc6/STATUS.md) ·
+[Roadmap](docs/ROADMAP.md) ·
+[Published RC5 evidence](docs/0.9.0/rc5/receipts/publication-f97f8f3/README.md).
+
+RC5 was published on 8 December 2026 at 13:51:58 AEDT from
+`f97f8f31b9fe8701a4ca7dd659e0a1bc809f5961`. Its release and downloads
+remain unchanged. Completed RC5 checks below retain their original scope;
+they are not fresh RC6 test results. RC6 is an explicitly requested new
+candidate with its own source, verification and publication.
+
+## RC6 software, delivery and documentation
+
+- [x] Recover actual RC5 tag, commit, release, seven assets and successful
+  independent public-download verification; retain its original receipt.
+- [ ] Complete the bounded implementation and delivery audit, repair concrete
+  defects, and record focused regression evidence.
+- [ ] Reconcile the product README, current guidance, roadmap, requirement
+  status and release notes with actual behavior and publication state.
+- [ ] Verify the advertised single-file, portable source, managed install,
+  wheel and source-build routes with exact commands and side effects.
+- [ ] Close applicable performance and footprint findings with measurements;
+  keep unmeasured physical throughput and long-run behavior explicit.
+- [ ] Complete RC6 version/source/package identity and current reviewed
+  readiness evidence without relabelling RC5 receipts.
+- [ ] Run the required final exact-source regression, CLI, native-file,
+  userspace, screen and package gates; retain actual failures and skips.
+- [ ] Publish the new non-latest RC6 prerelease, preserving RC5.
+- [ ] Independently download and verify the published RC6 assets, source,
+  checksums, rebuild and safe launch routes; retain the result on dev.
+
+## Completed RC5 software and documentation
+
 [Integrated review](docs/0.9.0/rc5/RC5-CLOSEOUT-20261208.md) ·
 [Exact evidence](docs/0.9.0/rc5/receipts/qualification-7e0b6d4/README.md) ·
 [86-row review register](docs/0.9.0/rc5/completion-register.csv) ·
 [Roadmap](docs/ROADMAP.md).
-
-## RC5 software and documentation
 
 - [x] Recover actual dev, repair PTY fixture races, integrate verified gallery
   and native fio catalog, preserve the failed attempts.
@@ -38,15 +69,16 @@ Current RC5 closeout: 8 December 2026 (AEDT).
   changelog, consolidated roadmap and exact release usage table.
 - [x] Retain complete original integrated and native receipts.
 
-## Freeze, publish and verify
+## Completed RC5 publication
 
-- [ ] Seal G1–G9 with the actual reviewed tracked-input fingerprint.
-- [ ] Run the complete final exact-source matrix and publication preflight
-  on the sealed source; no mandatory failure or skipped evidence.
-- [ ] Publish immutable non-latest RC5 from its exact candidate branch.
-- [ ] Verify actual public tag, commit, seven assets, latest stable pointer,
+- [x] Seal G1–G9 with the actual reviewed tracked-input fingerprint.
+- [x] Run the final exact-source matrix and publication preflight on the
+  sealed source: [candidate workflow](https://github.com/Julesc013/disktest/actions/runs/47973033301).
+- [x] Publish non-latest RC5 from its exact candidate branch.
+- [x] Verify actual public tag, commit, seven assets, latest stable pointer,
   download checksums, independent rebuild and safe smoke (G10);
-  retain the result on dev.
+  [original verification receipt](docs/0.9.0/rc5/receipts/publication-f97f8f3/postpublication-verification.json)
+  retained from the successful hosted run.
 
 ## Stable 0.9 and 1.0 (external to the software candidate)
 
@@ -67,8 +99,8 @@ Current RC5 closeout: 8 December 2026 (AEDT).
   rescue boot/overlay/persistence and additional hardware/port combinations.
 - [ ] Measure equivalent approved fio/dd workloads, sustained recording,
   retained-history memory growth and parallel contention on real benches.
-- [ ] Address measured structural/performance/UX findings, not a gratuitous
-  rewrite after a passing software freeze.
+- [ ] Address further measured structural, performance and usability findings
+  with focused changes and affected-contract verification.
 - [ ] Independently qualify new native backends, unusual formats/PI, remote
   fencing, scheduler, package/repository or Windows/macOS/BSD projects
   before enabling them. These are explicit excluded effects/claims.

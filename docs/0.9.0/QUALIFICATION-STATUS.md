@@ -1,6 +1,26 @@
 # DiskTest 0.9.0 candidate qualification status
 
-## Current integrated RC5 review — 8 December 2026
+## Current publication and RC6 work — 9 December 2026 (AEDT)
+
+**RC5 is published and independently verified. RC6 is the current requested
+software completion release. Stable 0.9 and 1.0 remain unqualified.**
+
+| Boundary | Verified state |
+| --- | --- |
+| RC5 publication | [v0.9.0-rc.5](https://github.com/Julesc013/disktest/releases/tag/v0.9.0-rc.5), published 8 December 2026 at 13:51:58 AEDT; prerelease, non-draft, GitHub `immutable=false` |
+| Released source | Commit `f97f8f31b9fe8701a4ca7dd659e0a1bc809f5961`, Git tree `481abdae52851f4c2561d5922bb4d9ed596aa490` |
+| Final candidate qualification | [Workflow 47973033301](https://github.com/Julesc013/disktest/actions/runs/47973033301) succeeded; the published [VALIDATION.json](https://github.com/Julesc013/disktest/releases/download/v0.9.0-rc.5/VALIDATION.json) binds the actual packaged source |
+| Independent public verification | [Workflow 47974290764](https://github.com/Julesc013/disktest/actions/runs/47974290764) downloaded all seven assets, checked their sizes and SHA-256 digests, independently rebuilt/validated exact source, checked G1–G9 and 82 screen contracts, and exercised safe source/pyz and offline wheel routes |
+| Permanent G10 receipt | [Original downloaded artifact and provenance](rc5/receipts/publication-f97f8f3/README.md); unchanged receipt records stable `v0.8.5`, unchanged companion assets and no physical/operator qualification |
+| RC6 | [Plan](rc6/PLAN.md) and [current evidence/status](rc6/STATUS.md); RC5 results do not qualify altered RC6 source |
+| Physical, operator and stable acceptance | Open: named drive/controller/cache/firmware behavior, observed unassisted tasks, applicable company acceptance and actual stable-version qualification |
+
+Earlier development statements below describe their dated source. Their
+"not yet released" and pending-gate wording is historical and does not
+override the current publication record above. Historical receipts and failed
+attempts retain their original bytes and scope.
+
+## Historical integrated RC5 review — 8 December 2026
 
 **Integrated software matrix and finite review complete; publication requires
 the sealed register and final exact-commit candidate workflow.** Stable 0.9/1.0

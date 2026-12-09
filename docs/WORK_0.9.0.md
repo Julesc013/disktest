@@ -1,5 +1,10 @@
 # DiskTest 0.9.0 development and crash-recovery checkpoint
 
+## 9 December 2026 — RC7 implementation authorized
+
+The owner clarified logical sector eligibility (multiples of 512), off-mode thermal behavior, bounded repeatable recovery and targeted fault diagnosis, PASS/FAIL/HOLD/STOP dispositions and an eight-target overnight field trial. See the [RC7 implementation and qualification plan](0.9.0/rc7/PLAN.md). Baseline dev is `4b9742904424408164881cd133a7ea8166aa7ca6`. The RC7 readiness register is open. Preserve RC6 and all historical receipts.
+
+
 ## 9 December 2026 — field evaluation starts from the published RC6
 
 [Candidate history, verified source simulations, repository findings and stable plan](0.9.0/FIELD-EVALUATION-REVIEW.md). RC6 remains the workshop runtime. Development verifier correction `417ec3e` recognizes the exact reviewed agent-instructions blob on main. The README and stable acceptance updates precede the field review at `6a396bf`. All 44 catalog simulations ran and 35 focused tests passed locally. Hosted CI and any future exact stable source require their own evidence. Next action is the first authorized physical run and review of the actual log against the proposed effects, observed coverage and final drive state.

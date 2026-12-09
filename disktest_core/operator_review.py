@@ -101,7 +101,7 @@ def print_device_card(device, ui):
         ui.field("Linux block exposure", "%s B; %s B logical" %
                  (device.block_geometry.get("size", "unknown"), device.block_geometry.get("logical", "unknown")), role="warning")
         ui.text("Reported native geometry is separate from the Linux block endpoint. No ordinary I/O range is inferred from a zero or contradictory exposure.", role="warning")
-    ui.field("Firmware", device.firmware or "not reported", role="secondary")
+    ui.field("Firmware", device.firmware or "not reported", role="secondary", minimum="verbose")
     usage, layout = admission.target_facts(device)
     ui.field("In use", usage.summary, role="danger" if usage.state == "active" else "warning" if usage.state == "unknown" else "secondary")
     if usage.roles:
@@ -115,11 +115,11 @@ def print_device_card(device, ui):
     summary = health[0][len("Overall health: "):] if health[0].startswith("Overall health: ") else health[0]
     ui.field("Health", summary, role="warning" if device.health.get("passed") is False or device.health.get("critical_warning", 0) else None)
     if len(health) > 1:
-        ui.text(" | ".join(health[1:]), "  ", role="secondary")
+        ui.text(" | ".join(health[1:]), "  ", role="secondary", minimum="normal")
     for note in device.identity_notes:
-        ui.text(note, role="secondary")
+        ui.text(note, role="secondary", minimum="verbose")
     for note in getattr(device, "recovered_diagnostics", []):
-        ui.text(note, role="recovery")
+        ui.text(note, role="recovery", minimum="verbose")
     for note in device.telemetry_limitations:
         ui.text("Review: " + note, role="warning")
     for line in disk_health.protection_lines(device.protection):
@@ -181,7 +181,7 @@ def print_layout_warning(device, ui, mutating):
 def print_plan(device, config, policy, steps, ui, commands=False, proposal=False):
     ui.section("Proposed procedure (not yet approved)" if proposal else "Procedure for this drive")
     ui.field("Procedure", plan_model.plan_name(policy.profile, device, steps, policy.required_keys), role="strong")
-    ui.field("Target", "%s | %s | serial %s" % (device.path, device.model, device.serial), role="strong")
+    ui.field("Target", "%s | %s | serial %s" % (device.path, device.model, device.serial), role="strong", minimum="verbose")
     usage, layout = admission.target_facts(device)
     if usage.state != "inactive":
         ui.field("Current use", usage.summary, role="warning")
@@ -205,10 +205,10 @@ def print_plan(device, config, policy, steps, ui, commands=False, proposal=False
         # every width; a trailing marker can otherwise wrap onto its own line.
         state = "Conditional" if step.condition else "Required" if step.required else "Optional"
         ui.text("%2d. %s%s: %s" % (i, "* " if step.required else "", state, step.title),
-                role="strong" if step.mutation else None)
+                role="strong" if step.mutation else None, minimum="normal" if not ui.control_required else "concise")
         if step.condition == "host-coverage-incomplete":
-            ui.text("Only if no complete host pass was recorded; missing host checks remain required.", "    ", role="secondary")
-    ui.text("* Required evidence. Listed steps are planned, not yet verified. Conditional and optional steps do not replace missing requirements.", role="secondary")
+            ui.text("Only if the full host pass is incomplete.", "    ", role="secondary", minimum="normal")
+    ui.text("* Required evidence; missing required checks prevent PASS.", role="secondary", minimum="normal")
     states = plan_model.operation_states(device, config, policy)
     unavailable = [row for row in states if row.state != "ON" and row.required]
     grouped = {}

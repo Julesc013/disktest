@@ -247,17 +247,13 @@ class SimRunner(command_runner.Runner):
         if getattr(self, "blocked_reason", "") or self.ui.audit_failed:
             raise runtime_errors.CheckError("Synthetic commands disabled after audit/supervision failure")
         requested_display = display
-        display = self.ui.detailed
-        announce = announce or self.ui.debug
+        display = bool(requested_display)
         argv = [str(x) for x in argv]
         command_contracts.validate_command_contract(argv)
         provenance = self.command_started(argv)
         try:
             self.dispatch_entered(argv, provenance.command_id)
             self.history.append(list(argv))
-            if announce:
-                if self.ui.output != "verbose":
-                    self.ui.say("CMD [SYNTHETIC] " + shlex.join(argv), "STEP", log=False)
         except BaseException as exc:
             self.record_unlaunched(provenance, exc, 'synthetic')
             raise
@@ -418,17 +414,9 @@ class SimRunner(command_runner.Runner):
             result.stdout = "NVMe %s [SYNTHETIC]\n  Controller: %s; NSID: %s\n  Model: %s\n  Serial: %s\n  Critical warning: 0; media errors: 0\n" % (argv[1], self.device.controller, self.device.nsid, self.device.model, self.device.serial)
         else:
             result.stdout = "[SYNTHETIC] %s completed; no hardware operation was performed.\n" % name
-        presented = self.present_native_result(result, requested_display)
-        self.report_suppressed_error(result, display or presented)
+        self.report_suppressed_error(result)
         if name == "dd":
             self.ui.transfer(amount, size, 10.0, label=command_output.transfer_work_label(argv) + " [SYNTHETIC]", final=True)
-            if not display and self.ui.show_native:
-                self.ui.native_report(command_output.dd_completion_text(result.stderr), log=False)
-        if announce:
-            if self.ui.output != "verbose":
-                self.ui.say("EXIT [SYNTHETIC] status=%s elapsed=%.3fs%s" %
-                            (result.returncode, result.elapsed, " interrupted" if result.interrupted else ""),
-                            "INFO" if result.returncode == 0 else "WARN", log=False)
         return self.command_finished(result, provenance)
 
 

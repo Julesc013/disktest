@@ -524,18 +524,8 @@ class Runner:
         return result
 
     def present_native_result(self, result, requested=True):
-        """Normal mode shows a completed excerpt instead of an unbounded stream."""
-        argv = result.argv
-        machine = any(str(x).startswith('--json') or str(x) == '--output-format=json' for x in argv)
-        command = Path(str(argv[0])).name
-        if (self.ui.output != 'normal' or not requested or machine
-                or command in ('nvme', 'lspci', 'sg_logs', 'sg_vpd', 'sg_inq', 'hdparm', 'journalctl')
-                or (command == 'dd' and 'status=progress' in argv)):
-            return False
-        text = result.stdout + ('\n' if result.stdout and result.stderr and not result.stdout.endswith('\n') else '') + result.stderr
-        if text:
-            self.ui.native_report(text, log=False)
-        return bool(text)
+        """Native output is already published once by the command stream."""
+        return False
 
     def remember_diagnostic(self, result, reason=''):
         """Keep bounded failure context while a routine probe is quiet."""
@@ -585,53 +575,40 @@ class Runner:
                          role='warning')
             self.diagnostics_evicted = 0
         for entry in pending:
-            observation = entry["observation"]
-            argv, status = observation["argv"], observation["status"]
-            reason, lines, shortened = entry["reason"], entry["lines"], entry["shortened"]
-            self._presented_diagnostics.add(observation["id"])
-            capture = observation["captured_end_utc"] or observation["captured_start_utc"]
-            self.ui.text("Captured diagnostic %s | %s" % (observation["id"], capture or "capture time not recorded"), role="secondary")
-            context = observation.get("target_context") or {}
-            if context:
-                self.ui.text("Captured target: %s | epoch %s" % (context.get("path", "unknown"), context.get("epoch", "unknown")), role="secondary")
-            self.ui.text("Captured source: " + shlex.join(argv))
-            self.ui.text('Diagnostic status %s%s%s' % (status, ': ' + reason if reason else '',
-                         '; incomplete capture/operation' if not observation["complete"] else '; completed capture'))
-            recovery = entry.get("recovery")
-            if recovery and not self.ui.debug:
-                self.ui.text("Recovered optional query: %s. Equivalent observation %s; original status retained." %
-                             (recovery["reason"], recovery["equivalent_observation_id"]), role="recovery")
+            observation = entry['observation']
+            argv, status = observation['argv'], observation['status']
+            reason, lines = entry['reason'], entry['lines']
+            self._presented_diagnostics.add(observation['id'])
+            recovery = entry.get('recovery')
+            if recovery:
+                self.ui.text('Recovered optional query: ' + recovery['reason'] + '; original result retained.',
+                             role='recovery', minimum='verbose')
                 continue
-            if argv and Path(argv[0]).name == 'smartctl' and status:
-                self.ui.text('SMART status: ' + '; '.join(disk_health.smart_exit_bits(status)))
-            if self.ui.output == 'normal':
-                self.ui.native_report('\n'.join(lines) + '\n', log=False, omitted=shortened)
-            else:
-                for line in lines:
-                    self.ui.text(line, '  ')
-            if shortened and self.ui.output != 'normal':
-                self.ui.text('Selected diagnostic context shown; --output debug or a debug log retains the complete response.')
+            name = Path(argv[0]).name if argv else 'Native diagnostic'
+            short = lines[0] if lines else reason or 'no complete native explanation'
+            self.ui.say('%s returned %s: %s' % (name, status, short), 'WARN')
+            self.ui.text('Captured diagnostic %s | %s | %s' % (observation['id'],
+                         observation['captured_end_utc'] or 'time unavailable', shlex.join(argv)),
+                         role='secondary', minimum='verbose')
         return bool(pending)
 
-    def report_suppressed_error(self, result, displayed):
+    def report_suppressed_error(self, result, displayed=False):
+        """Record material native exceptions independently of the chosen sink."""
         if not result.returncode:
             notices = command_output.native_warning_lines(result)
-            if notices and not displayed:
-                if self.ui.quiet_depth and not self.ui.debug:
+            if notices:
+                if self.ui.quiet_depth:
                     self.remember_diagnostic(result, 'Native warning requires review')
                 else:
-                    if self.ui.output == 'normal':
-                        self.ui.native_report('\n'.join(notices) + '\n', log=False)
-                    else:
-                        for line in notices:
-                            self.ui.say(line, 'WARN')
+                    for line in notices:
+                        self.ui.say(line, 'WARN')
             return
         if Path(result.argv[0]).name == 'fuser' and result.returncode == 1 and not result.stderr.strip():
             return
-        if self.ui.quiet_depth and not self.ui.debug:
-            self.remember_diagnostic(result)
-        elif not displayed:
-            self.remember_diagnostic(result)
+        self.remember_diagnostic(result)
+        # The operation/compatibility owner will classify this original failure.
+        # Do not repeat a native error dump on every failed internal probe.
+        if not self.ui.quiet_depth:
             self.show_diagnostics()
 
     def _interactive_input(self):
@@ -714,9 +691,6 @@ class Runner:
         """Same-observation status; no new process/device queries."""
         board = status_board.snapshot(self, native, primary_present)
         self.ui.event("activity.snapshot", board, "display")
-        if not self.ui.detailed or self.ui.debug and self.ui.control_stream is not None:
-            for label, value in status_board.additional_lines(board):
-                self.ui.field(label, value, log=False)
 
     def _pause_status(self, snapshot=None):
         """Present already observed custody; no new process or device probe."""
@@ -965,8 +939,7 @@ class Runner:
         if not argv or not self.available(argv[0]):
             raise runtime_errors.CheckError('Required executable unavailable: ' + (argv[0] if argv else '<empty>'))
         requested_display = display
-        display = self.ui.detailed
-        announce = announce or self.ui.debug
+        display = bool(requested_display)
         machine = any(x.startswith('--json') or x == '--output-format=json' for x in argv)
         native_progress = Path(argv[0]).name == 'dd' and 'status=progress' in argv
         capture = command_output.CommandOutputCapture(self.capture_limit,
@@ -1017,7 +990,9 @@ class Runner:
         # interactive control menu; all other signals remain ordinary stops.
         allow_stock_sigint = (self._settled_stock_interrupt and self.target_context is None and
                               not self.interactive and Path(argv[0]).name == 'lsblk' and
-                              argv[1:] == ['--output', 'NAME,SIZE,TYPE'])
+                              len(argv) in (3, 5) and argv[1] == '--output' and
+                              argv[2] in ({columns for _, columns in constants.STOCK_INVENTORY_PROFILES} | {'NAME,SIZE,TYPE'}) and
+                              (len(argv) == 3 or argv[3] == '--width' and argv[4].isascii() and argv[4].isdecimal()))
         pause_seconds = 0.0
         paused_at = None
         menu = False
@@ -1353,12 +1328,7 @@ class Runner:
             self.dispatch_entered(argv, provenance.command_id)
             self.history.append(list(argv))
             if announce:
-                if self.ui.output != 'verbose':
-                    self.ui.say('$ ' + shlex.join(argv), log=False)
-                if not self.ui.quiet_depth or self.ui.debug:
-                    self.last_visible_argv = tuple(argv)
-            if progress_total is not None and announce:
-                self.ui.field("Progress", progress_label + "; reported bytes await command completion and coverage/persistence validation.")
+                self.last_visible_argv = tuple(argv)
             # A non-main-thread caller fails here before creating any worker.
             signal.signal(signal.SIGINT, request)
         except BaseException as exc:
@@ -1720,25 +1690,7 @@ class Runner:
                 self.ui.transfer(progress_measurement[0], progress_total, progress_measurement[1], label=progress_label, final=True)
             else:
                 self.ui.finish_progress()
-            if native_progress and not display:
-                footer = command_output.dd_completion_text(result.stderr)
-                if footer:
-                    self.ui.record(footer, 'native')
-                    if self.ui.show_native:
-                        self.ui.native_report(footer, log=False)
-            presented = self.present_native_result(result, requested_display)
-            self.report_suppressed_error(result, display or presented)
-            suffix = ', skipped' if skipped else ', cancelled/deadline' if interrupted or timed_out else ''
-            if pause_seconds:
-                suffix += ', paused=%.2fs' % pause_seconds
-            if announce:
-                # command.terminal carries the same result to every log and
-                # renders the verbose line; retain only the direct lower-level
-                # terminal presentation here.
-                if self.ui.output != 'verbose':
-                    self.ui.say('Command ended: status=%s, elapsed=%.2fs%s' % (code, elapsed, suffix),
-                                'INFO' if code == 0 and not interrupted and not timed_out else 'WARN',
-                                log=False)
+            self.report_suppressed_error(result)
         except BaseException as exc:
             retain_failure(exc)
             update_failure_result(terminal=True)

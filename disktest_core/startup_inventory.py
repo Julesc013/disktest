@@ -21,7 +21,7 @@ from . import text_formatting
 from . import value_parsing
 
 
-STOCK_ARGV = ("lsblk", "--output", "NAME,SIZE,TYPE")
+
 MAX_ROWS = 256
 MAX_NODES = 4096
 NUMBER = re.compile(r"[0-9]{1,10}:[0-9]{1,10}")
@@ -351,11 +351,71 @@ def show_external(config, runner, ui, effective):
                 (effective, status if status != "completed" else "empty listing",
                  " (" + reason + ")" if reason else ""), role="warning")
         return False
-    if not ui.detailed:
-        for value in (result.stdout, result.stderr):
-            if value:
-                ui.raw(value + ("" if value.endswith("\n") else "\n"), log=False)
+    for value in (result.stdout, result.stderr):
+        if value:
+            show_listing(ui, value)
     return True
+
+
+def native_listing_candidates(width):
+    """Only supported-column profiles, widest first; no new target authority."""
+    return [columns for threshold, columns in constants.STOCK_INVENTORY_PROFILES if width >= threshold]
+
+
+def show_listing(ui, text):
+    # The native byte stream is already present in Verbose/Debug. Concise and
+    # Normal receive the same once-only human table from the captured result.
+    if text:
+        ui.record(text + ('' if text.endswith('\n') else '\n'), 'display', role='normal',
+                  layout='raw', minimum='concise', event_fields={'maximum': 'normal'})
+
+
+def stock_listing(executable, config, runner, ui, human_terminal):
+    ui._refresh_terminal()
+    width = ui.width if human_terminal else 100
+    deadline = time.monotonic() + config.inventory_timeout
+    supports_width = True
+    previous = runner.interactive, runner.cancel_grace, runner.kill_grace, runner._settled_stock_interrupt
+    runner.interactive, runner.cancel_grace, runner.kill_grace = False, 0.5, 1.5
+    runner._settled_stock_interrupt = bool(config.interactive and human_terminal)
+    try:
+        for columns in native_listing_candidates(width):
+            # A native version may lack --width. Retry its syntax once, not
+            # a quota of unrelated questions. Unknown columns try a smaller
+            # profile. No timeout, access or custody failure is a syntax hint.
+            while True:
+                remaining = deadline - time.monotonic()
+                if remaining <= 0:
+                    return False
+                argv = [executable, '--output', columns] + (['--width', str(width)] if supports_width else [])
+                ui.event('inventory.attempt', {'provider':'stock', 'argv':argv,
+                         'deadline_seconds':remaining, 'stdin':'closed', 'authorization':False}, 'debug')
+                result = runner.run(argv, timeout=remaining, display=False, announce=False)
+                success = settled_result(result, runner, ui, stock_continuation=runner._settled_stock_interrupt)
+                interrupted = result.stop_details.get('stock_advisory_continuation_signal') == 'SIGINT'
+                ui.event('inventory.terminal', {'provider':'stock', 'status':'completed' if success and result.stdout.strip() else 'interrupted' if interrupted else 'unavailable',
+                    'command_id':result.provenance.command_id if result.provenance else '', 'returncode':result.returncode,
+                    'timed_out':result.timed_out, 'actor_state':result.actor_state, 'capture_truncated':result.truncated,
+                    'authorization':False}, 'debug')
+                if continue_after_settled_pause(config, runner, ui, human_terminal):
+                    return True
+                if success and result.stdout.strip():
+                    if any(text_formatting.display_cells(line) > width for line in text_formatting.safe_output(result.stdout).splitlines()):
+                        break
+                    show_listing(ui, result.stdout)
+                    return True
+                if result.timed_out or result.interrupted or result.truncated:
+                    return False
+                diagnostic = result.stderr + '\n' + result.stdout
+                if supports_width and re.search(r'(unrecognized|unknown|invalid) option[^\n]*width', diagnostic, re.I):
+                    supports_width = False
+                    continue
+                if re.search(r'unknown column', diagnostic, re.I):
+                    break
+                return False
+        return False
+    finally:
+        runner.interactive, runner.cancel_grace, runner.kill_grace, runner._settled_stock_interrupt = previous
 
 
 def run_advisory(config, runner, ui, *, effective, human_terminal):
@@ -379,53 +439,16 @@ def run_advisory(config, runner, ui, *, effective, human_terminal):
             return
         ui.text("Optional inventory unavailable; trying stock lsblk.", role="warning")
         effective = "stock"
-    if effective == "stock":
+    if effective == 'stock':
         executable = stock_executable()
         if executable is not None and runner.available(executable):
-            argv = [executable] + list(STOCK_ARGV[1:])
-            ui.text("Stock lsblk listing; the internal selector checks devices independently.", role="secondary")
-            ui.event("inventory.attempt", {"provider": "stock", "argv": argv,
-                     "deadline_seconds": config.inventory_timeout, "stdin": "closed"}, "debug")
-            # This is a short observation, not a workload pause/resume route.
-            # Native custody still waits for actual settlement if a kernel task
-            # cannot be stopped; reducing the signal grace is not proof of exit.
-            previous = runner.interactive, runner.cancel_grace, runner.kill_grace, runner._settled_stock_interrupt
-            runner.interactive, runner.cancel_grace, runner.kill_grace = False, 0.5, 1.5
-            runner._settled_stock_interrupt = bool(config.interactive and human_terminal)
-            try:
-                result = runner.run(argv, timeout=config.inventory_timeout,
-                                    display=False, announce=False)
-                success = settled_result(result, runner, ui, stock_continuation=runner._settled_stock_interrupt)
-            except (runtime_errors.CheckError, OSError, ValueError) as exc:
-                if not ui.audit_failed:
-                    ui.event("inventory.terminal", {"provider": "stock", "status": "stopped",
-                             "reason": text_formatting.safe_text(str(exc))[:1000],
-                             "authorization": False}, "debug")
-                raise
-            finally:
-                runner.interactive, runner.cancel_grace, runner.kill_grace, runner._settled_stock_interrupt = previous
-            interrupted_here = result.stop_details.get("stock_advisory_continuation_signal") == "SIGINT"
-            ui.event("inventory.terminal", {"provider": "stock", "status": "completed" if success and result.stdout.strip() else "interrupted" if interrupted_here else "unavailable",
-                     "command_id": result.provenance.command_id if result.provenance else "",
-                     "returncode": result.returncode, "timed_out": result.timed_out,
-                     "actor_state": result.actor_state, "capture_truncated": result.truncated,
-                     "authorization": False}, "debug")
-            if continue_after_settled_pause(config, runner, ui, human_terminal):
+            ui.text('Native lsblk — select a drive to verify its full identity.', role='secondary')
+            if stock_listing(executable, config, runner, ui, human_terminal):
                 return
-            if success and result.stdout.strip():
-                # Detailed projections already received the exact native stream.
-                if not ui.detailed:
-                    ui.raw(result.stdout + ("" if result.stdout.endswith("\n") else "\n"), log=False)
-                    if result.stderr:
-                        ui.raw(result.stderr + ("" if result.stderr.endswith("\n") else "\n"), log=False)
-                return
-            state = "deadline reached" if result.timed_out else "incomplete output" if result.truncated else (
-                "exit %d" % result.returncode if result.returncode else "empty listing")
-            ui.text("Stock lsblk: %s; owned activity has settled." % state, role="warning")
         else:
-            ui.event("inventory.terminal", {"provider": "stock", "status": "not-launched",
-                     "reason": "system lsblk unavailable or not trusted", "authorization": False}, "debug")
-        ui.text("Stock inventory unavailable; trying bounded kernel metadata.", role="warning")
+            ui.event('inventory.terminal', {'provider':'stock', 'status':'not-launched',
+                     'reason':'system lsblk unavailable or not trusted', 'authorization':False}, 'debug')
+        ui.text('Native inventory unavailable; trying bounded kernel metadata.', role='warning')
     snapshot = basic_observation(runner, ui, config.inventory_timeout, "advisory")
     if continue_after_settled_pause(config, runner, ui, human_terminal):
         return

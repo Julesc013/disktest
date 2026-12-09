@@ -1,5 +1,6 @@
 """Recorded outcome, immutable assessment and coverage arithmetic."""
 from dataclasses import dataclass, field
+from enum import Enum
 from typing import Any, Dict, List, Optional, Tuple
 
 from . import runtime_errors
@@ -77,6 +78,24 @@ class OutcomeAssessment:
     open_notices: Tuple[str, ...]
     disposition: str = "incomplete"
     exit_code: int = 130
+
+    @property
+    def public_verdict(self):
+        """Four public drive decisions; internal cause/exit codes remain separate."""
+        if self.disposition == 'pass':
+            return Verdict.PASS
+        if self.disposition == 'fail-drive':
+            return Verdict.FAIL
+        if self.disposition.startswith('stop') or self.disposition == 'inventory':
+            return Verdict.STOP
+        return Verdict.HOLD
+
+
+class Verdict(str, Enum):
+    PASS = 'PASS'
+    FAIL = 'FAIL'
+    STOP = 'STOP'
+    HOLD = 'HOLD'
 
 
 DISPOSITION_EXITS = {

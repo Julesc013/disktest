@@ -195,7 +195,12 @@ def change_target_session(config, ui, runner, probe, execution_started=False):
         ui.event('target.closed', {'reason': 'operator selected another drive',
                                  'qualification_started': False})
         log_backing.checkpoint_log(ui)
-    ui.text('Closing the reviewed target epoch before selecting another drive. The invocation journal remains open.')
+        previous_log.close()
+        if not previous_log.closed_cleanly:
+            raise runtime_errors.CheckError('Previous target log did not synchronize; no next target is authorized')
+        ui.log = journal_store.EvidenceLog(level=config.log_level)
+        config.log_path, config.log_setup_done = None, False
+    ui.text('Previous target closed. The next drive has its own log and review.')
     probe.release()
     ui.events.bind_target('', {'state': 'awaiting fresh selection'})
     if config.report_path:
@@ -373,6 +378,8 @@ def _run_main(argv=None, ui=None):
     ui.output = config.audit_output
     record_request()
     config.interactive = config.interactive or request.verb == "wizard" or bool(recover_path) or config.advanced or not arguments or (not config.device and not config.simulate) or (sys.stdin.isatty() and not config.yes and not config.plan_only)
+    ui.control_required = config.interactive
+    ui.silent_control_stream = sys.stderr if config.interactive or config.step else None
     command_scope = config.command
     if config.simulate:
         command_scope = 'simulation'
@@ -452,13 +459,6 @@ def _run_main(argv=None, ui=None):
     if config.preferences_file:
         ui.record("Preferences SHA256=" + config.preferences_digest + "; path=" + config.preferences_file + "\n", "debug")
     ui.record("Display: %s. Progress: %s. File logging is selected separately.\n" % (config.audit_output, config.progress), "debug")
-    if not config.simulate and os.geteuid() != 0:
-        ui.result("HOLD — Not started — administrator access required",
-                  "Identity, health and in-use checks need privileged access. No disk command was run.",
-                  "Use the administrator-owned system installation, then review the selected drive.",
-                  verdict="NOT STARTED — administrator access required", role="warning",
-                  next_command=["sudo", "/usr/local/bin/disktest"] + arguments)
-        return 2
     runner, probe = new_target_runtime(config, ui)
     if config.simulate:
         ui.text("SYNTHETIC: " + scenario_catalog.SCENARIOS[config.simulate])
@@ -667,7 +667,14 @@ def _run_main(argv=None, ui=None):
                 ui.output = config.audit_output
                 if config.report_path:
                     reporting.prepare_report_destination(config, device, runner)
+                if not config.simulate and os.geteuid() != 0:
+                    ui.result("HOLD — Administrator access required to start",
+                              "Read-only discovery and plan review are available; the complete protected execution boundary needs administrator access.",
+                              "Restart using the administrator-owned installation, verify the same identity and approve the plan again.",
+                              role="warning", next_command=["sudo", "/usr/local/bin/disktest"] + arguments)
+                    return 2
                 plan_model.approve_plan(device, config, policy, plan)
+                ui.text("Approved: the reviewed procedure for this target.", role="strong", minimum="concise")
                 ui.record("Approved plan SHA256: " + config.approved_plan_digest + "\n", "debug")
                 # Plan/inspect/helper paths never need the workload executor.
                 # Load authored execution code at the approved entry boundary,
@@ -725,6 +732,17 @@ def _run_main(argv=None, ui=None):
     finally:
         if config.report_path and not execution_started:
             ui.field("Report delivery", "Not created: no qualification procedure executed; no assessment is available for export", role="warning")
+        # Early cancellations/rejections retain the bounded prelude if no
+        # identity-named file could be established. The target-free backing
+        # proof remains mandatory; an unavailable destination cannot be called
+        # a complete record.
+        if not config.log_setup_done and config.log_level != 'none' and ui.log is not None and not ui.audit_failed:
+            try:
+                config.interactive = False
+                journal_setup.configure_logging(config, None, ui, runner, target_free=not runner.simulated, force_open=True)
+            except (runtime_errors.CheckError, OSError, ValueError) as exc:
+                ui.log_failed = True
+                ui._fallback('Early activity log unavailable: ' + str(exc) + '\n')
         probe.release()
 
 
@@ -777,15 +795,6 @@ def _main(argv=None):
         ui.log = None  # A closed log cannot accept a claim about its own sync.
         if failed:
             code = 2
-            if not ui.output_failed:
-                try:
-                    ui.event("journal.delivery", {"status": "incomplete", "path": current_log.path,
-                        "last_synchronized_sequence": current_log.last_synchronized_sequence,
-                        "bytes_written": current_log.bytes_written,
-                        "reason": current_log.failure_reason or "Requested evidence delivery did not finalize",
-                        "scope": "post-close; not written to the closed journal"})
-                except (runtime_errors.CheckError, OSError, ValueError):
-                    pass
             ui._fallback("Result: HOLD — Evidence incomplete\nWhy: The requested log or display could not be finalized.\nNext: Keep the partial log and recorded stage results; resolve the output/storage failure before restarting.\n")
         elif current_log.closed_cleanly:
             # Post-close delivery is intentionally outside the closed file's
@@ -794,12 +803,8 @@ def _main(argv=None):
                        + ". Final synchronized sequence: " + str(current_log.last_synchronized_sequence)
                        + ". Post-close receipt; not written to the closed journal.")
             try:
-                ui.event("journal.delivery", {"status": "synchronized", "path": current_log.path,
-                    "last_synchronized_sequence": current_log.last_synchronized_sequence,
-                    "bytes_written": current_log.bytes_written, "message": message,
-                    "scope": "post-close; not written to the closed journal"})
-                if not ui.detailed:
-                    ui.text(message, log=False)
+                if ui.output != 'none' or ui.silent_control_stream is not None:
+                    ui._fallback(message + '\n')
             except (runtime_errors.CheckError, OSError, ValueError):
                 code = 2
                 ui._fallback("Log finalized; terminal delivery receipt failed. Check the retained activity file.\n")

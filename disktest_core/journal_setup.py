@@ -7,6 +7,7 @@ from pathlib import Path
 
 from . import journal as journal_store
 from . import events as events_module
+from . import disk_health
 from . import log_backing
 from . import process_supervision
 from . import runtime_errors
@@ -89,9 +90,10 @@ def unused_log_name(path):
     path = os.path.abspath(os.path.expanduser(str(path)))
     if not os.path.lexists(path):
         return path
-    base = path[:-8] if path.endswith(".log.txt") else path
+    suffix = '.log.txt' if path.endswith('.log.txt') else Path(path).suffix
+    base = path[:-len(suffix)] if suffix else path
     for number in range(2, 10002):
-        candidate = base + "_" + str(number) + ".log.txt"
+        candidate = base + "_" + str(number) + suffix
         if not os.path.lexists(candidate):
             return candidate
     raise runtime_errors.CheckError("Too many existing log names; choose an explicit new destination")
@@ -145,6 +147,17 @@ def default_log_destination(level, identity, session_id, environ=None):
     return str(directory / ('session-' + str(session_id) + extension))
 
 
+def target_log_destination(level, identity, session_id, config, device, simulated=False):
+    brand = config.brand or disk_health.suggested_brand(device)
+    if brand.lower() == 'unknown' and device.vendor:
+        brand = device.vendor
+    name = journal_store.suggested_log_name(brand.upper(), device.model, device.serial or device.wwn, level)
+    # Synthetic fixtures retain the test/state-directory isolation; physical
+    # target records use the verified invoking account's home.
+    parent = Path(default_log_destination(level, identity, session_id)).parent if simulated else Path(identity['home'])
+    return unused_log_name(parent / name)
+
+
 def prepare_default_log_directory(destination, identity, runner, target_free=False):
     """Create only private missing parents, under the verified intended owner.
 
@@ -177,8 +190,9 @@ def prepare_default_log_directory(destination, identity, runner, target_free=Fal
                 os.close(fd)
                 fd = child
             status = os.fstat(fd)
-            if status.st_uid != identity['uid'] or stat.S_IMODE(status.st_mode) & 0o077:
-                raise runtime_errors.CheckError('Default log directory must already be private and owned by the verified account; existing permissions are not changed automatically')
+            forbidden = 0o022 if Path(directory) == Path(identity['home']) else 0o077
+            if status.st_uid != identity['uid'] or stat.S_IMODE(status.st_mode) & forbidden:
+                raise runtime_errors.CheckError('Default log directory must be owned by the verified account and not writable by other users; existing permissions are unchanged')
             return guard(fd, status)
         finally:
             os.close(fd)
@@ -224,8 +238,8 @@ def normalize_log_destination(path, identity):
         path = str(Path(identity['home']) / path[2:])
     return os.path.abspath(path)
 
-def configure_logging(config, device, ui, runner, diagnostic=False, *, target_free=False):
-    """Establish one protected invocation journal before bulk target inventory."""
+def configure_logging(config, device, ui, runner, diagnostic=False, *, target_free=False, force_open=False):
+    """Retain a bounded prelude, then establish the protected named journal."""
     if target_free and device is not None:
         raise runtime_errors.CheckError("A target-free journal cannot be attached to a selected device")
     log = ui.log
@@ -240,7 +254,7 @@ def configure_logging(config, device, ui, runner, diagnostic=False, *, target_fr
     if config.interactive and not config.log_explicit:
         ui.text('Activity files can include device serials and local paths. Concise/normal retain summaries; verbose/debug retain complete application events. Nothing is uploaded.')
         config.log_level = ui.question('Log level', config.log_level, events_module.LOG_LEVELS,
-            help_text='none creates no activity file or automatic recovery companion. Logging starts before inventory; its backing is protected from target work. Display level remains independent.')
+            help_text='none creates no activity file or automatic recovery companion. Early events are retained; the default file is named after target identity is confirmed. Display level remains independent.')
         config.log_origin = 'interactive choice'
         config.log_explicit = True
         settings_module.record_origin(config, 'log_level', 'editor')
@@ -252,18 +266,21 @@ def configure_logging(config, device, ui, runner, diagnostic=False, *, target_fr
         config.log_setup_done = True
         ui.text('Activity logging: none; no automatic recovery companion. Save the terminal buffer if needed.', role='secondary')
         return
+    if device is None and not config.log_path and not target_free and not force_open:
+        ui.text('Log: preparing a private activity file after target identity is checked.', role='secondary')
+        return
     identity = log_operator_identity()
     explicit_path = bool(config.log_path)
-    suggested = config.log_path or default_log_destination(config.log_level, identity,
-                    ui.events.session_id + '-%06d' % ui.events.sequence)
+    session_id = ui.events.session_id + '-%06d' % ui.events.sequence
+    suggested = config.log_path or (target_log_destination(config.log_level, identity, session_id, config, device, runner.simulated)
+                    if device is not None else default_log_destination(config.log_level, identity, session_id))
     # Keep the raw proposal until validation so an invalid directory-only name
     # cannot silently become a file name after abspath().
-    ui.text('A private activity journal records this target-free invocation.' if target_free else
-            'A private activity journal is created before drive selection. These setup writes remain even if a later target is rejected.', role='secondary')
-    ui.field('Intended log owner', '%s (UID %d, GID %d)' % (identity['route'], identity['uid'], identity['gid']))
+    ui.field('Log owner', '%s (UID %d, GID %d)' % (identity['route'], identity['uid'], identity['gid']), minimum='verbose')
     while True:
         proposed = ui.question('Log destination', suggested,
             hint='A new private regular file (0600) is required on proven storage. Existing files are never overwritten or appended.') if config.interactive else suggested
+        destination = None
         try:
             destination = normalize_log_destination(proposed, identity)
             if not explicit_path and proposed == suggested:
@@ -290,9 +307,9 @@ def configure_logging(config, device, ui, runner, diagnostic=False, *, target_fr
                 ui.event('target.identity', {'path': device.path, 'serial': device.serial, 'model': device.model,
                          'wwn': device.wwn, 'size': device.size})
             ui.field('Log', log.path)
-            ui.field('Log level', log.level + ' (' + config.log_origin + '; independent of display)')
-            ui.field('Log protection', 'Private regular file (0600); intended-account read access verified')
-            ui.field('Log backing', log_backing.describe_checked_backing(log.directory_observation))
+            ui.field('Log level', log.level)
+            ui.field('Log protection', 'Private file (0600); intended-account read access verified', minimum='verbose')
+            ui.field('Log backing', log_backing.describe_checked_backing(log.directory_observation), minimum='verbose')
             if identity['route'] == 'direct-root':
                 ui.text('This is a root-only private log. Use a deliberate privileged copy when sharing it.', role='secondary')
             if log.directory_observation.get('volatile'):
@@ -304,8 +321,11 @@ def configure_logging(config, device, ui, runner, diagnostic=False, *, target_fr
             if log.failed or log.active or log.prelude_truncated:
                 ui.log_failed = ui.output_failed = True
                 raise runtime_errors.CheckError('Requested evidence log could not be established: ' + str(exc)) from exc
+            if not explicit_path and proposed == suggested and destination is not None and os.path.lexists(destination):
+                suggested = unused_log_name(suggested)
+                continue  # O_EXCL remains the actual reservation; retry only a collision.
             if not config.interactive:
-                raise runtime_errors.CheckError(str(exc) + '; choose an explicit proven --log PATH, --log-level none, or correct the destination') from exc
+                raise runtime_errors.CheckError(str(exc) + '; choose a proven --log PATH or correct the destination') from exc
             ui.say(str(exc), 'WARN')
             action = ui.question('Logging setup', 'change', ('change', 'none', 'cancel'),
                                  actions=(terminal_ui.UIAction('change', 'Change destination', 'c'),

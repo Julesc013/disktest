@@ -37,6 +37,7 @@ DEST = ROOT / 'previews_07'
 ANSI = re.compile(r'\x1b\[[?0-9;]*[A-Za-z]')
 BASE_PROMPT_PATTERN = old_gallery.PROMPT_LABEL.pattern
 ROWS = 50
+TEXT_ONLY = False  # Historical callers may still inspect the original PNG fixture path.
 
 CASES = {
     'wizard': ('sata-hdd', True, (), 80, 'xterm-256color'),
@@ -117,19 +118,22 @@ def png_view(screen, title, caption, theme='dark'):
 
 def save_frame(name, raw, end, columns, events, title, native=False, theme='dark'):
     screen = replay(raw, columns, ROWS, events, end=end)
-    caption = 'ACTUAL PTY / NATIVE REGULAR-FILE FIXTURE' if native else 'ACTUAL PROGRAM / SYNTHETIC HARDWARE'
-    picture = png_view(screen, title + ' / ' + theme + ' palette', caption, theme=theme)
-    path = DEST / (name + '.png')
-    picture.save(path, 'PNG', optimize=True)
     visible = screen.lines[-screen.rows:]
     text = [''.join(cell[0] for cell in row[:screen.columns]) for row in visible]
     text += [''] * (ROWS - len(text))
-    (DEST / (name + '.viewport.txt')).write_text('\n'.join(text) + '\n', encoding='utf-8')
-    return {'file': path.name, 'columns': screen.columns, 'rows': ROWS,
+    viewport = DEST / (name + '.viewport.txt')
+    viewport.write_text('\n'.join(text) + '\n', encoding='utf-8')
+    details = {'file': viewport.name, 'columns': screen.columns, 'rows': ROWS,
             'source_end_byte': end, 'source_sha256': hashlib.sha256(raw).hexdigest(),
             'viewport_sha256': hashlib.sha256(('\n'.join(text)+'\n').encode()).hexdigest(),
-            'pixel_width': picture.width, 'pixel_height': picture.height,
             'title': title, 'native_regular_file': native, 'terminal_palette': theme}
+    if not TEXT_ONLY:
+        caption = 'ACTUAL PTY / NATIVE REGULAR-FILE FIXTURE' if native else 'ACTUAL PROGRAM / SYNTHETIC HARDWARE'
+        picture = png_view(screen, title + ' / ' + theme + ' palette', caption, theme=theme)
+        path = DEST / (name + '.png')
+        picture.save(path, 'PNG', optimize=True)
+        details.update(file=path.name, pixel_width=picture.width, pixel_height=picture.height)
+    return details
 
 
 class WizardAnswers:

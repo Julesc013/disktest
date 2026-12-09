@@ -50,7 +50,7 @@ UI_STATE_ROLES = {"ON": "strong", "AUTO": "strong", "REQUIRED": "strong",
                   "SKIPPED": "warning", "INCOMPLETE": "warning", "RUNNING": "activity"}
 
 
-DISPLAY_MAX_COLUMNS = 100
+DISPLAY_MAX_COLUMNS = 100  # Historical compatibility constant; current terminal width is uncapped.
 
 
 NORMAL_NATIVE_LINES = 8
@@ -517,6 +517,7 @@ class UI:
         self.events.add_sink(self._display_event)
         self.machine_stream = self.stream
         self.control_stream = None
+        self.silent_control_stream = None
         self._output_frozen = False
         self.completed_execution = None
         self.report_delivery = None
@@ -524,6 +525,8 @@ class UI:
         self.sink_timeout = 2.0
         self.output = output
         self.quiet_depth = 0
+        self.minimum = "concise"
+        self.control_required = False
         self.color_mode = color
         self.progress_mode = progress
         self.input_mode = input_mode
@@ -576,25 +579,89 @@ class UI:
         return self.output_failed or self.log_failed or bool(self.log and getattr(self.log, "failed", False))
 
     def _display_event(self, event):
+        """Deliver the same permanent projection as EvidenceLog, once."""
         if self.output_failed:
             return
         try:
+            data = event.as_dict()
+            payload = data['payload']
             if self.output == 'debug':
                 self._write_stream(self.machine_stream, event.json_line)
-            elif self.output == 'verbose':
-                data = event.as_dict()
-                if data['kind'] != 'message':
-                    self._write_stream(self.stream, events_module.render_event(event, 'verbose'))
-                elif data['category'] == 'debug':
-                    # Quiet/internal messages have no separate human view.
-                    # Show their body here; the complete verbose journal retains
-                    # the exact message context. Ordinary display/native
-                    # messages are already presented by their owning UI view.
-                    self._write_stream(self.stream, data['payload'].get('text', ''))
+                if self.control_stream is None:
+                    return
+                # Interactive controls belong to the terminal, not JSONL.
+                level = 'normal'
+            elif self.output == 'none':
+                if (self.control_stream is None and self.silent_control_stream is None) or not (payload.get('control_required') or payload.get('result_guidance')):
+                    return
+                level = 'concise'
+            else:
+                level = self.output
+            body = events_module.render_event(event, level)
+            if not body:
+                return
+            style = payload if data['kind'] == 'message' else {'layout': 'raw'}
+            if data['kind'] == 'stage.terminal':
+                style = {'role': 'success' if payload['status'] == 'COMPLETE' else 'warning'}
+            elif data['kind'] == 'stage.start':
+                style = {'role': 'section'}
+            self._render_human(body, style)
         except (OSError, ValueError) as exc:
             self.output_failed = True
-            self._fallback("AUDIT OUTPUT FAILED: stopping active work; no later command is permitted.\n")
+            self._fallback("Terminal output failed; no new work is permitted.\n")
             raise runtime_errors.CheckError("Terminal event delivery failed: " + str(exc)) from exc
+
+    def _render_human(self, body, metadata):
+        """Terminal adaptation only; never selects different words or facts."""
+        self._refresh_terminal()
+        if self._control is not None:
+            self._control.end_region()
+        if self._progress_active:
+            self._emit('\r\033[K')
+            self._progress_active = False
+            self._progress_width = None
+            self._line_open = False
+        role = metadata.get('role') or 'normal'
+        layout = metadata.get('layout', 'text')
+        def style(text):
+            if layout == 'field' and metadata.get('label'):
+                prefix = '  ' + metadata['label'] + ' '
+                if text.startswith(prefix):
+                    return self._role(prefix, 'section') + self._role(text[len(prefix):], role)
+            if layout == 'status' and metadata.get('prefix') and text.startswith(metadata['prefix']):
+                return self._role(metadata['prefix'], 'secondary') + self._role(text[len(metadata['prefix']):], role)
+            if layout == 'result':
+                return ''.join(self._role(line, role if index == 3 else 'section' if index == 1 else 'normal')
+                               for index, line in enumerate(text.splitlines(keepends=True)))
+            return self._role(text, role)
+        if not self._is_tty or layout in ('raw', 'command'):
+            self._emit(style(body))
+            return
+        # Multiline logical records (e.g. a result card) use a hanging indent.
+        # Preserve exact identifiers/commands, allowing hardware soft wrap
+        # rather than splitting an unbreakable copyable token.
+        rendered = []
+        for line in body.splitlines(keepends=True):
+            ending = '\n' if line.endswith('\n') else ''
+            logical = line[:-1] if ending else line
+            if not logical or text_formatting.display_cells(logical) <= self.width:
+                rendered.append(logical + ending)
+                continue
+            if set(logical) == {'-'}:
+                rendered.append('-' * self.width + ending)
+                continue
+            indent = len(logical) - len(logical.lstrip(' '))
+            match = re.match(r'^(\s*[^:]{1,30}:\s+)', logical) if logical.startswith('  ') else None
+            hanging = len(match.group(1)) if match else min(indent + 2, 6)
+            if hanging > self.width // 2:
+                hanging = min(4, self.width // 4)
+            initial = ' ' * min(indent, self.width // 4)
+            subsequent = ' ' * hanging
+            if any(text_formatting.display_cells(word) > self.width - max(len(initial), hanging) for word in logical.split()):
+                rendered.append(logical + ending)
+                continue
+            rendered.append('\n'.join(text_formatting.wrap_cells(logical.lstrip(), self.width, initial, subsequent)) + ending)
+        self._emit(style(''.join(rendered)))
 
     def _write_stream(self, stream, text):
         """Bound pipe/terminal backpressure without a writer thread or spool."""
@@ -669,22 +736,24 @@ class UI:
 
     @property
     def show_native(self):
-        return self.output in ("normal", "verbose", "debug")
+        return self.output in ("verbose", "debug")
 
     @property
     def detailed(self):
         return self.output in ("verbose", "debug")
 
     def _refresh_terminal(self):
+        stream = self.silent_control_stream if self.output == 'none' and self.silent_control_stream is not None else self.stream
         try:
-            tty = bool(self.stream.isatty())
+            tty = bool(stream.isatty())
         except (AttributeError, OSError, ValueError):
             tty = False
         try:
-            size = os.get_terminal_size(self.stream.fileno()) if tty else shutil.get_terminal_size((80, 24))
+            size = os.get_terminal_size(stream.fileno()) if tty else shutil.get_terminal_size((80, 24))
         except (AttributeError, OSError, ValueError):
             size = shutil.get_terminal_size((80, 24))
-        self.width = max(1, min(DISPLAY_MAX_COLUMNS, size.columns if size.columns > 0 else 80))
+        self._is_tty = tty
+        self.width = max(1, size.columns if size.columns > 0 else 80)
         self.height = max(1, size.lines if size.lines > 0 else 24)
         term = os.environ.get("TERM", "").lower()
         known_ansi = term.startswith(("xterm", "screen", "tmux", "rxvt", "linux", "ansi", "vt100", "vt102", "vt220", "cygwin", "foot", "alacritty", "wezterm", "kitty", "st-"))
@@ -701,7 +770,10 @@ class UI:
             return str(text).encode("ascii", "backslashreplace").decode("ascii")
 
     def _style(self, value, code):
-        return "\033[" + code + "m" + value + "\033[0m" if self.color and code else value
+        if not self.color or not code:
+            return value
+        content = value.rstrip('\n')
+        return "\033[" + code + "m" + content + "\033[0m" + value[len(content):]
 
     def _role(self, value, role=None):
         """Apply an explicit semantic role after measurement; never classify data."""
@@ -726,14 +798,15 @@ class UI:
             pass
 
     def _emit(self, text):
-        if self.output == 'debug' and self.control_stream is None:
+        control = self.control_stream if self.output == 'debug' else self.silent_control_stream if self.output == 'none' else self.stream
+        if control is None:
             return
         if self.output_failed:
             self._fallback(text)
             return
         try:
             text = self._terminal_text(text)
-            self._write_stream(self.control_stream if self.output == 'debug' else self.stream, text)
+            self._write_stream(control, text)
             if text:
                 self._line_open = not text.endswith("\n")
         except (OSError, ValueError) as exc:
@@ -742,31 +815,51 @@ class UI:
             self._fallback("AUDIT OUTPUT FAILED: stopping the active command; no later command is permitted.\n")
             raise runtime_errors.CheckError("Terminal audit output failed: " + str(exc)) from exc
 
-    def record(self, text, category="display", _native=False, event_fields=None):
-        """One semantic message before terminal wrapping or log projection."""
+    @contextlib.contextmanager
+    def detail_level(self, minimum):
+        previous, self.minimum = self.minimum, minimum
+        try:
+            yield
+        finally:
+            self.minimum = previous
+
+    def record(self, text, category="display", _native=False, event_fields=None,
+               minimum=None, role=None, layout='text'):
+        """Publish a logical message once. Never assemble sink-specific copy."""
         if self.log_failed or self.output_failed:
-            return None  # Further work is blocked; the emergency summary goes to stderr.
-        if self.quiet_depth and category in ("display", "native"):
-            category = "debug"
+            return None
+        minimum = minimum or ({'native': 'verbose', 'debug': 'verbose',
+                                'progress': 'normal'}.get(category, self.minimum))
+        if self.quiet_depth:
+            category = 'debug'
+            minimum = 'debug' if minimum == 'debug' else 'verbose'
         clean = text_formatting.safe_output(text)
         result = None
         for offset in range(0, len(clean), 65536):
-            payload = {'text': clean[offset:offset + 65536]}
+            payload = {'text': clean[offset:offset + 65536], 'minimum': minimum,
+                       'role': role or 'normal', 'layout': layout}
+            if (self.control_required or role in ('warning', 'danger')) and minimum not in ('verbose', 'debug'):
+                payload['control_required'] = True
             if offset == 0 and event_fields:
                 payload.update(event_fields)
             result = self.event('message', payload, category)
         return result
 
     def log_native(self, text, machine=False, stream="stdout"):
-        # Standalone reports have no native command stream of their own.
-        self.record(text, 'debug' if machine else 'native')
+        self.record(text, 'debug' if machine else 'native', layout='raw')
+
+    def _progress_milestone(self, text, detail=None):
+        self.record(self._stamp() + ' ' + text + '\n', 'progress',
+                    event_fields={'progress_detail': detail or text}, role='activity')
+        self._progress_log_last = text
+        self._progress_last_logged = time.monotonic()
 
     def finish_progress(self, log=True):
         if log and self._progress_last and self._progress_last != self._progress_log_last:
-            self.record(self._stamp() + " progress " + self._progress_last + "\n", "progress")
-            self._progress_log_last = self._progress_last
+            self._progress_milestone(self._progress_last, self._progress_detail)
         if self._progress_active:
-            self._emit("\n")
+            self._emit('\r\033[K')
+            self._line_open = False
         self._progress_active = False
         self._progress_width = None
         self._progress_last = ""
@@ -781,302 +874,156 @@ class UI:
         self.finish_progress()
         self._refresh_terminal()
         if self._line_open:
-            self._emit("\n")
+            self._emit('\n')
 
     def _stamp(self):
-        return "[" + datetime.datetime.now().astimezone().strftime("%H:%M:%S") + "]"
+        return '[' + datetime.datetime.now().astimezone().strftime('%H:%M:%S') + ']'
 
-    def text(self, text="", indent="", role=None, log=True):
-        clean_lines = [text_formatting.safe_text(line) for line in str(text).splitlines()] or [""]
-        visible = not self.quiet_depth or self.debug
-        if visible:
-            self._begin_output()
+    def _message(self, text, role=None, log=True, minimum=None, layout='text', fields=None):
+        self._begin_output()
         if log:
-            self.record("\n".join(indent + line for line in clean_lines) + "\n")
-        if not visible:
-            return
-        for clean in clean_lines:
-            clean = self._terminal_text(clean)
-            list_prefix = re.match(r"\s*\d+\.\s+", clean)
-            continuation = indent + (" " * len(list_prefix.group(0)) if list_prefix else "")
-            if text_formatting.display_cells(continuation) >= self.width - 2:
-                continuation = ""
-            initial = indent if text_formatting.display_cells(indent) < self.width - 1 else ""
-            self._emit(self._role("\n".join(text_formatting.wrap_cells(clean, self.width, initial, continuation)), role) + "\n")
+            if self.audit_failed:
+                # A failed sink must stop new work, not prevent the operator
+                # from seeing the retained disposition or safety warning.
+                if role in ('danger', 'warning') or fields and 'result_guidance' in fields:
+                    if self.output_failed or self.output in ('debug', 'none'):
+                        self._fallback(text)
+                    else:
+                        self._render_human(text, {'role': role, 'layout': layout})
+                return None
+            return self.record(text, event_fields=fields, minimum=minimum, role=role, layout=layout)
+        # Only interactive control and emergency output use this channel.
+        # Routine/native presentation is emitted as a canonical event instead.
+        if not self.quiet_depth:
+            self._render_human(text, {'role': role, 'layout': layout})
+        return None
 
-    def section(self, title, role="section", log=True):
+    def text(self, text="", indent="", role=None, log=True, minimum=None):
+        lines = [text_formatting.safe_text(line) for line in str(text).splitlines()] or ['']
+        return self._message('\n'.join(indent + line for line in lines) + '\n', role, log, minimum)
+
+    def section(self, title, role='section', log=True, minimum=None):
         clean = text_formatting.safe_text(title)
-        visible = not self.quiet_depth or self.debug
-        if visible:
-            self._begin_output()
-        if log:
-            self.record("\n" + clean + "\n" + "-" * min(80, max(12, text_formatting.display_cells(clean))) + "\n")
-        if not visible:
-            return
-        clean = self._terminal_text(clean)
-        lines = text_formatting.wrap_cells(clean, self.width)
-        self._emit("\n" + self._role("\n".join(lines), role) + "\n")
-        self._emit(self._role("-" * min(self.width, max(12, text_formatting.display_cells(clean))), "secondary") + "\n")
+        return self._message('\n' + clean + '\n' + '-' * max(12, text_formatting.display_cells(clean)) + '\n', role, log, minimum)
 
     def subheading(self, title):
-        """A compact, unnumbered group label; never an editable menu item."""
-        self.text(title, role="section")
+        self.text(title, role='section')
 
-    def menu_item(self, key, label, value="", role="strong"):
-        """Align a setting and its value without relying on colour or width."""
+    def menu_item(self, key, label, value='', role='strong'):
         key, label, value = (text_formatting.safe_text(str(part)) for part in (key, label, value))
-        visible = not self.quiet_depth or self.debug
-        if visible:
-            self._begin_output()
-        self.record("  %s  %s%s\n" % (key, label, ": " + value if value else ""))
-        if not visible:
-            return
-        key, label, value = (self._terminal_text(part) for part in (key, label, value))
-        prefix = "  " + key.rjust(2) + "  "
-        label_width = max(27, text_formatting.display_cells(label))
-        if value and self.width >= label_width + text_formatting.display_cells(prefix) + 18:
-            lead = prefix + label + " " * (label_width - text_formatting.display_cells(label) + 2)
-            rows = text_formatting.wrap_cells(value, self.width, lead, " " * text_formatting.display_cells(lead))
-            self._emit(self._role(prefix, "section") + label +
-                       " " * (label_width - text_formatting.display_cells(label) + 2) +
-                       self._role(rows[0][len(lead):], role) + "\n")
-            for row in rows[1:]:
-                self._emit(self._role(row, role) + "\n")
-        else:
-            # Narrow terminals use a hanging label/value row, not a table
-            # whose columns push the value off screen.
-            body = label + (": " + value if value else "")
-            initial = prefix if text_formatting.display_cells(prefix) < self.width - 4 else ""
-            continuation = " " * text_formatting.display_cells(initial)
-            rows = text_formatting.wrap_cells(body, self.width, initial, continuation)
-            first = rows[0]
-            self._emit(self._role(first[:len(initial)], "section") +
-                       self._role(first[len(initial):], role) + "\n")
-            for row in rows[1:]:
-                self._emit(self._role(row, role) + "\n")
+        self._message('  %2s  %s%s\n' % (key, label, ': ' + value if value else ''), role)
 
-    def field(self, name, value, role=None, log=True):
-        label, text = text_formatting.safe_text(name) + ":", text_formatting.safe_text(value)
-        visible = not self.quiet_depth or self.debug
-        if visible:
-            self._begin_output()
-        if log:
-            self.record("  " + label + " " + text + "\n")
-        if not visible:
-            return
-        label, text = self._terminal_text(label), self._terminal_text(text)
-        prefix = "  " + label.ljust(10) + " "
-        if text_formatting.display_cells(prefix) >= self.width // 2:
-            for line in text_formatting.wrap_cells(label, self.width, "  " if self.width > 4 else "", ""):
-                self._emit(self._role(line, "section") + "\n")
-            self._emit(self._role("\n".join(text_formatting.wrap_cells(text, self.width, "    " if self.width > 8 else "", "    " if self.width > 8 else "")), role) + "\n")
-        else:
-            continuation = "  " if self.width < 60 else " " * text_formatting.display_cells(prefix)
-            lines = text_formatting.wrap_cells(text, self.width, prefix, continuation)
-            first = lines[0]
-            self._emit(self._role(first[:len(prefix)], "section") + self._role(first[len(prefix):], role) + "\n")
-            if len(lines) > 1:
-                self._emit(self._role("\n".join(lines[1:]), role) + "\n")
+    def field(self, name, value, role=None, log=True, minimum=None):
+        label, value = text_formatting.safe_text(name) + ':', text_formatting.safe_text(value)
+        self._message('  ' + label + ' ' + value + '\n', role, log, minimum, 'field', {'label': label})
 
-    def command(self, argv, label="", log=True):
-        """Render exact shell arguments without inserting prose line breaks.
-
-        Terminal soft wrapping is harmless; adding a newline inside a path or
-        an unquoted argument changes the command. Exact commands are therefore
-        an explicit exception to the ordinary 100-column prose limit.
-        """
+    def command(self, argv, label='', log=True, minimum=None):
         if not isinstance(argv, (list, tuple)) or not argv or not all(isinstance(arg, str) for arg in argv):
-            raise runtime_errors.CheckError("Command display requires a nonempty argument vector")
+            raise runtime_errors.CheckError('Command display requires a nonempty argument vector')
         command = shlex.join(argv)
         if any(ord(char) < 32 or ord(char) == 127 for char in command):
-            # Never turn a terminal-control character into executable output
-            # while labelling its escaped representation an exact command.
-            self.field(label or "Command", "Contains control characters; see the escaped argument list below.", role="warning")
-            self.text(json.dumps(list(argv), ensure_ascii=True), role="command", log=log)
+            self.field(label or 'Command', 'Contains control characters; see the escaped argument list below.', role='warning', minimum=minimum)
+            self.text(json.dumps(list(argv), ensure_ascii=True), role='command', log=log, minimum=minimum)
             return
         if label:
-            self.text(label + ":", role="strong", log=log)
-        visible = not self.quiet_depth or self.debug
-        if visible:
-            self._begin_output()
-        if log:
-            self.record("$ " + command + "\n")
-        if visible:
-            self._emit(self._role("$ " + command, "command") + "\n")
+            self.text(label + ':', role='strong', log=log, minimum=minimum)
+        self._message('$ ' + command + '\n', 'command', log, minimum, 'command')
 
-    def operation(self, number, state, title, required=False, reason=""):
-        """Selection is never green success: ON means planned, not verified."""
+    def operation(self, number, state, title, required=False, reason=''):
         state = text_formatting.safe_text(state).upper()
-        self.text("%2d. %-11s %s%s" % (number, state, title, " *" if required else ""),
-                  role=UI_STATE_ROLES.get(state, "normal"))
+        self.text('%2d. %-11s %s%s' % (number, state, title, ' *' if required else ''), role=UI_STATE_ROLES.get(state, 'normal'))
         if reason:
-            self.text(reason, "    ", role="warning" if state in ("UNSUPPORTED", "PROHIBITED", "BLOCKED") else "secondary")
+            self.text(reason, '    ', role='warning' if state in ('UNSUPPORTED', 'PROHIBITED', 'BLOCKED') else 'secondary')
 
     def verdict(self, text, role):
-        """The evidence evaluator supplies both text and semantic disposition."""
-        self.say("FINAL CONCLUSION — " + str(text), role=role)
+        self.say('FINAL CONCLUSION — ' + str(text), role=role, minimum='concise')
 
-    def result(self, result, why, next_action, verdict="", role="warning", target="", next_command=None, facts=()):
-        """A plain final decision; the canonical assessment stays in the audit log."""
-        guidance = {"result": str(result), "why": str(why), "next": str(next_action),
-                    "target": str(target), "verdict": str(verdict), "facts": list(facts)}
+    def result(self, result, why, next_action, verdict='', role='warning', target='', next_command=None, facts=()):
+        """One decision card and one structured record, not two renderers."""
+        guidance = {'result': str(result), 'why': str(why), 'next': str(next_action),
+                    'target': str(target), 'verdict': str(verdict), 'facts': list(facts)}
         if next_command:
-            guidance["next_argv"] = list(next_command)
-        # Persist the whole decision before the first potentially failing
-        # terminal write. Render the same card without recording its body twice.
-        rows = []
-        if verdict:
-            rows.append(self._stamp() + " FINAL CONCLUSION — " + str(verdict))
-        rows.extend(("", "Result", "------------", str(result)))
+            guidance['next_argv'] = list(next_command)
+        rows = ['', 'Result', '------------', str(result)]
         if target:
-            rows.append("  Target: " + str(target))
-        rows.append("  Why: " + str(why))
-        rows.extend("  %s: %s" % (label, value) for label, value in facts)
-        rows.append("  Next: " + str(next_action))
-        self.record("\n".join(rows) + "\n", event_fields={"result_guidance": guidance})
-        self.section("Result", role=role, log=False)
-        self.text(result, role=role, log=False)
-        if target:
-            self.field("Target", target, role="strong", log=False)
-        self.field("Why", why, log=False)
-        for label, value in facts:
-            self.field(label, value, log=False)
-        self.field("Next", next_action, role="strong", log=False)
+            rows.append('  Target: ' + str(target))
+        rows.append('  Why: ' + str(why))
+        rows.extend('  %s: %s' % (label, value) for label, value in facts)
+        rows.append('  Next: ' + str(next_action))
+        self._message('\n'.join(rows) + '\n', role, minimum='concise', layout='result', fields={'result_guidance': guidance, 'control_required': True})
         if next_command:
             self.command(next_command)
 
-    def result_footer(self, result, next_action, role="warning"):
-        """Keep the outcome actionable after detail without a second report."""
-        self.field("Result", result, role=role)
-        self.field("Next", next_action, role="strong")
+    def result_footer(self, result, next_action, role='warning'):
+        # A single result card is the sole conclusion. Keep this compatibility
+        # method for callers during migration without a duplicate transcript.
+        pass
 
-    def say(self, text, level="INFO", role=None, log=True):
+    def say(self, text, level='INFO', role=None, log=True, minimum=None):
         clean = text_formatting.safe_text(text)
-        label = {"INFO": "", "PASS": "OK", "WARN": "NOTE", "FAIL": "STOP", "STEP": "STEP"}.get(level, level)
-        prefix = self._stamp() + " " + ((label + "  ") if label else "")
-        visible = not self.quiet_depth or self.debug
-        if visible:
-            self._begin_output()
-        if log:
-            self.record(prefix + clean + "\n")
-        if not visible:
-            return
-        clean = self._terminal_text(clean)
-        body_role = role or UI_LEVEL_ROLES.get(level, "normal")
-        stamp = prefix[:11]
-        rendered_prefix = self._role(stamp, "secondary") + self._role(prefix[11:], body_role)
-        if clean.startswith("$ ") or clean.startswith("CMD "):
-            body_role = "command"
-            marker = "$ " if clean.startswith("$ ") else "CMD [SYNTHETIC] " if clean.startswith("CMD [SYNTHETIC] ") else "CMD "
-            prefix += marker
-            clean = clean[len(marker):]
-            rendered_prefix += self._role(marker, "command")
-            self._emit(rendered_prefix + self._role(clean, body_role) + "\n")
-            return
-        if text_formatting.display_cells(prefix) >= self.width - 8:
-            self._emit(self._role("\n".join(text_formatting.wrap_cells(prefix.rstrip(), self.width)), body_role) + "\n")
-            self._emit(self._role("\n".join(text_formatting.wrap_cells(clean, self.width)), body_role) + "\n")
-            return
-        continuation = "  " if self.width < 60 else " " * text_formatting.display_cells(prefix)
-        lines = text_formatting.wrap_cells(clean, self.width, prefix, continuation)
-        self._emit(rendered_prefix + self._role(lines[0][len(prefix):], body_role) + "\n")
-        if len(lines) > 1:
-            self._emit(self._role("\n".join(lines[1:]), body_role) + "\n")
+        label = {'INFO': '', 'PASS': 'OK', 'WARN': 'NOTE', 'FAIL': 'ERROR', 'STEP': 'STEP'}.get(level, level)
+        prefix = self._stamp() + ' ' + (label + '  ' if label else '')
+        minimum = minimum or ('concise' if level in ('WARN', 'FAIL') else self.minimum)
+        self._message(prefix + clean + '\n', role or UI_LEVEL_ROLES.get(level, 'normal'), log, minimum,
+                      'command' if clean.startswith(('$ ', 'CMD ')) else 'status', {'prefix': prefix})
 
-    def raw(self, text, log=True, category="native"):
+    def raw(self, text, log=True, category='display'):
         clean = text_formatting.safe_output(text)
         if not clean:
             return
-        visible = not self.quiet_depth or self.debug
-        if visible:
-            if self._control is not None:
-                self._control.end_region()
-            self.finish_progress()
+        self._begin_output()
         if log:
-            self.record(clean, category)
-        if not visible:
-            return
-        self._emit(clean)
+            self.record(clean, category, layout='raw')
+        elif not self.quiet_depth:
+            self._render_human(clean, {'layout': 'raw'})
 
     def native_report(self, text, log=True, omitted=False, captured=False):
-        """Bound the normal display; preserve the original response in the log."""
+        """Native bytes reside in their command events; no second dump."""
+        if captured:
+            return
         if log:
-            self.record(text, "native")
-        if captured and self.detailed:
-            return  # Already delivered by the original command's byte events.
-        if not self.show_native:
-            return
-        if self.detailed:
-            self.raw(text, log=False)
-            return
-        self._refresh_terminal()
-        selected, shortened = command_output.diagnostic_excerpt(str(text).splitlines(), NORMAL_NATIVE_LINES,
-                                                 line_limit=max(55, self.width * 2 - 25))
-        shortened = shortened or omitted
-        for line in selected:
-            clean = text_formatting.safe_text(line)
-            bound = max(80, self.width * 2)
-            if text_formatting.display_cells(clean) > bound:
-                clean = text_formatting.clip_cells(clean, bound - 18) + " [line shortened]"
-                shortened = True
-            self.text(clean, log=False)
-        if shortened:
-            log = self.log
-            retained = bool(log is not None and getattr(log, "active", False)
-                            and getattr(log, "level", "") in ("verbose", "debug")
-                            and not self.log_failed and not getattr(log, "failed", False))
-            self.text("Native detail omitted from this display; " +
-                      ("the complete response is retained in the log." if retained else
-                       "no complete file log is active. Use --output verbose to show full reports."),
-                      role="secondary")
+            clean = text_formatting.safe_output(text)
+            result = type('Report', (), {'stdout': clean, 'stderr': ''})()
+            notices = command_output.native_warning_lines(result)
+            excerpt = '\n'.join(dict.fromkeys(notices)) + '\n' if notices else ''
+            self._begin_output()
+            self.record(clean, 'native', layout='raw', event_fields={'normal_text': excerpt})
 
-    def progress(self, value, force=False, final=False, category="progress", log_text=None):
+    def progress(self, value, force=False, final=False, category='progress', log_text=None):
         now = time.monotonic()
         clean = text_formatting.safe_text(value)
-        recorded = text_formatting.safe_text(log_text if log_text is not None else value)
-        self._progress_last = recorded
+        self._progress_last = clean
+        self._progress_detail = text_formatting.safe_text(log_text if log_text is not None else value)
         if final or self._progress_last_logged is None or now - self._progress_last_logged >= 15:
-            self.record(self._stamp() + " progress " + recorded + "\n", category)
-            self._progress_last_logged = now
-            self._progress_log_last = recorded
-        if self.quiet_depth and not self.debug:
+            if clean != self._progress_log_last:
+                self._progress_milestone(clean, self._progress_detail)
+        if self.quiet_depth or self.output not in ('normal', 'verbose'):
+            if final:
+                self.finish_progress(log=False)
             return
         self._refresh_terminal()
-        if self._progress_active and (not self.live or self._progress_width != self.width):
-            # A resize may have reflowed the old row. Never erase earlier rows
-            # speculatively; start a new bounded row at the current cursor.
-            self._emit("\n")
-            self._progress_active = False
-            self._progress_last_shown = None
-        interval = 1.0 if self.live else 15.0
-        if not (force or final or self._progress_last_shown is None or now - self._progress_last_shown >= interval):
-            return
-        if self._control is not None:
-            self._control.end_region()
-        if self.live:
-            if not self._progress_active and self._line_open:
-                self._emit("\n")
+        # Live rows are transient; only milestones above commit to a buffer.
+        if self.live and not final and (force or self._progress_last_shown is None or now - self._progress_last_shown >= 1):
+            if self._control is not None:
+                self._control.end_region()
+            if self._progress_active and self._progress_width != self.width:
+                self._emit('\r\033[K')
             row = text_formatting.clip_cells(self._terminal_text(clean), self.width - 1)
-            self._emit("\r\033[K" + self._role(row, "activity"))
+            self._emit('\r\033[K' + self._role(row, 'activity'))
             self._progress_active = True
             self._progress_width = self.width
-        else:
-            if self._line_open:
-                self._emit("\n")
-            self._emit("\n".join(text_formatting.wrap_cells(self._stamp() + " " + self._terminal_text(clean), self.width)) + "\n")
-        self._progress_last_shown = now
+            self._progress_last_shown = now
         if final:
             self.finish_progress(log=False)
 
-    def transfer(self, done, total, elapsed=None, label="Transfer", force=False, final=False):
-        self._refresh_terminal()
+    def transfer(self, done, total, elapsed=None, label='Transfer', force=False, final=False):
         if type(done) is not int or type(total) is not int or done < 0 or total <= 0:
-            self.progress(label + ": transfer progress unavailable", force=force, final=final)
+            self.progress(label + ': transfer progress unavailable', force=force, final=final)
             return
-        row = text_formatting.compact_transfer(done, total, elapsed, max(1, self.width - 1), text_formatting.safe_text(label))
+        row = text_formatting.compact_transfer(done, total, elapsed, 76, text_formatting.safe_text(label))
         valid_time = isinstance(elapsed, (int, float)) and math.isfinite(elapsed) and elapsed >= 0
-        record = "%s: reported=%s bytes; total=%s bytes; elapsed=%s seconds; provisional until command/coverage validation; %s" % (
-            label, done, total, "%.3f" % elapsed if valid_time else "unknown", row)
+        record = '%s: reported=%s bytes; total=%s bytes; elapsed=%s seconds; provisional until coverage/persistence validation' % (
+            label, done, total, '%.3f' % elapsed if valid_time else 'unknown')
         self.progress(row, force=force, final=final, log_text=record)
         if not final:
             self._last_transfer_at = time.monotonic()
@@ -1205,7 +1152,7 @@ class UI:
                         if text_formatting.display_cells(rows[-1]) < self.width:
                             rows[-1] += " "
                         rendered_prompt = self._role(rows[-1], "section")
-                        if self.control_stream is not None:
+                        if self.control_stream is not None or self.output == 'none' and self.silent_control_stream is not None:
                             self._emit(rendered_prompt)
                             answer = input().strip()
                         else:
@@ -1240,6 +1187,7 @@ class UI:
                     raise runtime_errors.OperatorQuit("Operator confirmed quit")
                 continue
             self.event('message', {'text': plain_prompt + text_formatting.safe_text(answer) + "\n",
+                'minimum': 'verbose', 'role': 'secondary', 'layout': 'text',
                 'dialogue': {'decision_id': decision_id, 'attempt': attempt,
                              'label': str(label), 'default': str(default),
                              'choices': [item.key for item in panel.actions],

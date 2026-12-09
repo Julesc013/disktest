@@ -31,7 +31,7 @@ from . import process_supervision
 LOG_CATEGORIES = events_module.EVENT_CATEGORIES
 
 
-def suggested_log_name(brand, model, serial):
+def suggested_log_name(brand, model, serial, level=None):
     """Portable identity-derived filename; its components never become paths."""
     import unicodedata
 
@@ -46,7 +46,7 @@ def suggested_log_name(brand, model, serial):
 
     return "_".join((component(brand, "UNKNOWN-BRAND", 32),
                      component(model, "UNKNOWN-MODEL", 80),
-                     component(serial, "UNKNOWN-SERIAL", 64))) + ".log.txt"
+                     component(serial, "UNKNOWN-SERIAL", 64))) + (".jsonl" if level == "debug" else ".log" if level is not None else ".log.txt")
 
 
 class EvidenceLog:

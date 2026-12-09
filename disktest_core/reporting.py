@@ -120,7 +120,7 @@ def result_guidance(device, config, policy, outcome, command_result=None):
             reason = excerpt[0] if excerpt else "%s failed with status %s" % (name, command_result.returncode)
     if disposition == "pass":
         return ("PASS — Required tests completed", "Every required check in this procedure completed successfully.",
-                "Use the recorded work order to complete any deployment or company acceptance checks.")
+                "Return to stock once the work-order acceptance checks are complete.")
     if disposition == "fail-drive":
         return ("FAIL — Drive failed required checks", reason,
                 "Keep this drive out of service. Give the recorded media/health failures to the workshop owner for the failure disposition.")
@@ -173,8 +173,11 @@ def result_guidance(device, config, policy, outcome, command_result=None):
         action = "Use an approved test environment whose filesystem backend supports %s-byte logical sectors, then complete the missing metadata tests. Preserve the drive's current sector format." % device.logical
     elif disposition == "interrupted":
         action = "Review the completed stages and current drive state before starting another run. Incomplete writes are not rolled back or automatically repeated."
+    elif any(row.get('key') in ('short', 'long') and row.get('status') in ('STOPPED', 'INTERRUPTED')
+             for row in outcome.stage_results):
+        action = "Inspect the current firmware activity and latest self-test history before approving another workload."
     elif missing:
-        action = "Review and complete these missing checks on the approved bench: " + "; ".join(missing) + "."
+        action = "Resolve the reported blocker on the approved bench, then complete the %s missing required checks." % len(missing)
     else:
         action = "Give the recorded findings to the workshop owner for acceptance review before releasing this drive."
     title = ("STOP — Testing stopped: target safety needs attention" if disposition == "stopped-unsafe" else
@@ -346,7 +349,7 @@ def qualification_report(execution, exported_source, late=False):
                       "work_order_checked": config.job_check == "yes",
                       "work_order_reference": config.order_ref,
                       "operation_states": copy.deepcopy(getattr(out, "operation_states", []))},
-        "assessment": dataclasses.asdict(assessment),
+        "assessment": dict(dataclasses.asdict(assessment), public_verdict=assessment.public_verdict.value),
         "coverage": {"counts": counts, "intervals": ranges, "address_space": "exposed logical bytes"},
         "stages": copy.deepcopy(out.stage_results),
         "completion_records": copy.deepcopy(getattr(out, "completion_records", [])),

@@ -995,9 +995,12 @@ def capture_one(case, runtime, temporary, destination):
             require_review_viewport((capture.DEST / (name + ".viewport.txt")).read_text(encoding="utf-8"))
         published = {("startup-80x24", "settings"): "settings-80x24", ("startup-40x24", "settings"): "settings-40x24",
             ("startup-80x24", "plan"): "plan-80x24", ("startup-80x24", "work-order"): "work-order-80x24"}.get((case["name"], frame), name)
-        retain(capture.DEST / (name + ".png"), published + ".png")
         retain(capture.DEST / (name + ".viewport.txt"), published + ".viewport.txt")
-        details["file"] = published + ".png"
+        if capture.TEXT_ONLY:
+            details["file"] = published + ".viewport.txt"
+        else:
+            retain(capture.DEST / (name + ".png"), published + ".png")
+            details["file"] = published + ".png"
         record["images"].append(details)
     if log_path:
         evidence = log_path.read_text(encoding="utf-8")
@@ -1072,8 +1075,11 @@ def write_gallery(destination, manifest):
             '<a href="%s.txt">Printable transcript</a> · <a href="%s.ansi.txt">Exact bytes</a></p>' %
             (name, name, case["columns"], case["rows"], case["exit_status"], case["capture"], name, name))
         for image in case["images"]:
-            lines.append('<figure><img loading="lazy" src="%s" alt="%s"><figcaption>%s</figcaption></figure>' %
-                (image["file"], html.escape(image["title"], quote=True), html.escape(image["title"])))
+            if image['file'].endswith('.viewport.txt'):
+                lines.append('<p><a href="%s">%s (monospaced viewport)</a></p>' % (image['file'], html.escape(image['title'])))
+            else:
+                lines.append('<figure><img loading="lazy" src="%s" alt="%s"><figcaption>%s</figcaption></figure>' %
+                    (image["file"], html.escape(image["title"], quote=True), html.escape(image["title"])))
         lines.append("</section>")
     lines.append("</main></html>")
     (destination / "index.html").write_text("\n".join(lines), encoding="utf-8")
@@ -1084,7 +1090,9 @@ def main():
     parser.add_argument("--output", type=Path, default=ROOT / "docs" / "images")
     parser.add_argument("--case", action="append", default=[], help="Named subset for development; omit for complete release matrix")
     parser.add_argument("--baseline", action="store_true", help="Also capture authentic 0.8.1 from the pinned Git commit; requires repository history")
+    parser.add_argument("--text-only", action="store_true", help="Capture the original PTY bytes and replayed cells without any images")
     args = parser.parse_args()
+    capture.TEXT_ONLY = args.text_only
     destination = args.output.resolve()
     destination.mkdir(parents=True, exist_ok=True)
     source, runtime = ROOT / "disktest.py", capture.load_runtime()
@@ -1126,11 +1134,11 @@ def main():
     selected = [case for case in available if not args.case or case["name"] in args.case]
     if set(args.case) - {case["name"] for case in selected}:
         parser.error("Unknown capture case")
-    manifest = {"schema_version": 2, **runtime_before, "program_version": runtime.VERSION,
+    manifest = {"schema_version": 3 if args.text_only else 2, **runtime_before, "program_version": runtime.VERSION,
         "captured_at": datetime.datetime.now(datetime.timezone.utc).isoformat(), "source_sha256": before,
         "hardware": "synthetic fixtures; no real disk commands or workload",
         "method": "Actual PTY/redirected bytes replayed by retained terminal-cell renderer",
-        "reproduce": "python3 tools/capture_startup.py" + (" --baseline" if args.baseline else ""), "complete_matrix": not bool(args.case),
+        "reproduce": "python3 tools/capture_startup.py" + (" --text-only" if args.text_only else "") + (" --baseline" if args.baseline else ""), "complete_matrix": not bool(args.case),
         "generator_inputs": {name: digest(ROOT / name) for name in ("tools/capture_startup.py", "tools/screen_prompts_rc5.py",
             "tests/generate_previews_07.py", "tests/generate_previews_06.py", "tests/generate_mock_buffers.py",
             "tests/journal_fault_entry_rc5.py")}, "cases": []}

@@ -311,8 +311,7 @@ class Execution:
         log_backing.checkpoint_log(self.ui, self.device, self.runner)
         if self.base_config.approved_plan_digest:
             plan_model.validate_approved_plan(self.device, self.base_config, self.policy, self.plan)
-        if self.ui.debug:
-            self.ui.say("Revalidating identity, geometry, instance, mounts, holders and process users before this operation")
+        self.ui.record("Revalidating target identity/geometry/current use before operation\n", "debug", minimum="debug")
         current = self.revalidate()
         if (self._plans_mutation and not self.outcome.mutation_attempted and
                 usage_module.layout_binding(current) != self._reviewed_layout):
@@ -678,7 +677,7 @@ class Execution:
                 self.ui.event("capacity.readcap16", report, "debug",
                     result.provenance.command_id if result.provenance else "")
                 self.ui.field("Native capacity (16)", "%s logical blocks × %s B; %s B total" %
-                              (observation.blocks, observation.logical_bytes, observation.data_bytes))
+                              (observation.blocks, observation.logical_bytes, observation.data_bytes), minimum='verbose')
                 if observation.protection_enabled:
                     self.ui.field("Native protection", "type %s; interval exponent %s" %
                                   (observation.protection_type if observation.protection_type is not None else "unresolved",
@@ -698,36 +697,28 @@ class Execution:
         return result
 
     def present_smart(self, obj, title):
-        """Present evidence already queried, without an extra device command."""
-        native = command_output.extract_smart_native(obj)
-        self.ui.section(title)
-        if not obj:
-            self.ui.text("No complete SMART response was available; health remains unverified.", role="warning")
+        """Describe captured health evidence without replaying its native report."""
+        if not obj or not obj.get('device'):
+            self.ui.say(title + ': incomplete or unbound health evidence', 'WARN')
             return
-        if not obj.get("device"):
-            self.ui.text("Partial SMART response: target binding and health remain unverified.", role="warning")
-        actual = obj.get("_disktest_smart_argv", command_builders.smart_command(self.device)) if isinstance(obj, dict) else command_builders.smart_command(self.device)
-        self.ui.command(actual, label="Source: captured response from this earlier query")
-        observation = obj.get("_disktest_observation", {})
-        if isinstance(observation, dict) and observation:
-            self.ui.text("Observation %s | captured %s | %s" % (observation.get("id", "unknown"),
-                observation.get("captured_end_utc") or "time not recorded",
-                "complete" if observation.get("complete") else "incomplete"), role="secondary")
-        if native is not None:
-            self.ui.native_report(native)
-        else:
-            self.ui.say("The native SMART text is unavailable in this response; the structured fields below are all that can be displayed.", "WARN")
-        for line in disk_health.health_lines(disk_health.decode_health(obj)):
-            self.ui.text(line, "  ")
+        health = disk_health.decode_health(obj)
+        state = 'passed' if health.get('passed') is True else 'failed' if health.get('passed') is False else 'unknown'
+        temperature = health.get('temperature')
+        self.ui.text(title + ': ' + state + (' | %g C' % temperature if type(temperature) in (int, float) else ''), minimum='normal')
+        observation = obj.get('_disktest_observation', {})
+        with self.ui.detail_level('verbose'):
+            self.ui.command(obj.get('_disktest_smart_argv', command_builders.smart_command(self.device)),
+                            label='Source: captured response from this earlier query')
+            if observation:
+                self.ui.text('Observation %s | %s' % (observation.get('id', 'unknown'), observation.get('captured_end_utc') or 'time unavailable'))
+            for line in disk_health.health_lines(health):
+                self.ui.text(line, '  ')
 
     def diagnostics(self):
-        self.ui.say("Collecting additional native reports; missing optional reports are recorded separately from required test coverage.")
-        if self.ui.output == "normal":
-            self.ui.text("Deep controller/inquiry output is available with --output verbose. Its full command responses are retained when debug logging is enabled.")
         for argv in command_builders.diagnostic_commands(self.device):
             self.optional(argv)
-        if self.device.protocol == "nvme" and self.device.selftest_supported is False:
-            self.ui.say("NVMe self-test log skipped: controller capability explicitly reports unsupported.")
+        if self.device.protocol == 'nvme' and self.device.selftest_supported is False:
+            self.ui.text('NVMe self-test log unsupported by the controller.', minimum='verbose')
 
     def checked_smart(self, final=False):
         """The fresh query after a gate is evidence too, not an unchecked retry."""
@@ -785,7 +776,7 @@ class Execution:
         before_source = self.smart_source(obj)
         argv = command_builders.selftest_command(self.device, kind)
         wait_limit = disk_health.selftest_wait_seconds(self.device, self.config, kind)
-        self.ui.text(disk_health.selftest_wait_description(self.device, self.config, kind))
+        self.ui.text(disk_health.selftest_wait_description(self.device, self.config, kind), minimum='verbose')
         self.runner.set_firmware_actor(kind + " self-test", "start requested; device state unconfirmed")
         result = self.runner.run(argv, timeout=45)
         self.last_result = result
@@ -818,8 +809,6 @@ class Execution:
                     # Autonomous firmware cannot be suspended by SIGSTOP.
                     # Do not start host I/O against a possibly active test.
                     raise runtime_errors.Cancelled("Skip requested while autonomous self-test may still be active; procedure stopped safely. Inspect the firmware result before a new run")
-            if self.ui.debug:
-                self.ui.say("Polling %s self-test via smartctl --json=o -x (read-only status query)" % kind)
             self.watch_target()
             current, issues = self.probe.smart(self.device, announce=False)
             disk_health.validate_smart_binding(self.device, current)
@@ -854,18 +843,7 @@ class Execution:
                 raise runtime_errors.CheckError("Self-test is idle but no fresh result was established; %s" % summary)
             if record[1] != wanted:
                 raise runtime_errors.CheckError("Newest self-test result does not match requested short/extended test")
-            if self.ui.debug or self.ui.output == "verbose":
-                self.ui.say("Audited completion record: " + record[2])
-            else:
-                self.ui.say("Self-test result: " + summary)
-            native_result = disk_health.native_selftest_result(current)
-            if native_result:
-                if self.ui.show_native:
-                    self.ui.native_report(native_result)
-                else:
-                    self.ui.record(native_result, "native")
-            elif self.ui.show_native:
-                self.ui.native_report("Captured self-test entry (structured native response): " + record[2] + "\n")
+            self.ui.text('Fresh firmware result: %s (%s)' % (summary, fresh), minimum='verbose')
             if not record[0]:
                 raise runtime_errors.CheckError("Self-test completed unsuccessfully: " + summary)
             source = self.smart_source(current)
@@ -875,7 +853,6 @@ class Execution:
                  "matching_execution_witness": execution_witness, "seen_running": seen_running, "freshness": fresh},
                 [before_source, result] + ([witness_source] if witness_source is not None else []) + [source] +
                 ([sense_source] if sense_source is not None else []))
-            self.ui.say("Fresh %s self-test completed successfully%s" % (kind, " after observed running state" if seen_running else ""), "PASS")
             self.runner.set_firmware_actor(kind + " self-test", "result validated", active=False)
             return
 
@@ -915,7 +892,7 @@ class Execution:
         if len(children) != 1 or len(current.children) != 1:
             raise runtime_errors.CheckError("New partition topology/start/length differs from planned range")
         self.partition = children[0]
-        self.ui.say("Verified scratch partition %s: offset=%s length=%s" % (self.partition.path, start, size))
+        self.ui.say("Verified scratch partition %s: offset=%s length=%s" % (self.partition.path, start, size), minimum='verbose')
         self.outcome.final_state = "temporary GPT/partition exists; cleanup not yet verified"
         self.operation_proof("prepare", "scratch-topology-verified", {"child": dataclasses.asdict(self.partition)})
 
@@ -986,10 +963,7 @@ class Execution:
             data = command_output.parse_fio_result(result)
             read_bytes, write_bytes = command_builders.fio_coverage(data, length, mode)
             for line in command_output.fio_result_lines(data):
-                if self.ui.show_native:
-                    self.ui.native_report(line + "\n")
-                else:
-                    self.ui.record(line + "\n", "native")
+                self.ui.text(line, minimum='verbose')
             total_read += read_bytes
             total_write += write_bytes
             absolute = scope.offset + (self.partition.start if self.partition is not None and target == self.part_target() else 0)
@@ -1000,7 +974,7 @@ class Execution:
                 barriers = self.flush(target)
                 self.record_range("persist", absolute, write_bytes, barriers, target, dependencies=(write["id"],))
             self.close_surface_recovery(result, recoveries)
-        self.ui.say("Exact verification complete: read/compared=%s bytes, written=%s bytes (includes any accepted overlap)" % (total_read, total_write), "PASS")
+        self.ui.say("Sample verified (%s bytes compared)" % format(total_read, ','), "PASS", minimum='normal')
 
     def filesystem(self):
         self.gate()
@@ -1104,10 +1078,7 @@ class Execution:
             data = command_output.parse_fio_result(result)
             command_builders.fio_coverage(data, length, "read")
             for line in command_output.fio_result_lines(data):
-                if self.ui.show_native:
-                    self.ui.native_report(line + "\n")
-                else:
-                    self.ui.record(line + "\n", "native")
+                self.ui.text(line, minimum='verbose')
         else:
             matches = re.findall(r"(?:^|[\r\n])(\d+) bytes[^\r\n]*copied", result.stderr + result.stdout)
             if not matches or int(matches[-1]) != length:
@@ -1179,11 +1150,7 @@ class Execution:
         self.record_thermal_health(final, final=True,
             complete=bool(obj) and not any(issue not in disk_health.runtime_smart_issues_allowed(final, self.config)
                                           or issue == "current health failure" for issue in issues))
-        if self.ui.debug:
-            self.ui.say("Health delta: " + json.dumps({"before": self.baseline, "after": final,
-                                                     "failures": failures, "warnings": warnings}, sort_keys=True))
-        else:
-            self.ui.say("Health comparison: " + ("; ".join(failures + warnings) if failures or warnings else "no new issue found in the checked fields"))
+        self.ui.text("Health comparison: " + ("; ".join(failures + warnings) if failures or warnings else "no new issue found in the checked fields"), minimum='normal')
         self.investigate_health(obj)
         self.diagnostics()
         self.kernel_evidence()
@@ -1643,6 +1610,7 @@ class Execution:
             raise runtime_errors.SupervisionError("Stage lifecycle is already owned: " + step.key)
         self._stage_attempts.add(step.key)
         self.ui.event("stage.start", {"key": step.key, "title": step.title,
+            "index": self.plan.index(step) + 1, "total": len(self.plan),
             "required": step.required, "effect": step.effect, "mutation": step.mutation,
             "condition": step.condition, "simulated": self.runner.simulated}, "debug")
 
@@ -1660,6 +1628,15 @@ class Execution:
                 reason=str(reason), simulated=self.runner.simulated), "debug")
 
     def execute(self):
+        former_control = self.ui.control_required
+        self.ui.control_required = False
+        try:
+            with self.ui.detail_level('normal'):
+                return self._execute()
+        finally:
+            self.ui.control_required = former_control
+
+    def _execute(self):
         active_step = None
         stage_started = None
         procedure_finished = False
@@ -1690,7 +1667,6 @@ class Execution:
                 stage_started = time.monotonic()
                 self.runner.operation_label = step.title
                 self.checkpoint_session(stage=step.key)
-                self.ui.section("Step %s of %s - %s" % (index, len(self.plan), operator_review.stage_description(step, self.device, self.config)))
                 complete = {key.split(":", 1)[0] for key in self.outcome.completed}
                 unavailable = [key for key in step.depends_on if key not in complete]
                 if unavailable:
@@ -1736,7 +1712,6 @@ class Execution:
                 self.complete_stage(step, limited, stage_started)
                 self.record_stage_terminal(step, "LIMITED" if limited else "COMPLETE", stage_started)
                 active_step = None
-                self.ui.say("Stage %s/%s %s." % (index, len(self.plan), "finished with a limitation" if limited else "complete"), "WARN" if limited else "PASS")
                 self.checkpoint_session()
                 self.config = self.base_config
                 if self.config.step and index < len(self.plan):
@@ -2145,56 +2120,36 @@ class Execution:
     def summary(self, details=False):
         out = self.outcome
         assessment = result_model.outcome_assessment(out)
-        role = "success" if assessment.disposition == "pass" else "danger" if assessment.disposition in ("fail-drive", "stopped-unsafe", "failure") else "warning"
-        out.paused_seconds = getattr(self.runner, "paused_seconds", 0.0)
-        out.command_seconds = getattr(self.runner, "command_seconds", 0.0)
-        result, reason, next_action = reporting.result_guidance(self.device, self.base_config, self.policy, out,
-                                                     getattr(self, "last_result", None))
-        activity = result_model.result_activity(out, self.runner, getattr(self, "last_result", None))
-        missing = "; ".join(operation_catalog.OPERATION_BY_KEY[key].title if key in operation_catalog.OPERATION_BY_KEY else key
-                            for key in assessment.required_missing) or "none in this assessed procedure"
-        changes = out.final_state if out.mutation_attempted else "No host mutation attempted. " + out.final_state
+        role = 'success' if assessment.disposition == 'pass' else 'danger' if assessment.disposition in ('fail-drive', 'stopped-unsafe', 'failure') else 'warning'
+        out.paused_seconds = getattr(self.runner, 'paused_seconds', 0.0)
+        out.command_seconds = getattr(self.runner, 'command_seconds', 0.0)
+        result, reason, next_action = reporting.result_guidance(self.device, self.base_config, self.policy, out, getattr(self, 'last_result', None))
+        activity = result_model.result_activity(out, self.runner, getattr(self, 'last_result', None))
+        missing = [operation_catalog.OPERATION_BY_KEY[key].title if key in operation_catalog.OPERATION_BY_KEY else key
+                   for key in assessment.required_missing]
+        changes = out.final_state if out.mutation_attempted else 'No host surface write started; no host mutation attempted.'
         if out.partial_io_unknown:
-            if "partial changes possible; no rollback" not in changes:
-                changes += "; additional partial changes possible; no rollback"
-            changes += "; unconfirmed bytes receive no coverage credit"
-        facts = (("Procedure", plan_model.plan_name(self.policy.profile, self.device, self.plan, self.required_steps)),
-                 ("Activity", activity["native"]), ("Changes", changes),
-                 ("Coverage", "%s unique bytes read; %s written; %s compared; %s persisted" %
-                  tuple(format(value, ",") for value in (out.read_bytes, out.written_bytes, out.compared_bytes, out.persisted_bytes))),
-                 ("Full readback", reporting.readback_description(out, self.device, self.required_steps)),
-                 ("Still required", missing))
+            changes += '; unconfirmed payload bytes receive no coverage credit; partial changes are not rolled back' if out.mutation_attempted else '; unconfirmed read bytes receive no coverage credit'
+        # The detailed view is additive, not a second verdict. Normal shows
+        # the compact verified counts; Verbose adds every stage and finding.
+        with self.ui.detail_level('concise' if details else 'normal'):
+            self._summary_details(assessment, details=details)
+        facts = [('Changes', changes), ('Coverage', '%s unique bytes read; %s written; %s compared; %s persisted' %
+                  tuple(format(value, ',') for value in (out.read_bytes, out.written_bytes, out.compared_bytes, out.persisted_bytes))),
+                 ('Full readback', reporting.readback_description(out, self.device, self.required_steps))]
+        if missing:
+            facts.append(('Still required', '%d required check%s incomplete; see the stage details' % (len(missing), '' if len(missing) == 1 else 's')))
         if out.session_failures:
-            facts += (("Session finalization", "; ".join(out.session_failures)),)
-        if any(row.get("key") in ("short", "long") and row.get("status") not in ("COMPLETE", "NOT RUN", "NOT NEEDED")
-               for row in out.stage_results):
-            facts += (("Firmware", activity["firmware"]),)
-        self.ui.result(result, reason, next_action, verdict=assessment.verdict, role=role,
-                       target="%s | %s" % (self.device.path, self.device.serial or self.device.wwn or "unverified"), facts=facts)
-        if self.ui.output == "concise" and not details:
-            # Keep the full existing summary in any selected log. The compact
-            # screen leads with the same assessment and retains exact facts.
-            with self.ui.inspection():
-                self._summary_details(assessment)
-            self.ui.field("Stages", "%s completed / %s planned; elapsed %.1fs" %
-                          (len([key for key in out.completed if ":" not in key]), len(self.plan), getattr(self, "finished_monotonic", time.monotonic()) - self.started))
-            log = getattr(self.ui, "log", None)
-            self.ui.field("Evidence", "Selected log; final synchronization pending: " + log.path
-                          if log is not None and log.active else "File logging off; retained structured evidence can be saved explicitly")
-            self.ui.text("Details: use --output normal/verbose, or Details after an interactive run.", role="secondary")
-            self.ui.text("Logical-address coverage does not certify future reliability, inaccessible media or sanitization.", role="secondary")
-        else:
-            self._summary_details(assessment)
-            # Expanded evidence may scroll the initial decision away. The
-            # concise view already keeps Result and Next with its short facts.
-            self.ui.result_footer(result, next_action, role=role)
+            facts.append(('Session finalization', '; '.join(out.session_failures)))
+        if any(row.get('key') in ('short', 'long') and row.get('status') not in ('COMPLETE', 'NOT RUN', 'NOT NEEDED') for row in out.stage_results):
+            facts.append(('Firmware', activity['firmware']))
+        self.ui.result(result, reason, next_action, verdict=assessment.public_verdict.value, role=role,
+                       target='%s | %s' % (self.device.path, self.device.serial or self.device.wwn or 'unverified'), facts=facts)
 
-    def _summary_details(self, assessment):
+    def _summary_details(self, assessment, details=False):
         """Render retained facts without creating observations or changing credit."""
         out = self.outcome
         self.ui.section("Completed work")
-        self.ui.field("Device", self.device.path + (" | SYNTHETIC SIMULATION" if self.runner.simulated else ""))
-        self.ui.field("Identity", "%s | %s" % (self.device.model, self.device.serial or self.device.wwn or "unverified"), role="strong")
         if assessment.disposition == "stop-diagnostics":
             route = policy_rules.routing_decision(self.device, self.base_config)
             catalog = policy_rules.platform_catalog(self.base_config)
@@ -2207,59 +2162,46 @@ class Execution:
         not_needed = sum(row.get("status") == "NOT NEEDED" for row in out.stage_results)
         self.ui.field("Steps", "%s complete / %s planned%s | elapsed %.1fs" % (
             complete, len(self.plan), "; %s not needed" % not_needed if not_needed else "", getattr(self, "finished_monotonic", time.monotonic()) - self.started))
-        self.ui.field("Native time", "%.1fs summed subprocess wall time; %.1fs controlled pauses (including discovery). Firmware/device active time is not measured by this sum." % (out.command_seconds, out.paused_seconds))
+        self.ui.field("Native time", "%.1fs subprocess time; %.1fs controlled pauses; firmware time separate" % (out.command_seconds, out.paused_seconds), minimum='verbose')
         self.ui.field("Temperature guard", disk_health.temperature_setting(self.base_config) +
                       (" — temperatures recorded; no thermal pauses/stops" if self.base_config.max_temperature == 0 else " — configured safeguards enabled"))
         if out.peak_temperature is not None:
             self.ui.field("Temperature", "peak observed %.1fC across %s readings; %.1fs cooling wait" %
                           (out.peak_temperature, out.temperature_samples, self._cooldown_used))
-        self.ui.text("Verified coverage and condition", role="strong")
-        self.ui.field("Full zero write", "COMPLETE — %s bytes; persistence barriers completed" % format(out.full_written_bytes, ",")
-                      if out.full_written_bytes == self.device.size and self.device.size > 0 else "not completed" if "zero" in self.required_steps else "not required by this procedure")
+
+        if 'zero' in self.required_steps:
+            self.ui.field("Full zero write", "COMPLETE — %s bytes; persistence barriers completed" % format(out.full_written_bytes, ",")
+                          if out.full_written_bytes == self.device.size and self.device.size > 0 else "not completed")
         self.ui.field("Logical reads", "%s / %s unique bytes" % (format(out.read_bytes, ","), format(self.device.size, ",")))
         tests = [key for key in ("short", "long") if key in out.completed]
         self.ui.field("Internal tests", ", ".join(tests) + " fresh completion verified" if tests else "no fresh successful completion credited")
         if out.final_health:
             self.ui.section("Health: before → after")
-            health_rows = disk_health.health_comparison_rows(self.baseline, out.final_health, self.ui.detailed)
-            shown = [row for index, row in enumerate(health_rows) if index < 2 or row[1] != row[2] or self.ui.detailed]
-            for label, before, after in shown:
-                self.ui.field(label, "%s → %s" % (before, after))
-            if len(shown) < len(health_rows):
-                self.ui.text("Other reported counters unchanged. Existing defects remain findings below.", role="secondary")
+            health_rows = disk_health.health_comparison_rows(self.baseline, out.final_health, True)
+            for index, (label, before, after) in enumerate(health_rows):
+                self.ui.field(label, '%s → %s' % (before, after), minimum=('normal' if index < 2 or before != after else 'verbose'))
         else:
-            self.ui.field("Final health", "not established; baseline is not a final condition report")
-        self.ui.section("Stage results")
-        rows = {item["key"]: item for item in out.stage_results}
-        for step in self.plan:
-            row = rows.get(step.key, {})
-            state = row.get("status", "NOT RUN")
-            text = "%-11s %-10s %6.1fs  %s" % (state, step.key, row.get("elapsed", 0.0), step.title)
-            if state == "COMPLETE" and not self.ui.detailed:
-                self.ui.record(text + "\n")
-            else:
-                self.ui.text(text, role="success" if state == "COMPLETE" else "warning"
-                             if state in ("LIMITED", "SKIPPED", "INTERRUPTED", "STOPPED") else "secondary")
-        if complete and not self.ui.detailed:
-            self.ui.text("%s stages completed; --output verbose shows individual stage timings." % complete,
-                         role="secondary")
+            self.ui.field('Final health', 'not established')
+        with self.ui.detail_level('normal' if details else 'verbose'):
+            self.ui.section('Stage results')
+            rows = {item['key']: item for item in out.stage_results}
+            for step in self.plan:
+                row = rows.get(step.key, {})
+                state = row.get('status', 'NOT RUN')
+                self.ui.text('%-11s %-10s %6.1fs  %s' % (state, step.key, row.get('elapsed', 0.0), step.title),
+                             role='success' if state == 'COMPLETE' else 'warning' if state in ('LIMITED', 'SKIPPED', 'INTERRUPTED', 'STOPPED') else 'secondary')
         for category, items in (("Failure", out.failures), ("Review", out.warnings), ("Limitation", out.limitations)):
             for item in dict.fromkeys(items):
                 self.ui.say(category + ": " + item, "WARN")
         for finding in out.findings:
             self.ui.text("%s %s [%s]: %s%s" % (finding["id"], finding["state"].upper(), finding["category"], finding["summary"],
-                                              " — " + finding["resolution"] if finding["resolution"] else ""))
+                                              " — " + finding["resolution"] if finding["resolution"] else ""), minimum='verbose')
         for note in dict.fromkeys(out.diagnostic_notes):
-            if self.ui.detailed:
-                self.ui.text("Procedure note: " + note)
-            else:
-                self.ui.record("Procedure note: " + note + "\n")
+            self.ui.text("Procedure note: " + note, minimum='verbose')
         for gap in dict.fromkeys(out.optional_gaps):
-            self.ui.text("Supplementary: " + gap)
+            self.ui.text("Supplementary: " + gap, minimum='verbose')
         for line in disk_health.protection_lines(self.device.protection):
-            self.ui.text(line)
-        if out.partial_io_unknown:
-            self.ui.say("An incomplete operation may have transferred additional bytes. Those bytes are not credited; partial changes have no automatic rollback.", "WARN")
+            self.ui.text(line, minimum='verbose')
         self.ui.field("Work order", "checked by operator; technical result and company acceptance remain distinct" if self.config.job_check == "yes" else "unconfirmed; no qualification authorization")
         log = getattr(self.ui, "log", None)
         self.ui.field("Evidence", ("%s | %s | %s" % (log.path, log.level, "FAILED / incomplete" if self.ui.log_failed or log.failed else "final synchronization pending"))

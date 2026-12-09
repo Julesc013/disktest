@@ -104,7 +104,7 @@ SETTING_SPECS = (
     SettingSpec("color", "Terminal colour", "choice", ("auto", "always", "never"),
                 "auto uses colour only on a supported terminal and honours NO_COLOR. Text labels retain meaning without colour.", True),
     SettingSpec("inventory_mode", "Startup advisory inventory", "choice", constants.INVENTORY_MODES,
-                "auto uses Adaptive LSBLK, stock lsblk, then bounded kernel metadata for human target selection. Custom uses a literal argv list. none disables advisory only, not target discovery.", True),
+                "Auto uses native lsblk, then bounded kernel metadata. Explicit external providers remain independent advisory listings. None disables advisory only, not target discovery.", True),
     SettingSpec("inventory_argv", "Custom inventory argument list", "argv", help_text=
                 "JSON array of literal arguments, including an executable path or name. Custom providers run without elevated disk authority; shell syntax is not evaluated. Empty list means no configured command.", persistent=True),
     SettingSpec("inventory_timeout", "Inventory deadline seconds (0.1..30)", "inventory-seconds",

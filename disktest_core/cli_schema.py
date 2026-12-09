@@ -92,7 +92,7 @@ def argument_parser():
     doctor_group.add_argument("--doctor-json", action="store_true", help="Machine-readable host/tool report on stdout; no target access or installation")
     settings_module.add_setting_argument(parser, "color")
     settings_module.add_setting_argument(parser, "audit_output", flag="--output",
-                        help_text="normal (default): bounded results up to 100 columns; concise: short summary; verbose: complete human activity; debug: strict JSONL events")
+                        help_text="none: silent; concise: identity, approval, exceptions and result; normal: phase/progress (default); verbose: native activity; debug: JSONL")
     settings_module.add_setting_argument(parser, "progress")
     settings_module.add_setting_argument(parser, "input_mode")
     log_group = parser.add_mutually_exclusive_group()

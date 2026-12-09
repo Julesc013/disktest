@@ -18,8 +18,7 @@ from . import text_formatting
 from . import status_board
 
 SCHEMA_REVISION = 1
-DISPLAY_LEVELS = ('concise', 'normal', 'verbose', 'debug')
-LOG_LEVELS = ('none',) + DISPLAY_LEVELS
+DISPLAY_LEVELS = LOG_LEVELS = ('none', 'concise', 'normal', 'verbose', 'debug')
 MAX_CHUNK_BYTES = 64 * 1024
 EVENT_CATEGORIES = ('display', 'native', 'debug', 'progress')
 
@@ -197,70 +196,74 @@ def verbose_message_context(event):
 
 
 def render_event(event, level):
-    """Project one event. Summary selection cannot manufacture full coverage."""
+    """One permanent projection used by terminal, file and evidence viewer.
+
+    Selection depends on event meaning and selected level, not sink or width.
+    Debug preserves every ordered event and native byte chunk. Human modes
+    present committed logical lines; terminal-only styling and wrapping follow.
+    """
+    if level not in LOG_LEVELS:
+        raise ValueError('Unknown transcript level: ' + str(level))
     if level == 'none':
         return ''
     if level == 'debug':
         return event.json_line
     data = event.as_dict()
     category, kind, payload = data['category'], data['kind'], data['payload']
-    try:
-        timestamp = datetime.datetime.fromisoformat(data['time_utc']).astimezone().strftime(
-            '%Y-%m-%d %H:%M:%S %Z')
-    except (KeyError, TypeError, ValueError, OverflowError):
-        timestamp = str(data.get('time_utc', 'time unavailable'))
+    if kind == 'message':
+        if level in ('concise', 'normal') and payload.get('normal_text') is not None:
+            return payload['normal_text']
+        minimum = payload.get('minimum', {'debug': 'verbose', 'native': 'verbose',
+                                          'progress': 'normal'}.get(category, 'concise'))
+        if minimum not in LOG_LEVELS or LOG_LEVELS.index(level) < LOG_LEVELS.index(minimum):
+            return ''
+        maximum = payload.get('maximum')
+        if maximum in LOG_LEVELS and LOG_LEVELS.index(level) > LOG_LEVELS.index(maximum):
+            return ''
+        body = payload.get('text', '')
+        if level == 'verbose':
+            metadata = {key: value for key, value in payload.items() if key not in (
+                'text', 'minimum', 'maximum', 'role', 'layout', 'label', 'prefix', 'control_required', 'progress_detail', 'normal_text', 'result_guidance')}
+            if metadata:
+                body = verbose_context(data) + '; ' + json.dumps(metadata, ensure_ascii=True, sort_keys=True) + '\n' + body
+        if level == 'verbose' and payload.get('progress_detail') and payload['progress_detail'] not in body:
+            body += '  ' + str(payload['progress_detail']) + '\n'
+        return body
+    if kind == 'stage.start' and level != 'concise':
+        return '\nStep %s of %s - %s\n' % (payload.get('index', '?'), payload.get('total', '?'), payload['title'])
+    if kind == 'stage.terminal' and payload.get('attempted'):
+        if level == 'concise' and payload['status'] == 'COMPLETE':
+            return ''
+        if payload['status'] == 'COMPLETE' and payload['key'] in ('short', 'long'):
+            return '  OK  %s self-test passed\n' % payload['key'].capitalize()
+        return '  %s  %s%s\n' % ('OK' if payload['status'] == 'COMPLETE' else payload['status'],
+            payload['title'], ' (%.1fs)' % payload['elapsed'] if level == 'verbose' else '')
+    if kind == 'stage.terminal' and level != 'verbose':
+        return ''  # Conditional/dependency changes have their own material messages.
     if kind == 'activity.snapshot':
-        lines = "".join("  %s: %s\n" % (label, text_formatting.safe_output(value))
-                        for label, value in status_board.additional_lines(payload))
-        # The native worker and recording view have their own existing
-        # projections. Do not duplicate their content in this human view.
-        if level == "verbose":
-            return (verbose_context(data) + " (observed status only; no coverage or hardware quiescence) " +
-                    json.dumps(payload, ensure_ascii=True, sort_keys=True) + "\n" + lines)
-        return lines
-    if kind == 'command.start':
         if level == 'concise':
             return ''
-        prefix = '[%s #%s %s]' % (data['session'][:8], data['sequence'], timestamp)
+        lines = ''.join('  %s: %s\n' % (label, text_formatting.safe_output(value))
+                        for label, value in status_board.additional_lines(payload))
+        return lines + ('  Observed actor status only; no coverage or hardware quiescence established.\n' if lines and level == 'verbose' else '')
+    if level != 'verbose':
+        # Program-owned semantic messages contain the operator decision and
+        # stage/coverage findings. Routine native command internals are not
+        # progress or material exceptions.
+        return ''
+    prefix = verbose_context(data)
+    if kind == 'command.start':
         marker = 'CMD [SYNTHETIC] ' if payload.get('simulated') else '$ '
-        display = marker + shlex.join(payload.get('argv', ()))
-        display = text_formatting.safe_output(display)
-        if level == 'verbose':
-            details = {key: value for key, value in payload.items() if key != 'argv'}
-            # Printable argument vectors are losslessly represented by the
-            # shell-quoted display. Retain exact JSON for unusual control bytes.
-            if any(any(not char.isprintable() for char in arg) for arg in payload.get('argv', ())):
-                details['exact_argv'] = payload['argv']
-            return verbose_context(data) + " " + display + "\n  " + json.dumps(
-                details, ensure_ascii=True, sort_keys=True) + "\n"
-        return prefix + ' ' + display + '\n'
+        display = text_formatting.safe_output(marker + shlex.join(payload.get('argv', ())))
+        details = {key: value for key, value in payload.items() if key != 'argv'}
+        if any(any(not char.isprintable() for char in arg) for arg in payload.get('argv', ())):
+            details['exact_argv'] = payload['argv']
+        return prefix + ' ' + display + '\n  ' + json.dumps(details, ensure_ascii=True, sort_keys=True) + '\n'
     if kind == 'command.terminal':
-        prefix = '[%s #%s %s]' % (data['session'][:8], data['sequence'], timestamp)
         status = payload.get('status', 'unknown')
         label = 'EXIT [SYNTHETIC]' if payload.get('simulated') else 'Command ended'
-        suffix = ', skipped' if payload.get('skipped') else ', cancelled/deadline' if (
-            payload.get('interrupted') or payload.get('timed_out')) else ''
-        if payload.get('paused_seconds'):
-            suffix += ', paused=%.2fs' % payload['paused_seconds']
-        line = '%s: status=%s' % (label, status)
-        if level != 'concise':
-            line += ', elapsed=%.2fs' % float(payload.get('elapsed_seconds', 0.0))
-            line += suffix
-        if level == 'verbose':
-            return verbose_context(data) + ' ' + label + ': status=' + str(status) + '; ' + json.dumps(
-                payload, ensure_ascii=True, sort_keys=True) + '\n'
-        return prefix + ' ' + text_formatting.safe_output(line) + '\n'
-    if level in ('concise', 'normal') and (category == 'debug' or kind == 'command.output'):
-        return ''
-    if level == 'concise' and category == 'native':
-        return ''
-    if kind == 'message':
-        text = payload.get('text', '')
-        return verbose_message_context(event) + text if level == 'verbose' else text
-    prefix = (verbose_context(data) if level == 'verbose' else
-              '[%s #%s] %s' % (data['session'][:8], data['sequence'], kind))
-    if kind == 'command.excerpt' and level == 'normal':
-        return prefix + ' ' + event.summary_text + '\n'
+        return prefix + ' ' + label + ': status=' + str(status) + '; ' + json.dumps(
+            payload, ensure_ascii=True, sort_keys=True) + '\n'
     if kind == 'command.output':
         raw = base64.b64decode(payload['data'].encode('ascii'), validate=True)
         header = '%s %s offset=%s bytes=%s' % (
@@ -270,16 +273,16 @@ def render_event(event, level):
         except UnicodeDecodeError:
             content = None
         if content is not None and all(char.isprintable() or char in "\n\t" for char in content):
-            # Prefix every line and record the final newline explicitly. A
-            # reader can reconstruct the exact UTF-8 bytes without a second body.
-            newline = content.endswith("\n")
-            lines = content.split("\n")
+            newline = content.endswith('\n')
+            lines = content.split('\n')
             if newline:
                 lines.pop()
-            return header + " utf8-lines final-newline=%s\n" % ("yes" if newline else "no") + "".join(
-                "  | " + line + "\n" for line in lines)
-        # The byte literal is reversible and exposes all control/invalid bytes.
-        return header + " bytes-literal %r\n" % raw
+            return header + ' utf8-lines final-newline=%s\n' % ('yes' if newline else 'no') + ''.join(
+                '  | ' + line + '\n' for line in lines)
+        return header + ' bytes-literal %r\n' % raw
+    # Complete internal state, offsets and hashes remain available in Debug.
+    # Verbose also retains the original structured causal evidence so a native
+    # response need not be copied into a second human report.
     return prefix + ' ' + json.dumps(payload, ensure_ascii=True, sort_keys=True) + '\n'
 
 

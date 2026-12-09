@@ -729,11 +729,6 @@ class Planner:
             selected = {"argv": [str(provider)], "ownership": "external"}
             self.external.append({"product": product, "kind": "inventory provider", "path": str(provider),
                                   "observed_sha256": file_hash(provider), "ownership": "external"})
-        elif self.manifest_path("lsblk-auto").is_file() or any(action.product == "lsblk-auto" for action in self.actions):
-            # Reference the independently managed entry point without altering it.
-            selected = {"argv": ["../../../../bin/lsblk-auto"], "ownership": "managed"}
-            self.external.append({"product": product, "kind": "independent managed provider", "path": "bin/lsblk-auto",
-                                  "ownership": "lsblk-auto product"})
         launch_config = {"schema": launcher_schema, "engine": "disktest.py", "interpreter": interpreter,
                          "inventory": bool(inventory), "inventory_seconds": 10.0, "provider": selected}
         if launcher_schema == 2:

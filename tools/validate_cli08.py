@@ -124,7 +124,7 @@ def check_cli_result(name, returncode, buffer):
         if name == 'sun-disk':
             ok = ok and not any('sg_start ' in line or re.search(r'\btee\b.*?/delete', line) for line in emitted)
         if name == 'diagnostic-command-gap':
-            ok = (ok and 'Logical reads: 0 /' in compact_card and
+            ok = (ok and 'Logical reads: 0 /' in re.sub(r'\s+', ' ', buffer) and
                   'Coverage: 0 unique bytes read; 0 written; 0 compared; 0 persisted' in compact_card)
             ok = ok and not any('--rw=read' in line or re.search(r'\bif=(?:/dev/|/proc/self/fd/)', line)
                                 for line in emitted)
@@ -167,7 +167,7 @@ def main():
     def run(name):
         argv = [sys.executable, '-I', '-B', str(script), '--simulate', name,
                 '--yes', '--job-checked', '--allow-destructive', '--no-log',
-                '--accept-optional-smart-gap', '--color', 'never', '--progress', 'plain']
+                '--accept-optional-smart-gap', '--color', 'never', '--progress', 'plain', '--output', 'verbose']
         if name == 'discard-error':
             argv.append('--discard')
         completed = subprocess.run(argv, stdout=subprocess.PIPE, stderr=subprocess.PIPE,

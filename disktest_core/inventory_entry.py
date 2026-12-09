@@ -11,8 +11,7 @@ def show_advisory(config, runner, ui, *, human_terminal):
     requested = config.inventory_mode
     effective = requested
     if requested == "auto":
-        effective = ("custom" if config.inventory_origin == "launcher configured provider" and config.inventory_argv
-                     else "adaptive") if config.interactive and not config.device and human_terminal else "none"
+        effective = "stock" if config.interactive and not config.device and human_terminal else "none"
     if os.environ.get("DISKTEST_ADVISORY_NESTED") == "1":
         effective = "none"
     ui.event("inventory.request", {"requested": requested, "effective": effective, "origin": config.inventory_origin,

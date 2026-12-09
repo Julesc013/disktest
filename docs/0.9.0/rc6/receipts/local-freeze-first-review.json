@@ -1,0 +1,15 @@
+{
+  "schema": 1,
+  "scope": "Local prequalification; no physical device operations",
+  "source_commit": "ccd9cb1dbbc10cb73754dd157fb8a1f3dabdb50f",
+  "methods": 2216,
+  "failures": 1,
+  "errors": 0,
+  "skips": 14,
+  "source_unchanged": true,
+  "failure": "test_prompts_rc2.RC1SettingsMigrationTests.test_rc1_migration_rejects_unknown_candidates_and_changed_settings_shape still used now-supported RC6 as the unsupported reader fixture.",
+  "correction": "Use unknown RC7 for the unchanged negative rejection contract; explicit RC6 compatibility is tested separately. No runtime code changed.",
+  "raw_receipt_sha256": "bae1333ea773bee2bbca5d945a4034856289c94d35e120048c072aa4ddda39a6",
+  "compressed_receipt_sha256": "118ebc77c37d4831d32b6d02c242160e84dd3b18047f245a8069edb444b661e0",
+  "final_hosted_qualification_pending": true
+}

@@ -17,9 +17,13 @@ implemented with focused passing regressions. RC5's original publication
 receipt is retained. RC6 now has a separate read-only public-download
 verification job and permanent exact-source administrator lifecycle evidence.
 The isolated lifecycle invocation and stale screen/version tokens were caught
-and corrected during independent review. Authored code is ready for fresh
-captures; final RC6 captures, exact-source matrix, reviewed gate evidence,
-publication and actual public-download verification are not yet complete.
+and corrected during independent review. Fresh RC6 capture run 48203563896
+passed and its generated commit is integrated. Eleven bounded stress workloads
+passed. The first full local run retained one obsolete future-version fixture
+failure and fourteen missing-fio skips; the corrected RC7 fixture passes all
+eighteen affected methods. Supplemental platform and pinned-fio workflows
+passed. Full current-source hosted matrix, receipt/visual review, readiness
+seal, publication and public-download verification remain to be completed.
 
 No physical drives are exercised by this task; hardware/operator/stable
 acceptance remain open. Do not enable GitHub release immutability or replace

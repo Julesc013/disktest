@@ -25,10 +25,29 @@ def aligned_ranges(size, block_size=4 * constants.MIB, logical=512):
     return ranges
 
 
+def transfer_block(preferred, logical):
+    """Choose a whole number of logical blocks within the bounded native buffer."""
+    if (not disk_health.conventional_block_length(logical) or logical > 16 * constants.MIB or
+            type(preferred) is not int or preferred <= 0):
+        raise runtime_errors.CheckError("Invalid logical transfer block")
+    return max(logical, preferred // logical * logical)
+
+
+def checkpoint_ranges(size, logical):
+    """Bound checkpoint count even for very large reported capacities."""
+    if (not disk_health.conventional_block_length(logical) or type(size) is not int or
+            not 0 < size <= 2 ** 63 - 1 or size % logical):
+        raise runtime_errors.CheckError("Invalid checkpoint geometry")
+    blocks = size // logical
+    # At most 1024 extents. On ordinary drives, 16 GiB per checkpoint.
+    interval = max(16 * constants.GIB // logical, (blocks + 1023) // 1024, 1) * logical
+    return [(start, min(interval, size - start)) for start in range(0, size, interval)]
+
+
 def scratch_layout(device, requested):
     if disk_health.block_geometry_reason(device) or type(requested) is not int or requested <= 0:
         raise runtime_errors.CheckError("Scratch partition needs verified ordinary block geometry and a positive exact byte count")
-    start = max(constants.MIB, device.logical)
+    start = ((max(constants.MIB, device.logical) + device.logical - 1) // device.logical) * device.logical
     reserve = max(2 * constants.MIB, 34 * device.logical)  # GPT entries/header at both ends.
     size = min(requested, device.size - start - reserve)
     size = size // device.logical * device.logical
@@ -180,7 +199,7 @@ def fio_commands(device, target, offset, size, mode, config=None, read_choice=No
         if config.read_depth not in (0, 1) and engine == "psync":
             raise runtime_errors.CheckError("psync is synchronous; choose an available async engine for queue depth above 1")
     jobs = []
-    for relative, length, block in aligned_ranges(size, constants.MIB, device.logical):
+    for relative, length, block in aligned_ranges(size, transfer_block(constants.MIB, device.logical), device.logical):
         argv = ["fio", "--name=disktest", "--filename=" + target,
                 "--ioengine=" + engine, "--iodepth=" + str(depth), "--numjobs=1", "--thread=1", "--direct=1",
                 "--offset=%s" % (offset + relative), "--size=%s" % length,
@@ -211,6 +230,24 @@ def fsck_command(target):
 def read_command(target, size):
     return ["dd", "if=" + target, "of=/dev/null", "bs=4M",
             "iflag=direct,fullblock,count_bytes", "count=%s" % size, "status=progress"]
+
+
+def validate_extent(device, offset, size):
+    if (disk_health.block_geometry_reason(device) or type(offset) is not int or type(size) is not int or
+            offset < 0 or size <= 0 or offset % device.logical or size % device.logical or offset + size > device.size):
+        raise runtime_errors.CheckError("Surface extent is outside the verified aligned device range")
+
+
+def read_range_command(device, target, offset, size):
+    validate_extent(device, offset, size)
+    argv = read_command(target, size)
+    block = transfer_block(4 * constants.MIB, device.logical)
+    if block != 4 * constants.MIB:
+        argv[3] = "bs=%s" % block
+    if offset:
+        argv[4] += ",skip_bytes"
+        argv.append("skip=%s" % offset)
+    return argv
 
 
 @dataclass(frozen=True)
@@ -274,15 +311,14 @@ def read_choice(device, config):
     return ReadChoice("fio", engine, depth)
 
 
-def read_commands(device, config, target, size):
+def read_commands(device, config, target, size, offset=0):
     choice = read_choice(device, config)
     if choice.unavailable:
         raise runtime_errors.CheckError(choice.unavailable)
+    validate_extent(device, offset, size)
     if choice.tool == "fio":
-        return fio_commands(device, target, 0, size, "read", config, choice)
-    if type(size) is not int or size <= 0 or size > device.size or size % device.logical:
-        raise runtime_errors.CheckError("Read length is outside the approved aligned range")
-    return [(read_command(target, size), size)]
+        return fio_commands(device, target, offset, size, "read", config, choice)
+    return [(read_range_command(device, target, offset, size), size)]
 
 
 def fio_coverage(data, length, mode):
@@ -315,8 +351,27 @@ def zero_command(target, size, device=None, config=None):
             "iflag=fullblock,count_bytes", "count=%s" % size,
             "conv=fdatasync,nocreat", "status=progress"]
     if device is not None:
+        block = transfer_block(4 * constants.MIB, device.logical)
+        if block != 4 * constants.MIB:
+            command[3] = "bs=%s" % block
         command.append("oflag=direct")
     return command
+
+
+def zero_range_command(device, target, offset, size):
+    validate_extent(device, offset, size)
+    if offset == 0 and size == device.size:
+        return zero_command(target, size, device)
+    argv = zero_command(target, size)
+    block = transfer_block(4 * constants.MIB, device.logical)
+    if block != 4 * constants.MIB:
+        argv[3] = "bs=%s" % block
+    # Preserve bytes outside this exact extent, even in disposable file tests.
+    argv[6] += ",notrunc"
+    argv.append("oflag=direct" + (",seek_bytes" if offset else ""))
+    if offset:
+        argv.append("seek=%s" % offset)
+    return argv
 
 
 def discard_command(target, device=None):

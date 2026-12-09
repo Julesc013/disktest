@@ -17,6 +17,7 @@ from . import dispatch
 from . import models
 from . import result_model
 from . import runtime_errors
+from . import surface_recovery
 
 
 class EvidenceLedger:
@@ -85,6 +86,10 @@ class EvidenceLedger:
             self.outcome.completed[:] = [key + (":limited" if row["limited"] else "") for key, row in self._stages.items()]
             self.outcome.full_written_bytes = self.capacity if self._stage_full("zero", ("write", "persist")) else 0
             self.outcome.full_compared_bytes = self.capacity if self._stage_full("compare", ("compare",)) else 0
+
+    def verified_prefix(self, step, kind):
+        ranges = self._stage_ranges.get((step, kind), ())
+        return ranges[0][1] if ranges and ranges[0][0] == 0 else 0
 
     def _stage_full(self, step, kinds):
         if type(self.capacity) is not int or self.capacity <= 0:
@@ -175,6 +180,39 @@ class EvidenceLedger:
 
     def validate_closure(self, finding, state, evidence):
         category, remedy = finding["category"], evidence.get("remedy")
+        if category == "surface-interruption":
+            if remedy != "settled-surface-resume" or state != "resolved":
+                raise runtime_errors.CheckError("Surface interruption needs its own accepted replay evidence")
+            original = self.command_record(finding["evidence"])
+            replacement = self.command_record(evidence, successful=True,
+                                              since=original["provenance"]["finished_monotonic"])
+            before = self.runner._terminal_sources[original["command_id"]]
+            after = self.runner._terminal_sources[replacement["command_id"]]
+            controller = vars(self.runner).get("recovery_controller")
+            route = next((item for item in getattr(controller, "routes", {}).values()
+                          if item.identifier == after.recovery_route_id and item.kind == "surface-resume"), None)
+            receipt = after.dispatch_receipt
+            if (route is None or after.recovery_owner_id != controller.identifier
+                    or not isinstance(receipt, dispatch.DispatchReceipt) or not receipt.settled
+                    or controller.dispatch_receipts.get(receipt.reservation_id) != receipt
+                    or (route.original_command != original["command_id"] and before.recovery_route_id != route.identifier)
+                    or not surface_recovery.retryable(before, self.target.logical)
+                    or not surface_recovery.allowed_resume(before.argv, after.argv, self.target)):
+                raise runtime_errors.CheckError("Replay closure needs this settled, admitted same-scope replacement")
+            scope = surface_recovery.extent(after.argv, self.target.logical)
+            rows = [row for row in self._completions if row["kind"] != "stage"
+                    and row["step"] == finding["step"] and after.provenance.command_id in row["source_observation_ids"]]
+            kinds = {row["kind"] for row in rows}
+            needed = {"read": {"read"}, "compare": {"read", "compare"},
+                      "sample": {"read", "compare", "write"}, "zero": {"write"}}[scope.mode]
+            if not needed <= kinds:
+                raise runtime_errors.CheckError("Replay has no independently accepted replacement coverage")
+            if scope.mode in ("sample", "zero"):
+                write_ids = {row["id"] for row in rows if row["kind"] == "write"}
+                if not any(row["kind"] == "persist" and write_ids.intersection(row["dependencies"])
+                           for row in self._completions):
+                    raise runtime_errors.CheckError("Replayed write has no accepted device persistence evidence")
+            return
         if category in ("capability", "access", "command"):
             original = self.command_record(finding["evidence"])
             if remedy == "compatibility" and state == "resolved":
@@ -413,15 +451,15 @@ class EvidenceLedger:
         elif out.path_fault:
             verdict, disposition = "HOLD CONNECTION", "hold-connection"
         elif profile == "inventory":
-            verdict = ("TRANSFER — DIAGNOSTICS ONLY" if transfer_required is True
+            verdict = ("STOP — DIAGNOSTICS ONLY" if transfer_required is True
                        else "HOLD — DIAGNOSTICS ONLY")
-            disposition = "transfer-diagnostics" if transfer_required is True else "hold-diagnostics"
+            disposition = "stop-diagnostics" if transfer_required is True else "hold-diagnostics"
         elif missing or blocking_notices or findings:
             interrupted = out.disposition == "interrupted"
             verdict = "HOLD INCOMPLETE" + (" — INTERRUPTED" if interrupted else "")
             disposition = "interrupted" if interrupted else "hold-incomplete"
         elif transfer_required is True:
-            verdict, disposition = "TRANSFER — LOCAL CHECKS COMPLETED", "transfer-local"
+            verdict, disposition = "STOP — LOCAL CHECKS COMPLETED", "stop-local"
         else:
             verdict, disposition = "PASS — PROCEDURE COMPLETED", "pass"
         return result_model.OutcomeAssessment(verdict, missing, findings, notices, disposition, result_model.DISPOSITION_EXITS[disposition])

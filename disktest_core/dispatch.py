@@ -13,7 +13,7 @@ class RecoveryDenied(runtime_errors.CheckError):
 RECOVERY_ROUTES = {
     "optional-syntax": 2, "read-engine": 1, "smart-query": 2,
     "inventory-syntax": 1, "kernel-syntax": 1, "diagnostic-range": 2,
-    "cooling": None, "existing-firmware-wait": None,
+    "cooling": None, "existing-firmware-wait": None, "surface-resume": None, "surface-retest": 2,
     "independent-continuation": None, "investigation": None, "setup-investigation": None,
 }
 

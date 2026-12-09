@@ -45,4 +45,10 @@ SCENARIOS = {
     "nvme-temperature": "Synthetic NVMe with temperature-only critical flag; off mode completes testing but unresolved final health is held",
     "diagnostic-gap": "Synthetic SCSI health assessment unavailable; independent identity, geometry and current idle allow a full read, with scoped host-work exception available",
     "diagnostic-command-gap": "Synthetic unresolved SMART status 4 with independently bound identity and current idle; scoped host-work exception available, final health stays incomplete",
+    "read-resume": "Synthetic 18 GiB SSD; a settled second-checkpoint read deadline recovers with overlap",
+    "write-resume": "Synthetic 18 GiB HDD; a settled second-checkpoint zero deadline recovers with persistence",
+    "write-local-fault": "Synthetic HDD zero write fails once; bounded same-scope retest and readback retain the original path fault",
+    "write-growing-fault": "Synthetic HDD zero write fails with new media evidence; no diagnostic writes after decisive failure",
+    "sata-hdd-1536": "Synthetic verified 1536-byte ordinary block endpoint; full zero plus explicit unavailable ext4 checks",
+    "sata-ssd-3072": "Synthetic verified 3072-byte ordinary block endpoint; exact aligned read plus explicit unavailable ext4 checks",
 }

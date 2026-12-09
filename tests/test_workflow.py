@@ -332,7 +332,7 @@ class EndToEndModelTests(unittest.TestCase):
             ex, runner, probe = execution("hdd", device=device)
             with self.subTest(device=device):
                 result = ex.execute()
-                self.assertEqual(result.verdict, "TRANSFER — DIAGNOSTICS ONLY" if device.logical == 520 else "TRANSFER — LOCAL CHECKS COMPLETED")
+                self.assertEqual(result.verdict, "STOP — DIAGNOSTICS ONLY" if device.logical == 520 else "STOP — LOCAL CHECKS COMPLETED")
                 forbidden = {"wipefs", "parted", "mkfs.ext4", "blkdiscard"}
                 if device.logical == 520:
                     forbidden.update(("dd", "fio"))

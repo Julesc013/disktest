@@ -10,7 +10,7 @@ from test_qualification_083 import complete
 
 class CanonicalAssessmentTests(unittest.TestCase):
     def test_explicit_dispositions_preserve_exit_contract(self):
-        fixtures = {"pass": 0, "inventory": 4, "transfer-diagnostics": 4,
+        fixtures = {"pass": 0, "inventory": 4, "stop-diagnostics": 4,
                     "hold-diagnostics": 3, "incomplete": 130, "interrupted": 130,
                     "limited": 3, "hold-connection": 3, "hold-incomplete": 3,
                     "fail-drive": 2, "stopped-unsafe": 2, "failure": 2}

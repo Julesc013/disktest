@@ -144,23 +144,23 @@ class ActionableResultTests(unittest.TestCase):
     def test_missing_health_names_the_problem_and_local_access_checks(self):
         title, why, action = self.guidance("diagnostic-gap", "hold-incomplete",
                                           "Current overall health is unavailable", ("short",))
-        self.assertEqual(title, "Not qualified for release")
+        self.assertEqual(title, "HOLD — Not qualified for release")
         self.assertIn("overall health is unavailable", why)
         self.assertIn("smartctl access", action)
         self.assertIn("controller passthrough", action)
 
     def test_native_format_handoff_names_sector_size_and_preserves_format(self):
-        title, why, action = self.guidance("scsi-8k-native", "transfer-diagnostics",
+        title, why, action = self.guidance("scsi-8k-native", "stop-diagnostics",
                                           "Native capacity has no ordinary Linux block route")
-        self.assertEqual(title, "Testing needs a compatible system")
+        self.assertEqual(title, "STOP — Testing needs a compatible system")
         self.assertTrue(why)
         self.assertIn("8192-byte", action)
         self.assertIn("preserve the current sector format", action)
 
     def test_locked_drive_names_the_owning_system_instead_of_generic_handoff(self):
-        title, why, action = self.guidance("sed-locked", "hold-diagnostics",
+        title, why, action = self.guidance("sed-locked", "stop-diagnostics",
                                           "ATA security is enabled and locked")
-        self.assertEqual(title, "Diagnostics collected; testing is still required")
+        self.assertEqual(title, "STOP — Testing needs a compatible system")
         self.assertIn("locked", why)
         self.assertIn("owning system's approved unlock process", action)
         self.assertIn("DiskTest does not unlock", action)

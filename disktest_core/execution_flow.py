@@ -37,6 +37,7 @@ from . import result_model
 from . import runtime_errors
 from . import settings as settings_module
 from . import storage_state
+from . import surface_recovery
 from . import value_parsing
 from . import usage as usage_module
 
@@ -559,6 +560,13 @@ class Execution:
                 self.last_result = terminal
             raise
         self.last_result = result
+        if (self.active_step is not None and self.active_step.key in ("read", "zero", "compare", "front", "tail")
+                and surface_recovery.retryable(result, self.device.logical, self.runner)):
+            finding = self.finding("surface-interruption", "Settled native data worker interrupted before exact completion",
+                                   evidence=command_contracts.command_evidence(result))
+            error = runtime_errors.Cancelled("Surface command stopped before verified completion")
+            error.command_result, error.finding_id = result, finding["id"]
+            raise error
         if getattr(result, "skipped", False):
             self.outcome.partial_io_unknown = True
             self.finding("operator", "Operator skipped an incomplete operation", "unresolved", evidence={"argv": argv, "status": result.returncode})
@@ -921,12 +929,70 @@ class Execution:
         self.outcome.final_state = "temporary GPT/partition exists; cleanup not yet verified"
         self.operation_proof("prepare", "scratch-topology-verified", {"child": dataclasses.asdict(self.partition)})
 
+    def surface_run(self, argv):
+        """Repeat a pure local interruption from this invocation's verified prefix.
+
+        No interrupted bytes are credited. Native recovery dispatch independently
+        checks the exact original command, target epoch and settled worker.
+        """
+        try:
+            return self.required(argv), []
+        except runtime_errors.CheckError as first:
+            original = getattr(first, "command_result", None)
+            finding = next((row for row in self.outcome.findings if row["id"] == getattr(first, "finding_id", None)), None)
+            if finding is None or finding["category"] != "surface-interruption":
+                raise
+            scope = surface_recovery.extent(argv, self.device.logical)
+            kind = "persist" if scope.mode == "zero" else "compare" if scope.mode == "compare" else "read"
+            prefix = self.evidence.verified_prefix(self.active_step.key, kind)
+            replacement = surface_recovery.resume_command(argv, self.device.logical, prefix)
+            resumed = surface_recovery.extent(replacement, self.device.logical)
+            route = self.recovery.route("surface-resume", original, repr(self.device.identity()),
+                "Repeat the settled interrupted %s range from byte %s through %s, within the existing reviewed procedure. Prior unverified bytes do not count." %
+                (scope.mode, resumed.offset, resumed.offset + resumed.length - 1))
+            if route.kind != "surface-resume":
+                raise
+            failed = first
+            findings = [finding]
+            while True:
+                try:
+                    self.ui.say("Proposed recovery: %s at byte %s, including %s bytes of accepted overlap; rechecking the target before retry." %
+                        (scope.mode, resumed.offset, scope.offset - resumed.offset), "RECOVERY")
+                    result = self.recovery.dispatch(route, replacement, lambda: self.required(replacement),
+                                                    before_launch=self.gate)
+                except dispatch.RecoveryDenied as exc:
+                    self.outcome.diagnostic_notes.append(str(exc))
+                    raise failed
+                except runtime_errors.CheckError as exc:
+                    new = next((row for row in self.outcome.findings if row["id"] == getattr(exc, "finding_id", None)), None)
+                    if new is None or new["category"] != "surface-interruption":
+                        raise
+                    findings.append(new)
+                    failed = exc
+                    continue
+                return result, findings
+
+    def close_surface_recovery(self, result, findings):
+        for finding in findings:
+            self.resolve_finding(finding, "The admitted replacement proved its exact range and any required persistence; the original interruption remains recorded",
+                                 dict(command_contracts.command_evidence(result), remedy="settled-surface-resume"))
+
+    def surface_checkpoints(self, size, label):
+        ranges = command_builders.checkpoint_ranges(size, self.device.logical)
+        for number, (offset, length) in enumerate(ranges, 1):
+            if len(ranges) > 1:
+                self.ui.say("%s checkpoint %s/%s: %s of %s bytes previously accepted; %s bytes next" %
+                            (label, number, len(ranges), offset, size, length))
+            yield offset, length
+
     def fio(self, target, offset, size, mode):
         # Large whole-device sizes need an exact aligned remainder. fio direct sizes must be checked.
         total_read = total_write = 0
         for argv, length in command_builders.fio_commands(self.device, target, offset, size, mode, self.config):
             self.gate()
-            result = self.required(argv)
+            result, recoveries = self.surface_run(argv)
+            scope = surface_recovery.extent(result.argv, self.device.logical)
+            length = scope.length
             data = command_output.parse_fio_result(result)
             read_bytes, write_bytes = command_builders.fio_coverage(data, length, mode)
             for line in command_output.fio_result_lines(data):
@@ -936,15 +1002,15 @@ class Execution:
                     self.ui.record(line + "\n", "native")
             total_read += read_bytes
             total_write += write_bytes
-            native_offset = int(next(item.split("=", 1)[1] for item in argv if item.startswith("--offset=")))
-            absolute = native_offset + (self.partition.start if self.partition is not None and target == self.part_target() else 0)
+            absolute = scope.offset + (self.partition.start if self.partition is not None and target == self.part_target() else 0)
             self.record_range("compare", absolute, read_bytes, result, target)
             self.record_range("read", absolute, read_bytes, result, target)
             if write_bytes:
                 write = self.record_range("write", absolute, write_bytes, result, target)
                 barriers = self.flush(target)
                 self.record_range("persist", absolute, write_bytes, barriers, target, dependencies=(write["id"],))
-        self.ui.say("Exact verification complete: read/compared=%s bytes, written=%s bytes" % (total_read, total_write), "PASS")
+            self.close_surface_recovery(result, recoveries)
+        self.ui.say("Exact verification complete: read/compared=%s bytes, written=%s bytes (includes any accepted overlap)" % (total_read, total_write), "PASS")
 
     def filesystem(self):
         self.gate()
@@ -994,81 +1060,94 @@ class Execution:
                 del self.pinned[path]
 
     def dd_read(self, target, size, count_full=True):
-        completed_offset = 0
-        for argv, length in command_builders.read_commands(self.device, self.config, target, size):
-            recovered_finding = None
-            if self.read_backend_fallback and Path(argv[0]).name == "fio":
-                argv = ["--ioengine=psync" if x.startswith("--ioengine=") else "--iodepth=1" if x.startswith("--iodepth=") else x for x in argv]
-            self.gate()
-            try:
-                result = self.required(argv)
-            except runtime_errors.CheckError as exc:
-                failed = getattr(exc, "command_result", None)
-                if not command_contracts.fio_read_initialization_rejected(argv, failed, self.runner):
-                    raise
-                if self.config.read_engine_policy == "strict":
-                    reason = ("Strict read-engine selection: initialization was rejected before transfer; "
-                              "a synchronous fallback is not authorized. The failed range remains uncredited.")
-                    self.ui.say(reason, "WARN")
-                    self.outcome.diagnostic_notes.append(reason)
-                    raise
-                if "psync" not in self.config.tool_features.get("fio_engines", ()):
-                    reason = ("Read-only initialization was rejected; no verified synchronous engine is available. "
-                              "The failed range remains uncredited.")
-                    self.ui.say(reason, "WARN")
-                    self.outcome.diagnostic_notes.append(reason)
-                    raise
-                recovered_finding = next((finding for finding in self.outcome.findings
-                                          if finding["id"] == getattr(exc, "finding_id", None)), None)
-                if recovered_finding is None:
-                    raise
-                alternative = ["--ioengine=psync" if x.startswith("--ioengine=") else "--iodepth=1" if x.startswith("--iodepth=") else x for x in argv]
-                route = self.recovery.route("read-engine", failed, repr(self.device.identity()),
-                    "Async initialization was rejected. Retry the same read-only range with psync/depth 1; no writes are added.", cap=1)
-                try:
-                    result = self.recovery.dispatch(route, alternative, lambda: self.required(alternative), before_launch=self.gate)
-                except dispatch.RecoveryDenied as denied:
-                    self.outcome.diagnostic_notes.append(str(denied))
-                    raise exc
-                self.ui.say("Async read initialization was rejected. Retried the same read-only range with psync/depth 1; no writes were added.", "RECOVERY")
-                argv = alternative
-                self.read_backend_fallback = True
-            if argv[0] == "fio":
-                data = command_output.parse_fio_result(result)
-                command_builders.fio_coverage(data, length, "read")
-                for line in command_output.fio_result_lines(data):
-                    if self.ui.show_native:
-                        self.ui.native_report(line + "\n")
-                    else:
-                        self.ui.record(line + "\n", "native")
-            else:
-                matches = re.findall(r"(?:^|[\r\n])(\d+) bytes[^\r\n]*copied", result.stderr + result.stdout)
-                if not matches or int(matches[-1]) != length:
-                    raise runtime_errors.CheckError("dd did not prove exact requested byte coverage")
-            if recovered_finding is not None:
-                self.resolve_finding(recovered_finding, "Equivalent synchronous read proved the exact approved range after asynchronous initialization was rejected",
-                                     dict(command_contracts.command_evidence(result), remedy="compatibility", range_start=completed_offset, range_bytes=length))
-            if count_full:
-                self.record_range("read", completed_offset, length, result, target)
-            self.ui.event("backend.read_range", {"backend": Path(argv[0]).name,
-                "engine": next((arg.split("=", 1)[1] for arg in argv if arg.startswith("--ioengine=")), ""),
-                "offset": completed_offset, "bytes": length, "status": "exact-range-validated",
-                "counted_full_read": bool(count_full), "simulated": self.runner.simulated,
-                "runtime_usable_for_this_range": None if self.runner.simulated else True,
-                "physical_qualification": False}, "debug",
-                result.provenance.command_id if result.provenance else "")
-            completed_offset += length
+        # Direct helper callers retain one exact range; an approved full-read
+        # stage uses checkpoints so a stopped worker need not repeat the disk.
+        ranges = (self.surface_checkpoints(size, "Full read")
+                  if self.active_step is not None and self.active_step.key == "read" and count_full
+                  else ((0, size),))
+        for checkpoint, count in ranges:
+            for argv, length in command_builders.read_commands(self.device, self.config, target, count, checkpoint):
+                self.read_extent(argv, length, target, count_full)
         self.ui.say("Exact direct-read coverage: %s bytes" % size, "PASS")
 
-    def zero(self):
+    def read_extent(self, argv, length, target, count_full):
+        recovered_finding = None
+        recoveries = []
+        if self.read_backend_fallback and Path(argv[0]).name == "fio":
+            argv = ["--ioengine=psync" if x.startswith("--ioengine=") else "--iodepth=1" if x.startswith("--iodepth=") else x for x in argv]
         self.gate()
-        result = self.required(command_builders.zero_command(self.target(), self.device.size, self.device, self.config))
-        matches = re.findall(r"(?:^|[\r\n])(\d+) bytes[^\r\n]*copied", result.stderr + result.stdout)
-        if not matches or int(matches[-1]) != self.device.size:
-            raise runtime_errors.CheckError("Zero write did not prove exact full-capacity coverage")
-        write = self.record_range("write", 0, self.device.size, result)
-        barriers = self.flush()
-        self.record_range("persist", 0, self.device.size, barriers, dependencies=(write["id"],))
+        try:
+            result, recoveries = self.surface_run(argv)
+        except runtime_errors.CheckError as exc:
+            failed = getattr(exc, "command_result", None)
+            if not command_contracts.fio_read_initialization_rejected(argv, failed, self.runner):
+                raise
+            if self.config.read_engine_policy == "strict":
+                reason = ("Strict read-engine selection: initialization was rejected before transfer; "
+                          "a synchronous fallback is not authorized. The failed range remains uncredited.")
+                self.ui.say(reason, "WARN")
+                self.outcome.diagnostic_notes.append(reason)
+                raise
+            if "psync" not in self.config.tool_features.get("fio_engines", ()):
+                reason = ("Read-only initialization was rejected; no verified synchronous engine is available. "
+                          "The failed range remains uncredited.")
+                self.ui.say(reason, "WARN")
+                self.outcome.diagnostic_notes.append(reason)
+                raise
+            recovered_finding = next((finding for finding in self.outcome.findings
+                                      if finding["id"] == getattr(exc, "finding_id", None)), None)
+            if recovered_finding is None:
+                raise
+            alternative = ["--ioengine=psync" if x.startswith("--ioengine=") else "--iodepth=1" if x.startswith("--iodepth=") else x for x in argv]
+            route = self.recovery.route("read-engine", failed, repr(self.device.identity()),
+                "Async initialization was rejected. Retry the same read-only range with psync/depth 1; no writes are added.", cap=1)
+            try:
+                result = self.recovery.dispatch(route, alternative, lambda: self.required(alternative), before_launch=self.gate)
+            except dispatch.RecoveryDenied as denied:
+                self.outcome.diagnostic_notes.append(str(denied))
+                raise exc
+            self.ui.say("Async read initialization was rejected. Retried the same read-only range with psync/depth 1; no writes are added.", "RECOVERY")
+            self.read_backend_fallback = True
+        scope = surface_recovery.extent(result.argv, self.device.logical)
+        length, completed_offset = scope.length, scope.offset
+        if result.argv[0] == "fio":
+            data = command_output.parse_fio_result(result)
+            command_builders.fio_coverage(data, length, "read")
+            for line in command_output.fio_result_lines(data):
+                if self.ui.show_native:
+                    self.ui.native_report(line + "\n")
+                else:
+                    self.ui.record(line + "\n", "native")
+        else:
+            matches = re.findall(r"(?:^|[\r\n])(\d+) bytes[^\r\n]*copied", result.stderr + result.stdout)
+            if not matches or int(matches[-1]) != length:
+                raise runtime_errors.CheckError("dd did not prove exact requested byte coverage")
+        if recovered_finding is not None:
+            self.resolve_finding(recovered_finding, "Equivalent synchronous read proved the exact approved range after asynchronous initialization was rejected",
+                                 dict(command_contracts.command_evidence(result), remedy="compatibility", range_start=completed_offset, range_bytes=length))
+        if count_full:
+            self.record_range("read", completed_offset, length, result, target)
+        self.close_surface_recovery(result, recoveries)
+        self.ui.event("backend.read_range", {"backend": Path(result.argv[0]).name,
+            "engine": next((arg.split("=", 1)[1] for arg in result.argv if arg.startswith("--ioengine=")), ""),
+            "offset": completed_offset, "bytes": length, "status": "exact-range-validated",
+            "counted_full_read": bool(count_full), "simulated": self.runner.simulated,
+            "runtime_usable_for_this_range": None if self.runner.simulated else True,
+            "physical_qualification": False}, "debug",
+            result.provenance.command_id if result.provenance else "")
+
+    def zero(self):
+        for offset, length in self.surface_checkpoints(self.device.size, "Full zero write"):
+            self.gate()
+            result, recoveries = self.surface_run(command_builders.zero_range_command(self.device, self.target(), offset, length))
+            scope = surface_recovery.extent(result.argv, self.device.logical)
+            matches = re.findall(r"(?:^|[\r\n])(\d+) bytes[^\r\n]*copied", result.stderr + result.stdout)
+            if not matches or int(matches[-1]) != scope.length:
+                raise runtime_errors.CheckError("Zero write did not prove exact requested checkpoint coverage")
+            write = self.record_range("write", scope.offset, scope.length, result)
+            barriers = self.flush()
+            self.record_range("persist", scope.offset, scope.length, barriers, dependencies=(write["id"],))
+            self.close_surface_recovery(result, recoveries)
         self.outcome.full_written_bytes = self.device.size
         self.outcome.final_state = "unpartitioned; full exposed range zero-written and persistence barriers completed; no full readback claimed"
         self.operation_proof("zero", "full-write-persisted")
@@ -1115,6 +1194,7 @@ class Execution:
                                                      "failures": failures, "warnings": warnings}, sort_keys=True))
         else:
             self.ui.say("Health comparison: " + ("; ".join(failures + warnings) if failures or warnings else "no new issue found in the checked fields"))
+        self.investigate_health(obj)
         self.diagnostics()
         self.kernel_evidence()
         self.operation_proof("post", "health-delta-assessed", {"health_available": bool(obj), "issues": list(issues)},
@@ -1377,7 +1457,8 @@ class Execution:
         self.operation_proof("front", "sample-integrity")
 
     def compare_full_zero(self):
-        self.fio(self.target(), 0, self.device.size, "compare")
+        for offset, length in self.surface_checkpoints(self.device.size, "Full zero comparison"):
+            self.fio(self.target(), offset, length, "compare")
         self.outcome.full_compared_bytes = self.device.size
         self.outcome.final_state = "unpartitioned; entire exposed logical range independently compared equal to zero"
         self.operation_proof("compare", "full-expected-data-comparison")
@@ -1762,7 +1843,7 @@ class Execution:
             self.internal_failure(exc, "investigation")
 
     def _investigate(self):
-        self.ui.say("Progression stopped. No automatic cleanup, reset, format or write retry.", "WARN")
+        self.ui.say("Progression stopped. No blind cleanup, reset, format or unapproved write retry.", "WARN")
         if hasattr(self.runner, "show_diagnostics"):
             self.runner.show_diagnostics()
         for problem in self.outcome.failures:
@@ -1774,6 +1855,11 @@ class Execution:
             self.outcome.limitations.append("Current target/ownership is unresolved; prior evidence retained without optional investigation")
             return
         original = getattr(self, "last_result", None)
+        # An addressable workload failure has priority over supplementary
+        # controller reports, which can consume the small recovery allowance.
+        # Its own retests revalidate identity, current use and health.
+        if self.investigate_range(original):
+            return
         route = self.recovery.route("investigation", original, repr(self.device.identity()),
             "Collect a bounded read-only investigation. The original failure remains; no writes, reset or cleanup retry is authorized.")
         try:
@@ -1813,6 +1899,7 @@ class Execution:
                 self.record_thermal_health(self.outcome.final_health, final=True,
                     complete=not any(issue not in disk_health.runtime_smart_issues_allowed(self.outcome.final_health, self.config)
                                      or issue == "current health failure" for issue in getattr(self.probe, "last_smart_issues", [])))
+            self.investigate_health(obj)
             for argv in command_builders.diagnostic_commands(self.device):
                 self.recovery.authorize(route)
                 with self.recovery.safety():
@@ -1829,68 +1916,231 @@ class Execution:
                     self.outcome.warnings.append(str(exc))
                     self.ui.say(str(exc), "WARN")
             self.kernel_evidence()
-            self.investigate_range()
             self.outcome.diagnostic_notes.append("One bounded read-only investigation completed; its findings do not erase the original stopped stage")
         try:
             with self.recovery.context(route):
                 self.ui.say("Read-only investigation: optional native queries share the remaining recovery allowance.")
                 recheck()
         except (runtime_errors.CheckError, OSError, KeyboardInterrupt, runtime_errors.Cancelled) as exc:
+            if getattr(exc, "stop_kind", "") in runtime_errors.TARGET_STOP_KINDS - {"thermal-stop"}:
+                self.outcome.stopped_unsafe = True
             self.outcome.limitations.append("Investigation incomplete: " + str(exc))
         if hasattr(self.runner, "show_diagnostics"):
             self.runner.show_diagnostics()
-        self.ui.say("Disposition: preserve this record, inspect the recorded status/sense evidence, and re-audit before a new run. Partial destructive stages are never automatically resumed.", "WARN")
+        self.ui.say("Disposition: preserve this record, inspect the recorded status/sense evidence, and re-audit before a new run. A previously stopped process requires a fresh reviewed procedure.", "WARN")
 
-    def investigate_range(self):
-        """At most two small exact read-only follow-ups; never erase the first error."""
-        result = getattr(self, "last_result", None)
-        if (not self.active_step or self.active_step.key not in ("read", "compare")
-                or result is None or result.interrupted or result.timed_out or result.truncated or result.returncode == 0
-                or self.outcome.media_failed or command_contracts.command_failure_kind(result) != "path-or-media"):
-            return
-        matches = re.findall(r"read offset=(\d+)", result.stderr)
-        if not matches and Path(result.argv[0]).name == "dd":
-            matches = re.findall(r"(?:^|[\r\n])(\d+) bytes[^\r\n]*copied", result.stderr + result.stdout)
-        if not matches:
-            self.outcome.diagnostic_notes.append("No exact failing byte range was reported; speculative rereads were omitted")
-            return
-        offset = int(matches[-1]) // self.device.logical * self.device.logical
-        length = min(4 * constants.MIB, self.device.size - offset)
-        length = length // self.device.logical * self.device.logical
-        if offset < 0 or length <= 0 or offset + length > self.device.size or not self.runner.available("dd"):
-            return
-        self.ui.say("Investigating the reported read error: at most two %s-byte direct rereads at byte %s; no full-disk retry." % (length, offset), "RECOVERY")
-        route = self.recovery.route("diagnostic-range", result, repr(self.device.identity()),
-            "Reread only the exact reported failing range, at most twice; retain the original fault and grant no qualification coverage.", cap=2)
-        for attempt in range(2):
-            try:
-                self.recovery.authorize(route)
-            except dispatch.RecoveryDenied as exc:
-                self.outcome.diagnostic_notes.append(str(exc))
-                return
-            with self.recovery.safety():
-                current = self.revalidate()
-            if current.identity() != self.device.identity() or current.sg != self.device.sg:
-                raise runtime_errors.IdentityConflict("Targeted reread binding changed; no further workload is authorized")
-            admission.expect_identity(current, self.base_config)
-            reasons = plan_model.diagnostic_read_reasons(current, self.base_config)
-            if reasons:
-                self.outcome.diagnostic_notes.append("Targeted reread stopped: " + "; ".join(reasons))
-                return
-            disk_health.temperature_guard(self.device, self.config, current.health)
+    def diagnostic_gate(self):
+        control_state._raise_if_session_stopped(self.runner)
+        if (self._topology_pending or self.outcome.stopped_unsafe or self.policy.profile == "inventory"
+                or self.config.job_check != "yes" or self.runner.active is not None
+                or self.runner.blocked_reason or self.runner.stop_reason or self.runner.quit_confirmed):
+            raise runtime_errors.ReviewRequired("Current scope or worker state does not permit a diagnostic surface test")
+        log_backing.checkpoint_log(self.ui, self.device, self.runner)
+        plan_model.validate_approved_plan(self.device, self.base_config, self.policy, self.plan)
+        current = self.revalidate()
+        if current.identity() != self.device.identity() or current.sg != self.device.sg:
+            raise runtime_errors.IdentityConflict("Targeted retest binding changed")
+        storage_state.validate_scratch_binding(self.partition, current.children)
+        admission.expect_identity(current, self.base_config)
+        reasons = plan_model.diagnostic_read_reasons(current, self.base_config)
+        if reasons:
+            raise runtime_errors.ReviewRequired("Diagnostic surface test is held: " + "; ".join(reasons))
+        disk_health.temperature_guard(self.device, self.config, current.health)
+        self.outcome.final_health = copy.deepcopy(current.health)
+        try:
             self.check_health_delta(current.health)
-            argv = ["dd", "if=" + self.target(), "of=/dev/null", "bs=%s" % self.device.logical,
-                    "iflag=direct,fullblock,count_bytes,skip_bytes", "skip=%s" % offset, "count=%s" % length, "status=progress"]
-            self.runner.pause_mode = "worker"
-            self.runner.operation_label = "Bounded diagnostic reread"
-            followup = self.recovery.run(route, argv, timeout=60)
-            counts = re.findall(r"(?:^|[\r\n])(\d+) bytes[^\r\n]*copied", followup.stderr + followup.stdout)
-            verified = followup.returncode == 0 and not followup.interrupted and not followup.timed_out and not followup.truncated and not getattr(followup, "skipped", False) and counts and int(counts[-1]) == length
-            self.finding("diagnostic", "Targeted reread %s: %s" % (attempt + 1, "completed" if verified else "did not complete"),
-                         "observed" if verified else "unresolved", "Original read fault remains recorded and is not cleared",
-                         dict(command_contracts.command_evidence(followup), offset=offset, length=length, qualification_credit=False))
-            if followup.interrupted or followup.timed_out or getattr(followup, "skipped", False):
+        except (runtime_errors.CheckError, runtime_errors.ReviewRequired) as exc:
+            # A read observation may help localize a health fault; it is never
+            # allowed to clear the original warning or grant mutation authority.
+            if self.outcome.thermal_fault and self.config.max_temperature != 0:
+                raise
+            note = "Diagnostic retest retains current health finding: " + str(exc)
+            if note not in self.outcome.diagnostic_notes:
+                self.outcome.diagnostic_notes.append(note)
+        return current
+
+    def diagnostic_reads(self, route, windows, repeats=2):
+        for start, length, origin in windows:
+            self.ui.say("Diagnostic reread: %s bytes from byte %s (%s); original fault remains." %
+                        (length, start, origin), "RECOVERY")
+            for attempt in range(repeats):
+                try:
+                    self.recovery.authorize(route)
+                    with self.recovery.safety():
+                        self.diagnostic_gate()
+                    argv = command_builders.read_range_command(self.device, self.target(), start, length)
+                    self.runner.pause_mode = "worker"
+                    self.runner.operation_label = "Bounded diagnostic reread"
+                    followup = self.recovery.run(route, argv, timeout=60)
+                    verified = (followup.returncode == 0 and followup.actor_state == "terminated"
+                                and not followup.interrupted and not followup.timed_out and not followup.truncated
+                                and not followup.skipped and not followup.cleanup_causes)
+                    if verified:
+                        try:
+                            self.evidence.source(followup)
+                            from . import completion_checks
+                            completion_checks.validate_range_completion("read", start, length, [followup],
+                                {"endpoint": self.target(), "parent_endpoint": self.target(), "base_offset": 0,
+                                 "extent": self.device.size}, self.evidence.target)
+                        except runtime_errors.CheckError:
+                            verified = False
+                    self.finding("diagnostic", "Targeted reread %s: %s" %
+                                 (attempt + 1, "completed" if verified else "did not complete"),
+                                 "observed" if verified else "unresolved", "Original fault remains recorded",
+                                 dict(command_contracts.command_evidence(followup), offset=start, length=length,
+                                      address_source=origin, qualification_credit=False))
+                    with self.recovery.safety():
+                        self.diagnostic_gate()
+                    if followup.interrupted or followup.timed_out or followup.skipped:
+                        return
+                except dispatch.RecoveryDenied as exc:
+                    self.outcome.diagnostic_notes.append(str(exc))
+                    return
+
+    def investigate_health(self, obj):
+        if not (self.outcome.media_failed or self.outcome.path_fault or self.outcome.failures or self.outcome.warnings):
+            return
+        windows = surface_recovery.health_windows(self.baseline_obj, obj, self.device)
+        if not windows:
+            if self.outcome.media_failed:
+                self.outcome.diagnostic_notes.append("The health fault has no fresh attributable logical address; device-wide counters retained without a guessed physical location.")
+            return
+        if self.policy.profile == "inventory" or not self.runner.available("dd"):
+            return
+        route = self.recovery.route("diagnostic-range", target_epoch=repr(self.device.identity()),
+            reason="Read fresh address-bearing error-log windows without writes or qualification credit.", cap=2)
+        # A single new address gets two reads; multiple new addresses share
+        # the same allowance and each is tried once.
+        try:
+            self.diagnostic_reads(route, windows, repeats=2 if len(windows) == 1 else 1)
+        except (runtime_errors.IdentityConflict, runtime_errors.TargetStateStop, runtime_errors.AuthorityConflict,
+                runtime_errors.Cancelled):
+            raise
+        except runtime_errors.CheckError as exc:
+            self.outcome.diagnostic_notes.append("Addressed health retest stopped: " + str(exc))
+
+    def investigate_range(self, result=None):
+        result = result if result is not None else getattr(self, "last_result", None)
+        if (not self.active_step or self.active_step.key not in ("read", "compare", "zero", "front", "tail")
+                or result is None or result.interrupted or result.timed_out or result.truncated or result.skipped
+                or result.actor_state != "terminated" or result.cleanup_causes or result.returncode == 0
+                or "path-or-media" not in command_contracts.command_failure_causes(result)):
+            return False
+        scope = surface_recovery.checked_extent(result.argv, self.device.logical)
+        window = surface_recovery.fault_window(result, self.device.logical)
+        if scope is None or window is None:
+            self.outcome.diagnostic_notes.append("No trustworthy error address or request boundary; no speculative range was selected.")
+            return False
+        # Require owned evidence in live work. Synthetic unit fixtures can
+        # directly supply a failure, and their backend cannot open a device.
+        if not self.runner.simulated or result.provenance is not None:
+            self.evidence.source(result, successful=False)
+        start, length, origin = window
+        parent = self.target()
+        if scope.endpoint != parent:
+            if self.partition is None or scope.endpoint != self.part_target() or start + length > self.partition.size:
+                return False
+            start += self.partition.start
+        if start + length > self.device.size:
+            return False
+        if not self.runner.available("dd"):
+            return False
+        try:
+            write_retest = (scope.mode == "zero" and self.active_step.key == "zero" and self.active_step.mutation
+                            and not self.outcome.media_failed and not self.policy.allowed_operations
+                            and result.provenance is not None and not result.recovery_route_id)
+            route = self.recovery.route("surface-retest" if write_retest else "diagnostic-range", result,
+                repr(self.device.identity()),
+                "Retest the bounded affected zero-write window within the approved extent; retain the error."
+                if write_retest else "Repeat the bounded read-only error window; retain original evidence.", cap=2)
+            self.recovery.authorize(route)
+            # Read-only diagnosis is still useful after a growing media
+            # counter; a decisive media fault prohibits diagnostic writes.
+            with self.recovery.safety():
+                self.diagnostic_gate()
+            if write_retest and not self.outcome.media_failed:
+                self.retest_zero_window(route, result, scope, window)
+            else:
+                if write_retest or route.kind == "surface-resume":
+                    # The earlier write/replay route cannot authorize this
+                    # different diagnostic effect. Both consume the shared budget.
+                    route = self.recovery.route("diagnostic-range",
+                        target_epoch=repr(self.device.identity()),
+                        reason="Read the affected window after the fresh health assessment; no writes.", cap=2)
+                self.diagnostic_reads(route, [(start, length, origin)])
+            return True
+        except (runtime_errors.IdentityConflict, runtime_errors.TargetStateStop, runtime_errors.AuthorityConflict) as exc:
+            self.outcome.stopped_unsafe = True
+            self.outcome.diagnostic_notes.append("Bounded error-range investigation stopped: " + str(exc))
+            return True
+        except (runtime_errors.CheckError, OSError) as exc:
+            self.outcome.diagnostic_notes.append("Bounded error-range investigation stopped: " + str(exc))
+            return True
+
+    def retest_zero_window(self, route, original, scope, window):
+        start, length, origin = window
+        argv = surface_recovery.resize(original.argv, scope, start, length)
+        self.ui.say("Diagnostic zero retest inside the approved write: %s bytes from byte %s (%s)." %
+                    (length, start, origin), "RECOVERY")
+        for attempt in range(2):
+            if self.outcome.media_failed:
                 return
+            self.recovery.authorize(route)
+            result = self.recovery.dispatch(route, argv, lambda: self.runner.run(argv, timeout=120),
+                                            before_launch=self.gate)
+            exact = (result.returncode == 0 and result.actor_state == "terminated" and not result.truncated
+                     and not result.interrupted and not result.timed_out and not result.skipped and not result.cleanup_causes)
+            if exact:
+                from . import completion_checks
+                self.evidence.source(result)
+                try:
+                    completion_checks.validate_range_completion("write", start, length, [result],
+                        {"endpoint": self.target(), "parent_endpoint": self.target(), "base_offset": 0,
+                         "extent": self.device.size}, self.evidence.target)
+                except runtime_errors.CheckError:
+                    exact = False
+            if exact:
+                self.flush()
+            self.finding("diagnostic", "Targeted zero retest %s: %s" %
+                         (attempt + 1, "completed with persistence barriers" if exact else "did not complete"),
+                         "observed" if exact else "unresolved", "Original write fault remains recorded",
+                         dict(command_contracts.command_evidence(result), offset=start, length=length,
+                              address_source=origin, qualification_credit=False))
+            with self.recovery.safety():
+                self.diagnostic_gate()
+            if exact and not self.outcome.media_failed:
+                self.verify_zero_window(start, length)
+            if not exact and (result.timed_out or result.interrupted or result.skipped):
+                return
+
+    def verify_zero_window(self, start, length):
+        route = self.recovery.route("diagnostic-range", target_epoch=repr(self.device.identity()),
+            reason="Verify the affected zero window using a bounded read-only comparison.", cap=2)
+        if not self.config.tool_snapshot or not self.config.tool_snapshot.get("fio", False):
+            self.diagnostic_reads(route, [(start, length, "zero retest; direct readability only")], repeats=1)
+            return
+        try:
+            for argv, count in command_builders.fio_commands(self.device, self.target(), start, length, "compare", self.config):
+                self.recovery.authorize(route)
+                with self.recovery.safety():
+                    self.diagnostic_gate()
+                result = self.recovery.run(route, argv, timeout=120)
+                exact = result.returncode == 0
+                if exact:
+                    try:
+                        self.evidence.source(result)
+                        command_builders.fio_coverage(command_output.parse_fio_result(result), count, "compare")
+                    except runtime_errors.CheckError:
+                        exact = False
+                self.finding("diagnostic", "Affected zero-window comparison: " + ("matched" if exact else "not established"),
+                    "observed" if exact else "unresolved", "Original write fault remains recorded",
+                    dict(command_contracts.command_evidence(result), qualification_credit=False))
+                with self.recovery.safety():
+                    self.diagnostic_gate()
+                if not exact:
+                    return
+        except dispatch.RecoveryDenied as exc:
+            self.outcome.diagnostic_notes.append(str(exc))
 
     def summary(self, details=False):
         out = self.outcome
@@ -1945,7 +2195,7 @@ class Execution:
         self.ui.section("Completed work")
         self.ui.field("Device", self.device.path + (" | SYNTHETIC SIMULATION" if self.runner.simulated else ""))
         self.ui.field("Identity", "%s | %s" % (self.device.model, self.device.serial or self.device.wwn or "unverified"), role="strong")
-        if assessment.disposition == "transfer-diagnostics":
+        if assessment.disposition == "stop-diagnostics":
             route = policy_rules.routing_decision(self.device, self.base_config)
             catalog = policy_rules.platform_catalog(self.base_config)
             for identifier in route["routes"]:

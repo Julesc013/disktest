@@ -189,7 +189,7 @@ class JournalBoundaryRC5(unittest.TestCase):
             code = engine.main(["inspect", "--simulate", "sata-ssd", "--log", str(path), "--color", "never"])
         self.assertEqual(code, 2, stdout.getvalue() + stderr.getvalue())
         self.assertIn("LOG FINALIZATION FAILED", stderr.getvalue())
-        self.assertIn("Result: Evidence incomplete", stderr.getvalue())
+        self.assertIn("Result: HOLD — Evidence incomplete", stderr.getvalue())
         self.assertNotIn("Log saved and synchronized", stdout.getvalue())
         rows = [json.loads(line) for line in path.read_text().splitlines()]
         self.assertEqual(rows[-1]["kind"], "journal.close")

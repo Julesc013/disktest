@@ -1088,12 +1088,8 @@ def protection_lines(observation):
 
 
 def conventional_block_length(value):
-    """The byte-addressed backends require a power-of-two data block.
-
-    This is a backend arithmetic condition, not a drive-model allowlist or proof
-    that the kernel exposes that format. Protection bytes are separate facts.
-    """
-    return type(value) is int and 512 <= value <= 1024 * 1024 and value & (value - 1) == 0
+    """Ordinary data-block eligibility; actual endpoint/backend support is separate."""
+    return type(value) is int and 512 <= value <= 2 ** 63 - 1 and value % 512 == 0
 
 
 def block_geometry_reason(device):
@@ -1104,6 +1100,10 @@ def block_geometry_reason(device):
     observed = device.block_geometry
     if observed and (observed.get("logical") != device.logical or observed.get("size") != device.size):
         return "Native capacity/format is not exposed consistently by the Linux block endpoint"
+    if device.logical > 16 * 1024 * 1024:
+        return "This logical block exceeds the bounded 16 MiB host transfer buffer; use a qualified compatible backend"
+    if device.logical & (device.logical - 1) and observed.get("ioctl_verified") is not True:
+        return "Non-power-of-two logical length needs independently verified Linux block geometry"
     if device.logical > os.sysconf("SC_PAGE_SIZE") and observed.get("ioctl_verified") is not True:
         return "This logical block exceeds the host page size and has no independently verified Linux block geometry; collect native diagnostics for a specialist route"
     return ""

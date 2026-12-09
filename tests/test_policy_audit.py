@@ -140,7 +140,7 @@ class PolicyMonotonicityAudit(unittest.TestCase):
         self.assertEqual(policy.profile, 'inventory')
         self.assertEqual([step.key for step in plan_model.build_plan(runner.device, config, policy)], ['inventory', 'post'])
         result = execution_flow.execute(runner.device, config, runner, simulation.SimProbe(runner, ui), ui)
-        self.assertEqual(result.verdict, 'TRANSFER — DIAGNOSTICS ONLY')
+        self.assertEqual(result.verdict, 'STOP — DIAGNOSTICS ONLY')
         forbidden = {'dd', 'fio', 'mkfs.ext4', 'parted', 'blkdiscard', 'sg_start', 'ssh'}
         self.assertFalse(any(Path(argv[0]).name in forbidden for argv in runner.history))
         self.assertEqual(runner.payload_mutations, 0)

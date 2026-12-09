@@ -183,7 +183,7 @@ class EvidenceEndToEnd(unittest.TestCase):
         for scenario in ("scsi-8k-native", "emc-520"):
             out, runner, _t, _e = session(scenario)
             with self.subTest(scenario=scenario):
-                self.assertTrue(out.verdict.startswith("TRANSFER"))
+                self.assertTrue(out.verdict.startswith("STOP"))
                 self.assertFalse(any(command_contracts.command_effect(a) != "observe" for a in runner.history))
 
     def test_runtime_skip_preserves_required_gap_and_allows_safe_cleanup(self):

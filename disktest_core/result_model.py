@@ -80,7 +80,7 @@ class OutcomeAssessment:
 
 
 DISPOSITION_EXITS = {
-    "pass": 0, "transfer-diagnostics": 4, "transfer-local": 4, "inventory": 4,
+    "pass": 0, "stop-diagnostics": 4, "stop-local": 4, "inventory": 4,
     "interrupted": 130, "incomplete": 130,
     "hold-incomplete": 3, "hold-diagnostics": 3, "hold-thermal": 3,
     "hold-connection": 3, "limited": 3,

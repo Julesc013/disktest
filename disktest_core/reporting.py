@@ -125,12 +125,12 @@ def result_guidance(device, config, policy, outcome, command_result=None):
         return ("FAIL — Drive failed required checks", reason,
                 "Keep this drive out of service. Give the recorded media/health failures to the workshop owner for the failure disposition.")
     if disposition == "hold-thermal":
-        return ("Testing incomplete: temperature needs attention", reason,
+        return ("HOLD — Testing incomplete: temperature needs attention", reason,
                 "Check cooling and the drive's reported temperature on this bench. Obtain a fresh clear health report before restarting the missing checks.")
     if disposition == "hold-connection":
-        return ("Testing incomplete: connection needs attention", reason,
+        return ("HOLD — Testing incomplete: connection needs attention", reason,
                 "Check this drive's cable, power and controller using a known-good isolated connection. Repeat the affected checks; a path error alone does not identify failed media.")
-    if disposition in ("transfer-diagnostics", "transfer-local"):
+    if disposition in ("stop-diagnostics", "stop-local"):
         routes = policy_rules.routing_decision(device, config)["routes"]
         catalog = policy_rules.platform_catalog(config)
         stations = list(dict.fromkeys(catalog.get(identifier, catalog["unknown"])["station_hint"]
@@ -138,12 +138,15 @@ def result_guidance(device, config, policy, outcome, command_result=None):
         reason = "; ".join(policy.reasons[:2]) or reason
         destination = "; ".join(stations) if stations else (
             "Use a test system with a validated native %s-byte logical-sector backend" % device.logical)
-        if disposition == "transfer-local":
+        if disposition == "stop-local":
             full_read = type(outcome.read_bytes) is int and outcome.read_bytes == device.size and device.size > 0
-            title = "Full logical read completed; specialist acceptance remains" if full_read else "Local checks completed; specialist acceptance remains"
+            title = "STOP — Full logical read completed; specialist acceptance remains" if full_read else "STOP — Local checks completed; specialist acceptance remains"
             return (title, "The permitted local checks completed without host writes. This does not qualify the drive for its intended system.",
                     destination + ". Retain the read evidence and preserve the current format, protection and security configuration.")
-        return ("Testing needs a compatible system", reason,
+        if any(item.code == "H-SECURITY-LOCKED" for item in findings):
+            return ("STOP — Testing needs a compatible system", reason,
+                    "Use the owning system's approved unlock process; DiskTest does not unlock this drive. Then reselect it for a fresh assessment.")
+        return ("STOP — Testing needs a compatible system", reason,
                 destination + ". Match the physical part and intended system before testing; preserve the current sector format and protection information.")
     codes = {item.code for item in findings}
     if disposition == "stopped-unsafe":
@@ -174,10 +177,10 @@ def result_guidance(device, config, policy, outcome, command_result=None):
         action = "Review and complete these missing checks on the approved bench: " + "; ".join(missing) + "."
     else:
         action = "Give the recorded findings to the workshop owner for acceptance review before releasing this drive."
-    title = ("Testing stopped: target safety needs attention" if disposition == "stopped-unsafe" else
-             "Testing interrupted; coverage is incomplete" if disposition == "interrupted" else
-             "Diagnostics collected; testing is still required" if policy.profile == "inventory" else
-             "Not qualified for release")
+    title = ("STOP — Testing stopped: target safety needs attention" if disposition == "stopped-unsafe" else
+             "HOLD — Testing interrupted; coverage is incomplete" if disposition == "interrupted" else
+             "HOLD — Diagnostics collected; testing is still required" if policy.profile == "inventory" else
+             "HOLD — Not qualified for release")
     return title, reason, action
 
 

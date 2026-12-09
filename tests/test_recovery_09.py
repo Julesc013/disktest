@@ -278,7 +278,7 @@ class RecoveryPolicyTests(unittest.TestCase):
                         workflow.recovery.remaining = 0
                     workflow.active_step = models.Step("read", "Read", effect="read", required=True)
                     workflow.last_result = models.CommandResult(command_builders.read_command(device.path, device.size), 5,
-                        stderr="Input/output error\nread offset=512", actor_state="terminated")
+                        stderr="dd: error reading target: Input/output error\n512 bytes copied, 1 s", actor_state="terminated")
                     workflow.outcome.path_fault = True
                     workflow.outcome.failures.append("Original synthetic read fault")
                     before = len(runner.history)

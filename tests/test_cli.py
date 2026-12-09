@@ -33,7 +33,7 @@ class CLITests(unittest.TestCase):
                 self.assertTrue(result.stdout)
 
     def test_all_synthetic_fixtures_have_expected_dispositions_in_parallel(self):
-        labels = {"PASS": "Required tests completed", "TRANSFER": "Testing needs a compatible system",
+        labels = {"PASS": "Required tests completed", "STOP": "Testing needs a compatible system",
                   "HOLD — DIAGNOSTICS ONLY": "Diagnostics collected; testing is still required",
                   "FAIL DRIVE": "Drive failed required checks",
                   "HOLD CONNECTION": "Testing incomplete: connection needs attention",
@@ -42,7 +42,7 @@ class CLITests(unittest.TestCase):
                   "HOLD INCOMPLETE — INTERRUPTED": "Testing interrupted; coverage is incomplete"}
         cases = (("sata-hdd", 0, "PASS"), ("sas-hdd", 0, "PASS"), ("sata-ssd", 0, "PASS"),
                  ("nvme-ssd", 0, "PASS"), ("nvme-4kn", 0, "PASS"), ("hpe-hdd", 0, "PASS"),
-                 ("emc-520", 4, "TRANSFER"), ("sun-disk", 3, "HOLD INCOMPLETE"), ("usb-limited", 3, "HOLD — DIAGNOSTICS ONLY"),
+                 ("emc-520", 4, "STOP"), ("sun-disk", 3, "HOLD INCOMPLETE"), ("usb-limited", 3, "HOLD — DIAGNOSTICS ONLY"),
                  ("medium-error", 2, "FAIL DRIVE"), ("crc-error", 3, "HOLD CONNECTION"),
                  ("unsupported-selftest", 3, "HOLD INCOMPLETE"), ("identity-change", 2, "STOPPED UNSAFE"),
                  ("discard-error", 3, "HOLD INCOMPLETE"), ("cancel", 130, "HOLD INCOMPLETE — INTERRUPTED"))

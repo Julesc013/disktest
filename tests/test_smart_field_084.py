@@ -164,7 +164,14 @@ class FieldSmartRecovery084(unittest.TestCase):
         self.assertEqual(outcome.compared_bytes, constants.GIB)
         self.assertEqual(outcome.full_compared_bytes, 0)
         self.assertFalse(outcome.required_missing)
-        self.assertEqual(sum(argv[0] == "dd" and "if=/dev/zero" in argv for argv in runner.history), 1)
+        writes = [dict(arg.split("=", 1) for arg in argv[1:] if "=" in arg)
+                  for argv in runner.history if argv[0] == "dd" and "if=/dev/zero" in argv]
+        self.assertGreater(len(writes), 1)
+        cursor = 0
+        for options in writes:
+            self.assertEqual(int(options.get("seek", "0")), cursor)
+            cursor += int(options["count"])
+        self.assertEqual(cursor, dev.size)
         self.assertEqual(sum("-x" in argv for argv in runner.history), 1)
         self.assertTrue(any(argv[0] == "sg_requests" for argv in runner.history))
         self.assertTrue(any(OPTIONAL in note for note in outcome.diagnostic_notes))

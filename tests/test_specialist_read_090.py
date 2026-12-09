@@ -41,7 +41,7 @@ class SpecialistReadTests(unittest.TestCase):
                 self.assertEqual(work.required_steps, {"baseline", "read", "post"})
                 self.assertEqual(out.read_bytes, work.device.size)
                 self.assertEqual(out.required_missing, [])
-                self.assertEqual(out.disposition, "transfer-local")
+                self.assertEqual(out.disposition, "stop-local")
                 self.assertEqual(result_model.outcome_exit(out), 4)
                 self.assertIn("specialist acceptance remains", " ".join(text.split()))
                 self.assertTrue(out.assessment.open_notices)
@@ -54,7 +54,7 @@ class SpecialistReadTests(unittest.TestCase):
         work = execution_flow.Execution(dev, config, runner, probe, ui)
         with mock.patch.object(work, "pin", wraps=work.pin) as pin:
             out = work.execute()
-        self.assertEqual(out.disposition, "transfer-local")
+        self.assertEqual(out.disposition, "stop-local")
         self.assertTrue(pin.called)
         self.assertTrue(all(call.args[2] is False for call in pin.call_args_list))
         assert_preserved(self, runner, out)
@@ -139,7 +139,7 @@ class SpecialistReadTests(unittest.TestCase):
         out, _work, runner, _text = complete("sun-disk", ShortRead)
         self.assertEqual(out.read_bytes, 0)
         self.assertIn("read", out.required_missing)
-        self.assertNotIn(out.disposition, ("pass", "transfer-local"))
+        self.assertNotIn(out.disposition, ("pass", "stop-local"))
         assert_preserved(self, runner, out)
 
     def test_no_read_tool_retains_missing_read_and_does_not_start_firmware_fallback(self):
@@ -193,7 +193,7 @@ class SpecialistReadTests(unittest.TestCase):
                          {"target_system": "Unclassified synthetic workshop label"}):
             with self.subTest(settings=settings):
                 out, work, _runner, _text = complete("sun-disk", **settings)
-                self.assertEqual(out.disposition, "transfer-local")
+                self.assertEqual(out.disposition, "stop-local")
                 self.assertTrue(work.policy.intended_system_gaps)
                 self.assertTrue(set(work.policy.intended_system_gaps) <= set(work.policy.acceptance_gaps))
                 self.assertFalse(work.evidence.open_findings())
@@ -213,7 +213,7 @@ class SpecialistReadTests(unittest.TestCase):
         out = result_model.Outcome(completed=["baseline", "read", "post"], read_bytes=4096)
         ledger = evidence_ledger.EvidenceLedger(out, 4096)
         result = ledger.assess({"baseline", "read", "post"}, "read", transfer_required=True)
-        self.assertEqual(result.disposition, "transfer-local")
+        self.assertEqual(result.disposition, "stop-local")
         self.assertEqual(result.exit_code, 4)
         out.limitations.append("A separate unresolved native warning")
         self.assertEqual(ledger.assess({"baseline", "read", "post"}, "read", True).disposition, "hold-incomplete")

@@ -19,7 +19,7 @@ from test_recovery_085 import encode_record
 
 
 REVIEWED_HISTORY = ("0.8.5", "0.9.0-rc.1", "0.9.0-rc.2", "0.9.0-rc.3",
-                    "0.9.0-rc.4", "0.9.0-rc.5", "0.9.0-rc.6", "0.9.0")
+                    "0.9.0-rc.4", "0.9.0-rc.5", "0.9.0-rc.6", "0.9.0-rc.7", "0.9.0")
 
 
 class StableRecoveryTests(unittest.TestCase):
@@ -112,7 +112,7 @@ class StableRecoveryTests(unittest.TestCase):
     def test_unknown_producers_and_readers_are_not_inferred_compatible(self):
         _raw, base = self.produced_record("0.9.0-rc.5")
         for reader in ("0.9.0", "1.0.0"):
-            for producer in ("0.8.4", "0.9.0-rc.7", "0.9.0-custom", "0.9.1", "1.0.0-rc.1", "1.0.1", "1.1.0"):
+            for producer in ("0.8.4", "0.9.0-rc.8", "0.9.0-custom", "0.9.1", "1.0.0-rc.1", "1.0.1", "1.1.0"):
                 record = copy.deepcopy(base)
                 record["program_version"] = producer
                 with self.subTest(reader=reader, producer=producer), \

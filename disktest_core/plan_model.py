@@ -180,10 +180,12 @@ def hardware_policy(device, config, preservation_read=False):
         native_length = value_parsing.exact_int(device.logical)
         format_transfer = bool(native_length and
             (not disk_health.conventional_block_length(native_length) or
-             geometry_issue.startswith("This logical block exceeds the host page size ")))
+             geometry_issue.startswith(("This logical block exceeds the host page size ", "This logical block exceeds the bounded "))))
         return models.Policy("inventory", list(dict.fromkeys(reasons)), limitations, original,
                       notes=list(dict.fromkeys(notes)), blocked=blocked, acceptance_gaps=list(dict.fromkeys(gaps)),
-                      transfer_required=specialist_preservation or format_transfer, allowed_operations=allowed,
+                      transfer_required=specialist_preservation or format_transfer or any(
+                          finding.code == "H-SECURITY-LOCKED" for finding in admission.admission_findings(device)),
+                      allowed_operations=allowed,
                       intended_system_gaps=tuple(intended_system_gaps))
     return models.Policy(profile, [], limitations, original, notes=list(dict.fromkeys(notes)),
                   blocked=blocked, acceptance_gaps=list(dict.fromkeys(gaps)),
@@ -312,17 +314,27 @@ def step_command_rows(device, config, key, policy=None):
         for argv in command_builders.partition_refresh_commands(target, config):
             add(argv, "Refresh partition discovery; require no remaining children")
         add(command_builders.wipe_command(target, True), "Require an explicit empty list of recognized parent signatures")
-    elif key == "zero":
-        add(command_builders.zero_command(target, device.size, device, config), "Direct-write exactly %s exposed bytes as zeroes, then fdatasync; no overflow writes" % device.size)
-        barriers(target)
-    elif key == "compare":
-        samples(target, 0, device.size, "compare")
+    elif key in ("zero", "compare", "read"):
+        checkpoints = command_builders.checkpoint_ranges(device.size, device.logical)
+        shown = checkpoints if len(checkpoints) <= 2 else (checkpoints[0], checkpoints[-1])
+        if len(checkpoints) > 2:
+            add(None, "%s sequential checkpoints of %s bytes (last may be shorter); first and last exact commands below. Each interior offset advances by the checkpoint length; actual commands are printed." %
+                (len(checkpoints), checkpoints[0][1]))
+        for offset, length in shown:
+            if key == "zero":
+                add(command_builders.zero_range_command(device, target, offset, length),
+                    "Direct-write exactly %s exposed bytes as zeroes, then fdatasync; no overflow writes" % length)
+                barriers(target)
+            elif key == "compare":
+                samples(target, offset, length, "compare")
+            else:
+                for argv, count in command_builders.read_commands(device, config, target, length, offset):
+                    add(argv, "Read exactly %s exposed bytes" % count)
+        if len(checkpoints) > 1:
+            add(None, "Each completed checkpoint has independent exact coverage; zero checkpoints require device barriers. Bounded recovery can repeat only an approved aligned range with overlap.")
     elif key == "tail":
         length = min(config.sample_bytes, device.size) // device.logical * device.logical
         samples(target, device.size - length, length, "sample")
-    elif key == "read":
-        for argv, length in command_builders.read_commands(device, config, target, device.size):
-            add(argv, "Read exactly %s exposed bytes" % length)
     elif key == "discard":
         add(command_builders.discard_command(target, device), "Deallocate the explicit approved byte range after testing; no zeroout or native bypass")
         barriers(target)
@@ -517,8 +529,9 @@ def operation_states(device, config, policy=None):
         if state == "ON" and spec.key in ("prepare", "filesystem"):
             try:
                 command_builders.scratch_layout(device, settings_module.step_config(config, spec.key).scratch_bytes)
-                if device.logical > min(65536, os.sysconf("SC_PAGE_SIZE")):
-                    raise runtime_errors.CheckError("ext4 backend has no validated block-size path on this host")
+                if (device.logical & (device.logical - 1) or
+                        device.logical > min(65536, os.sysconf("SC_PAGE_SIZE"))):
+                    raise runtime_errors.CheckError("ext4 backend has no validated block-size path for this logical geometry; independent surface tests remain eligible")
             except runtime_errors.CheckError as exc:
                 state, reason = "UNSUPPORTED", str(exc)
         if state == "ON" and config.tool_snapshot is not None:
@@ -576,6 +589,8 @@ def plan_fingerprint(device, config, policy=None, steps=None):
         "overrides": config.step_overrides, "step_parameters": config.step_parameters,
         "backends": config.command_backends, "tool_features": config.tool_features,
         "commands": [[row.argv for row in stage.rows] for stage in command_plan(device, config, policy, steps)],
+        "surface_checkpoints": command_builders.checkpoint_ranges(device.size, device.logical)
+            if any(step.key in ("read", "zero", "compare") for step in steps) else [],
     }
     return hashlib.sha256(json.dumps(material, sort_keys=True, separators=(",", ":"), ensure_ascii=True).encode("utf-8")).hexdigest()
 

@@ -184,17 +184,29 @@ def validate_command_contract(argv):
         opts = {}
         for value in args:
             key, sep, data = value.partition("=")
-            if not sep or key in opts or key not in {"if", "of", "bs", "count", "iflag", "oflag", "conv", "status", "skip"}:
+            if not sep or key in opts or key not in {"if", "of", "bs", "count", "iflag", "oflag", "conv", "status", "skip", "seek"}:
                 reject("unreviewed or duplicate dd argument")
             opts[key] = data
         if not {"if", "of", "count"} <= set(opts) or not opts["count"].isascii() or not opts["count"].isdecimal() or not 0 < int(opts["count"]) <= 2 ** 63 - 1:
             reject("one bounded input and output are required")
         for option, allowed in (("iflag", {"direct", "fullblock", "count_bytes", "skip_bytes"}),
-                                ("oflag", {"direct"}), ("conv", {"fdatasync", "nocreat"})):
+                                ("oflag", {"direct", "seek_bytes"}), ("conv", {"fdatasync", "nocreat", "notrunc"})):
             if option in opts and (not opts[option] or not set(opts[option].split(",")) <= allowed):
                 reject("unreviewed I/O flags, error masking or write effects")
-        if "skip" in opts and (not opts["skip"].isascii() or not opts["skip"].isdecimal()):
-            reject("read offset must be an exact nonnegative integer")
+        for key, flag, group in (("skip", "skip_bytes", "iflag"), ("seek", "seek_bytes", "oflag")):
+            enabled = flag in opts.get(group, "").split(",")
+            if key in opts:
+                value = opts[key]
+                if (not value.isascii() or not value.isdecimal() or
+                        int(value) + int(opts["count"]) > 2 ** 63 - 1 or not enabled):
+                    reject("byte offset must be exact, bounded and use the corresponding byte flag")
+            elif enabled:
+                reject("offset byte flag requires an explicit offset")
+        if "seek" in opts and (opts["of"] == "/dev/null" or opts["if"] != "/dev/zero" or
+                "notrunc" not in opts.get("conv", "").split(",") or "direct" not in opts.get("oflag", "").split(",")):
+            reject("offset writes require the bounded direct deterministic zero writer")
+        if "skip" in opts and (opts["of"] != "/dev/null" or opts["if"] == "/dev/zero"):
+            reject("offset reads must preserve the target")
         if "status" in opts and opts["status"] not in ("progress", "none"):
             reject("unreviewed progress mode")
         if opts["of"] != "/dev/null" and (opts["if"] != "/dev/zero" or not {"fdatasync", "nocreat"} <= set(opts.get("conv", "").split(","))):

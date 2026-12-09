@@ -48,9 +48,12 @@ def validate_range_completion(kind, start, length, sources, scope, target):
             raise runtime_errors.CheckError("fio result does not describe the claimed range or evidence kind")
         command_builders.fio_coverage(command_output.parse_fio_result(result), length, mode)
         return {"sample": "fio-crc32c-write-and-readback", "compare": "fio-zero-pattern-readback", "read": "fio-exact-read"}[mode]
-    if name != "dd" or kind not in ("read", "write") or start != scope["base_offset"]:
+    if name != "dd" or kind not in ("read", "write"):
         raise runtime_errors.CheckError("No data completion predicate for this command or range")
-    if (options.get("count") != str(length) or "count_bytes" not in options.get("iflag", "").split(",") or
+    offset_key = "skip" if kind == "read" else "seek"
+    if (options.get(offset_key, "0") != str(start - scope["base_offset"]) or
+            ("skip" if kind == "write" else "seek") in options or
+            options.get("count") != str(length) or "count_bytes" not in options.get("iflag", "").split(",") or
             kind == "read" and (options.get("if") != endpoint or options.get("of") != "/dev/null") or
             kind == "write" and (options.get("if") != "/dev/zero" or options.get("of") != endpoint)):
         raise runtime_errors.CheckError("dd result does not describe the claimed target, effect or exact byte count")

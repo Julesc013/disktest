@@ -239,7 +239,7 @@ class LoggingCLITests(unittest.TestCase):
                 ["--simulate", "sata-ssd", "--yes", "--job-checked", "--allow-destructive", "--log", str(path)])
         self.assertEqual(code, 2, screen + errors)
         self.assertFalse(runners[0].payload_mutations)
-        self.assertIn("Result: Evidence incomplete", errors)
+        self.assertIn("Result: HOLD — Evidence incomplete", errors)
         self.assertNotIn("Log saved and synchronized", screen)
 
     def test_close_failure_overrides_success_exit_and_saved_claim(self):
@@ -254,7 +254,7 @@ class LoggingCLITests(unittest.TestCase):
         self.assertEqual(code, 2, screen + errors)
         self.assertTrue(runners[0].full_read)
         self.assertIn("Required tests completed", screen)
-        self.assertIn("Result: Evidence incomplete", errors)
+        self.assertIn("Result: HOLD — Evidence incomplete", errors)
         self.assertIn("Why:", errors)
         self.assertIn("Next:", errors)
         self.assertNotIn("Log saved and synchronized", screen)

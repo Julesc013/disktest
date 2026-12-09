@@ -366,7 +366,7 @@ def _run_main(argv=None, ui=None):
             preferences = settings_module.apply_preferences(config, parser, supplied)
         except (runtime_errors.CheckError, OSError, ValueError, argparse.ArgumentTypeError) as exc:
             record_request()
-            ui.result("Not started — saved preferences need attention", str(exc),
+            ui.result("HOLD — Not started — saved preferences need attention", str(exc),
                 "Correct the preferences file or omit --preferences-file, then run DiskTest again. No device command was issued.",
                 verdict="PREFERENCES HOLD", role="danger")
             return 2
@@ -443,7 +443,7 @@ def _run_main(argv=None, ui=None):
         if config.policy_file:
             operator_review.announce_policy_snapshot(config, ui)
     except (runtime_errors.CheckError, OSError, ValueError, argparse.ArgumentTypeError) as exc:
-        ui.result("Not started — configuration needs attention", str(exc),
+        ui.result("HOLD — Not started — configuration needs attention", str(exc),
                   "Correct the reported setting or file, then run DiskTest again. No device command was issued.",
                   verdict="CONFIGURATION HOLD", role="danger")
         return 2
@@ -454,7 +454,7 @@ def _run_main(argv=None, ui=None):
         ui.record("Preferences SHA256=" + config.preferences_digest + "; path=" + config.preferences_file + "\n", "debug")
     ui.record("Display: %s. Progress: %s. File logging is selected separately.\n" % (config.audit_output, config.progress), "debug")
     if not config.simulate and os.geteuid() != 0:
-        ui.result("Not started — administrator access required",
+        ui.result("HOLD — Not started — administrator access required",
                   "Identity, health and in-use checks need privileged access. No disk command was run.",
                   "Use the administrator-owned system installation, then review the selected drive.",
                   verdict="NOT STARTED — administrator access required", role="warning",
@@ -594,7 +594,7 @@ def _run_main(argv=None, ui=None):
                             "Escape stays at Review. Quit opens a protected No-default question. Expert plan/commands/settings/edit/investigate/exceptions words remain available. "
                             "Missing required evidence still prevents PASS.")
                         if action == "no":
-                            ui.result("Not started — you chose to quit",
+                            ui.result("HOLD — Not started — you chose to quit",
                                       "The proposed work was not approved; no qualification stage executed.",
                                       "Run DiskTest again when ready. Review the same drive and approve the intended procedure.",
                                       verdict="NOT STARTED — operator declined; no workload executed")
@@ -711,14 +711,14 @@ def _run_main(argv=None, ui=None):
                     raise runtime_errors.OperatorQuit("Operator confirmed quit after device selection failed: " + str(exc))
                 raise
     except (runtime_errors.Cancelled, KeyboardInterrupt) as exc:
-        ui.result("Interrupted" if execution_started else "Not started — session closed",
+        ui.result("HOLD — Interrupted" if execution_started else "HOLD — Not started — session closed",
                   str(exc) or "The session was interrupted.",
                   "Keep the recorded stage results and recheck the same drive before restarting." if execution_started else
                   "No qualification stage started. Run DiskTest again when ready.",
                   verdict="INCOMPLETE / INTERRUPTED" if execution_started else "NOT STARTED / INTERRUPTED")
         return 130
     except (runtime_errors.CheckError, OSError, ValueError, argparse.ArgumentTypeError) as exc:
-        ui.result("Testing stopped" if execution_started else "Not started — resolve this condition",
+        ui.result("STOP — Testing stopped" if execution_started else "HOLD — Not started — resolve this condition",
                   operator_review.human_error(str(exc)),
                   "Resolve the reported condition, recheck the same drive and review a new procedure. No later workload is authorized.",
                   verdict="NOT STARTED / HOLD", role="danger")
@@ -787,7 +787,7 @@ def _main(argv=None):
                         "scope": "post-close; not written to the closed journal"})
                 except (runtime_errors.CheckError, OSError, ValueError):
                     pass
-            ui._fallback("Result: Evidence incomplete\nWhy: The requested log or display could not be finalized.\nNext: Keep the partial log and recorded stage results; resolve the output/storage failure before restarting.\n")
+            ui._fallback("Result: HOLD — Evidence incomplete\nWhy: The requested log or display could not be finalized.\nNext: Keep the partial log and recorded stage results; resolve the output/storage failure before restarting.\n")
         elif current_log.closed_cleanly:
             # Post-close delivery is intentionally outside the closed file's
             # event range. It is never manufactured by the isolated writer.

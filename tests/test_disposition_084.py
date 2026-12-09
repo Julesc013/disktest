@@ -20,8 +20,8 @@ from test_evidence_07 import session
 
 
 class DiagnosticDispositionTests(unittest.TestCase):
-    def test_permission_bridge_and_lock_failures_are_local_holds(self):
-        for scenario in ("nvme-permission-denied", "usb-limited", "sed-locked"):
+    def test_permission_and_bridge_failures_are_local_holds(self):
+        for scenario in ("nvme-permission-denied", "usb-limited"):
             with self.subTest(scenario=scenario):
                 out, runner, text, engine = session(scenario)
                 self.assertEqual(out.verdict, "HOLD — DIAGNOSTICS ONLY")
@@ -32,11 +32,20 @@ class DiagnosticDispositionTests(unittest.TestCase):
                 self.assertEqual(out.written_bytes, 0)
                 self.assertEqual(out.read_bytes, 0)
 
-    def test_native_formats_and_explicit_specialist_routes_retain_transfer(self):
+    def test_locked_drive_stops_without_active_io_and_names_the_owner(self):
+        out, runner, text, engine = session("sed-locked")
+        self.assertEqual(out.verdict, "STOP — DIAGNOSTICS ONLY")
+        self.assertEqual(result_model.outcome_exit(out), 4)
+        self.assertTrue(engine.policy.transfer_required)
+        self.assertIn("owning system", " ".join(text.split()))
+        self.assertFalse(any(command_contracts.command_effect(argv) != "observe" for argv in runner.history))
+        self.assertEqual((out.read_bytes, out.written_bytes), (0, 0))
+
+    def test_native_formats_and_explicit_specialist_routes_stop(self):
         for scenario in ("emc-520", "scsi-8k-native"):
             with self.subTest(scenario=scenario):
                 out, runner, text, engine = session(scenario)
-                self.assertEqual(out.verdict, "TRANSFER — DIAGNOSTICS ONLY")
+                self.assertEqual(out.verdict, "STOP — DIAGNOSTICS ONLY")
                 self.assertTrue(engine.policy.transfer_required)
                 self.assertEqual(result_model.outcome_exit(out), 4)
                 self.assertIn("Testing needs a compatible system", text)

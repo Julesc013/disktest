@@ -80,7 +80,7 @@ class QualificationReports(unittest.TestCase):
     def test_failed_held_interrupted_transfer_and_pass_agree_with_real_cli(self):
         cases = (('sata-ssd', 0, 'pass'), ('medium-error', 2, 'fail-drive'),
                  ('crc-error', 3, 'hold-connection'), ('cancel', 130, 'interrupted'),
-                 ('emc-520', 4, 'transfer-diagnostics'))
+                 ('emc-520', 4, 'stop-diagnostics'))
         for scenario, code, disposition in cases:
             with self.subTest(scenario=scenario):
                 destination = self.base / (scenario + '.json')

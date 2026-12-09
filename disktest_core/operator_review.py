@@ -77,7 +77,7 @@ def audit_job(config, device, policy, ui):
         help_text="Confirm the order, physical part, intended system and required coverage. Yes confirms all four checks; No asks whether to quit. If unsure, choose No. Back returns to drive selection. This check does not start the procedure.")
     config.job_check = "yes" if answer == "yes" else "no"
     if config.job_check != "yes":
-        ui.result("Not started", "The required work-order checks were not confirmed.",
+        ui.result("HOLD — Not started", "The required work-order checks were not confirmed.",
                   "Resolve the QO/part match and intended test system with the workshop/Logistics owner, then restart.",
                   verdict="NOT STARTED — work-order checks unresolved; no test was run")
         return False

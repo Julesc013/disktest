@@ -28,9 +28,10 @@ def simulated_device(scenario):
     nvme = scenario in ("nvme-ssd", "nvme-4kn", "nvme-legacy-dell", "nvme-permission-denied", "nvme-8k", "nvme-worn", "async-fallback", "nvme-temperature")
     scsi = scenario in ("sas-hdd", "emc-520", "sun-disk", "sas-4kn-pi2", "scsi-8k-native", "scsi-history", "hpe-unknown-defects", "hpe-ssd",
                         "diagnostic-gap", "diagnostic-command-gap")
-    ssd = nvme or scenario in ("ssd-no-discard", "sata-ssd", "discard-error", "medium-error", "cancel", "encrypted-layout", "sed-locked", "hpe-unknown-defects", "hpe-ssd", "read-backend-unavailable", "other-disk-events", "hot-ssd")
+    ssd = nvme or scenario in ("ssd-no-discard", "sata-ssd", "discard-error", "medium-error", "cancel", "encrypted-layout", "sed-locked", "hpe-unknown-defects", "hpe-ssd", "read-backend-unavailable", "other-disk-events", "hot-ssd", "read-resume", "sata-ssd-3072")
     logical = {"nvme-4kn": 4096, "sas-4kn-pi2": 4096, "emc-520": 520, "sata-hdd-1k": 1024,
-               "sata-hdd-2k": 2048, "nvme-8k": 8192, "scsi-8k-native": 8192}.get(scenario, 512)
+               "sata-hdd-2k": 2048, "nvme-8k": 8192, "scsi-8k-native": 8192,
+               "sata-hdd-1536": 1536, "sata-ssd-3072": 3072}.get(scenario, 512)
     path = "/dev/nvme7n1" if nvme else "/dev/sg77" if scenario == "emc-520" else "/dev/sdz"
     dev = models.Device(path=path, kname=Path(path).name, major_minor="259:77" if nvme else "8:240",
                  sys_path="/sys/devices/SYNTHETIC/0000:00:07.0/" + Path(path).name,
@@ -43,6 +44,10 @@ def simulated_device(scenario):
                  controller="/dev/nvme7" if nvme else "", nsid=1 if nvme else 0,
                  sg="" if nvme else "/dev/sg77", diskseq="7701", selftest_supported=True,
                  usage_checked=True, signature_probe_complete=True)
+    if scenario in ("read-resume", "write-resume"):
+        dev.size = 18 * constants.GIB + logical
+    if scenario in ("sata-hdd-1536", "sata-ssd-3072"):
+        dev.physical = logical * 4
     if scenario == "hpe-hdd":
         dev.vendor, dev.model = "ATA", "MM2000JEFRC"
     if scenario == "sata-8k-physical":
@@ -116,6 +121,7 @@ class SimRunner(command_runner.Runner):
         self.medium_failed = False
         self.bulk_written = False
         self.async_failed = False
+        self.surface_faulted = False
         self.device.health = disk_health.decode_health(self.telemetry(False))
 
     def available(self, name):
@@ -278,6 +284,10 @@ class SimRunner(command_runner.Runner):
                 result.returncode, result.interrupted = -2, True
                 result.stderr = "[SYNTHETIC] SIGINT delivered during full-disk comparison; child actually exited before ownership release.\n"
                 length = length // (4 * self.device.logical) * self.device.logical
+            if self.scenario == "read-resume" and not sample and int(opts["offset"]) >= 16 * constants.GIB and not self.surface_faulted:
+                self.surface_faulted = True
+                result.returncode, result.timed_out, result.interrupted, result.stop_kind = -2, True, True, "timeout"
+                length = length // (4 * self.device.logical) * self.device.logical
             data = {"fio version": "fio-3.38", "jobs": [{"jobname": "disktest", "error": 5 if result.returncode else 0,
                     "read": {"io_bytes": length, "total_ios": length // int(opts["bs"])},
                     "write": {"io_bytes": length if sample else 0}, "synthetic": True}]}
@@ -309,14 +319,28 @@ class SimRunner(command_runner.Runner):
                 result.returncode, result.interrupted = -2, True
                 result.stderr = "[SYNTHETIC] SIGINT delivered; child actually exited before ownership release.\n"
                 amount = size // (4 * self.device.logical) * self.device.logical
+            if self.scenario == "read-resume" and not writing and int(opts.get("skip", "0")) >= 16 * constants.GIB and not self.surface_faulted:
+                self.surface_faulted = True
+                result.returncode, result.timed_out, result.interrupted, result.stop_kind = -2, True, True, "timeout"
+                amount = size // (4 * self.device.logical) * self.device.logical
+            if self.scenario == "write-resume" and writing and int(opts.get("seek", "0")) >= 16 * constants.GIB and not self.surface_faulted:
+                self.surface_faulted = True
+                result.returncode, result.timed_out, result.interrupted, result.stop_kind = -2, True, True, "timeout"
+                amount = size // (4 * self.device.logical) * self.device.logical
+            if self.scenario in ("write-local-fault", "write-growing-fault") and writing and not self.surface_faulted:
+                self.surface_faulted = True
+                self.medium_failed = self.scenario == "write-growing-fault"
+                result.returncode = 1
+                result.stderr = "dd: error writing '%s': Input/output error\n" % opts["of"]
+                amount = size // (2 * self.device.logical) * self.device.logical
             if self.scenario == "read-backend-unavailable" and not writing:
                 result.returncode, amount = 1, 0
                 result.stderr = "dd: unrecognized option 'iflag=direct' [SYNTHETIC; no transfer started]\n"
             result.stderr += "%s+%s records in\n%s+%s records out\n%d bytes (synthetic) copied, 10.000 s, 215 MB/s\n" % (
                 amount // (4 * constants.MIB), int(bool(amount % (4 * constants.MIB))), amount // (4 * constants.MIB), int(bool(amount % (4 * constants.MIB))), amount)
-            if whole and result.returncode == 0:
+            if not writing and result.returncode == 0 and size + int(opts.get("skip", "0")) == self.device.size:
                 self.full_read = True
-            if writing and result.returncode == 0 and size == self.device.size:
+            if writing and result.returncode == 0 and size + int(opts.get("seek", "0")) == self.device.size:
                 self.bulk_written = True
         elif name == "parted":
             self.payload_mutations += 1

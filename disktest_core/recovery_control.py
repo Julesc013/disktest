@@ -1,4 +1,4 @@
-"""Bounded recovery dispatch, budgets and operator decisions."""
+"""Question-scoped recovery, repeat policy and owned dispatch."""
 import contextlib
 import copy
 import dataclasses
@@ -29,13 +29,15 @@ def validate_recovery_command(argv):
 
 
 class RecoveryController:
-    """One invocation's optional recovery choices and additional-command budget.
+    """One invocation's distinct evidence routes and explicit repeat policy.
 
     A route is bound to its original failed logical attempt and target epoch.
     Required containment/current-state observations use an explicit safety
     context; a failed safety query's optional replacement creates its own route
-    and is charged normally. Merely calling a retry 'investigation' does not
-    exempt it. Reservations are released only for a refusal before dispatch.
+    and is admitted normally. A new useful query does not consume a quota
+    belonging to an unrelated query. Exact repeats must have a reason or be
+    part of an already bounded state wait. Reservations are released only
+    for a refusal before dispatch; ownership and effect checks stay mandatory.
     """
     def __init__(self, config, runner, ui=None):
         self.runner, self.ui = runner, ui or runner.ui
@@ -53,32 +55,21 @@ class RecoveryController:
 
     def configure(self, config):
         if config.recovery not in ("auto", "ask", "stop") or type(config.retries) is not int or not 0 <= config.retries <= 5:
-            raise runtime_errors.CheckError("Recovery requires auto/ask/stop and 0 through 5 additional attempts")
+            raise runtime_errors.CheckError("Recovery requires auto/ask/stop and 0 through 5 repeat attempts")
         self.config = config
-        self.shared_limit = min(16, 8 * config.retries)
-
-    @property
-    def remaining(self):
-        return max(0, self.shared_limit - self.used)
-
-    @remaining.setter
-    def remaining(self, value):
-        if type(value) is not int or not 0 <= value <= self.remaining:
-            raise runtime_errors.CheckError("Recovery allowance cannot be increased by resetting a counter")
-        self.used = self.shared_limit - value
 
     def event(self, route, state, **details):
         record = {"route_id": route.identifier, "route": route.kind,
                   "target_epoch": route.target_epoch, "original_command": route.original_command,
                   "state": state, "time": evidence_ledger.EvidenceLedger.timestamp(),
-                  "route_attempts": route.attempts, "route_limit": route.limit,
-                  "shared_used": self.used, "shared_limit": self.shared_limit}
+                  "route_attempts": route.attempts, "repeat_limit": route.repeat_limit,
+                  "invocation_dispatches": self.used}
         record.update(copy.deepcopy(details))
         self.events.append(record)
         self.ui.event('recovery.transition', record, 'debug')
         return record
 
-    def route(self, kind, original=None, target_epoch="", reason="", cap=None):
+    def route(self, kind, original=None, target_epoch="", reason=""):
         if self.active_route is not None:
             return self.active_route
         inherited = getattr(original, "recovery_route_id", "")
@@ -108,13 +99,12 @@ class RecoveryController:
         if key not in self.routes:
             if kind not in dispatch.RECOVERY_ROUTES:
                 raise runtime_errors.CheckError("Unknown recovery route: " + str(kind))
-            declared = dispatch.RECOVERY_ROUTES[kind]
-            limit = min(self.config.retries, declared if declared is not None else self.config.retries,
-                        cap if cap is not None else self.config.retries)
-            route = dispatch.RecoveryRoute("R%03d" % (len(self.routes) + 1), kind, str(target_epoch), command, reason, limit)
-            seconds = {"optional-syntax": 90.0, "smart-query": 90.0, "inventory-syntax": 30.0,
-                       "kernel-syntax": 45.0, "diagnostic-range": 120.0,
-                       "investigation": 225.0, "setup-investigation": 225.0}.get(kind)
+            route = dispatch.RecoveryRoute("R%03d" % (len(self.routes) + 1), kind, str(target_epoch), command, reason, self.config.retries)
+            seconds = dispatch.RECOVERY_ROUTES[kind]
+            if kind == "cooling":
+                seconds = self.config.cooldown_seconds
+            elif kind == "existing-firmware-wait":
+                seconds = self.config.selftest_timeout or 7 * 86400.0
             if seconds is not None:
                 route.deadline_monotonic = time.monotonic() + seconds
             self.routes[key] = route
@@ -126,10 +116,10 @@ class RecoveryController:
             raise runtime_errors.CheckError("Recovery route belongs to another invocation")
         if self.config.recovery == "stop":
             return "Optional recovery is disabled by --recovery stop"
-        if route.attempts >= route.limit or self.remaining <= 0:
-            return "Optional recovery allowance is exhausted"
+        if route.kind in dispatch.PAYLOAD_ROUTES and route.attempts >= route.repeat_limit:
+            return "Repeated payload allowance for this interrupted/failed extent is exhausted"
         if route.deadline_monotonic is not None and time.monotonic() >= route.deadline_monotonic:
-            return "Optional recovery time allowance is exhausted"
+            return "The deadline for this diagnostic question has expired"
         state = vars(self.runner)
         if state.get("active") is not None or state.get("blocked_reason"):
             return "Native activity or supervision is unresolved"
@@ -152,7 +142,7 @@ class RecoveryController:
                     raise dispatch.RecoveryDenied("Optional recovery needs an interactive choice with --recovery ask")
                 self.ui.text(route.reason or "A bounded read-only alternative is available.", role="recovery")
                 try:
-                    prompt = "Wait for cooling before this step" if route.kind == "cooling" else "Attempt this bounded recovery"
+                    prompt = "Wait for cooling before this step" if route.kind == "cooling" else "Try this recovery route"
                     accepted = self.ui.question(prompt, "no", ("yes", "no"),
                                                 quit_on_no=route.kind == "cooling") == "yes"
                 except runtime_errors.Back:
@@ -188,7 +178,7 @@ class RecoveryController:
         finally:
             self.active_route = previous
 
-    def dispatch(self, route, argv, callback, before_launch=None):
+    def dispatch(self, route, argv, callback, before_launch=None, repeat_reason=""):
         if route.kind in ("surface-resume", "surface-retest"):
             target = getattr(self.runner, "target_context", None)
             original = getattr(self.runner, "_terminal_sources", {}).get(route.original_command)
@@ -221,15 +211,29 @@ class RecoveryController:
                 raise
         self.authorize(route)
         arguments = tuple(argv)
-        # Repeating an exact query can be a bounded readiness/range observation.
-        # Syntax alternatives, however, cannot cycle through the same argv.
-        if route.kind in ("optional-syntax", "read-engine", "smart-query", "inventory-syntax", "kernel-syntax") and arguments in route.attempted_argv:
-            self.event(route, "not-admitted", reason="Equivalent adapter cycle", argv=list(argv))
-            raise dispatch.RecoveryDenied("This compatibility command was already attempted for the same failure")
+        repeated = route.attempted_argv.count(arguments)
+        if repeated:
+            receipt = next((item for item in reversed(tuple(self.dispatch_receipts.values()))
+                            if item.route_id == route.identifier and item.argv == arguments and item.entered), None)
+            if receipt is None or not receipt.settled:
+                reason = "Previous identical command has no settled dispatch receipt"
+                self.event(route, "not-admitted", reason=reason, argv=list(argv))
+                raise dispatch.RecoveryDenied(reason)
+        if repeated and route.kind not in dispatch.POLL_ROUTES | dispatch.PAYLOAD_ROUTES:
+            # Syntax alternatives cannot cycle. Only an explicitly justified
+            # bounded diagnostic confirmation may repeat an identical query.
+            reason = ("This command was already tried for the same diagnostic question"
+                      if route.kind != "diagnostic-range" or not repeat_reason else
+                      "Repeat limit reached for this exact diagnostic command"
+                      if repeated > route.repeat_limit else "")
+            if reason:
+                self.event(route, "not-admitted", reason=reason, argv=list(argv))
+                raise dispatch.RecoveryDenied(reason)
         route.attempts += 1
         self.used += 1
         route.attempted_argv.append(arguments)
-        self.event(route, "reserved", argv=list(argv))
+        self.event(route, "reserved", argv=list(argv), repeat=bool(repeated),
+                   repeat_reason=repeat_reason if repeated else "")
         self.dispatch_sequence += 1
         reservation = dispatch.DispatchReservation("D%06d" % self.dispatch_sequence,
             self.identifier, route.identifier, getattr(self.runner, "invocation_id", ""), arguments)
@@ -276,9 +280,9 @@ class RecoveryController:
                    dispatch=dataclasses.asdict(reservation.receipt()))
         return result
 
-    def run(self, route, argv, before_launch=None, **kwargs):
+    def run(self, route, argv, before_launch=None, repeat_reason="", **kwargs):
         kwargs["timeout"] = self.timeout(route, kwargs.get("timeout", 0))
-        return self.dispatch(route, argv, lambda: self.runner.run(argv, **kwargs), before_launch)
+        return self.dispatch(route, argv, lambda: self.runner.run(argv, **kwargs), before_launch, repeat_reason)
 
     @staticmethod
     def timeout(route, requested):

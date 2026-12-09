@@ -53,7 +53,7 @@ A test-setting change refreshes the plan and invalidates applicable approval; a 
 | Maximum sample / scratch | 1 GiB each | Clamped/aligned to the actual verified target/partition range. |
 | Final discard / detach | Off | Must be explicitly selected and independently eligible. |
 | Diagnostic recovery | `auto` | Known alternatives, settled exact checkpoint replay and finite targeted investigation; no reset, unlock, repair or blind ambiguous mutation. Distinct from saved-run `--recover PATH`. |
-| Diagnostic additional retries | 2, allowed 0–5 | Per-route ceiling, further capped by that route's declared limit; one invocation also shares `min(16, 8 × retries)` additional launches. Zero admits no optional recovery. |
+| Repeat limit | 2, allowed 0–5 | Justified repeats of an exact diagnostic command or an approved failed/interrupted payload extent. Distinct alternatives and bounded state waits do not use this count. Stop disables optional recovery. |
 | SSD read engine | `auto` | Available validated `libaio`, otherwise synchronous `psync`; `io_uring` is explicit. |
 | Read queue depth | 0 = derive conservatively | Bounded to 1–64; synchronous path uses 1. Not an arbitrary multi-worker splitter. |
 | Heartbeat / live target observation | 15 s / 15 s | Status remains visible while the operation is monitored. Observation interval is bounded to 1–60 s. |

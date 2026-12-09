@@ -209,7 +209,7 @@ class Recovery085(unittest.TestCase):
                     if "input_mode" in settings.SETTING_BY_NAME:
                         self.assertEqual(restored.input_mode, "auto")
                     controller = recovery_control.RecoveryController(restored, self.runner)
-                    self.assertEqual(controller.shared_limit, min(16, 8 * retries))
+                    self.assertEqual(controller.config.retries, retries)
                     self.assertEqual(controller.used, 0)
         self.assertEqual(record["program_version"], before["program_version"])
         self.assertNotIn("input_mode", record["settings"]["values"])

@@ -143,12 +143,11 @@ def offer_session_recovery(config, device, runner, ui, explicit_path=""):
     ui.text("Reusing these settings adopts the recorded self-test choice as a new current request. Requested tests remain required if unavailable or turned off; no earlier choice origin or approval is restored.")
     recovered_semantics = saved_settings.recovery_settings_semantics(record["program_version"])
     if recovered_semantics == "settings-085" and record["program_version"] != version_module.VERSION:
-        ui.text("0.8.5 settings migration: existing values are preserved; new input mode defaults to Auto. "
-                "Retries remain additional attempts (0–5); every optional recovery route now shares the "
-                "current min(16, 8 × retries) allowance and Auto/Ask/Stop rules.")
+        ui.text("0.8.5 settings migration: new input mode defaults to Auto. "
+                "Retries now limit repeated commands, not distinct alternatives. A legacy zero selects Stop.")
     elif record["program_version"] != version_module.VERSION:
-        ui.text("DiskTest " + record["program_version"] + " settings migration: selections and retry limits are preserved. "
-                "Approval, coverage and recovery usage start fresh; no earlier authority is restored.")
+        ui.text("DiskTest " + record["program_version"] + " settings migration: retry limits now apply to repeats, not distinct alternatives. A legacy zero selects Stop. "
+                "Approval and coverage start fresh.")
     unclosed_mutation = record["status"] == "running" and record["stage"] in operation_catalog.MUTATING_OPERATIONS
     if record["summary"]["mutation_attempted"] or record["summary"]["partial_io_unknown"] or unclosed_mutation:
         ui.text("Earlier changes may be partial. Starting again can overwrite the drive; no rollback or write-offset resume is available.", role="warning")

@@ -55,21 +55,18 @@ class RecoveryPolicyTests(unittest.TestCase):
     def modes():
         return (("auto", 2, False, None, False, True), ("ask", 2, True, "yes", False, True),
                 ("ask", 2, True, "no", False, False), ("ask", 2, False, None, False, False),
-                ("stop", 2, False, None, False, False), ("auto", 0, False, None, False, False),
-                ("auto", 2, False, None, True, False))
+                ("stop", 2, False, None, False, False), ("auto", 0, False, None, False, True))
 
     @staticmethod
     def policy(runner, mode, retries, interactive, exhausted):
         controller = recovery_control.recovery_controller(runner, models.Config(recovery=mode, retries=retries))
         runner.interactive = interactive
-        if exhausted:
-            controller.remaining = 0
         return controller
 
     def test_auto_ask_stop_and_zero_reach_the_actual_async_branch(self):
         cases = (("auto", 2, False, None, True), ("ask", 2, True, "yes", True),
                  ("ask", 2, True, "no", False), ("ask", 2, False, None, False),
-                 ("stop", 2, False, None, False), ("auto", 0, False, None, False))
+                 ("stop", 2, False, None, False), ("auto", 0, False, None, True))
         for mode, retries, interactive, answer, expected in cases:
             with self.subTest(mode=mode, retries=retries, interactive=interactive, answer=answer):
                 with mock.patch.object(subprocess, "Popen", side_effect=AssertionError("No native I/O")), \
@@ -90,10 +87,10 @@ class RecoveryPolicyTests(unittest.TestCase):
                 if mode != "ask" or not interactive:
                     question.assert_not_called()
 
-    def test_optional_syntax_obeys_the_same_modes_and_allowance(self):
+    def test_optional_syntax_obeys_recovery_modes(self):
         cases = (("auto", 2, False, None, True), ("ask", 2, True, "yes", True),
                  ("ask", 2, True, "no", False), ("ask", 2, False, None, False),
-                 ("stop", 2, False, None, False), ("auto", 0, False, None, False))
+                 ("stop", 2, False, None, False), ("auto", 0, False, None, True))
         for mode, retries, interactive, answer, expected in cases:
             with self.subTest(mode=mode, retries=retries, interactive=interactive, answer=answer):
                 with mock.patch.object(subprocess, "Popen", side_effect=AssertionError("No native I/O")):
@@ -131,7 +128,7 @@ class RecoveryPolicyTests(unittest.TestCase):
             controller.run(route, ["nvme", "id-ctrl", "/dev/nvme999"])
         self.assertEqual(len(runner.history), 1)
 
-    def test_adapter_changes_do_not_reset_route_or_shared_allowance(self):
+    def test_distinct_adapters_share_original_question_and_decline_cycles(self):
         runner = FixtureRunner(interactive=True)
         controller = recovery_control.RecoveryController(models.Config(retries=2, recovery="ask"), runner)
         original = models.CommandResult(["original"], 1, stderr="unknown option")
@@ -141,16 +138,12 @@ class RecoveryPolicyTests(unittest.TestCase):
             alternate = controller.route("another-adapter", original, "target-1", "same failure")
             self.assertIs(route, alternate)
             controller.run(alternate, ["nvme", "id-ctrl", "/dev/nvme999"])
+            controller.run(alternate, ["nvme", "id", "ctrl", "/dev/nvme999"])
             with self.assertRaises(dispatch.RecoveryDenied):
-                controller.run(alternate, ["nvme", "id", "ctrl", "/dev/nvme999"])
+                controller.run(alternate, ["nvme", "id-ctrl", "/dev/nvme999"])
         self.assertEqual(question.call_count, 1)
-        self.assertEqual(controller.used, 2)
-        self.assertEqual(controller.remaining, 14)
-        later = controller.route("optional-syntax", models.CommandResult(["new"], 1), "target-1")
-        controller.remaining = 0
-        with self.assertRaises(dispatch.RecoveryDenied):
-            controller.run(later, ["nvme", "id-ns", "/dev/nvme999n1"])
-        self.assertEqual(len(runner.history), 2)
+        self.assertEqual(controller.used, 3)
+        self.assertEqual(len(runner.history), 3)
 
     def test_smart_core_query_uses_policy_before_discovery_or_execution(self):
         for mode, retries, interactive, answer, exhausted, expected in self.modes():
@@ -166,7 +159,7 @@ class RecoveryPolicyTests(unittest.TestCase):
                 if not expected:
                     self.assertTrue(issues)
 
-    def test_inventory_column_fallback_uses_the_same_modes_and_shared_budget(self):
+    def test_inventory_column_fallback_uses_the_same_recovery_modes(self):
         for mode, retries, interactive, answer, exhausted, expected in self.modes():
             with self.subTest(mode=mode, retries=retries, answer=answer, exhausted=exhausted), LinuxFixture() as fixture:
                 original, calls = fixture.runner.run, []
@@ -207,8 +200,6 @@ class RecoveryPolicyTests(unittest.TestCase):
                 config = models.Config(recovery=mode, retries=retries, job_check="yes")
                 workflow = execution_flow.Execution(simulation.simulated_device("nvme-ssd"), config, runner, mock.Mock())
                 runner.interactive = interactive
-                if exhausted:
-                    workflow.recovery.remaining = 0
                 workflow.kernel_context = {"boot_id": "0" * 32, "cursor": "synthetic-cursor", "start_us": 0}
                 with mock.patch.object(runner.ui, "question", return_value=answer):
                     workflow.kernel_evidence()
@@ -224,8 +215,6 @@ class RecoveryPolicyTests(unittest.TestCase):
                 runner.selftest_polls = 0
                 workflow = execution_flow.Execution(device, config, runner, probe, ui)
                 runner.interactive = interactive
-                if exhausted:
-                    workflow.recovery.remaining = 0
                 before = len(runner.history)
                 with mock.patch.object(ui, "question", return_value=answer):
                     if expected:
@@ -245,8 +234,6 @@ class RecoveryPolicyTests(unittest.TestCase):
                 device.health["temperature"] = 65
                 workflow = execution_flow.Execution(device, config, runner, probe, ui)
                 runner.interactive = interactive
-                if exhausted:
-                    workflow.recovery.remaining = 0
                 before = len(runner.history)
                 with mock.patch.object(ui, "question", return_value=answer):
                     if expected:
@@ -267,15 +254,13 @@ class RecoveryPolicyTests(unittest.TestCase):
         self.assertEqual(workflow.recovery.used, 0)
         self.assertFalse(runner.selftest_active)
 
-    def test_post_stop_investigation_and_exact_rereads_share_mode_and_budget(self):
+    def test_post_stop_investigation_and_exact_rereads_obey_mode_and_repeat_limit(self):
         for route_name in ("investigation", "range"):
             for mode, retries, interactive, answer, exhausted, expected in self.modes():
                 with self.subTest(route=route_name, mode=mode, retries=retries, answer=answer, exhausted=exhausted):
                     device, config, runner, probe, ui = environment("nvme-ssd", recovery=mode, retries=retries)
                     workflow = execution_flow.Execution(device, config, runner, probe, ui)
                     runner.interactive = interactive
-                    if exhausted:
-                        workflow.recovery.remaining = 0
                     workflow.active_step = models.Step("read", "Read", effect="read", required=True)
                     workflow.last_result = models.CommandResult(command_builders.read_command(device.path, device.size), 5,
                         stderr="dd: error reading target: Input/output error\n512 bytes copied, 1 s", actor_state="terminated")
@@ -288,14 +273,14 @@ class RecoveryPolicyTests(unittest.TestCase):
                         else:
                             workflow.investigate_range()
                     attempted = [event for event in workflow.recovery.events if event["state"] == "attempted"]
-                    self.assertEqual(len(attempted), 2 if expected else 0)
+                    self.assertEqual(len(attempted), (1 if retries == 0 else 2) if expected else 0)
                     self.assertEqual(bool(runner.history[before:]), expected)
                     self.assertFalse(any(command_contracts.command_effect(argv) in ("metadata", "payload-write", "deallocate")
                                          for argv in runner.history[before:]))
                     self.assertEqual(workflow.outcome.read_bytes, 0)
                     self.assertTrue(workflow.outcome.path_fault)
 
-    def test_result_from_failed_adapter_keeps_the_original_route_allowance(self):
+    def test_result_from_failed_adapter_keeps_the_original_question(self):
         runner = FixtureRunner()
         controller = recovery_control.RecoveryController(models.Config(retries=1), runner)
         original = models.CommandResult(["original"], 1)
@@ -307,8 +292,9 @@ class RecoveryPolicyTests(unittest.TestCase):
         controller.dispatch(route, ["nvme", "id-ctrl", "/dev/nvme999"], attempt)
         inherited = controller.route("renamed-adapter", failed, "epoch")
         self.assertIs(inherited, route)
+        controller.run(inherited, ["nvme", "id", "ctrl", "/dev/nvme999"])
         with self.assertRaises(dispatch.RecoveryDenied):
-            controller.run(inherited, ["nvme", "id", "ctrl", "/dev/nvme999"])
+            controller.run(inherited, ["nvme", "id-ctrl", "/dev/nvme999"])
 
     def test_structured_diagnostics_do_not_treat_identifiers_or_history_as_new_faults(self):
         obj = smart.evidence(4, [smart.CAUSE])
@@ -347,8 +333,6 @@ class RecoveryPolicyTests(unittest.TestCase):
                 device, config, runner, probe, ui = environment("read-backend-unavailable", recovery=mode, retries=retries)
                 workflow = execution_flow.Execution(device, config, runner, probe, ui)
                 runner.interactive = interactive
-                if exhausted:
-                    workflow.recovery.remaining = 0
                 with mock.patch.object(ui, "question", return_value=answer):
                     outcome = workflow.execute()
                 self.assertEqual("post" in outcome.completed, expected)
@@ -359,15 +343,12 @@ class RecoveryPolicyTests(unittest.TestCase):
                 if expected:
                     self.assertTrue(choices[0]["requirement_preserved"])
 
-    def test_explicit_setup_investigation_has_one_decision_and_obeys_stop_zero(self):
+    def test_explicit_setup_investigation_has_one_decision_and_obeys_stop(self):
         for mode, retries, exhausted, expected in (("auto", 2, False, True), ("ask", 2, False, True),
-                                                   ("stop", 2, False, False), ("auto", 0, False, False),
-                                                   ("auto", 2, True, False)):
+                                                   ("stop", 2, False, False), ("auto", 0, False, True)):
             with self.subTest(mode=mode, retries=retries, exhausted=exhausted):
                 device, config, runner, probe, ui = environment("nvme-ssd", recovery=mode, retries=retries)
                 controller = recovery_control.recovery_controller(runner, config)
-                if exhausted:
-                    controller.remaining = 0
                 before = len(runner.history)
                 with mock.patch.object(ui, "question", side_effect=AssertionError("Investigate action already captured the choice")):
                     if expected:

@@ -318,7 +318,7 @@ class RC1SettingsMigrationTests(unittest.TestCase):
                 self.assertEqual(fresh.outcome.coverage, {})
                 self.assertEqual(fresh.outcome.written_bytes, 0)
                 controller = recovery_control.RecoveryController(restored, self.runner)
-                self.assertEqual((controller.shared_limit, controller.used), (min(16, 8 * retries), 0))
+                self.assertEqual((controller.config.retries, controller.used), (retries, 0))
         self.assertTrue(original.yes and original.allow_destructive)
 
     def test_rc1_migration_rejects_unknown_candidates_and_changed_settings_shape(self):

@@ -10,12 +10,17 @@ class RecoveryDenied(runtime_errors.CheckError):
     """Optional recovery was not admitted; the original evidence still applies."""
 
 
+# These bounds are elapsed seconds for a question, not a number of unrelated
+# commands. Workload replay, cooling and firmware waits have their own data
+# scope, repeat/time budgets at their owning procedure boundaries.
 RECOVERY_ROUTES = {
-    "optional-syntax": 2, "read-engine": 1, "smart-query": 2,
-    "inventory-syntax": 1, "kernel-syntax": 1, "diagnostic-range": 2,
-    "cooling": None, "existing-firmware-wait": None, "surface-resume": None, "surface-retest": 2,
-    "independent-continuation": None, "investigation": None, "setup-investigation": None,
+    "optional-syntax": 90.0, "read-engine": None, "smart-query": 90.0,
+    "inventory-syntax": 30.0, "kernel-syntax": 45.0, "diagnostic-range": 120.0,
+    "cooling": None, "existing-firmware-wait": None, "surface-resume": None, "surface-retest": 120.0,
+    "independent-continuation": None, "investigation": 225.0, "setup-investigation": 225.0,
 }
+POLL_ROUTES = frozenset(("cooling", "existing-firmware-wait"))
+PAYLOAD_ROUTES = frozenset(("surface-resume", "surface-retest"))
 
 
 @dataclass
@@ -25,7 +30,7 @@ class RecoveryRoute:
     target_epoch: str
     original_command: str
     reason: str
-    limit: int
+    repeat_limit: int
     deadline_monotonic: Optional[float] = None
     attempts: int = 0
     decision: Optional[bool] = None

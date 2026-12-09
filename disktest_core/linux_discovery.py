@@ -167,7 +167,7 @@ class Probe:
             # explicitly selected device type. Never retry failed test/writes.
             core_args = command_builders.smart_command(dataclasses.replace(device, protocol=protocol), core=True)
             route = self.recovery_observation_route or self.recovery.route("smart-query", result, repr(device.identity()),
-                "Collect the supported narrower read-only SMART query; original command and required evidence remain recorded.", cap=2)
+                "Collect the supported narrower read-only SMART query; original command and required evidence remain recorded.")
             alternative = self.recovery.run(route, core_args, timeout=45, display=False, announce=True)
             if alternative.interrupted or alternative.timed_out or alternative.returncode < 0:
                 raise runtime_errors.Cancelled("Core SMART query did not complete; no testing can be approved")
@@ -347,7 +347,7 @@ class Probe:
             self.ui.say("lsblk lacks an optional inventory column; retrying core JSON fields with native/sysfs corroboration", "RECOVERY")
             core_columns = "NAME,KNAME,MAJ:MIN,TYPE,SIZE,MODEL,SERIAL,TRAN,RO,LOG-SEC,PHY-SEC,MOUNTPOINT"
             route = self.recovery.route("inventory-syntax", result, path,
-                "Repeat the same read-only inventory with supported core columns and native/sysfs corroboration.", cap=1)
+                "Repeat the same read-only inventory with supported core columns and native/sysfs corroboration.")
             result = self.recovery.run(route, ["lsblk", "--bytes", "--json", "--paths", "--output", core_columns],
                                        timeout=30, display=verbose, announce=True)
             legacy_columns = True

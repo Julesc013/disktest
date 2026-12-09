@@ -76,8 +76,8 @@ def argument_parser():
     settings_module.add_setting_argument(parser, "max_temperature", metavar="off|auto|C",
                         help_text="Default off: record temperatures without temperature-triggered pause/stop. auto enables 55C HDD / 70C SSD workshop limits or a lower reported trip threshold; a positive Celsius value sets your limit. Enabled safeguards use mapped hwmon during I/O, otherwise boundary checks")
     parser.add_argument("--step", action="store_true", help="Pause after each completed stage; Enter continues the approved plan, Ctrl+C opens quit controls; off by default")
-    settings_module.add_setting_argument(parser, "recovery", help_text="Default auto: one bounded read-only investigation after a failure; never repair, reset or write retry")
-    settings_module.add_setting_argument(parser, "retries", help_text="Additional transient read-only diagnostic attempts, 0..5; never blind write retries")
+    settings_module.add_setting_argument(parser, "recovery", help_text="Auto (default): try distinct applicable safe alternatives or approved settled-range recovery; ask first or stop")
+    settings_module.add_setting_argument(parser, "retries", help_text="0..5 justified repeats of one command or interrupted extent; 0 still permits distinct alternatives")
     parser.add_argument("--full-read-required", action="store_true", help="Require an additional full read on HDD; full compare satisfies this if selected")
     parser.add_argument("--full-compare", action="store_true", help="Add full zero readback/comparison to the ordinary HDD write; off by default")
     parser.add_argument("--preserve-data", action="store_true", help="Restrict this proposal to diagnostics and qualified full read; no writes, firmware-test starts, discard or detach. Required work not performed remains missing.")

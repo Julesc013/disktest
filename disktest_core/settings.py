@@ -91,10 +91,10 @@ SETTING_SPECS = (
                 "Wait only at safe boundaries while rechecking identity and health. Zero disables waiting, not the enabled threshold; never restarts a write.", persistent=True),
     SettingSpec("max_temperature", "Temperature safeguards (off, auto, or Celsius)", "temperature", help_text=
                 "off records temperatures without temperature-triggered pauses or stops. auto enables 55C HDD / 70C SSD workshop limits, tightened by a lower reported trip threshold. A positive Celsius number sets your limit. These are workshop settings, not universal manufacturer ratings.", persistent=True),
-    SettingSpec("recovery", "Read-only investigation after a failure", "choice", ("auto", "ask", "stop"),
-                "auto uses bounded safe diagnostics and known equivalent alternatives; ask asks first; stop adds no investigation. Original evidence is retained. Ambiguous writes are never retried automatically.", True),
-    SettingSpec("retries", "Additional read-only diagnostic attempts", "retries", help_text=
-                "0 through 5 additional attempts for eligible transient diagnostics. This never authorizes a write retry.", persistent=True, menu_label="Diagnostic retries"),
+    SettingSpec("recovery", "Recovery strategy", "choice", ("auto", "ask", "stop"),
+                "auto tries applicable safe alternatives and approved settled-range recovery; ask requests consent; stop adds no optional recovery. Ambiguous mutations are never replayed.", True),
+    SettingSpec("retries", "Repeat limit for one command or interrupted extent", "retries", help_text=
+                "0–5 justified repeat attempts. Distinct useful alternatives and bounded state polling are not retries. Zero forbids repeats, not alternatives; select Stop to disable recovery.", persistent=True, menu_label="Repeat limit"),
     SettingSpec("audit_output", "Display detail", "choice", events_module.DISPLAY_LEVELS,
                 "concise: summaries; normal: bounded native excerpts and results; verbose: complete human activity; debug: strict JSONL events. File log level is independent.", True),
     SettingSpec("log_level", "Log detail", "choice", events_module.LOG_LEVELS,
@@ -362,8 +362,8 @@ def read_preferences_file(filename):
         document = command_output.parse_json(models.CommandResult(["preferences", path], 0, raw.decode("utf-8", "strict")))
     except UnicodeError as exc:
         raise runtime_errors.CheckError("Preferences are not valid UTF-8: " + str(exc))
-    if not isinstance(document, dict) or set(document) != {"schema_version", "preferences"} or type(document["schema_version"]) is not int or document["schema_version"] not in (1, 2):
-        raise runtime_errors.CheckError("Preferences require schema_version 1 (legacy) or 2 and a preferences object")
+    if not isinstance(document, dict) or set(document) != {"schema_version", "preferences"} or type(document["schema_version"]) is not int or document["schema_version"] not in (1, 2, 3):
+        raise runtime_errors.CheckError("Preferences require schema_version 1, 2 or 3 and a preferences object")
     values = document["preferences"]
     allowed = {spec.name for spec in SETTING_SPECS if spec.persistent}
     if not isinstance(values, dict) or set(values) - allowed:
@@ -380,6 +380,14 @@ def read_preferences_file(filename):
         if name == "retries" and type(value) is not int:
             raise runtime_errors.CheckError("Preference retries must be an integer from 0 through 5")
         parsed[name] = setting_value(name, value)
+    if document['schema_version'] < 3 and 'retries' in parsed:
+        # Earlier files used zero to disable all optional recovery. Preserve
+        # that choice; newer files distinguish Stop from zero repeats.
+        if parsed['retries'] == 0:
+            parsed['recovery'] = 'stop'
+        parsed.migration_notice = (parsed.migration_notice + ' ' if parsed.migration_notice else '') + (
+            'Legacy diagnostic retries now limit repeats of the same command or extent. '
+            'A legacy zero is migrated to recovery Stop; explicit invocation choices still win.')
     return parsed, hashlib.sha256(raw).hexdigest(), path
 
 
@@ -482,7 +490,7 @@ def preference_template(config, preferences, explicit):
             value = list(value)
         setting_value(name, value)
         values[name] = value
-    return {"schema_version": 2, "preferences": values}
+    return {"schema_version": 3, "preferences": values}
 
 
 def bounded_setting_integer(value, maximum, message):

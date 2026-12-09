@@ -127,20 +127,12 @@ class Execution:
             requirement=self.active_step.key if self.active_step and self.active_step.required else "")
         return item
 
-    @property
-    def recovery_remaining(self):
-        return self.recovery.remaining
-
-    @recovery_remaining.setter
-    def recovery_remaining(self, value):
-        self.recovery.remaining = value
-
     def recovery_observe(self, route, callback):
         if isinstance(self.probe, linux_discovery.Probe):
             with self.probe.recovery_observation(route):
                 return callback()
         # Synthetic fixture probes may supply already captured objects without
-        # issuing commands. They still obey mode/consent/zero allowance.
+        # issuing commands. They still obey mode, consent and the route deadline.
         with self.recovery.context(route):
             return callback()
 
@@ -624,7 +616,7 @@ class Execution:
                 break
             if route is None:
                 route = self.recovery.route("optional-syntax", result, repr(self.device.identity()),
-                    "Repeat the same optional read-only report using its supported syntax.", cap=2)
+                    "Repeat the same optional read-only report using its supported syntax.")
             candidate, reason = alternative
             try:
                 replacement = self.recovery.run(route, candidate,
@@ -1098,7 +1090,7 @@ class Execution:
                 raise
             alternative = ["--ioengine=psync" if x.startswith("--ioengine=") else "--iodepth=1" if x.startswith("--iodepth=") else x for x in argv]
             route = self.recovery.route("read-engine", failed, repr(self.device.identity()),
-                "Async initialization was rejected. Retry the same read-only range with psync/depth 1; no writes are added.", cap=1)
+                "Async initialization was rejected. Retry the same read-only range with psync/depth 1; no writes are added.")
             try:
                 result = self.recovery.dispatch(route, alternative, lambda: self.required(alternative), before_launch=self.gate)
             except dispatch.RecoveryDenied as denied:
@@ -1247,7 +1239,7 @@ class Execution:
             original = argv
             argv = command_builders.kernel_interval_command(self.kernel_since, backend)
             route = self.recovery.route("kernel-syntax", result, repr(self.device.identity()),
-                "Collect the bounded kernel time interval after cursor syntax was rejected; clock-change limits remain explicit.", cap=1)
+                "Collect the bounded kernel time interval after cursor syntax was rejected; clock-change limits remain explicit.")
             try:
                 result = self.recovery.dispatch(route, argv, lambda: self.optional(argv))
             except dispatch.RecoveryDenied as exc:
@@ -1856,7 +1848,7 @@ class Execution:
             return
         original = getattr(self, "last_result", None)
         # An addressable workload failure has priority over supplementary
-        # controller reports, which can consume the small recovery allowance.
+        # controller reports, which do not resolve that address-specific question.
         # Its own retests revalidate identity, current use and health.
         if self.investigate_range(original):
             return
@@ -1920,7 +1912,7 @@ class Execution:
             self.outcome.diagnostic_notes.append("One bounded read-only investigation completed; its findings do not erase the original stopped stage")
         try:
             with self.recovery.context(route):
-                self.ui.say("Read-only investigation: optional native queries share the remaining recovery allowance.")
+                self.ui.say("Investigating the unresolved question with applicable read-only evidence.")
                 recheck()
         except (runtime_errors.CheckError, OSError, KeyboardInterrupt, runtime_errors.Cancelled) as exc:
             if getattr(exc, "stop_kind", "") in runtime_errors.TARGET_STOP_KINDS - {"thermal-stop"}:
@@ -1972,7 +1964,8 @@ class Execution:
                     argv = command_builders.read_range_command(self.device, self.target(), start, length)
                     self.runner.pause_mode = "worker"
                     self.runner.operation_label = "Bounded diagnostic reread"
-                    followup = self.recovery.run(route, argv, timeout=60)
+                    followup = self.recovery.run(route, argv, timeout=60,
+                        repeat_reason="Confirmation at the same affected address after a fresh health/identity check" if attempt else "")
                     verified = (followup.returncode == 0 and followup.actor_state == "terminated"
                                 and not followup.interrupted and not followup.timed_out and not followup.truncated
                                 and not followup.skipped and not followup.cleanup_causes)
@@ -2009,9 +2002,10 @@ class Execution:
         if self.policy.profile == "inventory" or not self.runner.available("dd"):
             return
         route = self.recovery.route("diagnostic-range", target_epoch=repr(self.device.identity()),
-            reason="Read fresh address-bearing error-log windows without writes or qualification credit.", cap=2)
-        # A single new address gets two reads; multiple new addresses share
-        # the same allowance and each is tried once.
+            reason="Read fresh address-bearing error-log windows without writes or qualification credit.")
+        # Inspect each independently attributed address. A second read of a
+        # single address is a separate reproducibility question; the caller
+        # documents it and the exact-command repeat setting can prohibit it.
         try:
             self.diagnostic_reads(route, windows, repeats=2 if len(windows) == 1 else 1)
         except (runtime_errors.IdentityConflict, runtime_errors.TargetStateStop, runtime_errors.AuthorityConflict,
@@ -2053,7 +2047,7 @@ class Execution:
             route = self.recovery.route("surface-retest" if write_retest else "diagnostic-range", result,
                 repr(self.device.identity()),
                 "Retest the bounded affected zero-write window within the approved extent; retain the error."
-                if write_retest else "Repeat the bounded read-only error window; retain original evidence.", cap=2)
+                if write_retest else "Repeat the bounded read-only error window; retain original evidence.")
             self.recovery.authorize(route)
             # Read-only diagnosis is still useful after a growing media
             # counter; a decisive media fault prohibits diagnostic writes.
@@ -2068,7 +2062,7 @@ class Execution:
                     # different diagnostic effect. Both consume the shared budget.
                     route = self.recovery.route("diagnostic-range",
                         target_epoch=repr(self.device.identity()),
-                        reason="Read the affected window after the fresh health assessment; no writes.", cap=2)
+                        reason="Read the affected window after the fresh health assessment; no writes.")
                 self.diagnostic_reads(route, [(start, length, origin)])
             return True
         except (runtime_errors.IdentityConflict, runtime_errors.TargetStateStop, runtime_errors.AuthorityConflict) as exc:
@@ -2088,7 +2082,7 @@ class Execution:
         argv = surface_recovery.resize(original.argv, scope, start, length)
         self.ui.say("Diagnostic zero retest inside the approved write: %s bytes from byte %s (%s)." %
                     (length, start, origin), "RECOVERY")
-        for attempt in range(2):
+        for attempt in range(min(1, self.config.retries)):
             if self.outcome.media_failed:
                 return
             self.recovery.authorize(route)
@@ -2121,7 +2115,7 @@ class Execution:
 
     def verify_zero_window(self, start, length):
         route = self.recovery.route("diagnostic-range", target_epoch=repr(self.device.identity()),
-            reason="Verify the affected zero window using a bounded read-only comparison.", cap=2)
+            reason="Verify the affected zero window using a bounded read-only comparison.")
         if not self.config.tool_snapshot or not self.config.tool_snapshot.get("fio", False):
             self.diagnostic_reads(route, [(start, length, "zero retest; direct readability only")], repeats=1)
             return

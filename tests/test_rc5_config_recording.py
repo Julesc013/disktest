@@ -87,7 +87,7 @@ class ConfigRecordingRC5(unittest.TestCase):
         output = self.run_cli(["config", "template", "--no-log"]).stdout
         template = json.loads(output)
         self.assertEqual(set(template), {"schema_version", "preferences"})
-        self.assertEqual(template["schema_version"], 2)
+        self.assertEqual(template["schema_version"], 3)
         values = template["preferences"]
         self.assertNotIn("log_level", values)
         self.assertNotIn("device", values)

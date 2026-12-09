@@ -7,18 +7,18 @@
    5  Individual steps             selections and parameters
    6  Preserve data                ordinary applicable procedure
    0  Back to Options
-[124cc371866895c83e0596bf39885bb5 #130 2026-12-07T12:28:24.903787+00:00] dialogu
-e.presented category=debug target="57918f6ea6bb748808a8e163" command="" monotoni
-c_seconds=0.08314022600001181 {"actions": [{"aliases": [], "key": "0", "label": 
-"Back", "mnemonic": "0"}, {"aliases": [], "key": "1", "label": "Self-tests", "mn
-emonic": "1"}, {"aliases": [], "key": "2", "label": "Verified sample size", "mne
-monic": "2"}, {"aliases": [], "key": "3", "label": "Temporary partition", "mnemo
-nic": "3"}, {"aliases": [], "key": "4", "label": "Full reads / comparison", "mne
-monic": "4"}, {"aliases": [], "key": "5", "label": "Individual steps", "mnemonic
-": "5"}, {"aliases": [], "key": "6", "label": "Preserve data", "mnemonic": "6"}]
-, "attempt": 1, "decision_id": "124cc371866895c83e0596bf39885bb5:D000008", "defa
-ult": "0", "escape": "back", "help": "Choose a visible row. 0 or Back returns to
- Options. Enter selects the bracketed choice. A disabled row explains its depend
-ency; it cannot change required work.", "hint": "", "label": "Setting", "quit_co
-nfirmation": false, "requires_quit_confirmation": false}
+[5f9b06a90c2ec799672d822d0630d924 #130 2026-12-09T01:19:49.840844+00:00] dialogu
+e.presented category=debug target="30600380e607de3fc323f595" command="" monotoni
+c_seconds=0.1083405959999908 {"actions": [{"aliases": [], "key": "0", "label": "
+Back", "mnemonic": "0"}, {"aliases": [], "key": "1", "label": "Self-tests", "mne
+monic": "1"}, {"aliases": [], "key": "2", "label": "Verified sample size", "mnem
+onic": "2"}, {"aliases": [], "key": "3", "label": "Temporary partition", "mnemon
+ic": "3"}, {"aliases": [], "key": "4", "label": "Full reads / comparison", "mnem
+onic": "4"}, {"aliases": [], "key": "5", "label": "Individual steps", "mnemonic"
+: "5"}, {"aliases": [], "key": "6", "label": "Preserve data", "mnemonic": "6"}],
+ "attempt": 1, "decision_id": "5f9b06a90c2ec799672d822d0630d924:D000008", "defau
+lt": "0", "escape": "back", "help": "Choose a visible row. 0 or Back returns to 
+Options. Enter selects the bracketed choice. A disabled row explains its depende
+ncy; it cannot change required work.", "hint": "", "label": "Setting", "quit_con
+firmation": false, "requires_quit_confirmation": false}
 Setting [Back]: 

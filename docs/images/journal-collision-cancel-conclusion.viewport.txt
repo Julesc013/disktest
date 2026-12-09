@@ -1,7 +1,7 @@
 
-DISKTEST 0.9.0-rc.5 | SIMULATION - no real device access
+DISKTEST 0.9.0-rc.6 | SIMULATION - no real device access
 --------------------------------------------------------
-2026-12-07 12:29:33 UTC
+2026-12-09 01:21:08 UTC
 SYNTHETIC: 512e ATA/SATA HDD; metadata, sample, one full zero write
 Activity files can include device serials and local paths. Concise/normal retain
 summaries; verbose/debug retain complete application events. Nothing is
@@ -15,12 +15,12 @@ remain even if a later target is rejected.
 A new private regular file (0600) is required on proven storage. Existing files
 are never overwritten or appended.
 Log destination
-[/home/runner/.local/state/disktest/logs/session-e104bc993b6672ecd784ff84a50a975
-6-000013.jsonl]: /tmp/disktest-captures-8oa6powa/journal-collision-cancel/occupi
+[/home/runner/.local/state/disktest/logs/session-8d0a04d8b88a3deac1174d0b8f43d2e
+b-000013.jsonl]: /tmp/disktest-captures-agu7ns19/journal-collision-cancel/occupi
 ed
 
-[12:29:33] NOTE  Cannot create evidence log
-                 /tmp/disktest-captures-8oa6powa/journal-collision-cancel/occupi
+[01:21:08] NOTE  Cannot create evidence log
+                 /tmp/disktest-captures-agu7ns19/journal-collision-cancel/occupi
                  ed: [Errno 17] File exists: 'occupied'. No log file was
                  created.
 Change chooses another exact path. None is an explicit opt-out. Cancel closes

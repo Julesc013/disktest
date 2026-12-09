@@ -1,7 +1,7 @@
 
-DISKTEST 0.9.0-rc.5 | SIMULATION - no real device access
+DISKTEST 0.9.0-rc.6 | SIMULATION - no real device access
 --------------------------------------------------------
-2026-12-07 12:29:28 UTC
+2026-12-09 01:21:02 UTC
 SYNTHETIC: 512e ATA/SATA HDD; metadata, sample, one full zero write
 Activity files can include device serials and local paths. Concise/normal retain
 summaries; verbose/debug retain complete application events. Nothing is

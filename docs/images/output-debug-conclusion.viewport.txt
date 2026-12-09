@@ -1,24 +1,24 @@
-{"category":"display","command_id":"","event_id":"4194fa636ed7c25d96c9c788b1ec7f
-5e:650","kind":"message","monotonic_seconds":0.10870140199999412,"payload":{"tex
+{"category":"display","command_id":"","event_id":"9519e2875cc39521a49b47aada3eed
+d0:650","kind":"message","monotonic_seconds":0.14843211199999473,"payload":{"tex
 t":"Coverage refers to exposed logical addresses. It does not certify future rel
 iability, inaccessible media, sanitization or end-to-end protection tags.\n"},"s
-chema":1,"sequence":650,"session":"4194fa636ed7c25d96c9c788b1ec7f5e","target_epo
-ch":"d76fbb54d0f8cbcef59c28a1","time_utc":"2026-12-07T12:28:27.101277+00:00"}
-{"category":"display","command_id":"","event_id":"4194fa636ed7c25d96c9c788b1ec7f
-5e:651","kind":"message","monotonic_seconds":0.1087343110000063,"payload":{"text
-":"  Result: PASS \u2014 Required tests completed\n"},"schema":1,"sequence":651,
-"session":"4194fa636ed7c25d96c9c788b1ec7f5e","target_epoch":"d76fbb54d0f8cbcef59
-c28a1","time_utc":"2026-12-07T12:28:27.101310+00:00"}
-{"category":"display","command_id":"","event_id":"4194fa636ed7c25d96c9c788b1ec7f
-5e:652","kind":"message","monotonic_seconds":0.10876293399999781,"payload":{"tex
-t":"  Next: Use the recorded work order to complete any deployment or company ac
-ceptance checks.\n"},"schema":1,"sequence":652,"session":"4194fa636ed7c25d96c9c7
-88b1ec7f5e","target_epoch":"d76fbb54d0f8cbcef59c28a1","time_utc":"2026-12-07T12:
-28:27.101339+00:00"}
-{"category":"debug","command_id":"","event_id":"4194fa636ed7c25d96c9c788b1ec7f5e
-:653","kind":"invocation.finish","monotonic_seconds":0.1088168550000006,"payload
-":{"exit_before_delivery":0,"scope":"procedure result; final journal/display del
-ivery is independently assessed"},"schema":1,"sequence":653,"session":"4194fa636
-ed7c25d96c9c788b1ec7f5e","target_epoch":"d76fbb54d0f8cbcef59c28a1","time_utc":"2
-026-12-07T12:28:27.101392+00:00"}
+chema":1,"sequence":650,"session":"9519e2875cc39521a49b47aada3eedd0","target_epo
+ch":"45cb3579ba69d3c3ec9e0015","time_utc":"2026-12-09T01:19:52.374166+00:00"}
+{"category":"display","command_id":"","event_id":"9519e2875cc39521a49b47aada3eed
+d0:651","kind":"message","monotonic_seconds":0.14850344699999596,"payload":{"tex
+t":"  Result: PASS \u2014 Required tests completed\n"},"schema":1,"sequence":651
+,"session":"9519e2875cc39521a49b47aada3eedd0","target_epoch":"45cb3579ba69d3c3ec
+9e0015","time_utc":"2026-12-09T01:19:52.374237+00:00"}
+{"category":"display","command_id":"","event_id":"9519e2875cc39521a49b47aada3eed
+d0:652","kind":"message","monotonic_seconds":0.1485583829999939,"payload":{"text
+":"  Next: Use the recorded work order to complete any deployment or company acc
+eptance checks.\n"},"schema":1,"sequence":652,"session":"9519e2875cc39521a49b47a
+ada3eedd0","target_epoch":"45cb3579ba69d3c3ec9e0015","time_utc":"2026-12-09T01:1
+9:52.374292+00:00"}
+{"category":"debug","command_id":"","event_id":"9519e2875cc39521a49b47aada3eedd0
+:653","kind":"invocation.finish","monotonic_seconds":0.14864276400000165,"payloa
+d":{"exit_before_delivery":0,"scope":"procedure result; final journal/display de
+livery is independently assessed"},"schema":1,"sequence":653,"session":"9519e287
+5cc39521a49b47aada3eedd0","target_epoch":"45cb3579ba69d3c3ec9e0015","time_utc":"
+2026-12-09T01:19:52.374376+00:00"}
 

@@ -1,17 +1,17 @@
 {
   "action": "recover",
-  "prefix": "/tmp/disktest-route-gallery-nxco_gig/actual interrupted transaction conflict",
+  "prefix": "/tmp/disktest-route-gallery-fejxrvug/actual interrupted transaction conflict",
   "status": "preview",
   "writes_performed": false,
   "observation_scope": "Unlocked snapshot; the record and destinations are rechecked on --apply",
-  "transaction": "20261207T123230Z-71df799e050f",
+  "transaction": "20261209T012410Z-0643ed28ff37",
   "journal_status": "rollback-pending",
   "products": [
     "disktest"
   ],
   "entry_count": 1,
   "recorded_conflicts": [
-    "/tmp/disktest-route-gallery-nxco_gig/actual interrupted transaction conflict/fixture-owned-file
+    "/tmp/disktest-route-gallery-fejxrvug/actual interrupted transaction conflict/fixture-owned-file
 "
   ],
   "next": "Review the named transaction, then use --apply to perform this recovery operation",

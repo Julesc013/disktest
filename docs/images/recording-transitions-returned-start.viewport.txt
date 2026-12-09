@@ -2,8 +2,8 @@
 A new exact path is required. Back preserves the existing log and settings;
 earlier files remain retained.
 New log destination
-[/home/runner/.local/state/disktest/logs/session-3dfafe5d07eafce4e9142e308aaab58
-3-000239.log.txt]: /tmp/disktest-captures-8oa6powa/recording-transitions/later.l
+[/home/runner/.local/state/disktest/logs/session-dee061cf1d0af0233bb2608121e2118
+7-000239.log.txt]: /tmp/disktest-captures-agu7ns19/recording-transitions/later.l
 og.txt
 
   Recording boundary: Begins here; earlier discarded or filtered output is
@@ -11,7 +11,7 @@ og.txt
 A private activity journal is created before drive selection. These setup writes
 remain even if a later target is rejected.
   Intended log owner: ordinary-user (UID 1001, GID 1001)
-  Log:       /tmp/disktest-captures-8oa6powa/recording-transitions/later.log.txt
+  Log:       /tmp/disktest-captures-agu7ns19/recording-transitions/later.log.txt
   Log level: verbose (explicit settled-boundary choice; independent of display)
   Log protection: Private regular file (0600); intended-account read access
                   verified
@@ -21,7 +21,7 @@ Options > Display and recording
 -------------------------------
    1  Display detail               normal
    2  Activity log                 verbose:
-                                   /tmp/disktest-captures-8oa6powa/recording-tra
+                                   /tmp/disktest-captures-agu7ns19/recording-tra
                                    nsitions/later.log.txt
    3  Progress display             auto
    4  Terminal colour              auto

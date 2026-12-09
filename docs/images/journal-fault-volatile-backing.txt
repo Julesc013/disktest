@@ -1,8 +1,8 @@
 DEVELOPMENT FIXTURE: volatile-backing; synthetic target and injected boundary only.
 
-DISKTEST 0.9.0-rc.5 | SIMULATION - no real device access
+DISKTEST 0.9.0-rc.6 | SIMULATION - no real device access
 --------------------------------------------------------
-2026-12-07 12:29:40 UTC
+2026-12-09 01:21:17 UTC
 SYNTHETIC: 512e SATA SSD; front/tail compare samples and full read
 Activity files can include device serials and local paths. Concise/normal retain
 summaries; verbose/debug retain complete application events. Nothing is
@@ -16,16 +16,16 @@ remain even if a later target is rejected.
 A new private regular file (0600) is required on proven storage. Existing files
 are never overwritten or appended.
 Log destination
-[/home/runner/.local/state/disktest/logs/session-8e676ebb0d8db08ac3982ec4826a358
-5-000013.jsonl]: /tmp/disktest-captures-8oa6powa/journal-fault-volatile-backing/activity.jsonl
+[/home/runner/.local/state/disktest/logs/session-704c8cf483809d7453632b46c1d8872
+d-000013.jsonl]: /tmp/disktest-captures-agu7ns19/journal-fault-volatile-backing/activity.jsonl
 
-  Log:       /tmp/disktest-captures-8oa6powa/journal-fault-volatile-backing/acti
+  Log:       /tmp/disktest-captures-agu7ns19/journal-fault-volatile-backing/acti
              vity.jsonl
   Log level: debug (interactive choice; independent of display)
   Log protection: Private regular file (0600); intended-account read access
                   verified
   Log backing: tmpfs; volatile memory, no persistent backing
-[12:29:40] NOTE  This journal is on volatile memory storage. Copy it to
+[01:21:17] NOTE  This journal is on volatile memory storage. Copy it to
                  persistent storage before shutdown; synchronization does not
                  provide reboot persistence.
 
@@ -44,7 +44,7 @@ Path or row number | filter TEXT | next/prev | list | refresh | Help [?] | Quit
 [q]
 Device: 1
 
-[12:29:40] Checking identity, sector format, health and whether the drive is in
+[01:21:17] Checking identity, sector format, health and whether the drive is in
            use...
 
 Selected drive
@@ -133,6 +133,6 @@ Not started — you chose to quit
   Next:      Run DiskTest again when ready. Review the same drive and approve
              the intended procedure.
 Log saved and synchronized:
-/tmp/disktest-captures-8oa6powa/journal-fault-volatile-backing/activity.jsonl.
+/tmp/disktest-captures-agu7ns19/journal-fault-volatile-backing/activity.jsonl.
 Final synchronized sequence: 139. Post-close receipt; not written to the closed
 journal.

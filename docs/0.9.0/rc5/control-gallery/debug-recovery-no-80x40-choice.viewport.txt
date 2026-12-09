@@ -1,39 +1,39 @@
-[12:31:23] STEP  CMD [SYNTHETIC] fio --name=disktest --filename=/dev/nvme7n1 --i
+[01:22:52] STEP  CMD [SYNTHETIC] fio --name=disktest --filename=/dev/nvme7n1 --i
 oengine=psync --iodepth=1 --numjobs=1 --thread=1 --direct=1 --offset=1073742336 
 --size=1073741824 --bs=1048576 --rw=write --allow_file_create=0 --verify_state_s
 ave=0 --verify_dump=0 --verify_fatal=1 --exitall_on_error=1 --eta=never --output
 -format=json --verify=crc32c --do_verify=1 --refill_buffers=1 --end_fsync=1 --st
 atus-interval=10
-[12:31:23] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[01:22:52] EXIT [SYNTHETIC] status=0 elapsed=0.001s
 fio job: disktest; reported error code: 0
   read: 1,073,741,824 bytes; 1,024 completed I/Os
   write: 1,073,741,824 bytes
   Verification verdict uses the checked error code and exact planned read/write 
 byte counts.
-[12:31:23] STEP  CMD [SYNTHETIC] blockdev --flushbufs /dev/nvme7n1
-[12:31:23] EXIT [SYNTHETIC] status=0 elapsed=0.001s
-[12:31:23] STEP  CMD [SYNTHETIC] nvme flush /dev/nvme7 -n 1
-[12:31:23] EXIT [SYNTHETIC] status=0 elapsed=0.001s
-[12:31:23] OK  Exact verification complete: read/compared=1073741824 bytes,
+[01:22:52] STEP  CMD [SYNTHETIC] blockdev --flushbufs /dev/nvme7n1
+[01:22:52] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[01:22:52] STEP  CMD [SYNTHETIC] nvme flush /dev/nvme7 -n 1
+[01:22:52] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[01:22:52] OK  Exact verification complete: read/compared=1073741824 bytes,
                written=1073741824 bytes
-[12:31:23] OK  Stage 7/10 complete.
+[01:22:52] OK  Stage 7/10 complete.
 
 Step 8 of 10 - Read the entire exposed disk: 2 GiB (2,147,484,160 bytes).
 -------------------------------------------------------------------------
-[12:31:23] Revalidating identity, geometry, instance, mounts, holders and
+[01:22:52] Revalidating identity, geometry, instance, mounts, holders and
            process users before this operation
-[12:31:23] STEP  CMD [SYNTHETIC] smartctl --json=o -x /dev/nvme7n1
-[12:31:23] EXIT [SYNTHETIC] status=0 elapsed=0.001s
-[12:31:23] STEP  CMD [SYNTHETIC] fio --name=disktest --filename=/dev/nvme7n1 --i
+[01:22:52] STEP  CMD [SYNTHETIC] smartctl --json=o -x /dev/nvme7n1
+[01:22:52] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[01:22:52] STEP  CMD [SYNTHETIC] fio --name=disktest --filename=/dev/nvme7n1 --i
 oengine=libaio --iodepth=16 --numjobs=1 --thread=1 --direct=1 --offset=0 --size=
 2147483648 --bs=1048576 --rw=read --allow_file_create=0 --verify_state_save=0 --
 verify_dump=0 --verify_fatal=1 --exitall_on_error=1 --eta=never --output-format=
 json --readonly --verify=0 --status-interval=10
-[12:31:23] NOTE  EXIT [SYNTHETIC] status=1 elapsed=0.001s
-[12:31:23] Revalidating identity, geometry, instance, mounts, holders and
+[01:22:52] NOTE  EXIT [SYNTHETIC] status=1 elapsed=0.001s
+[01:22:52] Revalidating identity, geometry, instance, mounts, holders and
            process users before this operation
-[12:31:23] STEP  CMD [SYNTHETIC] smartctl --json=o -x /dev/nvme7n1
-[12:31:23] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[01:22:52] STEP  CMD [SYNTHETIC] smartctl --json=o -x /dev/nvme7n1
+[01:22:52] EXIT [SYNTHETIC] status=0 elapsed=0.001s
 Async initialization was rejected. Retry the same read-only range with
 psync/depth 1; no writes are added.
 Yes [y] | No [n]

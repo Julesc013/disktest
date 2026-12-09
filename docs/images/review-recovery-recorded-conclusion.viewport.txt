@@ -1,8 +1,8 @@
-[d8890367f73e6567c60f56e0cc30c0b4 #144 2026-12-07T12:29:21.398139+00:00] dialogu
-e.presented category=debug target="73faac670c61ca565e9237a7" command="" monotoni
-c_seconds=0.15768898400000353 {"actions": [{"aliases": [], "key": "yes", "label"
+[d7efef7fe1494e22762e1c62870aef21 #144 2026-12-09T01:20:55.263568+00:00] dialogu
+e.presented category=debug target="6440c56c96b005b8100e4734" command="" monotoni
+c_seconds=0.21460274500000764 {"actions": [{"aliases": [], "key": "yes", "label"
 : "Yes", "mnemonic": "y"}, {"aliases": [], "key": "no", "label": "No", "mnemonic
-": "n"}], "attempt": 1, "decision_id": "d8890367f73e6567c60f56e0cc30c0b4:D000009
+": "n"}], "attempt": 1, "decision_id": "d7efef7fe1494e22762e1c62870aef21:D000009
 ", "default": "no", "escape": "no", "help": "Yes ends this run safely. No return
 s to the pending decision without approving it.", "hint": "No returns to the pen
 ding decision; no work starts.", "label": "Quit this run?", "quit_confirmation":
@@ -10,14 +10,14 @@ ding decision; no work starts.", "label": "Quit this run?", "quit_confirmation":
 Arrows/Tab: focus | Enter: select | Esc: No
 Yes [y] | > No [n] <
 Quit this run? [No]: 
-[d8890367f73e6567c60f56e0cc30c0b4 #146 2026-12-07T12:29:21.416635+00:00] dialogu
-e.resolved category=debug target="73faac670c61ca565e9237a7" command="" monotonic
-_seconds=0.1761854989999847 {"attempt": 1, "canonical": "yes", "decision_id": "d
-8890367f73e6567c60f56e0cc30c0b4:D000009", "disposition": "accepted"}
-[d8890367f73e6567c60f56e0cc30c0b4 #147 2026-12-07T12:29:21.416851+00:00] dialogu
-e.resolved category=debug target="73faac670c61ca565e9237a7" command="" monotonic
-_seconds=0.1764011019999998 {"attempt": 1, "canonical": "no", "decision_id": "d8
-890367f73e6567c60f56e0cc30c0b4:D000008", "disposition": "accepted"}
+[d7efef7fe1494e22762e1c62870aef21 #146 2026-12-09T01:20:55.288078+00:00] dialogu
+e.resolved category=debug target="6440c56c96b005b8100e4734" command="" monotonic
+_seconds=0.23911370199999737 {"attempt": 1, "canonical": "yes", "decision_id": "
+d7efef7fe1494e22762e1c62870aef21:D000009", "disposition": "accepted"}
+[d7efef7fe1494e22762e1c62870aef21 #147 2026-12-09T01:20:55.288352+00:00] dialogu
+e.resolved category=debug target="6440c56c96b005b8100e4734" command="" monotonic
+_seconds=0.23938634099999945 {"attempt": 1, "canonical": "no", "decision_id": "d
+7efef7fe1494e22762e1c62870aef21:D000008", "disposition": "accepted"}
 
 
 Result
@@ -27,24 +27,24 @@ Not started — you chose to quit
              executed.
   Next:      Run DiskTest again when ready. Review the same drive and approve
              the intended procedure.
-[d8890367f73e6567c60f56e0cc30c0b4 #149 2026-12-07T12:29:21.417552+00:00] invocat
-ion.finish category=debug target="73faac670c61ca565e9237a7" command="" monotonic
-_seconds=0.17710290299999087 {"exit_before_delivery": 130, "scope": "procedure r
+[d7efef7fe1494e22762e1c62870aef21 #149 2026-12-09T01:20:55.289390+00:00] invocat
+ion.finish category=debug target="6440c56c96b005b8100e4734" command="" monotonic
+_seconds=0.24042546100000095 {"exit_before_delivery": 130, "scope": "procedure r
 esult; final journal/display delivery is independently assessed"}
-[d8890367f73e6567c60f56e0cc30c0b4 #150 2026-12-07T12:29:21.417785+00:00] journal
-.close category=display target="73faac670c61ca565e9237a7" command="" monotonic_s
-econds=0.17733466100000328 {"first_retained_sequence": 1, "last_synchronized_seq
+[d7efef7fe1494e22762e1c62870aef21 #150 2026-12-09T01:20:55.289709+00:00] journal
+.close category=display target="6440c56c96b005b8100e4734" command="" monotonic_s
+econds=0.24074483600000463 {"first_retained_sequence": 1, "last_synchronized_seq
 uence": 79, "last_written_sequence": 149, "level": "debug", "path": "/tmp/diskte
-st-captures-8oa6powa/review-recovery-recorded/synthetic-session.log.txt", "segme
+st-captures-agu7ns19/review-recovery-recorded/synthetic-session.log.txt", "segme
 nt_start_sequence": 1, "status": "close requested; synchronization follows this 
 event"}
-[d8890367f73e6567c60f56e0cc30c0b4 #151 2026-12-07T12:29:21.468899+00:00] journal
-.delivery category=display target="73faac670c61ca565e9237a7" command="" monotoni
-c_seconds=0.22846053999998617 {"bytes_written": 83235, "last_synchronized_sequen
-ce": 150, "message": "Log saved and synchronized: /tmp/disktest-captures-8oa6pow
-a/review-recovery-recorded/synthetic-session.log.txt. Final synchronized sequenc
-e: 150. Post-close receipt; not written to the closed journal.", "path": "/tmp/d
-isktest-captures-8oa6powa/review-recovery-recorded/synthetic-session.log.txt", "
-scope": "post-close; not written to the closed journal", "status": "synchronized
-"}
+[d7efef7fe1494e22762e1c62870aef21 #151 2026-12-09T01:20:55.341551+00:00] journal
+.delivery category=display target="6440c56c96b005b8100e4734" command="" monotoni
+c_seconds=0.2926012970000045 {"bytes_written": 83219, "last_synchronized_sequenc
+e": 150, "message": "Log saved and synchronized: /tmp/disktest-captures-agu7ns19
+/review-recovery-recorded/synthetic-session.log.txt. Final synchronized sequence
+: 150. Post-close receipt; not written to the closed journal.", "path": "/tmp/di
+sktest-captures-agu7ns19/review-recovery-recorded/synthetic-session.log.txt", "s
+cope": "post-close; not written to the closed journal", "status": "synchronized"
+}
 

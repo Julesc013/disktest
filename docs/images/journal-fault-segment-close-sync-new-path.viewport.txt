@@ -28,7 +28,7 @@ Options > Display and recording
 -------------------------------
    1  Display detail               normal
    2  Activity log                 debug:
-                                   /tmp/disktest-captures-8oa6powa/journal-fault
+                                   /tmp/disktest-captures-agu7ns19/journal-fault
                                    -segment-close-sync/active.jsonl
    3  Progress display             auto
    4  Terminal colour              auto
@@ -46,5 +46,5 @@ Log level [Debug]: verbose
 A new exact path is required. Back preserves the existing log and settings;
 earlier files remain retained.
 New log destination
-[/home/runner/.local/state/disktest/logs/session-af537ab544543ad46d8d5f8f6e1f91d
-1-000156.log.txt]: 
+[/home/runner/.local/state/disktest/logs/session-e205ebc4bf742b988ea7ffe3b15838d
+5-000156.log.txt]: 

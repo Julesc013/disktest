@@ -1,7 +1,7 @@
 
-DISKTEST 0.9.0-rc.5 | SIMULATION - no real device access
+DISKTEST 0.9.0-rc.6 | SIMULATION - no real device access
 --------------------------------------------------------
-2026-12-07 12:29:33 UTC
+2026-12-09 01:21:09 UTC
 SYNTHETIC: 512e ATA/SATA HDD; metadata, sample, one full zero write
 Activity files can include device serials and local paths. Concise/normal retain
 summaries; verbose/debug retain complete application events. Nothing is
@@ -15,10 +15,10 @@ remain even if a later target is rejected.
 A new private regular file (0600) is required on proven storage. Existing files
 are never overwritten or appended.
 Log destination
-[/home/runner/.local/state/disktest/logs/session-defa2c54faa7f8e3767b8620870bf95
-7-000013.jsonl]: /tmp/disktest-captures-8oa6powa/journal-ineligible-destination/not-a-filename/
+[/home/runner/.local/state/disktest/logs/session-49309a3204b4dc8df07eb5be117eb83
+d-000013.jsonl]: /tmp/disktest-captures-agu7ns19/journal-ineligible-destination/not-a-filename/
 
-[12:29:33] NOTE  Log destination needs a filename; a trailing separator names a
+[01:21:09] NOTE  Log destination needs a filename; a trailing separator names a
                  directory
 Change chooses another exact path. None is an explicit opt-out. Cancel closes
 setup.
@@ -28,11 +28,11 @@ Logging setup [Change destination]: change
 A new private regular file (0600) is required on proven storage. Existing files
 are never overwritten or appended.
 Log destination
-[/tmp/disktest-captures-8oa6powa/journal-ineligible-destination/not-a-filename/]
-: /tmp/disktest-captures-8oa6powa/journal-ineligible-destination/directory
+[/tmp/disktest-captures-agu7ns19/journal-ineligible-destination/not-a-filename/]
+: /tmp/disktest-captures-agu7ns19/journal-ineligible-destination/directory
 
-[12:29:33] NOTE  Cannot create evidence log
-                 /tmp/disktest-captures-8oa6powa/journal-ineligible-destination/
+[01:21:09] NOTE  Cannot create evidence log
+                 /tmp/disktest-captures-agu7ns19/journal-ineligible-destination/
                  directory: [Errno 17] File exists: 'directory'. No log file was
                  created.
 Change chooses another exact path. None is an explicit opt-out. Cancel closes
@@ -43,10 +43,10 @@ Logging setup [Change destination]: change
 A new private regular file (0600) is required on proven storage. Existing files
 are never overwritten or appended.
 Log destination
-[/tmp/disktest-captures-8oa6powa/journal-ineligible-destination/directory]: /tmp/disktest-captures-8oa6powa/journal-ineligible-destination/fifo
+[/tmp/disktest-captures-agu7ns19/journal-ineligible-destination/directory]: /tmp/disktest-captures-agu7ns19/journal-ineligible-destination/fifo
 
-[12:29:33] NOTE  Cannot create evidence log
-                 /tmp/disktest-captures-8oa6powa/journal-ineligible-destination/
+[01:21:09] NOTE  Cannot create evidence log
+                 /tmp/disktest-captures-agu7ns19/journal-ineligible-destination/
                  fifo: [Errno 17] File exists: 'fifo'. No log file was created.
 Change chooses another exact path. None is an explicit opt-out. Cancel closes
 setup.
@@ -56,10 +56,10 @@ Logging setup [Change destination]: change
 A new private regular file (0600) is required on proven storage. Existing files
 are never overwritten or appended.
 Log destination
-[/tmp/disktest-captures-8oa6powa/journal-ineligible-destination/fifo]: /tmp/disktest-captures-8oa6powa/journal-ineligible-destination/alias
+[/tmp/disktest-captures-agu7ns19/journal-ineligible-destination/fifo]: /tmp/disktest-captures-agu7ns19/journal-ineligible-destination/alias
 
-[12:29:33] NOTE  Cannot create evidence log
-                 /tmp/disktest-captures-8oa6powa/journal-ineligible-destination/
+[01:21:09] NOTE  Cannot create evidence log
+                 /tmp/disktest-captures-agu7ns19/journal-ineligible-destination/
                  alias: [Errno 17] File exists: 'alias'. No log file was
                  created.
 Change chooses another exact path. None is an explicit opt-out. Cancel closes
@@ -70,9 +70,9 @@ Logging setup [Change destination]: change
 A new private regular file (0600) is required on proven storage. Existing files
 are never overwritten or appended.
 Log destination
-[/tmp/disktest-captures-8oa6powa/journal-ineligible-destination/alias]: /tmp/disktest-captures-8oa6powa/journal-ineligible-destination/valid.jsonl
+[/tmp/disktest-captures-agu7ns19/journal-ineligible-destination/alias]: /tmp/disktest-captures-agu7ns19/journal-ineligible-destination/valid.jsonl
 
-  Log:       /tmp/disktest-captures-8oa6powa/journal-ineligible-destination/vali
+  Log:       /tmp/disktest-captures-agu7ns19/journal-ineligible-destination/vali
              d.jsonl
   Log level: debug (interactive choice; independent of display)
   Log protection: Private regular file (0600); intended-account read access
@@ -94,7 +94,7 @@ Path or row number | filter TEXT | next/prev | list | refresh | Help [?] | Quit
 [q]
 Device: 1
 
-[12:29:33] Checking identity, sector format, health and whether the drive is in
+[01:21:09] Checking identity, sector format, health and whether the drive is in
            use...
 
 Selected drive
@@ -179,6 +179,6 @@ Not started — you chose to quit
   Next:      Run DiskTest again when ready. Review the same drive and approve
              the intended procedure.
 Log saved and synchronized:
-/tmp/disktest-captures-8oa6powa/journal-ineligible-destination/valid.jsonl.
+/tmp/disktest-captures-agu7ns19/journal-ineligible-destination/valid.jsonl.
 Final synchronized sequence: 183. Post-close receipt; not written to the closed
 journal.

@@ -1,7 +1,7 @@
 
-DISKTEST 0.9.0-rc.5 | SIMULATION - no real device access
+DISKTEST 0.9.0-rc.6 | SIMULATION - no real device access
 --------------------------------------------------------
-2026-12-07 12:29:45 UTC
+2026-12-09 01:21:22 UTC
 SYNTHETIC: 512e ATA/SATA HDD; metadata, sample, one full zero write
 Activity files can include device serials and local paths. Concise/normal retain
 summaries; verbose/debug retain complete application events. Nothing is
@@ -27,7 +27,7 @@ Path or row number | filter TEXT | next/prev | list | refresh | Help [?] | Quit
 [q]
 Device: 1
 
-[12:29:45] Checking identity, sector format, health and whether the drive is in
+[01:21:22] Checking identity, sector format, health and whether the drive is in
            use...
 
 Selected drive
@@ -131,15 +131,15 @@ Log level [None]: concise
 A new exact path is required. Back preserves the existing log and settings;
 earlier files remain retained.
 New log destination
-[/home/runner/.local/state/disktest/logs/session-3dfafe5d07eafce4e9142e308aaab58
-3-000138.log.txt]: /tmp/disktest-captures-8oa6powa/recording-transitions/summary.log.txt
+[/home/runner/.local/state/disktest/logs/session-dee061cf1d0af0233bb2608121e2118
+7-000138.log.txt]: /tmp/disktest-captures-agu7ns19/recording-transitions/summary.log.txt
 
   Recording boundary: Begins here; earlier discarded or filtered output is
                       unavailable
 A private activity journal is created before drive selection. These setup writes
 remain even if a later target is rejected.
   Intended log owner: ordinary-user (UID 1001, GID 1001)
-  Log:       /tmp/disktest-captures-8oa6powa/recording-transitions/summary.log.t
+  Log:       /tmp/disktest-captures-agu7ns19/recording-transitions/summary.log.t
              xt
   Log level: concise (explicit settled-boundary choice; independent of display)
   Log protection: Private regular file (0600); intended-account read access
@@ -150,7 +150,7 @@ Options > Display and recording
 -------------------------------
    1  Display detail               normal
    2  Activity log                 concise:
-                                   /tmp/disktest-captures-8oa6powa/recording-tra
+                                   /tmp/disktest-captures-agu7ns19/recording-tra
                                    nsitions/summary.log.txt
    3  Progress display             auto
    4  Terminal colour              auto
@@ -168,11 +168,11 @@ Log level [Concise]: debug
 A new exact path is required. Back preserves the existing log and settings;
 earlier files remain retained.
 New log destination
-[/home/runner/.local/state/disktest/logs/session-3dfafe5d07eafce4e9142e308aaab58
-3-000175.jsonl]: /tmp/disktest-captures-8oa6powa/recording-transitions/complete.jsonl
+[/home/runner/.local/state/disktest/logs/session-dee061cf1d0af0233bb2608121e2118
+7-000175.jsonl]: /tmp/disktest-captures-agu7ns19/recording-transitions/complete.jsonl
 
 Previous segment saved and synchronized:
-/tmp/disktest-captures-8oa6powa/recording-transitions/summary.log.txt. Final
+/tmp/disktest-captures-agu7ns19/recording-transitions/summary.log.txt. Final
 synchronized sequence: 181. This receipt is outside that closed file; earlier
 writes and coverage remain unchanged.
   Recording boundary: Begins here; earlier discarded or filtered output is
@@ -180,7 +180,7 @@ writes and coverage remain unchanged.
 A private activity journal is created before drive selection. These setup writes
 remain even if a later target is rejected.
   Intended log owner: ordinary-user (UID 1001, GID 1001)
-  Log:       /tmp/disktest-captures-8oa6powa/recording-transitions/complete.json
+  Log:       /tmp/disktest-captures-agu7ns19/recording-transitions/complete.json
              l
   Log level: debug (explicit settled-boundary choice; independent of display)
   Log protection: Private regular file (0600); intended-account read access
@@ -191,7 +191,7 @@ Options > Display and recording
 -------------------------------
    1  Display detail               normal
    2  Activity log                 debug:
-                                   /tmp/disktest-captures-8oa6powa/recording-tra
+                                   /tmp/disktest-captures-agu7ns19/recording-tra
                                    nsitions/complete.jsonl
    3  Progress display             auto
    4  Terminal colour              auto
@@ -207,7 +207,7 @@ None | Concise | Normal | Verbose | Debug
 Log level [Debug]: none
 
 Previous segment saved and synchronized:
-/tmp/disktest-captures-8oa6powa/recording-transitions/complete.jsonl. Final
+/tmp/disktest-captures-agu7ns19/recording-transitions/complete.jsonl. Final
 synchronized sequence: 217. This receipt is outside that closed file; earlier
 writes and coverage remain unchanged.
   Recording boundary: Stops here; later activity is screen-only
@@ -235,15 +235,15 @@ Log level [None]: verbose
 A new exact path is required. Back preserves the existing log and settings;
 earlier files remain retained.
 New log destination
-[/home/runner/.local/state/disktest/logs/session-3dfafe5d07eafce4e9142e308aaab58
-3-000239.log.txt]: /tmp/disktest-captures-8oa6powa/recording-transitions/later.log.txt
+[/home/runner/.local/state/disktest/logs/session-dee061cf1d0af0233bb2608121e2118
+7-000239.log.txt]: /tmp/disktest-captures-agu7ns19/recording-transitions/later.log.txt
 
   Recording boundary: Begins here; earlier discarded or filtered output is
                       unavailable
 A private activity journal is created before drive selection. These setup writes
 remain even if a later target is rejected.
   Intended log owner: ordinary-user (UID 1001, GID 1001)
-  Log:       /tmp/disktest-captures-8oa6powa/recording-transitions/later.log.txt
+  Log:       /tmp/disktest-captures-agu7ns19/recording-transitions/later.log.txt
   Log level: verbose (explicit settled-boundary choice; independent of display)
   Log protection: Private regular file (0600); intended-account read access
                   verified
@@ -253,7 +253,7 @@ Options > Display and recording
 -------------------------------
    1  Display detail               normal
    2  Activity log                 verbose:
-                                   /tmp/disktest-captures-8oa6powa/recording-tra
+                                   /tmp/disktest-captures-agu7ns19/recording-tra
                                    nsitions/later.log.txt
    3  Progress display             auto
    4  Terminal colour              auto
@@ -294,6 +294,6 @@ Not started — you chose to quit
   Next:      Run DiskTest again when ready. Review the same drive and approve
              the intended procedure.
 Log saved and synchronized:
-/tmp/disktest-captures-8oa6powa/recording-transitions/later.log.txt. Final
+/tmp/disktest-captures-agu7ns19/recording-transitions/later.log.txt. Final
 synchronized sequence: 298. Post-close receipt; not written to the closed
 journal.

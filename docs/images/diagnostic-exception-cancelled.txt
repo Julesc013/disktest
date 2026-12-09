@@ -1,8 +1,8 @@
 
-DISKTEST 0.9.0-rc.5 | SIMULATION - no
+DISKTEST 0.9.0-rc.6 | SIMULATION - no
 real device access
 ----------------------------------------
-2026-12-07 12:28:14 UTC
+2026-12-09 01:19:37 UTC
 SYNTHETIC: Synthetic SCSI health
 assessment unavailable; independent
 identity, geometry and current idle
@@ -44,7 +44,7 @@ next/prev | list | refresh | Help [?] |
 Quit [q]
 Device: 1
 
-[12:28:14] Checking identity, sector
+[01:19:37] Checking identity, sector
   format, health and whether the drive
   is in use...
 

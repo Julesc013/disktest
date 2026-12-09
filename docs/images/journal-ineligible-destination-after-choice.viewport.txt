@@ -1,5 +1,5 @@
-[12:29:33] NOTE  Cannot create evidence log
-                 /tmp/disktest-captures-8oa6powa/journal-ineligible-destination/
+[01:21:09] NOTE  Cannot create evidence log
+                 /tmp/disktest-captures-agu7ns19/journal-ineligible-destination/
                  fifo: [Errno 17] File exists: 'fifo'. No log file was created.
 Change chooses another exact path. None is an explicit opt-out. Cancel closes
 setup.
@@ -9,11 +9,11 @@ Logging setup [Change destination]: change
 A new private regular file (0600) is required on proven storage. Existing files
 are never overwritten or appended.
 Log destination
-[/tmp/disktest-captures-8oa6powa/journal-ineligible-destination/fifo]: /tmp/disk
-test-captures-8oa6powa/journal-ineligible-destination/alias
+[/tmp/disktest-captures-agu7ns19/journal-ineligible-destination/fifo]: /tmp/disk
+test-captures-agu7ns19/journal-ineligible-destination/alias
 
-[12:29:33] NOTE  Cannot create evidence log
-                 /tmp/disktest-captures-8oa6powa/journal-ineligible-destination/
+[01:21:09] NOTE  Cannot create evidence log
+                 /tmp/disktest-captures-agu7ns19/journal-ineligible-destination/
                  alias: [Errno 17] File exists: 'alias'. No log file was
                  created.
 Change chooses another exact path. None is an explicit opt-out. Cancel closes
@@ -24,10 +24,10 @@ Logging setup [Change destination]: change
 A new private regular file (0600) is required on proven storage. Existing files
 are never overwritten or appended.
 Log destination
-[/tmp/disktest-captures-8oa6powa/journal-ineligible-destination/alias]: /tmp/dis
-ktest-captures-8oa6powa/journal-ineligible-destination/valid.jsonl
+[/tmp/disktest-captures-agu7ns19/journal-ineligible-destination/alias]: /tmp/dis
+ktest-captures-agu7ns19/journal-ineligible-destination/valid.jsonl
 
-  Log:       /tmp/disktest-captures-8oa6powa/journal-ineligible-destination/vali
+  Log:       /tmp/disktest-captures-agu7ns19/journal-ineligible-destination/vali
              d.jsonl
   Log level: debug (interactive choice; independent of display)
   Log protection: Private regular file (0600); intended-account read access

@@ -26,15 +26,15 @@ Other reported counters unchanged. Existing defects remain findings below.
 Stage results
 -------------
 2 stages completed; --output verbose shows individual stage timings.
-[12:28:35] NOTE  Limitation: Specialist intended-system acceptance remains
+[01:20:02] NOTE  Limitation: Specialist intended-system acceptance remains
                  required; local read coverage does not establish that
                  acceptance
-[12:28:35] NOTE  Limitation: Logical data length 520 B is not supported by these
+[01:20:02] NOTE  Limitation: Logical data length 520 B is not supported by these
                  ordinary Linux I/O backends; collect native capacity/protection
                  evidence without converting format
-[12:28:35] NOTE  Limitation: Endpoint is generic, not an established ordinary
+[01:20:02] NOTE  Limitation: Endpoint is generic, not an established ordinary
                  disk data endpoint
-[12:28:35] NOTE  Limitation: Synthetic generic endpoint has no established
+[01:20:02] NOTE  Limitation: Synthetic generic endpoint has no established
                  ordinary block-data target
   Work order: checked by operator; technical result and company acceptance
               remain distinct

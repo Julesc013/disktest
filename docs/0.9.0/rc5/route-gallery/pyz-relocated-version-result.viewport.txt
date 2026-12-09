@@ -1,4 +1,4 @@
-disktest 0.9.0-rc.5
+disktest 0.9.0-rc.6
 
 
 

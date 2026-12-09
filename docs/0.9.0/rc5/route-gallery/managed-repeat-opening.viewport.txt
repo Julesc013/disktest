@@ -1,19 +1,19 @@
-DiskTools install preview: /tmp/disktest-route-gallery-nxco_gig/owned prefix
+DiskTools install preview: /tmp/disktest-route-gallery-fejxrvug/owned prefix
 Scope: user
 Python: /usr/bin/python3.12
-Product: disktest | recorded version: 0.9.0-rc.5 | selected version: 0.9.0-rc.5
-  keep    disktest      /tmp/disktest-route-gallery-nxco_gig/owned prefix/share/disktest/versions/0.
-9.0-rc.5-d4c5d9c2dc070bb8/disktest.py
-  keep    disktest      /tmp/disktest-route-gallery-nxco_gig/owned prefix/share/disktest/versions/0.
-9.0-rc.5-d4c5d9c2dc070bb8/launcher.py
-  keep    disktest      /tmp/disktest-route-gallery-nxco_gig/owned prefix/share/disktest/versions/0.
-9.0-rc.5-d4c5d9c2dc070bb8/launcher.json
-  keep    disktest      /tmp/disktest-route-gallery-nxco_gig/owned prefix/share/disktest/versions/0.
-9.0-rc.5-d4c5d9c2dc070bb8/install.py
-  keep    disktest      /tmp/disktest-route-gallery-nxco_gig/owned prefix/share/disktest/versions/0.
-9.0-rc.5-d4c5d9c2dc070bb8/disktest_core/__init__.py
-  keep    disktest      /tmp/disktest-route-gallery-nxco_gig/owned prefix/share/disktest/versions/0.
-9.0-rc.5-d4c5d9c2dc070bb8/disktest_core/admission.py
+Product: disktest | recorded version: 0.9.0-rc.6 | selected version: 0.9.0-rc.6
+  keep    disktest      /tmp/disktest-route-gallery-fejxrvug/owned prefix/share/disktest/versions/0.
+9.0-rc.6-97292e8cb8c588b1/disktest.py
+  keep    disktest      /tmp/disktest-route-gallery-fejxrvug/owned prefix/share/disktest/versions/0.
+9.0-rc.6-97292e8cb8c588b1/launcher.py
+  keep    disktest      /tmp/disktest-route-gallery-fejxrvug/owned prefix/share/disktest/versions/0.
+9.0-rc.6-97292e8cb8c588b1/launcher.json
+  keep    disktest      /tmp/disktest-route-gallery-fejxrvug/owned prefix/share/disktest/versions/0.
+9.0-rc.6-97292e8cb8c588b1/install.py
+  keep    disktest      /tmp/disktest-route-gallery-fejxrvug/owned prefix/share/disktest/versions/0.
+9.0-rc.6-97292e8cb8c588b1/disktest_core/__init__.py
+  keep    disktest      /tmp/disktest-route-gallery-fejxrvug/owned prefix/share/disktest/versions/0.
+9.0-rc.6-97292e8cb8c588b1/disktest_core/admission.py
 
 
 

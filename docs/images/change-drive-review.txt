@@ -1,7 +1,7 @@
 
-DISKTEST 0.9.0-rc.5 | SIMULATION - no real device access
+DISKTEST 0.9.0-rc.6 | SIMULATION - no real device access
 --------------------------------------------------------
-2026-12-07 12:28:47 UTC
+2026-12-09 01:20:16 UTC
 SYNTHETIC: 512e ATA/SATA HDD; metadata, sample, one full zero write
 Activity files can include device serials and local paths. Concise/normal retain
 summaries; verbose/debug retain complete application events. Nothing is
@@ -27,7 +27,7 @@ Path or row number | filter TEXT | next/prev | list | refresh | Help [?] | Quit
 [q]
 Device: 1
 
-[12:28:47] Checking identity, sector format, health and whether the drive is in
+[01:20:16] Checking identity, sector format, health and whether the drive is in
            use...
 
 Selected drive
@@ -133,9 +133,9 @@ Save a qualification report after this run [No]: yes
 Choose a new private file outside this drive; never overwrite. Back cancels this
 edit. Earlier unrecorded native output cannot be recreated.
 Report destination
-[SIMVENDOR_SIMULATED_WORKSHOP_HDD_SIM-SATA-HDD.qualification.json]: /tmp/disktest-captures-8oa6powa/change-drive-review/unexecuted.json
+[SIMVENDOR_SIMULATED_WORKSHOP_HDD_SIM-SATA-HDD.qualification.json]: /tmp/disktest-captures-agu7ns19/change-drive-review/unexecuted.json
 
-  Report after run: /tmp/disktest-captures-8oa6powa/change-drive-review/unexecut
+  Report after run: /tmp/disktest-captures-agu7ns19/change-drive-review/unexecut
                     ed.json
   Report backing: Synthetic target only; no physical backing comparison
 Read-only destination check; final backing and exclusive creation will be
@@ -149,7 +149,7 @@ Options > Display and recording
    3  Progress display             auto
    4  Terminal colour              auto
    5  Input mode                   line
-   6  Qualification report         /tmp/disktest-captures-8oa6powa/change-drive-
+   6  Qualification report         /tmp/disktest-captures-agu7ns19/change-drive-
                                    review/unexecuted.json
    7  Startup inventory            auto; 5 s per route (release default)
    0  Back to Options
@@ -195,7 +195,7 @@ Path or row number | filter TEXT | next/prev | list | refresh | Help [?] | Quit
 [q]
 Device: 1
 
-[12:28:47] Checking identity, sector format, health and whether the drive is in
+[01:20:16] Checking identity, sector format, health and whether the drive is in
            use...
 
 Selected drive

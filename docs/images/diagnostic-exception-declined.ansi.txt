@@ -1,7 +1,7 @@
 
-[1;36mDISKTEST 0.9.0-rc.5 | SIMULATION - no real device access[0m
+[1;36mDISKTEST 0.9.0-rc.6 | SIMULATION - no real device access[0m
 [2m--------------------------------------------------------[0m
-[2m2026-12-07 12:28:13 UTC[0m
+[2m2026-12-09 01:19:36 UTC[0m
 SYNTHETIC: Synthetic SCSI health assessment unavailable; independent identity,
 geometry and current idle allow a full read, with scoped host-work exception
 available
@@ -29,7 +29,7 @@ checked again before approval.
 [q][0m
 [1;36mDevice: [0m1
 
-[2m[12:28:13] [0mChecking identity, sector format, health and whether the drive is in
+[2m[01:19:36] [0mChecking identity, sector format, health and whether the drive is in
            use...
 
 [1;36mSelected drive[0m

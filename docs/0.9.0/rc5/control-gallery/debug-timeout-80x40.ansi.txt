@@ -1,15 +1,15 @@
 
-DISKTEST 0.9.0-rc.5 | SIMULATION - no real device access
+DISKTEST 0.9.0-rc.6 | SIMULATION - no real device access
 --------------------------------------------------------
-2026-12-07 12:31:19 UTC
+2026-12-09 01:22:47 UTC
 SYNTHETIC: 512e SATA SSD; front/tail compare samples and full read
 Activity logging: none; no automatic recovery companion. Save the terminal
 buffer if needed.
-[12:31:19] Checking identity, sector format, health and whether the drive is in
+[01:22:47] Checking identity, sector format, health and whether the drive is in
            use...
-[12:31:19] STEP  CMD [SYNTHETIC] smartctl --json=o -x /dev/sdz
-[12:31:19] EXIT [SYNTHETIC] status=0 elapsed=0.001s
-[12:31:19] SYNTHETIC topology: /dev/sdz, diskseq=7701, children=0; No active use
+[01:22:47] STEP  CMD [SYNTHETIC] smartctl --json=o -x /dev/sdz
+[01:22:47] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[01:22:47] SYNTHETIC topology: /dev/sdz, diskseq=7701, children=0; No active use
            observed; rechecked before work
 
 Selected drive
@@ -30,8 +30,8 @@ Selected drive
   uncorrectable: 0 | Interface CRC errors: 0
 Security/encryption configuration: unreported; no unlock, key change or erase is
 performed
-[12:31:19] STEP  CMD [SYNTHETIC] fio --version
-[12:31:19] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[01:22:47] STEP  CMD [SYNTHETIC] fio --version
+[01:22:47] EXIT [SYNTHETIC] status=0 elapsed=0.001s
 
 Procedure for this drive
 ------------------------
@@ -62,10 +62,10 @@ Work order confirmed for this procedure.
 Available alternative: Full reads use the verified Flexible I/O Tester;
 engine/depth are printed in the exact command. A compiled async engine can still
 be unavailable on this kernel.
-[12:31:19] $ /usr/bin/python3 -c 'import os,time;os.write(1,bytes([79,85,84,0,255,10]));os.write(2,bytes([69,82,82,1,254,10]));time.sleep(15)'
+[01:22:47] $ /usr/bin/python3 -c 'import os,time;os.write(1,bytes([79,85,84,0,255,10]));os.write(2,bytes([69,82,82,1,254,10]));time.sleep(15)'
 [Kpython3: waiting for native result; output age 0.1s; elapsed 0.1s; ETA unknown[Kpython3: waiting for native result; output age 1.1s; elapsed 1.1s; ETA unknown
-[12:31:20] NOTE  Cancel requested; waiting for actual worker exit. Ownership
+[01:22:48] NOTE  Cancel requested; waiting for actual worker exit. Ownership
                  retained; partial work is not a pass.
-[12:31:20] NOTE  Command deadline exceeded; requesting stop, not claiming
+[01:22:48] NOTE  Command deadline exceeded; requesting stop, not claiming
                  quiescence.
-[12:31:20] NOTE  Command ended: status=-2, elapsed=1.22s, cancelled/deadline
+[01:22:48] NOTE  Command ended: status=-2, elapsed=1.23s, cancelled/deadline

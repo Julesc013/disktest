@@ -1,7 +1,7 @@
 
-DISKTEST 0.9.0-rc.5 | SIMULATION - no real device access
+DISKTEST 0.9.0-rc.6 | SIMULATION - no real device access
 --------------------------------------------------------
-2026-12-07 12:29:28 UTC
+2026-12-09 01:21:02 UTC
 SYNTHETIC: 512e ATA/SATA HDD; metadata, sample, one full zero write
 Activity files can include device serials and local paths. Concise/normal retain
 summaries; verbose/debug retain complete application events. Nothing is
@@ -21,11 +21,11 @@ remain even if a later target is rejected.
 A new private regular file (0600) is required on proven storage. Existing files
 are never overwritten or appended.
 Log destination
-[/home/runner/.local/state/disktest/logs/session-e5aa0c01fa44d68e762e3f2e3bd2ce0
-9-000018.log.txt]: /tmp/disktest-captures-8oa6powa/journal-choice-verbose/activi
+[/home/runner/.local/state/disktest/logs/session-d3a61be87e31f3bd9d7d6c23d245809
+e-000018.log.txt]: /tmp/disktest-captures-agu7ns19/journal-choice-verbose/activi
 ty.log.txt
 
-  Log:       /tmp/disktest-captures-8oa6powa/journal-choice-verbose/activity.log
+  Log:       /tmp/disktest-captures-agu7ns19/journal-choice-verbose/activity.log
              .txt
   Log level: verbose (interactive choice; independent of display)
   Log protection: Private regular file (0600); intended-account read access

@@ -1,31 +1,31 @@
-{"category":"debug","command_id":"","event_id":"fe102a355c91b828865f2dbe0d1ffbfe
-:1","kind":"invocation.request","monotonic_seconds":0.0026970189999815375,"paylo
-ad":{"arguments":["--simulate","sata-ssd","--yes","--allow-destructive","--job-c
-hecked","--no-log","--inventory","none","--output","debug","--input-mode","line"
-,"--color","never","--control-terminal"],"display":"debug","original_arguments":
-["--simulate","sata-ssd","--yes","--allow-destructive","--job-checked","--no-log
-","--inventory","none","--output","debug","--input-mode","line","--color","never
-","--control-terminal"],"platform":"linux","python":"3.12.3","representation":"j
-sonl","verb":"run","version":"0.9.0-rc.5"},"schema":1,"sequence":1,"session":"fe
-102a355c91b828865f2dbe0d1ffbfe","target_epoch":"","time_utc":"2026-12-07T12:31:1
-6.805473+00:00"}
-{"category":"display","command_id":"","event_id":"fe102a355c91b828865f2dbe0d1ffb
-fe:2","kind":"message","monotonic_seconds":0.0028449209999621417,"payload":{"res
+{"category":"debug","command_id":"","event_id":"1e2d90c5e5470ba039f84708feafee72
+:1","kind":"invocation.request","monotonic_seconds":0.003470272000015484,"payloa
+d":{"arguments":["--simulate","sata-ssd","--yes","--allow-destructive","--job-ch
+ecked","--no-log","--inventory","none","--output","debug","--input-mode","line",
+"--color","never","--control-terminal"],"display":"debug","original_arguments":[
+"--simulate","sata-ssd","--yes","--allow-destructive","--job-checked","--no-log"
+,"--inventory","none","--output","debug","--input-mode","line","--color","never"
+,"--control-terminal"],"platform":"linux","python":"3.12.3","representation":"js
+onl","verb":"run","version":"0.9.0-rc.6"},"schema":1,"sequence":1,"session":"1e2
+d90c5e5470ba039f84708feafee72","target_epoch":"","time_utc":"2026-12-09T01:22:44
+.417867+00:00"}
+{"category":"display","command_id":"","event_id":"1e2d90c5e5470ba039f84708feafee
+72:2","kind":"message","monotonic_seconds":0.0036643010000148024,"payload":{"res
 ult_guidance":{"facts":[],"next":"Resolve the reported condition and review a fr
 esh run; completed evidence remains in its log.","result":"Unable to continue","
 target":"","verdict":"HOLD","why":"Redirect debug stdout to a file or pipe befor
-e using the interactive control terminal"},"text":"[12:31:16] FINAL CONCLUSION \
+e using the interactive control terminal"},"text":"[01:22:44] FINAL CONCLUSION \
 u2014 HOLD\n\nResult\n------------\nUnable to continue\n  Why: Redirect debug st
 dout to a file or pipe before using the interactive control terminal\n  Next: Re
 solve the reported condition and review a fresh run; completed evidence remains 
-in its log.\n"},"schema":1,"sequence":2,"session":"fe102a355c91b828865f2dbe0d1ff
-bfe","target_epoch":"","time_utc":"2026-12-07T12:31:16.805629+00:00"}
-{"category":"debug","command_id":"","event_id":"fe102a355c91b828865f2dbe0d1ffbfe
-:3","kind":"invocation.finish","monotonic_seconds":0.003082716999983859,"payload
-":{"exit_before_delivery":2,"scope":"procedure result; final journal/display del
-ivery is independently assessed"},"schema":1,"sequence":3,"session":"fe102a355c9
-1b828865f2dbe0d1ffbfe","target_epoch":"","time_utc":"2026-12-07T12:31:16.805867+
-00:00"}
+in its log.\n"},"schema":1,"sequence":2,"session":"1e2d90c5e5470ba039f84708feafe
+e72","target_epoch":"","time_utc":"2026-12-09T01:22:44.418073+00:00"}
+{"category":"debug","command_id":"","event_id":"1e2d90c5e5470ba039f84708feafee72
+:3","kind":"invocation.finish","monotonic_seconds":0.0039162510000210204,"payloa
+d":{"exit_before_delivery":2,"scope":"procedure result; final journal/display de
+livery is independently assessed"},"schema":1,"sequence":3,"session":"1e2d90c5e5
+470ba039f84708feafee72","target_epoch":"","time_utc":"2026-12-09T01:22:44.418325
++00:00"}
 
 
 

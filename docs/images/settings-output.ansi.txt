@@ -1,7 +1,7 @@
 
-[1;36mDISKTEST 0.9.0-rc.5 | SIMULATION - no real device access[0m
+[1;36mDISKTEST 0.9.0-rc.6 | SIMULATION - no real device access[0m
 [2m--------------------------------------------------------[0m
-[2m2026-12-07 12:27:56 UTC[0m
+[2m2026-12-09 01:19:16 UTC[0m
 SYNTHETIC: 512e ATA/SATA HDD; metadata, sample, one full zero write
 Activity files can include device serials and local paths. Concise/normal retain
 summaries; verbose/debug retain complete application events. Nothing is
@@ -15,10 +15,10 @@ remain even if a later target is rejected.[0m
 A new private regular file (0600) is required on proven storage. Existing files
 are never overwritten or appended.
 [1;36mLog destination
-[/home/runner/.local/state/disktest/logs/session-ae25bf16bd2c0bc4c92ca9fb84d351b
-c-000013.jsonl]: [0m/tmp/disktest-captures-8oa6powa/settings-output/synthetic-session.log.txt
+[/home/runner/.local/state/disktest/logs/session-5cdee40e8351409df80c7b86c2f7372
+b-000013.jsonl]: [0m/tmp/disktest-captures-agu7ns19/settings-output/synthetic-session.log.txt
 
-[1;36m  Log:       [0m/tmp/disktest-captures-8oa6powa/settings-output/synthetic-session.l
+[1;36m  Log:       [0m/tmp/disktest-captures-agu7ns19/settings-output/synthetic-session.l
              og.txt
 [1;36m  Log level: [0mdebug (interactive choice; independent of display)
 [1;36m  Log protection: [0mPrivate regular file (0600); intended-account read access
@@ -40,7 +40,7 @@ checked again before approval.
 [q][0m
 [1;36mDevice: [0m1
 
-[2m[12:27:57] [0mChecking identity, sector format, health and whether the drive is in
+[2m[01:19:16] [0mChecking identity, sector format, health and whether the drive is in
            use...
 
 [1;36mSelected drive[0m
@@ -127,7 +127,7 @@ Quit [q] | Preserve data [p][0m
 [2m-------------------------------[0m
 [1;36m   1  [0mDisplay detail               [1mnormal[0m
 [1;36m   2  [0mActivity log                 [1mdebug:[0m
-[1m                                   /tmp/disktest-captures-8oa6powa/settings-outp[0m
+[1m                                   /tmp/disktest-captures-agu7ns19/settings-outp[0m
 [1m                                   ut/synthetic-session.log.txt[0m
 [1;36m   3  [0mProgress display             [1mauto[0m
 [1;36m   4  [0mTerminal colour              [1mauto[0m
@@ -154,7 +154,7 @@ debug.
 [2m-------------------------------[0m
 [1;36m   1  [0mDisplay detail               [1mnormal[0m
 [1;36m   2  [0mActivity log                 [1mdebug:[0m
-[1m                                   /tmp/disktest-captures-8oa6powa/settings-outp[0m
+[1m                                   /tmp/disktest-captures-agu7ns19/settings-outp[0m
 [1m                                   ut/synthetic-session.log.txt[0m
 [1;36m   3  [0mProgress display             [1mauto[0m
 [1;36m   4  [0mTerminal colour              [1mauto[0m
@@ -175,7 +175,7 @@ active projection creates a new segment.
 [2m-------------------------------[0m
 [1;36m   1  [0mDisplay detail               [1mnormal[0m
 [1;36m   2  [0mActivity log                 [1mdebug:[0m
-[1m                                   /tmp/disktest-captures-8oa6powa/settings-outp[0m
+[1m                                   /tmp/disktest-captures-agu7ns19/settings-outp[0m
 [1m                                   ut/synthetic-session.log.txt[0m
 [1;36m   3  [0mProgress display             [1mauto[0m
 [1;36m   4  [0mTerminal colour              [1mauto[0m
@@ -195,7 +195,7 @@ active projection creates a new segment.
 [2m-------------------------------[0m
 [1;36m   1  [0mDisplay detail               [1mnormal[0m
 [1;36m   2  [0mActivity log                 [1mdebug:[0m
-[1m                                   /tmp/disktest-captures-8oa6powa/settings-outp[0m
+[1m                                   /tmp/disktest-captures-agu7ns19/settings-outp[0m
 [1m                                   ut/synthetic-session.log.txt[0m
 [1;36m   3  [0mProgress display             [1mplain[0m
 [1;36m   4  [0mTerminal colour              [1mauto[0m
@@ -236,6 +236,6 @@ No returns to the pending decision; no work starts.
 [1;36m  Next:      [0m[1mRun DiskTest again when ready. Review the same drive and approve[0m
 [1m             the intended procedure.[0m
 Log saved and synchronized:
-/tmp/disktest-captures-8oa6powa/settings-output/synthetic-session.log.txt. Final
+/tmp/disktest-captures-agu7ns19/settings-output/synthetic-session.log.txt. Final
 synchronized sequence: 238. Post-close receipt; not written to the closed
 journal.

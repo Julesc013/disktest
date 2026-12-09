@@ -1,8 +1,8 @@
 SYNTHETIC fixture review; no real device access or qualification workload.
 
-DISKTEST 0.9.0-rc.5 | SIMULATION - no real device access
+DISKTEST 0.9.0-rc.6 | SIMULATION - no real device access
 --------------------------------------------------------
-2026-12-07 12:31:39 UTC
+2026-12-09 01:23:10 UTC
 SYNTHETIC: 512e ATA/SATA HDD; metadata, sample, one full zero write
 Activity logging: none; no automatic recovery companion. Save the terminal
 buffer if needed.
@@ -16,9 +16,9 @@ checked again before approval.
       required
 Path or row number | filter TEXT | next/prev | list | refresh | Help [?] | Quit
 [q]
-Device: [12:31:39] Checking identity, sector format, health and whether the drive is in
+Device: [01:23:10] Checking identity, sector format, health and whether the drive is in
            use...
-[12:31:39] STOP  Selected inventory row changed (serial). No work approved;
+[01:23:10] STOP  Selected inventory row changed (serial). No work approved;
                  refresh and select the physical drive again.
 Yes [y] | No [n]
 Select the device again [No]: 
@@ -31,9 +31,9 @@ checked again before approval.
 Path or row number | filter TEXT | next/prev | list | refresh | Help [?] | Quit
 [q]
 Device: Enter an exact device name or a visible row number; no drive is guessed
-Device: [12:31:39] Checking identity, sector format, health and whether the drive is in
+Device: [01:23:10] Checking identity, sector format, health and whether the drive is in
            use...
-[12:31:39] STOP  Simulation accepts only its fixture device reference: /dev/sdz
+[01:23:10] STOP  Simulation accepts only its fixture device reference: /dev/sdz
 
 
 

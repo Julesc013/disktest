@@ -1,16 +1,16 @@
-DiskTools uninstall preview: /tmp/disktest-route-gallery-nxco_gig/independent products
+DiskTools uninstall preview: /tmp/disktest-route-gallery-fejxrvug/independent products
 Scope: custom
 Python: not required to remove recorded files
-Product: disktest | recorded version: 0.9.0-rc.5 | selected version: remove recorded product
-  replace disktest      /tmp/disktest-route-gallery-nxco_gig/profiles/.bashrc
-  replace disktest      /tmp/disktest-route-gallery-nxco_gig/profiles/.zshrc
-  remove  disktest      /tmp/disktest-route-gallery-nxco_gig/independent products/bin/disktest
-  remove  disktest      /tmp/disktest-route-gallery-nxco_gig/independent products/bin/disktest-inven
+Product: disktest | recorded version: 0.9.0-rc.6 | selected version: remove recorded product
+  replace disktest      /tmp/disktest-route-gallery-fejxrvug/profiles/.bashrc
+  replace disktest      /tmp/disktest-route-gallery-fejxrvug/profiles/.zshrc
+  remove  disktest      /tmp/disktest-route-gallery-fejxrvug/independent products/bin/disktest
+  remove  disktest      /tmp/disktest-route-gallery-fejxrvug/independent products/bin/disktest-inven
 tory
-  remove  disktest      /tmp/disktest-route-gallery-nxco_gig/independent products/share/disktest/ver
-sions/0.9.0-rc.5-8235cbe50d7c480e/disktest.py
-  remove  disktest      /tmp/disktest-route-gallery-nxco_gig/independent products/share/disktest/ver
-sions/0.9.0-rc.5-8235cbe50d7c480e/disktest_core/__init__.py
+  remove  disktest      /tmp/disktest-route-gallery-fejxrvug/independent products/share/disktest/ver
+sions/0.9.0-rc.6-ddb04752164e2177/disktest.py
+  remove  disktest      /tmp/disktest-route-gallery-fejxrvug/independent products/share/disktest/ver
+sions/0.9.0-rc.6-ddb04752164e2177/disktest_core/__init__.py
 
 
 

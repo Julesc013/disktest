@@ -1,15 +1,15 @@
 
-DISKTEST 0.9.0-rc.5 | SIMULATION - no real device access
+DISKTEST 0.9.0-rc.6 | SIMULATION - no real device access
 --------------------------------------------------------
-2026-12-07 12:31:18 UTC
+2026-12-09 01:22:46 UTC
 SYNTHETIC: 512e SATA SSD; front/tail compare samples and full read
 Activity logging: none; no automatic recovery companion. Save the terminal
 buffer if needed.
-[12:31:18] Checking identity, sector format, health and whether the drive is in
+[01:22:46] Checking identity, sector format, health and whether the drive is in
            use...
-[12:31:18] STEP  CMD [SYNTHETIC] smartctl --json=o -x /dev/sdz
-[12:31:18] EXIT [SYNTHETIC] status=0 elapsed=0.001s
-[12:31:18] SYNTHETIC topology: /dev/sdz, diskseq=7701, children=0; No active use
+[01:22:46] STEP  CMD [SYNTHETIC] smartctl --json=o -x /dev/sdz
+[01:22:46] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[01:22:46] SYNTHETIC topology: /dev/sdz, diskseq=7701, children=0; No active use
            observed; rechecked before work
 
 Selected drive
@@ -30,8 +30,8 @@ Selected drive
   uncorrectable: 0 | Interface CRC errors: 0
 Security/encryption configuration: unreported; no unlock, key change or erase is
 performed
-[12:31:18] STEP  CMD [SYNTHETIC] fio --version
-[12:31:18] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[01:22:46] STEP  CMD [SYNTHETIC] fio --version
+[01:22:46] EXIT [SYNTHETIC] status=0 elapsed=0.001s
 
 Procedure for this drive
 ------------------------
@@ -62,7 +62,7 @@ Work order confirmed for this procedure.
 Available alternative: Full reads use the verified Flexible I/O Tester;
 engine/depth are printed in the exact command. A compiled async engine can still
 be unavailable on this kernel.
-[12:31:18] $ /usr/bin/python3 -c 'import os,time;os.write(1,bytes([79,85,84,0,255,10]));os.write(2,bytes([69,82,82,1,254,10]));time.sleep(15)'
+[01:22:46] $ /usr/bin/python3 -c 'import os,time;os.write(1,bytes([79,85,84,0,255,10]));os.write(2,bytes([69,82,82,1,254,10]));time.sleep(15)'
 python3: waiting for native result; output age 0.1s; elapsed 0.1s; ETA unknown
 
 Pause requested
@@ -70,24 +70,24 @@ Pause requested
   Target:    NO DEVICE ACCESS
   Activity:  Synthetic control fixture process
   State:     pause requested
-  Attempt:   C3e6ef1eee0e648ed-000001
-  Native worker: PID 3080 / group 3080; same-session
+  Attempt:   C7efccbf074743c0e-000001
+  Native worker: PID 3276 / group 3276; same-session
   Task states: not yet observed; suspension is unconfirmed
   Freshness: last native output 0.1s ago; byte progress not yet reported
   Deadline:  19.9s active time remaining; confirmed pauses excluded
   Recording: none
   Log destination: none
-[12:31:18] $ /usr/bin/python3 -c 'import os,time;os.write(1,bytes([79,85,84,0,255,10]));os.write(2,bytes([69,82,82,1,254,10]));time.sleep(15)'
+[01:22:46] $ /usr/bin/python3 -c 'import os,time;os.write(1,bytes([79,85,84,0,255,10]));os.write(2,bytes([69,82,82,1,254,10]));time.sleep(15)'
   Elapsed:   0.1s wall time; ownership retained
 No completed byte count reported; ETA unknown.
 Suspending userspace does not cancel queued I/O or prove persistence.
 Yes [y] | No [n] | Skip step [s]
 Resume this run [No]: 
 python3; pause requested; ownership retained; ETA unknown
-[12:31:18] Worker state: paused. Userspace suspended; queued I/O may still
+[01:22:46] Worker state: paused. Userspace suspended; queued I/O may still
            complete.
-  Attempt:   C3e6ef1eee0e648ed-000001
-  Native worker: PID 3080 / group 3080; same-session
+  Attempt:   C7efccbf074743c0e-000001
+  Native worker: PID 3276 / group 3276; same-session
   Task states: T=1
   Freshness: last native output 0.2s ago; byte progress not yet reported
   Deadline:  19.8s active time remaining; confirmed pauses excluded
@@ -95,7 +95,7 @@ python3; pause requested; ownership retained; ETA unknown
   Log destination: none
 Yes [y] | No [n] | Skip step [s]
 Resume this run [No]: 
-[12:31:18] NOTE  Cancel requested; waiting for actual worker exit. Ownership
+[01:22:46] NOTE  Cancel requested; waiting for actual worker exit. Ownership
                  retained; partial work is not a pass.
-[12:31:18] NOTE  Command ended: status=-2, elapsed=0.24s, cancelled/deadline,
-                 paused=0.02s
+[01:22:46] NOTE  Command ended: status=-2, elapsed=0.26s, cancelled/deadline,
+                 paused=0.03s

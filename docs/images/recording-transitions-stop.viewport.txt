@@ -10,12 +10,12 @@ Log level [Concise]: debug
 A new exact path is required. Back preserves the existing log and settings;
 earlier files remain retained.
 New log destination
-[/home/runner/.local/state/disktest/logs/session-3dfafe5d07eafce4e9142e308aaab58
-3-000175.jsonl]: /tmp/disktest-captures-8oa6powa/recording-transitions/complete.
+[/home/runner/.local/state/disktest/logs/session-dee061cf1d0af0233bb2608121e2118
+7-000175.jsonl]: /tmp/disktest-captures-agu7ns19/recording-transitions/complete.
 jsonl
 
 Previous segment saved and synchronized:
-/tmp/disktest-captures-8oa6powa/recording-transitions/summary.log.txt. Final
+/tmp/disktest-captures-agu7ns19/recording-transitions/summary.log.txt. Final
 synchronized sequence: 181. This receipt is outside that closed file; earlier
 writes and coverage remain unchanged.
   Recording boundary: Begins here; earlier discarded or filtered output is
@@ -23,7 +23,7 @@ writes and coverage remain unchanged.
 A private activity journal is created before drive selection. These setup writes
 remain even if a later target is rejected.
   Intended log owner: ordinary-user (UID 1001, GID 1001)
-  Log:       /tmp/disktest-captures-8oa6powa/recording-transitions/complete.json
+  Log:       /tmp/disktest-captures-agu7ns19/recording-transitions/complete.json
              l
   Log level: debug (explicit settled-boundary choice; independent of display)
   Log protection: Private regular file (0600); intended-account read access
@@ -34,7 +34,7 @@ Options > Display and recording
 -------------------------------
    1  Display detail               normal
    2  Activity log                 debug:
-                                   /tmp/disktest-captures-8oa6powa/recording-tra
+                                   /tmp/disktest-captures-agu7ns19/recording-tra
                                    nsitions/complete.jsonl
    3  Progress display             auto
    4  Terminal colour              auto

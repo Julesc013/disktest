@@ -29,7 +29,7 @@ optional steps do not replace missing requirements.
              remains
   Temperature: off; reported values are still recorded
 Work order confirmed for this procedure.
-[12:31:15] NOTE  Already completed work cannot be undone; back reviews the
+[01:22:43] NOTE  Already completed work cannot be undone; back reviews the
                  existing plan only.
 Stage complete: baseline
 Continue [Enter] | Back [b] | Quit [q]

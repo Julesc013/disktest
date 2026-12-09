@@ -8,7 +8,7 @@ Options > Display and recording
 -------------------------------
    1  Display detail               normal
    2  Activity log                 debug:
-                                   /tmp/disktest-captures-8oa6powa/recording-tra
+                                   /tmp/disktest-captures-agu7ns19/recording-tra
                                    nsitions/complete.jsonl
    3  Progress display             auto
    4  Terminal colour              auto
@@ -24,7 +24,7 @@ None | Concise | Normal | Verbose | Debug
 Log level [Debug]: none
 
 Previous segment saved and synchronized:
-/tmp/disktest-captures-8oa6powa/recording-transitions/complete.jsonl. Final
+/tmp/disktest-captures-agu7ns19/recording-transitions/complete.jsonl. Final
 synchronized sequence: 217. This receipt is outside that closed file; earlier
 writes and coverage remain unchanged.
   Recording boundary: Stops here; later activity is screen-only

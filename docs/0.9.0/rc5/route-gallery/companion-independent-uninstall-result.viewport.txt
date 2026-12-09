@@ -1,42 +1,42 @@
 ersions/2.0.0-7f82119bb3205ba2/original/tests/independent_golden.json
-  remove  lsblk-auto    /tmp/disktest-route-gallery-nxco_gig/independent products/share/lsblk-auto/v
+  remove  lsblk-auto    /tmp/disktest-route-gallery-fejxrvug/independent products/share/lsblk-auto/v
 ersions/2.0.0-7f82119bb3205ba2/original/tests/independent_golden.py
-  remove  lsblk-auto    /tmp/disktest-route-gallery-nxco_gig/independent products/share/lsblk-auto/v
+  remove  lsblk-auto    /tmp/disktest-route-gallery-fejxrvug/independent products/share/lsblk-auto/v
 ersions/2.0.0-7f82119bb3205ba2/original/tests/independent_live.py
-  remove  lsblk-auto    /tmp/disktest-route-gallery-nxco_gig/independent products/share/lsblk-auto/v
+  remove  lsblk-auto    /tmp/disktest-route-gallery-fejxrvug/independent products/share/lsblk-auto/v
 ersions/2.0.0-7f82119bb3205ba2/original/tests/independent_process.py
-  remove  lsblk-auto    /tmp/disktest-route-gallery-nxco_gig/independent products/share/lsblk-auto/v
+  remove  lsblk-auto    /tmp/disktest-route-gallery-fejxrvug/independent products/share/lsblk-auto/v
 ersions/2.0.0-7f82119bb3205ba2/original/tests/independent_unicode.json
-  remove  lsblk-auto    /tmp/disktest-route-gallery-nxco_gig/independent products/share/lsblk-auto/v
+  remove  lsblk-auto    /tmp/disktest-route-gallery-fejxrvug/independent products/share/lsblk-auto/v
 ersions/2.0.0-7f82119bb3205ba2/original/tests/independent_unicode.py
-  remove  lsblk-auto    /tmp/disktest-route-gallery-nxco_gig/independent products/share/lsblk-auto/v
+  remove  lsblk-auto    /tmp/disktest-route-gallery-fejxrvug/independent products/share/lsblk-auto/v
 ersions/2.0.0-7f82119bb3205ba2/original/tests/original_renderer_checks.py
-  remove  lsblk-auto    /tmp/disktest-route-gallery-nxco_gig/independent products/share/lsblk-auto/v
+  remove  lsblk-auto    /tmp/disktest-route-gallery-fejxrvug/independent products/share/lsblk-auto/v
 ersions/2.0.0-7f82119bb3205ba2/original/tests/test_lsblk_auto.py
-  remove  lsblk-auto    /tmp/disktest-route-gallery-nxco_gig/independent products/share/lsblk-auto/v
+  remove  lsblk-auto    /tmp/disktest-route-gallery-fejxrvug/independent products/share/lsblk-auto/v
 ersions/2.0.0-7f82119bb3205ba2/original/validation/INDEPENDENT_REVIEW.md
-  remove  lsblk-auto    /tmp/disktest-route-gallery-nxco_gig/independent products/share/lsblk-auto/v
+  remove  lsblk-auto    /tmp/disktest-route-gallery-fejxrvug/independent products/share/lsblk-auto/v
 ersions/2.0.0-7f82119bb3205ba2/original/validation/focused-tests.txt
-  remove  lsblk-auto    /tmp/disktest-route-gallery-nxco_gig/independent products/share/lsblk-auto/v
+  remove  lsblk-auto    /tmp/disktest-route-gallery-fejxrvug/independent products/share/lsblk-auto/v
 ersions/2.0.0-7f82119bb3205ba2/original/validation/independent_golden_results.json
-  remove  lsblk-auto    /tmp/disktest-route-gallery-nxco_gig/independent products/share/lsblk-auto/v
+  remove  lsblk-auto    /tmp/disktest-route-gallery-fejxrvug/independent products/share/lsblk-auto/v
 ersions/2.0.0-7f82119bb3205ba2/original/validation/independent_live_results.json
-  remove  lsblk-auto    /tmp/disktest-route-gallery-nxco_gig/independent products/share/lsblk-auto/v
+  remove  lsblk-auto    /tmp/disktest-route-gallery-fejxrvug/independent products/share/lsblk-auto/v
 ersions/2.0.0-7f82119bb3205ba2/original/validation/independent_process_portability_results.json
-  remove  lsblk-auto    /tmp/disktest-route-gallery-nxco_gig/independent products/share/lsblk-auto/v
+  remove  lsblk-auto    /tmp/disktest-route-gallery-fejxrvug/independent products/share/lsblk-auto/v
 ersions/2.0.0-7f82119bb3205ba2/original/validation/independent_process_results.json
-  remove  lsblk-auto    /tmp/disktest-route-gallery-nxco_gig/independent products/share/lsblk-auto/v
+  remove  lsblk-auto    /tmp/disktest-route-gallery-fejxrvug/independent products/share/lsblk-auto/v
 ersions/2.0.0-7f82119bb3205ba2/original/validation/independent_unicode_results.json
-  remove  lsblk-auto    /tmp/disktest-route-gallery-nxco_gig/independent products/share/lsblk-auto/v
+  remove  lsblk-auto    /tmp/disktest-route-gallery-fejxrvug/independent products/share/lsblk-auto/v
 ersions/2.0.0-7f82119bb3205ba2/original/validation/installation-checks.json
-  remove  lsblk-auto    /tmp/disktest-route-gallery-nxco_gig/independent products/share/lsblk-auto/v
+  remove  lsblk-auto    /tmp/disktest-route-gallery-fejxrvug/independent products/share/lsblk-auto/v
 ersions/2.0.0-7f82119bb3205ba2/original/validation/manifest.json
-  remove  lsblk-auto    /tmp/disktest-route-gallery-nxco_gig/independent products/share/lsblk-auto/v
+  remove  lsblk-auto    /tmp/disktest-route-gallery-fejxrvug/independent products/share/lsblk-auto/v
 ersions/2.0.0-7f82119bb3205ba2/original/validation/performance.json
-  remove  lsblk-auto    /tmp/disktest-route-gallery-nxco_gig/independent products/share/lsblk-auto/v
+  remove  lsblk-auto    /tmp/disktest-route-gallery-fejxrvug/independent products/share/lsblk-auto/v
 ersions/2.0.0-7f82119bb3205ba2/original/validation/runtime-metadata.json
-  remove  lsblk-auto    /tmp/disktest-route-gallery-nxco_gig/independent products/share/disktools/ls
+  remove  lsblk-auto    /tmp/disktest-route-gallery-fejxrvug/independent products/share/disktools/ls
 blk-auto.json
 Status: committed
-Recovery/rollback transaction: 20261207T123236Z-8da35c308763
+Recovery/rollback transaction: 20261209T012417Z-4a2b58a70347
 

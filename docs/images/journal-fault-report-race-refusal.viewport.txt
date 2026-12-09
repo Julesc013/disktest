@@ -39,12 +39,12 @@ Choose a new private file outside this drive; never overwrite. Back cancels this
 edit. Earlier unrecorded native output cannot be recreated.
 Report destination
 [SIMVENDOR_SIMULATED_WORKSHOP_SSD_SIM-SATA-SSD.qualification.json]: /tmp/disktes
-t-captures-8oa6powa/journal-fault-report-race/target-backed/never.json
+t-captures-agu7ns19/journal-fault-report-race/target-backed/never.json
 
 Report destination not accepted: Log destination shares physical backing with
 the selected test disk; choose another disk
 Choose a new private file outside this drive; never overwrite. Back cancels this
 edit. Earlier unrecorded native output cannot be recreated.
 Report destination
-[/tmp/disktest-captures-8oa6powa/journal-fault-report-race/target-backed/never.j
+[/tmp/disktest-captures-agu7ns19/journal-fault-report-race/target-backed/never.j
 son]: 

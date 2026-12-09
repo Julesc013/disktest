@@ -1,10 +1,10 @@
-[2m[12:28:03] [0mValidated policy snapshot capture-fixture;
+[2m[01:19:25] [0mValidated policy snapshot capture-fixture;
            SHA256=ac825c489635d20b9df15ce38d94766c977bc92bf0de2c3d95b2ceac285b05
            db; loaded once for this plan
 
-[1;36mDISKTEST 0.9.0-rc.5 | SIMULATION - no real device access[0m
+[1;36mDISKTEST 0.9.0-rc.6 | SIMULATION - no real device access[0m
 [2m--------------------------------------------------------[0m
-[2m2026-12-07 12:28:03 UTC[0m
+[2m2026-12-09 01:19:25 UTC[0m
 SYNTHETIC: Synthetic native SCSI 4096-byte data plus separate type-2 protection
 Activity files can include device serials and local paths. Concise/normal retain
 summaries; verbose/debug retain complete application events. Nothing is
@@ -30,7 +30,7 @@ checked again before approval.
 [q][0m
 [1;36mDevice: [0m1
 
-[2m[12:28:03] [0mChecking identity, sector format, health and whether the drive is in
+[2m[01:19:25] [0mChecking identity, sector format, health and whether the drive is in
            use...
 
 [1;36mSelected drive[0m
@@ -80,24 +80,24 @@ or array mutation will be executed[0m
 [2m* Required evidence. Listed steps are planned, not yet verified. Conditional and
 optional steps do not replace missing requirements.[0m
 [1;36m  Temperature: [0m[2moff; reported values are still recorded[0m
-[2m[12:28:03] [0mFrozen policy=capture-fixture; schema=1;
+[2m[01:19:25] [0mFrozen policy=capture-fixture; schema=1;
            SHA256=ac825c489635d20b9df15ce38d94766c977bc92bf0de2c3d95b2ceac285b05
            db;
-           path=/tmp/disktest-captures-8oa6powa/reviewed-classification/syntheti
+           path=/tmp/disktest-captures-agu7ns19/reviewed-classification/syntheti
            c-classification.json
-[2m[12:28:03] [0m[1;33mNOTE  [0m[1;33mHANDOFF emc-unspecified: Unresolved Dell EMC family; station:[0m
+[2m[01:19:25] [0m[1;33mNOTE  [0m[1;33mHANDOFF emc-unspecified: Unresolved Dell EMC family; station:[0m
 [1;33m                 Identify the exact array family and compatible fixture[0m
-[2m[12:28:03] [0m[1;33mNOTE  [0m[1;33mRequired before platform work: Match carrier TLA, marketing[0m
+[2m[01:19:25] [0m[1;33mNOTE  [0m[1;33mRequired before platform work: Match carrier TLA, marketing[0m
 [1;33m                 part, enclosure, platform and current OE compatibility before
                  insertion.[0m
-[2m[12:28:03] [0m[1;33mNOTE  [0m[1;33mRequired before platform work: Do not infer test eligibility[0m
+[2m[01:19:25] [0m[1;33mNOTE  [0m[1;33mRequired before platform work: Do not infer test eligibility[0m
 [1;33m                 from unbound status; system disks require independent
                  protection.[0m
-[2m[12:28:03] [0m[2m[0m[2mRoute source emc-training: Lakrisi Training day EMC, 26 June 2025,[0m
+[2m[01:19:25] [0m[2m[0m[2mRoute source emc-training: Lakrisi Training day EMC, 26 June 2025,[0m
 [2m           pp. 1-2[0m
-[2m[12:28:03] [0m[2m[0m[2mRoute source emc-matrix: VNX/CLARiiON/Celerra compatibility matrix,[0m
+[2m[01:19:25] [0m[2m[0m[2mRoute source emc-matrix: VNX/CLARiiON/Celerra compatibility matrix,[0m
 [2m           28 February 2020; current revision unverified[0m
-[2m[12:28:03] [0mRemote work is a separate reviewed session. Establish the approved
+[2m[01:19:25] [0mRemote work is a separate reviewed session. Establish the approved
            station and ownership before login, then re-audit there; this program
            never selects a host or invokes SSH.
 
@@ -160,10 +160,10 @@ optional steps do not replace missing requirements.[0m
 [2mWritten bytes count after persistence; a write is not read verification.[0m
 [1;36m  Finish:    [0mNo recognized partition/filesystem signatures
 [1;36m  Temperature: [0m[2moff; reported values are still recorded[0m
-[2m[12:28:03] [0mFrozen policy=capture-fixture; schema=1;
+[2m[01:19:25] [0mFrozen policy=capture-fixture; schema=1;
            SHA256=ac825c489635d20b9df15ce38d94766c977bc92bf0de2c3d95b2ceac285b05
            db;
-           path=/tmp/disktest-captures-8oa6powa/reviewed-classification/syntheti
+           path=/tmp/disktest-captures-agu7ns19/reviewed-classification/syntheti
            c-classification.json
 [1mYes [y] | No [n][0m
 [1;36mReview this exact part as generic [No]: [0myes
@@ -201,10 +201,10 @@ optional steps do not replace missing requirements.[0m
 [2mWritten bytes count after persistence; a write is not read verification.[0m
 [1;36m  Finish:    [0mNo recognized partition/filesystem signatures
 [1;36m  Temperature: [0m[2moff; reported values are still recorded[0m
-[2m[12:28:03] [0mFrozen policy=capture-fixture; schema=1;
+[2m[01:19:25] [0mFrozen policy=capture-fixture; schema=1;
            SHA256=ac825c489635d20b9df15ce38d94766c977bc92bf0de2c3d95b2ceac285b05
            db;
-           path=/tmp/disktest-captures-8oa6powa/reviewed-classification/syntheti
+           path=/tmp/disktest-captures-agu7ns19/reviewed-classification/syntheti
            c-classification.json
 
 [1;36mWork-order check[0m

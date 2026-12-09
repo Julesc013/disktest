@@ -1,7 +1,7 @@
 
-[1;36mDISKTEST 0.9.0-rc.5 | SIMULATION - no real device access[0m
+[1;36mDISKTEST 0.9.0-rc.6 | SIMULATION - no real device access[0m
 [2m--------------------------------------------------------[0m
-[2m2026-12-07 12:29:31 UTC[0m
+[2m2026-12-09 01:21:06 UTC[0m
 SYNTHETIC: 512e ATA/SATA HDD; metadata, sample, one full zero write
 Activity files can include device serials and local paths. Concise/normal retain
 summaries; verbose/debug retain complete application events. Nothing is
@@ -21,10 +21,10 @@ remain even if a later target is rejected.[0m
 A new private regular file (0600) is required on proven storage. Existing files
 are never overwritten or appended.
 [1;36mLog destination
-[/home/runner/.local/state/disktest/logs/session-87401639bb9f031c5081e7936caf2ce
-d-000018.jsonl]: [0m/tmp/disktest-captures-8oa6powa/journal-choice-default/activity.jsonl
+[/home/runner/.local/state/disktest/logs/session-d6d796e8d0a19f78ddfbca629da58c9
+8-000018.jsonl]: [0m/tmp/disktest-captures-agu7ns19/journal-choice-default/activity.jsonl
 
-[1;36m  Log:       [0m/tmp/disktest-captures-8oa6powa/journal-choice-default/activity.jso
+[1;36m  Log:       [0m/tmp/disktest-captures-agu7ns19/journal-choice-default/activity.jso
              nl
 [1;36m  Log level: [0mdebug (interactive choice; independent of display)
 [1;36m  Log protection: [0mPrivate regular file (0600); intended-account read access
@@ -46,7 +46,7 @@ checked again before approval.
 [q][0m
 [1;36mDevice: [0m1
 
-[2m[12:29:31] [0mChecking identity, sector format, health and whether the drive is in
+[2m[01:21:06] [0mChecking identity, sector format, health and whether the drive is in
            use...
 
 [1;36mSelected drive[0m
@@ -131,6 +131,6 @@ No returns to the pending decision; no work starts.
 [1;36m  Next:      [0m[1mRun DiskTest again when ready. Review the same drive and approve[0m
 [1m             the intended procedure.[0m
 Log saved and synchronized:
-/tmp/disktest-captures-8oa6powa/journal-choice-default/activity.jsonl. Final
+/tmp/disktest-captures-agu7ns19/journal-choice-default/activity.jsonl. Final
 synchronized sequence: 142. Post-close receipt; not written to the closed
 journal.

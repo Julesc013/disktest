@@ -18,18 +18,18 @@ Choose a new private file outside this drive; never overwrite. Back cancels this
 edit. Earlier unrecorded native output cannot be recreated.
 Report destination
 [SIMVENDOR_SIMULATED_WORKSHOP_SSD_SIM-SATA-SSD.qualification.json]: /tmp/disktes
-t-captures-8oa6powa/journal-fault-report-race/target-backed/never.json
+t-captures-agu7ns19/journal-fault-report-race/target-backed/never.json
 
 Report destination not accepted: Log destination shares physical backing with
 the selected test disk; choose another disk
 Choose a new private file outside this drive; never overwrite. Back cancels this
 edit. Earlier unrecorded native output cannot be recreated.
 Report destination
-[/tmp/disktest-captures-8oa6powa/journal-fault-report-race/target-backed/never.j
-son]: /tmp/disktest-captures-8oa6powa/journal-fault-report-race/report-parent/ne
+[/tmp/disktest-captures-agu7ns19/journal-fault-report-race/target-backed/never.j
+son]: /tmp/disktest-captures-agu7ns19/journal-fault-report-race/report-parent/ne
 ver.json
 
-  Report after run: /tmp/disktest-captures-8oa6powa/journal-fault-report-race/re
+  Report after run: /tmp/disktest-captures-agu7ns19/journal-fault-report-race/re
                     port-parent/never.json
   Report backing: Synthetic target only; no physical backing comparison
 Read-only destination check; final backing and exclusive creation will be
@@ -43,7 +43,7 @@ Options > Display and recording
    3  Progress display             auto
    4  Terminal colour              auto
    5  Input mode                   line
-   6  Qualification report         /tmp/disktest-captures-8oa6powa/journal-fault
+   6  Qualification report         /tmp/disktest-captures-agu7ns19/journal-fault
                                    -report-race/report-parent/never.json
    7  Startup inventory            auto; 5 s per route (release default)
    0  Back to Options

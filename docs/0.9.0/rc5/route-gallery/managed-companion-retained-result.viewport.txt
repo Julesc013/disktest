@@ -1,15 +1,15 @@
-DiskTools read-only status: "/tmp/disktest-route-gallery-nxco_gig/independent products"
+DiskTools read-only status: "/tmp/disktest-route-gallery-fejxrvug/independent products"
 Scope: custom
 disktest: not-installed (recorded version null)
-  Entry: "/tmp/disktest-route-gallery-nxco_gig/independent products/bin/disktest" | PATH: null
-  Entry: "/tmp/disktest-route-gallery-nxco_gig/independent products/bin/disktest-inventory" | PATH: 
+  Entry: "/tmp/disktest-route-gallery-fejxrvug/independent products/bin/disktest" | PATH: null
+  Entry: "/tmp/disktest-route-gallery-fejxrvug/independent products/bin/disktest-inventory" | PATH: 
 null
 lsblk-auto: record-matches (recorded version "2.0.0")
   Active version directory: "share/lsblk-auto/versions/2.0.0-7f82119bb3205ba2"
   Recorded interpreter: "/usr/bin/python3.12"
-  Entry: "/tmp/disktest-route-gallery-nxco_gig/independent products/bin/lsblk-auto" | PATH: null
-  Shell: bash | record-matches | "/tmp/disktest-route-gallery-nxco_gig/profiles/.bashrc"
-  Shell: zsh | record-matches | "/tmp/disktest-route-gallery-nxco_gig/profiles/.zshrc"
+  Entry: "/tmp/disktest-route-gallery-fejxrvug/independent products/bin/lsblk-auto" | PATH: null
+  Shell: bash | record-matches | "/tmp/disktest-route-gallery-fejxrvug/profiles/.bashrc"
+  Shell: zsh | record-matches | "/tmp/disktest-route-gallery-fejxrvug/profiles/.zshrc"
 Transaction: none-observed
 No changes. Use --json for recorded configuration, paths and file observations.
 

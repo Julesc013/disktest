@@ -41,10 +41,10 @@ Choose a new private file outside this drive; never overwrite. Back cancels this
 edit. Earlier unrecorded native output cannot be recreated.
 Report destination
 [SIMVENDOR_SIMULATED_WORKSHOP_HDD_SIM-SATA-HDD.qualification.json]: /tmp/disktes
-t-captures-8oa6powa/report-journey/occupied
+t-captures-agu7ns19/report-journey/occupied
 
 Report destination not accepted: Report destination already exists; choose a new
 filename, never overwrite it
 Choose a new private file outside this drive; never overwrite. Back cancels this
 edit. Earlier unrecorded native output cannot be recreated.
-Report destination [/tmp/disktest-captures-8oa6powa/report-journey/occupied]: 
+Report destination [/tmp/disktest-captures-agu7ns19/report-journey/occupied]: 

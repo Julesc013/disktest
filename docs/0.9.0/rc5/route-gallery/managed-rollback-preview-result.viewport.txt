@@ -1,10 +1,10 @@
 {
   "action": "rollback",
-  "prefix": "/tmp/disktest-route-gallery-nxco_gig/owned prefix",
+  "prefix": "/tmp/disktest-route-gallery-fejxrvug/owned prefix",
   "status": "preview",
   "writes_performed": false,
   "observation_scope": "Unlocked snapshot; the record and destinations are rechecked on --apply",
-  "transaction": "20261207T123153Z-2b61cba5bfc5",
+  "transaction": "20261209T012326Z-bc84d521f99d",
   "journal_status": "committed",
   "products": [
     "disktest"

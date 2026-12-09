@@ -23,7 +23,7 @@ A new private file outside this drive is required. Back returns to the completed
 result.
 Report destination
 [SIMVENDOR_SIMULATED_WORKSHOP_HDD_SIM-SATA-HDD.qualification.json]: /tmp/disktes
-t-captures-8oa6powa/report-journey/approved.json
+t-captures-agu7ns19/report-journey/approved.json
 
   Report delivery: FAILED: Report destination already exists; choose a new
                    filename, never overwrite it
@@ -39,11 +39,11 @@ A new private file outside this drive is required. Back returns to the completed
 result.
 Report destination
 [SIMVENDOR_SIMULATED_WORKSHOP_HDD_SIM-SATA-HDD.qualification.json]: /tmp/disktes
-t-captures-8oa6powa/report-journey/late.json
+t-captures-agu7ns19/report-journey/late.json
 
-  Report saved: /tmp/disktest-captures-8oa6powa/report-journey/late.json |
+  Report saved: /tmp/disktest-captures-agu7ns19/report-journey/late.json |
                 SHA256
-                2a57b9c7cd9ad5a7fbd9e33c07c7334d3cceaccbd3ce728e51d32a96c01ce332
+                33086cccbcc207ca67a7c35611284a10ba5a92b3949a1eaa45b8b83e140d99f7
 Done [e] | Details [d] | Save report [s]
 Completed run [Done]: done
 

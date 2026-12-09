@@ -1,7 +1,7 @@
 
-[1;36mDISKTEST 0.9.0-rc.5 | SIMULATION - no real device access[0m
+[1;36mDISKTEST 0.9.0-rc.6 | SIMULATION - no real device access[0m
 [2m--------------------------------------------------------[0m
-[2m2026-12-07 12:29:15 UTC[0m
+[2m2026-12-09 01:20:49 UTC[0m
 SYNTHETIC: Synthetic HDD at 65C; default observation-only mode completes the
 full zero write
 Activity files can include device serials and local paths. Concise/normal retain
@@ -28,7 +28,7 @@ checked again before approval.
 [q][0m
 [1;36mDevice: [0m1
 
-[2m[12:29:15] [0mChecking identity, sector format, health and whether the drive is in
+[2m[01:20:49] [0mChecking identity, sector format, health and whether the drive is in
            use...
 
 [1;36mSelected drive[0m
@@ -100,9 +100,9 @@ optional steps do not replace missing requirements.[0m
 Quit [q] | Preserve data [p][0m
 [1;36mStart this procedure [No]: [0myes
 
-[2m[12:29:15] [0m[1mSTEP  [0m[1;36mCMD [SYNTHETIC] [0m[1;36mfio --version[0m
+[2m[01:20:49] [0m[1mSTEP  [0m[1;36mCMD [SYNTHETIC] [0m[1;36mfio --version[0m
 fio-3.38
-[2m[12:29:15] [0mEXIT [SYNTHETIC] status=0 elapsed=0.001s
+[2m[01:20:49] [0mEXIT [SYNTHETIC] status=0 elapsed=0.001s
 [1;35mWait at this idle boundary for cooling, with bounded fresh health rechecks
 before any workload.[0m
 [1mYes [y] | No [n][0m
@@ -160,7 +160,7 @@ No returns to the pending decision; no work starts.
 [2mNOT RUN zero 0.0s One full zero write with persistence[0m
 [2mNOT RUN long 0.0s Extended self-test if no full host pass completes[0m
 [2mNOT RUN post 0.0s Final health, coverage and conclusion[0m
-[2m[12:29:15] [0m[1;33mNOTE  [0m[1;33mFailure: Operator confirmed quit while the temperature remained[0m
+[2m[01:20:49] [0m[1;33mNOTE  [0m[1;33mFailure: Operator confirmed quit while the temperature remained[0m
 [1;33m                 above the stop threshold[0m
 [1;36m  Work order: [0mchecked by operator; technical result and company acceptance
               remain distinct

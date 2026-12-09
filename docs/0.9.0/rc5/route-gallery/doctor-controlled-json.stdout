@@ -32,7 +32,7 @@
     "reason": "A destination and selected target are required for a separation proof",
     "status": "unverified"
   },
-  "observed_at_utc": "2026-12-07T12:31:28+00:00",
+  "observed_at_utc": "2026-12-09T01:22:57+00:00",
   "operation_authorization": false,
   "report_type": "host_capability_inventory",
   "schema_version": 1,
@@ -44,25 +44,25 @@
       "name": "smartctl",
       "next_action": "Actual operation features and device eligibility are checked at use",
       "provenance": {
-        "command_id": "C7bc5532272f73c1d-000001",
+        "command_id": "C8f64c952fc5c75ff-000001",
         "executable_identity": [
-          66305,
-          4730774,
+          2049,
+          4731818,
           42,
-          1796646688769171105,
-          1796646688769171105
+          1796779377523775566,
+          1796779377523775566
         ],
-        "finished_monotonic": 282.135045959,
-        "finished_utc": "2026-12-07T12:31:28.832720+00:00",
+        "finished_monotonic": 299.434243607,
+        "finished_utc": "2026-12-09T01:22:57.602910+00:00",
         "reported_version": "FIXTURE smartctl 1.0",
         "requested_argv": [
           "smartctl",
           "--version"
         ],
-        "resolved_executable": "/tmp/disktest-route-gallery-nxco_gig/controlled-doctor-json/smartctl",
+        "resolved_executable": "/tmp/disktest-route-gallery-fejxrvug/controlled-doctor-json/smartctl",
         "simulated": false,
-        "started_monotonic": 282.129286916,
-        "started_utc": "2026-12-07T12:31:28.826959+00:00",
+        "started_monotonic": 299.425600285,
+        "started_utc": "2026-12-09T01:22:57.594263+00:00",
         "target_context": null,
         "version_state": "reported"
       },
@@ -70,7 +70,7 @@
         "smartctl",
         "--version"
       ],
-      "resolved_executable": "/tmp/disktest-route-gallery-nxco_gig/controlled-doctor-json/smartctl",
+      "resolved_executable": "/tmp/disktest-route-gallery-fejxrvug/controlled-doctor-json/smartctl",
       "returncode": 0,
       "status": "reported",
       "version_text": "FIXTURE smartctl 1.0"
@@ -80,25 +80,25 @@
       "name": "lsblk",
       "next_action": "Inspect this utility's version output and supported flags on this host",
       "provenance": {
-        "command_id": "C7bc5532272f73c1d-000002",
+        "command_id": "C8f64c952fc5c75ff-000002",
         "executable_identity": [
-          66305,
-          4730775,
+          2049,
+          4731819,
           17,
-          1796646688769224115,
-          1796646688769224115
+          1796779377523826901,
+          1796779377523826901
         ],
-        "finished_monotonic": 282.140504403,
-        "finished_utc": "2026-12-07T12:31:28.838179+00:00",
+        "finished_monotonic": 299.439167959,
+        "finished_utc": "2026-12-09T01:22:57.607834+00:00",
         "reported_version": "",
         "requested_argv": [
           "lsblk",
           "--version"
         ],
-        "resolved_executable": "/tmp/disktest-route-gallery-nxco_gig/controlled-doctor-json/lsblk",
+        "resolved_executable": "/tmp/disktest-route-gallery-fejxrvug/controlled-doctor-json/lsblk",
         "simulated": false,
-        "started_monotonic": 282.135579328,
-        "started_utc": "2026-12-07T12:31:28.833253+00:00",
+        "started_monotonic": 299.434928552,
+        "started_utc": "2026-12-09T01:22:57.603597+00:00",
         "target_context": null,
         "version_state": "not-observed"
       },
@@ -106,7 +106,7 @@
         "lsblk",
         "--version"
       ],
-      "resolved_executable": "/tmp/disktest-route-gallery-nxco_gig/controlled-doctor-json/lsblk",
+      "resolved_executable": "/tmp/disktest-route-gallery-fejxrvug/controlled-doctor-json/lsblk",
       "returncode": 7,
       "status": "unverified",
       "version_text": ""
@@ -398,5 +398,5 @@
       "version_text": ""
     }
   ],
-  "version": "0.9.0-rc.5"
+  "version": "0.9.0-rc.6"
 }

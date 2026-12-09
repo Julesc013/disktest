@@ -1,21 +1,21 @@
 
-DISKTEST 0.9.0-rc.5 | SIMULATION - no real device access
+DISKTEST 0.9.0-rc.6 | SIMULATION - no real device access
 --------------------------------------------------------
-2026-12-07 12:31:20 UTC
+2026-12-09 01:22:48 UTC
 SYNTHETIC: 512e SATA SSD; front/tail compare samples and full read
 A private activity journal is created before drive selection. These setup writes
 remain even if a later target is rejected.
   Intended log owner: ordinary-user (UID 1001, GID 1001)
-  Log:       /tmp/disktest-rc5-control-0g85c6dm/surviving.jsonl
+  Log:       /tmp/disktest-rc5-control-9ka9_ln2/surviving.jsonl
   Log level: debug (explicit invocation; independent of display)
   Log protection: Private regular file (0600); intended-account read access
                   verified
   Log backing: Synthetic target only; no physical backing comparison
-[12:31:20] Checking identity, sector format, health and whether the drive is in
+[01:22:48] Checking identity, sector format, health and whether the drive is in
            use...
-[12:31:20] STEP  CMD [SYNTHETIC] smartctl --json=o -x /dev/sdz
-[12:31:20] EXIT [SYNTHETIC] status=0 elapsed=0.001s
-[12:31:20] SYNTHETIC topology: /dev/sdz, diskseq=7701, children=0; No active use
+[01:22:48] STEP  CMD [SYNTHETIC] smartctl --json=o -x /dev/sdz
+[01:22:48] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[01:22:48] SYNTHETIC topology: /dev/sdz, diskseq=7701, children=0; No active use
            observed; rechecked before work
 
 Selected drive
@@ -36,8 +36,8 @@ Selected drive
   uncorrectable: 0 | Interface CRC errors: 0
 Security/encryption configuration: unreported; no unlock, key change or erase is
 performed
-[12:31:20] STEP  CMD [SYNTHETIC] fio --version
-[12:31:20] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[01:22:48] STEP  CMD [SYNTHETIC] fio --version
+[01:22:48] EXIT [SYNTHETIC] status=0 elapsed=0.001s
 
 Procedure for this drive
 ------------------------
@@ -68,7 +68,7 @@ Work order confirmed for this procedure.
 Available alternative: Full reads use the verified Flexible I/O Tester;
 engine/depth are printed in the exact command. A compiled async engine can still
 be unavailable on this kernel.
-[12:31:20] $ /usr/bin/python3 -c 'import os,time;os.write(1,bytes([79,85,84,0,255,10]));os.write(2,bytes([69,82,82,1,254,10]));time.sleep(15)'
+[01:22:48] $ /usr/bin/python3 -c 'import os,time;os.write(1,bytes([79,85,84,0,255,10]));os.write(2,bytes([69,82,82,1,254,10]));time.sleep(15)'
 AUDIT OUTPUT FAILED: stopping active work; no later command is permitted.
 
 DISKTEST: Command output failed: Terminal event delivery failed: [Errno 32] Broken pipe; requesting stop and retaining ownership until the supported worker tasks exit

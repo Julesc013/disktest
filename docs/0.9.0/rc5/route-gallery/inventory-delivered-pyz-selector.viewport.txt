@@ -1,8 +1,8 @@
 DELIVERED PORTABLE FIXTURE; actual archive entry, private providers, no physical device access.
 
-DISKTEST 0.9.0-rc.5 | SIMULATION - no real device access
+DISKTEST 0.9.0-rc.6 | SIMULATION - no real device access
 --------------------------------------------------------
-2026-12-07 12:31:49 UTC
+2026-12-09 01:23:22 UTC
 SYNTHETIC: 512e ATA/SATA HDD; metadata, sample, one full zero write
 Activity logging: none; no automatic recovery companion. Save the terminal
 buffer if needed.

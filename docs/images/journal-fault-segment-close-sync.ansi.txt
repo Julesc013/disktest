@@ -1,8 +1,8 @@
 DEVELOPMENT FIXTURE: segment-close-sync; synthetic target and injected boundary only.
 
-[1;36mDISKTEST 0.9.0-rc.5 | SIMULATION - no real device access[0m
+[1;36mDISKTEST 0.9.0-rc.6 | SIMULATION - no real device access[0m
 [2m--------------------------------------------------------[0m
-[2m2026-12-07 12:29:41 UTC[0m
+[2m2026-12-09 01:21:18 UTC[0m
 SYNTHETIC: 512e SATA SSD; front/tail compare samples and full read
 Activity files can include device serials and local paths. Concise/normal retain
 summaries; verbose/debug retain complete application events. Nothing is
@@ -16,10 +16,10 @@ remain even if a later target is rejected.[0m
 A new private regular file (0600) is required on proven storage. Existing files
 are never overwritten or appended.
 [1;36mLog destination
-[/home/runner/.local/state/disktest/logs/session-af537ab544543ad46d8d5f8f6e1f91d
-1-000013.jsonl]: [0m/tmp/disktest-captures-8oa6powa/journal-fault-segment-close-sync/active.jsonl
+[/home/runner/.local/state/disktest/logs/session-e205ebc4bf742b988ea7ffe3b15838d
+5-000013.jsonl]: [0m/tmp/disktest-captures-agu7ns19/journal-fault-segment-close-sync/active.jsonl
 
-[1;36m  Log:       [0m/tmp/disktest-captures-8oa6powa/journal-fault-segment-close-sync/ac
+[1;36m  Log:       [0m/tmp/disktest-captures-agu7ns19/journal-fault-segment-close-sync/ac
              tive.jsonl
 [1;36m  Log level: [0mdebug (interactive choice; independent of display)
 [1;36m  Log protection: [0mPrivate regular file (0600); intended-account read access
@@ -41,7 +41,7 @@ checked again before approval.
 [q][0m
 [1;36mDevice: [0m1
 
-[2m[12:29:41] [0mChecking identity, sector format, health and whether the drive is in
+[2m[01:21:18] [0mChecking identity, sector format, health and whether the drive is in
            use...
 
 [1;36mSelected drive[0m
@@ -132,7 +132,7 @@ Quit [q] | Preserve data [p][0m
 [2m-------------------------------[0m
 [1;36m   1  [0mDisplay detail               [1mnormal[0m
 [1;36m   2  [0mActivity log                 [1mdebug:[0m
-[1m                                   /tmp/disktest-captures-8oa6powa/journal-fault[0m
+[1m                                   /tmp/disktest-captures-agu7ns19/journal-fault[0m
 [1m                                   -segment-close-sync/active.jsonl[0m
 [1;36m   3  [0mProgress display             [1mauto[0m
 [1;36m   4  [0mTerminal colour              [1mauto[0m
@@ -150,8 +150,8 @@ active projection creates a new segment.
 A new exact path is required. Back preserves the existing log and settings;
 earlier files remain retained.
 [1;36mNew log destination
-[/home/runner/.local/state/disktest/logs/session-af537ab544543ad46d8d5f8f6e1f91d
-1-000156.log.txt]: [0m/tmp/disktest-captures-8oa6powa/journal-fault-segment-close-sync/never.log.txt
+[/home/runner/.local/state/disktest/logs/session-e205ebc4bf742b988ea7ffe3b15838d
+5-000156.log.txt]: [0m/tmp/disktest-captures-agu7ns19/journal-fault-segment-close-sync/never.log.txt
 
 AUDIT LOG FAILED: no new work is permitted; settle current custody.
 

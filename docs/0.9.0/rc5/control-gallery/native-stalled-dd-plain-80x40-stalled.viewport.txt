@@ -1,10 +1,10 @@
-[12:30:58] $ /tmp/tmp8l8kc6ux/dd if=/tmp/tmp8l8kc6ux/slow-input of=/dev/null bs=
+[01:22:25] $ /tmp/tmpcxtfyi59/dd if=/tmp/tmpcxtfyi59/slow-input of=/dev/null bs=
 64K count=8388608 iflag=fullblock,count_bytes status=progress
   Progress:  Host read; reported bytes await command completion and
              coverage/persistence validation.
-[12:30:58] dd: waiting for native result; output age 0.3s; elapsed 0.3s; ETA
+[01:22:26] dd: waiting for native result; output age 0.3s; elapsed 0.3s; ETA
 unknown
-[12:31:14] 3342336/8388608 B reported; waiting for native result; no increase
+[01:22:41] 3342336/8388608 B reported; waiting for native result; no increase
 15.1s; output age 15.1s; elapsed 16.1s; ETA unknown
 
 

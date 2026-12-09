@@ -1,42 +1,42 @@
-DiskTools uninstall preview: /tmp/disktest-route-gallery-nxco_gig/independent products
+DiskTools uninstall preview: /tmp/disktest-route-gallery-fejxrvug/independent products
 Scope: custom
 Python: not required to remove recorded files
 Product: lsblk-auto | recorded version: 2.0.0 | selected version: remove recorded product
-  replace lsblk-auto    /tmp/disktest-route-gallery-nxco_gig/profiles/.bashrc
-  replace lsblk-auto    /tmp/disktest-route-gallery-nxco_gig/profiles/.zshrc
-  remove  lsblk-auto    /tmp/disktest-route-gallery-nxco_gig/independent products/bin/lsblk-auto
-  remove  lsblk-auto    /tmp/disktest-route-gallery-nxco_gig/independent products/share/lsblk-auto/support/3af6867db0f4a4ec/install.py
-  remove  lsblk-auto    /tmp/disktest-route-gallery-nxco_gig/independent products/share/lsblk-auto/versions/2.0.0-7f82119bb3205ba2/lsblk-auto-2.0.zip
-  remove  lsblk-auto    /tmp/disktest-route-gallery-nxco_gig/independent products/share/lsblk-auto/versions/2.0.0-7f82119bb3205ba2/original/README.md
-  remove  lsblk-auto    /tmp/disktest-route-gallery-nxco_gig/independent products/share/lsblk-auto/versions/2.0.0-7f82119bb3205ba2/original/compatibility/COMPATIBILITY.md
-  remove  lsblk-auto    /tmp/disktest-route-gallery-nxco_gig/independent products/share/lsblk-auto/versions/2.0.0-7f82119bb3205ba2/original/compatibility/native-2.27-execution.json
-  remove  lsblk-auto    /tmp/disktest-route-gallery-nxco_gig/independent products/share/lsblk-auto/versions/2.0.0-7f82119bb3205ba2/original/compatibility/native-2.27-help.txt
-  remove  lsblk-auto    /tmp/disktest-route-gallery-nxco_gig/independent products/share/lsblk-auto/versions/2.0.0-7f82119bb3205ba2/original/compatibility/source-capability-matrix.json
-  remove  lsblk-auto    /tmp/disktest-route-gallery-nxco_gig/independent products/share/lsblk-auto/versions/2.0.0-7f82119bb3205ba2/original/compatibility/wrapper-2.27-check.json
-  remove  lsblk-auto    /tmp/disktest-route-gallery-nxco_gig/independent products/share/lsblk-auto/versions/2.0.0-7f82119bb3205ba2/original/compatibility/wrapper-current-check.json
-  remove  lsblk-auto    /tmp/disktest-route-gallery-nxco_gig/independent products/share/lsblk-auto/versions/2.0.0-7f82119bb3205ba2/original/docs/NOTES.md
-  remove  lsblk-auto    /tmp/disktest-route-gallery-nxco_gig/independent products/share/lsblk-auto/versions/2.0.0-7f82119bb3205ba2/original/lsblk-auto.example.conf
-  remove  lsblk-auto    /tmp/disktest-route-gallery-nxco_gig/independent products/share/lsblk-auto/versions/2.0.0-7f82119bb3205ba2/original/lsblk-auto.py
-  remove  lsblk-auto    /tmp/disktest-route-gallery-nxco_gig/independent products/share/lsblk-auto/versions/2.0.0-7f82119bb3205ba2/original/tests/benchmark.py
-  remove  lsblk-auto    /tmp/disktest-route-gallery-nxco_gig/independent products/share/lsblk-auto/versions/2.0.0-7f82119bb3205ba2/original/tests/independent_golden.json
-  remove  lsblk-auto    /tmp/disktest-route-gallery-nxco_gig/independent products/share/lsblk-auto/versions/2.0.0-7f82119bb3205ba2/original/tests/independent_golden.py
-  remove  lsblk-auto    /tmp/disktest-route-gallery-nxco_gig/independent products/share/lsblk-auto/versions/2.0.0-7f82119bb3205ba2/original/tests/independent_live.py
-  remove  lsblk-auto    /tmp/disktest-route-gallery-nxco_gig/independent products/share/lsblk-auto/versions/2.0.0-7f82119bb3205ba2/original/tests/independent_process.py
-  remove  lsblk-auto    /tmp/disktest-route-gallery-nxco_gig/independent products/share/lsblk-auto/versions/2.0.0-7f82119bb3205ba2/original/tests/independent_unicode.json
-  remove  lsblk-auto    /tmp/disktest-route-gallery-nxco_gig/independent products/share/lsblk-auto/versions/2.0.0-7f82119bb3205ba2/original/tests/independent_unicode.py
-  remove  lsblk-auto    /tmp/disktest-route-gallery-nxco_gig/independent products/share/lsblk-auto/versions/2.0.0-7f82119bb3205ba2/original/tests/original_renderer_checks.py
-  remove  lsblk-auto    /tmp/disktest-route-gallery-nxco_gig/independent products/share/lsblk-auto/versions/2.0.0-7f82119bb3205ba2/original/tests/test_lsblk_auto.py
-  remove  lsblk-auto    /tmp/disktest-route-gallery-nxco_gig/independent products/share/lsblk-auto/versions/2.0.0-7f82119bb3205ba2/original/validation/INDEPENDENT_REVIEW.md
-  remove  lsblk-auto    /tmp/disktest-route-gallery-nxco_gig/independent products/share/lsblk-auto/versions/2.0.0-7f82119bb3205ba2/original/validation/focused-tests.txt
-  remove  lsblk-auto    /tmp/disktest-route-gallery-nxco_gig/independent products/share/lsblk-auto/versions/2.0.0-7f82119bb3205ba2/original/validation/independent_golden_results.json
-  remove  lsblk-auto    /tmp/disktest-route-gallery-nxco_gig/independent products/share/lsblk-auto/versions/2.0.0-7f82119bb3205ba2/original/validation/independent_live_results.json
-  remove  lsblk-auto    /tmp/disktest-route-gallery-nxco_gig/independent products/share/lsblk-auto/versions/2.0.0-7f82119bb3205ba2/original/validation/independent_process_portability_results.json
-  remove  lsblk-auto    /tmp/disktest-route-gallery-nxco_gig/independent products/share/lsblk-auto/versions/2.0.0-7f82119bb3205ba2/original/validation/independent_process_results.json
-  remove  lsblk-auto    /tmp/disktest-route-gallery-nxco_gig/independent products/share/lsblk-auto/versions/2.0.0-7f82119bb3205ba2/original/validation/independent_unicode_results.json
-  remove  lsblk-auto    /tmp/disktest-route-gallery-nxco_gig/independent products/share/lsblk-auto/versions/2.0.0-7f82119bb3205ba2/original/validation/installation-checks.json
-  remove  lsblk-auto    /tmp/disktest-route-gallery-nxco_gig/independent products/share/lsblk-auto/versions/2.0.0-7f82119bb3205ba2/original/validation/manifest.json
-  remove  lsblk-auto    /tmp/disktest-route-gallery-nxco_gig/independent products/share/lsblk-auto/versions/2.0.0-7f82119bb3205ba2/original/validation/performance.json
-  remove  lsblk-auto    /tmp/disktest-route-gallery-nxco_gig/independent products/share/lsblk-auto/versions/2.0.0-7f82119bb3205ba2/original/validation/runtime-metadata.json
-  remove  lsblk-auto    /tmp/disktest-route-gallery-nxco_gig/independent products/share/disktools/lsblk-auto.json
+  replace lsblk-auto    /tmp/disktest-route-gallery-fejxrvug/profiles/.bashrc
+  replace lsblk-auto    /tmp/disktest-route-gallery-fejxrvug/profiles/.zshrc
+  remove  lsblk-auto    /tmp/disktest-route-gallery-fejxrvug/independent products/bin/lsblk-auto
+  remove  lsblk-auto    /tmp/disktest-route-gallery-fejxrvug/independent products/share/lsblk-auto/support/3af6867db0f4a4ec/install.py
+  remove  lsblk-auto    /tmp/disktest-route-gallery-fejxrvug/independent products/share/lsblk-auto/versions/2.0.0-7f82119bb3205ba2/lsblk-auto-2.0.zip
+  remove  lsblk-auto    /tmp/disktest-route-gallery-fejxrvug/independent products/share/lsblk-auto/versions/2.0.0-7f82119bb3205ba2/original/README.md
+  remove  lsblk-auto    /tmp/disktest-route-gallery-fejxrvug/independent products/share/lsblk-auto/versions/2.0.0-7f82119bb3205ba2/original/compatibility/COMPATIBILITY.md
+  remove  lsblk-auto    /tmp/disktest-route-gallery-fejxrvug/independent products/share/lsblk-auto/versions/2.0.0-7f82119bb3205ba2/original/compatibility/native-2.27-execution.json
+  remove  lsblk-auto    /tmp/disktest-route-gallery-fejxrvug/independent products/share/lsblk-auto/versions/2.0.0-7f82119bb3205ba2/original/compatibility/native-2.27-help.txt
+  remove  lsblk-auto    /tmp/disktest-route-gallery-fejxrvug/independent products/share/lsblk-auto/versions/2.0.0-7f82119bb3205ba2/original/compatibility/source-capability-matrix.json
+  remove  lsblk-auto    /tmp/disktest-route-gallery-fejxrvug/independent products/share/lsblk-auto/versions/2.0.0-7f82119bb3205ba2/original/compatibility/wrapper-2.27-check.json
+  remove  lsblk-auto    /tmp/disktest-route-gallery-fejxrvug/independent products/share/lsblk-auto/versions/2.0.0-7f82119bb3205ba2/original/compatibility/wrapper-current-check.json
+  remove  lsblk-auto    /tmp/disktest-route-gallery-fejxrvug/independent products/share/lsblk-auto/versions/2.0.0-7f82119bb3205ba2/original/docs/NOTES.md
+  remove  lsblk-auto    /tmp/disktest-route-gallery-fejxrvug/independent products/share/lsblk-auto/versions/2.0.0-7f82119bb3205ba2/original/lsblk-auto.example.conf
+  remove  lsblk-auto    /tmp/disktest-route-gallery-fejxrvug/independent products/share/lsblk-auto/versions/2.0.0-7f82119bb3205ba2/original/lsblk-auto.py
+  remove  lsblk-auto    /tmp/disktest-route-gallery-fejxrvug/independent products/share/lsblk-auto/versions/2.0.0-7f82119bb3205ba2/original/tests/benchmark.py
+  remove  lsblk-auto    /tmp/disktest-route-gallery-fejxrvug/independent products/share/lsblk-auto/versions/2.0.0-7f82119bb3205ba2/original/tests/independent_golden.json
+  remove  lsblk-auto    /tmp/disktest-route-gallery-fejxrvug/independent products/share/lsblk-auto/versions/2.0.0-7f82119bb3205ba2/original/tests/independent_golden.py
+  remove  lsblk-auto    /tmp/disktest-route-gallery-fejxrvug/independent products/share/lsblk-auto/versions/2.0.0-7f82119bb3205ba2/original/tests/independent_live.py
+  remove  lsblk-auto    /tmp/disktest-route-gallery-fejxrvug/independent products/share/lsblk-auto/versions/2.0.0-7f82119bb3205ba2/original/tests/independent_process.py
+  remove  lsblk-auto    /tmp/disktest-route-gallery-fejxrvug/independent products/share/lsblk-auto/versions/2.0.0-7f82119bb3205ba2/original/tests/independent_unicode.json
+  remove  lsblk-auto    /tmp/disktest-route-gallery-fejxrvug/independent products/share/lsblk-auto/versions/2.0.0-7f82119bb3205ba2/original/tests/independent_unicode.py
+  remove  lsblk-auto    /tmp/disktest-route-gallery-fejxrvug/independent products/share/lsblk-auto/versions/2.0.0-7f82119bb3205ba2/original/tests/original_renderer_checks.py
+  remove  lsblk-auto    /tmp/disktest-route-gallery-fejxrvug/independent products/share/lsblk-auto/versions/2.0.0-7f82119bb3205ba2/original/tests/test_lsblk_auto.py
+  remove  lsblk-auto    /tmp/disktest-route-gallery-fejxrvug/independent products/share/lsblk-auto/versions/2.0.0-7f82119bb3205ba2/original/validation/INDEPENDENT_REVIEW.md
+  remove  lsblk-auto    /tmp/disktest-route-gallery-fejxrvug/independent products/share/lsblk-auto/versions/2.0.0-7f82119bb3205ba2/original/validation/focused-tests.txt
+  remove  lsblk-auto    /tmp/disktest-route-gallery-fejxrvug/independent products/share/lsblk-auto/versions/2.0.0-7f82119bb3205ba2/original/validation/independent_golden_results.json
+  remove  lsblk-auto    /tmp/disktest-route-gallery-fejxrvug/independent products/share/lsblk-auto/versions/2.0.0-7f82119bb3205ba2/original/validation/independent_live_results.json
+  remove  lsblk-auto    /tmp/disktest-route-gallery-fejxrvug/independent products/share/lsblk-auto/versions/2.0.0-7f82119bb3205ba2/original/validation/independent_process_portability_results.json
+  remove  lsblk-auto    /tmp/disktest-route-gallery-fejxrvug/independent products/share/lsblk-auto/versions/2.0.0-7f82119bb3205ba2/original/validation/independent_process_results.json
+  remove  lsblk-auto    /tmp/disktest-route-gallery-fejxrvug/independent products/share/lsblk-auto/versions/2.0.0-7f82119bb3205ba2/original/validation/independent_unicode_results.json
+  remove  lsblk-auto    /tmp/disktest-route-gallery-fejxrvug/independent products/share/lsblk-auto/versions/2.0.0-7f82119bb3205ba2/original/validation/installation-checks.json
+  remove  lsblk-auto    /tmp/disktest-route-gallery-fejxrvug/independent products/share/lsblk-auto/versions/2.0.0-7f82119bb3205ba2/original/validation/manifest.json
+  remove  lsblk-auto    /tmp/disktest-route-gallery-fejxrvug/independent products/share/lsblk-auto/versions/2.0.0-7f82119bb3205ba2/original/validation/performance.json
+  remove  lsblk-auto    /tmp/disktest-route-gallery-fejxrvug/independent products/share/lsblk-auto/versions/2.0.0-7f82119bb3205ba2/original/validation/runtime-metadata.json
+  remove  lsblk-auto    /tmp/disktest-route-gallery-fejxrvug/independent products/share/disktools/lsblk-auto.json
 Status: committed
-Recovery/rollback transaction: 20261207T123236Z-8da35c308763
+Recovery/rollback transaction: 20261209T012417Z-4a2b58a70347

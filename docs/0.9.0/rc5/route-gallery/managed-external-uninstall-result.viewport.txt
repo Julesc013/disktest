@@ -1,42 +1,42 @@
-sions/0.9.0-rc.5-e88c67552d28370e/disktest_core/result_model.py
-  remove  disktest      /tmp/disktest-route-gallery-nxco_gig/independent products/share/disktest/ver
-sions/0.9.0-rc.5-e88c67552d28370e/disktest_core/runtime_errors.py
-  remove  disktest      /tmp/disktest-route-gallery-nxco_gig/independent products/share/disktest/ver
-sions/0.9.0-rc.5-e88c67552d28370e/disktest_core/saved_settings.py
-  remove  disktest      /tmp/disktest-route-gallery-nxco_gig/independent products/share/disktest/ver
-sions/0.9.0-rc.5-e88c67552d28370e/disktest_core/scenario_catalog.py
-  remove  disktest      /tmp/disktest-route-gallery-nxco_gig/independent products/share/disktest/ver
-sions/0.9.0-rc.5-e88c67552d28370e/disktest_core/scsi_capacity.py
-  remove  disktest      /tmp/disktest-route-gallery-nxco_gig/independent products/share/disktest/ver
-sions/0.9.0-rc.5-e88c67552d28370e/disktest_core/security.py
-  remove  disktest      /tmp/disktest-route-gallery-nxco_gig/independent products/share/disktest/ver
-sions/0.9.0-rc.5-e88c67552d28370e/disktest_core/settings.py
-  remove  disktest      /tmp/disktest-route-gallery-nxco_gig/independent products/share/disktest/ver
-sions/0.9.0-rc.5-e88c67552d28370e/disktest_core/simulation.py
-  remove  disktest      /tmp/disktest-route-gallery-nxco_gig/independent products/share/disktest/ver
-sions/0.9.0-rc.5-e88c67552d28370e/disktest_core/startup_inventory.py
-  remove  disktest      /tmp/disktest-route-gallery-nxco_gig/independent products/share/disktest/ver
-sions/0.9.0-rc.5-e88c67552d28370e/disktest_core/status_board.py
-  remove  disktest      /tmp/disktest-route-gallery-nxco_gig/independent products/share/disktest/ver
-sions/0.9.0-rc.5-e88c67552d28370e/disktest_core/storage_state.py
-  remove  disktest      /tmp/disktest-route-gallery-nxco_gig/independent products/share/disktest/ver
-sions/0.9.0-rc.5-e88c67552d28370e/disktest_core/terminal_ui.py
-  remove  disktest      /tmp/disktest-route-gallery-nxco_gig/independent products/share/disktest/ver
-sions/0.9.0-rc.5-e88c67552d28370e/disktest_core/text_formatting.py
-  remove  disktest      /tmp/disktest-route-gallery-nxco_gig/independent products/share/disktest/ver
-sions/0.9.0-rc.5-e88c67552d28370e/disktest_core/usage.py
-  remove  disktest      /tmp/disktest-route-gallery-nxco_gig/independent products/share/disktest/ver
-sions/0.9.0-rc.5-e88c67552d28370e/disktest_core/value_parsing.py
-  remove  disktest      /tmp/disktest-route-gallery-nxco_gig/independent products/share/disktest/ver
-sions/0.9.0-rc.5-e88c67552d28370e/disktest_core/version.py
-  remove  disktest      /tmp/disktest-route-gallery-nxco_gig/independent products/share/disktest/ver
-sions/0.9.0-rc.5-e88c67552d28370e/install.py
-  remove  disktest      /tmp/disktest-route-gallery-nxco_gig/independent products/share/disktest/ver
-sions/0.9.0-rc.5-e88c67552d28370e/launcher.json
-  remove  disktest      /tmp/disktest-route-gallery-nxco_gig/independent products/share/disktest/ver
-sions/0.9.0-rc.5-e88c67552d28370e/launcher.py
-  remove  disktest      /tmp/disktest-route-gallery-nxco_gig/independent products/share/disktools/di
+sions/0.9.0-rc.6-21bcd10c147e9801/disktest_core/result_model.py
+  remove  disktest      /tmp/disktest-route-gallery-fejxrvug/independent products/share/disktest/ver
+sions/0.9.0-rc.6-21bcd10c147e9801/disktest_core/runtime_errors.py
+  remove  disktest      /tmp/disktest-route-gallery-fejxrvug/independent products/share/disktest/ver
+sions/0.9.0-rc.6-21bcd10c147e9801/disktest_core/saved_settings.py
+  remove  disktest      /tmp/disktest-route-gallery-fejxrvug/independent products/share/disktest/ver
+sions/0.9.0-rc.6-21bcd10c147e9801/disktest_core/scenario_catalog.py
+  remove  disktest      /tmp/disktest-route-gallery-fejxrvug/independent products/share/disktest/ver
+sions/0.9.0-rc.6-21bcd10c147e9801/disktest_core/scsi_capacity.py
+  remove  disktest      /tmp/disktest-route-gallery-fejxrvug/independent products/share/disktest/ver
+sions/0.9.0-rc.6-21bcd10c147e9801/disktest_core/security.py
+  remove  disktest      /tmp/disktest-route-gallery-fejxrvug/independent products/share/disktest/ver
+sions/0.9.0-rc.6-21bcd10c147e9801/disktest_core/settings.py
+  remove  disktest      /tmp/disktest-route-gallery-fejxrvug/independent products/share/disktest/ver
+sions/0.9.0-rc.6-21bcd10c147e9801/disktest_core/simulation.py
+  remove  disktest      /tmp/disktest-route-gallery-fejxrvug/independent products/share/disktest/ver
+sions/0.9.0-rc.6-21bcd10c147e9801/disktest_core/startup_inventory.py
+  remove  disktest      /tmp/disktest-route-gallery-fejxrvug/independent products/share/disktest/ver
+sions/0.9.0-rc.6-21bcd10c147e9801/disktest_core/status_board.py
+  remove  disktest      /tmp/disktest-route-gallery-fejxrvug/independent products/share/disktest/ver
+sions/0.9.0-rc.6-21bcd10c147e9801/disktest_core/storage_state.py
+  remove  disktest      /tmp/disktest-route-gallery-fejxrvug/independent products/share/disktest/ver
+sions/0.9.0-rc.6-21bcd10c147e9801/disktest_core/terminal_ui.py
+  remove  disktest      /tmp/disktest-route-gallery-fejxrvug/independent products/share/disktest/ver
+sions/0.9.0-rc.6-21bcd10c147e9801/disktest_core/text_formatting.py
+  remove  disktest      /tmp/disktest-route-gallery-fejxrvug/independent products/share/disktest/ver
+sions/0.9.0-rc.6-21bcd10c147e9801/disktest_core/usage.py
+  remove  disktest      /tmp/disktest-route-gallery-fejxrvug/independent products/share/disktest/ver
+sions/0.9.0-rc.6-21bcd10c147e9801/disktest_core/value_parsing.py
+  remove  disktest      /tmp/disktest-route-gallery-fejxrvug/independent products/share/disktest/ver
+sions/0.9.0-rc.6-21bcd10c147e9801/disktest_core/version.py
+  remove  disktest      /tmp/disktest-route-gallery-fejxrvug/independent products/share/disktest/ver
+sions/0.9.0-rc.6-21bcd10c147e9801/install.py
+  remove  disktest      /tmp/disktest-route-gallery-fejxrvug/independent products/share/disktest/ver
+sions/0.9.0-rc.6-21bcd10c147e9801/launcher.json
+  remove  disktest      /tmp/disktest-route-gallery-fejxrvug/independent products/share/disktest/ver
+sions/0.9.0-rc.6-21bcd10c147e9801/launcher.py
+  remove  disktest      /tmp/disktest-route-gallery-fejxrvug/independent products/share/disktools/di
 sktest.json
 Status: committed
-Recovery/rollback transaction: 20261207T123239Z-d42ee284da21
+Recovery/rollback transaction: 20261209T012422Z-42c47a36b2c1
 

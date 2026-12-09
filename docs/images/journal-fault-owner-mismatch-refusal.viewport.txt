@@ -1,9 +1,9 @@
 DEVELOPMENT FIXTURE: owner-mismatch; synthetic target and injected boundary only
 .
 
-DISKTEST 0.9.0-rc.5 | SIMULATION - no real device access
+DISKTEST 0.9.0-rc.6 | SIMULATION - no real device access
 --------------------------------------------------------
-2026-12-07 12:29:39 UTC
+2026-12-09 01:21:15 UTC
 SYNTHETIC: 512e SATA SSD; front/tail compare samples and full read
 Activity files can include device serials and local paths. Concise/normal retain
 summaries; verbose/debug retain complete application events. Nothing is
@@ -17,11 +17,11 @@ remain even if a later target is rejected.
 A new private regular file (0600) is required on proven storage. Existing files
 are never overwritten or appended.
 Log destination
-[/home/runner/.local/state/disktest/logs/session-95f21de21b4fe9910f7d07141683d0b
-7-000013.jsonl]: /tmp/disktest-captures-8oa6powa/journal-fault-owner-mismatch/ne
+[/home/runner/.local/state/disktest/logs/session-6b5051da06fc47940be29c3071e1ba5
+f-000013.jsonl]: /tmp/disktest-captures-agu7ns19/journal-fault-owner-mismatch/ne
 ver.jsonl
 
-[12:29:39] NOTE  Log parent is not owned by the verified intended account;
+[01:21:15] NOTE  Log parent is not owned by the verified intended account;
                  choose an account-owned private destination
 Change chooses another exact path. None is an explicit opt-out. Cancel closes
 setup.

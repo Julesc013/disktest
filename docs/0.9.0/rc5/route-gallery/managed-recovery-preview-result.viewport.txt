@@ -1,6 +1,6 @@
 {
   "action": "recover",
-  "prefix": "/tmp/disktest-route-gallery-nxco_gig/owned prefix",
+  "prefix": "/tmp/disktest-route-gallery-fejxrvug/owned prefix",
   "status": "preview",
   "writes_performed": false,
   "observation_scope": "Unlocked snapshot; the record and destinations are rechecked on --apply",

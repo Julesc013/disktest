@@ -56,9 +56,9 @@ Yes [y] | No [n] | Options [o] | Details [d] | Change drive [c] | Help [h] |
 Quit [q] | Preserve data [p]
 Start this procedure [No]: yes
 
-[12:29:15] STEP  CMD [SYNTHETIC] fio --version
+[01:20:49] STEP  CMD [SYNTHETIC] fio --version
 fio-3.38
-[12:29:15] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[01:20:49] EXIT [SYNTHETIC] status=0 elapsed=0.001s
 Wait at this idle boundary for cooling, with bounded fresh health rechecks
 before any workload.
 Yes [y] | No [n]

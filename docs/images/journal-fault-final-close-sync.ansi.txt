@@ -1,8 +1,8 @@
 DEVELOPMENT FIXTURE: final-close-sync; synthetic target and injected boundary only.
 
-[1;36mDISKTEST 0.9.0-rc.5 | SIMULATION - no real device access[0m
+[1;36mDISKTEST 0.9.0-rc.6 | SIMULATION - no real device access[0m
 [2m--------------------------------------------------------[0m
-[2m2026-12-07 12:29:43 UTC[0m
+[2m2026-12-09 01:21:19 UTC[0m
 SYNTHETIC: 512e SATA SSD; front/tail compare samples and full read
 Activity files can include device serials and local paths. Concise/normal retain
 summaries; verbose/debug retain complete application events. Nothing is
@@ -16,10 +16,10 @@ remain even if a later target is rejected.[0m
 A new private regular file (0600) is required on proven storage. Existing files
 are never overwritten or appended.
 [1;36mLog destination
-[/home/runner/.local/state/disktest/logs/session-0a0df06b98bf992259c703e3b3b1f2f
-7-000013.jsonl]: [0m/tmp/disktest-captures-8oa6powa/journal-fault-final-close-sync/active.jsonl
+[/home/runner/.local/state/disktest/logs/session-6091eabdf599d3eb5c6be82411218c7
+3-000013.jsonl]: [0m/tmp/disktest-captures-agu7ns19/journal-fault-final-close-sync/active.jsonl
 
-[1;36m  Log:       [0m/tmp/disktest-captures-8oa6powa/journal-fault-final-close-sync/acti
+[1;36m  Log:       [0m/tmp/disktest-captures-agu7ns19/journal-fault-final-close-sync/acti
              ve.jsonl
 [1;36m  Log level: [0mdebug (interactive choice; independent of display)
 [1;36m  Log protection: [0mPrivate regular file (0600); intended-account read access
@@ -41,7 +41,7 @@ checked again before approval.
 [q][0m
 [1;36mDevice: [0m1
 
-[2m[12:29:43] [0mChecking identity, sector format, health and whether the drive is in
+[2m[01:21:19] [0mChecking identity, sector format, health and whether the drive is in
            use...
 
 [1;36mSelected drive[0m

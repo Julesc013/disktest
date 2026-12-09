@@ -35,9 +35,9 @@ NOT RUN teardown 0.0s Required temporary metadata cleanup
 NOT RUN zero 0.0s One full zero write with persistence
 NOT RUN long 0.0s Extended self-test if no full host pass completes
 NOT RUN post 0.0s Final health, coverage and conclusion
-[12:29:15] NOTE  Review: Bounded cooling did not establish sufficient thermal margin; further
+[01:20:49] NOTE  Review: Bounded cooling did not establish sufficient thermal margin; further
                  workload is held
-[12:29:15] NOTE  Limitation: Investigation incomplete: Optional recovery allowance is exhausted
+[01:20:49] NOTE  Limitation: Investigation incomplete: Optional recovery allowance is exhausted
 F001 INVESTIGATING [temperature]: Waiting at a safe boundary for the measured temperature to fall
   Work order: checked by operator; technical result and company acceptance remain distinct
   Evidence:  File logging off; retained structured evidence can be saved explicitly

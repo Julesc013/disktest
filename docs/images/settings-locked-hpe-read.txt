@@ -1,7 +1,7 @@
 
-DISKTEST 0.9.0-rc.5 | SIMULATION - no real device access
+DISKTEST 0.9.0-rc.6 | SIMULATION - no real device access
 --------------------------------------------------------
-2026-12-07 12:28:59 UTC
+2026-12-09 01:20:29 UTC
 SYNTHETIC: Known HPE OEM model MM2000JEFRC; common sample/metadata checks and
 full read by default
 Activity files can include device serials and local paths. Concise/normal retain
@@ -28,7 +28,7 @@ Path or row number | filter TEXT | next/prev | list | refresh | Help [?] | Quit
 [q]
 Device: 1
 
-[12:28:59] Checking identity, sector format, health and whether the drive is in
+[01:20:29] Checking identity, sector format, health and whether the drive is in
            use...
 
 Selected drive

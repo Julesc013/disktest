@@ -46,7 +46,7 @@ NOT RUN teardown 0.0s Required temporary metadata cleanup
 NOT RUN zero 0.0s One full zero write with persistence
 NOT RUN long 0.0s Extended self-test if no full host pass completes
 NOT RUN post 0.0s Final health, coverage and conclusion
-[12:29:15] NOTE  Failure: Operator confirmed quit while the temperature remained
+[01:20:49] NOTE  Failure: Operator confirmed quit while the temperature remained
                  above the stop threshold
   Work order: checked by operator; technical result and company acceptance
               remain distinct

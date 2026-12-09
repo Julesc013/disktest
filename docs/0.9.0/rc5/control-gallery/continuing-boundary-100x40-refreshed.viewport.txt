@@ -1,11 +1,11 @@
-  Attempt:   C4d8c5d0256d12720-000001
-  Native worker: PID 3060 / group 3060; same-session
+  Attempt:   C8a34087cc1b9f51f-000001
+  Native worker: PID 3256 / group 3256; same-session
   Task states: not yet observed; suspension is unconfirmed
   Freshness: last native output 0.4s ago; byte progress not yet reported
   Deadline:  29.6s active time remaining; confirmed pauses excluded
-  Recording: debug; writer PID 3059; acknowledged event 15, synchronized event 1
-  Log destination: /tmp/disktest-control-log-8sd1a6kt/actual-debug.jsonl
-[12:30:56] $ /usr/bin/python3 /tmp/tmp61hz_4t0/worker.py
+  Recording: debug; writer PID 3255; acknowledged event 15, synchronized event 1
+  Log destination: /tmp/disktest-control-log-0c351khk/actual-debug.jsonl
+[01:22:24] $ /usr/bin/python3 /tmp/tmphatthzse/worker.py
   Elapsed:   0.4s wall time; ownership retained
 No completed byte count reported; ETA unknown.
 This command finishes at its safe boundary; no next command starts while this menu is open.
@@ -23,14 +23,14 @@ Pause requested
   Target:    DISPOSABLE FIXTURE; no disk device
   Activity:  Boundary-only disposable Python worker
   State:     waiting
-  Attempt:   C4d8c5d0256d12720-000001
-  Native worker: PID 3060 / group 3060; same-session
+  Attempt:   C8a34087cc1b9f51f-000001
+  Native worker: PID 3256 / group 3256; same-session
   Task states: S=1
   Freshness: last native output 0.7s ago; byte progress not yet reported
   Deadline:  29.3s active time remaining; confirmed pauses excluded
-  Recording: debug; writer PID 3059; acknowledged event 36, synchronized event 1
-  Log destination: /tmp/disktest-control-log-8sd1a6kt/actual-debug.jsonl
-[12:30:56] $ /usr/bin/python3 /tmp/tmp61hz_4t0/worker.py
+  Recording: debug; writer PID 3255; acknowledged event 36, synchronized event 1
+  Log destination: /tmp/disktest-control-log-0c351khk/actual-debug.jsonl
+[01:22:24] $ /usr/bin/python3 /tmp/tmphatthzse/worker.py
   Elapsed:   0.7s wall time; ownership retained
 No completed byte count reported; ETA unknown.
 This command finishes at its safe boundary; no next command starts while this menu is open.

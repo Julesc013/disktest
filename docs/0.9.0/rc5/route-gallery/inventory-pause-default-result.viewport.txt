@@ -4,12 +4,12 @@ Advisory drive inventory — does not select a target
   Provider:  custom (explicit invocation); 3 s per route
 Custom advisory listing; independently supervised, without elevated disk
 authority.
-[12:31:35] STEP  Supervise custom advisory provider: pause requested; this local
+[01:23:05] STEP  Supervise custom advisory provider: pause requested; this local
                  operation must reach its boundary first
-  Local I/O: Ia8b713e2745cd9e7-000001 / PID 3204 | Supervise custom advisory
+  Local I/O: If351d2f31b01159e-000001 / PID 3401 | Supervise custom advisory
              provider | owned local worker; result pending; elapsed 0.1s;
              observation age 0.1s
-  Advisory provider: Ca8b713e2745cd9e7-000001 | custom | awaiting settled
+  Advisory provider: Cf351d2f31b01159e-000001 | custom | awaiting settled
                      descendant receipt; elapsed 0.1s; observation age 0.1s;
                      ordinary account only; no target authority
 FIXTURE PROVIDER SETTLED OUTPUT

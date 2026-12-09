@@ -1,5 +1,5 @@
 DiskTools installer: Existing file is externally owned; choose another prefix: /tmp/disktest-route-g
-allery-nxco_gig/conflict prefix/bin/disktest
+allery-fejxrvug/conflict prefix/bin/disktest
 
 
 

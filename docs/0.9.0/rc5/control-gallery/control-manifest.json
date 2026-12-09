@@ -43,7 +43,7 @@
     "disktest_core/requests.py": "77018d63c697eeee2a678dc60d10fbf5efe121808d33f274e63acef981c7ad1a",
     "disktest_core/result_model.py": "c55514ab31a14be240d56e6b584d4b939520f07c29f407964c62dd685a62474c",
     "disktest_core/runtime_errors.py": "7a1624ad944b56d9574984c658b62bedadfc3a630d4cca6999ad4980263ee2e3",
-    "disktest_core/saved_settings.py": "e421dbb2de9f14c47188b238646812a64ba52497df7b9bd11fb23cc1dbba00bb",
+    "disktest_core/saved_settings.py": "59d8b6ef58cc1e8f1a4607a1290ef5cf7ada7fc03e90b6c05b7edeaf684d3246",
     "disktest_core/scenario_catalog.py": "ef034cb96489a43639032ade390bb209f61dd9068901058ce72c533878f16ead",
     "disktest_core/scsi_capacity.py": "4aaa0d21fc6305579863186aca47b1878736a558f653e11426bcca3ad0b77089",
     "disktest_core/security.py": "7a65757560aee0b4fa410f6b6f1c9154022803ed657e6eac04f3bb312d3874a5",
@@ -56,9 +56,9 @@
     "disktest_core/text_formatting.py": "6c8a3f389d219077b0cbdabe9d3694de429b9d6455baad278c7a70dece9059af",
     "disktest_core/usage.py": "1d4677dc334d3089e4e479f89cad34af9557c4b36858d949274616397b3c13f5",
     "disktest_core/value_parsing.py": "f5af84b77ac88dd685049a70ecbdf3e744f976752d05a4d87833ae96938dbe92",
-    "disktest_core/version.py": "19c448d98c53861881b21e45a890ea70dddffd0f3fe1f90dab2411644955826e"
+    "disktest_core/version.py": "4ad55a1c2fb6519c99be2e4be03e458527a0676ca789bf8ba01926cda0b51bb3"
   },
-  "runtime_tree_sha256": "963589403b0ebca4851e8ba1e1b01b538cab3becdf1ccc5fe2c7b784c4067124",
+  "runtime_tree_sha256": "16fab379c2f8c8ec949cfee877e8ce1cef3ef01eac265fd3779544b0c4303028",
   "generator_inputs": {
     "tools/capture_control_rc5.py": "ddf6f9da20211d663ab3bfbc0b6e9bc0c9073a280229d93979a2f8234a1ce1f7",
     "tests/test_runner_07.py": "7d47b03861c17972282f28a695b58b6514f7a052cb71deef340db8e0df489545",
@@ -72,8 +72,8 @@
     "tools/control_finishing_spec.py": "0b6ac8d15d1f1934d3830ee313aa8d53ffa5e28cbfe167a0206a6796076f3d1b",
     "tests/test_rc5_control_finishing.py": "57851c2a5bfe8a7e4ea96c25a9ae2fc57c3c857a2905f7b6b55ec22d832ca812"
   },
-  "program_version": "0.9.0-rc.5",
-  "captured_at": "2026-12-07T12:31:25.264906+00:00",
+  "program_version": "0.9.0-rc.6",
+  "captured_at": "2026-12-09T01:22:54.015169+00:00",
   "method": "Actual PTY bytes, product debug journals and separate machine JSONL, replayed into terminal cells",
   "scope": "Supplementary native-control gallery; not all registered screens",
   "hardware_qualified": false,
@@ -96,28 +96,28 @@
       "images": [
         {
           "file": "native-dd-80x40-running.png",
-          "sha256": "dd101a83ea2d573883792ff8463fd158790edf7619bd5fed534a453fece560dc",
-          "bytes": 34554,
+          "sha256": "ca8d604455470f01c98d135da7dcd15d7d47e57eab48d37f71ad9312fcac8d2a",
+          "bytes": 34115,
           "viewport": "native-dd-80x40-running.viewport.txt",
-          "viewport_sha256": "a246b06b7f48eadf3108c6c5156f41c8788563da6f15bc0351d9601e67af0050",
+          "viewport_sha256": "35642f909f0707bfb87e6ad6e08bbca62c935fed278bb39ffe4493f4f673b717",
           "columns": 80,
           "rows": 40,
-          "source_end_byte": 503,
-          "source_sha256": "2798e41231653d725bce0b9fc7ba49a0143051b8fe35d2229de2e5a5f2bd915e",
+          "source_end_byte": 504,
+          "source_sha256": "43f888b6957f7817562d888c3fd7a5134e64a6af0a1a54c76ffbc40e1a5290eb",
           "pixel_width": 824,
           "pixel_height": 876,
           "title": "Actual GNU dd progress on an 8 MiB regular file"
         },
         {
           "file": "native-dd-80x40-paused.png",
-          "sha256": "97a1e8e825984b6b05b96387abaa9c7c08750e4d66c08dc618f8fe2d8c2a1c57",
-          "bytes": 139991,
+          "sha256": "5a74177467ecf96b2b4c0907bfeb3952395c42fbddbae7edbf0587d567dcb34a",
+          "bytes": 138774,
           "viewport": "native-dd-80x40-paused.viewport.txt",
-          "viewport_sha256": "1aac5ab0ee4ee1397ac31878fd624fd71fd0fc83f6c1d3701e832575024dcdd5",
+          "viewport_sha256": "4d3eaa49f1536d3a2e196d10d617c3c04bd3c24e02f9f676f6c43d56a38b8ca6",
           "columns": 80,
           "rows": 40,
-          "source_end_byte": 2701,
-          "source_sha256": "2798e41231653d725bce0b9fc7ba49a0143051b8fe35d2229de2e5a5f2bd915e",
+          "source_end_byte": 2705,
+          "source_sha256": "43f888b6957f7817562d888c3fd7a5134e64a6af0a1a54c76ffbc40e1a5290eb",
           "pixel_width": 824,
           "pixel_height": 876,
           "title": "Ctrl+C; same worker and ownership retained"
@@ -126,36 +126,36 @@
       "files": [
         {
           "file": "native-dd-80x40.ansi.txt",
-          "bytes": 5802,
-          "sha256": "2798e41231653d725bce0b9fc7ba49a0143051b8fe35d2229de2e5a5f2bd915e"
+          "bytes": 5201,
+          "sha256": "43f888b6957f7817562d888c3fd7a5134e64a6af0a1a54c76ffbc40e1a5290eb"
         },
         {
           "file": "native-dd-80x40.txt",
-          "bytes": 4655,
-          "sha256": "bec3fa5cc9112a8fff1be26b7694a382229e2f9a172fb2cf2dcb0d1b3d00e99f"
+          "bytes": 4380,
+          "sha256": "39fc5156635ac769ed5496e5604a370f607fddc738bbfb665459baf17aae1403"
         },
         {
           "file": "native-dd-80x40.result.json",
-          "bytes": 2310,
-          "sha256": "fb188aa019446a9cb23159f82d981293ac4cc41ee138e83b2c9bc6ad73d30d6a"
+          "bytes": 2034,
+          "sha256": "2fc73a2b4e7a4c22ac6f6e106fbd01eaa39c68b6f30b70a4a15d13f85e4a6a1d"
         },
         {
           "file": "native-dd-80x40.events.jsonl",
-          "bytes": 58962,
-          "sha256": "9208a62d5975288a1b0839e8df2e7dd50584651796cf9438d778c7035cdec3fb"
+          "bytes": 42326,
+          "sha256": "9c7318df87e68d77399e20db7bdd2220386e9fb790e19eb1cc5939afd5c3416a"
         }
       ],
       "command": [
         "/usr/bin/dd",
         "if=/dev/zero",
-        "of=/tmp/tmpfy71ay_c/native.img",
+        "of=/tmp/tmpcwakfrc7/native.img",
         "bs=1",
         "count=8388608",
         "iflag=count_bytes",
         "conv=fdatasync,nocreat",
         "status=progress"
       ],
-      "status_observations": 37,
+      "status_observations": 20,
       "returncode": 0,
       "interrupted": false,
       "actor_state": "terminated",
@@ -177,28 +177,28 @@
       "images": [
         {
           "file": "native-dd-100x40-running.png",
-          "sha256": "fae88a07a4b54ac60069983b142cd1fb594df1672b3d95f0c134a3dbfde5b781",
-          "bytes": 34418,
+          "sha256": "bb08f28392d9804c07c48667f9d2e8ab22cb8603e6e667628e15efc4907252dd",
+          "bytes": 34642,
           "viewport": "native-dd-100x40-running.viewport.txt",
-          "viewport_sha256": "e9bc6a80cad6d0c2ecb918bec98c3379bd355b3efde4e6c73d72e394ddfd9241",
+          "viewport_sha256": "4c0dffab04937fd75fe153b4cb89811be61f898f43bfb6da11ce959def1255cb",
           "columns": 100,
           "rows": 40,
-          "source_end_byte": 514,
-          "source_sha256": "8632b6fe8003cd67f4dcc911e2f67d037a9efc756e60a92ddfa7f744db75dedc",
+          "source_end_byte": 515,
+          "source_sha256": "a36197bf1d07ad558abdbea5160d7a1c3a70b0195824375d531ea18bda98c2fc",
           "pixel_width": 1024,
           "pixel_height": 876,
           "title": "Actual GNU dd progress on an 8 MiB regular file"
         },
         {
           "file": "native-dd-100x40-paused.png",
-          "sha256": "4555d19e2ca9f0f06717e840072f7488b8eb5e9a84367d36399a559bd8f80aa2",
-          "bytes": 143275,
+          "sha256": "42c2027fad06af0b2c92699fc65753c5a5f972aa161ad9d51fe741c50f3ffe65",
+          "bytes": 143386,
           "viewport": "native-dd-100x40-paused.viewport.txt",
-          "viewport_sha256": "12f8f212f5b1c349441ae2a2c40d2598a6a401e9e8520c0ec6e9263f5946ff08",
+          "viewport_sha256": "54f4973bb5fdd02d3bff6bde34363ad74838209942165caae84467975421bd0d",
           "columns": 100,
           "rows": 40,
-          "source_end_byte": 2714,
-          "source_sha256": "8632b6fe8003cd67f4dcc911e2f67d037a9efc756e60a92ddfa7f744db75dedc",
+          "source_end_byte": 2718,
+          "source_sha256": "a36197bf1d07ad558abdbea5160d7a1c3a70b0195824375d531ea18bda98c2fc",
           "pixel_width": 1024,
           "pixel_height": 876,
           "title": "Ctrl+C; same worker and ownership retained"
@@ -207,36 +207,36 @@
       "files": [
         {
           "file": "native-dd-100x40.ansi.txt",
-          "bytes": 5704,
-          "sha256": "8632b6fe8003cd67f4dcc911e2f67d037a9efc756e60a92ddfa7f744db75dedc"
+          "bytes": 5327,
+          "sha256": "a36197bf1d07ad558abdbea5160d7a1c3a70b0195824375d531ea18bda98c2fc"
         },
         {
           "file": "native-dd-100x40.txt",
-          "bytes": 4658,
-          "sha256": "416682342f40f1ed26ca83839675df7962c43d965bc9ab26a1cc81465a32ab67"
+          "bytes": 4383,
+          "sha256": "7c15efa38460f130dfd58fa4f9d46bb8d9f1bfdbdbc37c2e3f0677f7092b12e6"
         },
         {
           "file": "native-dd-100x40.result.json",
-          "bytes": 2310,
-          "sha256": "e141aec9b2733113fa56c9a51452284f2a6e43b3260681c31fc88b10fbcaf757"
+          "bytes": 2034,
+          "sha256": "effc437011de750034c80318732eff7f4cfc5447d95d34873261c65db64721ca"
         },
         {
           "file": "native-dd-100x40.events.jsonl",
-          "bytes": 58933,
-          "sha256": "3de36cd0c3a6966767bfd88490903585f62b0bc3c7602a6a427355669e6b6a90"
+          "bytes": 42334,
+          "sha256": "f45b083737eec0023f46a2e605b91aa71252783c0122a65dca7a6af8c664cdfa"
         }
       ],
       "command": [
         "/usr/bin/dd",
         "if=/dev/zero",
-        "of=/tmp/tmpfezhc88i/native.img",
+        "of=/tmp/tmp27e15dcb/native.img",
         "bs=1",
         "count=8388608",
         "iflag=count_bytes",
         "conv=fdatasync,nocreat",
         "status=progress"
       ],
-      "status_observations": 37,
+      "status_observations": 20,
       "returncode": 0,
       "interrupted": false,
       "actor_state": "terminated",
@@ -258,42 +258,42 @@
       "images": [
         {
           "file": "native-stalled-dd-80x40-stalled.png",
-          "sha256": "0f9a366c44d7c531afa4207002119c6fd913a336d4b6631d844c0fe9473bc890",
-          "bytes": 30879,
+          "sha256": "1cff757888bb07eda255d0c261b3f333a0e06f62a3d947fee2b91d7fd6e5231a",
+          "bytes": 30621,
           "viewport": "native-stalled-dd-80x40-stalled.viewport.txt",
-          "viewport_sha256": "9ebd8e62cd3912a36d173860d6f4ec2a6397d18a4fe1e97adaddf3aaab60cadb",
+          "viewport_sha256": "7a5c2be86978ef67626dfb06fe46c63809d74da4a48abc56796f3fe3635aa96f",
           "columns": 80,
           "rows": 40,
           "source_end_byte": 477,
-          "source_sha256": "8ff8de4704b8da7a2cc153323f0416894a8c396ee4ca9179619c856da53aa7fe",
+          "source_sha256": "4d74be80a13ceeda80570fcdca50e8eaeaeeb94521b2c31c100b5ddb9d603bef",
           "pixel_width": 824,
           "pixel_height": 876,
           "title": "Intentional producer gap; last native count retained"
         },
         {
           "file": "native-stalled-dd-80x40-paused.png",
-          "sha256": "e2025dafbd193222cc8eb8801e8b2b51513538cf56d6f0667fdd5e0ca880b739",
-          "bytes": 135376,
+          "sha256": "41d39e5555ed418300f657d72a98bdb804adf85ba1dc1dd1245938682b244f26",
+          "bytes": 135172,
           "viewport": "native-stalled-dd-80x40-paused.viewport.txt",
-          "viewport_sha256": "f6416af1cba2e0fb633c6fd9087856ddee7907107723c775cc5999d9e1e8b105",
+          "viewport_sha256": "a319d59dab11975b7d69b984a155696967d64461890750f674bb2c36f5a6d360",
           "columns": 80,
           "rows": 40,
           "source_end_byte": 2708,
-          "source_sha256": "8ff8de4704b8da7a2cc153323f0416894a8c396ee4ca9179619c856da53aa7fe",
+          "source_sha256": "4d74be80a13ceeda80570fcdca50e8eaeaeeb94521b2c31c100b5ddb9d603bef",
           "pixel_width": 824,
           "pixel_height": 876,
           "title": "Ctrl+C; same worker and ownership retained"
         },
         {
           "file": "native-stalled-dd-80x40-quit.png",
-          "sha256": "c81c12f7f1c96d54e09c57b54bba254e8969b63d153ed2330e308d009d418633",
-          "bytes": 136540,
+          "sha256": "e6cf4603fa1d2cc537f4cfbebed2adf7029bc86405cce9b8ba92f2349f3948d1",
+          "bytes": 136344,
           "viewport": "native-stalled-dd-80x40-quit.viewport.txt",
-          "viewport_sha256": "e131377191b0bc8b01bedbed6a1b1c47b3a79724da898decd78e6d605b706654",
+          "viewport_sha256": "8416e3687f029c303cf57d4a5da2bfc4bcdddcccbab6adc947a3074a40ba5c0d",
           "columns": 80,
           "rows": 40,
           "source_end_byte": 2862,
-          "source_sha256": "8ff8de4704b8da7a2cc153323f0416894a8c396ee4ca9179619c856da53aa7fe",
+          "source_sha256": "4d74be80a13ceeda80570fcdca50e8eaeaeeb94521b2c31c100b5ddb9d603bef",
           "pixel_width": 824,
           "pixel_height": 876,
           "title": "Protected quit; No remains the default"
@@ -303,27 +303,27 @@
         {
           "file": "native-stalled-dd-80x40.ansi.txt",
           "bytes": 6221,
-          "sha256": "8ff8de4704b8da7a2cc153323f0416894a8c396ee4ca9179619c856da53aa7fe"
+          "sha256": "4d74be80a13ceeda80570fcdca50e8eaeaeeb94521b2c31c100b5ddb9d603bef"
         },
         {
           "file": "native-stalled-dd-80x40.txt",
           "bytes": 5447,
-          "sha256": "1bd85e9cc71626e0f8150859c201a8039413395b0c8e9404f7e64df918820c77"
+          "sha256": "8d434b444de161dbc00b65a505fb858cc5a0c104b0b2e1a9bfd481240c8ea990"
         },
         {
           "file": "native-stalled-dd-80x40.result.json",
           "bytes": 2354,
-          "sha256": "451cf5072ffe23e0dee19f4a94fbacbedea116123e7f0063b044643652fb5572"
+          "sha256": "6fa5b66378da5a0552c59027858f11b3a0a918f4ae9a74978ab57c6e40480a8b"
         },
         {
           "file": "native-stalled-dd-80x40.events.jsonl",
-          "bytes": 80869,
-          "sha256": "e43a68c799c9a71c652e4d58eacfd9342b3a4cc4bc746091f3fd58c91f20f910"
+          "bytes": 80515,
+          "sha256": "775246f9a8af445e40ee99ce2151e9ab546894468a2cd15a45439eecfc006566"
         }
       ],
       "command": [
-        "/tmp/tmpwi_qzx7e/dd",
-        "if=/tmp/tmpwi_qzx7e/slow-input",
+        "/tmp/tmpzrmpwqlc/dd",
+        "if=/tmp/tmpzrmpwqlc/slow-input",
         "of=/dev/null",
         "bs=64K",
         "count=8388608",
@@ -353,42 +353,42 @@
       "images": [
         {
           "file": "native-stalled-dd-100x40-stalled.png",
-          "sha256": "21a5ffaa8719ed9571f373a0a93af90a1ccabb5ca143e411a9921b7c34d1b52f",
-          "bytes": 30409,
+          "sha256": "24fb95935abd2c0279128f59c778db894ac399f7365e47716f259ef44ec2e66e",
+          "bytes": 30148,
           "viewport": "native-stalled-dd-100x40-stalled.viewport.txt",
-          "viewport_sha256": "b08a7cd0508621acb4c070a4e13db946c0f9b95f8876a4b0c43a91e060e0b6f0",
+          "viewport_sha256": "2ba6429a907dba1ccfd0442413a6cf7c72b9cf3c4b5a19a01dd9fb2324ed0b4b",
           "columns": 100,
           "rows": 40,
           "source_end_byte": 474,
-          "source_sha256": "0251984b220f8eafb6283e212b19402a42cacce85cd17a4cfb613cce64c62ea9",
+          "source_sha256": "977dc8ccbc1283ab59c6ce9f672f646c173290d675cbc9d9e1b222116ea08e77",
           "pixel_width": 1024,
           "pixel_height": 876,
           "title": "Intentional producer gap; last native count retained"
         },
         {
           "file": "native-stalled-dd-100x40-paused.png",
-          "sha256": "f78903f81c5f6f8e81c1033c0c02736e8e22ce776da71b1aa675bf56877c3ca5",
-          "bytes": 150077,
+          "sha256": "8d9f5112ccc76744e07882521e965aeb738550d49bd06816e474cd2ee0a4940b",
+          "bytes": 148677,
           "viewport": "native-stalled-dd-100x40-paused.viewport.txt",
-          "viewport_sha256": "948e1688ac39dafa6c35a362321eebe0341f582d263de1c779b12762374f10d2",
+          "viewport_sha256": "fe7e12552e54425377df0c1c65e7b1490bcca81bb2d3956d5053ec6aae28989d",
           "columns": 100,
           "rows": 40,
           "source_end_byte": 2679,
-          "source_sha256": "0251984b220f8eafb6283e212b19402a42cacce85cd17a4cfb613cce64c62ea9",
+          "source_sha256": "977dc8ccbc1283ab59c6ce9f672f646c173290d675cbc9d9e1b222116ea08e77",
           "pixel_width": 1024,
           "pixel_height": 876,
           "title": "Ctrl+C; same worker and ownership retained"
         },
         {
           "file": "native-stalled-dd-100x40-quit.png",
-          "sha256": "ae2b7d96e04bbadc28840ef4ec249fac88e7d3be70eb4410205df14bff7d5a77",
-          "bytes": 139021,
+          "sha256": "4640e1c31f62a75003aeab8c2f3b913f9a5e930a6205709d4b84edcef049a406",
+          "bytes": 137855,
           "viewport": "native-stalled-dd-100x40-quit.viewport.txt",
-          "viewport_sha256": "e8808b409301b3fbb5d1e80359b1e71a9960454dba86b49a6eab3dfe4f55ea89",
+          "viewport_sha256": "e5865f4f13f1ee679e96df2d5a5e2433a833a8f1cf0c72d49c57e1383a88dc54",
           "columns": 100,
           "rows": 40,
           "source_end_byte": 2833,
-          "source_sha256": "0251984b220f8eafb6283e212b19402a42cacce85cd17a4cfb613cce64c62ea9",
+          "source_sha256": "977dc8ccbc1283ab59c6ce9f672f646c173290d675cbc9d9e1b222116ea08e77",
           "pixel_width": 1024,
           "pixel_height": 876,
           "title": "Protected quit; No remains the default"
@@ -397,28 +397,28 @@
       "files": [
         {
           "file": "native-stalled-dd-100x40.ansi.txt",
-          "bytes": 6159,
-          "sha256": "0251984b220f8eafb6283e212b19402a42cacce85cd17a4cfb613cce64c62ea9"
+          "bytes": 6162,
+          "sha256": "977dc8ccbc1283ab59c6ce9f672f646c173290d675cbc9d9e1b222116ea08e77"
         },
         {
           "file": "native-stalled-dd-100x40.txt",
-          "bytes": 5402,
-          "sha256": "08fb8d9da96f9ae268ecc1d9321566934d1ea15f2e245e960414129663ec274c"
+          "bytes": 5405,
+          "sha256": "a87d4ee834e9b4af7cffc9cb3b0cb5a4fd703fdfc10551ffd55560480215d48c"
         },
         {
           "file": "native-stalled-dd-100x40.result.json",
-          "bytes": 2351,
-          "sha256": "e2c15145d9f0108486cb72e5caa0cd495a4bad2a5304aaba9e9b9b8c54899ace"
+          "bytes": 2354,
+          "sha256": "232e9e5a845e97a112887c8ff9f8348d09b93dc212f2c7ec3e2e51e3724210d2"
         },
         {
           "file": "native-stalled-dd-100x40.events.jsonl",
-          "bytes": 79656,
-          "sha256": "a2f757aa84e8f6ac55e4e418d61052e8512ca27c801abad430dbade287a7ed0f"
+          "bytes": 79732,
+          "sha256": "ef624a4624b973c250bb1dc8fc6547dc2220fbedc10668ac729e1c8cd266d843"
         }
       ],
       "command": [
-        "/tmp/tmpqqhxorrs/dd",
-        "if=/tmp/tmpqqhxorrs/slow-input",
+        "/tmp/tmpl_v2hqlh/dd",
+        "if=/tmp/tmpl_v2hqlh/slow-input",
         "of=/dev/null",
         "bs=64K",
         "count=8388608",
@@ -448,28 +448,28 @@
       "images": [
         {
           "file": "continuing-boundary-80x40-continuing.png",
-          "sha256": "870dbee9854a196bfcfbee02b8fd902dcca0f946c68fd92bb98fbbdb3e705a1e",
-          "bytes": 90829,
+          "sha256": "3fa8ebb89bd4e0e5e9b7d98c8d36e1c6fb804c307f1ec874b7ae8ed4d65eadf3",
+          "bytes": 91409,
           "viewport": "continuing-boundary-80x40-continuing.viewport.txt",
-          "viewport_sha256": "812a30bcf4c4c278ba533a85f0102b6da38d1e78ff2547e939088c014f590264",
+          "viewport_sha256": "8d9b90ac03085ab893f66231aceef6025d1433723143aa39cb6ad4111ec13905",
           "columns": 80,
           "rows": 40,
           "source_end_byte": 1532,
-          "source_sha256": "057ca29646b9041cc7cebd1ac4625d32064e9c67c9365c2c3aa05522cdf009b2",
+          "source_sha256": "2b6b377c82f443cb094f7f2ec00a836a4995f67d4876cd74effa2a514a8f9aef",
           "pixel_width": 824,
           "pixel_height": 876,
           "title": "Boundary control; worker continues"
         },
         {
           "file": "continuing-boundary-80x40-refreshed.png",
-          "sha256": "096b6785f58694326c4e515b3f2e12888b15f19a7cde800f6e2ec34a9fc81df3",
-          "bytes": 128434,
+          "sha256": "f4543d49bce0ea7864bd82719439b26de1fb12669c4a879aae97736d76cc30ad",
+          "bytes": 129235,
           "viewport": "continuing-boundary-80x40-refreshed.viewport.txt",
-          "viewport_sha256": "6d566f6b0da571cc7e9d11d627dd5e34d6834e824fcf91a0b7b9e0c9085ec69f",
+          "viewport_sha256": "53686d0f6f0660f22bf3aa5dc2f066f6d6784b8e28e107453b6e5db0f8e9b9ea",
           "columns": 80,
           "rows": 40,
           "source_end_byte": 2739,
-          "source_sha256": "057ca29646b9041cc7cebd1ac4625d32064e9c67c9365c2c3aa05522cdf009b2",
+          "source_sha256": "2b6b377c82f443cb094f7f2ec00a836a4995f67d4876cd74effa2a514a8f9aef",
           "pixel_width": 824,
           "pixel_height": 876,
           "title": "Repeated Ctrl+C; observed state refreshed"
@@ -478,28 +478,28 @@
       "files": [
         {
           "file": "continuing-boundary-80x40.ansi.txt",
-          "bytes": 4178,
-          "sha256": "057ca29646b9041cc7cebd1ac4625d32064e9c67c9365c2c3aa05522cdf009b2"
+          "bytes": 4175,
+          "sha256": "2b6b377c82f443cb094f7f2ec00a836a4995f67d4876cd74effa2a514a8f9aef"
         },
         {
           "file": "continuing-boundary-80x40.txt",
-          "bytes": 3620,
-          "sha256": "0e1e6324dfac85b6915b565459ae0974f5a14e35ed2de7442f6fc272ca5db530"
+          "bytes": 3617,
+          "sha256": "a6bc668c289fdbee0330d91ae202a9c2d2b5ee0b3dac72cb5144743022f077ad"
         },
         {
           "file": "continuing-boundary-80x40.result.json",
-          "bytes": 1293,
-          "sha256": "433d641a96de2920d0916e970733306dc3ac0b6739aa5048ad3d7fe24f2087e7"
+          "bytes": 1290,
+          "sha256": "ac0562cb0282aa2fec3aa208073cc565f06e396728b403c11f63db68cdf58942"
         },
         {
           "file": "continuing-boundary-80x40.events.jsonl",
-          "bytes": 30777,
-          "sha256": "3dfaeb0f182f224ed0fc39c6d7e3d0a8ffde6bf8fc51861ef137f175bc5b8575"
+          "bytes": 30779,
+          "sha256": "a53995a745de5d678f057c3063cd648836373d00a1b57f1ed5e1f1222dbcc45d"
         }
       ],
       "command": [
         "/usr/bin/python3",
-        "/tmp/tmpc9nknrpw/worker.py"
+        "/tmp/tmpa1175xb7/worker.py"
       ],
       "status_observations": 7,
       "returncode": 0,
@@ -518,28 +518,28 @@
       "images": [
         {
           "file": "continuing-boundary-100x40-continuing.png",
-          "sha256": "79cfeedf92f1c15d332fdaec57d7483d771d0637d3888c905eff8edead718c03",
-          "bytes": 94117,
+          "sha256": "8950ed99b526cda4ab80a63ccd16b749d91e21e69af948facc49f91dcb4f45c9",
+          "bytes": 92667,
           "viewport": "continuing-boundary-100x40-continuing.viewport.txt",
-          "viewport_sha256": "f8f53218088aca8caaa16911d5efcc1a130af77d273d26efe4f529c3a71b0955",
+          "viewport_sha256": "2a0067cc3ef09aee052acd7911c79b84f157080fa1eb1d76e387773e360c9a11",
           "columns": 100,
           "rows": 40,
           "source_end_byte": 1562,
-          "source_sha256": "abfaddf17f9af4048102ff085b834a3f95cf841437367edc4a12c915bba87053",
+          "source_sha256": "69b8f2f70337f526ede547f89d3ce49b5c319515fcdec0b0306787b8b6d81b1c",
           "pixel_width": 1024,
           "pixel_height": 876,
           "title": "Boundary control; worker continues"
         },
         {
           "file": "continuing-boundary-100x40-refreshed.png",
-          "sha256": "571c3e192947ef83acd94be255e906da1ca60bfd1b272c6557b7aa61838933ab",
-          "bytes": 139143,
+          "sha256": "ef607432ddc312b663417436dbad6a8181dce8b02bab39b379153fd74e1eb715",
+          "bytes": 137951,
           "viewport": "continuing-boundary-100x40-refreshed.viewport.txt",
-          "viewport_sha256": "a3576a2fc3322fb5d3ad3f70943b70af1221d4a6f01d831b65c0f860ca64fe06",
+          "viewport_sha256": "1202c7bf1b884a5165bfdef8d5372d9c982d8c3390a82688f4f66ded37203821",
           "columns": 100,
           "rows": 40,
           "source_end_byte": 2768,
-          "source_sha256": "abfaddf17f9af4048102ff085b834a3f95cf841437367edc4a12c915bba87053",
+          "source_sha256": "69b8f2f70337f526ede547f89d3ce49b5c319515fcdec0b0306787b8b6d81b1c",
           "pixel_width": 1024,
           "pixel_height": 876,
           "title": "Repeated Ctrl+C; observed state refreshed"
@@ -548,28 +548,28 @@
       "files": [
         {
           "file": "continuing-boundary-100x40.ansi.txt",
-          "bytes": 4205,
-          "sha256": "abfaddf17f9af4048102ff085b834a3f95cf841437367edc4a12c915bba87053"
+          "bytes": 4206,
+          "sha256": "69b8f2f70337f526ede547f89d3ce49b5c319515fcdec0b0306787b8b6d81b1c"
         },
         {
           "file": "continuing-boundary-100x40.txt",
-          "bytes": 3649,
-          "sha256": "6f1d071e0a6dee13bf8e976e297fbdbe43f916d9e57b32b51128bc6c723c8b3c"
+          "bytes": 3650,
+          "sha256": "cca41ee203dcec2bc70506191685d961f8c1c616b68ab8e1797702a69eddbd85"
         },
         {
           "file": "continuing-boundary-100x40.result.json",
-          "bytes": 1291,
-          "sha256": "30b56fa2358ccab8c9d3b91d3c3eef1209596206c191308c2b299a567f28c3be"
+          "bytes": 1292,
+          "sha256": "ae94443b23db2da29c9a044f703d52a5cb1d22ecc77a3546869102db997fd7b5"
         },
         {
           "file": "continuing-boundary-100x40.events.jsonl",
-          "bytes": 30766,
-          "sha256": "9ab25af618756f054c2ce83b10bfbcd194b81dd24ba1ec10aa9d474d89a30fe5"
+          "bytes": 30786,
+          "sha256": "73f45b9db51b02a842560603dd2aa0b64f470d57335eaa60571e1291cc39555d"
         }
       ],
       "command": [
         "/usr/bin/python3",
-        "/tmp/tmp61hz_4t0/worker.py"
+        "/tmp/tmphatthzse/worker.py"
       ],
       "status_observations": 7,
       "returncode": 0,
@@ -588,14 +588,14 @@
       "images": [
         {
           "file": "native-stalled-dd-plain-80x40-stalled.png",
-          "sha256": "7bdb25bf2594a027b18d12f618389788e37552b87c212987b9855849c7404f73",
-          "bytes": 38938,
+          "sha256": "77540045d61a16b5ef39217b99136a82e1cb725941196809f8fa116349d6d85c",
+          "bytes": 38452,
           "viewport": "native-stalled-dd-plain-80x40-stalled.viewport.txt",
-          "viewport_sha256": "eb1b3fc95660c2f1e728a729854634c134ec5f09559c0667bffc4666935f7025",
+          "viewport_sha256": "81f9e6afcd0cabe7c853168ee740aece23d390db81517f57f95edbd640c52b3c",
           "columns": 80,
           "rows": 40,
           "source_end_byte": 519,
-          "source_sha256": "5f4ebd84fd11aeaa944a8b43882567a4a5239419a0c1ff13b4e48461f53433df",
+          "source_sha256": "a5ec0c02501b5c8621b63bc8c9fb0c21543eb457a08df8eceb3cc5d0a135ab94",
           "pixel_width": 824,
           "pixel_height": 876,
           "title": "Intentional producer gap; last native count retained"
@@ -604,28 +604,28 @@
       "files": [
         {
           "file": "native-stalled-dd-plain-80x40.ansi.txt",
-          "bytes": 6299,
-          "sha256": "5f4ebd84fd11aeaa944a8b43882567a4a5239419a0c1ff13b4e48461f53433df"
+          "bytes": 6297,
+          "sha256": "a5ec0c02501b5c8621b63bc8c9fb0c21543eb457a08df8eceb3cc5d0a135ab94"
         },
         {
           "file": "native-stalled-dd-plain-80x40.txt",
-          "bytes": 5744,
-          "sha256": "c9c58a3de3fc47c49e3a104c6aadb4a0b7bd4b8813d4a1d009fe3a90ece5f628"
+          "bytes": 5742,
+          "sha256": "8b00ecb6151dd34a835ba1a814b3f12f7c1b55c3143d6fd38106e5c5761c2444"
         },
         {
           "file": "native-stalled-dd-plain-80x40.result.json",
-          "bytes": 2354,
-          "sha256": "835864c3da0bb1b45fb78fb8b7a0979b95c3466690fbcf7ea82be143290e8926"
+          "bytes": 2352,
+          "sha256": "2ea68a339fcd07541fa5097f769531a65e9c503e0453ee1787faf96276c32d1c"
         },
         {
           "file": "native-stalled-dd-plain-80x40.events.jsonl",
-          "bytes": 80926,
-          "sha256": "c0e23053a4c690a13b4e21b33284ed593b4ba44064f88495eef2095d3d19cb6c"
+          "bytes": 79301,
+          "sha256": "7714fd616329e870c2ab5408d5ad17cca003978c037cab94748d0f14973a136f"
         }
       ],
       "command": [
-        "/tmp/tmp8l8kc6ux/dd",
-        "if=/tmp/tmp8l8kc6ux/slow-input",
+        "/tmp/tmpcxtfyi59/dd",
+        "if=/tmp/tmpcxtfyi59/slow-input",
         "of=/dev/null",
         "bs=64K",
         "count=8388608",
@@ -655,56 +655,56 @@
       "images": [
         {
           "file": "debug-step-80x40-stage.png",
-          "sha256": "9bbcd53283efbf5be943c7c8055c3663473c8effbca9aae2c94850208b75ccd5",
-          "bytes": 131102,
+          "sha256": "137b7990de49f1639677f7c20187031c6246a84e87f64cc51586dc3681ffff9c",
+          "bytes": 131858,
           "viewport": "debug-step-80x40-stage.viewport.txt",
-          "viewport_sha256": "06c10b0c2015f3f04b9053cbd2a63557dd5848e0e16d4b2a6d1ce4b4c7c1016f",
+          "viewport_sha256": "7bd90d62b208c4ece249b896509d164574a0bf0f2f40152585a2403c7d38456c",
           "columns": 80,
           "rows": 40,
           "source_end_byte": 5817,
-          "source_sha256": "edad9193a3727936f7d076e2b700f82be0c8f0f732a45af1d9ae42c9914109dd",
+          "source_sha256": "c758dcb9224ca214e5f38ffa782574b36033246205cd8b72643021a2e0ed25f7",
           "pixel_width": 824,
           "pixel_height": 876,
           "title": "debug-step-80x40: stage"
         },
         {
           "file": "debug-step-80x40-back.png",
-          "sha256": "dabca5e74a83bd43ea6ebfdef879ff604bbc144410ef28a35fc4bf9e7054524d",
-          "bytes": 113762,
+          "sha256": "7e370e7dd3bab47682b80f4ab00b3961957dcac734f6d0879685b861617fae2e",
+          "bytes": 114144,
           "viewport": "debug-step-80x40-back.viewport.txt",
-          "viewport_sha256": "ee2303ce451da5806dff45e1512d2464c45f5b91725549d83cade3f62785da7b",
+          "viewport_sha256": "432b225349c81cdb8c3d59af1a9233a5858e2e279b364eea20172031613cf602",
           "columns": 80,
           "rows": 40,
           "source_end_byte": 7440,
-          "source_sha256": "edad9193a3727936f7d076e2b700f82be0c8f0f732a45af1d9ae42c9914109dd",
+          "source_sha256": "c758dcb9224ca214e5f38ffa782574b36033246205cd8b72643021a2e0ed25f7",
           "pixel_width": 824,
           "pixel_height": 876,
           "title": "debug-step-80x40: back"
         },
         {
           "file": "debug-step-80x40-quit.png",
-          "sha256": "3249958c7d8bb985f65886b00270acb3bdff196f94351800e204278620527aa0",
-          "bytes": 104998,
+          "sha256": "04e66a12811dec990a132e0fb3888254fe4c6f200a083ece89ba5f06ccd89110",
+          "bytes": 105212,
           "viewport": "debug-step-80x40-quit.viewport.txt",
-          "viewport_sha256": "2cacbbdabccb48d887ae378ff52f082b59541a78917f10351657fb865660abc8",
+          "viewport_sha256": "2b4841273cf3f67b7bbd32fbe1759595ff12968c7fdf5921f6ca6295402326a8",
           "columns": 80,
           "rows": 40,
           "source_end_byte": 7537,
-          "source_sha256": "edad9193a3727936f7d076e2b700f82be0c8f0f732a45af1d9ae42c9914109dd",
+          "source_sha256": "c758dcb9224ca214e5f38ffa782574b36033246205cd8b72643021a2e0ed25f7",
           "pixel_width": 824,
           "pixel_height": 876,
           "title": "debug-step-80x40: quit"
         },
         {
           "file": "debug-step-80x40-resumed.png",
-          "sha256": "9f968f761bdd4e7fe35c8b2b15d6a07cd36fe94edee46fd829ca9affb13c5e10",
-          "bytes": 130625,
+          "sha256": "92c4d1663a86768deb7f166f16e1cb9361efe7f7f35eefde8ef2f56a9f2f341b",
+          "bytes": 132635,
           "viewport": "debug-step-80x40-resumed.viewport.txt",
-          "viewport_sha256": "606a4789b975b4f9d636a5def931f685488ff70879106ae49f341f57e5a676cc",
+          "viewport_sha256": "7fa0095b4449ba78e467a662f734a2e0b615e743f4d0b2cc2dc3d3fba90dac67",
           "columns": 80,
           "rows": 40,
           "source_end_byte": 9829,
-          "source_sha256": "edad9193a3727936f7d076e2b700f82be0c8f0f732a45af1d9ae42c9914109dd",
+          "source_sha256": "c758dcb9224ca214e5f38ffa782574b36033246205cd8b72643021a2e0ed25f7",
           "pixel_width": 824,
           "pixel_height": 876,
           "title": "debug-step-80x40: resumed"
@@ -714,12 +714,12 @@
         {
           "file": "debug-step-80x40.ansi.txt",
           "bytes": 13307,
-          "sha256": "edad9193a3727936f7d076e2b700f82be0c8f0f732a45af1d9ae42c9914109dd"
+          "sha256": "c758dcb9224ca214e5f38ffa782574b36033246205cd8b72643021a2e0ed25f7"
         },
         {
           "file": "debug-step-80x40.txt",
           "bytes": 13031,
-          "sha256": "93ddc8e655619a7af0ed48423cb413dd393e368b98fef8d2c1f3707f6599caa9"
+          "sha256": "bc599cc184140de328baca682d069fd9ec4808163f318d640d59e38eee876acb"
         },
         {
           "file": "debug-step-80x40.result.json",
@@ -728,8 +728,8 @@
         },
         {
           "file": "debug-step-80x40.events.jsonl",
-          "bytes": 215500,
-          "sha256": "5c804e035c413e7ac008bcb7836ab1990be68858e5c1b30060173eb0f07bbb95"
+          "bytes": 215477,
+          "sha256": "9103c5f21126649f917f72f23055755bf67703f5299665efcb4d141fb3ef3b22"
         }
       ],
       "fixture_scope": "Actual CLI/control and owned test subprocesses; synthetic device or modelled actor only; no physical hardware qualification",
@@ -746,14 +746,14 @@
       "images": [
         {
           "file": "debug-rejected-80x40-rejected.png",
-          "sha256": "c6a29ce6e1471dcbfa54825b88b013120a61044f2e228e4e47487d92768d0d22",
-          "bytes": 117096,
+          "sha256": "3147f5ade73bbbf53e36e9b666d72ed92b8d5499b2d3d56b7f22fc2035fcc93b",
+          "bytes": 116353,
           "viewport": "debug-rejected-80x40-rejected.viewport.txt",
-          "viewport_sha256": "791b4a1693bb232318f9e8ce04e4e4872152e742156d954fdf3ed9e9a2baa1ad",
+          "viewport_sha256": "1d23224e8d5ba4b92bf0ab8bcedbbb2b61768b0894e9d37a1bab9015dd58c118",
           "columns": 80,
           "rows": 40,
           "source_end_byte": 2098,
-          "source_sha256": "09e520567b5ec56b1e245d7033ec6fc781f8f90ac91aa638e25743166054a8c8",
+          "source_sha256": "e5e1383bc0652f785b989713faa5e6a1215c5f5ec625fb697ef6d9ce6b4e8913",
           "pixel_width": 824,
           "pixel_height": 876,
           "title": "debug-rejected-80x40: rejected"
@@ -763,12 +763,12 @@
         {
           "file": "debug-rejected-80x40.ansi.txt",
           "bytes": 2098,
-          "sha256": "09e520567b5ec56b1e245d7033ec6fc781f8f90ac91aa638e25743166054a8c8"
+          "sha256": "e5e1383bc0652f785b989713faa5e6a1215c5f5ec625fb697ef6d9ce6b4e8913"
         },
         {
           "file": "debug-rejected-80x40.txt",
           "bytes": 2095,
-          "sha256": "37c4d5eb8b91cb02c08e1561a1facb9ba313b9b89ec486a53a6f51e64ec4a7fc"
+          "sha256": "c45e25a7674cf02feef14246117c07372ec1e2d760d83cc5bc20cc40c7c95efe"
         },
         {
           "file": "debug-rejected-80x40.result.json",
@@ -778,7 +778,7 @@
         {
           "file": "debug-rejected-80x40.events.jsonl",
           "bytes": 2095,
-          "sha256": "37c4d5eb8b91cb02c08e1561a1facb9ba313b9b89ec486a53a6f51e64ec4a7fc"
+          "sha256": "c45e25a7674cf02feef14246117c07372ec1e2d760d83cc5bc20cc40c7c95efe"
         }
       ],
       "fixture_scope": "Actual CLI/control and owned test subprocesses; synthetic device or modelled actor only; no physical hardware qualification",
@@ -795,56 +795,56 @@
       "images": [
         {
           "file": "debug-active-80x40-paused.png",
-          "sha256": "bccba839b07d9ae68e9f930f824e469b737d50e8a237781b6578a744430f958e",
-          "bytes": 115247,
+          "sha256": "85b6372dc6a17f7b9fa840d570af68d2f0f24e8097de4ebbe03d0c9c8bd26b37",
+          "bytes": 115168,
           "viewport": "debug-active-80x40-paused.viewport.txt",
-          "viewport_sha256": "f49962448e723b8c52e5de8eaefa0494689fbf61753d4c8fcdcbb5dce933fc91",
+          "viewport_sha256": "1eb3b7d3e8b7b73d8159be5ccdca778e5338a79463bb0a32a2216d73f0053e21",
           "columns": 80,
           "rows": 40,
           "source_end_byte": 4652,
-          "source_sha256": "c57eaf4c5903ba1c5d6ffa2ec0c83ca04a2ce54e00815668853afbfd4b304474",
+          "source_sha256": "d248357aa99076e16cd5483de7fe85a57dae12879c1371a5b32746f6e5b48d35",
           "pixel_width": 824,
           "pixel_height": 876,
           "title": "debug-active-80x40: paused"
         },
         {
           "file": "debug-active-80x40-quit.png",
-          "sha256": "df997934478819422ac7fcbbdb67ccd203308a8653a9c59b1a13bc5480e49579",
-          "bytes": 108812,
+          "sha256": "c026ae6eaa6b7cac431b96974bd4c9a804a910bcab51ee83a07ae0de4f63402b",
+          "bytes": 108726,
           "viewport": "debug-active-80x40-quit.viewport.txt",
-          "viewport_sha256": "cc64d988367af908b3d7d8bdcddc4d1d53d262e47794310ffc7b0cd6e271e05b",
+          "viewport_sha256": "9e2e7bb2a2a33835341868015380934657f2c0635a9a1a556f2ec1fff644c0f9",
           "columns": 80,
           "rows": 40,
           "source_end_byte": 4736,
-          "source_sha256": "c57eaf4c5903ba1c5d6ffa2ec0c83ca04a2ce54e00815668853afbfd4b304474",
+          "source_sha256": "d248357aa99076e16cd5483de7fe85a57dae12879c1371a5b32746f6e5b48d35",
           "pixel_width": 824,
           "pixel_height": 876,
           "title": "debug-active-80x40: quit"
         },
         {
           "file": "debug-active-80x40-review.png",
-          "sha256": "60199a86b24eeaf4ac4d38447c424016ade6b52aa8d16d890a4bd510ccbe57da",
-          "bytes": 99615,
+          "sha256": "28b32fc13d58eafb1ce2160c90e7df198ea99f8168944e73604230beadadcd1e",
+          "bytes": 99502,
           "viewport": "debug-active-80x40-review.viewport.txt",
-          "viewport_sha256": "8afd1c44b256e273391f04f37ead3deb9d02a6165640f0eabf19426c8ed51dd1",
+          "viewport_sha256": "eb44c16a00e9b16013d73e5ace7246903784e5ab2667c2764237a5539a3bc350",
           "columns": 80,
           "rows": 40,
           "source_end_byte": 4831,
-          "source_sha256": "c57eaf4c5903ba1c5d6ffa2ec0c83ca04a2ce54e00815668853afbfd4b304474",
+          "source_sha256": "d248357aa99076e16cd5483de7fe85a57dae12879c1371a5b32746f6e5b48d35",
           "pixel_width": 824,
           "pixel_height": 876,
           "title": "debug-active-80x40: review"
         },
         {
           "file": "debug-active-80x40-stopped.png",
-          "sha256": "f4b62000ef6d246626ff150a0a9c619270d38c3519287ec337537806b63e5c58",
-          "bytes": 100702,
+          "sha256": "a0bddda23b1fc2a4d07c04d9514caa684cd24f8476149c03cd69051b57dd1384",
+          "bytes": 97491,
           "viewport": "debug-active-80x40-stopped.viewport.txt",
-          "viewport_sha256": "edf7c463e0ca875c0a8e808d6c3e6262961a891123a09979280b9ba5ed8576be",
+          "viewport_sha256": "a77cdb3bd2d5011f80489b0196539eae72be88a4f808e76b0ecfc5ccfd3f1cc4",
           "columns": 80,
           "rows": 40,
-          "source_end_byte": 5057,
-          "source_sha256": "c57eaf4c5903ba1c5d6ffa2ec0c83ca04a2ce54e00815668853afbfd4b304474",
+          "source_end_byte": 5183,
+          "source_sha256": "d248357aa99076e16cd5483de7fe85a57dae12879c1371a5b32746f6e5b48d35",
           "pixel_width": 824,
           "pixel_height": 876,
           "title": "debug-active-80x40: stopped"
@@ -853,28 +853,28 @@
       "files": [
         {
           "file": "debug-active-80x40.ansi.txt",
-          "bytes": 5229,
-          "sha256": "c57eaf4c5903ba1c5d6ffa2ec0c83ca04a2ce54e00815668853afbfd4b304474"
+          "bytes": 5295,
+          "sha256": "d248357aa99076e16cd5483de7fe85a57dae12879c1371a5b32746f6e5b48d35"
         },
         {
           "file": "debug-active-80x40.txt",
-          "bytes": 5100,
-          "sha256": "55679bb9a65d3d6b153cebe022c7a8812666c6b9b150102cb3024153a821e815"
+          "bytes": 5164,
+          "sha256": "6c5d60d64dd1d2e7d8cf1bc14b3c31c9f458e5c41f8bf02a873eb52e3c2fe87f"
         },
         {
           "file": "debug-active-80x40.result.json",
           "bytes": 380,
-          "sha256": "1b00405ffd2ed279a2cfd91ff8ed3df4cd5ed6e3d1e6fa09ff5f8b7b2c09521f"
+          "sha256": "4a819f0c51f5ad93daa8874ab431af94e1bdcb8d06e6247a3f24825ac1112744"
         },
         {
           "file": "debug-active-80x40.events.jsonl",
-          "bytes": 75886,
-          "sha256": "f20fe5e660605388c2aaa93e94d8198419238c7df430109c8f1bd9834ee0a056"
+          "bytes": 76215,
+          "sha256": "6f284a795e3846f1b488007189eb6e5d30ea9eace6f6d46c715725aec196ed37"
         }
       ],
       "fixture_scope": "Actual CLI/control and owned test subprocesses; synthetic device or modelled actor only; no physical hardware qualification",
       "exit_code": 130,
-      "event_count": 135,
+      "event_count": 136,
       "modelled_actor": false,
       "physical_hardware_qualified": false
     },
@@ -886,28 +886,28 @@
       "images": [
         {
           "file": "debug-skip-80x40-paused.png",
-          "sha256": "170e9826c94d8438ef95c8e6e9c0d6e51c5a86af02e7f0754ae2306479cc8cf3",
-          "bytes": 115615,
+          "sha256": "d85e8537f395bddae59c5f6cfbab817563efa8e0267cdebfc69b610ca7acb714",
+          "bytes": 114936,
           "viewport": "debug-skip-80x40-paused.viewport.txt",
-          "viewport_sha256": "c6667f70042074e3fe6ef8f48493aa0d8d55b44bf7d2be2c3b28d80c885c267c",
+          "viewport_sha256": "0b8754d0eb620e90f19cde1939723fc95f2b6182ccfc64252d0303d5d97482e9",
           "columns": 80,
           "rows": 40,
           "source_end_byte": 4652,
-          "source_sha256": "95fc977c03f2ec11e1fd450ae05fd740cc1037aeb6a2090edf620089c69111c6",
+          "source_sha256": "9d94a3ddc364cb311f1cfdaae86e423b534732e78fc5af287fc5a3d78c379050",
           "pixel_width": 824,
           "pixel_height": 876,
           "title": "debug-skip-80x40: paused"
         },
         {
           "file": "debug-skip-80x40-skipped.png",
-          "sha256": "f789b14216d83b40f43c66ace934d4f8849495f4068ebb171e2a3a55c568e452",
-          "bytes": 114703,
+          "sha256": "df6a8dc9464720f20f44a39bb0cf7d2b88acad66df9a034c06cc0cc100148c1e",
+          "bytes": 114183,
           "viewport": "debug-skip-80x40-skipped.viewport.txt",
-          "viewport_sha256": "2eeaacec4b65d386bbbc22807df462d313d7e3aa9e9d3ccab6d9348e40efbc46",
+          "viewport_sha256": "46861eb5dad205f975173a834fac587087e922296837e5c5d3ea201315796fad",
           "columns": 80,
           "rows": 40,
           "source_end_byte": 4791,
-          "source_sha256": "95fc977c03f2ec11e1fd450ae05fd740cc1037aeb6a2090edf620089c69111c6",
+          "source_sha256": "9d94a3ddc364cb311f1cfdaae86e423b534732e78fc5af287fc5a3d78c379050",
           "pixel_width": 824,
           "pixel_height": 876,
           "title": "debug-skip-80x40: skipped"
@@ -917,12 +917,12 @@
         {
           "file": "debug-skip-80x40.ansi.txt",
           "bytes": 4874,
-          "sha256": "95fc977c03f2ec11e1fd450ae05fd740cc1037aeb6a2090edf620089c69111c6"
+          "sha256": "9d94a3ddc364cb311f1cfdaae86e423b534732e78fc5af287fc5a3d78c379050"
         },
         {
           "file": "debug-skip-80x40.txt",
           "bytes": 4763,
-          "sha256": "eddd2a467592d939c22c1be8aa19703495514966c2daf9e01a00bce6e6516ca4"
+          "sha256": "9b4399fe48cea4a4379a80e4ab7b00fc02da17f52b245b6299887b59a7725bd2"
         },
         {
           "file": "debug-skip-80x40.result.json",
@@ -931,8 +931,8 @@
         },
         {
           "file": "debug-skip-80x40.events.jsonl",
-          "bytes": 67005,
-          "sha256": "11776c76ce2bf61f21688e332d1a13aaaf7823c5351de8e2593e15968712b612"
+          "bytes": 66988,
+          "sha256": "35d127043516cda53ab8f590a88ae85b0d0747a0fc4ab6343601f5e77e3ae360"
         }
       ],
       "fixture_scope": "Actual CLI/control and owned test subprocesses; synthetic device or modelled actor only; no physical hardware qualification",
@@ -949,28 +949,28 @@
       "images": [
         {
           "file": "debug-eof-80x40-paused.png",
-          "sha256": "f0e1f385461e3d12caaedf8d40f5171341e06f905b951f932db612bed86baf27",
-          "bytes": 114054,
+          "sha256": "9217ae19dec81d938ef0de8adb4e8b3beb93bb2fd93fe248af9f065b858e3d7d",
+          "bytes": 114542,
           "viewport": "debug-eof-80x40-paused.viewport.txt",
-          "viewport_sha256": "2fd5f0c970d1c30bf354e2f404a903a684944868d60a1b55e13a0768aae056f2",
+          "viewport_sha256": "ed4e1d7f4cc4f23ec9ff80e4b9f3dbd59a32a3529b671ad0c7b6da14b38d151f",
           "columns": 80,
           "rows": 40,
           "source_end_byte": 4652,
-          "source_sha256": "532b1b136d8bff3254b4c1327f40902d6a385265b9f49fd53db5fefada83663f",
+          "source_sha256": "f13e3d9533bd5169e64311c55ce757ad6368af340a5f3b20e75ffab5f12281d4",
           "pixel_width": 824,
           "pixel_height": 876,
           "title": "debug-eof-80x40: paused"
         },
         {
           "file": "debug-eof-80x40-stopped.png",
-          "sha256": "40f9c7c07ee3402e1a3c7c95be88f1f8323b0768d4a218217f5575e03d8133e8",
-          "bytes": 116024,
+          "sha256": "de85f3023a4862070875edf7e09916f3823931fa7e7a664e5e3cdf25134243b4",
+          "bytes": 116664,
           "viewport": "debug-eof-80x40-stopped.viewport.txt",
-          "viewport_sha256": "1fbaab74460522e70439c77fde879e6c35480e0e67eebf983af609f0d8349904",
+          "viewport_sha256": "ede37ba530d0b568f07d86659c256b0231a21bb056cf1f3c13d4674092fa91c2",
           "columns": 80,
           "rows": 40,
           "source_end_byte": 4787,
-          "source_sha256": "532b1b136d8bff3254b4c1327f40902d6a385265b9f49fd53db5fefada83663f",
+          "source_sha256": "f13e3d9533bd5169e64311c55ce757ad6368af340a5f3b20e75ffab5f12281d4",
           "pixel_width": 824,
           "pixel_height": 876,
           "title": "debug-eof-80x40: stopped"
@@ -980,12 +980,12 @@
         {
           "file": "debug-eof-80x40.ansi.txt",
           "bytes": 4899,
-          "sha256": "532b1b136d8bff3254b4c1327f40902d6a385265b9f49fd53db5fefada83663f"
+          "sha256": "f13e3d9533bd5169e64311c55ce757ad6368af340a5f3b20e75ffab5f12281d4"
         },
         {
           "file": "debug-eof-80x40.txt",
           "bytes": 4788,
-          "sha256": "cd838c9cbff60440f4f73e364ca0f3698bdd65d37b38102979d4500e58cbe9f8"
+          "sha256": "634c0c1f6f19e6375a29c70d3db51b6981b08eb223d94ddeb9b97f879822d60e"
         },
         {
           "file": "debug-eof-80x40.result.json",
@@ -994,8 +994,8 @@
         },
         {
           "file": "debug-eof-80x40.events.jsonl",
-          "bytes": 67105,
-          "sha256": "64fe1b0894bdd3f8b5906a8d5a746eff512441612bd90f585c65fbcb9fa62ee5"
+          "bytes": 67089,
+          "sha256": "07e78b0849c08212aedac659afafc5315eb163f090ddb7284a680b06f93514ee"
         }
       ],
       "fixture_scope": "Actual CLI/control and owned test subprocesses; synthetic device or modelled actor only; no physical hardware qualification",
@@ -1012,14 +1012,14 @@
       "images": [
         {
           "file": "debug-timeout-80x40-deadline.png",
-          "sha256": "f56c2dc60bbb177a1f3c6df654fa66843edc18f001c46da2e979c6f46abec710",
-          "bytes": 120612,
+          "sha256": "b071b3b2a226e0f12b99b2298a88945aa1f0d7bc59736d6cf81c6e84e68a1bca",
+          "bytes": 120838,
           "viewport": "debug-timeout-80x40-deadline.viewport.txt",
-          "viewport_sha256": "bd24ddc779d25a9c7e086d663017a571b8d5514873d3374f53bc7513340587c3",
+          "viewport_sha256": "5bdb221866ce0c8142394235478c675a7a003951dcd4b14b85089052199444d3",
           "columns": 80,
           "rows": 40,
           "source_end_byte": 3598,
-          "source_sha256": "f7d93bb48a89cc15fba7e80bcf5630de91d7e6dbead1ee70ed71e5fb415e5d5b",
+          "source_sha256": "120cdde3c1705e5c38e1392357b7e90bf3e874b10b2e38de4a1a155659b52bb6",
           "pixel_width": 824,
           "pixel_height": 876,
           "title": "debug-timeout-80x40: deadline"
@@ -1029,12 +1029,12 @@
         {
           "file": "debug-timeout-80x40.ansi.txt",
           "bytes": 3678,
-          "sha256": "f7d93bb48a89cc15fba7e80bcf5630de91d7e6dbead1ee70ed71e5fb415e5d5b"
+          "sha256": "120cdde3c1705e5c38e1392357b7e90bf3e874b10b2e38de4a1a155659b52bb6"
         },
         {
           "file": "debug-timeout-80x40.txt",
           "bytes": 3521,
-          "sha256": "9edc9f2e8d1943c8b59ef779bddd085e665210c09ae777d3d9ba976835fc3e6b"
+          "sha256": "0ab48c834f720a8ed3ef173d0f533a654988786bdf94c3028e6a91a4e14e4534"
         },
         {
           "file": "debug-timeout-80x40.result.json",
@@ -1043,8 +1043,8 @@
         },
         {
           "file": "debug-timeout-80x40.events.jsonl",
-          "bytes": 60668,
-          "sha256": "cb4392ee31d968b488737cf0cbe1f0a7da5bb5c9366f9dd33447d1e4502f4cda"
+          "bytes": 60662,
+          "sha256": "1532d8cef6d5238185b8432b31ba5da3585f4d6c4791146ec46503b7c0f17d75"
         }
       ],
       "fixture_scope": "Actual CLI/control and owned test subprocesses; synthetic device or modelled actor only; no physical hardware qualification",
@@ -1061,28 +1061,28 @@
       "images": [
         {
           "file": "debug-sink-80x40-failed.png",
-          "sha256": "3e2727a38e3bddf5ab911513e2b7f4c39046a2d9cf74c006fdf8ed05ea9f53ad",
-          "bytes": 117964,
+          "sha256": "f276e1c3bfe5bc192cbecda75b31df83e0b91c45248d86608d3c3872cd2ed1a1",
+          "bytes": 118279,
           "viewport": "debug-sink-80x40-failed.viewport.txt",
-          "viewport_sha256": "45d6750b1d0175b14af08a121ce8ce7129be928c4f3f0ff115f30e2c16afda4f",
+          "viewport_sha256": "bc530ca3b4d58362d2ef123de425b3dce7d787c03fa55c3acd8aeff013f2d7cf",
           "columns": 80,
           "rows": 40,
           "source_end_byte": 3610,
-          "source_sha256": "55de0264e39c56d37bc48d15e8a584385fa7a247427ede5450ed7e8f1636e2cf",
+          "source_sha256": "918ef7375f59e122fd7af34a6d01acfd64a3af03510e1465c35f58cd74818580",
           "pixel_width": 824,
           "pixel_height": 876,
           "title": "debug-sink-80x40: failed"
         },
         {
           "file": "debug-sink-80x40-settled.png",
-          "sha256": "dd360ecfa2d49a38c6441c940823f9a795f8ca3d8d2344aa9f8cabaf8ba0e694",
-          "bytes": 110574,
+          "sha256": "700b5275861bfdac8dd36ca8322f5e6140c9035fcb85ad70b704a8b994860c5b",
+          "bytes": 110585,
           "viewport": "debug-sink-80x40-settled.viewport.txt",
-          "viewport_sha256": "283d00b8a6a2833b3fdc90143ba506735daf282addf3964f1ef0ef3ca87f8c74",
+          "viewport_sha256": "00af693f569d42f2dd3e7dc8e593e39d509674eb124099b294f4bba74e091de0",
           "columns": 80,
           "rows": 40,
           "source_end_byte": 4287,
-          "source_sha256": "55de0264e39c56d37bc48d15e8a584385fa7a247427ede5450ed7e8f1636e2cf",
+          "source_sha256": "918ef7375f59e122fd7af34a6d01acfd64a3af03510e1465c35f58cd74818580",
           "pixel_width": 824,
           "pixel_height": 876,
           "title": "debug-sink-80x40: settled"
@@ -1092,12 +1092,12 @@
         {
           "file": "debug-sink-80x40.ansi.txt",
           "bytes": 4287,
-          "sha256": "55de0264e39c56d37bc48d15e8a584385fa7a247427ede5450ed7e8f1636e2cf"
+          "sha256": "918ef7375f59e122fd7af34a6d01acfd64a3af03510e1465c35f58cd74818580"
         },
         {
           "file": "debug-sink-80x40.txt",
           "bytes": 4203,
-          "sha256": "46a7f3632876ee904990f0ca8f03e7c9b17e19f0204517ef36f4cc9fd2076ce7"
+          "sha256": "e5388ff19ffdc6180d881230383643b9c2ad5f64b57d9899660d898a6ccd28f4"
         },
         {
           "file": "debug-sink-80x40.result.json",
@@ -1106,13 +1106,13 @@
         },
         {
           "file": "debug-sink-80x40.events.jsonl",
-          "bytes": 54983,
-          "sha256": "303ea4cdd9f4ad7326fe99b65b004372cacffa1091442596a2e23aa226f09360"
+          "bytes": 54985,
+          "sha256": "22e8b9da5a6eec306897682eae7b12cbd79db583fe3fc2bbb619176f4ebdaf34"
         },
         {
           "file": "debug-sink-80x40.machine-prefix.jsonl",
           "bytes": 47449,
-          "sha256": "7d066b95b88061c75acd24abb3f167c3cc42b3023ea4a925cc0743852ae4ae05"
+          "sha256": "2ba67f83443a8f216dd4c0dcd9370d18f40f580c5c65262a3597554e6ea0c74a"
         }
       ],
       "fixture_scope": "Actual CLI/control and owned test subprocesses; synthetic device or modelled actor only; no physical hardware qualification",
@@ -1129,42 +1129,42 @@
       "images": [
         {
           "file": "debug-kernel-model-80x40-held.png",
-          "sha256": "a2058e0df27927a3dc369b2be75065188ef00984a4767f2f4850d51118727263",
-          "bytes": 115881,
+          "sha256": "1342ead4737ce3ce2edc6913b9c749a2dce93ea9c33e55ecf64fe914d5f79443",
+          "bytes": 116215,
           "viewport": "debug-kernel-model-80x40-held.viewport.txt",
-          "viewport_sha256": "817ebcf97264a5dea42a642e4a507c1a4eae059b14620c16888f29a72ebe2c8a",
+          "viewport_sha256": "4059358fcd1a1a377f1cb77542b987cffae786b3e218f571eaf4012dddda214e",
           "columns": 80,
           "rows": 40,
           "source_end_byte": 4696,
-          "source_sha256": "cdb2822f95a11cc317af8586319de2fe8725f1d66583c501388ab84d754cd9be",
+          "source_sha256": "78c24758a089b86391b26eb69e8b7dd36d5910108a14c10533cd9ca623321d3d",
           "pixel_width": 824,
           "pixel_height": 876,
           "title": "debug-kernel-model-80x40: held"
         },
         {
           "file": "debug-kernel-model-80x40-quit.png",
-          "sha256": "ea91ec2afb8114272d31fa6e10797bd44779cd6213b74c0657b147b847d72b80",
-          "bytes": 110021,
+          "sha256": "3b35939f90bcc2d455b6a1daf511a28404fe1d8947dd2885f74a4d90ca9d5ef9",
+          "bytes": 110345,
           "viewport": "debug-kernel-model-80x40-quit.viewport.txt",
-          "viewport_sha256": "c1aa1e07f277f282f025ddba0107df6b7b75907c38443dc7dc8868e264ca5385",
+          "viewport_sha256": "867b10a77638d129f5b4f0088e954adae8acbe834930e96c1655fb2725fcadbc",
           "columns": 80,
           "rows": 40,
           "source_end_byte": 4780,
-          "source_sha256": "cdb2822f95a11cc317af8586319de2fe8725f1d66583c501388ab84d754cd9be",
+          "source_sha256": "78c24758a089b86391b26eb69e8b7dd36d5910108a14c10533cd9ca623321d3d",
           "pixel_width": 824,
           "pixel_height": 876,
           "title": "debug-kernel-model-80x40: quit"
         },
         {
           "file": "debug-kernel-model-80x40-stopped.png",
-          "sha256": "14d566335f3456717f33d8e49c24a8cf21bf956f75331729fda07d26bea67dd8",
-          "bytes": 106461,
+          "sha256": "c470f1b5cbc46b04eccda016b739a37af6afd69de7c33a3fdc2c8ec9b67f13a9",
+          "bytes": 107111,
           "viewport": "debug-kernel-model-80x40-stopped.viewport.txt",
-          "viewport_sha256": "bfd3e1f756b310fd8523bda4fe789dfb629a41dfc1991cc9cc0a0d3e3484f359",
+          "viewport_sha256": "f9abbf41fd4723a9e42909db3b562ba41ea76d380cef1792ccc4bdf59d2f31ff",
           "columns": 80,
           "rows": 40,
           "source_end_byte": 4920,
-          "source_sha256": "cdb2822f95a11cc317af8586319de2fe8725f1d66583c501388ab84d754cd9be",
+          "source_sha256": "78c24758a089b86391b26eb69e8b7dd36d5910108a14c10533cd9ca623321d3d",
           "pixel_width": 824,
           "pixel_height": 876,
           "title": "debug-kernel-model-80x40: stopped"
@@ -1174,12 +1174,12 @@
         {
           "file": "debug-kernel-model-80x40.ansi.txt",
           "bytes": 5000,
-          "sha256": "cdb2822f95a11cc317af8586319de2fe8725f1d66583c501388ab84d754cd9be"
+          "sha256": "78c24758a089b86391b26eb69e8b7dd36d5910108a14c10533cd9ca623321d3d"
         },
         {
           "file": "debug-kernel-model-80x40.txt",
           "bytes": 4885,
-          "sha256": "4079c381d16670e237a78a371d874a0bd6139be48f6ce8cc8485d1c58721809c"
+          "sha256": "97673e3f8db97cf353770c06a411f4d4354d06914974ff4583d37c5cff576404"
         },
         {
           "file": "debug-kernel-model-80x40.result.json",
@@ -1188,8 +1188,8 @@
         },
         {
           "file": "debug-kernel-model-80x40.events.jsonl",
-          "bytes": 69824,
-          "sha256": "60eba9add50697d61a5fd1ff76859ba3cb5ce9b495ca663b744abc1ec071e287"
+          "bytes": 69809,
+          "sha256": "ca336e4ba9ebd0bbc097a5f429012b7dcede2960af6452d8b3d3aa3684177e2d"
         }
       ],
       "fixture_scope": "Actual CLI/control and owned test subprocesses; synthetic device or modelled actor only; no physical hardware qualification",
@@ -1213,7 +1213,7 @@
           "columns": 80,
           "rows": 40,
           "source_end_byte": 3701,
-          "source_sha256": "1ad48332a79821976d7cb48b179690d30def4c1dfae9ed6d409a0d6cfe263c01",
+          "source_sha256": "52bccd6bd6313bfca5ed790d3acb08548af64df4bcf696b83489df56e31dadda",
           "pixel_width": 824,
           "pixel_height": 876,
           "title": "debug-firmware-model-80x40: firmware"
@@ -1227,7 +1227,7 @@
           "columns": 80,
           "rows": 40,
           "source_end_byte": 3787,
-          "source_sha256": "1ad48332a79821976d7cb48b179690d30def4c1dfae9ed6d409a0d6cfe263c01",
+          "source_sha256": "52bccd6bd6313bfca5ed790d3acb08548af64df4bcf696b83489df56e31dadda",
           "pixel_width": 824,
           "pixel_height": 876,
           "title": "debug-firmware-model-80x40: quit"
@@ -1237,12 +1237,12 @@
         {
           "file": "debug-firmware-model-80x40.ansi.txt",
           "bytes": 3795,
-          "sha256": "1ad48332a79821976d7cb48b179690d30def4c1dfae9ed6d409a0d6cfe263c01"
+          "sha256": "52bccd6bd6313bfca5ed790d3acb08548af64df4bcf696b83489df56e31dadda"
         },
         {
           "file": "debug-firmware-model-80x40.txt",
           "bytes": 3709,
-          "sha256": "c48e0014d9fe0f143f3c7203d0947a530863e2cf892816b14a206f181db9d156"
+          "sha256": "6b0c3567d79e72aa2cd7f1166db08c09c87a9ec634c8a007d00133edd45a1ae5"
         },
         {
           "file": "debug-firmware-model-80x40.result.json",
@@ -1251,8 +1251,8 @@
         },
         {
           "file": "debug-firmware-model-80x40.events.jsonl",
-          "bytes": 50744,
-          "sha256": "471e7e6be2bd0a60a36f7faad202b28b1042a1fd35a41ffe7a548476139e37ef"
+          "bytes": 50730,
+          "sha256": "764ade4ce4741ca80d7027799b72a3caa2ed67f035d4eb82d39a277263a4166e"
         }
       ],
       "fixture_scope": "Actual CLI/control and owned test subprocesses; synthetic device or modelled actor only; no physical hardware qualification",
@@ -1269,28 +1269,28 @@
       "images": [
         {
           "file": "debug-recovery-yes-80x40-choice.png",
-          "sha256": "3d93763ca0fa187b72f253ee6b954619b1b84d8a74f195b6c5c835eba1aa4785",
-          "bytes": 136784,
+          "sha256": "00780c95e9174c45100aa7204d7f0bf12c856eb2bd090594f2c61157615d1f30",
+          "bytes": 137758,
           "viewport": "debug-recovery-yes-80x40-choice.viewport.txt",
-          "viewport_sha256": "5e99240792406caed5c5af62cf896c85a5eca3c810ac5dc9aefe70201b9f630d",
+          "viewport_sha256": "df6209598345508b16f9e55616644b993e424fbd9c841a2d9c33315ad2e84dc8",
           "columns": 80,
           "rows": 40,
           "source_end_byte": 16409,
-          "source_sha256": "05bde8051e1cfe2e6c63af4b42caca76379d601f3e8c21ca931d52b565c971fc",
+          "source_sha256": "de0a0c79be29132d0a15230afed5af976133bfb8d4145a1ad544c7c3e80ed29d",
           "pixel_width": 824,
           "pixel_height": 876,
           "title": "debug-recovery-yes-80x40: choice"
         },
         {
           "file": "debug-recovery-yes-80x40-remedy.png",
-          "sha256": "b36b88180a8e38efaf19c89d7349f61ad28115f35cb91302f013221b656057ac",
-          "bytes": 135199,
+          "sha256": "5337a6f4e93ee7ea371542c52be1ac74a8571f86755ff49813997e6742df0fbf",
+          "bytes": 136334,
           "viewport": "debug-recovery-yes-80x40-remedy.viewport.txt",
-          "viewport_sha256": "83476d388350bfd8df2f98f25c4bfae319bc58d5057877d4ed144b8af43488e9",
+          "viewport_sha256": "7f3e5fd36ae12d99d6bfe182e0773aad47feb2f32550a29eb2a79f3d7c52812e",
           "columns": 80,
           "rows": 40,
           "source_end_byte": 16994,
-          "source_sha256": "05bde8051e1cfe2e6c63af4b42caca76379d601f3e8c21ca931d52b565c971fc",
+          "source_sha256": "de0a0c79be29132d0a15230afed5af976133bfb8d4145a1ad544c7c3e80ed29d",
           "pixel_width": 824,
           "pixel_height": 876,
           "title": "debug-recovery-yes-80x40: remedy"
@@ -1304,7 +1304,7 @@
           "columns": 80,
           "rows": 40,
           "source_end_byte": 24542,
-          "source_sha256": "05bde8051e1cfe2e6c63af4b42caca76379d601f3e8c21ca931d52b565c971fc",
+          "source_sha256": "de0a0c79be29132d0a15230afed5af976133bfb8d4145a1ad544c7c3e80ed29d",
           "pixel_width": 824,
           "pixel_height": 876,
           "title": "debug-recovery-yes-80x40: conclusion"
@@ -1314,12 +1314,12 @@
         {
           "file": "debug-recovery-yes-80x40.ansi.txt",
           "bytes": 24542,
-          "sha256": "05bde8051e1cfe2e6c63af4b42caca76379d601f3e8c21ca931d52b565c971fc"
+          "sha256": "de0a0c79be29132d0a15230afed5af976133bfb8d4145a1ad544c7c3e80ed29d"
         },
         {
           "file": "debug-recovery-yes-80x40.txt",
           "bytes": 24096,
-          "sha256": "3f02ed5491ea279db4e394fafbec464d89fa563c8729f201f82561763f46fd17"
+          "sha256": "9d5c8ef35fc0adf056d52354ca4fd3b728809cd0c921b7452a9d3d5d5d23379a"
         },
         {
           "file": "debug-recovery-yes-80x40.result.json",
@@ -1328,8 +1328,8 @@
         },
         {
           "file": "debug-recovery-yes-80x40.events.jsonl",
-          "bytes": 581369,
-          "sha256": "1c4ff2bb0b94ed576fef133512816fc4dfd984a7881c9af9f3171ae3d51e7d25"
+          "bytes": 581336,
+          "sha256": "42bb72a4a313ae3f52e56649f1e9d87ab01d3ecf3a7aa2514dcfca2d4dd073f3"
         }
       ],
       "fixture_scope": "Actual CLI/control and owned test subprocesses; synthetic device or modelled actor only; no physical hardware qualification",
@@ -1346,28 +1346,28 @@
       "images": [
         {
           "file": "debug-recovery-no-80x40-choice.png",
-          "sha256": "4dd835ff4e112b00a9f39c9d64d5ccf620fd97d285141aa7b81fe88e2a38209d",
-          "bytes": 136587,
+          "sha256": "6b8a1d754d33c34a8af8d7af77867fd9928f5484a73229c06750e7611ec99af4",
+          "bytes": 137739,
           "viewport": "debug-recovery-no-80x40-choice.viewport.txt",
-          "viewport_sha256": "5e99240792406caed5c5af62cf896c85a5eca3c810ac5dc9aefe70201b9f630d",
+          "viewport_sha256": "9572656796d331b608fb750ae06b329f07757bdec84a5d32ac7631c2ed061a0e",
           "columns": 80,
           "rows": 40,
           "source_end_byte": 16409,
-          "source_sha256": "d5ce69c3a27827d1647c763eb0cb4dba12ea8b1422deb57b4eb4f4cc501cf7f7",
+          "source_sha256": "903b5cd8ffa87380fdcce4541c9642bb9c817bfea7e28bafc24e32f80f44fada",
           "pixel_width": 824,
           "pixel_height": 876,
           "title": "debug-recovery-no-80x40: choice"
         },
         {
           "file": "debug-recovery-no-80x40-conclusion.png",
-          "sha256": "5314f941fe089167793051eeabeb45dec82271b4cef353c8ebbd7eef67c32f40",
-          "bytes": 121499,
+          "sha256": "11bdf066a14ff56e5948dfdf7314dd1694c2062cdb2f07622dc64bba67882079",
+          "bytes": 122084,
           "viewport": "debug-recovery-no-80x40-conclusion.viewport.txt",
-          "viewport_sha256": "ae9b9ffba4a8bf70e20b8d56bfc61c3af1f67903cca63a1c44ee6c9f7ef6086a",
+          "viewport_sha256": "01e2e5b91a5b76eb6778cc4c142c7c9a26aed034c590673073c114a5eb30d27f",
           "columns": 80,
           "rows": 40,
           "source_end_byte": 21058,
-          "source_sha256": "d5ce69c3a27827d1647c763eb0cb4dba12ea8b1422deb57b4eb4f4cc501cf7f7",
+          "source_sha256": "903b5cd8ffa87380fdcce4541c9642bb9c817bfea7e28bafc24e32f80f44fada",
           "pixel_width": 824,
           "pixel_height": 876,
           "title": "debug-recovery-no-80x40: conclusion"
@@ -1377,12 +1377,12 @@
         {
           "file": "debug-recovery-no-80x40.ansi.txt",
           "bytes": 21058,
-          "sha256": "d5ce69c3a27827d1647c763eb0cb4dba12ea8b1422deb57b4eb4f4cc501cf7f7"
+          "sha256": "903b5cd8ffa87380fdcce4541c9642bb9c817bfea7e28bafc24e32f80f44fada"
         },
         {
           "file": "debug-recovery-no-80x40.txt",
           "bytes": 20683,
-          "sha256": "d76eb3cd023f488c4016f28243ccd38ef1c1ad193bc901eaa39faafb99e06268"
+          "sha256": "31edfd5484e26c96e8a55613c4e00134870c194635094c4fb92a87378142349d"
         },
         {
           "file": "debug-recovery-no-80x40.result.json",
@@ -1391,8 +1391,8 @@
         },
         {
           "file": "debug-recovery-no-80x40.events.jsonl",
-          "bytes": 481088,
-          "sha256": "5240ef2dc111fe783b717abfc5b041522293474d5fef4f99b33f450e0154d1c2"
+          "bytes": 481081,
+          "sha256": "600ad34df3b4a78414d9d82c2c3530f7e4dd989264eccd1d9328784de0d6a454"
         }
       ],
       "fixture_scope": "Actual CLI/control and owned test subprocesses; synthetic device or modelled actor only; no physical hardware qualification",
@@ -1409,28 +1409,28 @@
       "images": [
         {
           "file": "debug-recovery-strict-80x40-strict.png",
-          "sha256": "056614983f0f56445d1ed0c09f18081eec9b1c2ee77437f4808ba5420ca4889e",
-          "bytes": 137076,
+          "sha256": "a3eacdedad9678210f733022efc4a8f80d878eda985fb78d8ae51905b41e6e76",
+          "bytes": 139788,
           "viewport": "debug-recovery-strict-80x40-strict.viewport.txt",
-          "viewport_sha256": "17b45247105b3166e643b68871f84793c1efdd9ff873f438008c03f1bf9332b9",
+          "viewport_sha256": "e71fd4735a7e41125d04a7ba7d00f7d75fced4004b0c61208e7f8d10c30afcf9",
           "columns": 80,
           "rows": 40,
           "source_end_byte": 16209,
-          "source_sha256": "ea35c59ebdbfc9b52b69e2c569e48fc35ff1cf87110c21286ade0126ed8783c9",
+          "source_sha256": "5857a30623971c8c5f4c9b9a56f953b93376ba6c4aeb829a6eb4ce430a0560bd",
           "pixel_width": 824,
           "pixel_height": 876,
           "title": "debug-recovery-strict-80x40: strict"
         },
         {
           "file": "debug-recovery-strict-80x40-continuation.png",
-          "sha256": "98eeff13cfa58b6103c6a69b120f12342d4980ced95a953f6693e4d403d733dc",
-          "bytes": 136995,
+          "sha256": "a270543ecbf850960f7a22067d7d2b995c66cef927afe49590bfd46155e48528",
+          "bytes": 139203,
           "viewport": "debug-recovery-strict-80x40-continuation.viewport.txt",
-          "viewport_sha256": "b6897eb6aa045a69fc87c795fabec2eabc72bef5420274c49943cff62acc019a",
+          "viewport_sha256": "a46267ec969006b0ce36dfab54741bddda13f5ffa7bd4b801e2ab353df44ec10",
           "columns": 80,
           "rows": 40,
           "source_end_byte": 16512,
-          "source_sha256": "ea35c59ebdbfc9b52b69e2c569e48fc35ff1cf87110c21286ade0126ed8783c9",
+          "source_sha256": "5857a30623971c8c5f4c9b9a56f953b93376ba6c4aeb829a6eb4ce430a0560bd",
           "pixel_width": 824,
           "pixel_height": 876,
           "title": "debug-recovery-strict-80x40: continuation"
@@ -1444,7 +1444,7 @@
           "columns": 80,
           "rows": 40,
           "source_end_byte": 25386,
-          "source_sha256": "ea35c59ebdbfc9b52b69e2c569e48fc35ff1cf87110c21286ade0126ed8783c9",
+          "source_sha256": "5857a30623971c8c5f4c9b9a56f953b93376ba6c4aeb829a6eb4ce430a0560bd",
           "pixel_width": 824,
           "pixel_height": 876,
           "title": "debug-recovery-strict-80x40: conclusion"
@@ -1454,12 +1454,12 @@
         {
           "file": "debug-recovery-strict-80x40.ansi.txt",
           "bytes": 25386,
-          "sha256": "ea35c59ebdbfc9b52b69e2c569e48fc35ff1cf87110c21286ade0126ed8783c9"
+          "sha256": "5857a30623971c8c5f4c9b9a56f953b93376ba6c4aeb829a6eb4ce430a0560bd"
         },
         {
           "file": "debug-recovery-strict-80x40.txt",
           "bytes": 24914,
-          "sha256": "ec65106315a0b61a6c8160d170eb8d6a025da97ca53e4348e17b0f65d39f953f"
+          "sha256": "0dbd242405563a650a670aff510528ce603c13958c789722790ce3925ffe07d1"
         },
         {
           "file": "debug-recovery-strict-80x40.result.json",
@@ -1468,8 +1468,8 @@
         },
         {
           "file": "debug-recovery-strict-80x40.events.jsonl",
-          "bytes": 598628,
-          "sha256": "ba6445dfcf158ab5a87754310c8b28cc7698983a51ad34392572f9ce103b959f"
+          "bytes": 598576,
+          "sha256": "08b102e1511343a3263cd2dce4931d9b381152d79c4e72ae8de8081f034ec3a7"
         }
       ],
       "fixture_scope": "Actual CLI/control and owned test subprocesses; synthetic device or modelled actor only; no physical hardware qualification",

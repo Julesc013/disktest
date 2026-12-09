@@ -1,7 +1,7 @@
-DiskTools read-only status: "/tmp/disktest-route-gallery-nxco_gig/system scope never applied"
+DiskTools read-only status: "/tmp/disktest-route-gallery-fejxrvug/system scope never applied"
 Scope: system
 disktest: not-installed (recorded version null)
-  Entry: "/tmp/disktest-route-gallery-nxco_gig/system scope never applied/bin/disktest" | PATH: null
-  Entry: "/tmp/disktest-route-gallery-nxco_gig/system scope never applied/bin/disktest-inventory" | PATH: null
+  Entry: "/tmp/disktest-route-gallery-fejxrvug/system scope never applied/bin/disktest" | PATH: null
+  Entry: "/tmp/disktest-route-gallery-fejxrvug/system scope never applied/bin/disktest-inventory" | PATH: null
 Transaction: none-observed
 No changes. Use --json for recorded configuration, paths and file observations.

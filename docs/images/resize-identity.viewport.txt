@@ -27,7 +27,7 @@ next/prev | list | refresh | Help [?] |
 Quit [q]
 Device: 1
 
-[12:28:20] Checking identity, sector format, health and whether the drive is in use...
+[01:19:44] Checking identity, sector format, health and whether the drive is in use...
 
 Selected drive
 --------------

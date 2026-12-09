@@ -1,6 +1,6 @@
 {
   "exit_code": 130,
-  "event_count": 135,
+  "event_count": 136,
   "scope": "Actual CLI/control and owned test subprocesses; synthetic device or modelled actor only; no physical hardware qualification",
   "invocation_finish": [
     {

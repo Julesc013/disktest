@@ -1,4 +1,4 @@
-DiskTools installer: [Errno 13] Permission denied: '/tmp/disktest-route-gallery-nxco_gig/readonly pr
+DiskTools installer: [Errno 13] Permission denied: '/tmp/disktest-route-gallery-fejxrvug/readonly pr
 efix/share'
 Choose a writable owned user/custom/portable prefix, or review the explicit administrator-owned syst
 em scope. Check status and pending recovery before retrying; no automatic elevation was attempted.

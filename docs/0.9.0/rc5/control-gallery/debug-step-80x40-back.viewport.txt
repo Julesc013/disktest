@@ -1,7 +1,7 @@
-[12:31:15] EXIT [SYNTHETIC] status=0 elapsed=0.001s
-[12:31:15] STEP  CMD [SYNTHETIC] sg_logs --all /dev/sg77
-[12:31:15] EXIT [SYNTHETIC] status=0 elapsed=0.001s
-[12:31:15] OK  Stage 1/10 complete.
+[01:22:43] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[01:22:43] STEP  CMD [SYNTHETIC] sg_logs --all /dev/sg77
+[01:22:43] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[01:22:43] OK  Stage 1/10 complete.
 Stage complete: baseline
 Continue [Enter] | Back [b] | Quit [q]
 Next action [Continue]: b
@@ -33,7 +33,7 @@ optional steps do not replace missing requirements.
              remains
   Temperature: off; reported values are still recorded
 Work order confirmed for this procedure.
-[12:31:15] NOTE  Already completed work cannot be undone; back reviews the
+[01:22:43] NOTE  Already completed work cannot be undone; back reviews the
                  existing plan only.
 Stage complete: baseline
 Continue [Enter] | Back [b] | Quit [q]

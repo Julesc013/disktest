@@ -1,49 +1,49 @@
-e.presented category=debug target="73faac670c61ca565e9237a7" command="" monotoni
-c_seconds=0.1194336430000078 {"actions": [{"aliases": [], "key": "yes", "label":
- "Yes", "mnemonic": "y"}, {"aliases": [], "key": "no", "label": "No", "mnemonic"
-: "n"}], "attempt": 1, "decision_id": "d8890367f73e6567c60f56e0cc30c0b4:D000007"
-, "default": "no", "escape": "back", "help": "Confirm the order, physical part, 
-intended system and required coverage. Yes confirms all four checks; No asks whe
-ther to quit. If unsure, choose No. Back returns to drive selection. This check 
-does not start the procedure.", "hint": "", "label": "Are all these work-order c
-hecks complete", "quit_confirmation": false, "requires_quit_confirmation": true}
+c_seconds=0.16505119400000012 {"actions": [{"aliases": [], "key": "yes", "label"
+: "Yes", "mnemonic": "y"}, {"aliases": [], "key": "no", "label": "No", "mnemonic
+": "n"}], "attempt": 1, "decision_id": "d7efef7fe1494e22762e1c62870aef21:D000007
+", "default": "no", "escape": "back", "help": "Confirm the order, physical part,
+ intended system and required coverage. Yes confirms all four checks; No asks wh
+ether to quit. If unsure, choose No. Back returns to drive selection. This check
+ does not start the procedure.", "hint": "", "label": "Are all these work-order 
+checks complete", "quit_confirmation": false, "requires_quit_confirmation": true
+}
 Arrows/Tab: focus | Enter: select | Esc: Back
 Yes [y] | > No [n] <
 Are all these work-order checks complete [No]: 
-[d8890367f73e6567c60f56e0cc30c0b4 #135 2026-12-07T12:29:21.377941+00:00] dialogu
-e.resolved category=debug target="73faac670c61ca565e9237a7" command="" monotonic
-_seconds=0.13749239300000227 {"attempt": 1, "canonical": "yes", "decision_id": "
-d8890367f73e6567c60f56e0cc30c0b4:D000007", "disposition": "accepted"}
+[d7efef7fe1494e22762e1c62870aef21 #135 2026-12-09T01:20:55.237151+00:00] dialogu
+e.resolved category=debug target="6440c56c96b005b8100e4734" command="" monotonic
+_seconds=0.1881868000000111 {"attempt": 1, "canonical": "yes", "decision_id": "d
+7efef7fe1494e22762e1c62870aef21:D000007", "disposition": "accepted"}
 
 Work order confirmed for this procedure.
   Target:    /dev/sdz | SIMULATED WORKSHOP HDD | SIM-SATA-HDD
-[d8890367f73e6567c60f56e0cc30c0b4 #138 2026-12-07T12:29:21.378699+00:00] target.
-layout_review category=debug target="73faac670c61ca565e9237a7" command="" monoto
-nic_seconds=0.1382497570000112 {"identity": "sim-wwn-sata-hdd", "layout": {"part
+[d7efef7fe1494e22762e1c62870aef21 #138 2026-12-09T01:20:55.238093+00:00] target.
+layout_review category=debug target="6440c56c96b005b8100e4734" command="" monoto
+nic_seconds=0.1891273839999883 {"identity": "sim-wwn-sata-hdd", "layout": {"part
 itions": [], "probe_complete": true, "signatures": [], "state": "unrecognized"},
  "path": "/dev/sdz", "planned_mutation": true, "usage_state": "inactive"}
 No recognized partition or signature is not proof that the drive is empty.
 Erases existing partitions and data on this drive.
-[d8890367f73e6567c60f56e0cc30c0b4 #141 2026-12-07T12:29:21.379462+00:00] dialogu
-e.presented category=debug target="73faac670c61ca565e9237a7" command="" monotoni
-c_seconds=0.13901312100000496 {"actions": [{"aliases": [], "key": "yes", "label"
-: "Yes", "mnemonic": "y"}, {"aliases": [], "key": "no", "label": "No", "mnemonic
-": "n"}, {"aliases": [], "key": "options", "label": "Options", "mnemonic": "o"},
- {"aliases": [], "key": "details", "label": "Details", "mnemonic": "d"}, {"alias
-es": [], "key": "change", "label": "Change drive", "mnemonic": "c"}, {"aliases":
- [], "key": "help", "label": "Help", "mnemonic": "h"}, {"aliases": [], "key": "q
-uit", "label": "Quit", "mnemonic": "q"}, {"aliases": [], "key": "preserve", "lab
-el": "Preserve data", "mnemonic": "p"}], "attempt": 1, "decision_id": "d8890367f
-73e6567c60f56e0cc30c0b4:D000008", "default": "no", "escape": "stay", "help": "Ye
-s starts the displayed procedure, including any scoped changes above. No asks wh
-ether to quit, with No as the initial default. y/n are accepted. Options changes
- the proposal; Preserve data reviews a wholly nonmutating scope; Details shows t
-he plan, commands and observations. Change drive finalizes this target session b
-efore a new review. Escape stays at Review. Quit opens a protected No-default qu
-estion. Expert plan/commands/settings/edit/investigate/exceptions words remain a
-vailable. Missing required evidence still prevents PASS.", "hint": "", "label": 
-"Start this procedure", "quit_confirmation": false, "requires_quit_confirmation"
-: true}
+[d7efef7fe1494e22762e1c62870aef21 #141 2026-12-09T01:20:55.238944+00:00] dialogu
+e.presented category=debug target="6440c56c96b005b8100e4734" command="" monotoni
+c_seconds=0.1899782650000077 {"actions": [{"aliases": [], "key": "yes", "label":
+ "Yes", "mnemonic": "y"}, {"aliases": [], "key": "no", "label": "No", "mnemonic"
+: "n"}, {"aliases": [], "key": "options", "label": "Options", "mnemonic": "o"}, 
+{"aliases": [], "key": "details", "label": "Details", "mnemonic": "d"}, {"aliase
+s": [], "key": "change", "label": "Change drive", "mnemonic": "c"}, {"aliases": 
+[], "key": "help", "label": "Help", "mnemonic": "h"}, {"aliases": [], "key": "qu
+it", "label": "Quit", "mnemonic": "q"}, {"aliases": [], "key": "preserve", "labe
+l": "Preserve data", "mnemonic": "p"}], "attempt": 1, "decision_id": "d7efef7fe1
+494e22762e1c62870aef21:D000008", "default": "no", "escape": "stay", "help": "Yes
+ starts the displayed procedure, including any scoped changes above. No asks whe
+ther to quit, with No as the initial default. y/n are accepted. Options changes 
+the proposal; Preserve data reviews a wholly nonmutating scope; Details shows th
+e plan, commands and observations. Change drive finalizes this target session be
+fore a new review. Escape stays at Review. Quit opens a protected No-default que
+stion. Expert plan/commands/settings/edit/investigate/exceptions words remain av
+ailable. Missing required evidence still prevents PASS.", "hint": "", "label": "
+Start this procedure", "quit_confirmation": false, "requires_quit_confirmation":
+ true}
 Arrows/Tab: focus | Enter: select | Esc: stay here
 Yes [y] | > No [n] < | Options [o] | Details [d] | Change drive [c] | Help [h] |
 Quit [q] | Preserve data [p]

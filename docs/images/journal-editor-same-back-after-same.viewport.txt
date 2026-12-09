@@ -18,7 +18,7 @@ Options > Display and recording
 -------------------------------
    1  Display detail               normal
    2  Activity log                 debug:
-                                   /tmp/disktest-captures-8oa6powa/journal-edito
+                                   /tmp/disktest-captures-agu7ns19/journal-edito
                                    r-same-back/active.jsonl
    3  Progress display             auto
    4  Terminal colour              auto
@@ -39,7 +39,7 @@ Options > Display and recording
 -------------------------------
    1  Display detail               normal
    2  Activity log                 debug:
-                                   /tmp/disktest-captures-8oa6powa/journal-edito
+                                   /tmp/disktest-captures-agu7ns19/journal-edito
                                    r-same-back/active.jsonl
    3  Progress display             auto
    4  Terminal colour              auto

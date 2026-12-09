@@ -1,5 +1,5 @@
-[12:29:18] EXIT [SYNTHETIC] status=0 elapsed=0.001s
-[12:29:18] OK  Stage 9/9 complete.
+[01:20:51] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[01:20:51] OK  Stage 9/9 complete.
 
 Result
 ------------
@@ -21,7 +21,7 @@ Completed work
 --------------
   Device:    /dev/sdz | SYNTHETIC SIMULATION
   Identity:  SIMULATED WORKSHOP HDD | SIM-SATA-HDD
-  Steps:     8 complete / 9 planned; 1 not needed | elapsed 0.7s
+  Steps:     8 complete / 9 planned; 1 not needed | elapsed 0.4s
   Native time: 0.0s summed subprocess wall time; 0.0s controlled pauses
                (including discovery). Firmware/device active time is not
                measured by this sum.
@@ -45,10 +45,10 @@ NOT NEEDED long 0.0s Extended self-test if no full host pass completes
 8 stages completed; --output verbose shows individual stage timings.
   Work order: checked by operator; technical result and company acceptance
               remain distinct
-  Evidence:  /tmp/disktest-captures-8oa6powa/hdd-success-recorded/synthetic-sess
+  Evidence:  /tmp/disktest-captures-agu7ns19/hdd-success-recorded/synthetic-sess
              ion.log.txt | debug | final synchronization pending
-  Recovery:  /tmp/disktest-captures-8oa6powa/hdd-success-recorded/disktest-179f0
-             376ce2c817e512f2a4ba663b65d.recovery.json | settings only; fresh
+  Recovery:  /tmp/disktest-captures-agu7ns19/hdd-success-recorded/disktest-ee392
+             c4759749015a8b6dc72f8d3396f.recovery.json | settings only; fresh
              procedure approval required
 Coverage refers to exposed logical addresses. It does not certify future
 reliability, inaccessible media, sanitization or end-to-end protection tags.
@@ -59,7 +59,7 @@ Done [e] | Details [d] | Save report [s]
 Completed run [Done]: done
 
 Log saved and synchronized:
-/tmp/disktest-captures-8oa6powa/hdd-success-recorded/synthetic-session.log.txt.
+/tmp/disktest-captures-agu7ns19/hdd-success-recorded/synthetic-session.log.txt.
 Final synchronized sequence: 749. Post-close receipt; not written to the closed
 journal.
 

@@ -3,10 +3,10 @@ Advisory drive inventory — does not select a target
 ---------------------------------------------------
   Provider:  stock (explicit invocation); 3 s per route
 Stock lsblk listing; the internal selector checks devices independently.
-[12:31:37] NOTE  Cancel requested; waiting for actual worker exit. Ownership
+[01:23:07] NOTE  Cancel requested; waiting for actual worker exit. Ownership
                  retained; partial work is not a pass.
-Captured diagnostic C6a12c576c22fd1a9-000001 | 2026-12-07T12:31:37.657466+00:00
-Captured source: /tmp/disktest-provider-fixture-84txpf2g/lsblk --output
+Captured diagnostic C64e01442e21d79e5-000001 | 2026-12-09T01:23:07.376125+00:00
+Captured source: /tmp/disktest-provider-fixture-8502jj4d/lsblk --output
 NAME,SIZE,TYPE
 Diagnostic status 130; incomplete capture/operation
 

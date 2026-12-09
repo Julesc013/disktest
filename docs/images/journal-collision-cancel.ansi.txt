@@ -1,7 +1,7 @@
 
-[1;36mDISKTEST 0.9.0-rc.5 | SIMULATION - no real device access[0m
+[1;36mDISKTEST 0.9.0-rc.6 | SIMULATION - no real device access[0m
 [2m--------------------------------------------------------[0m
-[2m2026-12-07 12:29:33 UTC[0m
+[2m2026-12-09 01:21:08 UTC[0m
 SYNTHETIC: 512e ATA/SATA HDD; metadata, sample, one full zero write
 Activity files can include device serials and local paths. Concise/normal retain
 summaries; verbose/debug retain complete application events. Nothing is
@@ -15,11 +15,11 @@ remain even if a later target is rejected.[0m
 A new private regular file (0600) is required on proven storage. Existing files
 are never overwritten or appended.
 [1;36mLog destination
-[/home/runner/.local/state/disktest/logs/session-e104bc993b6672ecd784ff84a50a975
-6-000013.jsonl]: [0m/tmp/disktest-captures-8oa6powa/journal-collision-cancel/occupied
+[/home/runner/.local/state/disktest/logs/session-8d0a04d8b88a3deac1174d0b8f43d2e
+b-000013.jsonl]: [0m/tmp/disktest-captures-agu7ns19/journal-collision-cancel/occupied
 
-[2m[12:29:33] [0m[1;33mNOTE  [0m[1;33mCannot create evidence log[0m
-[1;33m                 /tmp/disktest-captures-8oa6powa/journal-collision-cancel/occupi
+[2m[01:21:08] [0m[1;33mNOTE  [0m[1;33mCannot create evidence log[0m
+[1;33m                 /tmp/disktest-captures-agu7ns19/journal-collision-cancel/occupi
                  ed: [Errno 17] File exists: 'occupied'. No log file was
                  created.[0m
 Change chooses another exact path. None is an explicit opt-out. Cancel closes

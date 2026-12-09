@@ -1,17 +1,17 @@
-DiskTools uninstall preview: /tmp/disktest-route-gallery-nxco_gig/custom prefix ü
+DiskTools uninstall preview: /tmp/disktest-route-gallery-fejxrvug/custom prefix ü
 Scope: custom
 Python: not required to remove recorded files
-Product: disktest | recorded version: 0.9.0-rc.5 | selected version: remove recorded product
-  remove  disktest      /tmp/disktest-route-gallery-nxco_gig/custom prefix ü/bin/disktest
-  remove  disktest      /tmp/disktest-route-gallery-nxco_gig/custom prefix ü/bin/disktest-inventory
-  remove  disktest      /tmp/disktest-route-gallery-nxco_gig/custom prefix ü/share/disktest/versions
-/0.9.0-rc.5-d4c5d9c2dc070bb8/disktest.py
-  remove  disktest      /tmp/disktest-route-gallery-nxco_gig/custom prefix ü/share/disktest/versions
-/0.9.0-rc.5-d4c5d9c2dc070bb8/disktest_core/__init__.py
-  remove  disktest      /tmp/disktest-route-gallery-nxco_gig/custom prefix ü/share/disktest/versions
-/0.9.0-rc.5-d4c5d9c2dc070bb8/disktest_core/admission.py
-  remove  disktest      /tmp/disktest-route-gallery-nxco_gig/custom prefix ü/share/disktest/versions
-/0.9.0-rc.5-d4c5d9c2dc070bb8/disktest_core/admission_codes.py
+Product: disktest | recorded version: 0.9.0-rc.6 | selected version: remove recorded product
+  remove  disktest      /tmp/disktest-route-gallery-fejxrvug/custom prefix ü/bin/disktest
+  remove  disktest      /tmp/disktest-route-gallery-fejxrvug/custom prefix ü/bin/disktest-inventory
+  remove  disktest      /tmp/disktest-route-gallery-fejxrvug/custom prefix ü/share/disktest/versions
+/0.9.0-rc.6-97292e8cb8c588b1/disktest.py
+  remove  disktest      /tmp/disktest-route-gallery-fejxrvug/custom prefix ü/share/disktest/versions
+/0.9.0-rc.6-97292e8cb8c588b1/disktest_core/__init__.py
+  remove  disktest      /tmp/disktest-route-gallery-fejxrvug/custom prefix ü/share/disktest/versions
+/0.9.0-rc.6-97292e8cb8c588b1/disktest_core/admission.py
+  remove  disktest      /tmp/disktest-route-gallery-fejxrvug/custom prefix ü/share/disktest/versions
+/0.9.0-rc.6-97292e8cb8c588b1/disktest_core/admission_codes.py
 
 
 

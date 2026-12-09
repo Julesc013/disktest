@@ -1,8 +1,8 @@
 DEVELOPMENT FIXTURE: segment-close-sync; synthetic target and injected boundary only.
 
-DISKTEST 0.9.0-rc.5 | SIMULATION - no real device access
+DISKTEST 0.9.0-rc.6 | SIMULATION - no real device access
 --------------------------------------------------------
-2026-12-07 12:29:41 UTC
+2026-12-09 01:21:18 UTC
 SYNTHETIC: 512e SATA SSD; front/tail compare samples and full read
 Activity files can include device serials and local paths. Concise/normal retain
 summaries; verbose/debug retain complete application events. Nothing is
@@ -16,10 +16,10 @@ remain even if a later target is rejected.
 A new private regular file (0600) is required on proven storage. Existing files
 are never overwritten or appended.
 Log destination
-[/home/runner/.local/state/disktest/logs/session-af537ab544543ad46d8d5f8f6e1f91d
-1-000013.jsonl]: /tmp/disktest-captures-8oa6powa/journal-fault-segment-close-sync/active.jsonl
+[/home/runner/.local/state/disktest/logs/session-e205ebc4bf742b988ea7ffe3b15838d
+5-000013.jsonl]: /tmp/disktest-captures-agu7ns19/journal-fault-segment-close-sync/active.jsonl
 
-  Log:       /tmp/disktest-captures-8oa6powa/journal-fault-segment-close-sync/ac
+  Log:       /tmp/disktest-captures-agu7ns19/journal-fault-segment-close-sync/ac
              tive.jsonl
   Log level: debug (interactive choice; independent of display)
   Log protection: Private regular file (0600); intended-account read access
@@ -41,7 +41,7 @@ Path or row number | filter TEXT | next/prev | list | refresh | Help [?] | Quit
 [q]
 Device: 1
 
-[12:29:41] Checking identity, sector format, health and whether the drive is in
+[01:21:18] Checking identity, sector format, health and whether the drive is in
            use...
 
 Selected drive
@@ -132,7 +132,7 @@ Options > Display and recording
 -------------------------------
    1  Display detail               normal
    2  Activity log                 debug:
-                                   /tmp/disktest-captures-8oa6powa/journal-fault
+                                   /tmp/disktest-captures-agu7ns19/journal-fault
                                    -segment-close-sync/active.jsonl
    3  Progress display             auto
    4  Terminal colour              auto
@@ -150,8 +150,8 @@ Log level [Debug]: verbose
 A new exact path is required. Back preserves the existing log and settings;
 earlier files remain retained.
 New log destination
-[/home/runner/.local/state/disktest/logs/session-af537ab544543ad46d8d5f8f6e1f91d
-1-000156.log.txt]: /tmp/disktest-captures-8oa6powa/journal-fault-segment-close-sync/never.log.txt
+[/home/runner/.local/state/disktest/logs/session-e205ebc4bf742b988ea7ffe3b15838d
+5-000156.log.txt]: /tmp/disktest-captures-agu7ns19/journal-fault-segment-close-sync/never.log.txt
 
 AUDIT LOG FAILED: no new work is permitted; settle current custody.
 

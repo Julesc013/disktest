@@ -1,4 +1,4 @@
-[12:30:19] $ /tmp/tmpwi_qzx7e/dd if=/tmp/tmpwi_qzx7e/slow-input of=/dev/null bs=
+[01:21:46] $ /tmp/tmpzrmpwqlc/dd if=/tmp/tmpzrmpwqlc/slow-input of=/dev/null bs=
 64K count=8388608 iflag=fullblock,count_bytes status=progress
   Progress:  Host read; reported bytes await command completion and
              coverage/persistence validation.

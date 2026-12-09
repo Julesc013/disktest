@@ -1,4 +1,4 @@
-[12:29:15] Checking identity, sector format, health and whether the drive is in use...
+[01:20:48] Checking identity, sector format, health and whether the drive is in use...
 
 Selected drive
 --------------
@@ -41,10 +41,10 @@ Written bytes count after persistence; a write is not read verification.
   Finish:    No recognized partition/filesystem signatures
   Temperature: stop at 55.0 C — operator setting
 Work order confirmed for this procedure.
-[12:29:15] STEP  CMD [SYNTHETIC] fio --version
+[01:20:49] STEP  CMD [SYNTHETIC] fio --version
 fio-3.38
-[12:29:15] EXIT [SYNTHETIC] status=0 elapsed=0.001s
-[12:29:15] RECOVERY  Temperature 65.0C reached 55.0C. No workload is running. Waiting for at least
+[01:20:49] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[01:20:49] RECOVERY  Temperature 65.0C reached 55.0C. No workload is running. Waiting for at least
                      3C of margin, within the 2s remaining cooling budget.
 Cooling: 65.0C | target below 52.0C | remaining wait 2s; cooling ETA unavailable
 

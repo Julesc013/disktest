@@ -1,7 +1,7 @@
 
-DISKTEST 0.9.0-rc.5 | SIMULATION - no real device access
+DISKTEST 0.9.0-rc.6 | SIMULATION - no real device access
 --------------------------------------------------------
-2026-12-07 12:29:26 UTC
+2026-12-09 01:21:01 UTC
 SYNTHETIC: 512e ATA/SATA HDD; metadata, sample, one full zero write
 Activity files can include device serials and local paths. Concise/normal retain
 summaries; verbose/debug retain complete application events. Nothing is
@@ -21,8 +21,8 @@ remain even if a later target is rejected.
 A new private regular file (0600) is required on proven storage. Existing files
 are never overwritten or appended.
 Log destination
-[/home/runner/.local/state/disktest/logs/session-8ffa6cf659f1bb71d950ae4ce0bbfa0
-c-000018.log.txt]: 
+[/home/runner/.local/state/disktest/logs/session-15a66c6b9b85d43db067e362213146e
+2-000018.log.txt]: 
 
 
 

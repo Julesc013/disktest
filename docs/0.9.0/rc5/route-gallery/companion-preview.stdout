@@ -1,42 +1,42 @@
-DiskTools install preview: /tmp/disktest-route-gallery-nxco_gig/independent products
+DiskTools install preview: /tmp/disktest-route-gallery-fejxrvug/independent products
 Scope: custom
 Python: /usr/bin/python3.12
 Product: lsblk-auto | recorded version: none | selected version: 2.0.0
-  create  lsblk-auto    /tmp/disktest-route-gallery-nxco_gig/independent products/share/lsblk-auto/versions/2.0.0-7f82119bb3205ba2/original/README.md
-  create  lsblk-auto    /tmp/disktest-route-gallery-nxco_gig/independent products/share/lsblk-auto/versions/2.0.0-7f82119bb3205ba2/original/compatibility/COMPATIBILITY.md
-  create  lsblk-auto    /tmp/disktest-route-gallery-nxco_gig/independent products/share/lsblk-auto/versions/2.0.0-7f82119bb3205ba2/original/compatibility/native-2.27-execution.json
-  create  lsblk-auto    /tmp/disktest-route-gallery-nxco_gig/independent products/share/lsblk-auto/versions/2.0.0-7f82119bb3205ba2/original/compatibility/native-2.27-help.txt
-  create  lsblk-auto    /tmp/disktest-route-gallery-nxco_gig/independent products/share/lsblk-auto/versions/2.0.0-7f82119bb3205ba2/original/compatibility/source-capability-matrix.json
-  create  lsblk-auto    /tmp/disktest-route-gallery-nxco_gig/independent products/share/lsblk-auto/versions/2.0.0-7f82119bb3205ba2/original/compatibility/wrapper-2.27-check.json
-  create  lsblk-auto    /tmp/disktest-route-gallery-nxco_gig/independent products/share/lsblk-auto/versions/2.0.0-7f82119bb3205ba2/original/compatibility/wrapper-current-check.json
-  create  lsblk-auto    /tmp/disktest-route-gallery-nxco_gig/independent products/share/lsblk-auto/versions/2.0.0-7f82119bb3205ba2/original/docs/NOTES.md
-  create  lsblk-auto    /tmp/disktest-route-gallery-nxco_gig/independent products/share/lsblk-auto/versions/2.0.0-7f82119bb3205ba2/original/lsblk-auto.example.conf
-  create  lsblk-auto    /tmp/disktest-route-gallery-nxco_gig/independent products/share/lsblk-auto/versions/2.0.0-7f82119bb3205ba2/original/lsblk-auto.py
-  create  lsblk-auto    /tmp/disktest-route-gallery-nxco_gig/independent products/share/lsblk-auto/versions/2.0.0-7f82119bb3205ba2/original/tests/benchmark.py
-  create  lsblk-auto    /tmp/disktest-route-gallery-nxco_gig/independent products/share/lsblk-auto/versions/2.0.0-7f82119bb3205ba2/original/tests/independent_golden.json
-  create  lsblk-auto    /tmp/disktest-route-gallery-nxco_gig/independent products/share/lsblk-auto/versions/2.0.0-7f82119bb3205ba2/original/tests/independent_golden.py
-  create  lsblk-auto    /tmp/disktest-route-gallery-nxco_gig/independent products/share/lsblk-auto/versions/2.0.0-7f82119bb3205ba2/original/tests/independent_live.py
-  create  lsblk-auto    /tmp/disktest-route-gallery-nxco_gig/independent products/share/lsblk-auto/versions/2.0.0-7f82119bb3205ba2/original/tests/independent_process.py
-  create  lsblk-auto    /tmp/disktest-route-gallery-nxco_gig/independent products/share/lsblk-auto/versions/2.0.0-7f82119bb3205ba2/original/tests/independent_unicode.json
-  create  lsblk-auto    /tmp/disktest-route-gallery-nxco_gig/independent products/share/lsblk-auto/versions/2.0.0-7f82119bb3205ba2/original/tests/independent_unicode.py
-  create  lsblk-auto    /tmp/disktest-route-gallery-nxco_gig/independent products/share/lsblk-auto/versions/2.0.0-7f82119bb3205ba2/original/tests/original_renderer_checks.py
-  create  lsblk-auto    /tmp/disktest-route-gallery-nxco_gig/independent products/share/lsblk-auto/versions/2.0.0-7f82119bb3205ba2/original/tests/test_lsblk_auto.py
-  create  lsblk-auto    /tmp/disktest-route-gallery-nxco_gig/independent products/share/lsblk-auto/versions/2.0.0-7f82119bb3205ba2/original/validation/INDEPENDENT_REVIEW.md
-  create  lsblk-auto    /tmp/disktest-route-gallery-nxco_gig/independent products/share/lsblk-auto/versions/2.0.0-7f82119bb3205ba2/original/validation/focused-tests.txt
-  create  lsblk-auto    /tmp/disktest-route-gallery-nxco_gig/independent products/share/lsblk-auto/versions/2.0.0-7f82119bb3205ba2/original/validation/independent_golden_results.json
-  create  lsblk-auto    /tmp/disktest-route-gallery-nxco_gig/independent products/share/lsblk-auto/versions/2.0.0-7f82119bb3205ba2/original/validation/independent_live_results.json
-  create  lsblk-auto    /tmp/disktest-route-gallery-nxco_gig/independent products/share/lsblk-auto/versions/2.0.0-7f82119bb3205ba2/original/validation/independent_process_portability_results.json
-  create  lsblk-auto    /tmp/disktest-route-gallery-nxco_gig/independent products/share/lsblk-auto/versions/2.0.0-7f82119bb3205ba2/original/validation/independent_process_results.json
-  create  lsblk-auto    /tmp/disktest-route-gallery-nxco_gig/independent products/share/lsblk-auto/versions/2.0.0-7f82119bb3205ba2/original/validation/independent_unicode_results.json
-  create  lsblk-auto    /tmp/disktest-route-gallery-nxco_gig/independent products/share/lsblk-auto/versions/2.0.0-7f82119bb3205ba2/original/validation/installation-checks.json
-  create  lsblk-auto    /tmp/disktest-route-gallery-nxco_gig/independent products/share/lsblk-auto/versions/2.0.0-7f82119bb3205ba2/original/validation/manifest.json
-  create  lsblk-auto    /tmp/disktest-route-gallery-nxco_gig/independent products/share/lsblk-auto/versions/2.0.0-7f82119bb3205ba2/original/validation/performance.json
-  create  lsblk-auto    /tmp/disktest-route-gallery-nxco_gig/independent products/share/lsblk-auto/versions/2.0.0-7f82119bb3205ba2/original/validation/runtime-metadata.json
-  create  lsblk-auto    /tmp/disktest-route-gallery-nxco_gig/independent products/share/lsblk-auto/versions/2.0.0-7f82119bb3205ba2/lsblk-auto-2.0.zip
-  create  lsblk-auto    /tmp/disktest-route-gallery-nxco_gig/independent products/share/lsblk-auto/support/3af6867db0f4a4ec/install.py
-  replace lsblk-auto    /tmp/disktest-route-gallery-nxco_gig/profiles/.bashrc
-  replace lsblk-auto    /tmp/disktest-route-gallery-nxco_gig/profiles/.zshrc
-  create  lsblk-auto    /tmp/disktest-route-gallery-nxco_gig/independent products/bin/lsblk-auto
-  create  lsblk-auto    /tmp/disktest-route-gallery-nxco_gig/independent products/share/disktools/lsblk-auto.json
+  create  lsblk-auto    /tmp/disktest-route-gallery-fejxrvug/independent products/share/lsblk-auto/versions/2.0.0-7f82119bb3205ba2/original/README.md
+  create  lsblk-auto    /tmp/disktest-route-gallery-fejxrvug/independent products/share/lsblk-auto/versions/2.0.0-7f82119bb3205ba2/original/compatibility/COMPATIBILITY.md
+  create  lsblk-auto    /tmp/disktest-route-gallery-fejxrvug/independent products/share/lsblk-auto/versions/2.0.0-7f82119bb3205ba2/original/compatibility/native-2.27-execution.json
+  create  lsblk-auto    /tmp/disktest-route-gallery-fejxrvug/independent products/share/lsblk-auto/versions/2.0.0-7f82119bb3205ba2/original/compatibility/native-2.27-help.txt
+  create  lsblk-auto    /tmp/disktest-route-gallery-fejxrvug/independent products/share/lsblk-auto/versions/2.0.0-7f82119bb3205ba2/original/compatibility/source-capability-matrix.json
+  create  lsblk-auto    /tmp/disktest-route-gallery-fejxrvug/independent products/share/lsblk-auto/versions/2.0.0-7f82119bb3205ba2/original/compatibility/wrapper-2.27-check.json
+  create  lsblk-auto    /tmp/disktest-route-gallery-fejxrvug/independent products/share/lsblk-auto/versions/2.0.0-7f82119bb3205ba2/original/compatibility/wrapper-current-check.json
+  create  lsblk-auto    /tmp/disktest-route-gallery-fejxrvug/independent products/share/lsblk-auto/versions/2.0.0-7f82119bb3205ba2/original/docs/NOTES.md
+  create  lsblk-auto    /tmp/disktest-route-gallery-fejxrvug/independent products/share/lsblk-auto/versions/2.0.0-7f82119bb3205ba2/original/lsblk-auto.example.conf
+  create  lsblk-auto    /tmp/disktest-route-gallery-fejxrvug/independent products/share/lsblk-auto/versions/2.0.0-7f82119bb3205ba2/original/lsblk-auto.py
+  create  lsblk-auto    /tmp/disktest-route-gallery-fejxrvug/independent products/share/lsblk-auto/versions/2.0.0-7f82119bb3205ba2/original/tests/benchmark.py
+  create  lsblk-auto    /tmp/disktest-route-gallery-fejxrvug/independent products/share/lsblk-auto/versions/2.0.0-7f82119bb3205ba2/original/tests/independent_golden.json
+  create  lsblk-auto    /tmp/disktest-route-gallery-fejxrvug/independent products/share/lsblk-auto/versions/2.0.0-7f82119bb3205ba2/original/tests/independent_golden.py
+  create  lsblk-auto    /tmp/disktest-route-gallery-fejxrvug/independent products/share/lsblk-auto/versions/2.0.0-7f82119bb3205ba2/original/tests/independent_live.py
+  create  lsblk-auto    /tmp/disktest-route-gallery-fejxrvug/independent products/share/lsblk-auto/versions/2.0.0-7f82119bb3205ba2/original/tests/independent_process.py
+  create  lsblk-auto    /tmp/disktest-route-gallery-fejxrvug/independent products/share/lsblk-auto/versions/2.0.0-7f82119bb3205ba2/original/tests/independent_unicode.json
+  create  lsblk-auto    /tmp/disktest-route-gallery-fejxrvug/independent products/share/lsblk-auto/versions/2.0.0-7f82119bb3205ba2/original/tests/independent_unicode.py
+  create  lsblk-auto    /tmp/disktest-route-gallery-fejxrvug/independent products/share/lsblk-auto/versions/2.0.0-7f82119bb3205ba2/original/tests/original_renderer_checks.py
+  create  lsblk-auto    /tmp/disktest-route-gallery-fejxrvug/independent products/share/lsblk-auto/versions/2.0.0-7f82119bb3205ba2/original/tests/test_lsblk_auto.py
+  create  lsblk-auto    /tmp/disktest-route-gallery-fejxrvug/independent products/share/lsblk-auto/versions/2.0.0-7f82119bb3205ba2/original/validation/INDEPENDENT_REVIEW.md
+  create  lsblk-auto    /tmp/disktest-route-gallery-fejxrvug/independent products/share/lsblk-auto/versions/2.0.0-7f82119bb3205ba2/original/validation/focused-tests.txt
+  create  lsblk-auto    /tmp/disktest-route-gallery-fejxrvug/independent products/share/lsblk-auto/versions/2.0.0-7f82119bb3205ba2/original/validation/independent_golden_results.json
+  create  lsblk-auto    /tmp/disktest-route-gallery-fejxrvug/independent products/share/lsblk-auto/versions/2.0.0-7f82119bb3205ba2/original/validation/independent_live_results.json
+  create  lsblk-auto    /tmp/disktest-route-gallery-fejxrvug/independent products/share/lsblk-auto/versions/2.0.0-7f82119bb3205ba2/original/validation/independent_process_portability_results.json
+  create  lsblk-auto    /tmp/disktest-route-gallery-fejxrvug/independent products/share/lsblk-auto/versions/2.0.0-7f82119bb3205ba2/original/validation/independent_process_results.json
+  create  lsblk-auto    /tmp/disktest-route-gallery-fejxrvug/independent products/share/lsblk-auto/versions/2.0.0-7f82119bb3205ba2/original/validation/independent_unicode_results.json
+  create  lsblk-auto    /tmp/disktest-route-gallery-fejxrvug/independent products/share/lsblk-auto/versions/2.0.0-7f82119bb3205ba2/original/validation/installation-checks.json
+  create  lsblk-auto    /tmp/disktest-route-gallery-fejxrvug/independent products/share/lsblk-auto/versions/2.0.0-7f82119bb3205ba2/original/validation/manifest.json
+  create  lsblk-auto    /tmp/disktest-route-gallery-fejxrvug/independent products/share/lsblk-auto/versions/2.0.0-7f82119bb3205ba2/original/validation/performance.json
+  create  lsblk-auto    /tmp/disktest-route-gallery-fejxrvug/independent products/share/lsblk-auto/versions/2.0.0-7f82119bb3205ba2/original/validation/runtime-metadata.json
+  create  lsblk-auto    /tmp/disktest-route-gallery-fejxrvug/independent products/share/lsblk-auto/versions/2.0.0-7f82119bb3205ba2/lsblk-auto-2.0.zip
+  create  lsblk-auto    /tmp/disktest-route-gallery-fejxrvug/independent products/share/lsblk-auto/support/3af6867db0f4a4ec/install.py
+  replace lsblk-auto    /tmp/disktest-route-gallery-fejxrvug/profiles/.bashrc
+  replace lsblk-auto    /tmp/disktest-route-gallery-fejxrvug/profiles/.zshrc
+  create  lsblk-auto    /tmp/disktest-route-gallery-fejxrvug/independent products/bin/lsblk-auto
+  create  lsblk-auto    /tmp/disktest-route-gallery-fejxrvug/independent products/share/disktools/lsblk-auto.json
 Status: preview
 No installation changes. Add --apply to perform these actions.

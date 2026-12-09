@@ -1,11 +1,11 @@
 
-[1;36mDISKTEST 0.9.0-rc.5 | SIMULATION - no real device access[0m
+[1;36mDISKTEST 0.9.0-rc.6 | SIMULATION - no real device access[0m
 [2m--------------------------------------------------------[0m
-[2m2026-12-07 12:28:39 UTC[0m
+[2m2026-12-09 01:20:07 UTC[0m
 SYNTHETIC: ATA security enabled and locked; never unlock, erase or change keys
 [2mActivity logging: none; no automatic recovery companion. Save the terminal
 buffer if needed.[0m
-[2m[12:28:39] [0mChecking identity, sector format, health and whether the drive is in
+[2m[01:20:07] [0mChecking identity, sector format, health and whether the drive is in
            use...
 
 [1;36mSelected drive[0m
@@ -54,7 +54,7 @@ optional steps do not replace missing requirements.[0m
 [2m-------------------------------[0m
 [1mSource: captured response from this earlier query:[0m
 [1;36m$ smartctl --json=o -x /dev/sdz[0m
-[2mObservation C6932662e6858af19-000001 | captured 2026-12-07T12:28:39.854779+00:00
+[2mObservation C4b604dffb7c69706-000001 | captured 2026-12-09T01:20:07.304555+00:00
 | complete[0m
 smartctl 7.4 [SYNTHETIC FIXTURE; NO HARDWARE QUERIED]
 === START OF INFORMATION SECTION ===
@@ -72,19 +72,19 @@ Self-test idle; newest completed result sequence 10
   Pending sectors: 0
   Offline uncorrectable: 0
   Interface CRC errors: 0
-[2m[12:28:39] [0mCollecting additional native reports; missing optional reports are
+[2m[01:20:07] [0mCollecting additional native reports; missing optional reports are
            recorded separately from required test coverage.
 Deep controller/inquiry output is available with --output verbose. Its full
 command responses are retained when debug logging is enabled.
-[2m[12:28:39] [0m[1mSTEP  [0m[1;36mCMD [SYNTHETIC] [0m[1;36mhdparm -I /dev/sdz[0m
-[2m[12:28:39] [0mEXIT [SYNTHETIC] status=0 elapsed=0.001s
-[2m[12:28:39] [0m[1mSTEP  [0m[1;36mCMD [SYNTHETIC] [0m[1;36msg_inq /dev/sg77[0m
-[2m[12:28:39] [0mEXIT [SYNTHETIC] status=0 elapsed=0.001s
-[2m[12:28:39] [0m[1mSTEP  [0m[1;36mCMD [SYNTHETIC] [0m[1;36msg_inq --page=0x80 /dev/sg77[0m
-[2m[12:28:39] [0mEXIT [SYNTHETIC] status=0 elapsed=0.001s
-[2m[12:28:39] [0m[1mSTEP  [0m[1;36mCMD [SYNTHETIC] [0m[1;36msg_inq --page=0x83 /dev/sg77[0m
-[2m[12:28:39] [0mEXIT [SYNTHETIC] status=0 elapsed=0.001s
-[2m[12:28:39] [0m[1mSTEP  [0m[1;36mCMD [SYNTHETIC] [0m[1;36msg_readcap --long --readonly /dev/sg77[0m
+[2m[01:20:07] [0m[1mSTEP  [0m[1;36mCMD [SYNTHETIC] [0m[1;36mhdparm -I /dev/sdz[0m
+[2m[01:20:07] [0mEXIT [SYNTHETIC] status=0 elapsed=0.001s
+[2m[01:20:07] [0m[1mSTEP  [0m[1;36mCMD [SYNTHETIC] [0m[1;36msg_inq /dev/sg77[0m
+[2m[01:20:07] [0mEXIT [SYNTHETIC] status=0 elapsed=0.001s
+[2m[01:20:07] [0m[1mSTEP  [0m[1;36mCMD [SYNTHETIC] [0m[1;36msg_inq --page=0x80 /dev/sg77[0m
+[2m[01:20:07] [0mEXIT [SYNTHETIC] status=0 elapsed=0.001s
+[2m[01:20:07] [0m[1mSTEP  [0m[1;36mCMD [SYNTHETIC] [0m[1;36msg_inq --page=0x83 /dev/sg77[0m
+[2m[01:20:07] [0mEXIT [SYNTHETIC] status=0 elapsed=0.001s
+[2m[01:20:07] [0m[1mSTEP  [0m[1;36mCMD [SYNTHETIC] [0m[1;36msg_readcap --long --readonly /dev/sg77[0m
 Read Capacity results [SYNTHETIC]:
 Protection: prot_en=0, p_type=0, p_i_exponent=0
 Last LBA=4194304 (0x400000), Number of logical blocks=4194305
@@ -92,13 +92,13 @@ Logical block length=512 bytes
 Logical blocks per physical block exponent=3
 Lowest aligned LBA=0
 Device size: 2147484160 bytes
-[2m[12:28:39] [0mEXIT [SYNTHETIC] status=0 elapsed=0.001s
+[2m[01:20:07] [0mEXIT [SYNTHETIC] status=0 elapsed=0.001s
 [1;36m  Native capacity (16): [0m4194305 logical blocks × 512 B; 2147484160 B total
-[2m[12:28:39] [0m[1mSTEP  [0m[1;36mCMD [SYNTHETIC] [0m[1;36msg_logs --list /dev/sg77[0m
-[2m[12:28:39] [0mEXIT [SYNTHETIC] status=0 elapsed=0.001s
-[2m[12:28:39] [0m[1mSTEP  [0m[1;36mCMD [SYNTHETIC] [0m[1;36msg_logs --all /dev/sg77[0m
-[2m[12:28:39] [0mEXIT [SYNTHETIC] status=0 elapsed=0.001s
-[2m[12:28:39] [0m[1;32mOK  [0m[1;32mStage 1/2 complete.[0m
+[2m[01:20:07] [0m[1mSTEP  [0m[1;36mCMD [SYNTHETIC] [0m[1;36msg_logs --list /dev/sg77[0m
+[2m[01:20:07] [0mEXIT [SYNTHETIC] status=0 elapsed=0.001s
+[2m[01:20:07] [0m[1mSTEP  [0m[1;36mCMD [SYNTHETIC] [0m[1;36msg_logs --all /dev/sg77[0m
+[2m[01:20:07] [0mEXIT [SYNTHETIC] status=0 elapsed=0.001s
+[2m[01:20:07] [0m[1;32mOK  [0m[1;32mStage 1/2 complete.[0m
 
 [1;36mStep 2 of 2 - Check final health and errors; report completed coverage and
 result.[0m
@@ -108,7 +108,7 @@ result.[0m
 [2m-----------------------------[0m
 [1mSource: captured response from this earlier query:[0m
 [1;36m$ smartctl --json=o -x /dev/sdz[0m
-[2mObservation C6932662e6858af19-000010 | captured 2026-12-07T12:28:39.887451+00:00
+[2mObservation C4b604dffb7c69706-000010 | captured 2026-12-09T01:20:07.345622+00:00
 | complete[0m
 smartctl 7.4 [SYNTHETIC FIXTURE; NO HARDWARE QUERIED]
 === START OF INFORMATION SECTION ===
@@ -126,20 +126,20 @@ Self-test idle; newest completed result sequence 10
   Pending sectors: 0
   Offline uncorrectable: 0
   Interface CRC errors: 0
-[2m[12:28:39] [0mHealth comparison: no new issue found in the checked fields
-[2m[12:28:39] [0mCollecting additional native reports; missing optional reports are
+[2m[01:20:07] [0mHealth comparison: no new issue found in the checked fields
+[2m[01:20:07] [0mCollecting additional native reports; missing optional reports are
            recorded separately from required test coverage.
 Deep controller/inquiry output is available with --output verbose. Its full
 command responses are retained when debug logging is enabled.
-[2m[12:28:39] [0m[1mSTEP  [0m[1;36mCMD [SYNTHETIC] [0m[1;36mhdparm -I /dev/sdz[0m
-[2m[12:28:39] [0mEXIT [SYNTHETIC] status=0 elapsed=0.001s
-[2m[12:28:39] [0m[1mSTEP  [0m[1;36mCMD [SYNTHETIC] [0m[1;36msg_inq /dev/sg77[0m
-[2m[12:28:39] [0mEXIT [SYNTHETIC] status=0 elapsed=0.001s
-[2m[12:28:39] [0m[1mSTEP  [0m[1;36mCMD [SYNTHETIC] [0m[1;36msg_inq --page=0x80 /dev/sg77[0m
-[2m[12:28:39] [0mEXIT [SYNTHETIC] status=0 elapsed=0.001s
-[2m[12:28:39] [0m[1mSTEP  [0m[1;36mCMD [SYNTHETIC] [0m[1;36msg_inq --page=0x83 /dev/sg77[0m
-[2m[12:28:39] [0mEXIT [SYNTHETIC] status=0 elapsed=0.001s
-[2m[12:28:39] [0m[1mSTEP  [0m[1;36mCMD [SYNTHETIC] [0m[1;36msg_readcap --long --readonly /dev/sg77[0m
+[2m[01:20:07] [0m[1mSTEP  [0m[1;36mCMD [SYNTHETIC] [0m[1;36mhdparm -I /dev/sdz[0m
+[2m[01:20:07] [0mEXIT [SYNTHETIC] status=0 elapsed=0.001s
+[2m[01:20:07] [0m[1mSTEP  [0m[1;36mCMD [SYNTHETIC] [0m[1;36msg_inq /dev/sg77[0m
+[2m[01:20:07] [0mEXIT [SYNTHETIC] status=0 elapsed=0.001s
+[2m[01:20:07] [0m[1mSTEP  [0m[1;36mCMD [SYNTHETIC] [0m[1;36msg_inq --page=0x80 /dev/sg77[0m
+[2m[01:20:07] [0mEXIT [SYNTHETIC] status=0 elapsed=0.001s
+[2m[01:20:07] [0m[1mSTEP  [0m[1;36mCMD [SYNTHETIC] [0m[1;36msg_inq --page=0x83 /dev/sg77[0m
+[2m[01:20:07] [0mEXIT [SYNTHETIC] status=0 elapsed=0.001s
+[2m[01:20:07] [0m[1mSTEP  [0m[1;36mCMD [SYNTHETIC] [0m[1;36msg_readcap --long --readonly /dev/sg77[0m
 Read Capacity results [SYNTHETIC]:
 Protection: prot_en=0, p_type=0, p_i_exponent=0
 Last LBA=4194304 (0x400000), Number of logical blocks=4194305
@@ -147,13 +147,13 @@ Logical block length=512 bytes
 Logical blocks per physical block exponent=3
 Lowest aligned LBA=0
 Device size: 2147484160 bytes
-[2m[12:28:39] [0mEXIT [SYNTHETIC] status=0 elapsed=0.001s
+[2m[01:20:07] [0mEXIT [SYNTHETIC] status=0 elapsed=0.001s
 [1;36m  Native capacity (16): [0m4194305 logical blocks × 512 B; 2147484160 B total
-[2m[12:28:39] [0m[1mSTEP  [0m[1;36mCMD [SYNTHETIC] [0m[1;36msg_logs --list /dev/sg77[0m
-[2m[12:28:39] [0mEXIT [SYNTHETIC] status=0 elapsed=0.001s
-[2m[12:28:39] [0m[1mSTEP  [0m[1;36mCMD [SYNTHETIC] [0m[1;36msg_logs --all /dev/sg77[0m
-[2m[12:28:39] [0mEXIT [SYNTHETIC] status=0 elapsed=0.001s
-[2m[12:28:39] [0m[1;32mOK  [0m[1;32mStage 2/2 complete.[0m
+[2m[01:20:07] [0m[1mSTEP  [0m[1;36mCMD [SYNTHETIC] [0m[1;36msg_logs --list /dev/sg77[0m
+[2m[01:20:07] [0mEXIT [SYNTHETIC] status=0 elapsed=0.001s
+[2m[01:20:07] [0m[1mSTEP  [0m[1;36mCMD [SYNTHETIC] [0m[1;36msg_logs --all /dev/sg77[0m
+[2m[01:20:07] [0mEXIT [SYNTHETIC] status=0 elapsed=0.001s
+[2m[01:20:07] [0m[1;32mOK  [0m[1;32mStage 2/2 complete.[0m
 
 [1;33mResult[0m
 [2m------------[0m
@@ -198,7 +198,7 @@ Device size: 2147484160 bytes
 [1;36mStage results[0m
 [2m-------------[0m
 [2m2 stages completed; --output verbose shows individual stage timings.[0m
-[2m[12:28:39] [0m[1;33mNOTE  [0m[1;33mLimitation: ATA security is enabled and locked; no automatic[0m
+[2m[01:20:07] [0m[1;33mNOTE  [0m[1;33mLimitation: ATA security is enabled and locked; no automatic[0m
 [1;33m                 unlock or erasure[0m
 [1;36m  Work order: [0mchecked by operator; technical result and company acceptance
               remain distinct

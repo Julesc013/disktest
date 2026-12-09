@@ -20,16 +20,16 @@ COMPLETE teardown 0.0s Required temporary metadata cleanup
 STOPPED zero 0.0s One full zero write with persistence
 NOT RUN long 0.0s Extended self-test if no full host pass completes
 NOT RUN post 0.0s Final health, coverage and conclusion
-[12:28:26] NOTE  Failure: Command failed with status 1: sg_sync /dev/sg77
-[12:28:26] NOTE  Review: Supplementary diagnostic unresolved: hdparm -I /dev/sdz
-[12:28:26] NOTE  Review: Diagnostic indicates a possible path/access fault;
+[01:19:51] NOTE  Failure: Command failed with status 1: sg_sync /dev/sg77
+[01:19:51] NOTE  Review: Supplementary diagnostic unresolved: hdparm -I /dev/sdz
+[01:19:51] NOTE  Review: Diagnostic indicates a possible path/access fault;
                  further workload is held: hdparm -I /dev/sdz
-[12:28:26] NOTE  Limitation: Investigation incomplete: Optional recovery
+[01:19:51] NOTE  Limitation: Investigation incomplete: Optional recovery
                  allowance is exhausted
 F001 UNRESOLVED [path-or-media]: Native command failed
 F002 UNRESOLVED [path-or-media]: Additional report failed; checking a compatible
 alternative — Compatible report did not close the original failure
-[12:28:26] NOTE  An incomplete operation may have transferred additional bytes.
+[01:19:51] NOTE  An incomplete operation may have transferred additional bytes.
                  Those bytes are not credited; partial changes have no automatic
                  rollback.
   Work order: checked by operator; technical result and company acceptance
@@ -43,8 +43,8 @@ reliability, inaccessible media, sanitization or end-to-end protection tags.
   Next:      Check this drive's cable, power and controller using a known-good
              isolated connection. Repeat the affected checks; a path error alone
              does not identify failed media.
-[b7711a2f07d3aa7b091c577cd19280ed #610 2026-12-07T12:28:26.148053+00:00] invocat
-ion.finish category=debug target="8b839e82a27d3aa646f8b815" command="" monotonic
-_seconds=0.13775167200000737 {"exit_before_delivery": 3, "scope": "procedure res
-ult; final journal/display delivery is independently assessed"}
+[8ab4078b61d1d1d7f8f945f2162881c4 #610 2026-12-09T01:19:51.302051+00:00] invocat
+ion.finish category=debug target="2e195201202db692911db3a8" command="" monotonic
+_seconds=0.1658583319999991 {"exit_before_delivery": 3, "scope": "procedure resu
+lt; final journal/display delivery is independently assessed"}
 

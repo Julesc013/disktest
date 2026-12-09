@@ -1,18 +1,18 @@
-DiskTools install preview: /tmp/disktest-route-gallery-nxco_gig/independent products
+DiskTools install preview: /tmp/disktest-route-gallery-fejxrvug/independent products
 Scope: custom
 Python: /usr/bin/python3.12
-Product: disktest | recorded version: none | selected version: 0.9.0-rc.5
-Keep external reference: /tmp/disktest-route-gallery-nxco_gig/external provider fixture
-  create  disktest      /tmp/disktest-route-gallery-nxco_gig/independent products/share/disktest/ver
-sions/0.9.0-rc.5-e88c67552d28370e/disktest.py
-  create  disktest      /tmp/disktest-route-gallery-nxco_gig/independent products/share/disktest/ver
-sions/0.9.0-rc.5-e88c67552d28370e/launcher.py
-  create  disktest      /tmp/disktest-route-gallery-nxco_gig/independent products/share/disktest/ver
-sions/0.9.0-rc.5-e88c67552d28370e/launcher.json
-  create  disktest      /tmp/disktest-route-gallery-nxco_gig/independent products/share/disktest/ver
-sions/0.9.0-rc.5-e88c67552d28370e/install.py
-  create  disktest      /tmp/disktest-route-gallery-nxco_gig/independent products/share/disktest/ver
-sions/0.9.0-rc.5-e88c67552d28370e/disktest_core/__init__.py
+Product: disktest | recorded version: none | selected version: 0.9.0-rc.6
+Keep external reference: /tmp/disktest-route-gallery-fejxrvug/external provider fixture
+  create  disktest      /tmp/disktest-route-gallery-fejxrvug/independent products/share/disktest/ver
+sions/0.9.0-rc.6-21bcd10c147e9801/disktest.py
+  create  disktest      /tmp/disktest-route-gallery-fejxrvug/independent products/share/disktest/ver
+sions/0.9.0-rc.6-21bcd10c147e9801/launcher.py
+  create  disktest      /tmp/disktest-route-gallery-fejxrvug/independent products/share/disktest/ver
+sions/0.9.0-rc.6-21bcd10c147e9801/launcher.json
+  create  disktest      /tmp/disktest-route-gallery-fejxrvug/independent products/share/disktest/ver
+sions/0.9.0-rc.6-21bcd10c147e9801/install.py
+  create  disktest      /tmp/disktest-route-gallery-fejxrvug/independent products/share/disktest/ver
+sions/0.9.0-rc.6-21bcd10c147e9801/disktest_core/__init__.py
 
 
 

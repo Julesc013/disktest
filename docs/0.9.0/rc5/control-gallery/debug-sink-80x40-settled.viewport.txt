@@ -19,7 +19,7 @@ Work order confirmed for this procedure.
 Available alternative: Full reads use the verified Flexible I/O Tester;
 engine/depth are printed in the exact command. A compiled async engine can still
 be unavailable on this kernel.
-[12:31:20] $ /usr/bin/python3 -c 'import os,time;os.write(1,bytes([79,85,84,0,25
+[01:22:48] $ /usr/bin/python3 -c 'import os,time;os.write(1,bytes([79,85,84,0,25
 5,10]));os.write(2,bytes([69,82,82,1,254,10]));time.sleep(15)'
 AUDIT OUTPUT FAILED: stopping active work; no later command is permitted.
 

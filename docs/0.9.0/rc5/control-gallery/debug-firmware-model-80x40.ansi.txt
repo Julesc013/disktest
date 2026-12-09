@@ -1,15 +1,15 @@
 
-DISKTEST 0.9.0-rc.5 | SIMULATION - no real device access
+DISKTEST 0.9.0-rc.6 | SIMULATION - no real device access
 --------------------------------------------------------
-2026-12-07 12:31:22 UTC
+2026-12-09 01:22:50 UTC
 SYNTHETIC: 512e SATA SSD; front/tail compare samples and full read
 Activity logging: none; no automatic recovery companion. Save the terminal
 buffer if needed.
-[12:31:22] Checking identity, sector format, health and whether the drive is in
+[01:22:50] Checking identity, sector format, health and whether the drive is in
            use...
-[12:31:22] STEP  CMD [SYNTHETIC] smartctl --json=o -x /dev/sdz
-[12:31:22] EXIT [SYNTHETIC] status=0 elapsed=0.001s
-[12:31:22] SYNTHETIC topology: /dev/sdz, diskseq=7701, children=0; No active use
+[01:22:50] STEP  CMD [SYNTHETIC] smartctl --json=o -x /dev/sdz
+[01:22:50] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[01:22:50] SYNTHETIC topology: /dev/sdz, diskseq=7701, children=0; No active use
            observed; rechecked before work
 
 Selected drive
@@ -30,8 +30,8 @@ Selected drive
   uncorrectable: 0 | Interface CRC errors: 0
 Security/encryption configuration: unreported; no unlock, key change or erase is
 performed
-[12:31:22] STEP  CMD [SYNTHETIC] fio --version
-[12:31:22] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[01:22:50] STEP  CMD [SYNTHETIC] fio --version
+[01:22:50] EXIT [SYNTHETIC] status=0 elapsed=0.001s
 
 Procedure for this drive
 ------------------------

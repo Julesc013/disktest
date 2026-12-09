@@ -1,4 +1,4 @@
-[12:30:54] $ /usr/bin/python3 /tmp/tmpc9nknrpw/worker.py
+[01:22:21] $ /usr/bin/python3 /tmp/tmpa1175xb7/worker.py
 python3: waiting for native result; output age 0.3s; elapsed 0.3s; ETA unknown^C
 
 Pause requested
@@ -6,14 +6,14 @@ Pause requested
   Target:    DISPOSABLE FIXTURE; no disk device
   Activity:  Boundary-only disposable Python worker
   State:     waiting
-  Attempt:   C1a8a147400e8faff-000001
-  Native worker: PID 3055 / group 3055; same-session
+  Attempt:   C4a4a6914e2a8f55d-000001
+  Native worker: PID 3252 / group 3252; same-session
   Task states: not yet observed; suspension is unconfirmed
   Freshness: last native output 0.4s ago; byte progress not yet reported
   Deadline:  29.6s active time remaining; confirmed pauses excluded
-  Recording: debug; writer PID 3054; acknowledged event 15, synchronized event 1
-  Log destination: /tmp/disktest-control-log-ceqtwfqm/actual-debug.jsonl
-[12:30:54] $ /usr/bin/python3 /tmp/tmpc9nknrpw/worker.py
+  Recording: debug; writer PID 3251; acknowledged event 15, synchronized event 1
+  Log destination: /tmp/disktest-control-log-7iiq87ym/actual-debug.jsonl
+[01:22:21] $ /usr/bin/python3 /tmp/tmpa1175xb7/worker.py
   Elapsed:   0.4s wall time; ownership retained
 No completed byte count reported; ETA unknown.
 This command finishes at its safe boundary; no next command starts while this

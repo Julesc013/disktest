@@ -1,9 +1,9 @@
-[12:29:54] $ /usr/bin/dd if=/dev/zero of=/tmp/tmpfy71ay_c/native.img bs=1 count=
+[01:21:32] $ /usr/bin/dd if=/dev/zero of=/tmp/tmpcwakfrc7/native.img bs=1 count=
 8388608 iflag=count_bytes conv=fdatasync,nocreat status=progress
   Progress:  Host write; reported bytes await command completion and
              coverage/persistence validation.
-WORKER_READY 3023
-726592/8388608 B reported; result pending; no increase 0.4s; ETA unknown
+WORKER_READY 3221
+1427033/8388608 B reported; result pending; no increase 0.4s; ETA unknown
 
 
 

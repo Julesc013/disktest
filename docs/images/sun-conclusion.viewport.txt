@@ -33,7 +33,7 @@ Other reported counters unchanged. Existing defects remain findings below.
 Stage results
 -------------
 3 stages completed; --output verbose shows individual stage timings.
-[12:28:36] NOTE  Limitation: Specialist intended-system acceptance remains
+[01:20:03] NOTE  Limitation: Specialist intended-system acceptance remains
                  required; local read coverage does not establish that
                  acceptance
   Work order: checked by operator; technical result and company acceptance

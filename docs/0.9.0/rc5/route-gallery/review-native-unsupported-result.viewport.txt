@@ -1,6 +1,6 @@
-[12:31:44] Route source emc-matrix: VNX/CLARiiON/Celerra compatibility matrix,
+[01:23:15] Route source emc-matrix: VNX/CLARiiON/Celerra compatibility matrix,
            28 February 2020; current revision unverified
-[12:31:44] Remote work is a separate reviewed session. Establish the approved
+[01:23:15] Remote work is a separate reviewed session. Establish the approved
            station and ownership before login, then re-audit there; this program
            never selects a host or invokes SSH.
 
@@ -24,19 +24,19 @@ or array mutation will be executed
 2. * Required: Report restrictions and observed health; no qualification
 * Required evidence. Listed steps are planned, not yet verified. Conditional and
 optional steps do not replace missing requirements.
-[12:31:44] NOTE  HANDOFF emc-unspecified: Unresolved Dell EMC family; station:
+[01:23:15] NOTE  HANDOFF emc-unspecified: Unresolved Dell EMC family; station:
                  Identify the exact array family and compatible fixture
-[12:31:44] NOTE  Required before platform work: Match carrier TLA, marketing
+[01:23:15] NOTE  Required before platform work: Match carrier TLA, marketing
                  part, enclosure, platform and current OE compatibility before
                  insertion.
-[12:31:44] NOTE  Required before platform work: Do not infer test eligibility
+[01:23:15] NOTE  Required before platform work: Do not infer test eligibility
                  from unbound status; system disks require independent
                  protection.
-[12:31:44] Route source emc-training: Lakrisi Training day EMC, 26 June 2025,
+[01:23:15] Route source emc-training: Lakrisi Training day EMC, 26 June 2025,
            pp. 1-2
-[12:31:44] Route source emc-matrix: VNX/CLARiiON/Celerra compatibility matrix,
+[01:23:15] Route source emc-matrix: VNX/CLARiiON/Celerra compatibility matrix,
            28 February 2020; current revision unverified
-[12:31:44] Remote work is a separate reviewed session. Establish the approved
+[01:23:15] Remote work is a separate reviewed session. Establish the approved
            station and ownership before login, then re-audit there; this program
            never selects a host or invokes SSH.
 

@@ -1,18 +1,18 @@
-DiskTools install preview: /tmp/disktest-route-gallery-nxco_gig/independent products
+DiskTools install preview: /tmp/disktest-route-gallery-fejxrvug/independent products
 Scope: custom
 Python: /usr/bin/python3.12
-Product: disktest | recorded version: none | selected version: 0.9.0-rc.5
+Product: disktest | recorded version: none | selected version: 0.9.0-rc.6
 Keep external reference: bin/lsblk-auto
-  create  disktest      /tmp/disktest-route-gallery-nxco_gig/independent products/share/disktest/ver
-sions/0.9.0-rc.5-8235cbe50d7c480e/disktest.py
-  create  disktest      /tmp/disktest-route-gallery-nxco_gig/independent products/share/disktest/ver
-sions/0.9.0-rc.5-8235cbe50d7c480e/launcher.py
-  create  disktest      /tmp/disktest-route-gallery-nxco_gig/independent products/share/disktest/ver
-sions/0.9.0-rc.5-8235cbe50d7c480e/launcher.json
-  create  disktest      /tmp/disktest-route-gallery-nxco_gig/independent products/share/disktest/ver
-sions/0.9.0-rc.5-8235cbe50d7c480e/install.py
-  create  disktest      /tmp/disktest-route-gallery-nxco_gig/independent products/share/disktest/ver
-sions/0.9.0-rc.5-8235cbe50d7c480e/disktest_core/__init__.py
+  create  disktest      /tmp/disktest-route-gallery-fejxrvug/independent products/share/disktest/ver
+sions/0.9.0-rc.6-ddb04752164e2177/disktest.py
+  create  disktest      /tmp/disktest-route-gallery-fejxrvug/independent products/share/disktest/ver
+sions/0.9.0-rc.6-ddb04752164e2177/launcher.py
+  create  disktest      /tmp/disktest-route-gallery-fejxrvug/independent products/share/disktest/ver
+sions/0.9.0-rc.6-ddb04752164e2177/launcher.json
+  create  disktest      /tmp/disktest-route-gallery-fejxrvug/independent products/share/disktest/ver
+sions/0.9.0-rc.6-ddb04752164e2177/install.py
+  create  disktest      /tmp/disktest-route-gallery-fejxrvug/independent products/share/disktest/ver
+sions/0.9.0-rc.6-ddb04752164e2177/disktest_core/__init__.py
 
 
 

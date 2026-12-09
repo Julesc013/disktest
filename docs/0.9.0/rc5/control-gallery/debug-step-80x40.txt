@@ -1,15 +1,15 @@
 
-DISKTEST 0.9.0-rc.5 | SIMULATION - no real device access
+DISKTEST 0.9.0-rc.6 | SIMULATION - no real device access
 --------------------------------------------------------
-2026-12-07 12:31:15 UTC
+2026-12-09 01:22:43 UTC
 SYNTHETIC: 512e SATA SSD; front/tail compare samples and full read
 Activity logging: none; no automatic recovery companion. Save the terminal
 buffer if needed.
-[12:31:15] Checking identity, sector format, health and whether the drive is in
+[01:22:43] Checking identity, sector format, health and whether the drive is in
            use...
-[12:31:15] STEP  CMD [SYNTHETIC] smartctl --json=o -x /dev/sdz
-[12:31:15] EXIT [SYNTHETIC] status=0 elapsed=0.001s
-[12:31:15] SYNTHETIC topology: /dev/sdz, diskseq=7701, children=0; No active use
+[01:22:43] STEP  CMD [SYNTHETIC] smartctl --json=o -x /dev/sdz
+[01:22:43] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[01:22:43] SYNTHETIC topology: /dev/sdz, diskseq=7701, children=0; No active use
            observed; rechecked before work
 
 Selected drive
@@ -30,8 +30,8 @@ Selected drive
   uncorrectable: 0 | Interface CRC errors: 0
 Security/encryption configuration: unreported; no unlock, key change or erase is
 performed
-[12:31:15] STEP  CMD [SYNTHETIC] fio --version
-[12:31:15] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[01:22:43] STEP  CMD [SYNTHETIC] fio --version
+[01:22:43] EXIT [SYNTHETIC] status=0 elapsed=0.001s
 
 Procedure for this drive
 ------------------------
@@ -62,14 +62,14 @@ Work order confirmed for this procedure.
 Available alternative: Full reads use the verified Flexible I/O Tester;
 engine/depth are printed in the exact command. A compiled async engine can still
 be unavailable on this kernel.
-[12:31:15] STEP  CMD [SYNTHETIC] fio --version
-[12:31:15] EXIT [SYNTHETIC] status=0 elapsed=0.001s
-[12:31:15] Revalidating identity, geometry, instance, mounts, holders and
+[01:22:43] STEP  CMD [SYNTHETIC] fio --version
+[01:22:43] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[01:22:43] Revalidating identity, geometry, instance, mounts, holders and
            process users before this operation
-[12:31:15] STEP  CMD [SYNTHETIC] smartctl --json=o -x /dev/sdz
-[12:31:15] EXIT [SYNTHETIC] status=0 elapsed=0.001s
-[12:31:15] STEP  CMD [SYNTHETIC] smartctl --json=o -x /dev/sdz
-[12:31:15] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[01:22:43] STEP  CMD [SYNTHETIC] smartctl --json=o -x /dev/sdz
+[01:22:43] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[01:22:43] STEP  CMD [SYNTHETIC] smartctl --json=o -x /dev/sdz
+[01:22:43] EXIT [SYNTHETIC] status=0 elapsed=0.001s
 
 Step 1 of 10 - Record starting health and supported native diagnostics.
 -----------------------------------------------------------------------
@@ -78,7 +78,7 @@ Initial SMART / health evidence
 -------------------------------
 Source: captured response from this earlier query:
 $ smartctl --json=o -x /dev/sdz
-Observation C08814b31bf2f8f73-000005 | captured 2026-12-07T12:31:15.736848+00:00
+Observation C2c55996f6afedbdd-000005 | captured 2026-12-09T01:22:43.178145+00:00
 | complete
 smartctl 7.4 [SYNTHETIC FIXTURE; NO HARDWARE QUERIED]
 === START OF INFORMATION SECTION ===
@@ -102,24 +102,24 @@ Self-test idle; newest completed result sequence 10
   Pending sectors: 0
   Offline uncorrectable: 0
   Interface CRC errors: 0
-[12:31:15] Collecting additional native reports; missing optional reports are
+[01:22:43] Collecting additional native reports; missing optional reports are
            recorded separately from required test coverage.
-[12:31:15] STEP  CMD [SYNTHETIC] hdparm -I /dev/sdz
-[12:31:15] EXIT [SYNTHETIC] status=0 elapsed=0.001s
-[12:31:15] STEP  CMD [SYNTHETIC] sg_inq /dev/sg77
-[12:31:15] EXIT [SYNTHETIC] status=0 elapsed=0.001s
-[12:31:15] STEP  CMD [SYNTHETIC] sg_inq --page=0x80 /dev/sg77
-[12:31:15] EXIT [SYNTHETIC] status=0 elapsed=0.001s
-[12:31:15] STEP  CMD [SYNTHETIC] sg_inq --page=0x83 /dev/sg77
-[12:31:15] EXIT [SYNTHETIC] status=0 elapsed=0.001s
-[12:31:15] STEP  CMD [SYNTHETIC] sg_readcap --long --readonly /dev/sg77
-[12:31:15] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[01:22:43] STEP  CMD [SYNTHETIC] hdparm -I /dev/sdz
+[01:22:43] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[01:22:43] STEP  CMD [SYNTHETIC] sg_inq /dev/sg77
+[01:22:43] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[01:22:43] STEP  CMD [SYNTHETIC] sg_inq --page=0x80 /dev/sg77
+[01:22:43] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[01:22:43] STEP  CMD [SYNTHETIC] sg_inq --page=0x83 /dev/sg77
+[01:22:43] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[01:22:43] STEP  CMD [SYNTHETIC] sg_readcap --long --readonly /dev/sg77
+[01:22:43] EXIT [SYNTHETIC] status=0 elapsed=0.001s
   Native capacity (16): 4194305 logical blocks × 512 B; 2147484160 B total
-[12:31:15] STEP  CMD [SYNTHETIC] sg_logs --list /dev/sg77
-[12:31:15] EXIT [SYNTHETIC] status=0 elapsed=0.001s
-[12:31:15] STEP  CMD [SYNTHETIC] sg_logs --all /dev/sg77
-[12:31:15] EXIT [SYNTHETIC] status=0 elapsed=0.001s
-[12:31:15] OK  Stage 1/10 complete.
+[01:22:43] STEP  CMD [SYNTHETIC] sg_logs --list /dev/sg77
+[01:22:43] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[01:22:43] STEP  CMD [SYNTHETIC] sg_logs --all /dev/sg77
+[01:22:43] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[01:22:43] OK  Stage 1/10 complete.
 Stage complete: baseline
 Continue [Enter] | Back [b] | Quit [q]
 Next action [Continue]: b
@@ -151,7 +151,7 @@ optional steps do not replace missing requirements.
              remains
   Temperature: off; reported values are still recorded
 Work order confirmed for this procedure.
-[12:31:15] NOTE  Already completed work cannot be undone; back reviews the
+[01:22:43] NOTE  Already completed work cannot be undone; back reviews the
                  existing plan only.
 Stage complete: baseline
 Continue [Enter] | Back [b] | Quit [q]
@@ -164,39 +164,39 @@ Quit this run? [No]:
 Continue [Enter] | Back [b] | Quit [q]
 Next action [Continue]: 
 
-[12:31:15] Revalidating identity, geometry, instance, mounts, holders and
+[01:22:43] Revalidating identity, geometry, instance, mounts, holders and
            process users before this operation
-[12:31:15] STEP  CMD [SYNTHETIC] smartctl --json=o -x /dev/sdz
-[12:31:15] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[01:22:43] STEP  CMD [SYNTHETIC] smartctl --json=o -x /dev/sdz
+[01:22:43] EXIT [SYNTHETIC] status=0 elapsed=0.001s
 
 Step 2 of 10 - Run a short internal drive self-test and wait for a fresh result.
 --------------------------------------------------------------------------------
-[12:31:15] Revalidating identity, geometry, instance, mounts, holders and
+[01:22:43] Revalidating identity, geometry, instance, mounts, holders and
            process users before this operation
-[12:31:15] STEP  CMD [SYNTHETIC] smartctl --json=o -x /dev/sdz
-[12:31:15] EXIT [SYNTHETIC] status=0 elapsed=0.001s
-[12:31:15] STEP  CMD [SYNTHETIC] smartctl --json=o -x /dev/sdz
-[12:31:15] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[01:22:43] STEP  CMD [SYNTHETIC] smartctl --json=o -x /dev/sdz
+[01:22:43] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[01:22:43] STEP  CMD [SYNTHETIC] smartctl --json=o -x /dev/sdz
+[01:22:43] EXIT [SYNTHETIC] status=0 elapsed=0.001s
 short self-test wait: auto, at most 14400 seconds (4.0 hours); no usable device
 estimate. This is a maximum wait deadline, not an expected completion time.
-[12:31:15] STEP  CMD [SYNTHETIC] smartctl -t short /dev/sdz
-[12:31:15] EXIT [SYNTHETIC] status=0 elapsed=0.001s
-[12:31:15] Polling short self-test via smartctl --json=o -x (read-only status
+[01:22:43] STEP  CMD [SYNTHETIC] smartctl -t short /dev/sdz
+[01:22:43] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[01:22:43] Polling short self-test via smartctl --json=o -x (read-only status
            query)
-[12:31:15] STEP  CMD [SYNTHETIC] smartctl --json=o -x /dev/sdz
-[12:31:15] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[01:22:43] STEP  CMD [SYNTHETIC] smartctl --json=o -x /dev/sdz
+[01:22:43] EXIT [SYNTHETIC] status=0 elapsed=0.001s
 short self-test RUNNING; elapsed 0s; 10% complete; ETA unknown
-[12:31:15] Polling short self-test via smartctl --json=o -x (read-only status
+[01:22:43] Polling short self-test via smartctl --json=o -x (read-only status
            query)
-[12:31:15] STEP  CMD [SYNTHETIC] smartctl --json=o -x /dev/sdz
-[12:31:15] EXIT [SYNTHETIC] status=0 elapsed=0.001s
-[12:31:15] Audited completion record: {"lifetime_hours": 1011, "num": 1,
+[01:22:43] STEP  CMD [SYNTHETIC] smartctl --json=o -x /dev/sdz
+[01:22:43] EXIT [SYNTHETIC] status=0 elapsed=0.001s
+[01:22:43] Audited completion record: {"lifetime_hours": 1011, "num": 1,
            "remaining_percent": 0, "status": {"string": "Completed without
            error", "value": 0}, "type": {"string": "Short offline", "value": 1}}
 Captured self-test entry (structured native response): {"lifetime_hours": 1011, "num": 1, "remaining_percent": 0, "status": {"string": "Completed without error", "value": 0}, "type": {"string": "Short offline", "value": 1}}
-[12:31:15] OK  Fresh short self-test completed successfully after observed
+[01:22:43] OK  Fresh short self-test completed successfully after observed
                running state
-[12:31:15] OK  Stage 2/10 complete.
+[01:22:43] OK  Stage 2/10 complete.
 Stage complete: short
 Continue [Enter] | Back [b] | Quit [q]
 Next action [Continue]: q
@@ -253,7 +253,7 @@ NOT RUN tail 0.0s Tail sample write and comparison
 NOT RUN read 0.0s One full logical read
 NOT RUN long 0.0s Extended self-test if no full host pass completes
 NOT RUN post 0.0s Final health, coverage and conclusion
-[12:31:15] NOTE  Failure: Operator confirmed quit
+[01:22:43] NOTE  Failure: Operator confirmed quit
 Procedure note: Full reads use the verified Flexible I/O Tester; engine/depth
 are printed in the exact command. A compiled async engine can still be
 unavailable on this kernel.

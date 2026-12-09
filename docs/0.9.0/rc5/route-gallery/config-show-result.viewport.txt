@@ -3,7 +3,7 @@ buffer if needed.
 
 Resolved configuration — no device selected
 -------------------------------------------
-  Version:   0.9.0-rc.5
+  Version:   0.9.0-rc.6
   Preferences: Built-in defaults
   Full-read fio engine: auto (release default)
   Full-read engine selection: preferred (release default)

@@ -18,22 +18,9 @@ Consult the [qualification record](0.9.0/QUALIFICATION-STATUS.md) for exact exec
 
 ## Environment-specific software qualification
 
-RC6 is now [published and independently verified](https://github.com/Julesc013/disktest/releases/tag/v0.9.0-rc.6) at
-`5ae4c4f2290a333af066dacf7b028a1c1580580e`. The [original publication and download evidence](0.9.0/rc6/receipts/publication-5ae4c4f/README.md)
-retains its final source, seven assets and safe entry checks. The table below
-retains the preceding identical-runtime authored-source execution at its own commit.
+RC6 is now [published and independently verified](https://github.com/Julesc013/disktest/releases/tag/v0.9.0-rc.6) at `5ae4c4f2290a333af066dacf7b028a1c1580580e`. The [original publication and download evidence](0.9.0/rc6/receipts/publication-5ae4c4f/README.md) retains its final source, seven assets and safe entry checks. The table below retains the preceding identical-runtime authored-source execution at its own commit.
 
-RC6 integrated source `91f190e` passed its
-[complete hosted qualification](https://github.com/Julesc013/disktest/actions/runs/48206606477).
-The table describes that executed software scope. The separately retained
-[platform and pinned-fio receipts](0.9.0/rc6/receipts/platform-and-fio/README.md)
-bind `ccd9cb1` and the identical complete RC6 runtime. Historical RC5 results,
-including the 2,193-method review at `7e0b6d4`, retain their original source
-and are not counted as RC6 execution. The release workflow repeats validation
-against the final candidate commit; the selected release's permanent
-`VALIDATION.json` records that exact source. See the
-[qualification record](0.9.0/QUALIFICATION-STATUS.md) and
-[current RC6 status](0.9.0/rc6/STATUS.md).
+RC6 integrated source `91f190e` passed its [complete hosted qualification](https://github.com/Julesc013/disktest/actions/runs/48206606477). The table describes that executed software scope. The separately retained [platform and pinned-fio receipts](0.9.0/rc6/receipts/platform-and-fio/README.md) bind `ccd9cb1` and the identical complete RC6 runtime. Historical RC5 results, including the 2,193-method review at `7e0b6d4`, retain their original source and are not counted as RC6 execution. The release workflow repeats validation against the final candidate commit; the selected release's permanent `VALIDATION.json` records that exact source. See the [qualification record](0.9.0/QUALIFICATION-STATUS.md) and [current RC6 status](0.9.0/rc6/STATUS.md).
 
 | Environment | Executed RC6 scope | Not established |
 | --- | --- | --- |
@@ -49,10 +36,7 @@ against the final candidate commit; the selected release's permanent
 | Windows, BSD, other native Unix | Native storage backends not provided | All native target access and effect qualification |
 | Physical workshop | Named hardware/operator procedure only | No physical acceptance from synthetic or regular-file results |
 
-Required full software lanes ran actual Python interpreters; userspaces shared
-the hosted Linux kernel. Ordinary-user routes, four formats and the isolated
-administrator-owned disposable installation lifecycle were exercised.
-No native DEB/RPM or external package repository is claimed.
+Required full software lanes ran actual Python interpreters; userspaces shared the hosted Linux kernel. Ordinary-user routes, four formats and the isolated administrator-owned disposable installation lifecycle were exercised. No native DEB/RPM or external package repository is claimed.
 
 ## Device and connection paths
 
@@ -74,21 +58,9 @@ No native DEB/RPM or external package repository is claimed.
 | Bounded missing-health evidence after supported recovery | Independent safe work, or an eligible explicitly confirmed `H-DIAGNOSTIC-EVIDENCE` host-workload scope | Independent identity, geometry, ownership, required security observations and current activity; no actual adverse/unreliable evidence is waived; original missing health keeps final HOLD | Fresh actual evidence, the approved operations and truthful resulting coverage; a simulated continuation is not physical qualification |
 | Active/mounted/swap/held/system target | Affected operations refused before work | No broad `yes`, exception or forced process termination bypasses current use | Resolve the actual consumer outside the procedure and perform fresh discovery/review |
 
-The specialist cap is derived policy, not a saved override. It survives step
-selection, approval binding and execution checks. Complete local work with only
-intended-system obligations outstanding returns `transfer-local`, exit 4, with
-those obligations retained. Other missing requirements, warnings or findings
-still prevent that local-completion result; actual media, thermal, path and
-unsafe-stop states retain precedence. Explicit forbidden requirements are not
-satisfied by a read. A site rule requiring another station, unknown ownership or
-an unusable endpoint still prevents local surface I/O.
+The specialist cap is derived policy, not a saved override. It survives step selection, approval binding and execution checks. Complete local work with only intended-system obligations outstanding returns `transfer-local`, exit 4, with those obligations retained. Other missing requirements, warnings or findings still prevent that local-completion result; actual media, thermal, path and unsafe-stop states retain precedence. Explicit forbidden requirements are not satisfied by a read. A site rule requiring another station, unknown ownership or an unusable endpoint still prevents local surface I/O.
 
-Reviewed exact site-part equivalence is implemented; an operator's `--brand
-generic` annotation cannot erase observed EMC/Sun/3PAR evidence. The trusted
-record and explicit target-session review do not change measured identity or
-bypass technical/site restrictions. Explicit `--self-test short` is now
-distinct from the default and remains a requirement even if not permitted. See the
-[adaptive procedure decisions](0.9.0/rc5/ADAPTIVE-PROCEDURE-DECISIONS.md).
+Reviewed exact site-part equivalence is implemented; an operator's `--brand generic` annotation cannot erase observed EMC/Sun/3PAR evidence. The trusted record and explicit target-session review do not change measured identity or bypass technical/site restrictions. Explicit `--self-test short` is now distinct from the default and remains a requirement even if not permitted. See the [adaptive procedure decisions](0.9.0/rc5/ADAPTIVE-PROCEDURE-DECISIONS.md).
 
 ## Geometry, protection and workload semantics
 
@@ -111,12 +83,6 @@ The program uses capability and observed endpoint conditions rather than assumin
 
 The [0.9 requirement map](0.9.0/REQUIREMENT-STATUS.md) records the retained 129 requirements, implementation/test references and explicit conditional dispositions. The [qualification method and 0.8.3 baseline](QUALIFICATION_0.8.3.md), inherited [requirements crosswalk](REQUIREMENTS_CROSSWALK.md), [0.8.4 work record](WORK_0.8.4.md) and [0.8.5 work record](WORK_0.8.5.md) retain their historical source and scope. The permanent validation asset for the selected release records the checks actually run against that packaged version; the presence of a test or a historical receipt does not establish a current pass.
 
-Explicit settings-only reader mappings for stable 0.9.0 and 1.0.0 are now
-prepared in `saved_settings.py` and covered by focused migration tests. RC5 and
-older readers continue to reject future stable records. The stable publication
-workflow now watches the actual `disktest_core/version.py` owner on `main`;
-source-bound validation and release-readiness gates still precede publication.
-The isolated rehearsal exercised distinct-version packages and settings-only migration. Stable-source, final deployment and physical acceptance remain separate. See the
-[stable acceptance protocol](0.9.0/STABLE-ACCEPTANCE.md).
+Explicit settings-only reader mappings for stable 0.9.0 and 1.0.0 are now prepared in `saved_settings.py` and covered by focused migration tests. RC5 and older readers continue to reject future stable records. The stable publication workflow now watches the actual `disktest_core/version.py` owner on `main`; source-bound validation and release-readiness gates still precede publication. The isolated rehearsal exercised distinct-version packages and settings-only migration. Stable-source, final deployment and physical acceptance remain separate. See the [stable acceptance protocol](0.9.0/STABLE-ACCEPTANCE.md).
 
 Physical compatibility should be advertised only for completed rows in a named bench record. Keep untested hardware classes explicit, preserve unresolved observations, and update the support record after a relevant runtime, kernel, utility, controller or firmware change.

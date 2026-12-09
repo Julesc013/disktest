@@ -399,6 +399,7 @@ class ScsiSenseProbeIntegrationTests(unittest.TestCase):
         probe = linux_discovery.Probe(runner)
         obj, _ = probe.smart(device)
         execution = execution_flow.Execution(device, models.Config(), runner, probe)
+        runner.ui.output = "verbose"
         execution.present_smart(obj, "Captured source")
         text = runner.ui.stream.getvalue()
         self.assertIn("Source: captured response from this earlier query", text)
@@ -494,7 +495,8 @@ class ScsiSenseProbeIntegrationTests(unittest.TestCase):
             execution = execution_flow.Execution(device, models.Config(self_test="short"), fixture.runner, fixture.probe)
             execution.run_selftest("short")
             self.assertEqual(phase["polls"], 2)
-            self.assertIn("Fresh short self-test completed successfully", fixture.runner.ui.stream.getvalue())
+            self.assertEqual(execution._stage_proof["predicate"], "fresh-firmware-result")
+            self.assertEqual(execution._stage_proof["details"]["requested_kind"], "short")
             self.assertEqual(sum(argv[0] == "smartctl" and "-t" in argv for argv in fixture.runner.history), 1)
 
     def test_malformed_reserved_history_stays_unknown_with_clean_local_witness(self):

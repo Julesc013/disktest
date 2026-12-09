@@ -203,10 +203,10 @@ def cases():
               ("Pause after every completed stage", ""), ("Setting", "2")]
     for n, label in enumerate(("Workload deadline", "Self-test wait limit", "Self-test polling",
             "Progress/status interval", "Target observation interval", "No byte progress limit",
-            "Additional read-only diagnostic"), 1):
+            "Repeat limit for one command or interrupted extent"), 1):
         timing.extend((("Advanced setting", str(n)), (label, "")))
     timing.extend((("Advanced setting", "0"), ("Setting", "3"),
-        ("Read-only investigation", ""), ("Setting", "4"), ("Temperature safeguards", ""),
+        ("Recovery strategy", ""), ("Setting", "4"), ("Temperature safeguards", ""),
         ("Setting", "0"), ("Option group", "0")))
     add("settings-controls", script=timing, images=("timing", "temperature"))
     add("settings-output", log=True, script=(("Start this procedure", "options"), ("Option group", "3"),
@@ -277,6 +277,10 @@ def cases():
     add("no-color-80x50", extra=("--color", "never", "--progress", "plain"), script=settings, images=("plan", "settings"))
     add("resize", script=settings, images=("identity", "settings", "start"))
     add("redirected", "sata-ssd", interactive=False, expected=0, redirected=True, images=("conclusion",))
+    add("output-none-interactive", rows=30, script=settings, extra=("--output", "none"),
+        images=("start", "settings", "conclusion"), required=("Yes [y] | No [n]", "Work-order check"))
+    add("output-none-step", start="yes", expected=0, extra=("--output", "none", "--step"),
+        images=("step-pause", "conclusion"), required=("Continue [Enter]", "Required tests completed"))
     for verbosity in ("concise", "normal", "verbose", "debug"):
         if verbosity == "debug":
             add("output-debug", rows=24, interactive=False, expected=0, redirected=True,
@@ -290,7 +294,7 @@ def cases():
         "Full readback: full logical read complete", "Internal tests: short fresh completion verified",
         "Extended self-test not needed: a full host pass completed.")
     add("hpe", "hpe-hdd", start="yes", expected=0, images=("plan", "conclusion"),
-        required=full_read_evidence + ("Full zero write: not required by this procedure",))
+        required=full_read_evidence + ("no full write selected",))
     add("hpe-required-full-write", "hpe-hdd", start="yes", expected=0,
         extra=("--full-write-required", "yes"), images=("plan", "conclusion"),
         required=("Full zero write: COMPLETE", "Full readback: COMPLETE — independent zero comparison",
@@ -365,8 +369,8 @@ def cases():
             ("workload-deadline", "Workload deadline"), ("selftest-deadline", "Self-test wait limit"),
             ("poll-deadline", "Self-test polling"), ("status-deadline", "Progress/status interval"),
             ("watch-deadline", "Target observation interval"), ("stall-deadline", "No byte progress limit"),
-            ("diagnostic-retries", "Additional read-only diagnostic"),
-            ("recovery-choice", "Read-only investigation"))},
+            ("diagnostic-retries", "Repeat limit for one command or interrupted extent"),
+            ("recovery-choice", "Recovery strategy"))},
     })
     bind("settings-output", **{
         "display-group": select("Setting", after=("Option group", "3")),
@@ -404,7 +408,7 @@ def cases():
         ("Save a qualification report", "yes"), ("Report destination", "__CASE_DIR__/unexecuted.json"),
         ("Setting", "0"), ("Option group", "0"), ("Start this procedure", "change"),
         ("Device", "1"), ("Does this model", "yes")),
-        images=("work-order", "start", "conclusion"), required=("Closing the reviewed target epoch", "qualification-report destination is cleared"))
+        images=("work-order", "start", "conclusion"), required=("Previous target closed. The next drive has its own log and review.", "qualification-report destination is cleared"))
     bind("change-drive-review", **{
         "fresh-selection": select("Device", occurrence=2),
         "fresh-work-order": select("Are all these work-order", occurrence=2),
@@ -439,11 +443,11 @@ def cases():
         ("Start this procedure", "options"), ("Option group", "2"),
         ("Setting", "4"), ("Temperature safeguards", "auto"),
         ("Total idle cooling budget", "0"), ("Setting", "3"),
-        ("Read-only investigation", "ask"), ("Setting", "0"), ("Option group", "0")),
+        ("Recovery strategy", "ask"), ("Setting", "0"), ("Option group", "0")),
         images=("temperature", "returned-start", "conclusion"))
     bind("settings-thermal", **{
         "cooldown": select("Total idle cooling budget"),
-        "recovery-ask": select("Read-only investigation"),
+        "recovery-ask": select("Recovery strategy"),
     })
     # Actual finishing-review variants. Each named frame resolves the exact
     # visited prompt and the full transcript is separately retained.
@@ -514,15 +518,15 @@ def cases():
         "fresh-check": select("Are all these work-order", occurrence=2),
     })
     add("settings-recovery-all", script=(("Start this procedure", "options"), ("Option group", "2"),
-        ("Setting", "3"), ("Read-only investigation", "?"), ("Read-only investigation", "auto"), ("Setting", "3"),
-        ("Read-only investigation", "ask"), ("Setting", "3"), ("Read-only investigation", "stop"),
-        ("Setting", "3"), ("Read-only investigation", "back"), ("Setting", "0"), ("Option group", "0")),
-        images=("conclusion",), required=("Read-only investigation after a failure", "Setting unchanged"))
+        ("Setting", "3"), ("Recovery strategy", "?"), ("Recovery strategy", "auto"), ("Setting", "3"),
+        ("Recovery strategy", "ask"), ("Setting", "3"), ("Recovery strategy", "stop"),
+        ("Setting", "3"), ("Recovery strategy", "back"), ("Setting", "0"), ("Option group", "0")),
+        images=("conclusion",), required=("Ambiguous mutations are never replayed", "Setting unchanged"))
     bind("settings-recovery-all", **{
-        "auto": select("Read-only investigation", answer="auto"),
-        "ask": select("Read-only investigation", answer="ask"),
-        "stop": select("Read-only investigation", occurrence=5),
-        "safe-help": select("Read-only investigation", after=("Read-only investigation", "?")),
+        "auto": select("Recovery strategy", answer="auto"),
+        "ask": select("Recovery strategy", answer="ask"),
+        "stop": select("Recovery strategy", occurrence=5),
+        "safe-help": select("Recovery strategy", after=("Recovery strategy", "?")),
     })
     add("settings-celsius", script=(("Start this procedure", "options"), ("Option group", "2"),
         ("Setting", "4"), ("Temperature safeguards", "55"), ("Total idle cooling budget", "2"),
@@ -569,7 +573,7 @@ def cases():
             images += ("log-destination",)
         required = ("Display level remains independent",)
         required += (("no automatic recovery companion",) if chosen == "none" else
-            ("Private regular file (0600)", "Synthetic target only; no physical backing comparison",
+            ("new private regular file (0600)", "Log level:",
              "Post-close receipt; not written to the closed journal"))
         add(name, script=tuple(script), images=images,
             retained_logs=retained, required=required)
@@ -591,7 +595,7 @@ def cases():
         ("Logging setup", "change"), ("Log destination", "__CASE_DIR__/valid.jsonl")),
         images=("log-destination", "conclusion"), journal_ineligible=True,
         retained_logs=("valid.jsonl",), required=("trailing separator names a directory",
-            "Private regular file (0600)", "Synthetic target only; no physical backing comparison"))
+            "new private regular file (0600)", "Log level:"))
     bind("journal-ineligible-destination", **{
         "directory-only": select("Logging setup", occurrence=1),
         "existing-directory": select("Logging setup", occurrence=2),
@@ -915,6 +919,8 @@ def capture_one(case, runtime, temporary, destination):
     for evidence in case.get("required", ()):
         if capture.old_gallery.normalize(evidence) not in capture.old_gallery.normalize(plain):
             raise RuntimeError("Missing branch evidence in " + case["name"] + ": " + evidence)
+    if case["name"] == "hpe" and ("Full zero write: COMPLETE" in plain or "One full zero write with persistence" in plain):
+        raise RuntimeError("Default HPE route unexpectedly selected or completed a full zero pass")
     if case["name"].startswith("prompt-retries-"):
         retries = 0
         for previous, current in zip(result["prompts"], result["prompts"][1:]):
@@ -1006,13 +1012,16 @@ def capture_one(case, runtime, temporary, destination):
         evidence = log_path.read_text(encoding="utf-8")
         if not any(json.loads(line)["kind"] == "journal.close" for line in evidence.splitlines()) or "Log saved and synchronized" not in plain:
             raise RuntimeError("Opt-in log did not close and synchronize")
+        retain(log_path, case["name"] + "-activity.jsonl")
         record["log_check"] = {"closed_cleanly": True, "bytes": log_path.stat().st_size,
-            "sha256": digest(log_path), "log_retained": False, "reason": "Temporary synthetic log; transcript retains the actual result"}
+            "sha256": digest(log_path), "log_retained": True}
     retained = case.get("retained_logs", ())
     for name in retained:
         path = capture.DEST / name
         if not path.is_file() or not path.stat().st_size:
             raise RuntimeError("Requested actual log segment was not retained: " + name)
+        if stat.S_IMODE(path.stat().st_mode) != 0o600:
+            raise RuntimeError("Synthetic activity file did not have private permissions: " + name)
         if path.suffix == ".jsonl":
             events = [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines()]
             if events[-1]["kind"] != "journal.close" or not any(e["kind"] == "journal.open" for e in events):
@@ -1091,6 +1100,7 @@ def main():
     parser.add_argument("--case", action="append", default=[], help="Named subset for development; omit for complete release matrix")
     parser.add_argument("--baseline", action="store_true", help="Also capture authentic 0.8.1 from the pinned Git commit; requires repository history")
     parser.add_argument("--text-only", action="store_true", help="Capture the original PTY bytes and replayed cells without any images")
+    parser.add_argument("--retain-failures", action="store_true", help="Keep failed synthetic transcripts and continue; any failure still gives a nonzero exit")
     args = parser.parse_args()
     capture.TEXT_ONLY = args.text_only
     destination = args.output.resolve()
@@ -1141,7 +1151,7 @@ def main():
         "reproduce": "python3 tools/capture_startup.py" + (" --text-only" if args.text_only else "") + (" --baseline" if args.baseline else ""), "complete_matrix": not bool(args.case),
         "generator_inputs": {name: digest(ROOT / name) for name in ("tools/capture_startup.py", "tools/screen_prompts_rc5.py",
             "tests/generate_previews_07.py", "tests/generate_previews_06.py", "tests/generate_mock_buffers.py",
-            "tests/journal_fault_entry_rc5.py")}, "cases": []}
+            "tests/journal_fault_entry_rc5.py")}, "cases": [], "failures": []}
     with tempfile.TemporaryDirectory(prefix="disktest-captures-") as temporary:
         for case in selected:
             print("Capturing " + case["name"], flush=True)
@@ -1155,20 +1165,50 @@ def main():
                 finally:
                     capture.SCRIPT = source
             else:
-                manifest["cases"].append(capture_one(case, runtime, Path(temporary), destination))
+                try:
+                    manifest["cases"].append(capture_one(case, runtime, Path(temporary), destination))
+                except Exception as exc:
+                    if not args.retain_failures:
+                        raise
+                    failure = {"name": case["name"], "reason": str(exc), "files": []}
+                    # The temporary folder contains only synthetic fixtures and
+                    # actual transcript bytes. Preserve the failed buffer, not a
+                    # reconstructed or invented substitute.
+                    if capture.DEST.is_dir():
+                        for path in sorted(capture.DEST.glob("*.ansi.txt")):
+                            if path.is_file() and not path.is_symlink():
+                                name = case["name"] + "-failed-" + path.name
+                                target = destination / name
+                                shutil.copyfile(path, target)
+                                failure["files"].append({"file": name, "bytes": target.stat().st_size,
+                                                         "sha256": digest(target)})
+                                try:
+                                    plain = capture.old_gallery.printable_terminal(target.read_text(encoding="utf-8"))
+                                    text = target.with_suffix(".printable.txt")
+                                    text.write_text(plain, encoding="utf-8")
+                                    failure["files"].append({"file": text.name, "bytes": text.stat().st_size,
+                                                             "sha256": digest(text)})
+                                except Exception:
+                                    pass
+                    manifest["failures"].append(failure)
+                    print("FAILED %s: %s" % (case["name"], str(exc).splitlines()[0]), flush=True)
+    manifest["complete_matrix"] = manifest["complete_matrix"] and not manifest["failures"]
     if digest(source) != before or runtime_before != runtime_binding(ROOT):
         raise RuntimeError("Runtime changed during capture; regenerate before publication")
     if any(digest(ROOT / name) != value for name, value in manifest["generator_inputs"].items()):
         raise RuntimeError("Capture generator changed during capture; regenerate before publication")
     manifest["summary"] = {"sessions": len(manifest["cases"]),
-        "images": sum(len(case["images"]) for case in manifest["cases"]),
+        "images": 0 if args.text_only else sum(len(case["images"]) for case in manifest["cases"]),
+        "text_viewports": sum(len(case["images"]) for case in manifest["cases"]) if args.text_only else 0,
+        "failures": len(manifest["failures"]),
         "prompts": sum(len(case["prompts"]) for case in manifest["cases"]), "physical_hardware_qualified": False}
     write_gallery(destination, manifest)
     gallery = destination / "index.html"
     manifest["gallery"] = {"file": gallery.name, "sha256": digest(gallery), "bytes": gallery.stat().st_size}
     (destination / "startup-manifest.json").write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
     print(json.dumps(manifest["summary"], sort_keys=True))
+    return 1 if manifest["failures"] else 0
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())

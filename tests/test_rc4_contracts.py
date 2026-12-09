@@ -186,7 +186,7 @@ class CompleteEventTests(unittest.TestCase):
         self.assertEqual(start.as_dict()["kind"], "command.start")
         self.assertEqual(start.as_dict()["category"], "display")
         self.assertEqual(events.render_event(start, "concise"), "")
-        self.assertEqual(events.render_event(start, "normal").count("$ smartctl"), 1)
+        self.assertEqual(events.render_event(start, "normal"), "")
         self.assertEqual(events.render_event(start, "verbose").count("$ smartctl"), 1)
         machine = json.loads(events.render_event(start, "debug"))
         self.assertEqual(machine["payload"]["argv"], argv)
@@ -238,7 +238,7 @@ class CompleteEventTests(unittest.TestCase):
         self.assertEqual(b"".join(base64.b64decode(item.as_dict()["payload"]["data"]) for item in output),
                          (marker + "\n").encode())
         excerpt = next(item for item in rows if item.as_dict()["kind"] == "command.excerpt")
-        self.assertIn(marker, events.render_event(excerpt, "normal"))
+        self.assertEqual(events.render_event(excerpt, "normal"), "")
         self.assertNotIn(marker, excerpt.json_line)
         self.assertNotIn(marker, events.render_event(excerpt, "verbose"))
 

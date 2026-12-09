@@ -222,7 +222,7 @@ class FieldSmartRecovery084(unittest.TestCase):
                     else:
                         with self.assertRaises(runtime_errors.CheckError):
                             execution.run_selftest("short")
-                self.assertEqual("Fresh short self-test completed successfully" in queue.ui.stream.getvalue(), kind == 1)
+                self.assertEqual(bool(execution._stage_proof and execution._stage_proof["predicate"] == "fresh-firmware-result"), kind == 1)
 
     def test_changed_or_new_reserved_history_is_not_accepted_by_cached_route(self):
         old = parsed(capture())

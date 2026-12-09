@@ -314,9 +314,9 @@ class ControlInput:
         if not self.keyboard:
             if not self.rows:
                 if self.panel.input_hint:
-                    self.ui.text(self.panel.input_hint, role='secondary', minimum='concise')
+                    self.ui.text(self.panel.input_hint, role='secondary', minimum='concise', control=True)
                 if self.panel.show_choices and self.panel.actions:
-                    self.ui.text(self.ui.choice_text(self.panel), role='strong', minimum='concise')
+                    self.ui.text(self.ui.choice_text(self.panel), role='strong', minimum='concise', control=True)
                 prompt = self.ui.prompt_text(self.panel)
                 rows = text_formatting.wrap_cells(text_formatting.safe_text(prompt), self.ui.width)
                 if text_formatting.display_cells(rows[-1]) < self.ui.width:
@@ -608,7 +608,7 @@ class UI:
             self._render_human(body, style)
         except (OSError, ValueError) as exc:
             self.output_failed = True
-            self._fallback("Terminal output failed; no new work is permitted.\n")
+            self._fallback("AUDIT OUTPUT FAILED: no new work is permitted; settle current custody.\n")
             raise runtime_errors.CheckError("Terminal event delivery failed: " + str(exc)) from exc
 
     def _render_human(self, body, metadata):
@@ -898,9 +898,10 @@ class UI:
             self._render_human(text, {'role': role, 'layout': layout})
         return None
 
-    def text(self, text="", indent="", role=None, log=True, minimum=None):
+    def text(self, text="", indent="", role=None, log=True, minimum=None, control=False):
         lines = [text_formatting.safe_text(line) for line in str(text).splitlines()] or ['']
-        return self._message('\n'.join(indent + line for line in lines) + '\n', role, log, minimum)
+        return self._message('\n'.join(indent + line for line in lines) + '\n', role, log, minimum,
+                             fields={'control_required': True} if control else None)
 
     def section(self, title, role='section', log=True, minimum=None):
         clean = text_formatting.safe_text(title)
@@ -985,8 +986,10 @@ class UI:
             clean = text_formatting.safe_output(text)
             selected, shortened = command_output.presentation_diagnostics(clean.splitlines())
             excerpt = '\n'.join(selected) + '\n' if selected else ''
-            if shortened:
-                excerpt += 'Additional diagnostic detail: Verbose or Debug.\n'
+            if selected and (shortened or len(selected) < len(clean.splitlines())):
+                complete_log = self.log is not None and getattr(self.log, 'active', False) and self.log.level in ('verbose', 'debug')
+                excerpt += ('Full native details retained in the activity file.\n' if complete_log else
+                            'Summary only; select Verbose or Debug on a future run for full native detail.\n')
             self._begin_output()
             self.record(clean, 'native', layout='raw', event_fields={'normal_text': excerpt})
 
@@ -1097,7 +1100,7 @@ class UI:
         self._require_control_channel()
         self._begin_output()
         if hint:
-            self.text(hint, minimum='concise')
+            self.text(hint, minimum='concise', control=True)
         # Freeform metadata keeps accepted formats and ranges, but the input
         # line needs only its short label and default. Render the guidance
         # beside every fresh decision, after keyboard help and any warning.
@@ -1148,9 +1151,9 @@ class UI:
                                                  show_choices=show_choices, input_hint=panel.input_hint)
                     if control is None:
                         if panel.input_hint:
-                            self.text(panel.input_hint, role="secondary", minimum='concise')
+                            self.text(panel.input_hint, role="secondary", minimum='concise', control=True)
                         if panel.show_choices and panel.actions:
-                            self.text(self.choice_text(panel), role="strong", minimum='concise')
+                            self.text(self.choice_text(panel), role="strong", minimum='concise', control=True)
                         rows = text_formatting.wrap_cells(self._terminal_text(plain_prompt), self.width)
                         if len(rows) > 1:
                             self._emit(self._role("\n".join(rows[:-1]) + "\n", "section"))

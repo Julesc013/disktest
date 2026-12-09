@@ -117,7 +117,7 @@ def print_device_card(device, ui):
     if len(health) > 1:
         ui.text(" | ".join(health[1:]), "  ", role="secondary", minimum="normal")
     for note in device.identity_notes:
-        ui.text(note, role="secondary", minimum="verbose")
+        ui.text(note, role="secondary", minimum="normal")
     for note in getattr(device, "recovered_diagnostics", []):
         ui.text(note, role="recovery", minimum="verbose")
     for note in device.telemetry_limitations:

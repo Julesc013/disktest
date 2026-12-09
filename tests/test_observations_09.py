@@ -15,7 +15,7 @@ from disktest_core import terminal_ui
 class ObservationTests(unittest.TestCase):
     def runner(self):
         stream = io.StringIO()
-        return simulation.SimRunner("nvme-ssd", terminal_ui.UI("never", stream, output="normal")), stream
+        return simulation.SimRunner("nvme-ssd", terminal_ui.UI("never", stream, output="verbose")), stream
 
     def captured(self, runner, text="unknown option -H", status=1):
         argv = ["nvme", "id-ctrl", runner.device.controller, "-H"]
@@ -34,6 +34,7 @@ class ObservationTests(unittest.TestCase):
         runner.remember_diagnostic(result, "original compatibility observation")
         runner.blocked_reason = "consumer conflict"
         before = list(runner.history)
+        stream.seek(0); stream.truncate(0)  # inspect the replay, not preceding actual commands
         with mock.patch.object(runner, "run", side_effect=AssertionError("Replay must not query a device")):
             self.assertTrue(runner.show_diagnostics())
             self.assertFalse(runner.show_diagnostics())
@@ -128,6 +129,7 @@ class ObservationTests(unittest.TestCase):
         runner.remember_diagnostic(original)
         alternative = self.captured(runner, text="Equivalent report", status=0)
         runner.mark_diagnostic_recovered(original, alternative, "unsupported display flag")
+        stream.seek(0); stream.truncate(0)
         runner.show_diagnostics()
         text = " ".join(stream.getvalue().split())
         self.assertIn("Recovered optional query:", text)

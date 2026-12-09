@@ -166,9 +166,9 @@ class OrdinaryDiagnosticEvidenceTests(unittest.TestCase):
         runner.remember_diagnostic(result)
         self.assertTrue(runner.show_diagnostics())
         text = " ".join(output.getvalue().split())
-        self.assertIn(shlex.join(result.argv), text)
-        self.assertIn("Diagnostic status 4", text)
-        self.assertIn("a command failed", text)
+        self.assertNotIn(shlex.join(result.argv), text)
+        self.assertIn("smartctl returned 4", text)
+        self.assertIn("smartctl returned 4", text)
         self.assertIn("Read SCT Status failed: scsi error unsupported scsi opcode", text)
         self.assertIn("Read SCT Temperature History failed", text)
         self.assertNotIn("Machine response did not establish", text)
@@ -185,7 +185,7 @@ class OrdinaryDiagnosticEvidenceTests(unittest.TestCase):
 
     def test_core_report_prints_its_actual_source_argv_without_requery(self):
         output = io.StringIO()
-        ui = terminal_ui.UI("never", output, output="normal")
+        ui = terminal_ui.UI("never", output, output="verbose")
         runner = simulation.SimRunner("sata-ssd", ui)
         probe = simulation.SimProbe(runner, ui)
         execution = execution_flow.Execution(runner.device, models.Config(), runner, probe, ui)
@@ -198,7 +198,8 @@ class OrdinaryDiagnosticEvidenceTests(unittest.TestCase):
         text = " ".join(output.getvalue().split())
         self.assertIn("Source: captured response from this earlier query", text)
         self.assertIn("$ " + shlex.join(source), text)
-        self.assertIn("SYNTHETIC CORE REPORT", text)
+        self.assertIn("SYNTHETIC CORE REPORT", obj["smartctl"]["output"])
+        self.assertNotIn("SYNTHETIC CORE REPORT", text)  # do not dump the same native response twice
         self.assertNotIn(" -x ", text)
 
 

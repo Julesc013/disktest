@@ -131,7 +131,7 @@ class InventoryTests(unittest.TestCase):
             account = pwd.getpwnam("nobody")
             identity = (account.pw_uid, account.pw_gid)
             self.root.chmod(0o755)
-        self.config.inventory_mode = "auto"
+        self.config.inventory_mode = "adaptive"
         self.ui.output = "debug"
         self.ui.machine_stream = self.screen
         context = (identity, {"HOME": str(self.root), "PATH": str(self.root) + ":/usr/bin:/bin",
@@ -306,8 +306,14 @@ with mock.patch.object(startup_inventory,'ordinary_provider_context',return_valu
         self.assertEqual(config.inventory_argv, ("/fixture/lsblk-auto",))
         self.assertEqual(config.inventory_mode, "auto")
         self.assertEqual(config.inventory_origin, "launcher managed Adaptive")
-        with mock.patch.object(inventory, "show_external", return_value=True) as external:
+        with mock.patch.object(inventory, "show_external", return_value=True) as external, \
+                mock.patch.object(inventory, "stock_executable", return_value="/usr/bin/lsblk"), \
+                mock.patch.object(inventory, "stock_listing", return_value=True) as stock:
             config.interactive = True
+            inventory_entry.show_advisory(config, self.runner, self.ui, human_terminal=True)
+            external.assert_not_called()
+            stock.assert_called_once()
+            config.inventory_mode = "adaptive"  # Explicit compatibility path, never auto.
             inventory_entry.show_advisory(config, self.runner, self.ui, human_terminal=True)
             self.assertEqual(external.call_args.args[-1], "adaptive")
             self.assertEqual(inventory.external_command(config, "adaptive"), ("/fixture/lsblk-auto",))

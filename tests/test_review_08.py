@@ -149,8 +149,9 @@ class Review08Tests(unittest.TestCase):
         out = io.StringIO()
         ui = terminal_ui.UI("always", out)
         ui.say("$ dd if=/dev/SYNTHETIC of=/dev/null")
-        self.assertIn("\x1b[1;36m$ ", out.getvalue())
-        self.assertIn("\x1b[1;36mdd if=/dev/SYNTHETIC of=/dev/null", out.getvalue())
+        self.assertIn("\x1b[1;36m[", out.getvalue())
+        self.assertIn("$ dd if=/dev/SYNTHETIC of=/dev/null", out.getvalue())
+        self.assertIn("dd if=/dev/SYNTHETIC of=/dev/null\x1b[0m", out.getvalue())
         self.assertIn("$ dd if=/dev/SYNTHETIC of=/dev/null", out.getvalue().replace("\x1b[1;36m", "").replace("\x1b[0m", ""))
         out.seek(0); out.truncate(0)
         native = "MODEL: FAILED-SMART-NAME\nunchanged raw evidence\n"

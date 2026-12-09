@@ -169,7 +169,7 @@ class EventProjectionRC3Tests(unittest.TestCase):
                 retained = path.read_text()
                 if level in ('concise', 'normal'):
                     self.assertNotIn('private-native-body', retained)
-                    self.assertIn('filtered-summary', retained)
+                    self.assertEqual(retained, 'startup\nResult remains separate from file projection\n')
                 elif level == 'verbose':
                     self.assertIn('private-native-body', retained)
                 else:

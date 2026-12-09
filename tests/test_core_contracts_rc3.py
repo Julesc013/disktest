@@ -352,7 +352,12 @@ class DispatchOwnershipRC3Tests(unittest.TestCase):
 
     def test_announcement_failure_after_dispatch_is_charged_before_spawn(self):
         runner, controller, route = self.controller()
-        with mock.patch.object(runner.ui, "say", side_effect=runtime_errors.CheckError("synthetic output failure")), self.assertRaises(runtime_errors.CheckError):
+        original = runner.ui.event
+        def publish(kind, *args, **kwargs):
+            if kind == "command.admitted":
+                raise runtime_errors.CheckError("synthetic output failure")
+            return original(kind, *args, **kwargs)
+        with mock.patch.object(runner.ui, "event", side_effect=publish), self.assertRaises(runtime_errors.CheckError):
             controller.run(route, self.argv)
         self.assertEqual((controller.used, route.attempts), (1, 1))
         self.assertTrue(controller.events[-1]["dispatch"]["entered"])

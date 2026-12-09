@@ -123,7 +123,7 @@ class LoggingCLITests(unittest.TestCase):
         code, screen, errors, prompts, runners = self.invoke(
             ["--simulate", "nvme-legacy-dell", "--interactive", "--plan-only"], answer)
         self.assertEqual(code, 0, screen + errors)
-        files = list(self.base.glob("session-*.jsonl"))
+        files = list(self.base.glob("*.jsonl"))
         self.assertEqual(len(files), 1)
         expected = files[0]
         evidence = expected.read_text()
@@ -133,10 +133,12 @@ class LoggingCLITests(unittest.TestCase):
         self.assertIn("journal.close", [row["kind"] for row in rows])
         opening = next(i for i, row in enumerate(rows) if row["kind"] == "journal.open")
         checking = next(i for i, row in enumerate(rows) if "Checking identity" in str(row["payload"]))
-        self.assertLess(opening, checking)
+        self.assertLess(checking, opening)  # bounded prelude is retained before identity-named open
+        self.assertIn("DELL_", expected.name)
+        self.assertIn(runners[0].device.serial, expected.name)
         self.assertIn(expected.name, " ".join(prompts))
         self.assertEqual(expected.stat().st_mode & 0o777, 0o600)
-        self.assertIn("Log saved and synchronized", screen)
+        self.assertIn("Log saved and synchronized", errors)
         self.assertNotIn("\x1b", evidence)
         self.assertNotIn("\r", evidence)
 
@@ -151,8 +153,10 @@ class LoggingCLITests(unittest.TestCase):
         self.assertNotIn('"jobs":', screen)
         self.assertIn("Initial SMART / health evidence", screen)
         self.assertIn("Final SMART / health evidence", screen)
-        self.assertIn("SMART overall-health self-assessment", screen)
-        self.assertIn("FINAL CONCLUSION", evidence)
+        self.assertNotIn("SMART overall-health self-assessment", screen)
+        self.assertIn("SMART overall-health self-assessment", stream_bytes(path).decode(errors="replace"))
+        self.assertIn("Result", evidence)
+        self.assertIn("Next:", evidence)
         self.assertIn("journal.close", evidence)
         self.assertTrue(runners[0].full_read)
         self.assertIn("short", screen)
@@ -167,8 +171,11 @@ class LoggingCLITests(unittest.TestCase):
         self.assertIn(b'"jobs":', stream_bytes(screen))
         self.assertNotIn('"jobs":', evidence)
         self.assertNotIn('"ata_smart_attributes":', evidence)
-        self.assertIn("Exact verification complete", evidence)
-        self.assertIn("FINAL CONCLUSION", evidence)
+        self.assertIn("PASS", evidence)
+        self.assertIn("Coverage:", evidence)
+        self.assertNotIn("CMD [SYNTHETIC]", evidence)
+        self.assertIn("Result", evidence)
+        self.assertIn("Next:", evidence)
 
     def test_existing_explicit_file_is_preserved_and_no_workflow_starts(self):
         path = self.base / "keep.log.txt"
@@ -185,12 +192,12 @@ class LoggingCLITests(unittest.TestCase):
         args = ["--simulate", "sata-ssd", "--plan-only", "--log"]
         code, screen, errors, _, _ = self.invoke(args)
         self.assertEqual(code, 0, screen + errors)
-        original, = self.base.glob("session-*.jsonl")
+        original, = self.base.glob("*.jsonl")
         contents = original.read_bytes()
         code, screen, errors, _, _ = self.invoke(args)
         self.assertEqual(code, 0, screen + errors)
         self.assertEqual(original.read_bytes(), contents)
-        paths = list(self.base.glob("session-*.jsonl"))
+        paths = list(self.base.glob("*.jsonl"))
         self.assertEqual(len(paths), 2)
         self.assertEqual(len({events(path)[0]["session"] for path in paths}), 2)
 
@@ -261,6 +268,7 @@ class LoggingCLITests(unittest.TestCase):
 
     def test_change_drive_records_distinct_epochs_in_one_invocation_journal(self):
         path = self.base / "back.log.txt"
+        next_path = self.base / "next.log.txt"
         devices = [simulation.simulated_device("sata-ssd"), simulation.simulated_device("sata-hdd")]
         approvals = []
         selections = []
@@ -270,7 +278,7 @@ class LoggingCLITests(unittest.TestCase):
                 selections.append(True)
                 return "" if len(selections) == 1 else "/dev/sdy"
             if prompt.startswith("Log destination"):
-                return str(path)
+                return str(path if len(selections) <= 1 else next_path)
             if prompt.startswith("Are all these work-order"):
                 return "yes"
             if "Start this procedure" in prompt:
@@ -296,14 +304,23 @@ class LoggingCLITests(unittest.TestCase):
         self.assertEqual(sum(prompt.startswith("Device") for prompt in prompts), 2)
         self.assertEqual(len(runners), 2)
         self.assertTrue(all(not runner.payload_mutations for runner in runners))
-        self.assertIn("Closing the reviewed target epoch", screen)
+        self.assertIn("Previous target closed. The next drive has its own log and review.", screen)
         rows = events(path)
         self.assertEqual([r["kind"] for r in rows].count("journal.open"), 1)
         self.assertEqual([r["kind"] for r in rows].count("journal.close"), 1)
         self.assertIn("target.closed", [r["kind"] for r in rows])
         self.assertIn(devices[0].model, messages(path))
-        self.assertIn(devices[1].model, messages(path))
-        self.assertEqual(list(self.base.glob("*.log.txt")), [path])
+        other_files = [file for file in self.base.iterdir() if file not in (path, guard_calls)]
+        self.assertEqual(len(other_files), 1)
+        second_path = other_files[0]
+        new_rows = events(second_path)
+        self.assertEqual([r["kind"] for r in new_rows].count("journal.open"), 1)
+        self.assertEqual(new_rows[-1]["kind"], "journal.close")
+        self.assertIn(devices[1].model, messages(second_path))
+        self.assertNotEqual(next(r["target_epoch"] for r in rows if r["target_epoch"]),
+                            next(r["target_epoch"] for r in new_rows if r["target_epoch"]))
+        self.assertNotEqual(path, second_path)
+        self.assertEqual(second_path.stat().st_mode & 0o777, 0o600)
 
     def test_output_only_settings_do_not_reset_work_order_or_enable_log(self):
         config = models.Config(job_check="yes", allow_destructive=True)

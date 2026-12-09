@@ -78,9 +78,9 @@ class JournalBoundaryRC5(unittest.TestCase):
         self.assertEqual(original.read_bytes(), b"KEEP")
         self.assertTrue(alias.is_symlink() and fifo.exists() and directory.is_dir())
         self.assertEqual(self.output().count("No log file was created"), 3)
-        self.assertIn("Intended log owner:", self.output())
-        self.assertIn("Private regular file (0600)", self.output())
-        self.assertIn("Synthetic target only; no physical backing comparison", self.output())
+        self.assertIn("Log:", self.output())
+        self.assertIn("private regular file (0600)", self.output())
+        self.assertIn("Log level:", self.output())
         self.assertTrue(self.log.close())
         self.assertEqual(good.stat().st_mode & 0o777, 0o600)
 
@@ -164,12 +164,12 @@ class JournalBoundaryRC5(unittest.TestCase):
         stdout = [json.loads(line) for line in process.stdout.splitlines()]
         self.assertEqual(retained[-1]["kind"], "journal.close")
         self.assertFalse(any(row["kind"] == "journal.delivery" for row in retained))
-        receipt, = [row for row in stdout if row["kind"] == "journal.delivery"]
-        self.assertEqual(receipt["payload"]["status"], "synchronized")
-        self.assertEqual(receipt["payload"]["last_synchronized_sequence"], retained[-1]["sequence"])
-        self.assertEqual(receipt["payload"]["bytes_written"], path.stat().st_size)
-        self.assertGreater(receipt["sequence"], retained[-1]["sequence"])
-        self.assertIn("not written to the closed journal", receipt["payload"]["message"])
+        self.assertEqual(stdout, retained)
+        self.assertEqual(process.stdout.encode(), path.read_bytes())
+        self.assertIn("Log saved and synchronized", process.stderr)
+        self.assertIn("Final synchronized sequence: " + str(retained[-1]["sequence"]), process.stderr)
+        self.assertIn("not written to the closed journal", process.stderr)
+
 
     def test_actual_isolated_final_sync_failure_is_not_a_saved_receipt(self):
         path, trigger = self.root / "failed.jsonl", self.root / "fail-sync"

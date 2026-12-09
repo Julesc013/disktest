@@ -156,7 +156,8 @@ class DiagnosticException084(unittest.TestCase):
         self.assertEqual(result.compared_bytes, device.size - constants.MIB)
         self.assertEqual(result.verdict, "HOLD INCOMPLETE")
         self.assertNotIn("short", result.completed)
-        self.assertIn("SSD procedure - verified sample writes and full read", " ".join(ui.stream.getvalue().split()))
+        self.assertEqual(plan_model.plan_name(plan_model.derive_policy(device, config).profile, device, plan_model.build_plan(device, config)),
+                         "SSD procedure - verified sample writes and full read")
 
     def test_no_generic_yes_or_wrong_second_confirmation_grants_scope(self):
         device, config, _, _, _ = setup(yes=True, allow_destructive=True)

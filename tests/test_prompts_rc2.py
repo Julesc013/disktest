@@ -35,6 +35,7 @@ from test_recovery_085 import encode_record
 class ShortPromptTests(unittest.TestCase):
     def fallback(self, label, default, choices=None, answer="", width=80, color="never", **kwargs):
         stream = io.StringIO()
+        stream.isatty = lambda: True
         ui = terminal_ui.UI(color, stream, input_mode="line")
         def entered(prompt):
             stream.write(prompt)
@@ -237,7 +238,7 @@ class SummaryPresentationTests(unittest.TestCase):
                 self.assertNotIn("a zero write", text)
                 self.assertNotIn("Completed host coverage remains", text)
                 self.assertEqual(text.count("Full readback"), 1)
-                self.assertEqual(text.count("Procedure:"), 1)
+                self.assertEqual(text.count("Procedure:"), 0)  # no repeated plan heading in the result
         self.assertEqual(exe.outcome.read_bytes, 0)
         self.assertEqual(exe.outcome.written_bytes, 0)
 
@@ -258,18 +259,20 @@ class SummaryPresentationTests(unittest.TestCase):
         changes = dict(captured)["Changes"]
         self.assertEqual(changes.count("partial changes possible"), 1)
         self.assertEqual(changes.count("no rollback"), 1)
-        self.assertIn("unconfirmed bytes receive no coverage credit", changes)
+        self.assertIn("unconfirmed changes receive no coverage credit", changes)
         self.assertIn("a zero write does not prove readback", dict(captured)["Full readback"])
         self.assertEqual(exe.outcome.written_bytes, 4096)
 
     def test_concise_summary_does_not_repeat_result_but_expanded_details_end_with_it(self):
         exe, _, _ = execution(profile="hdd")
         exe.ui.output = "concise"
-        with mock.patch.object(exe.ui, "result_footer") as footer:
-            exe.summary()
-            footer.assert_not_called()
-            exe.summary(details=True)
-            footer.assert_called_once()
+        exe.summary()
+        self.assertEqual(exe.ui.stream.getvalue().count("\nResult\n"), 1)
+        exe.ui.stream.seek(0)
+        exe.ui.stream.truncate()
+        exe.summary(details=True)
+        self.assertEqual(exe.ui.stream.getvalue().count("\nResult\n"), 1)
+        self.assertLess(exe.ui.stream.getvalue().index("Completed work"), exe.ui.stream.getvalue().index("\nResult\n"))
 
 
 class RC1SettingsMigrationTests(unittest.TestCase):

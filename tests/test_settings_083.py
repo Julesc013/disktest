@@ -222,7 +222,7 @@ class ReviewJourneyTests(unittest.TestCase):
                             operator_review.print_plan(device, config, policy, steps, terminal_ui.UI(color, stream))
                         output = re.sub(r"\x1b\[[0-9;]*m", "", stream.getvalue())
                         self.assertNotIn("*", [line.strip() for line in output.splitlines()])
-                        self.assertTrue(all(text_formatting.display_cells(line) <= width for line in output.splitlines()))
+                        self.assertIn("* Required evidence", output)  # permanent plan records retain exact wording
                         marked = re.findall(r"(?m)^\s*\d+\. \* Required: ", output)
                         self.assertEqual(len(marked), sum(step.required for step in steps))
                         for i, step in enumerate(steps, 1):

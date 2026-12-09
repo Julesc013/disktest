@@ -436,7 +436,7 @@ class EndToEndModelTests(unittest.TestCase):
         self.assertNotIn("unchanged", result.final_state.lower())
         text = " ".join(runner.ui.stream.getvalue().lower().split())
         self.assertIn("coverage: 0 unique bytes read; 0 written; 0 compared; 0 persisted", text)
-        self.assertIn("those bytes are not credited", text)
+        self.assertIn("unconfirmed changes receive no coverage credit", text)
         self.assertIn("partial changes", text)
 
     def test_new_media_fault_at_stage_gate_blocks_further_mutations(self):
@@ -537,7 +537,8 @@ class SelftestEvidenceTests(unittest.TestCase):
         snapshots = iter((initial, running, initial))
         with mock.patch.object(probe, "smart", side_effect=lambda *args, **kwargs: probe.capture_smart(next(snapshots))):
             ex.run_selftest("short")
-        self.assertIn("completed successfully", runner.ui.stream.getvalue())
+        self.assertEqual(ex._stage_proof["predicate"], "fresh-firmware-result")
+        self.assertTrue(ex._stage_proof["details"]["matching_execution_witness"])
 
 
 if __name__ == "__main__":

@@ -195,8 +195,8 @@ class RunnerTests(unittest.TestCase):
         self.runner.ui.output = "normal"
         result = self.runner.run([sys.executable, "-c", "print('machine-token-123')"], display=False)
         self.assertIn("machine-token-123", result.stdout)
-        # Exact argv is still announced; the output itself is not printed twice.
-        self.assertEqual(self.output.getvalue().count("machine-token-123"), 1)
+        # Routine argv and native output belong to Verbose/Debug, not Normal.
+        self.assertEqual(self.output.getvalue().count("machine-token-123"), 0)
 
     def test_output_cap_does_not_drop_terminal_evidence(self):
         self.runner.capture_limit = 128

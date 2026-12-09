@@ -112,12 +112,15 @@ class PendingDecisionTests(unittest.TestCase):
     def test_interrupt_during_prompt_recording_does_not_apply_the_answer(self):
         ui = terminal_ui.UI("never", io.StringIO())
         writes = []
-        def record(text, *args):
-            writes.append(text)
-            if len(writes) == 1:
-                control_state.CONTROL_MAILBOX.request_pause()
+        original = ui.event
+        def record(kind, payload=None, *args, **kwargs):
+            if kind == "message" and payload and "dialogue" in payload:
+                writes.append(payload["dialogue"])
+                if len(writes) == 1:
+                    control_state.CONTROL_MAILBOX.request_pause()
+            return original(kind, payload, *args, **kwargs)
         with mock.patch.object(control_state, "CONTROL_MAILBOX", control_state.ControlMailbox()), \
-                mock.patch.object(ui, "record", side_effect=record), \
+                mock.patch.object(ui, "event", side_effect=record), \
                 mock.patch("builtins.input", side_effect=["yes", "no", "yes"]) as entered:
             self.assertEqual(ui.question("Continue", "no", ("yes", "no"), quit_on_no=True), "yes")
         self.assertEqual(entered.call_count, 3)

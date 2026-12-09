@@ -24,6 +24,7 @@ import subprocess
 from disktest_core import command_output
 from disktest_core import control_state
 from disktest_core import engine
+from disktest_core import execution_flow
 from disktest_core import journal_setup
 from disktest_core import linux_discovery
 from disktest_core import log_backing
@@ -349,14 +350,25 @@ class ExactCommands(unittest.TestCase):
 
     def test_nonroot_result_round_trips_the_actual_reinvocation(self):
         out = io.StringIO()
-        args = ['nvme0n1', '--order-ref', 'QO 123', '--color', 'never']
-        with mock.patch.object(os, 'geteuid', return_value=1000), \
-                mock.patch.object(sys, 'stdout', out), mock.patch('builtins.input') as question:
+        args = ["nvme7n1", "--order-ref", "QO 123", "--color", "never", "--yes",
+                "--job-checked", "--allow-destructive", "--no-log"]
+        real_factory = engine.new_target_runtime
+        # The factory supplies a synthetic runner while leaving config.simulate
+        # false, so the actual non-root Start boundary is exercised.
+        def fixture_factory(config, ui):
+            runner = simulation.SimRunner("nvme-ssd", ui)
+            return runner, simulation.SimProbe(runner)
+        with mock.patch.object(os, "geteuid", return_value=1000), \
+                contextlib.redirect_stdout(out), \
+                mock.patch.object(engine, "new_target_runtime", side_effect=fixture_factory), \
+                mock.patch.object(execution_flow, "execute", side_effect=AssertionError("No unprivileged workload")) as execute:
             code = engine.main(args)
-        self.assertEqual(code, 2)
-        question.assert_not_called()
-        command = next(line[2:] for line in out.getvalue().splitlines() if line.startswith('$ '))
-        self.assertEqual(shlex.split(command), ['sudo', '/usr/local/bin/disktest'] + args)
+        self.assertEqual(code, 2, out.getvalue())
+        execute.assert_not_called()
+        self.assertIn("Selected drive", out.getvalue())
+        self.assertIn("Administrator access required to start", out.getvalue())
+        command = next(line[2:] for line in out.getvalue().splitlines() if line.startswith("$ sudo "))
+        self.assertEqual(shlex.split(command), ["sudo", "/usr/local/bin/disktest"] + args)
 
 
 class EffectiveSettings(unittest.TestCase):
@@ -639,18 +651,14 @@ class ResultProjectionTests(unittest.TestCase):
         out.stage_results = [{'key': 'short', 'status': 'INTERRUPTED', 'elapsed': 2.0}]
         exe.summary()
         text = exe.ui.stream.getvalue()
-        first, detail = text.split('Completed work', 1)
-        for value in ('Testing interrupted', 'Synthetic read interrupted', 'Target:', 'Activity:',
-                      'Changes:', 'Coverage:', 'Still required:', 'self-test completion unconfirmed', 'Next:'):
-            self.assertIn(value, ' '.join(first.split()))
-        self.assertIn('Firmware/device active time is not measured', ' '.join(detail.split()))
-        footer = detail[detail.rfind('Result:'):]
-        self.assertIn('Testing interrupted', footer)
-        self.assertIn('Next:', footer)
-        self.assertNotIn('Why:', footer)
-        self.assertNotIn('Coverage:', footer)
-        self.assertEqual(text.count('Why:'), 1)
-        self.assertNotIn('\x1b[2J', text)
+        detail, card = text.split("\nResult\n", 1)
+        for value in ("Synthetic read interrupted", "Target:", "Changes:", "Coverage:", "Still required:", "Next:"):
+            self.assertIn(value, " ".join(card.split()))
+        self.assertIn("Completed work", detail)
+        self.assertIn("temporary metadata may remain", card)
+        self.assertIn("unconfirmed changes receive no coverage credit", card)
+        self.assertEqual(text.count("\nResult\n"), 1)
+
 
     def test_readable_details_do_not_create_temperature_samples_or_more_evidence(self):
         from test_workflow import execution
@@ -667,7 +675,7 @@ class ResultProjectionTests(unittest.TestCase):
         self.assertNotIn('Completed work', compact)
         self.assertIn('Completed work', ''.join(value for _, value in exe.ui.log.rows))
         self.assertIn('Coverage:', compact)
-        self.assertIn('Still required:', compact)
+        self.assertIn('Next:', compact)
         exe.ui.stream.seek(0); exe.ui.stream.truncate(0)
         exe.summary(details=True)
         self.assertIn('Completed work', exe.ui.stream.getvalue())
@@ -683,11 +691,13 @@ class ResultProjectionTests(unittest.TestCase):
         from test_display_05 import MemoryLog
         log, stream = MemoryLog(), io.StringIO()
         ui = terminal_ui.UI('never', stream, log=log)
+        captured = []
+        ui.events.add_sink(captured.append)
         out = result_model.Outcome()
         ui.transfer(8192, 8192, 1, label=label, final=True)
-        record = ''.join(value for _, value in log.rows)
+        record = next(event.as_dict()['payload']['progress_detail'] for event in captured if event.as_dict()['category'] == 'progress')
         self.assertIn('Sample write + read: reported=8192 bytes; total=8192 bytes', record)
-        self.assertIn('provisional until command/coverage validation', record)
+        self.assertIn('provisional until coverage/persistence validation', record)
         self.assertEqual((out.written_bytes, out.compared_bytes, out.persisted_bytes), (0, 0, 0))
 
     def test_plan_labels_are_required_conditional_optional_not_completion(self):
@@ -699,8 +709,8 @@ class ResultProjectionTests(unittest.TestCase):
         text = ' '.join(stream.getvalue().split())
         self.assertIn('Required:', text)
         self.assertIn('Conditional:', text)
-        self.assertIn('Only if no complete host pass was recorded', text)
-        self.assertIn('Listed steps are planned, not yet verified', text)
+        self.assertIn('Only if the full host pass is incomplete.', text)
+        self.assertIn('Required evidence; missing required checks prevent PASS.', text)
         self.assertNotIn('COMPLETE —', text)
 
 

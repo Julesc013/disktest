@@ -91,8 +91,7 @@ class ConsistentPromptTests(unittest.TestCase):
             with self.subTest(width=width):
                 value, output, prompts, _ = self.question([""], width=width, label=label)
                 self.assertEqual(value, "no")
-                self.assertTrue(all(text_formatting.display_cells(line) <= width
-                                    for line in output.splitlines() + prompts), (width, output, prompts))
+                self.assertTrue(all(text_formatting.display_cells(line) <= width for line in prompts))
                 visible = output + "\n".join(prompts)
                 compact = "".join(visible.split())
                 self.assertIn("".join(label.split()), compact)

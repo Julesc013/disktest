@@ -286,7 +286,7 @@ class RoutingCLITests(unittest.TestCase):
 
     def test_handoff_executes_qualified_reads_but_no_state_change(self):
         result = cli("--simulate", "sas-hdd", "--intended-system", "emc-vnx2",
-                     "--allow-destructive", "--yes", "--job-checked", "--color", "never")
+                     "--allow-destructive", "--yes", "--job-checked", "--color", "never", "--output", "verbose")
         self.assertEqual(result.returncode, 4)
         self.assertIn("HANDOFF emc-vnx2", result.stdout)
         self.assertIn("CMD [SYNTHETIC] sg_inq", result.stdout)

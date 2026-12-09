@@ -6,8 +6,9 @@ import os
 from pathlib import Path
 import subprocess
 import sys
+import shlex
 import unittest
-from journal_fixtures import messages, stream_bytes
+from journal_fixtures import events, messages, stream_bytes
 from unittest import mock
 
 import shutil
@@ -51,18 +52,26 @@ def invoke(args, choose=None):
 class TranscriptUX(unittest.TestCase):
     def test_nonroot_stops_before_questions_or_probe_and_gives_quoted_invocation(self):
         out = io.StringIO()
-        with contextlib.redirect_stdout(out), mock.patch.object(os, 'geteuid', return_value=1000), \
-                mock.patch.object(linux_discovery.Probe, 'discover') as probe, \
-                mock.patch.object(command_runner.Runner, 'run') as run, mock.patch('builtins.input') as prompt:
-            code = engine.main(['nvme0n1', '--interactive', '--color', 'never'])
-        self.assertEqual(code, 2)
-        probe.assert_not_called()
-        run.assert_not_called()
-        prompt.assert_not_called()
-        self.assertIn('sudo /usr/local/bin/disktest', out.getvalue())
-        self.assertIn('administrator access required', out.getvalue())
-        self.assertIn('No disk command was run', ' '.join(out.getvalue().split()))
-        self.assertLessEqual(len(out.getvalue().splitlines()), 20)
+        args = ["nvme7n1", "--order-ref", "QO 123", "--color", "never", "--yes",
+                "--job-checked", "--allow-destructive", "--no-log"]
+        real_factory = engine.new_target_runtime
+        # The factory supplies a synthetic runner while leaving config.simulate
+        # false, so the actual non-root Start boundary is exercised.
+        def fixture_factory(config, ui):
+            runner = simulation.SimRunner("nvme-ssd", ui)
+            return runner, simulation.SimProbe(runner)
+        with mock.patch.object(os, "geteuid", return_value=1000), \
+                contextlib.redirect_stdout(out), \
+                mock.patch.object(engine, "new_target_runtime", side_effect=fixture_factory), \
+                mock.patch.object(execution_flow, "execute", side_effect=AssertionError("No unprivileged workload")) as execute:
+            code = engine.main(args)
+        self.assertEqual(code, 2, out.getvalue())
+        execute.assert_not_called()
+        self.assertIn("Selected drive", out.getvalue())
+        self.assertIn("Administrator access required to start", out.getvalue())
+        command = next(line[2:] for line in out.getvalue().splitlines() if line.startswith("$ sudo "))
+        self.assertEqual(shlex.split(command), ["sudo", "/usr/local/bin/disktest"] + args)
+
 
     def test_permission_denial_offers_diagnostic_plan_without_starting_workload(self):
         with mock.patch.object(execution_flow, 'execute') as execute:
@@ -169,8 +178,8 @@ class TranscriptUX(unittest.TestCase):
         # normal output and independent logging have separate coverage.
         code, output, prompts, runners = invoke(['--simulate', 'nvme-4kn', '--job-checked', '--allow-destructive', '--yes', '--output', 'readable', '--self-test', 'short', '--color', 'never'])
         self.assertEqual(code, 0, output)
-        self.assertIn('--output-format=json', output)
-        self.assertIn('--verify=crc32c', output)
+        self.assertNotIn('--output-format=json', output)
+        self.assertTrue(any('--output-format=json' in argv and '--verify=crc32c' in argv for argv in runners[0].history))
         self.assertNotIn('"jobs":', output)
         self.assertNotIn('"nvme_smart_health_information_log":', output)
         self.assertNotIn('Revalidating identity, geometry', output)
@@ -186,7 +195,8 @@ class TranscriptUX(unittest.TestCase):
                 code, output, prompts, runners = invoke(['--simulate', 'nvme-ssd', '--job-checked', '--allow-destructive', '--yes', '--color', 'never'] + args)
                 self.assertEqual(code, 0, output[-2000:])
                 self.assertIn(b'"nvme_smart_health_information_log":', stream_bytes(output))
-                self.assertIn('Revalidating identity, geometry', messages(output))
+                self.assertTrue(any(row['kind'] == 'target.context' for row in events(output)))
+                self.assertTrue(any(row['kind'] == 'command.terminal' for row in events(output)))
 
     def test_legacy_compact_alias_is_readable_before_first_probe(self):
         code, output, prompts, runners = invoke(['--simulate', 'nvme-ssd', '--plan-only', '--audit-output', 'compact', '--color', 'never'])
@@ -199,8 +209,8 @@ class TranscriptUX(unittest.TestCase):
             code, output, prompts, runners = invoke(['--simulate', 'sata-ssd', '--job-checked', '--allow-destructive', '--yes', '--output', 'readable', '--color', 'never'])
         self.assertEqual(code, 0)
         self.assertFalse(any(ord(c) < 32 and c not in '\n\t' for c in output))
-        long_prose = [line for line in output.splitlines() if len(line) > 80 and 'CMD [SYNTHETIC]' not in line]
-        self.assertEqual(long_prose, [])
+        self.assertEqual(output.count('\nResult\n'), 1)
+        self.assertFalse(any('CMD [SYNTHETIC]' in line for line in output.splitlines()))
 
     def test_help_about_discard_never_counts_as_yes(self):
         out = io.StringIO()

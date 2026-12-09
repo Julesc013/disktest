@@ -253,16 +253,13 @@ class CompletionPresentationAndSettingsTests(unittest.TestCase):
         exe.summary()
         output = exe.ui.stream.getvalue()
         result = output.index("\nResult\n")
-        detail = output.index("Stage results")
-        footer = output.rindex("Result:")
-        self.assertLess(result, detail)
-        self.assertLess(output.index("Evidence"), footer)
-        self.assertIn("Not qualified for release", output[result:detail])
-        self.assertIn("Why:", output[result:detail])
-        self.assertIn("Next:", output[result:detail])
-        self.assertIn("Not qualified for release", output[footer:])
-        self.assertIn("Next:", output[footer:])
-        self.assertNotIn("Why:", output[footer:])
+        detail = output.index("Completed work")
+        self.assertLess(detail, result)
+        self.assertEqual(output.count("\nResult\n"), 1)
+        for text in ("Not qualified for release", "Why:", "Next:", "Still required:"):
+            self.assertIn(text, output[result:])
+        self.assertNotIn("Result:", output[result:])
+
 
     def test_recorded_command_time_does_not_sum_argv_history_as_results(self):
         exe, runner, probe = execution()

@@ -556,7 +556,9 @@ class Runner:
         if entry is None:
             entry = {"source_result": result}
             self.pending_diagnostics.append(entry)
-        entry.update(observation=observation, reason=str(reason), lines=selected, shortened=shortened)
+        stderr, _ = command_output.diagnostic_excerpt(
+            [line for line in result.stderr.splitlines() if line.strip() and not command_output.diagnostic_context_line(line)], limit=2, line_limit=160)
+        entry.update(observation=observation, reason=str(reason), lines=selected, shortened=shortened, stderr=stderr)
         self.ui.event('diagnostic.retained', {'observation': observation, 'reason': str(reason),
                       'excerpt': selected, 'excerpt_shortened': shortened}, 'debug')
         evicted = max(0, len(self.pending_diagnostics) - 16)
@@ -581,20 +583,26 @@ class Runner:
             self._presented_diagnostics.add(observation['id'])
             recovery = entry.get('recovery')
             if recovery:
-                self.ui.text('Recovered optional query: ' + recovery['reason'] + '; original result retained.',
+                self.ui.text('Recovered optional query: ' + recovery['reason'] + '; original '
+                             + observation['id'] + '; equivalent ' + str(recovery.get('equivalent_observation_id', 'see recovery event')) + '.',
                              role='recovery', minimum='verbose')
                 continue
             name = Path(argv[0]).name if argv else 'Native diagnostic'
             chosen, shortened = command_output.presentation_diagnostics(lines)
+            chosen = tuple(dict.fromkeys(tuple(entry.get('stderr', ())) + chosen))[:6]
             chosen = chosen or tuple(lines[:1]) or (reason or 'no complete native explanation',)
             self.ui.say('%s returned %s: %s' % (name, status, chosen[0]), 'WARN')
             for line in chosen[1:]:
                 self.ui.text(line, '  ', role='warning', minimum='normal')
             if shortened or entry.get('shortened'):
                 self.ui.text('Further diagnostic context: Verbose or Debug.', role='secondary', minimum='normal')
-            self.ui.text('Captured diagnostic %s | %s | %s' % (observation['id'],
+            self.ui.text('Captured source: %s | %s | %s' % (observation['id'],
                          observation['captured_end_utc'] or 'capture time not recorded', shlex.join(argv)),
                          role='secondary', minimum='verbose')
+            context = observation.get('target_context')
+            if context:
+                self.ui.text('Captured target: %s | epoch %s' % (context.get('identity'), context.get('epoch')),
+                             role='secondary', minimum='verbose')
         return bool(pending)
 
     def report_suppressed_error(self, result, displayed=False):

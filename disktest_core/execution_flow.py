@@ -49,7 +49,7 @@ class Execution:
         self.ui = ui or runner.ui
         self._stage_attempts = set()
         self._stage_terminals = set()
-        self._stage_payload_attempted = False
+        self._stage_host_io_attempted = False
         self.policy = plan_model.derive_policy(device, config)
         self.plan = plan_model.build_plan(device, config, self.policy)
         self._reviewed_layout = usage_module.layout_binding(device)
@@ -538,8 +538,8 @@ class Execution:
             self.outcome.mutation_attempted = True
             self.outcome.final_state = "mutation attempted; previous contents may have changed; completion/cleanup not yet established"
         workload = command in ("dd", "fio") and not any(x in argv for x in ("--version", "--help", "--enghelp"))
-        if workload:
-            self._stage_payload_attempted = True
+        if workload or mutates:
+            self._stage_host_io_attempted = True
         self.runner.pause_mode = "worker" if workload else "boundary"
         self.runner.operation_label = self.active_step.title if self.active_step else "Preflight / diagnostic command"
         if timeout is None:
@@ -565,7 +565,7 @@ class Execution:
             error.command_result, error.finding_id = result, finding["id"]
             raise error
         if getattr(result, "skipped", False):
-            self.outcome.partial_io_unknown |= workload
+            self.outcome.partial_io_unknown |= workload or mutates
             self.finding("operator", "Operator skipped an incomplete operation", "unresolved", evidence={"argv": argv, "status": result.returncode})
             raise runtime_errors.SkipStep("Current operation skipped after worker quiescence; incomplete evidence retained")
         if result.interrupted or result.timed_out:
@@ -698,7 +698,7 @@ class Execution:
 
     def present_smart(self, obj, title):
         """Describe captured health evidence without replaying its native report."""
-        if not obj or not obj.get('device'):
+        if not obj:
             self.ui.say(title + ': incomplete or unbound health evidence', 'WARN')
             return
         health = disk_health.decode_health(obj)
@@ -707,8 +707,11 @@ class Execution:
         self.ui.text(title + ': ' + state + (' | %g C' % temperature if type(temperature) in (int, float) else ''), minimum='normal')
         observation = obj.get('_disktest_observation', {})
         with self.ui.detail_level('verbose'):
-            self.ui.command(obj.get('_disktest_smart_argv', command_builders.smart_command(self.device)),
-                            label='Source: captured response from this earlier query')
+            argv = obj.get('_disktest_smart_argv')
+            if isinstance(argv, list) and argv and all(isinstance(arg, str) for arg in argv):
+                self.ui.command(argv, label='Source: captured response from this earlier query')
+            else:
+                self.ui.text('Source command not recorded; no new query was issued.', role='secondary')
             if observation:
                 self.ui.text('Observation %s | %s' % (observation.get('id', 'unknown'), observation.get('captured_end_utc') or 'time unavailable'))
             for line in disk_health.health_lines(health):
@@ -1678,7 +1681,7 @@ class Execution:
                     continue
                 prior_limitations = len(self.outcome.limitations)
                 self.last_result = None
-                self._stage_payload_attempted = False
+                self._stage_host_io_attempted = False
                 self._stage_sources = []
                 self._stage_proof = None
                 try:
@@ -1724,7 +1727,7 @@ class Execution:
         except (runtime_errors.Cancelled, KeyboardInterrupt) as exc:
             # Preflight and completed-stage pauses do not transfer payload.
             # Preserve uncertainty from any actually interrupted earlier step.
-            self.outcome.partial_io_unknown |= active_step is not None and self._stage_payload_attempted
+            self.outcome.partial_io_unknown |= active_step is not None and self._stage_host_io_attempted
             if self.outcome.mutation_attempted and self.outcome.partial_io_unknown:
                 self.outcome.final_state += "; interrupted operation: partial changes possible; no rollback"
             self.outcome.verdict = "HOLD INCOMPLETE — INTERRUPTED"
@@ -1741,10 +1744,10 @@ class Execution:
             self.outcome.warnings.append(str(exc))
             self.investigate()
         except runtime_errors.SupervisionError as exc:
-            self.outcome.partial_io_unknown |= active_step is not None and self._stage_payload_attempted
+            self.outcome.partial_io_unknown |= active_step is not None and self._stage_host_io_attempted
             self.internal_failure(exc, "supervision")
         except (runtime_errors.CheckError, OSError) as exc:
-            self.outcome.partial_io_unknown |= active_step is not None and self._stage_payload_attempted
+            self.outcome.partial_io_unknown |= active_step is not None and self._stage_host_io_attempted
             message = str(exc)
             terminal = getattr(exc, 'command_result', None)
             if terminal is not None:
@@ -1759,7 +1762,7 @@ class Execution:
             self.outcome.failures.append(message)
             self.investigate()
         except Exception as exc:
-            self.outcome.partial_io_unknown |= active_step is not None and self._stage_payload_attempted
+            self.outcome.partial_io_unknown |= active_step is not None and self._stage_host_io_attempted
             if self.outcome.mutation_attempted and self.outcome.partial_io_unknown:
                 self.outcome.final_state += "; internal failure during operation: partial changes possible; no rollback"
             self.internal_failure(exc)
@@ -2129,7 +2132,7 @@ class Execution:
                    for key in assessment.required_missing]
         changes = out.final_state if out.mutation_attempted else 'No host surface write started; no host mutation attempted.'
         if out.partial_io_unknown:
-            changes += '; unconfirmed payload bytes receive no coverage credit; partial changes are not rolled back' if out.mutation_attempted else '; unconfirmed read bytes receive no coverage credit'
+            changes += '; unconfirmed changes receive no coverage credit; partial changes are not rolled back' if out.mutation_attempted else '; unconfirmed read bytes receive no coverage credit'
         # The detailed view is additive, not a second verdict. Normal shows
         # the compact verified counts; Verbose adds every stage and finding.
         with self.ui.detail_level('concise' if details else 'normal'):
@@ -2138,7 +2141,10 @@ class Execution:
                   tuple(format(value, ',') for value in (out.read_bytes, out.written_bytes, out.compared_bytes, out.persisted_bytes))),
                  ('Full readback', reporting.readback_description(out, self.device, self.required_steps))]
         if missing:
-            facts.append(('Still required', '%d required check%s incomplete; see the stage details' % (len(missing), '' if len(missing) == 1 else 's')))
+            brief = '; '.join(missing[:3])
+            if len(missing) > 3:
+                brief += '; %d more (see Details)' % (len(missing)-3)
+            facts.append(('Still required', brief))
         if out.session_failures:
             facts.append(('Session finalization', '; '.join(out.session_failures)))
         if any(row.get('key') in ('short', 'long') and row.get('status') not in ('COMPLETE', 'NOT RUN', 'NOT NEEDED') for row in out.stage_results):

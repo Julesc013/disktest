@@ -320,7 +320,7 @@ class TerminalEvidence090Tests(unittest.TestCase):
                     raise BrokenPipeError('synthetic late terminal failure')
                 return super().write(text)
         runner = fixture_runner()
-        runner.ui = terminal_ui.UI('never', Output())
+        runner.ui = terminal_ui.UI('never', Output(), output='verbose')
         finished = []
         original = runner.command_finished
         def terminal(result, provenance):

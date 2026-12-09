@@ -60,7 +60,7 @@ class NativePipelineTests(unittest.TestCase):
 
     def test_actual_native_partial_line_cannot_join_command_status(self):
         script = self.fixture.script("import os\nos.write(1,b'NO-FINAL-NEWLINE')\n")
-        runner, screen, log, path = self.fixture.pipeline()
+        runner, screen, log, path = self.fixture.pipeline(display="verbose")
         result = runner.run([script])
         log.close()
         self.assertEqual(result.stdout, "NO-FINAL-NEWLINE")
@@ -86,7 +86,7 @@ class NativePipelineTests(unittest.TestCase):
                   b"1536 bytes copied, 3 s, 512 B/s\n",
                   b"3+0 records in\n3+0 records out\n1536 bytes copied, 3 s, 512 B/s\n"]
         script = self.fixture.script("import os,time\nfor part in %r:\n    os.write(2,part)\n    time.sleep(.03)\n" % pieces, "dd")
-        runner, screen, log, path = self.fixture.pipeline()
+        runner, screen, log, path = self.fixture.pipeline(display="verbose")
         result = runner.run([script] + command_builders.read_command("/SYNTHETIC-ONLY", 1536)[1:])
         log.close()
         self.assertEqual(result.stderr, b"".join(pieces).decode())
@@ -104,12 +104,12 @@ class NativePipelineTests(unittest.TestCase):
         log.close()
         evidence = messages(path)
         self.assertIn("partial native response", evidence)
-        self.assertLess(evidence.index("partial native response"), evidence.index(" progress "))
+        self.assertLess(evidence.index("partial native response"), evidence.index("Transfer"))
         self.assertIn("remaining native response\n", evidence)
 
     def test_failed_machine_command_is_announced_once_with_its_real_error(self):
         script = self.fixture.script("import sys\nprint('fatal: fixture device I/O error',file=sys.stderr)\nsys.exit(4)\n")
-        runner, screen, log, _ = self.fixture.pipeline()
+        runner, screen, log, _ = self.fixture.pipeline(display="verbose")
         argv = [script, "--json=o"]
         result = runner.run(argv)
         log.close()
@@ -131,7 +131,7 @@ class NativePipelineTests(unittest.TestCase):
         for command in ("parted", "wipefs", "mkfs.ext4", "mke2fs", "e2fsck"):
             with self.subTest(command=command):
                 script = self.fixture.script("print('NATIVE-COMPLETION-%s')\n" % command, command)
-                runner, screen, log, _ = self.fixture.pipeline()
+                runner, screen, log, _ = self.fixture.pipeline(display="verbose")
                 runner.run([script] + commands[command][1:])
                 log.close()
                 self.assertEqual(screen.getvalue().count("NATIVE-COMPLETION-" + command), 1)
@@ -151,7 +151,7 @@ class DiagnosticContextTests(unittest.TestCase):
         self.assertIn("Read background scan results log failed", text)
         self.assertNotIn("SAS port 79", text)
         self.assertNotIn("last 12", text)
-        self.assertIn("Native detail omitted", text)
+        self.assertIn("Further diagnostic context", text)
         self.assertLess(len(output.getvalue().splitlines()), 25)
 
     def test_many_errors_remain_bounded_and_line_shortening_is_disclosed(self):

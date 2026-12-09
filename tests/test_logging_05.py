@@ -136,7 +136,7 @@ class EvidenceLogTests(unittest.TestCase):
         self.assertTrue(self.path.exists())
 
     def test_log_verbosity_filters_prelude_and_live_output_independently(self):
-        for level, native, debug in (("concise", False, False), ("normal", True, False),
+        for level, native, debug in (("concise", False, False), ("normal", False, False),
                                       ("verbose", True, True), ("debug", True, True)):
             with self.subTest(level=level):
                 path = self.root / (level + ".txt")
@@ -150,7 +150,7 @@ class EvidenceLogTests(unittest.TestCase):
                 text = path.read_text()
                 for prefix in ("pre", "post"):
                     self.assertIn(prefix + "-display", text)
-                    self.assertIn(prefix + "-progress", text)
+                    self.assertEqual(prefix + "-progress" in text, level != "concise")
                     self.assertEqual(prefix + "-native" in text, native)
                     self.assertEqual(prefix + "-debug" in text, debug)
 

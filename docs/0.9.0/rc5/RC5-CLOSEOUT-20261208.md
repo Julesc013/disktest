@@ -1,5 +1,9 @@
 # RC5 integrated closeout — 8 December 2026 (AEDT)
 
+> **Historical status — 9 December 2026 (AEDT).** [RC5 is published](https://github.com/Julesc013/disktest/releases/tag/v0.9.0-rc.5) at `f97f8f31b9fe8701a4ca7dd659e0a1bc809f5961`.
+> The original content below retains its dated review, planning and design scope; pending/current status wording describes that checkpoint.
+> Current work: [RC6 status](../rc6/STATUS.md) and [RC6 plan](../rc6/PLAN.md).
+
 Audited integrated source: 7e0b6d4f97f16120b7f257c7a293c82864af941f;
 Git tree b1e0024d7749d918766f647371f452b935d601d1; complete 55-file
 runtime SHA-256 963589403b0ebca4851e8ba1e1b01b538cab3becdf1ccc5fe2c7b784c4067124.

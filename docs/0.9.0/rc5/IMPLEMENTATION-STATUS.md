@@ -1,5 +1,9 @@
 # RC5 implementation checkpoint
 
+> **Historical status — 9 December 2026 (AEDT).** [RC5 is published](https://github.com/Julesc013/disktest/releases/tag/v0.9.0-rc.5) at `f97f8f31b9fe8701a4ca7dd659e0a1bc809f5961`.
+> The original content below retains its dated review, planning and design scope; pending/current status wording describes that checkpoint.
+> Current work: [RC6 status](../rc6/STATUS.md) and [RC6 plan](../rc6/PLAN.md).
+
 **Current closeout — 8 December 2026:** See the [integrated RC5 review](RC5-CLOSEOUT-20261208.md)
 and [retained exact evidence](receipts/qualification-7e0b6d4/README.md).
 Integrated software, screen/requirement/delivery review is complete within

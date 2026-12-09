@@ -44,6 +44,7 @@ class ReadOnlyGitHub:
         self.releases = {release["tag_name"]: release}
         self.latest = {"tag_name": "v0.8.5", "draft": False, "prerelease": False}
         self.main = {"commit": {"sha": "b" * 40}}
+        self.comparisons = {}
         self.reads = []
 
     def api(self, endpoint, missing_ok=False):
@@ -62,6 +63,8 @@ class ReadOnlyGitHub:
             return copy.deepcopy(self.latest)
         if endpoint == prefix + "/branches/main":
             return copy.deepcopy(self.main)
+        if endpoint.startswith(prefix + "/compare/"):
+            return copy.deepcopy(self.comparisons.get(endpoint.split("/compare/", 1)[1]))
         raise AssertionError("Unexpected non-read route: " + endpoint)
 
 
@@ -91,6 +94,21 @@ class PublicVerificationRC6Tests(unittest.TestCase):
         return verification.verify_publication(self.root, REPOSITORY, COMMIT, self.root / "download", previous,
                                                self.client, self.download,
                                                lambda directory, manifest, version: [{"check": "synthetic smoke seam", "exit": 0}])
+
+    def previous_receipt(self):
+        old, _, _ = release_fixture("0.9.0-rc.5", "e" * 40, 5)
+        self.client.releases[old["tag_name"]] = old
+        return {"status": "passed", "version": "0.9.0-rc.5", "tag": old["tag_name"], "commit": "e" * 40,
+                "release_id": 5, "published_at": old["published_at"], "latest_stable": "v0.8.5", "main_commit": "b" * 40,
+                "assets": [{"name": row["name"], "bytes": row["size"], "sha256": row["digest"][7:]} for row in old["assets"]]}
+
+    def readme_main_update(self):
+        self.client.main["commit"]["sha"] = "f" * 40
+        comparison = {"status": "ahead", "base_commit": {"sha": "b" * 40},
+                      "merge_base_commit": {"sha": "b" * 40}, "ahead_by": 1, "behind_by": 0, "total_commits": 1,
+                      "files": [{"filename": "README.md", "status": "modified", "sha": "1" * 40}]}
+        self.client.comparisons["b" * 40 + "..." + "f" * 40] = comparison
+        return comparison
 
     def test_complete_downloads_rebuild_readiness_and_source_bound_verification(self):
         result = self.verify()
@@ -162,6 +180,51 @@ class PublicVerificationRC6Tests(unittest.TestCase):
             with self.assertRaises(FileExistsError):
                 verification.download_public("https://github.com/fixture", self.root / "asset-0", 3)
         self.assertEqual((self.root / "asset-0").read_bytes(), b"abc")
+
+    def test_previous_release_allows_descendant_readme_only_main_and_records_scope(self):
+        receipt = self.previous_receipt()
+        self.readme_main_update()
+        result = self.verify(receipt)["preserved_release"]
+        self.assertEqual(result["main_commit"], "f" * 40)
+        self.assertEqual(result["main_baseline_commit"], "b" * 40)
+        self.assertEqual(result["main_diff_scope"], "README.md-only")
+        self.assertTrue(result["main_stable_code_preserved"])
+        self.assertTrue(result["assets_unchanged"])
+        self.assertEqual(result["latest_stable"], "v0.8.5")
+
+    def test_main_code_change_divergence_and_malformed_comparisons_refuse(self):
+        receipt = self.previous_receipt()
+        good = copy.deepcopy(self.readme_main_update())
+        key = "b" * 40 + "..." + "f" * 40
+        variants = (None, [], {},
+                    dict(good, status="diverged"), dict(good, status="behind"),
+                    dict(good, merge_base_commit={"sha": "2" * 40}),
+                    dict(good, base_commit={"sha": "2" * 40}),
+                    dict(good, ahead_by=True), dict(good, behind_by=True),
+                    dict(good, total_commits=True), dict(good, total_commits=2),
+                    dict(good, files=[]), dict(good, files=None), dict(good, files=[None]),
+                    dict(good, files=[{"filename": "disktest.py", "status": "modified", "sha": "1" * 40}]),
+                    dict(good, files=good["files"] + [{"filename": "disktest.py", "status": "modified", "sha": "2" * 40}]),
+                    dict(good, files=[dict(good["files"][0], status="renamed")]),
+                    dict(good, files=[dict(good["files"][0], previous_filename="disktest.py")]),
+                    dict(good, files=[dict(good["files"][0], sha="invalid")]))
+        for comparison in variants:
+            with self.subTest(comparison=comparison):
+                self.client.comparisons[key] = comparison
+                with self.assertRaisesRegex(verification.PublicationError, "Stable main"):
+                    verification.preserve_previous(self.client, REPOSITORY, receipt)
+
+    def test_readme_only_main_movement_during_verification_still_refuses(self):
+        receipt = self.previous_receipt()
+        original_download = self.download
+
+        def download_then_move(url, path, expected_bytes):
+            original_download(url, path, expected_bytes)
+            self.readme_main_update()
+
+        self.download = download_then_move
+        with self.assertRaisesRegex(verification.PublicationError, "Preserved release state changed"):
+            self.verify(receipt)
 
 
 class ActualPublicEntrySmokeTests(unittest.TestCase):

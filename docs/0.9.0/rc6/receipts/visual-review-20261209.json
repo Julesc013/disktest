@@ -1,0 +1,227 @@
+{
+  "schema": 1,
+  "reviewer": "independent delivery agent /root/rc6_delivery",
+  "reviewed_at_utc": "2026-12-09T01:31:55.026907+00:00",
+  "status": "passed_for_reviewed_visual_scope",
+  "release_gate_status": "not_sealed_by_this_receipt",
+  "program_version": "0.9.0-rc.6",
+  "reviewed_source_commit": "1fb7d44d8d14fb658d7044fe172f73f2f79515a2",
+  "capture_commit": "b1255b788121772b8e15bfb1bbde9bdd995664ff",
+  "route_capture_source_commit": "ccd9cb1dbbc10cb73754dd157fb8a1f3dabdb50f",
+  "runtime_tree_sha256": "16fab379c2f8c8ec949cfee877e8ce1cef3ef01eac265fd3779544b0c4303028",
+  "method": "Individually opened and visually read 27 actual generated PNGs using image viewing, alongside independent current-source manifest/raw-prefix/semantic validators. No image or runtime outputs were changed.",
+  "bindings": {
+    "docs/images/startup-manifest.json": "18ad88954cce71d500dff92473c9f1276480915a5222a4fcde2c665f05ebd8a7",
+    "docs/0.9.0/rc5/control-gallery/control-manifest.json": "b062ed6e37f67e1d2a695acca62738638f63a196d6e5aac73f505705ce30e9fa",
+    "docs/0.9.0/rc5/route-gallery/route-manifest.json": "aa58dd7499ed5b57595ebeeea9c56f6cee24d23c72a3d91cb69d6a371ab9f7a0",
+    "docs/0.9.0/rc5/screen-evidence.json": "b7341186565e5a3bfe7a4998148e34d9401be59d9402691ebcda66d4deb303ad",
+    "tools/verify_release08.py": "c0dcec21335305c32c1f62f6507af66463a27dceb7a0f28473d69f23292a7b0d",
+    "tools/verify_control_rc5.py": "cd04f653ca231c84503d3c87d4750a3c96d58e164c5553befd2c092907776a30",
+    "tools/verify_route_gallery_rc5.py": "e4fc24c505b1f805dfa767afa018c75c5f54249b1bb5e757d327ecc5b394b084",
+    "tools/check_screen_coverage_rc5.py": "52f92a7d9d51a9274e244212231b445bdd5cc3cd99182d310a7dc0aab412f0e7"
+  },
+  "validation_command": "python3 -B - <<'PY'\nfrom pathlib import Path\nimport sys,json,hashlib\nsys.path.insert(0,'tools')\nfrom source_metadata import runtime_binding\nfrom validation_lanes import current_version\nfrom verify_release08 import verify_startup_captures, digest\nfrom verify_control_rc5 import verify_control_gallery\nfrom verify_route_gallery_rc5 import verify_route_gallery\nfrom check_screen_coverage_rc5 import verify\nroot=Path.cwd(); version=current_version(root); checks=[]\ndef require(value,message):\n checks.append(message)\n if not value: raise ValueError(message)\nverify_startup_captures(root,version,digest(root/'disktest.py'),require)\nprint('STARTUP PASS',len(checks),'assertions')\nprint('CONTROL',verify_control_gallery(root,version))\nprint('ROUTES',verify_route_gallery(root,version))\nprint('COVERAGE',verify(root,require_complete=True))\nPY",
+  "validation_results": {
+    "exit_status": 0,
+    "startup": {
+      "status": "passed",
+      "assertions": 2968,
+      "sessions": 128,
+      "images": 408
+    },
+    "control": {
+      "status": "passed",
+      "sessions": 19,
+      "images": 44,
+      "current_runtime_bound": true
+    },
+    "routes": {
+      "status": "passed",
+      "cases": 135,
+      "images": 218,
+      "physical_target_operations": 0
+    },
+    "screen_map": {
+      "status": "complete",
+      "registered_screens": 82,
+      "with_representative_frames": 82,
+      "semantic_frame_bindings": 416,
+      "closed_screen_contracts": 82,
+      "remaining": []
+    }
+  },
+  "visually_reviewed_images": 27,
+  "available_images": 670,
+  "frames": [
+    {
+      "path": "docs/images/keyboard-80x24-start.png",
+      "sha256": "df820383c85e0d402010bd186edb5c29c8119bbb9fd9f7856ad363c62db22ea5",
+      "viewport_sha256": "38f0511b54dd607d52d55ae032c0e4daa23f13bdcde97d52f7dc5329f52dc54b",
+      "observation": "80x24 common keyboard UI: complete work-order and destructive target warning are visible; Start defaults to No."
+    },
+    {
+      "path": "docs/images/hdd-40x25-start.png",
+      "sha256": "8adc7cdd973f1236c4e2f83ffbf73549d432d4e8892ab1807b96b5bee0d0e44d",
+      "viewport_sha256": "0a960299ee8cec2fddcd957165da9a33adc93f5d4a6ca17f4fa6c6ccd10892fd",
+      "observation": "40x25 narrow UI: target, destructive warning and choices wrap within the viewport; Start defaults to No."
+    },
+    {
+      "path": "docs/images/settings-output-startup-log-level.png",
+      "sha256": "a89b3facc31fe8b76f8b24570936eb7a036dcd8419eaa4065bd1d3fd695394a8",
+      "viewport_sha256": "f77ac8d6d534063a964e6ec6096e17b97c28a36ddbee43ccb4f8de72206caff6",
+      "observation": "Startup file-recording choice shows all five levels and states local data content and no upload."
+    },
+    {
+      "path": "docs/images/settings-output-logging-detail.png",
+      "sha256": "a88c735f10edfe56dd679d21fd89575004bcb0f1498fe9f52ddb3913f69320c6",
+      "viewport_sha256": "7b8dd7fabefea8eaa427ef07244116671e8b5ae0ed7ca0ab67531c43d0590579",
+      "observation": "Nested display and activity-log controls are distinct; changing an active recording creates a new segment; machine-output transition limitation is stated."
+    },
+    {
+      "path": "docs/images/resize-identity.png",
+      "sha256": "51781e22b2586ff0d08e51440409e9d229d6e55ef49a37e29214de161b52c2c2",
+      "viewport_sha256": "726eeaea7fcd9c008a7a65b18a4071faf63b5c886263827b57a82111151e2c82",
+      "observation": "After recorded 80-to-40-to-120 column resizing, selected-drive identity and fresh confirmation remain readable without overlapping cells."
+    },
+    {
+      "path": "docs/images/resize-settings.png",
+      "sha256": "b7338cc4f1554d6476ddcb21fc1001942879faa2965651892bd354f8dbdeb6f7",
+      "viewport_sha256": "2c737982f9d8c0b919208563e97608993287be1b3938dfa0b5f2cbf1b7ad905d",
+      "observation": "Resized 120-column coverage settings show defaults and selected choices; work-order/Start warning remains readable above the menu."
+    },
+    {
+      "path": "docs/images/resize-start.png",
+      "sha256": "b85c320c040d4a5295104c3ec7450a8a077851856664754972267cc816af4d73",
+      "viewport_sha256": "0492a7ffb6d1533b1cab727abb0d75bfb2c079068c3cd1868eaa01713115554a",
+      "observation": "Resized plan shows required/conditional steps, byte coverage, destructive warning and default-No Start."
+    },
+    {
+      "path": "docs/images/recovery-settings-accepted-recovery.png",
+      "sha256": "fcfcf09c7ff014714ed0a413da1edeaf09601f1c6be6d2b3e05a9ef4808945ad",
+      "viewport_sha256": "3fab6c509ca86ba8d763403d524304f8515427ac967701d1965db04704046f49",
+      "observation": "Recovery warns that previous changes may be partial, completed stages are not restored, and there is no rollback or write-offset resume; reuse defaults to No."
+    },
+    {
+      "path": "docs/images/recovery-settings-accepted-start.png",
+      "sha256": "7fc118e7782654d1752ac19d5527ee1d50cea1f74786bd5b30cb30b0a2861671",
+      "viewport_sha256": "8fb9c43fa8a7e1aab45a886e8ad74862300a34f6492779946194bbabcb7c23be",
+      "observation": "Recovered selections produce a fresh derived plan and work-order/Start approval; restored self-test origin remains explicitly unavailable."
+    },
+    {
+      "path": "docs/images/hpe-required-full-write-plan.png",
+      "sha256": "1afb5aa8b2693bb032f06a934a76f8bbd39a42490faada6b8de140331d8eaec3",
+      "viewport_sha256": "f7a4d2295c64d2ab791ee17425571946e317df513a893ef258905aa76253246f",
+      "observation": "Ordinary HP/HPE default-read guidance permits explicitly required zero write through normal approval; write and independent comparison are required in this plan."
+    },
+    {
+      "path": "docs/images/hpe-required-full-write-conclusion.png",
+      "sha256": "3d0b385d5974ef0519ce8ebf9b10f66f373eb8100938c9233ce1a407b4dd51ac",
+      "viewport_sha256": "1e358cceab9630eb087b3ee4cae2edef54b1f563fb456f7371cfbb6fbfee1cc1",
+      "observation": "Synthetic result distinguishes persisted write and independent full readback/zero comparison, while retaining company acceptance and media-scope limitations."
+    },
+    {
+      "path": "docs/images/3par-read-conclusion.png",
+      "sha256": "dbb4b0cb26568e449ca605c3d494d8637f11d72acd42de4a2ccce49dc087f5cd",
+      "viewport_sha256": "f8eaf055e4b01ec7b19e4028977813e7923ec08452c9926c07d248ac2d5f1e21",
+      "observation": "Specialist read result shows zero written/compared/persisted bytes and clearly retains intended-system acceptance; no false full-write or comparison credit."
+    },
+    {
+      "path": "docs/images/recording-transitions-change-full.png",
+      "sha256": "9a78f3ef09fcb7362a1b75f64fa39ea7c8de3fb3929f5d2a562b2d6679525315",
+      "viewport_sha256": "32576c5e0be7b8cd797ff495db3816792876d0f5ba9acc6a48566f74e1497d39",
+      "observation": "Starting concise recording shows an exact destination, new recording boundary, private-file protection and no retroactive recovery of discarded output."
+    },
+    {
+      "path": "docs/images/recording-transitions-stop.png",
+      "sha256": "83a9d206847457e30d845e9138436a0b57adb07095d661fa33168218c02dfa45",
+      "viewport_sha256": "96b600d4646af25450d1d3a6cd8a160f4d52805a9192271622f765d059324b92",
+      "observation": "Changing concise recording to debug shows the previous segment synchronized and retained, then a fresh recording boundary."
+    },
+    {
+      "path": "docs/images/recording-transitions-new-verbose.png",
+      "sha256": "b0a18364daa14ab7ee282a31b42db9705119dfa9524545f845a7dd0814df0a61",
+      "viewport_sha256": "1934c698c560c15d12b502f0f0cef4e23953d46aad47d7e7e25f23cbc9b644e9",
+      "observation": "Stopping debug recording shows synchronization and screen-only boundary; restarting verbose requires a new exact destination."
+    },
+    {
+      "path": "docs/0.9.0/rc5/control-gallery/native-dd-80x40-running.png",
+      "sha256": "ca8d604455470f01c98d135da7dcd15d7d47e57eab48d37f71ad9312fcac8d2a",
+      "viewport_sha256": "35642f909f0707bfb87e6ad6e08bbca62c935fed278bb39ffe4493f4f673b717",
+      "observation": "Actual GNU dd on a disposable regular file shows reported bytes as pending command completion and persistence validation, with ETA unknown."
+    },
+    {
+      "path": "docs/0.9.0/rc5/control-gallery/native-dd-80x40-paused.png",
+      "sha256": "5a74177467ecf96b2b4c0907bfeb3952395c42fbddbae7edbf0587d567dcb34a",
+      "viewport_sha256": "4d3eaa49f1536d3a2e196d10d617c3c04bd3c24e02f9f676f6c43d56a38b8ca6",
+      "observation": "Pause request is first unconfirmed, then observed task state T=1; worker identity and ownership are retained and queued I/O caveat is visible."
+    },
+    {
+      "path": "docs/0.9.0/rc5/control-gallery/native-stalled-dd-80x40-stalled.png",
+      "sha256": "1cff757888bb07eda255d0c261b3f333a0e06f62a3d947fee2b91d7fd6e5231a",
+      "viewport_sha256": "7a5c2be86978ef67626dfb06fe46c63809d74da4a48abc56796f3fe3635aa96f",
+      "observation": "Intentional producer gap retains the last native count and reports no increase/unknown ETA without inventing progress."
+    },
+    {
+      "path": "docs/0.9.0/rc5/control-gallery/native-stalled-dd-80x40-paused.png",
+      "sha256": "41d39e5555ed418300f657d72a98bdb804adf85ba1dc1dd1245938682b244f26",
+      "viewport_sha256": "a319d59dab11975b7d69b984a155696967d64461890750f674bb2c36f5a6d360",
+      "observation": "Paused stalled pipeline shows observed task state T=3, held count, retained worker and default-No resume."
+    },
+    {
+      "path": "docs/0.9.0/rc5/route-gallery/managed-status-result.png",
+      "sha256": "12f9f960a4321b9608b58aef01023fcf6f3171d4dee7c4f8eb23d28e6c576771",
+      "viewport_sha256": "b43d5eb61750bb2da52ea95059461c45c9b37f857cfb4624d7184453ae11f460",
+      "observation": "Read-only managed status names RC6, interpreter, owned prefix and recorded native provider; no changes is explicit."
+    },
+    {
+      "path": "docs/0.9.0/rc5/route-gallery/managed-custom-preview-opening.png",
+      "sha256": "4a9c6893c9bba4ed7acb3e3e8019a2a0e2a4a40ba9c374f7b94280dc2fb63e93",
+      "viewport_sha256": "0d92fd577fe5469719a5679d51986ab54c3af215635a2ee06ca3ddc5ccc1c4a6",
+      "observation": "Custom preview names the Unicode/space-containing disposable prefix, scope, interpreter and RC6 source before proposed file creation."
+    },
+    {
+      "path": "docs/0.9.0/rc5/route-gallery/managed-custom-preview-result.png",
+      "sha256": "0898da4c7f70ebe6135c33696f668f77dc3c7e1d7002b378420d9344841620e3",
+      "viewport_sha256": "8bfb61b01c1b5e88e37fc80e1c6904b754c1c9c579a5e377b96091558fae4c4f",
+      "observation": "Custom preview ends with explicit no installation changes and --apply instruction; long paths wrap without obscuring the status."
+    },
+    {
+      "path": "docs/0.9.0/rc5/route-gallery/managed-portable-preview-opening.png",
+      "sha256": "97f4902feeb6ff678bfe20e48a72b94f1ccf1a0395d5b114fd9bf2f93752f391",
+      "viewport_sha256": "7886ecd8ae40e0206bf6460e90511bfbee0c7227d6593bbef728bf77cdeafc39",
+      "observation": "Portable preview identifies portable scope, selected RC6 and disposable prefix; proposed runtime files are readable."
+    },
+    {
+      "path": "docs/0.9.0/rc5/route-gallery/managed-portable-preview-result.png",
+      "sha256": "00188a8849f057b68a858d8a698a14fbde5633aeaf772ed8db52fd70c802d80e",
+      "viewport_sha256": "42db6e9f346837981a691e34936d278d94bde81c0968887163e79c990551f882",
+      "observation": "Portable preview visibly separates proposed writes from actual application using preview/no-changes status and --apply instruction."
+    },
+    {
+      "path": "docs/0.9.0/rc5/route-gallery/managed-conflict-retained-result.png",
+      "sha256": "1bcb5a3fd88795ad3c913d75c3405b9af4ff19fd963a8af754d92a88b4e842d1",
+      "viewport_sha256": "3ae0caa437f6e2a5ff4fb80b274dd05a6222ae8900b67e4379e468d17a0c52e0",
+      "observation": "Recovery preview retains recorded conflict and rollback-pending state, declares writes_performed=false and instructs explicit review before --apply."
+    },
+    {
+      "path": "docs/0.9.0/rc5/route-gallery/wheel-install-result.png",
+      "sha256": "50404259fb019309519aec85107f131fd796c684e17447e402474671e0e4477c",
+      "viewport_sha256": "d7e46db6ce8375332eee2b9b49db48685889090e7773cb8613ce548e2881c0ee",
+      "observation": "Disposable-venv output shows prior fixture RC4 removal followed by successful RC6 wheel installation."
+    },
+    {
+      "path": "docs/0.9.0/rc5/route-gallery/sdist-version-result.png",
+      "sha256": "2e30b814eae5eea913fd3ba012cb247dcea246f330835982b8be9e6f5e53989c",
+      "viewport_sha256": "41c843cb97800aa80afc1518dd2a3ca639d3284a240e834a14fdf5db106a0957",
+      "observation": "Installed sdist route reports exact disktest 0.9.0-rc.6 in a target-free process."
+    }
+  ],
+  "blocking_findings": [],
+  "limits": [
+    "Visual inspection is a 27-of-670 dark-palette representative sample, not a claim that every pixel/frame was visually reviewed.",
+    "Validators bind raw prefixes and semantic viewport witnesses; this review did not rerun terminal rendering or all capture sessions.",
+    "Startup examples are synthetic; native control uses disposable regular-file fixtures, and route examples use disposable installations/venvs. No physical target was exercised.",
+    "This receipt does not replace hosted Python/distribution/architecture CI, system-install lifecycle receipts, measured performance evidence, public-download verification or operator/hardware acceptance.",
+    "Source commit may subsequently acquire documentation/evidence-only commits; validity depends on unchanged bound runtime, generator inputs, manifests and inspected images."
+  ]
+}

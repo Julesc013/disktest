@@ -1,0 +1,332 @@
+{
+  "artifacts": [
+    {
+      "archive_member_count": 2,
+      "artifact_id": 16238735146,
+      "artifact_url": "https://github.com/Julesc013/disktest/actions/runs/48204674869/artifacts/16238735146",
+      "bytes": 17309,
+      "original_archive_retained_unchanged": true,
+      "path": "python-3.7-refusal.zip",
+      "receipt_members": [
+        {
+          "bytes": 11813,
+          "member": "native-probe.json",
+          "sha256": "c634137b27cc30d021d1aa98dc953051d88b7c70fb1a5fbcd24ebfcc99d4b037"
+        }
+      ],
+      "reviewed_scope": {
+        "architecture": "x86_64",
+        "cases": [
+          "catalog",
+          "config",
+          "help",
+          "synthetic-inspection",
+          "synthetic-plan",
+          "version"
+        ],
+        "checks": 12,
+        "full_suite": false,
+        "kernel": "6.8.0-1073-azure",
+        "physical_qualification": false,
+        "physical_target_access": false,
+        "platform": "Linux",
+        "portable_identity": {
+          "delivery_commit": "ccd9cb1dbbc10cb73754dd157fb8a1f3dabdb50f",
+          "sha256": "7ad1786359bcc097c87adb1f5f6470a1e87d275f5e99a1874df2eae34a4f80e9"
+        },
+        "program_version": "0.9.0-rc.6",
+        "python_version": "3.7.17",
+        "routes": {
+          "portable": 6,
+          "source": 6
+        },
+        "runtime_tree_sha256": "16fab379c2f8c8ec949cfee877e8ce1cef3ef01eac265fd3779544b0c4303028",
+        "scope": "Native host target-free CLI and explicit synthetic inspection/plan; only refusal on unsupported hosts",
+        "source_commit": "ccd9cb1dbbc10cb73754dd157fb8a1f3dabdb50f",
+        "status": "expected-python-refusal"
+      },
+      "sha256": "634e209159dfeed2b67511a3878808d68ca7bb83276648e4b7c4c320611b953f",
+      "workflow_run_id": 48204674869,
+      "workflow_run_url": "https://github.com/Julesc013/disktest/actions/runs/48204674869"
+    },
+    {
+      "archive_member_count": 1,
+      "artifact_id": 16237294757,
+      "artifact_url": "https://github.com/Julesc013/disktest/actions/runs/48204674869/artifacts/16237294757",
+      "bytes": 3397,
+      "original_archive_retained_unchanged": true,
+      "path": "macos-arm64.zip",
+      "receipt_members": [
+        {
+          "bytes": 9048,
+          "member": "native-probe.json",
+          "sha256": "2f978c17f2ed3c4feb276c14cc1b694d4a0c6f622f80e9a6216cd6d7de9509c4"
+        }
+      ],
+      "reviewed_scope": {
+        "architecture": "arm64",
+        "cases": [
+          "catalog",
+          "config",
+          "help",
+          "synthetic-inspection",
+          "synthetic-plan",
+          "version"
+        ],
+        "checks": 6,
+        "full_suite": false,
+        "kernel": "24.6.0",
+        "physical_qualification": false,
+        "physical_target_access": false,
+        "platform": "Darwin",
+        "portable_identity": null,
+        "program_version": "0.9.0-rc.6",
+        "python_version": "3.15.2",
+        "routes": {
+          "source": 6
+        },
+        "runtime_tree_sha256": "16fab379c2f8c8ec949cfee877e8ce1cef3ef01eac265fd3779544b0c4303028",
+        "scope": "Native host target-free CLI and explicit synthetic inspection/plan; only refusal on unsupported hosts",
+        "source_commit": "ccd9cb1dbbc10cb73754dd157fb8a1f3dabdb50f",
+        "status": "expected-platform-refusal"
+      },
+      "sha256": "6e4cc6197eae7a056531e4bb690a1a896d43727e63896a268466ddd358656723",
+      "workflow_run_id": 48204674869,
+      "workflow_run_url": "https://github.com/Julesc013/disktest/actions/runs/48204674869"
+    },
+    {
+      "archive_member_count": 2,
+      "artifact_id": 16236994246,
+      "artifact_url": "https://github.com/Julesc013/disktest/actions/runs/48204674869/artifacts/16236994246",
+      "bytes": 18202,
+      "original_archive_retained_unchanged": true,
+      "path": "python-3.8.0.zip",
+      "receipt_members": [
+        {
+          "bytes": 8650,
+          "member": "native-probe.json",
+          "sha256": "109f3a58335e7abff53204728eabe3cef20a1f28a3c2f2a4c15f1facdd980665"
+        }
+      ],
+      "reviewed_scope": {
+        "architecture": "x86_64",
+        "cases": [
+          "catalog",
+          "config",
+          "help",
+          "synthetic-inspection",
+          "synthetic-plan",
+          "version"
+        ],
+        "checks": 6,
+        "full_suite": false,
+        "kernel": "6.8.0-1073-azure",
+        "physical_qualification": false,
+        "physical_target_access": false,
+        "platform": "Linux",
+        "portable_identity": null,
+        "program_version": "0.9.0-rc.6",
+        "python_version": "3.8.0",
+        "routes": {
+          "source": 6
+        },
+        "runtime_tree_sha256": "16fab379c2f8c8ec949cfee877e8ce1cef3ef01eac265fd3779544b0c4303028",
+        "scope": "Native host target-free CLI and explicit synthetic inspection/plan; only refusal on unsupported hosts",
+        "source_commit": "ccd9cb1dbbc10cb73754dd157fb8a1f3dabdb50f",
+        "status": "passed"
+      },
+      "sha256": "99de1535d79f0fd2f1651230f20ca29d9fa75dd8b9122cdf7adb3e07173ea224",
+      "workflow_run_id": 48204674869,
+      "workflow_run_url": "https://github.com/Julesc013/disktest/actions/runs/48204674869"
+    },
+    {
+      "archive_member_count": 1,
+      "artifact_id": 16236919297,
+      "artifact_url": "https://github.com/Julesc013/disktest/actions/runs/48204674869/artifacts/16236919297",
+      "bytes": 3869,
+      "original_archive_retained_unchanged": true,
+      "path": "linux-aarch64.zip",
+      "receipt_members": [
+        {
+          "bytes": 11045,
+          "member": "native-probe.json",
+          "sha256": "c5f43e6b0cc7f96a5a4a5920ec6d77be024680601a81abc9f4b553d28c023c78"
+        }
+      ],
+      "reviewed_scope": {
+        "architecture": "aarch64",
+        "cases": [
+          "catalog",
+          "config",
+          "help",
+          "synthetic-inspection",
+          "synthetic-plan",
+          "version"
+        ],
+        "checks": 12,
+        "full_suite": false,
+        "kernel": "7.0.0-1020-azure",
+        "physical_qualification": false,
+        "physical_target_access": false,
+        "platform": "Linux",
+        "portable_identity": {
+          "delivery_commit": "ccd9cb1dbbc10cb73754dd157fb8a1f3dabdb50f",
+          "sha256": "7ad1786359bcc097c87adb1f5f6470a1e87d275f5e99a1874df2eae34a4f80e9"
+        },
+        "program_version": "0.9.0-rc.6",
+        "python_version": "3.12.3",
+        "routes": {
+          "portable": 6,
+          "source": 6
+        },
+        "runtime_tree_sha256": "16fab379c2f8c8ec949cfee877e8ce1cef3ef01eac265fd3779544b0c4303028",
+        "scope": "Native host target-free CLI and explicit synthetic inspection/plan; only refusal on unsupported hosts",
+        "source_commit": "ccd9cb1dbbc10cb73754dd157fb8a1f3dabdb50f",
+        "status": "passed"
+      },
+      "sha256": "39a971ef9abb4ab532f3629ce71e4416c963be7d8ade99fc9943ec6e419c116e",
+      "workflow_run_id": 48204674869,
+      "workflow_run_url": "https://github.com/Julesc013/disktest/actions/runs/48204674869"
+    },
+    {
+      "archive_member_count": 60,
+      "artifact_id": 16237636441,
+      "artifact_url": "https://github.com/Julesc013/disktest/actions/runs/48204678208/artifacts/16237636441",
+      "bytes": 106674,
+      "original_archive_retained_unchanged": true,
+      "path": "fio-master.zip",
+      "receipt_members": [
+        {
+          "bytes": 28651,
+          "member": "fio-source/fio-source-qualification.json",
+          "sha256": "995453bf30f3bcc17bad20f373d54f9da25ec030bbcab160d61033e4f4d7f1cc"
+        },
+        {
+          "bytes": 427251,
+          "member": "fio-source/native/native_regular_file_results.json",
+          "sha256": "f22ed31f4b5cd635515f683b2cb2b2d5b7a1782e3084e44d073b3728313acbcc"
+        },
+        {
+          "bytes": 64268,
+          "member": "fio-source/native-methods.json",
+          "sha256": "daade24b3d8ce411d7db1b56b0a825d42bfefc7f34ff92abd1d2c798b34918d5"
+        },
+        {
+          "bytes": 17,
+          "member": "prerequisites-status.json",
+          "sha256": "d6b22a705027a9799738f0041a33a44909d18dca700d01c8d86efc41cfefbf95"
+        }
+      ],
+      "reviewed_scope": {
+        "finished_utc": "2026-12-09T01:26:34+00:00",
+        "fio_built_sha256": "078a5b49960c9037dba434ddf2032f78b7b59c7337ebe21af86fe323b2b94052",
+        "fio_classification": "development master snapshot, not a release even if version banner falls back",
+        "fio_observed_release_distance": 60,
+        "fio_reported_version": "fio-3.43-60-g14cb",
+        "fio_source_commit": "14cb88074d190c5193ad062660ea31ce4aae57b0",
+        "fio_source_tree": "d8f3a5d70100cd23e5562a0a252a0443bdcb52e6",
+        "host": {
+          "architecture": "x86_64",
+          "effective_uid": 1001,
+          "platform": "Linux-7.0.0-1020-azure-x86_64-with-glibc2.39",
+          "python": "3.12.3"
+        },
+        "identity_limitation": "Pinned upstream commit/tree byte identity; no independent signature or malware audit.",
+        "named_runtime_methods_passed": 9,
+        "native_disposable_file_checks": 61,
+        "physical_qualification": false,
+        "release_readiness_attested": false,
+        "runtime_tree_sha256": "16fab379c2f8c8ec949cfee877e8ce1cef3ef01eac265fd3779544b0c4303028",
+        "source_commit": "ccd9cb1dbbc10cb73754dd157fb8a1f3dabdb50f",
+        "started_utc": "2026-12-09T01:25:36+00:00",
+        "status": "passed",
+        "unavailable_native_controls": []
+      },
+      "sha256": "db1aa9603324c2cf6d38749af5ef9353f3b4693e02cc367a4d07325e6695a9c1",
+      "workflow_run_id": 48204678208,
+      "workflow_run_url": "https://github.com/Julesc013/disktest/actions/runs/48204678208"
+    },
+    {
+      "archive_member_count": 60,
+      "artifact_id": 16236888764,
+      "artifact_url": "https://github.com/Julesc013/disktest/actions/runs/48204678208/artifacts/16236888764",
+      "bytes": 105179,
+      "original_archive_retained_unchanged": true,
+      "path": "fio-3.43.zip",
+      "receipt_members": [
+        {
+          "bytes": 28580,
+          "member": "fio-source/fio-source-qualification.json",
+          "sha256": "4c7b1e5bde7daf89af30d80fb4ef4f04f7721acad7bbc1880143e3d499716e22"
+        },
+        {
+          "bytes": 426369,
+          "member": "fio-source/native/native_regular_file_results.json",
+          "sha256": "0ee426b0f8771a0c3594fae6d911cbfeadb2b4397d4c4b57af35fc0c1c5df9cd"
+        },
+        {
+          "bytes": 64269,
+          "member": "fio-source/native-methods.json",
+          "sha256": "fe0f9b36499cd38b29f4a4d9be34fe55027fc0a8cd47544a076d57847cb94116"
+        },
+        {
+          "bytes": 17,
+          "member": "prerequisites-status.json",
+          "sha256": "d6b22a705027a9799738f0041a33a44909d18dca700d01c8d86efc41cfefbf95"
+        }
+      ],
+      "reviewed_scope": {
+        "finished_utc": "2026-12-09T01:26:20+00:00",
+        "fio_built_sha256": "fb21dbeab507fc44da359c99713f04d4a17305fec4100ffefde0397e99fb3db5",
+        "fio_classification": "upstream fio-3.43 release",
+        "fio_observed_release_distance": 0,
+        "fio_reported_version": "fio-3.43",
+        "fio_source_commit": "d2dcd7e053d1902d2420f151c83990e6acdd9f8c",
+        "fio_source_tree": "2f9aff7a034667d85f9d87967aca46268e0eaa4b",
+        "host": {
+          "architecture": "x86_64",
+          "effective_uid": 1001,
+          "platform": "Linux-7.0.0-1020-azure-x86_64-with-glibc2.39",
+          "python": "3.12.3"
+        },
+        "identity_limitation": "Pinned upstream commit/tree byte identity; no independent signature or malware audit.",
+        "named_runtime_methods_passed": 9,
+        "native_disposable_file_checks": 61,
+        "physical_qualification": false,
+        "release_readiness_attested": false,
+        "runtime_tree_sha256": "16fab379c2f8c8ec949cfee877e8ce1cef3ef01eac265fd3779544b0c4303028",
+        "source_commit": "ccd9cb1dbbc10cb73754dd157fb8a1f3dabdb50f",
+        "started_utc": "2026-12-09T01:25:31+00:00",
+        "status": "passed",
+        "unavailable_native_controls": []
+      },
+      "sha256": "7a40cf0be8c4eeb89e0f68af8e61d22e0ebb02a4b686281c2bf05d42c685705e",
+      "workflow_run_id": 48204678208,
+      "workflow_run_url": "https://github.com/Julesc013/disktest/actions/runs/48204678208"
+    }
+  ],
+  "document_type": "disktest-supplemental-evidence-provenance",
+  "limitations": [
+    "Linux AArch64 and exact Python 3.8.0 are smoke probes, not a full suite on those hosts.",
+    "Python 3.8.0 and macOS ARM64 probes cover the source entry only; AArch64 and Python 3.7.17 cover source and portable entries.",
+    "macOS and Python 3.7.17 results validate expected refusals, not support.",
+    "Pinned fio master is a development snapshot, not a fio release.",
+    "fio source identity is pinned commit/tree identity without independent signature or malware audit.",
+    "No physical target, controller/cache/firmware, real hotplug, unassisted operator, booted rescue or alternate distro kernel, company acceptance or stable approval is established.",
+    "Source commit is ccd9cb1; identical current runtime is verified, but these archives are not relabelled as final release-commit receipts."
+  ],
+  "reviewed_checkout_commit": "1fb7d44d8d14fb658d7044fe172f73f2f79515a2",
+  "reviewed_utc": "2026-12-09T01:34:06.798369+00:00",
+  "runtime_tree_sha256": "16fab379c2f8c8ec949cfee877e8ce1cef3ef01eac265fd3779544b0c4303028",
+  "schema": 1,
+  "scope": "Original supplemental RC6 native-platform smoke/refusal and exact pinned-fio disposable-file receipts. These are not the final hosted interpreter/userspace matrix or final-commit publication verification.",
+  "source_commit": "ccd9cb1dbbc10cb73754dd157fb8a1f3dabdb50f",
+  "verification": [
+    "Each downloaded archive SHA256 equals the GitHub artifact digest recorded at retrieval.",
+    "Every ZIP CRC checked; original archive bytes retained without re-encoding.",
+    "All six receipts bind the complete current authored runtime file hashes.",
+    "Platform check routes, outcomes and exact interpreter/platform identities inspected.",
+    "Both fio nested native/method receipts match the parent receipt hashes; 61 controls and nine unique named methods pass per source lane; fixture/source and executable identities preserved.",
+    "Original receipts and original outputs were not edited or relabelled."
+  ]
+}

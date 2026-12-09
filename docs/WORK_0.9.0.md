@@ -22,8 +22,15 @@ passed and its generated commit is integrated. Eleven bounded stress workloads
 passed. The first full local run retained one obsolete future-version fixture
 failure and fourteen missing-fio skips; the corrected RC7 fixture passes all
 eighteen affected methods. Supplemental platform and pinned-fio workflows
-passed. Full current-source hosted matrix, receipt/visual review, readiness
-seal, publication and public-download verification remain to be completed.
+passed. The integrated source also passed all nine interpreter and twelve
+userspace jobs in run 48205293574. Fresh 27-image visual, 40-mode/7-edge
+projection and 114-check guide reviews are retained. Final review found that
+the original preservation baseline would reject the authorized README-only
+main update on later retries. The verifier now permits only a verified
+README-only descendant, still refusing code/divergent/mid-run changes; nine
+focused methods pass. Repeat hosted qualification for this final verifier
+correction, review/associate the original receipt, seal readiness, then
+publish and verify actual downloads.
 
 No physical drives are exercised by this task; hardware/operator/stable
 acceptance remain open. Do not enable GitHub release immutability or replace

@@ -1,0 +1,57 @@
+{
+  "schema": 1,
+  "status": "passed_for_focused_review",
+  "reviewed_at_utc": "2026-12-09T01:37:41.575286+00:00",
+  "reviewer": "independent delivery agent /root/rc6_delivery",
+  "base_commit": "1fb7d44d8d14fb658d7044fe172f73f2f79515a2",
+  "runtime_tree_sha256": "16fab379c2f8c8ec949cfee877e8ce1cef3ef01eac265fd3779544b0c4303028",
+  "reason": "Original preservation receipt permanently pinned main to its pre-release SHA, so an authorized README-only update would break later read-only verification.",
+  "change": "Permit only a verified ahead descendant whose complete returned changed-file list contains exactly one modified README.md, while preserving the actual main SHA in the before/after state comparison.",
+  "main_identity_contract": {
+    "report_fields": [
+      "main_baseline_commit",
+      "main_commit",
+      "main_diff_scope",
+      "main_stable_code_preserved"
+    ],
+    "unchanged_main": "exact historical SHA accepted without comparison request",
+    "changed_main": "fixed SHA compare requires status ahead, base and merge-base equal historical baseline, positive integer ahead/total equality, exact integer zero behind, one modified README.md with valid blob SHA and no rename metadata",
+    "during_verification": "A different actual main SHA at the end fails full preserved-state equality even when both snapshots preserve stable code."
+  },
+  "unchanged_guards": [
+    "RC5 tag commit, release ID, publication timestamp, seven asset names/sizes/API digests",
+    "Latest stable tag remains original v0.8.5 and published non-prerelease",
+    "Both RC6 and RC5 GitHub immutable flags remain false",
+    "Anonymous bounded downloads, exact-source rebuild, readiness, current screen checks and actual source/pyz/wheel smoke"
+  ],
+  "bindings": {
+    "tools/verify_published_release.py": "1cfd6fbaf99f0409397b89cc8b7e48ee920e1fc4f1a8abc33ac46d2df2414e8d",
+    "tests/test_public_verification_rc6.py": "56f944cc21ef006e56de556cc80b1ba8f4618281e18bf2fb93e728366979cb4f"
+  },
+  "validation": {
+    "command": "python3 -B -m unittest discover -s tests -p test_public_verification_rc6.py -v",
+    "exit_status": 0,
+    "test_methods": 9,
+    "skipped": 0,
+    "runtime_seconds": 1.842,
+    "added_test_methods": 3,
+    "negative_comparison_variants": 19,
+    "actual_disposable_smoke_commands": 8,
+    "results": [
+      "README-only descendant accepted and baseline/current/scope fields retained",
+      "Code-file-only and README-plus-code changes refused",
+      "Diverged/behind histories and incorrect base/merge-base refused",
+      "Malformed containers, missing fields, Boolean integer substitutions, mismatched counts, empty file lists, rename metadata and invalid blob hashes refused",
+      "README-only movement during verification refused",
+      "Existing publication guards and source/pyz/offline-wheel smoke still pass"
+    ],
+    "git_diff_check_exit_status": 0
+  },
+  "api_contract_reference": "https://docs.github.com/en/rest/commits/commits#compare-two-commits",
+  "limits": [
+    "GitHub API responses are trusted as the authenticated repository metadata source; comparisons use literal verified commit SHAs.",
+    "Only the final README-only diff is permitted; no stable code changes or divergent history are accepted.",
+    "No production release or branch was changed by this review; actual RC6 publication and its final downloaded-assets verification remain separate.",
+    "This tool/test edit changes qualification source, so root must bind subsequent full release evidence to the new committed source."
+  ]
+}

@@ -1,0 +1,253 @@
+{
+  "schema": 1,
+  "document_type": "disktest-current-events-and-runtime-delta-review",
+  "version": "0.9.0-rc.6",
+  "generated_at_utc": "2026-12-09T01:35:05+00:00",
+  "source_commit": "1fb7d44d8d14fb658d7044fe172f73f2f79515a2",
+  "capture_integration_commit": "b1255b788121772b8e15bfb1bbde9bdd995664ff",
+  "python_version": "3.12.16",
+  "runtime_source_schema": 1,
+  "runtime_source_hashes": {
+    "disktest.py": "1a8ae2b941e90e6ee3c0a15bcc8c76fbebb3943c7328658fea3930b21c7b2d20",
+    "disktest_core/__init__.py": "c1839e3453367357021752a09b2b0012323ee8eaf515c4a5bb4bda8230654489",
+    "disktest_core/admission.py": "ed29b4fa2f59c01a0d9404b9b43fb0f734ed6a25e568ed3328480cc68f1b603f",
+    "disktest_core/admission_codes.py": "5e56fe6ce89f4ba4e00037a1f63af71f2e6bd60a6a25ced6e8dd60063e163913",
+    "disktest_core/bootstrap.py": "0b978349062a986047146f80717c674c5eadc4dd5a20392350121cf7c0c5bef4",
+    "disktest_core/capabilities.py": "985dad0a7399d832feaa138a546f3d508bafdb7128ed211648e7c964cebd575e",
+    "disktest_core/cli_schema.py": "e496f77e997b23d824361ca287eed4cdf5e429c24666b119a126076c6621f957",
+    "disktest_core/command_builders.py": "df7420622ab04dff3c15ab3a2854e6d4d61b64b34d998a2d5108dedd7221177b",
+    "disktest_core/command_contracts.py": "da9cc57899c2b36f8827c8f847450b4eec32f8d5f5deb02e733e0f83d214cb24",
+    "disktest_core/command_output.py": "d395fcfe4b9885f8f4fb590e21ca5a216b0f79ae456a9bf926938e0961b408c5",
+    "disktest_core/command_runner.py": "338e5148427b415fc71ccf265e1b9ef9800e4b9174c98294a9debca0a5181bdd",
+    "disktest_core/completion_checks.py": "6353349ddd70e346033fa9224537b2e8420fc0f2d8e8a702de8980740663ed3a",
+    "disktest_core/constants.py": "c92248e966f5ab693ace89c097b70e5e2f1813a67ef7eaa97646c05e25dd84e2",
+    "disktest_core/control_state.py": "ba7e9c87f468776b97bf6933c90ae2123d3b23550294314abb74875e3219c982",
+    "disktest_core/disk_health.py": "4a13b15a6912577e4a8e2415c0d52f1614c806306d787ea58d08865db5ec21ed",
+    "disktest_core/dispatch.py": "385b471da3a5625e70dad16423a9c762fcd69cb2342fb581663900ead7bba7fb",
+    "disktest_core/engine.py": "35d341a9f36b58323dac6817736ce476de48f9844a70256c004c7ce091d9520a",
+    "disktest_core/events.py": "0764aa5cafa2fea41c559b3c4631f99e626722cf4a169aa838f8f0676812a25f",
+    "disktest_core/evidence_ledger.py": "ebb4a460591bd987037e84e6362b50bf9c348afc0112bcbf2a729b283c5dd962",
+    "disktest_core/execution_flow.py": "5c60154ec44f21c2aa40da4a79651ee757f27e67a4ff63a19809e2d7bc24a8c6",
+    "disktest_core/host.py": "58ad40ad6365c0334377dd057eae6beb286fc0959ca62db4fe826cc283268d8f",
+    "disktest_core/inventory_custody.py": "dee5b472a8b034b1f1ef74478fb6cd790acdc48e59fe432deac46cd29a93a08a",
+    "disktest_core/inventory_entry.py": "dff46387bcf4d0b109c22264915bbf81f8b3f307b09a0bc8dec5a8e5998d7530",
+    "disktest_core/journal.py": "d330ebd7e619ad8db72b7d2a84bc211b08982d9f159e74f2d1673a1b44516f92",
+    "disktest_core/journal_setup.py": "79c88d3f7f0a78da185a6a49052ab08020d4104afb2e2d0372e14b11c7568c4d",
+    "disktest_core/linux_discovery.py": "84a30a9ac72967aaded03d359fce463df3b09af39ae388af6519b37ca71e0587",
+    "disktest_core/log_backing.py": "e39fda7a19edb1bbf74d7c6699e76cf0f58276ceddc2e2042d0ab66fcad821ff",
+    "disktest_core/models.py": "b80319d44983436931d7417dcd4ab493c49e0210d804889bf63730317086d9fe",
+    "disktest_core/observation_store.py": "aa2ac5178b73d9db38e799f85b0477414bc449325c8c2e45ff5f85da76e8faea",
+    "disktest_core/operation_catalog.py": "0168bfa7a1a4c25d8f29fd1e83a2d5777bafbe88366461f3bd4e2620080324c8",
+    "disktest_core/operator_review.py": "ee42c1ae182e5c80252ecb2668082b5e079a668e4ba7006ad30f67bfff2f2ee5",
+    "disktest_core/ownership_locks.py": "8a2a6aaa0dcc362adf5e5642ac31618eedb9ed29a8493afa370694ef71fb56a0",
+    "disktest_core/plan_model.py": "0be82f812f8b01e09719d7aacd946fc7a543ba424ce75b43883ad1d3c7b6b8e0",
+    "disktest_core/policy_rules.py": "0bf148b59ded29e03e5129d07038154beed4a8d10b56971a743863c77f6e4adb",
+    "disktest_core/process_supervision.py": "b3eef27ad27f477f03b0924dd04e152f8f443c30199e07285513a0b9f7fc34d9",
+    "disktest_core/provenance.py": "c53e1d3428f05d005ec9994b0c8860d588e697661620af9dac451c7699551b05",
+    "disktest_core/recovery_control.py": "372e136f3c09def49f92552e35f14ef97d546ee5aad28a74cc6370da5b452567",
+    "disktest_core/reporting.py": "71b292bfaed3be5c35990a50b4cdcb757c95f5839154575a1c0614549747ee51",
+    "disktest_core/requests.py": "77018d63c697eeee2a678dc60d10fbf5efe121808d33f274e63acef981c7ad1a",
+    "disktest_core/result_model.py": "c55514ab31a14be240d56e6b584d4b939520f07c29f407964c62dd685a62474c",
+    "disktest_core/runtime_errors.py": "7a1624ad944b56d9574984c658b62bedadfc3a630d4cca6999ad4980263ee2e3",
+    "disktest_core/saved_settings.py": "59d8b6ef58cc1e8f1a4607a1290ef5cf7ada7fc03e90b6c05b7edeaf684d3246",
+    "disktest_core/scenario_catalog.py": "ef034cb96489a43639032ade390bb209f61dd9068901058ce72c533878f16ead",
+    "disktest_core/scsi_capacity.py": "4aaa0d21fc6305579863186aca47b1878736a558f653e11426bcca3ad0b77089",
+    "disktest_core/security.py": "7a65757560aee0b4fa410f6b6f1c9154022803ed657e6eac04f3bb312d3874a5",
+    "disktest_core/settings.py": "0bf57048468d20dc2f8b0da7b26a3c4c5e9b31da81ad894168b7a1472184f1c9",
+    "disktest_core/simulation.py": "2f3a330114eff9196e274b62a63368b2755d991046b667b6263ce3c63f913c1d",
+    "disktest_core/startup_inventory.py": "ea5546d916cd45ee9fa808f115565db7b7ab8b3ed1e8815d82b801e5f19b18ba",
+    "disktest_core/status_board.py": "640c6a105659ac83b3cef9620255c1116834a2b2b451abbee84f2df34d70d7fc",
+    "disktest_core/storage_state.py": "0c1b6c16819d882f36de5b1751138d695ce5bdda45e75e51fcfeb8a8f9d0633c",
+    "disktest_core/terminal_ui.py": "d63102f6adb6359601544c87cce90d326684ec4a4e43b871f779ef251b6d0ca4",
+    "disktest_core/text_formatting.py": "6c8a3f389d219077b0cbdabe9d3694de429b9d6455baad278c7a70dece9059af",
+    "disktest_core/usage.py": "1d4677dc334d3089e4e479f89cad34af9557c4b36858d949274616397b3c13f5",
+    "disktest_core/value_parsing.py": "f5af84b77ac88dd685049a70ecbdf3e744f976752d05a4d87833ae96938dbe92",
+    "disktest_core/version.py": "4ad55a1c2fb6519c99be2e4be03e458527a0676ca789bf8ba01926cda0b51bb3"
+  },
+  "runtime_tree_sha256": "16fab379c2f8c8ec949cfee877e8ce1cef3ef01eac265fd3779544b0c4303028",
+  "scope": "Fresh bounded R5-G1 through R5-G4 review evidence on current RC6 runtime; synthetic targets, protected disposable journals, controlled processes and static/source-bound verifiers only. Full hosted qualification and gate sealing remain separate.",
+  "status": "bounded-checks-passed-with-explicit-native-gaps",
+  "release_gate_closure_attested": false,
+  "physical_target_operations": 0,
+  "method_provenance": {
+    "matrix": "Called unchanged audit_baseline.matrix, special_cases and projection_probe directly, then unchanged audit_final.matrix acceptance assertions. Historical RC3/RC4 static inventory was excluded from this current-runtime run.",
+    "audit_source_sha256": {
+      "docs/0.9.0/rc5/audit_baseline.py": "432e4fcdc3c23348147faf36267b866a9c3b6548843cc45c75949041a90ac023",
+      "docs/0.9.0/rc5/audit_final.py": "7798782c9247fb6519c2bca0dcfa6acb1c35e609ce2d0892f8fe4d3faedeca75",
+      "tools/source_metadata.py": "e8e46118704368b360657404f3183da87118a30745e4ef61d849a66631180f29"
+    },
+    "focused": "Loaded exactly the listed 18 modules through unittest with the existing EvidenceTestResult recorder; compared the complete runtime/tests/tools/fixtures input map before and after execution.",
+    "static": "Current AST event-producer inventory and current tracked Python grammar/compile audit; neither demonstrates executed branch coverage.",
+    "stress": "Separately executed parent stress receipt inspected for all 11 passed rows, exact current runtime binding and unchanged runtime; not rerun by this review."
+  },
+  "projection_matrix": {
+    "status": "passed",
+    "cases": 40,
+    "entry_edges": 7,
+    "scenario_scope": [
+      "sata-ssd",
+      "flush-error"
+    ],
+    "display_levels": [
+      "concise",
+      "normal",
+      "verbose",
+      "debug"
+    ],
+    "independent_file_levels": [
+      "none",
+      "concise",
+      "normal",
+      "verbose",
+      "debug"
+    ],
+    "assertions": [
+      "Expected process result and guidance independent of display/log level",
+      "Strict contiguous session/event identities",
+      "Exactly one command lifecycle with complete independently hashed stream closure",
+      "Exactly one attempted stage terminal per start",
+      "Explicit none creates no activity file",
+      "Debug file is exact stdout prefix through journal.close with separate synchronized journal.delivery",
+      "Human complete projection retains executable/input/timing context",
+      "Early refusal preserves machine stdout boundary and never starts native work",
+      "Doctor JSON remains one target-free document with observed typed report event"
+    ],
+    "runtime_unchanged": true,
+    "baseline_sha256": "5b89b1e823318ad47675d86ed95cc3f9d137e06526fcd04246c4b2b3983ee795"
+  },
+  "static_event_inventory": {
+    "calls": 879,
+    "event_kinds": 57,
+    "unknown_call_sites": 0,
+    "unknown_indirect_references": 0,
+    "definition_sha256": "d353a9ef6ca6c688bbfbdb7a1738b27521e723965c459f771c54fac255bdf45a",
+    "comparison_with_rc5": {
+      "same_definition": true,
+      "same_counts": true,
+      "same_kinds": true,
+      "same_call_semantics_ignoring_locations": true
+    }
+  },
+  "python_surface": {
+    "status": "passed",
+    "grammar_floor": "Python 3.8",
+    "compiled_with": "3.12.16",
+    "file_count": 293,
+    "named_functions": 4675
+  },
+  "focused_regressions": {
+    "modules": [
+      "test_stable_recovery_090",
+      "test_recovery_085",
+      "test_rc5_preservation_backend",
+      "test_rc5_selection_origins",
+      "test_prompts_rc2",
+      "test_source_identity_rc3",
+      "test_runtime_090",
+      "test_observations_09",
+      "test_completion_09",
+      "test_recovery_09",
+      "test_rc5_event_routes",
+      "test_journal_boundary_rc5",
+      "test_rc5_control_finishing",
+      "test_rc5_startup_inventory",
+      "test_rc5_selector_boundaries",
+      "test_rc5_control_verification",
+      "test_rc5_route_gallery",
+      "test_rc6_qualification"
+    ],
+    "methods": 219,
+    "passed": 217,
+    "failures": 0,
+    "errors": 0,
+    "skips": [
+      {
+        "test": "test_runtime_090.NativeProcessContract090Tests.test_production_pinned_fio_modes_keep_exact_main_and_tail_coverage",
+        "reason": "Native Flexible I/O Tester is unavailable"
+      },
+      {
+        "test": "test_runtime_090.NativeProcessContract090Tests.test_production_pinned_fio_pause_stops_actual_submissions",
+        "reason": "Native Flexible I/O Tester is unavailable"
+      }
+    ],
+    "duration_seconds": 10.969964165999954,
+    "source_commit_at_start": "1fb7d44d8d14fb658d7044fe172f73f2f79515a2",
+    "source_commit_at_end": "1fb7d44d8d14fb658d7044fe172f73f2f79515a2",
+    "runtime_unchanged": true,
+    "source_tests_and_fixtures_unchanged": true,
+    "complete_per_method_and_input_hash_records": "rc6-events-focused.json in retained evidence archive"
+  },
+  "captured_interface_review": {
+    "status": "passed",
+    "startup_checks": 2968,
+    "control": {
+      "captured_version": "0.9.0-rc.6",
+      "current_runtime_bound": true,
+      "scope": "current 0.9.0-rc.6 control captures",
+      "sessions": 19,
+      "images": 44,
+      "physical_hardware_qualified": false,
+      "frame_check": "raw-prefix and viewport semantic witnesses; renderer/pixels not re-executed"
+    },
+    "route": {
+      "status": "passed",
+      "cases": 135,
+      "images": 218,
+      "physical_target_operations": 0
+    },
+    "screens": {
+      "schema": 1,
+      "status": "complete",
+      "registered_screens": 82,
+      "with_representative_frames": 82,
+      "semantic_frame_bindings": 416,
+      "closed_screen_contracts": 82,
+      "remaining": [],
+      "physical_or_operator_qualification": false
+    },
+    "manifest_sha256": {
+      "docs/images/startup-manifest.json": "18ad88954cce71d500dff92473c9f1276480915a5222a4fcde2c665f05ebd8a7",
+      "docs/0.9.0/rc5/control-gallery/control-manifest.json": "b062ed6e37f67e1d2a695acca62738638f63a196d6e5aac73f505705ce30e9fa",
+      "docs/0.9.0/rc5/route-gallery/route-manifest.json": "aa58dd7499ed5b57595ebeeea9c56f6cee24d23c72a3d91cb69d6a371ab9f7a0",
+      "docs/0.9.0/rc5/screen-evidence.json": "b7341186565e5a3bfe7a4998148e34d9401be59d9402691ebcda66d4deb303ad"
+    }
+  },
+  "separate_stress_receipt": {
+    "status": "passed",
+    "cases": 11,
+    "runtime_unchanged": true,
+    "sha256": "86574ba826ff02080b1655f915b5a6fe63c34e93439284f56f1c32bd9a75209a"
+  },
+  "runtime_delta_from_rc5": {
+    "changed": [
+      "disktest_core/saved_settings.py",
+      "disktest_core/version.py"
+    ],
+    "unchanged_runtime_files": 53,
+    "total_runtime_files": 55,
+    "material_delta": "Explicit reviewed RC6 settings compatibility and shared preservation/strict-backend extension producer set; no authority, backend choice or prior coverage is restored. Event, selector, operation and process owners are unchanged."
+  },
+  "evidence_archive": {
+    "path": "docs/0.9.0/rc6/receipts/events-evidence-20261209.tar.xz",
+    "bytes": 790640,
+    "sha256": "ba97cb10fdc856ecd39718a76423d3b85ff8ca526ecd4d4ab56bf95771786884",
+    "data_members": 168,
+    "uncompressed_data_bytes": 21076514,
+    "member_manifest": "EVIDENCE-MANIFEST.json",
+    "all_members_reopened_and_verified": true
+  },
+  "limitations": [
+    "The two focused native fio cases remain skipped because the actual Flexible I/O Tester is unavailable locally. Mandatory hosted native results are still required.",
+    "The retained full local 2,216-method failed receipt remains failed; this focused run includes all 18 corrected prompt tests but is not a replacement full-suite pass.",
+    "Current fresh matrix is finite software evidence, not universal branch/path, physical-media/controller, uninterruptible hardware-state or unassisted-operator qualification.",
+    "The logged doctor edge verifies its protected tmpfs journal in process before temporary cleanup; its process streams and event summary are retained, but that temporary journal itself is not retained.",
+    "Capture verification checks retained source/stream/viewport/semantic provenance; it does not independently rerender pixels or establish usability.",
+    "Python 3.8 grammar parsing and compile checks on 3.12 do not replace actual required-interpreter execution.",
+    "Historical upstream fio source exploration remains historical unless a new actual source-build lane is executed."
+  ],
+  "pending": [
+    "Complete final hosted interpreter/userspace/native/lifecycle qualification on the final source",
+    "Review/seal R5-G1 through R5-G9 against current tracked inputs and underlying exact evidence",
+    "Verify public asset bytes and safe delivered launch paths after publication"
+  ]
+}

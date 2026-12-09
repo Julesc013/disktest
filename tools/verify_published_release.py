@@ -92,7 +92,7 @@ def check_metadata(release, repository, version, commit):
 
 
 def preserve_previous(client, repository, receipt):
-    """Compare the previous candidate's recorded identities; perform no writes."""
+    """Preserve prior assets and stable code, allowing a later README-only main."""
     require(isinstance(receipt, dict) and receipt.get("status") == "passed", "Invalid preservation receipt")
     tag, commit = receipt["tag"], receipt["commit"]
     require(tag == "v" + receipt["version"] and re.fullmatch(r"[0-9a-f]{40}", commit),
@@ -110,10 +110,32 @@ def preserve_previous(client, repository, receipt):
     require(isinstance(latest, dict) and latest.get("tag_name") == receipt["latest_stable"] and
             latest.get("draft") is False and latest.get("prerelease") is False,
             "Latest stable release changed during candidate publication")
-    require(isinstance(main, dict) and isinstance(main.get("commit"), dict) and
-            main["commit"].get("sha") == receipt["main_commit"], "Stable main changed during candidate publication")
+    baseline = receipt.get("main_commit")
+    current = main.get("commit", {}).get("sha") if isinstance(main, dict) and isinstance(main.get("commit"), dict) else None
+    require(isinstance(baseline, str) and re.fullmatch(r"[0-9a-f]{40}", baseline) and
+            isinstance(current, str) and re.fullmatch(r"[0-9a-f]{40}", current), "Stable main identity is invalid")
+    main_scope = "unchanged"
+    if current != baseline:
+        comparison = client.api("repos/" + repository + "/compare/" + baseline + "..." + current)
+        require(isinstance(comparison, dict) and comparison.get("status") == "ahead" and
+                isinstance(comparison.get("base_commit"), dict) and comparison["base_commit"].get("sha") == baseline and
+                isinstance(comparison.get("merge_base_commit"), dict) and comparison["merge_base_commit"].get("sha") == baseline and
+                type(comparison.get("ahead_by")) is int and comparison["ahead_by"] > 0 and
+                type(comparison.get("behind_by")) is int and comparison["behind_by"] == 0 and
+                type(comparison.get("total_commits")) is int and comparison["total_commits"] == comparison["ahead_by"],
+                "Stable main is not a verified descendant of the recorded baseline")
+        files = comparison.get("files")
+        # GitHub's comparison file list is capped at 300, so a larger/truncated
+        # list cannot satisfy this exactly-one-file acceptance condition.
+        require(isinstance(files, list) and len(files) == 1 and isinstance(files[0], dict) and
+                files[0].get("filename") == "README.md" and files[0].get("status") == "modified" and
+                "previous_filename" not in files[0] and isinstance(files[0].get("sha"), str) and
+                re.fullmatch(r"[0-9a-f]{40}", files[0]["sha"]),
+                "Stable main differs outside a verified README.md-only modification")
+        main_scope = "README.md-only"
     return {"tag": tag, "commit": commit, "release_id": release["id"], "assets_unchanged": True,
-            "latest_stable": latest["tag_name"], "main_commit": main["commit"]["sha"],
+            "latest_stable": latest["tag_name"], "main_commit": current,
+            "main_baseline_commit": baseline, "main_diff_scope": main_scope, "main_stable_code_preserved": True,
             "github_immutable_flag": release["immutable"], "comparison": "recorded tag and public asset metadata SHA-256"}
 
 

@@ -4,19 +4,56 @@ import argparse
 import importlib.util
 import json
 from pathlib import Path
+import re
 import sys
 import tempfile
 import zipfile
 
-from build_release import build_release, atomic_write, checksum_text, digest, clean_snapshot, PackageError
+from build_release import (build_release, atomic_write, checksum_text, digest,
+                           clean_snapshot, git, release_version, PackageError)
+
+
+def check_output_paths(root, output):
+    """Reject every known output collision before creating any artifact.
+
+    The source builder checks its own two outputs. The other distributions
+    must be checked first too: discovering a tracked pyz or manifest only at
+    the final clean-snapshot check would already have overwritten that file.
+    """
+    commit = clean_snapshot(root)
+    version = release_version(git(root, "show", commit + ":disktest_core/version.py"))
+    match = re.fullmatch(r"([0-9]+\.[0-9]+\.[0-9]+)(?:-rc\.([1-9][0-9]*))?", version)
+    if match is None:
+        raise PackageError("Distribution version must be stable or an explicit rc.N")
+    package_version = match[1] + ("rc" + match[2] if match[2] else "")
+    names = ("DiskTest-" + version + "-python.zip", "DiskTest-" + version + ".pyz",
+             "disktest-" + package_version + "-py3-none-any.whl",
+             "disktest-" + package_version + ".tar.gz", "DELIVERY_MANIFEST.json", "SHA256SUMS")
+    tracked = set(git(root, "ls-tree", "-rz", "--name-only", commit).split(b"\0"))
+    for name in names:
+        try:
+            relative = (output / name).relative_to(root).as_posix()
+        except ValueError:
+            continue
+        if relative.encode("utf-8") in tracked:
+            raise PackageError("Package output would replace a tracked file: " + relative)
+    return commit
 
 
 def build_formats(root, output, expected_version=None):
     root, output = Path(root).resolve(), Path(output).resolve()
+    commit = check_output_paths(root, output)
     archive, source = build_release(root, output, expected_version)
+    clean_snapshot(root, commit)
     prefix = "DiskTest-" + source["version"] + "-python/"
+    required = {"disktest.py", "disktest_build.py", "pyproject.toml", "README.md"}
     with zipfile.ZipFile(archive) as bundle:
-        payload = {name[len(prefix):]: bundle.read(name) for name in bundle.namelist()}
+        # Full source retains guides, captures, tests and historical receipts.
+        # Runtime formats need only authored modules and their build inputs;
+        # avoid reading the entire evidence archive back into another dict.
+        payload = {name[len(prefix):]: bundle.read(name) for name in bundle.namelist()
+                   if name.startswith(prefix) and (name[len(prefix):] in required or
+                                                  name[len(prefix):].startswith("disktest_core/"))}
     modules = {name: value for name, value in payload.items() if name.startswith("disktest_core/")}
     if "disktest_core/engine.py" not in modules:
         raise PackageError("Portable formats require the complete ordinary application package")

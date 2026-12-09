@@ -6,16 +6,66 @@ The installer offers independent DiskTest and Adaptive LSBLK actions. Its defaul
 
 ## Choose a distribution
 
-| Download | How to use it |
-| --- | --- |
-| Source ZIP | Extract the whole directory and run `python3 -I -S disktest.py --version`. It includes the installer, operator guides and offline validation inputs. |
-| Portable pyz | Run `python3 -I -S DiskTest-RELEASE.pyz --version` without extraction. Linux and Python 3.8 or newer are required. |
-| Wheel | In an ordinary user virtual environment run `python -m pip install --no-index --no-deps disktest-VERSION-py3-none-any.whl`. The console refuses elevated use. |
-| Source distribution | The PEP 517 source package contains the dependency-free build backend. Use it to rebuild a wheel offline with a local packaging frontend. |
+| Download | How to use it | Benefits and local changes |
+| --- | --- | --- |
+| Portable pyz | Run `python3 -I -S DiskTest-RELEASE.pyz --version` directly from its download folder or by its quoted full path. | The compact all-in-one Python application; no extraction, installation or PATH edit. It still requires Linux, Python and the appropriate native storage tools. |
+| Source ZIP | Extract the whole directory and run `python3 -I -S disktest.py --version` inside it. | Includes the installer, operator guides, test fixtures and complete retained validation material. Its size reflects that complete record. Keep `disktest.py` beside `disktest_core/`; copying the launcher alone does not copy the application. |
+| Wheel | In an ordinary user virtual environment run `python -m pip install --no-index --no-deps disktest-VERSION-py3-none-any.whl`. | Installs only into that Python environment, with pip owning upgrade/removal. The console refuses elevated use. It does not use the managed installer's transaction history. |
+| Source distribution | Rebuild a wheel offline with a local packaging frontend and the included dependency-free PEP 517 backend. | Compact application/build source, without the full source ZIP's guides, installer and retained test evidence. Building creates a wheel; it does not install the application. |
+
+The `.pyz` is the single-file distribution. The full source ZIP uses the same
+authored runtime in separate readable Python modules. Neither format includes
+a Python interpreter or silently installs native tools. All four formats are
+bound to the same committed source in `DELIVERY_MANIFEST.json`.
+
+Running a portable copy can still create activity logs when recording is
+enabled. Use `--no-log` for the file-free synthetic examples in the quick start;
+`--help` and `--version` never create activity files. Installation and runtime
+recording are independent choices.
 
 For a workshop installation, verify the release checksums, extract the source into an administrator-controlled directory and preview the system install with `sudo /usr/bin/python3 -I -S install.py --scope system`. Repeat with `--apply` to activate it. Ordinary users default to their user scope. Root must supply a scope or explicit prefix.
 
-The names above contain placeholders; use the exact filenames from the release you choose. For a single asset, compare its SHA-256 with its exact entry in the downloaded release checksum list. To verify the entire release, put all six listed files and the checksum list in one directory and use `sha256sum -c SHA256SUMS`. Linux with Python 3.8 or newer is required; use a maintained interpreter when available. Native .deb/.rpm packages and package repository hosting are not promised by the GitHub distributions.
+The names above contain placeholders; use the exact filenames from the release you choose. For a single asset, compare its SHA-256 with its exact entry in the downloaded release checksum list. To verify the entire release, put every listed file and the checksum list in one directory and use `sha256sum -c SHA256SUMS`. Linux with Python 3.8 or newer is required; use a maintained interpreter when available. Native .deb/.rpm packages and package repository hosting are not promised by the GitHub distributions.
+
+## First workshop system installation
+
+Use this route to turn a downloaded source ZIP into an administrator-owned
+`/usr/local/bin/disktest` command. First obtain the full source ZIP and
+`SHA256SUMS` from the selected release, verify the ZIP's exact published
+SHA-256, and establish that you trust that release source. Do not elevate
+`install.py` from a user-writable Downloads folder.
+
+Set `disktest_archive` to the full path of that verified ZIP. Create a new
+administrator-owned staging directory under `/opt`, then extract using the
+isolated system Python interpreter:
+
+```sh
+disktest_archive="$HOME/Downloads/YOUR_SOURCE.zip"
+disktest_stage=$(sudo mktemp -d /opt/disktest-install.XXXXXX) &&
+sudo /usr/bin/python3 -I -S -m zipfile -e "$disktest_archive" "$disktest_stage" &&
+sudo ls -- "$disktest_stage"
+```
+
+Replace `EXTRACTED_DISKTEST_FOLDER` below with the single DiskTest source-folder
+name just listed. The release notes provide the exact versioned filename and
+folder. Preview the managed system installation, review its destinations and
+changes, then apply:
+
+```sh
+disktest_source="$disktest_stage/EXTRACTED_DISKTEST_FOLDER"
+sudo /usr/bin/python3 -I -S "$disktest_source/install.py" --scope system
+sudo /usr/bin/python3 -I -S "$disktest_source/install.py" --scope system --apply
+/usr/local/bin/disktest --version
+```
+
+The unique staging directory remains under `/opt`; it is not automatically
+removed. Record its path if you want to retain that exact installer for later
+status, recovery or removal. Applying the preview writes the managed system
+installation and its transaction records; it does not test a drive, download
+a Python interpreter, install native storage packages or install the optional
+Adaptive LSBLK companion. Run `/usr/local/bin/disktest --doctor --no-log` to
+inspect available native tools before a real procedure. The downloaded ZIP
+remains where you obtained it.
 
 ## Local installation
 

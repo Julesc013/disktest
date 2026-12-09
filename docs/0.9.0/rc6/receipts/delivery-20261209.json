@@ -1,0 +1,201 @@
+{
+  "benchmark": {
+    "all_six_outputs_byte_identical": true,
+    "avoided_reread_bytes": 109736612,
+    "interpretation": "Selective reading avoids 109,736,612 bytes per full format build while retaining exact artifact bytes. Full-build peak RSS changed only slightly because source archive construction still dominates. Warm-run elapsed times overlap; no repeatable end-to-end speedup or runtime/hardware performance claim is made.",
+    "protocol": "Four sequential fresh Python processes in before/after/after/before order, same clean committed source, same host and Python. No cache flushing. Each process built all four formats plus manifests into a new ordinary temporary output directory.",
+    "runs": [
+      {
+        "artifacts": {
+          "DELIVERY_MANIFEST.json": {
+            "bytes": 7121,
+            "sha256": "70dd4656ebbeade117b01a72e19b969373d2a168ae8d0a05dc788185b447b32d"
+          },
+          "DiskTest-0.9.0-rc.5-python.zip": {
+            "bytes": 111653477,
+            "sha256": "3464968a5d444d14aa0dc0dc66cf65c7c02aa17ad422e13cd974da2ede76c79f"
+          },
+          "DiskTest-0.9.0-rc.5.pyz": {
+            "bytes": 1253176,
+            "sha256": "cff06b8fac126f173766ac1344ac83743553c554f39de996a41b3d3b28d151cf"
+          },
+          "SHA256SUMS": {
+            "bytes": 468,
+            "sha256": "825c9c2fc4c23a460b57f7b640e350e1fe3e43051c5b5688ef994189c633b6da"
+          },
+          "disktest-0.9.0rc5-py3-none-any.whl": {
+            "bytes": 1271163,
+            "sha256": "2b5b5f64ce8420ccaf31a2660a7c7f6ffcb1fc5c4818de121a5ae6d2e25d31fe"
+          },
+          "disktest-0.9.0rc5.tar.gz": {
+            "bytes": 324905,
+            "sha256": "a6d578ce8dc3ea63e852a61a78df660e2e028eabc6f55e872e29a952f9221665"
+          }
+        },
+        "builder": "before",
+        "elapsed_seconds": 2.2682558770000014,
+        "peak_rss_kib": 237904,
+        "source_commit": "f97f8f31b9fe8701a4ca7dd659e0a1bc809f5961",
+        "source_zip_reads": {
+          "expanded_bytes": 110998611,
+          "members": 2818
+        }
+      },
+      {
+        "artifacts": {
+          "DELIVERY_MANIFEST.json": {
+            "bytes": 7121,
+            "sha256": "70dd4656ebbeade117b01a72e19b969373d2a168ae8d0a05dc788185b447b32d"
+          },
+          "DiskTest-0.9.0-rc.5-python.zip": {
+            "bytes": 111653477,
+            "sha256": "3464968a5d444d14aa0dc0dc66cf65c7c02aa17ad422e13cd974da2ede76c79f"
+          },
+          "DiskTest-0.9.0-rc.5.pyz": {
+            "bytes": 1253176,
+            "sha256": "cff06b8fac126f173766ac1344ac83743553c554f39de996a41b3d3b28d151cf"
+          },
+          "SHA256SUMS": {
+            "bytes": 468,
+            "sha256": "825c9c2fc4c23a460b57f7b640e350e1fe3e43051c5b5688ef994189c633b6da"
+          },
+          "disktest-0.9.0rc5-py3-none-any.whl": {
+            "bytes": 1271163,
+            "sha256": "2b5b5f64ce8420ccaf31a2660a7c7f6ffcb1fc5c4818de121a5ae6d2e25d31fe"
+          },
+          "disktest-0.9.0rc5.tar.gz": {
+            "bytes": 324905,
+            "sha256": "a6d578ce8dc3ea63e852a61a78df660e2e028eabc6f55e872e29a952f9221665"
+          }
+        },
+        "builder": "after",
+        "elapsed_seconds": 1.6383842739999182,
+        "peak_rss_kib": 234000,
+        "source_commit": "f97f8f31b9fe8701a4ca7dd659e0a1bc809f5961",
+        "source_zip_reads": {
+          "expanded_bytes": 1261999,
+          "members": 58
+        }
+      },
+      {
+        "artifacts": {
+          "DELIVERY_MANIFEST.json": {
+            "bytes": 7121,
+            "sha256": "70dd4656ebbeade117b01a72e19b969373d2a168ae8d0a05dc788185b447b32d"
+          },
+          "DiskTest-0.9.0-rc.5-python.zip": {
+            "bytes": 111653477,
+            "sha256": "3464968a5d444d14aa0dc0dc66cf65c7c02aa17ad422e13cd974da2ede76c79f"
+          },
+          "DiskTest-0.9.0-rc.5.pyz": {
+            "bytes": 1253176,
+            "sha256": "cff06b8fac126f173766ac1344ac83743553c554f39de996a41b3d3b28d151cf"
+          },
+          "SHA256SUMS": {
+            "bytes": 468,
+            "sha256": "825c9c2fc4c23a460b57f7b640e350e1fe3e43051c5b5688ef994189c633b6da"
+          },
+          "disktest-0.9.0rc5-py3-none-any.whl": {
+            "bytes": 1271163,
+            "sha256": "2b5b5f64ce8420ccaf31a2660a7c7f6ffcb1fc5c4818de121a5ae6d2e25d31fe"
+          },
+          "disktest-0.9.0rc5.tar.gz": {
+            "bytes": 324905,
+            "sha256": "a6d578ce8dc3ea63e852a61a78df660e2e028eabc6f55e872e29a952f9221665"
+          }
+        },
+        "builder": "after",
+        "elapsed_seconds": 1.656021700999986,
+        "peak_rss_kib": 234000,
+        "source_commit": "f97f8f31b9fe8701a4ca7dd659e0a1bc809f5961",
+        "source_zip_reads": {
+          "expanded_bytes": 1261999,
+          "members": 58
+        }
+      },
+      {
+        "artifacts": {
+          "DELIVERY_MANIFEST.json": {
+            "bytes": 7121,
+            "sha256": "70dd4656ebbeade117b01a72e19b969373d2a168ae8d0a05dc788185b447b32d"
+          },
+          "DiskTest-0.9.0-rc.5-python.zip": {
+            "bytes": 111653477,
+            "sha256": "3464968a5d444d14aa0dc0dc66cf65c7c02aa17ad422e13cd974da2ede76c79f"
+          },
+          "DiskTest-0.9.0-rc.5.pyz": {
+            "bytes": 1253176,
+            "sha256": "cff06b8fac126f173766ac1344ac83743553c554f39de996a41b3d3b28d151cf"
+          },
+          "SHA256SUMS": {
+            "bytes": 468,
+            "sha256": "825c9c2fc4c23a460b57f7b640e350e1fe3e43051c5b5688ef994189c633b6da"
+          },
+          "disktest-0.9.0rc5-py3-none-any.whl": {
+            "bytes": 1271163,
+            "sha256": "2b5b5f64ce8420ccaf31a2660a7c7f6ffcb1fc5c4818de121a5ae6d2e25d31fe"
+          },
+          "disktest-0.9.0rc5.tar.gz": {
+            "bytes": 324905,
+            "sha256": "a6d578ce8dc3ea63e852a61a78df660e2e028eabc6f55e872e29a952f9221665"
+          }
+        },
+        "builder": "before",
+        "elapsed_seconds": 1.6390535470000032,
+        "peak_rss_kib": 238088,
+        "source_commit": "f97f8f31b9fe8701a4ca7dd659e0a1bc809f5961",
+        "source_zip_reads": {
+          "expanded_bytes": 110998611,
+          "members": 2818
+        }
+      }
+    ],
+    "source_zip_reread_bytes_after": 1261999,
+    "source_zip_reread_bytes_before": 110998611
+  },
+  "builders": {
+    "after_sha256": "bf4379b490aa6364ba325ba2a8dd44ad08273bf738e24dc58badee601bcfb7eb",
+    "before_sha256": "2f6aa355432fbe3b117ca52cf9b876a9aa0246a05193db76380a085c4cf1ed78"
+  },
+  "focused_tests": [
+    {
+      "command": "python3 -B -m unittest discover -s tests -p 'test_delivery_rc6.py' -v",
+      "error": 0,
+      "exit_code": 0,
+      "failure": 0,
+      "methods": 2,
+      "scope": "All six tracked output destinations refuse without writes; unrelated evidence is not reread and remains byte-exact in source ZIP.",
+      "skipped": 0
+    },
+    {
+      "command": "python3 -B -m unittest discover -s tests -p 'test_release_packaging_082.py' -v",
+      "error": 0,
+      "exit_code": 0,
+      "failure": 0,
+      "methods": 10,
+      "skipped": 0
+    },
+    {
+      "command": "python3 -B -m unittest discover -s tests -p 'test_delivery_rc3.py' -v",
+      "error": 0,
+      "exit_code": 0,
+      "failure": 0,
+      "methods": 6,
+      "scope": "Actual source/pyz/managed entry, literal arguments, isolated imports, reproducibility, wheel offline install/upgrade/removal.",
+      "skipped": 0
+    }
+  ],
+  "generated_at_utc": "2026-12-09T01:06:35.142876+00:00",
+  "interpreter": "3.12.16",
+  "physical_device_operations": 0,
+  "regression_reproduction": {
+    "builder": "RC5",
+    "fixture": "disposable tracked pyz in selected output directory",
+    "output_files_left": 6,
+    "raised": "PackageError: Tracked files have uncommitted changes; commit before packaging.",
+    "tracked_destination_changed_before_refusal": true
+  },
+  "schema": 1,
+  "scope": "Focused RC6 delivery-tool corrections against disposable authored fixtures and the unchanged clean RC5 source; not final integrated RC6 qualification.",
+  "source_commit": "f97f8f31b9fe8701a4ca7dd659e0a1bc809f5961"
+}

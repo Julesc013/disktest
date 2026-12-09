@@ -8,14 +8,20 @@ This guide describes the software accompanying the selected download. The [relea
 
 | If you want… | Choose |
 | --- | --- |
-| A first try, no install, full guides and examples | Download and extract the entire source ZIP; use its `disktest.py`. |
-| A portable single file | Download the release's `.pyz`; run it with Python. |
+| A quick first try or a portable single file | Download the release's `.pyz`; run it with Python, without extraction or installation. |
+| Editable Python modules, full guides, installer and test evidence | Download and extract the entire source ZIP; use its `disktest.py` beside `disktest_core/`. |
 | A command on your own Linux account | Source ZIP plus its managed installer; default is your user prefix. |
 | A permanent, trusted workshop install | Administrator-managed source ZIP and system installation; preview first. |
 | A custom or movable installation folder | Source ZIP plus custom or portable managed prefix. |
 | Python development or packaging | Local wheel in an ordinary user's virtual environment, or rebuild from the source distribution. |
 
 Python 3.8+ and Linux are required for the current application. Prefer a security-maintained Python. No third-party Python package installation is needed for the source/pyz/managed runtime; real tests need appropriate installed storage utilities. The exact [OS and tool support](SUPPORT_MATRIX.md) and [qualification status](0.9.0/QUALIFICATION-STATUS.md) distinguish exercised combinations from unverified hosts.
+
+The `.pyz` is the complete single-file Python application. The much larger
+source ZIP also carries the complete guides, terminal captures, fixtures and
+retained validation records. Use either runtime route according to how much
+of that accompanying material you want locally. The lone `disktest.py` inside
+the source ZIP is a launcher and requires its adjacent package directory.
 
 ### Download the actual release
 
@@ -29,7 +35,7 @@ A matching hash verifies bytes against the selected expected value, not an indep
 
 ## 2. Try it without installing or using a real disk
 
-**Source folder:** extract the complete ZIP, including `disktest_core/` and guides. Open a terminal in that folder:
+**Source folder:** extract the complete ZIP, including `disktest_core/` and guides. For example, extract into `$HOME/Tools/`, then open a terminal in the resulting `DiskTest-RELEASE-python/` folder. Replace `RELEASE` with the exact downloaded version:
 
 ```sh
 python3 -I -S disktest.py --version
@@ -37,7 +43,7 @@ python3 -I -S disktest.py --simulate sata-ssd --plan-only --no-log
 python3 -I -S disktest.py --simulate sata-hdd --interactive --no-log
 ```
 
-**Single portable file:** substitute the exact downloaded filename for `DiskTest-RELEASE.pyz` below (or use its full quoted path):
+**Single portable file:** keep the downloaded file in a folder such as `$HOME/Tools/disktest/`, or run it directly from Downloads. Open a terminal in that folder and substitute the exact downloaded filename for `DiskTest-RELEASE.pyz` below (or use its full quoted path):
 
 ```sh
 python3 -I -S DiskTest-RELEASE.pyz --version

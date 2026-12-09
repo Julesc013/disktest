@@ -81,7 +81,7 @@ def validate_stage_completion(key, sources, details, target):
                   Path(item.argv[0]).name == "nvme" and "device-self-test" in item.argv)]
         if len(queries) < 2 or len(starts) != 1 or details.get("requested_kind") != key:
             raise runtime_errors.CheckError("Firmware completion needs its baseline, requested start and fresh matching result")
-        original = disk_health.selftest_state(disk_health.smart_response(queries[0]), target.protocol)
+        original_object = disk_health.smart_response(queries[0])
         latest_object = disk_health.smart_response(queries[-1])
         if target.protocol == "scsi":
             sense = [item for item in sources if Path(item.argv[0]).name == "sg_requests" and
@@ -97,14 +97,17 @@ def validate_stage_completion(key, sources, details, target):
             raise runtime_errors.CheckError("Firmware baseline, initiation and completion observations are out of sequence")
         requested = (start.argv[start.argv.index("-t") + 1] if "-t" in start.argv else
                      "short" if start.argv[start.argv.index("-s") + 1] == "1" else "long")
-        if requested != key or start.returncode < 0 or start.returncode & 7:
+        accepted = start.returncode == 0 or (target.protocol != "nvme" and start.returncode >= 0 and not start.returncode & 7)
+        if requested != key or not accepted or command_output.native_warning_lines(start):
             raise runtime_errors.CheckError("Firmware initiation does not match the recorded completed test")
         record = latest[1]
-        witnesses = [disk_health.selftest_state(disk_health.smart_response(item), target.protocol) for item in queries[1:-1]]
+        witness = any(disk_health.matching_selftest_execution(disk_health.smart_response(item), target.protocol, wanted)
+                      for item in queries[1:-1])
+        freshness = disk_health.selftest_freshness(original_object, latest_object, target.protocol, witness)
         if (latest[0] is not False or not record or not record[0] or record[1] != wanted or
-                record == original[1] and not any(state[0] is True for state in witnesses)):
+                not freshness):
             raise runtime_errors.CheckError("An old, active, wrong-kind or failed firmware entry cannot complete a new test")
-        if details.get("record") != list(record):
+        if details.get("record") != list(record) or details.get("freshness") != freshness:
             raise runtime_errors.CheckError("Firmware completion summary differs from its native result")
     elif key == "prepare":
         child = details.get("child")

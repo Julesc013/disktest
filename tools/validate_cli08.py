@@ -48,6 +48,7 @@ EXPECTED = {
     'read-resume': (0, 'PASS'), 'write-resume': (0, 'PASS'),
     'write-local-fault': (3, 'HOLD CONNECTION'), 'write-growing-fault': (2, 'FAIL DRIVE'),
     'sata-hdd-1536': (3, 'HOLD INCOMPLETE'), 'sata-ssd-3072': (3, 'HOLD INCOMPLETE'),
+    'sas-short-same-hour': (0, 'PASS'),
 }
 RESULT_LABELS = {
     'PASS': 'Required tests completed',

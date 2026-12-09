@@ -26,7 +26,7 @@ def simulated_device(scenario):
     if scenario not in scenario_catalog.SCENARIOS:
         raise runtime_errors.CheckError("Unknown synthetic scenario: " + scenario)
     nvme = scenario in ("nvme-ssd", "nvme-4kn", "nvme-legacy-dell", "nvme-permission-denied", "nvme-8k", "nvme-worn", "async-fallback", "nvme-temperature")
-    scsi = scenario in ("sas-hdd", "emc-520", "sun-disk", "sas-4kn-pi2", "scsi-8k-native", "scsi-history", "hpe-unknown-defects", "hpe-ssd",
+    scsi = scenario in ("sas-hdd", "sas-short-same-hour", "emc-520", "sun-disk", "sas-4kn-pi2", "scsi-8k-native", "scsi-history", "hpe-unknown-defects", "hpe-ssd",
                         "diagnostic-gap", "diagnostic-command-gap")
     ssd = nvme or scenario in ("ssd-no-discard", "sata-ssd", "discard-error", "medium-error", "cancel", "encrypted-layout", "sed-locked", "hpe-unknown-defects", "hpe-ssd", "read-backend-unavailable", "other-disk-events", "hot-ssd", "read-resume", "sata-ssd-3072")
     logical = {"nvme-4kn": 4096, "sas-4kn-pi2": 4096, "emc-520": 520, "sata-hdd-1k": 1024,
@@ -117,6 +117,10 @@ class SimRunner(command_runner.Runner):
         self.selftest_active = False
         self.selftest_polls = 0
         self.selftest_sequence = 10
+        # Sanitized chronology: two identical short results in one power-on
+        # hour with distinct older records. No real identity or native I/O.
+        self.scsi_history = [self.scsi_record(code, hour) for code, hour in
+                             ((1, 100), (0, 78), (0, 76), (0, 74), (7, 2), (1, 0))]
         self.signatures = False
         self.medium_failed = False
         self.bulk_written = False
@@ -131,13 +135,21 @@ class SimRunner(command_runner.Runner):
             return False
         return True
 
+    @staticmethod
+    def scsi_record(kind, hour):
+        return {"code": {"value": kind}, "result": {"value": 0, "string": "Completed"},
+                "power_on_time": {"hours": hour}}
+
     def telemetry(self, advance=True):
         dev = self.device
         if self.selftest_active and advance:
             self.selftest_polls += 1
-            if self.selftest_polls >= 2:
+            if self.selftest_polls >= (1 if self.scenario == "sas-short-same-hour" else 2):
                 self.selftest_active = False
                 self.selftest_sequence += 1
+                if self.scenario == "sas-short-same-hour":
+                    self.scsi_history.insert(0, self.scsi_record(self.selftest_kind, 100))
+                    self.scsi_history = self.scsi_history[:20]
         active = self.selftest_active
         lines = ["smartctl 7.4 [SYNTHETIC FIXTURE; NO HARDWARE QUERIED]",
                  "=== START OF INFORMATION SECTION ===", "Device Model: " + dev.model,
@@ -185,6 +197,9 @@ class SimRunner(command_runner.Runner):
             obj["scsi_self_test_0"] = {"code": {"value": self.selftest_kind},
                                       "result": {"value": 0, "string": "Completed"},
                                       "power_on_time": {"hours": 1000 + self.selftest_sequence}}
+            if self.scenario == "sas-short-same-hour":
+                obj.update({"scsi_self_test_%d" % index: copy.deepcopy(record)
+                            for index, record in enumerate(self.scsi_history)})
             if active:
                 lines.append("Self-test execution status:\t\t90% of test remaining")
             lines += ["Elements in grown defect list: %s" % obj["scsi_grown_defect_list"],

@@ -7,6 +7,12 @@ Owner-directed RC7 work is implemented in the current source. Focused cases exer
 The owner clarified logical sector eligibility (multiples of 512), off-mode thermal behavior, bounded repeatable recovery and targeted fault diagnosis, PASS/FAIL/HOLD/STOP dispositions and an eight-target overnight field trial. See the [RC7 implementation and qualification plan](0.9.0/rc7/PLAN.md). Baseline dev is `4b9742904424408164881cd133a7ea8166aa7ca6`. The RC7 readiness register is open. Preserve RC6 and all historical receipts.
 
 
+## 9 December 2026 — RC7 field regression recovered (software only)
+
+Starting from the preserved candidate `8bb9ea9`, reproduce the workshop SAS same-hour short-test chronology using independently invented identity and power-on values. The uncorrected candidate stopped after baseline with exit 3, incorrectly reported possible host payload changes, and consumed its two-command investigation allowance. The corrected ordered-history predicate is shared by polling and independent stage completion credit. Seven focused regression methods and 36 existing SCSI sense methods passed; the synthetic CLI now reaches the approved next stage and completes with exit 0. An unchanged full ring, sparse/lost history and wrong-kind/failed records do not prove a successful new test. Bound interim SMART samples contribute to the peak; firmware-only stops no longer imply host payload transfer. No real drive was queried.
+
+Next: replace arbitrary shared recovery count with distinct applicable evidence routes under time and repeat controls; unify screen/file projection, review text-only terminal journeys and exact release gates. RC8 remains a possible field-feedback candidate; stable is not being promoted.
+
 ## 9 December 2026 — field evaluation starts from the published RC6
 
 [Candidate history, verified source simulations, repository findings and stable plan](0.9.0/FIELD-EVALUATION-REVIEW.md). RC6 remains the workshop runtime. Development verifier correction `417ec3e` recognizes the exact reviewed agent-instructions blob on main. The README and stable acceptance updates precede the field review at `6a396bf`. All 44 catalog simulations ran and 35 focused tests passed locally. Hosted CI and any future exact stable source require their own evidence. Next action is the first authorized physical run and review of the actual log against the proposed effects, observed coverage and final drive state.

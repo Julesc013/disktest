@@ -49,6 +49,7 @@ class Execution:
         self.ui = ui or runner.ui
         self._stage_attempts = set()
         self._stage_terminals = set()
+        self._stage_payload_attempted = False
         self.policy = plan_model.derive_policy(device, config)
         self.plan = plan_model.build_plan(device, config, self.policy)
         self._reviewed_layout = usage_module.layout_binding(device)
@@ -344,7 +345,7 @@ class Execution:
             if note not in self.outcome.limitations:
                 self.outcome.limitations.append(note)
         self.check_health_delta(current.health)
-        return self.temperature_ready(current)
+        return self.temperature_ready(current, already_observed=True)
 
     def idle_wait(self, seconds, label, autonomous=False):
         """Wait with bounded pause latency; termination never becomes resumable."""
@@ -363,7 +364,7 @@ class Execution:
                     raise  # SIGTERM/SIGHUP or noninteractive cancellation.
                 self.runner.pause_point(label, autonomous=autonomous)
 
-    def temperature_ready(self, current):
+    def temperature_ready(self, current, already_observed=False):
         """Bounded cooling at an idle boundary; never restart an interrupted write.
 
         The cumulative wait is shared by every stage. Cooling can resolve an
@@ -371,7 +372,8 @@ class Execution:
         a firmware critical warning. Fresh identity and health are revalidated.
         """
         value = current.health.get("temperature")
-        self.observe_temperatures([value])
+        if not already_observed:
+            self.observe_temperatures([value])
         limit, _ = disk_health.temperature_limit(self.device, self.config)
         trip = current.health.get("temperature_trip")
         if self.config.max_temperature is None and type(trip) in (int, float) and math.isfinite(trip) and 0 < trip < (limit or 0):
@@ -434,7 +436,6 @@ class Execution:
                     raise runtime_errors.ReviewRequired("Operation eligibility changed during cooling: " + "; ".join(reasons))
                 self.check_health_delta(current.health)
                 value = current.health.get("temperature")
-                self.observe_temperatures([value])
                 if type(value) not in (int, float) or not math.isfinite(value):
                     raise runtime_errors.ReviewRequired("Temperature evidence became unavailable during cooling")
                 trip = current.health.get("temperature_trip")
@@ -504,6 +505,7 @@ class Execution:
             self.check_health_delta(health, baseline=baseline)
 
     def check_health_delta(self, health, baseline=None):
+        self.observe_temperatures([health.get("temperature")])
         baseline = self.baseline if baseline is None else baseline
         failures, warnings = disk_health.compare_health(baseline, health)
         old_crc = baseline.get("attributes", {}).get("199")
@@ -545,6 +547,8 @@ class Execution:
             self.outcome.mutation_attempted = True
             self.outcome.final_state = "mutation attempted; previous contents may have changed; completion/cleanup not yet established"
         workload = command in ("dd", "fio") and not any(x in argv for x in ("--version", "--help", "--enghelp"))
+        if workload:
+            self._stage_payload_attempted = True
         self.runner.pause_mode = "worker" if workload else "boundary"
         self.runner.operation_label = self.active_step.title if self.active_step else "Preflight / diagnostic command"
         if timeout is None:
@@ -570,7 +574,7 @@ class Execution:
             error.command_result, error.finding_id = result, finding["id"]
             raise error
         if getattr(result, "skipped", False):
-            self.outcome.partial_io_unknown = True
+            self.outcome.partial_io_unknown |= workload
             self.finding("operator", "Operator skipped an incomplete operation", "unresolved", evidence={"argv": argv, "status": result.returncode})
             raise runtime_errors.SkipStep("Current operation skipped after worker quiescence; incomplete evidence retained")
         if result.interrupted or result.timed_out:
@@ -841,15 +845,7 @@ class Execution:
                 raise runtime_errors.CheckError("Self-test polling failed; completion cannot be inferred")
             if running:
                 seen_running = True
-                if self.device.protocol == "ata":
-                    raw = current.get("ata_smart_data", {}).get("self_test", {}).get("status", {}).get("value")
-                    execution_witness = execution_witness or (value_parsing.exact_int(raw) is not None and raw <= 255 and raw >> 4 == 15)
-                elif self.device.protocol == "nvme":
-                    op = current.get("nvme_self_test_log", {}).get("current_self_test_operation", {}).get("value")
-                    execution_witness = execution_witness or (value_parsing.exact_int(op) == wanted)
-                elif self.device.protocol == "scsi":
-                    entry = current.get("scsi_self_test_0", {})
-                    execution_witness = execution_witness or (value_parsing.exact_int(entry.get("result", {}).get("value")) == 15 and value_parsing.exact_int(entry.get("code", {}).get("value")) == wanted)
+                execution_witness = execution_witness or disk_health.matching_selftest_execution(current, self.device.protocol, wanted)
                 if execution_witness and witness_source is None:
                     witness_source = self.smart_source(current)
                 percent = disk_health.selftest_percent(current, self.device.protocol)
@@ -860,7 +856,7 @@ class Execution:
                 execution = current.get("ata_smart_data", {}).get("self_test", {}).get("status", {}).get("value")
                 if value_parsing.exact_int(execution) is None or execution > 255 or execution >> 4 != 0:
                     raise runtime_errors.CheckError("ATA execution status does not report successful completion")
-            fresh = bool(record and (previous is None or record[2] != previous[2] or execution_witness))
+            fresh = disk_health.selftest_freshness(obj, current, self.device.protocol, execution_witness)
             if not record or not fresh:
                 # Mere disappearance of a native SCSI progress line is not a completion witness.
                 raise runtime_errors.CheckError("Self-test is idle but no fresh result was established; %s" % summary)
@@ -884,7 +880,7 @@ class Execution:
             sense_source = getattr(self.probe, "last_sense_result", None)
             self.operation_proof(kind, "fresh-firmware-result",
                 {"requested_kind": kind, "record": list(record), "previous": list(previous) if previous else None,
-                 "matching_execution_witness": execution_witness, "seen_running": seen_running},
+                 "matching_execution_witness": execution_witness, "seen_running": seen_running, "freshness": fresh},
                 [before_source, result] + ([witness_source] if witness_source is not None else []) + [source] +
                 ([sense_source] if sense_source is not None else []))
             self.ui.say("Fresh %s self-test completed successfully%s" % (kind, " after observed running state" if seen_running else ""), "PASS")
@@ -1404,6 +1400,7 @@ class Execution:
             obj, issues = self.recovery_observe(route, lambda: self.probe.smart(self.device, announce=False))
             disk_health.validate_smart_binding(self.device, obj)
             health = disk_health.decode_health(obj)
+            self.observe_temperatures([health.get("temperature")])
             allowed = disk_health.runtime_smart_issues_allowed(health, self.config)
             if any(issue not in allowed for issue in issues):
                 raise runtime_errors.ReviewRequired("Existing self-test state cannot be safely observed: " + "; ".join(issues))
@@ -1713,6 +1710,7 @@ class Execution:
                     continue
                 prior_limitations = len(self.outcome.limitations)
                 self.last_result = None
+                self._stage_payload_attempted = False
                 self._stage_sources = []
                 self._stage_proof = None
                 try:
@@ -1759,7 +1757,7 @@ class Execution:
         except (runtime_errors.Cancelled, KeyboardInterrupt) as exc:
             # Preflight and completed-stage pauses do not transfer payload.
             # Preserve uncertainty from any actually interrupted earlier step.
-            self.outcome.partial_io_unknown |= active_step is not None
+            self.outcome.partial_io_unknown |= active_step is not None and self._stage_payload_attempted
             if self.outcome.mutation_attempted and self.outcome.partial_io_unknown:
                 self.outcome.final_state += "; interrupted operation: partial changes possible; no rollback"
             self.outcome.verdict = "HOLD INCOMPLETE — INTERRUPTED"
@@ -1776,10 +1774,10 @@ class Execution:
             self.outcome.warnings.append(str(exc))
             self.investigate()
         except runtime_errors.SupervisionError as exc:
-            self.outcome.partial_io_unknown |= active_step is not None
+            self.outcome.partial_io_unknown |= active_step is not None and self._stage_payload_attempted
             self.internal_failure(exc, "supervision")
         except (runtime_errors.CheckError, OSError) as exc:
-            self.outcome.partial_io_unknown |= active_step is not None
+            self.outcome.partial_io_unknown |= active_step is not None and self._stage_payload_attempted
             message = str(exc)
             terminal = getattr(exc, 'command_result', None)
             if terminal is not None:
@@ -1794,7 +1792,7 @@ class Execution:
             self.outcome.failures.append(message)
             self.investigate()
         except Exception as exc:
-            self.outcome.partial_io_unknown |= active_step is not None
+            self.outcome.partial_io_unknown |= active_step is not None and self._stage_payload_attempted
             if self.outcome.mutation_attempted and self.outcome.partial_io_unknown:
                 self.outcome.final_state += "; internal failure during operation: partial changes possible; no rollback"
             self.internal_failure(exc)
@@ -1881,6 +1879,7 @@ class Execution:
                 self.outcome.limitations.append("Investigation diagnostic-health observation: " + str(exc))
             obj = getattr(self.probe, "last_smart", {})
             disk_health.validate_smart_binding(self.device, obj)
+            self.observe_temperatures([disk_health.decode_health(obj).get("temperature")])
             permitted = {"historical threshold failure", "historical error records", "self-test failure records",
                          "current health failure", "current attribute threshold failure"}
             unresolved = [issue for issue in getattr(self.probe, "last_smart_issues", []) if issue not in permitted]

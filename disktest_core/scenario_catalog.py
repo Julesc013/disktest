@@ -3,6 +3,7 @@
 SCENARIOS = {
     "sata-hdd": "512e ATA/SATA HDD; metadata, sample, one full zero write",
     "sas-hdd": "512-byte native SCSI/SAS HDD; native SCSI diagnostics and tests",
+    "sas-short-same-hour": "Synthetic SAS HDD: short test completes before first poll, identical newest entry shifts the ordered history",
     "ssd-no-discard": "Healthy synthetic SSD; Linux explicitly reports no block discard support",
     "sata-ssd": "512e SATA SSD; front/tail compare samples and full read",
     "nvme-ssd": "512-byte NVMe namespace, explicit controller/NSID",

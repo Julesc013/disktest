@@ -1216,6 +1216,83 @@ def selftest_state(obj, protocol):
         return None, None, "Malformed or unrecognized self-test telemetry"
 
 
+def scsi_ordered_history(obj):
+    """Return the native newest-first SCSI ring, or None for malformed history.
+
+    Historical reserved test kinds may be retained; they cannot be credited as
+    a new requested short/long test. An absent log is not an empty log.
+    """
+    if not isinstance(obj, dict):
+        return None
+    rows = {}
+    for key, record in obj.items():
+        match = re.fullmatch(r"scsi_self_test_(\d+)", str(key))
+        if match:
+            suffix = match.group(1)
+            if len(suffix) > 2 or str(int(suffix)) != suffix or int(suffix) >= 20:
+                return None
+            rows[int(suffix)] = record
+    if not rows:
+        return [] if scsi_empty_selftest_log(obj) else None
+    if len(rows) > 20 or sorted(rows) != list(range(len(rows))):
+        return None
+    ordered = [rows[index] for index in range(len(rows))]
+    for record in ordered:
+        if not isinstance(record, dict):
+            return None
+        code, result = record.get("code"), record.get("result")
+        if not isinstance(code, dict) or not isinstance(result, dict):
+            return None
+        kind, status = value_parsing.exact_int(code.get("value")), value_parsing.exact_int(result.get("value"))
+        if kind is None or kind not in range(8) or status not in tuple(range(8)) + (15,):
+            return None
+    return ordered
+
+
+def matching_selftest_execution(obj, protocol, wanted):
+    """A matching native execution record, not just a generic busy indication."""
+    try:
+        if protocol == "ata":
+            raw = value_parsing.exact_int(obj["ata_smart_data"]["self_test"]["status"]["value"])
+            return raw is not None and 0 <= raw <= 255 and raw >> 4 == 15
+        if protocol == "nvme":
+            return value_parsing.exact_int(obj["nvme_self_test_log"]["current_self_test_operation"]["value"]) == wanted
+        entry = obj["scsi_self_test_0"]
+        return (value_parsing.exact_int(entry["result"]["value"]) == 15 and
+                value_parsing.exact_int(entry["code"]["value"]) == wanted)
+    except (KeyError, TypeError, AttributeError):
+        return False
+
+
+def selftest_freshness(before, after, protocol, matching_execution=False):
+    """Shared new-result predicate used by polling and independent credit.
+
+    Callers separately prove accepted initiation, same target, current idle,
+    requested kind and success. SCSI exposes a twenty-entry ordered ring. A
+    newly inserted row may equal the old top at the same power-on hour. A
+    completely unchanged full ring cannot prove insertion by itself.
+    """
+    previous = selftest_state(before, protocol)[1]
+    current = selftest_state(after, protocol)[1]
+    if not current:
+        return ""
+    if protocol != "scsi":
+        return ("new-record" if previous is None or current[2] != previous[2] else
+                "execution-transition" if matching_execution else "")
+    old, new = scsi_ordered_history(before), scsi_ordered_history(after)
+    if old is None or new is None or not new:
+        return ""
+    if old != new and new[1:] == old[:len(new) - 1] and (
+            len(new) == len(old) + 1 or len(new) == len(old) == 20):
+        return "ordered-history-insertion"
+    # Some supported implementations expose just one entry, not a full ring.
+    # Preserve their changed-record route, but never allow a multi-entry log
+    # to lose/replace history or unchanged history to imply a fresh success.
+    if len(old) == len(new) == 1 and old != new:
+        return "changed-single-record"
+    return ""
+
+
 def validate_smart_binding(device, obj):
     """Bind every standalone health response, including the final one, to this drive."""
     if not isinstance(obj, dict):

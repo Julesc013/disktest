@@ -66,16 +66,7 @@ A deadline, heartbeat and ETA serve different purposes. A flush or firmware wait
 
 The conditional long fallback is part of the plan approved at Start, so a safely classified host-backend rejection can use it without inventing new approval. Explicit self-test `none` or `--set-step long=off` disables this fallback. Explicit long/both tests and policy-required long tests retain their ordinary behavior. The fallback still needs supported firmware capability, known activity and fresh completion evidence, and it never fills a missing required host read/write/compare result.
 
-An explicit `--self-test short`, `long` or `both` creates a current result
-requirement, including on hardware that cannot provide it. Selecting the value
-in Options does the same, even if the displayed value was already `short`.
-The plan/settings show whether the value came from the procedure default,
-invocation, editor or newly restored selection. Turning an individual step off
-suppresses execution but leaves the requested result missing; an unsupported or
-prohibited test is not started and cannot earn PASS. Changing the global choice
-to `none` withdraws that global request, while independent procedure, site and
-explicitly enabled-step obligations remain. Preferences cannot carry a self-test
-request or its origin.
+An explicit `--self-test short`, `long` or `both` creates a current result requirement, including on hardware that cannot provide it. Selecting the value in Options does the same, even if the displayed value was already `short`. The plan/settings show whether the value came from the procedure default, invocation, editor or newly restored selection. Turning an individual step off suppresses execution but leaves the requested result missing; an unsupported or prohibited test is not started and cannot earn PASS. Changing the global choice to `none` withdraws that global request, while independent procedure, site and explicitly enabled-step obligations remain. Preferences cannot carry a self-test request or its origin.
 
 ## Temperature configuration
 
@@ -157,16 +148,7 @@ Rules can narrow the permitted scope, forbid discard/removal, add requirements o
 
 The accepted HP/HPE full-read default implements the operator's clarified workshop preference. It does not authorize a brand-only ban on payload writes or deallocation. Applicable metadata/sample stages remain in the common procedure; eligible SSD opt-in discard uses the normal effect and approval checks. The erroneous RC5 brand-only full-zero dd hold was corrected at d500212 with positive and negative regressions for the accepted selected/required HDD-write contract. Missing required write evidence still prevents PASS. See [policy reconciliation](0.9.0/rc5/POLICY-RECONCILIATION.md). SSDs retain their common sample-and-read procedure without a full zero stage. A loaded policy that actually caps the profile or forbids an effect remains binding. See also the [current adaptive procedure decisions](0.9.0/rc5/ADAPTIVE-PROCEDURE-DECISIONS.md).
 
-Observed EMC/DGC, Sun and 3PAR identities and the closed built-in specialist
-routes receive a preservation cap: baseline observations, eligible full logical
-read and post-checks. They cannot start firmware tests, write, discard or detach.
-A generic/HP/Dell annotation cannot erase observed specialist evidence, and an
-explicit site handoff or independent hard hold still prevents workload. Local
-completion returns `transfer-local` (exit 4) only when all local requirements
-are satisfied; intended-system acceptance stays outstanding. Requiring a
-prohibited write or explicitly enabling another blocked step produces a visible
-missing obligation, not permission or a successful result. Target-bound reviewed
-reclassification is not provided by a broad force switch. A trusted site policy can add exact `reviewed_generic_parts` documentation (see the adaptive procedure decisions). Matching evidence only enables a default-No Review classification action for this exact target and work order; it does not authorize a write. All site/technical restrictions and fresh plan approval remain binding.
+Observed EMC/DGC, Sun and 3PAR identities and the closed built-in specialist routes receive a preservation cap: baseline observations, eligible full logical read and post-checks. They cannot start firmware tests, write, discard or detach. A generic/HP/Dell annotation cannot erase observed specialist evidence, and an explicit site handoff or independent hard hold still prevents workload. Local completion returns `transfer-local` (exit 4) only when all local requirements are satisfied; intended-system acceptance stays outstanding. Requiring a prohibited write or explicitly enabling another blocked step produces a visible missing obligation, not permission or a successful result. Target-bound reviewed reclassification is not provided by a broad force switch. A trusted site policy can add exact `reviewed_generic_parts` documentation (see the adaptive procedure decisions). Matching evidence only enables a default-No Review classification action for this exact target and work order; it does not authorize a write. All site/technical restrictions and fresh plan approval remain binding.
 
 Validate without opening a target:
 

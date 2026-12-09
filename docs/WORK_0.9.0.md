@@ -1,5 +1,27 @@
 # DiskTest 0.9.0 development and crash-recovery checkpoint
 
+## Recovery checkpoint — 9 December 2026 (AEDT): RC6 in progress
+
+The owner explicitly authorizes finishing and publishing RC6 while preserving
+RC5. Recovered live `dev` and RC5 tag/release branch at
+`f97f8f31b9fe8701a4ca7dd659e0a1bc809f5961`. RC5 published on
+8 December at 02:51:58 UTC, seven assets, `immutable: false`; candidate run
+47973033301 and independent public-download verification 47974290764 passed.
+The older checkpoint below predates those completed operations.
+
+Follow the [RC6 plan](0.9.0/rc6/PLAN.md) and [current status](0.9.0/rc6/STATUS.md).
+Independent reviews found concrete saved-settings compatibility, release
+verification version switches, packaging destination/preflight and redundant
+full-bundle read issues. Focused fixes and current-document reconciliation are
+in progress. Final RC6 captures, exact-source matrix, reviewed gate evidence,
+publication and public-download verification are not yet complete.
+
+No physical drives are exercised by this task; hardware/operator/stable
+acceptance remain open. Do not enable GitHub release immutability or replace
+earlier release assets. Inspect live refs and working changes before resuming.
+
+---
+
 ## Recovery checkpoint — 8 December 2026 (AEDT)
 
 Integrated dev 7e0b6d4 passed both hosted Verify runs and publication

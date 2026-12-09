@@ -736,7 +736,8 @@ def _run_main(argv=None, ui=None):
         # identity-named file could be established. The target-free backing
         # proof remains mandatory; an unavailable destination cannot be called
         # a complete record.
-        if not config.log_setup_done and config.log_level != 'none' and ui.log is not None and not ui.audit_failed:
+        if (not config.log_setup_done and not config.log_path and config.log_explicit
+                and config.log_level != 'none' and ui.log is not None and not ui.audit_failed):
             try:
                 config.interactive = False
                 journal_setup.configure_logging(config, None, ui, runner, target_free=not runner.simulated, force_open=True)

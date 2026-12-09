@@ -65,6 +65,17 @@ def diagnostic_excerpt(lines, limit=16, line_limit=1000):
     return tuple(shorten(line) for line in selected), shortened
 
 
+
+def presentation_diagnostics(lines, limit=6):
+    """Select bounded material observations for human modes, not a fault verdict."""
+    matched = [line for line in lines if not diagnostic_context_line(line) and re.search(
+        r'\b(?:warning|error|fatal):|\b(?:failed|failure|unsupported|denied|checksum|malformed|'
+        r'unavailable|invalid|mismatch|cannot|unable to|not supported|does not support|not available|'
+        r'not found|too short|timed? out|unknown option|scsi error|input/output error|I/O error)\b',
+        line, re.I)]
+    return diagnostic_excerpt(tuple(dict.fromkeys(matched)), limit=limit, line_limit=160)
+
+
 def progress_log_chunk(text, after_cr=False):
     """Normalize known native progress CRs across chunks, for logging only."""
     value = str(text)

@@ -314,9 +314,9 @@ class ControlInput:
         if not self.keyboard:
             if not self.rows:
                 if self.panel.input_hint:
-                    self.ui.text(self.panel.input_hint, role='secondary')
+                    self.ui.text(self.panel.input_hint, role='secondary', minimum='concise')
                 if self.panel.show_choices and self.panel.actions:
-                    self.ui.text(self.ui.choice_text(self.panel), role='strong')
+                    self.ui.text(self.ui.choice_text(self.panel), role='strong', minimum='concise')
                 prompt = self.ui.prompt_text(self.panel)
                 rows = text_formatting.wrap_cells(text_formatting.safe_text(prompt), self.ui.width)
                 if text_formatting.display_cells(rows[-1]) < self.ui.width:
@@ -507,7 +507,7 @@ class ControlInput:
 
 
 class UI:
-    """Readable evidence with one optional live row and an independent plain log."""
+    """Shared permanent transcript plus terminal-only input, style and live redraw."""
     def __init__(self, color="auto", stream=None, output="normal", progress="auto", log=None, input_mode="auto"):
         self.stream = stream if stream is not None else sys.stdout
         self.output_failed = False
@@ -571,7 +571,7 @@ class UI:
             self.log_failed = bool(self.log is not None and self.log.failed)
             if not self.log_failed:
                 self.output_failed = True
-            self._fallback(('AUDIT LOG FAILED' if self.log_failed else 'AUDIT DELIVERY FAILED') + ': no new work is permitted; settle current custody.\n')
+            self._fallback(('AUDIT LOG FAILED' if self.log_failed else 'AUDIT OUTPUT FAILED') + ': no new work is permitted; settle current custody.\n')
             raise runtime_errors.CheckError('Application event delivery failed: ' + str(exc)) from exc
 
     @property
@@ -964,7 +964,7 @@ class UI:
         label = {'INFO': '', 'PASS': 'OK', 'WARN': 'NOTE', 'FAIL': 'ERROR', 'STEP': 'STEP'}.get(level, level)
         prefix = self._stamp() + ' ' + (label + '  ' if label else '')
         minimum = minimum or ('concise' if level in ('WARN', 'FAIL') else self.minimum)
-        self._message(prefix + clean + '\n', role or UI_LEVEL_ROLES.get(level, 'normal'), log, minimum,
+        self._message(prefix + clean + '\n', role or ('command' if clean.startswith(('$ ', 'CMD ')) else UI_LEVEL_ROLES.get(level, 'normal')), log, minimum,
                       'command' if clean.startswith(('$ ', 'CMD ')) else 'status', {'prefix': prefix})
 
     def raw(self, text, log=True, category='display'):
@@ -983,9 +983,10 @@ class UI:
             return
         if log:
             clean = text_formatting.safe_output(text)
-            result = type('Report', (), {'stdout': clean, 'stderr': ''})()
-            notices = command_output.native_warning_lines(result)
-            excerpt = '\n'.join(dict.fromkeys(notices)) + '\n' if notices else ''
+            selected, shortened = command_output.presentation_diagnostics(clean.splitlines())
+            excerpt = '\n'.join(selected) + '\n' if selected else ''
+            if shortened:
+                excerpt += 'Additional diagnostic detail: Verbose or Debug.\n'
             self._begin_output()
             self.record(clean, 'native', layout='raw', event_fields={'normal_text': excerpt})
 
@@ -1002,6 +1003,10 @@ class UI:
                 self.finish_progress(log=False)
             return
         self._refresh_terminal()
+        if self._progress_active and (not self.live or self._progress_width != self.width):
+            self._emit('\n')
+            self._progress_active = False
+            self._progress_last_shown = None
         # Live rows are transient; only milestones above commit to a buffer.
         if self.live and not final and (force or self._progress_last_shown is None or now - self._progress_last_shown >= 1):
             if self._control is not None:
@@ -1092,7 +1097,7 @@ class UI:
         self._require_control_channel()
         self._begin_output()
         if hint:
-            self.text(hint)
+            self.text(hint, minimum='concise')
         # Freeform metadata keeps accepted formats and ranges, but the input
         # line needs only its short label and default. Render the guidance
         # beside every fresh decision, after keyboard help and any warning.
@@ -1143,9 +1148,9 @@ class UI:
                                                  show_choices=show_choices, input_hint=panel.input_hint)
                     if control is None:
                         if panel.input_hint:
-                            self.text(panel.input_hint, role="secondary")
+                            self.text(panel.input_hint, role="secondary", minimum='concise')
                         if panel.show_choices and panel.actions:
-                            self.text(self.choice_text(panel), role="strong")
+                            self.text(self.choice_text(panel), role="strong", minimum='concise')
                         rows = text_formatting.wrap_cells(self._terminal_text(plain_prompt), self.width)
                         if len(rows) > 1:
                             self._emit(self._role("\n".join(rows[:-1]) + "\n", "section"))
@@ -1168,14 +1173,14 @@ class UI:
                     if previous_interrupt is not None:
                         signal.signal(signal.SIGINT, previous_interrupt)
             except EOFError:
-                self.record(plain_prompt + "<end of input>\n")
+                self.record(plain_prompt + "<end of input>\n", minimum='verbose')
                 resolved(None, "end-of-input")
                 raise runtime_errors.SessionStopped("Input ended; no further work was approved")
             except KeyboardInterrupt as exc:
                 # input() owns this terminal line; its interrupted prompt and
                 # echoed ^C are not tracked by ordinary UI output bookkeeping.
                 self._emit("\n")
-                self.record(plain_prompt + "<interrupted>\n")
+                self.record(plain_prompt + "<interrupted>\n", minimum='verbose')
                 resolved(None, "interrupted")
                 # SIGTERM's orderly-stop handler supplies a reason. A normal
                 # Ctrl+C has none and opens controls without losing this input.

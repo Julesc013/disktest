@@ -585,10 +585,15 @@ class Runner:
                              role='recovery', minimum='verbose')
                 continue
             name = Path(argv[0]).name if argv else 'Native diagnostic'
-            short = lines[0] if lines else reason or 'no complete native explanation'
-            self.ui.say('%s returned %s: %s' % (name, status, short), 'WARN')
+            chosen, shortened = command_output.presentation_diagnostics(lines)
+            chosen = chosen or tuple(lines[:1]) or (reason or 'no complete native explanation',)
+            self.ui.say('%s returned %s: %s' % (name, status, chosen[0]), 'WARN')
+            for line in chosen[1:]:
+                self.ui.text(line, '  ', role='warning', minimum='normal')
+            if shortened or entry.get('shortened'):
+                self.ui.text('Further diagnostic context: Verbose or Debug.', role='secondary', minimum='normal')
             self.ui.text('Captured diagnostic %s | %s | %s' % (observation['id'],
-                         observation['captured_end_utc'] or 'time unavailable', shlex.join(argv)),
+                         observation['captured_end_utc'] or 'capture time not recorded', shlex.join(argv)),
                          role='secondary', minimum='verbose')
         return bool(pending)
 
@@ -608,7 +613,7 @@ class Runner:
         self.remember_diagnostic(result)
         # The operation/compatibility owner will classify this original failure.
         # Do not repeat a native error dump on every failed internal probe.
-        if not self.ui.quiet_depth:
+        if not self.ui.quiet_depth and self.target_context is None:
             self.show_diagnostics()
 
     def _interactive_input(self):
@@ -1327,6 +1332,8 @@ class Runner:
             self.validate_tool_binding(provenance)
             self.dispatch_entered(argv, provenance.command_id)
             self.history.append(list(argv))
+            self.ui.event('command.admitted', {'spawn_attempted': False, 'target_bound': self.target_context is not None},
+                          'debug', provenance.command_id)
             if announce:
                 self.last_visible_argv = tuple(argv)
             # A non-main-thread caller fails here before creating any worker.

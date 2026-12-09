@@ -63,6 +63,7 @@ RECOVERY_VERSION_SEMANTICS = {
     "0.9.0-rc.3": "settings-rc3",
     "0.9.0-rc.4": "settings-rc3",
     "0.9.0-rc.5": "settings-rc3",
+    "0.9.0-rc.6": "settings-rc3",
     "0.9.0": "settings-rc3",
     "1.0.0": "settings-rc3",
 }
@@ -77,9 +78,15 @@ RECOVERY_COMPATIBILITY = {
     "0.9.0-rc.3": frozenset(("0.8.5", "0.9.0-rc.1", "0.9.0-rc.2", "0.9.0-rc.3")),
     "0.9.0-rc.4": frozenset(("0.8.5", "0.9.0-rc.1", "0.9.0-rc.2", "0.9.0-rc.3", "0.9.0-rc.4")),
     "0.9.0-rc.5": frozenset(("0.8.5", "0.9.0-rc.1", "0.9.0-rc.2", "0.9.0-rc.3", "0.9.0-rc.4", "0.9.0-rc.5")),
-    "0.9.0": frozenset(("0.8.5", "0.9.0-rc.1", "0.9.0-rc.2", "0.9.0-rc.3", "0.9.0-rc.4", "0.9.0-rc.5", "0.9.0")),
-    "1.0.0": frozenset(("0.8.5", "0.9.0-rc.1", "0.9.0-rc.2", "0.9.0-rc.3", "0.9.0-rc.4", "0.9.0-rc.5", "0.9.0", "1.0.0")),
+    "0.9.0-rc.6": frozenset(("0.8.5", "0.9.0-rc.1", "0.9.0-rc.2", "0.9.0-rc.3", "0.9.0-rc.4", "0.9.0-rc.5", "0.9.0-rc.6")),
+    "0.9.0": frozenset(("0.8.5", "0.9.0-rc.1", "0.9.0-rc.2", "0.9.0-rc.3", "0.9.0-rc.4", "0.9.0-rc.5", "0.9.0-rc.6", "0.9.0")),
+    "1.0.0": frozenset(("0.8.5", "0.9.0-rc.1", "0.9.0-rc.2", "0.9.0-rc.3", "0.9.0-rc.4", "0.9.0-rc.5", "0.9.0-rc.6", "0.9.0", "1.0.0")),
 }
+
+
+# Preservation and strict-backend selections share one reviewed producer set
+# for both serialization and parsing. A new release still needs explicit review.
+RECOVERY_SELECTION_EXTENSION_VERSIONS = frozenset(("0.9.0-rc.5", "0.9.0-rc.6", "0.9.0", "1.0.0"))
 
 
 def recovery_settings_semantics(program_version, reader_version=None):
@@ -118,7 +125,7 @@ def recovery_settings(config):
         extensions["preserve_data"] = True
     if config.read_engine_policy == "strict":
         extensions["read_engine_policy"] = "strict"
-    if extensions and version_module.VERSION in ("0.9.0-rc.5", "0.9.0", "1.0.0"):
+    if extensions and version_module.VERSION in RECOVERY_SELECTION_EXTENSION_VERSIONS:
         result["selection_extensions"] = extensions
     return result
 
@@ -130,7 +137,7 @@ def _validated_recovery_settings(settings, program_version=None):
     if not isinstance(settings, dict) or not required <= set(settings) or set(settings) - required - {"log_semantics_revision", "selection_extensions"}:
         raise runtime_errors.CheckError("Recovery settings have an unsupported shape")
     extension = settings.get("selection_extensions", {})
-    if "selection_extensions" in settings and (program_version not in ("0.9.0-rc.5", "0.9.0", "1.0.0")
+    if "selection_extensions" in settings and (program_version not in RECOVERY_SELECTION_EXTENSION_VERSIONS
             or not isinstance(extension, dict) or not extension or set(extension) - {"preserve_data", "read_engine_policy"}
             or ("preserve_data" in extension and extension["preserve_data"] is not True)
             or ("read_engine_policy" in extension and extension["read_engine_policy"] != "strict")):

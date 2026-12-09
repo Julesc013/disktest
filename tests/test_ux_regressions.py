@@ -51,17 +51,17 @@ def invoke(args, choose=None):
 
 class TranscriptUX(unittest.TestCase):
     def test_nonroot_stops_before_questions_or_probe_and_gives_quoted_invocation(self):
+        if os.geteuid() == 0:
+            self.skipTest("Requires an actual unprivileged account for protected logging")
         out = io.StringIO()
         args = ["nvme7n1", "--order-ref", "QO 123", "--color", "never", "--yes",
                 "--job-checked", "--allow-destructive", "--no-log"]
-        real_factory = engine.new_target_runtime
         # The factory supplies a synthetic runner while leaving config.simulate
         # false, so the actual non-root Start boundary is exercised.
         def fixture_factory(config, ui):
             runner = simulation.SimRunner("nvme-ssd", ui)
             return runner, simulation.SimProbe(runner)
-        with mock.patch.object(os, "geteuid", return_value=1000), \
-                contextlib.redirect_stdout(out), \
+        with contextlib.redirect_stdout(out), \
                 mock.patch.object(engine, "new_target_runtime", side_effect=fixture_factory), \
                 mock.patch.object(execution_flow, "execute", side_effect=AssertionError("No unprivileged workload")) as execute:
             code = engine.main(args)

@@ -181,6 +181,28 @@ class PublicVerificationRC6Tests(unittest.TestCase):
                 verification.download_public("https://github.com/fixture", self.root / "asset-0", 3)
         self.assertEqual((self.root / "asset-0").read_bytes(), b"abc")
 
+    def test_main_accepts_only_reviewed_agent_instructions_with_readme(self):
+        repository = "Julesc013/disktest"
+        baseline = "bb5dda89f516231fb27edff3dd56f7c3e63a52c2"
+        with mock.patch.dict(globals(), REPOSITORY=repository):
+            receipt = self.previous_receipt()
+            receipt["main_commit"] = baseline
+            comparison = self.readme_main_update()
+            for key in ("base_commit", "merge_base_commit"):
+                comparison[key]["sha"] = baseline
+            self.client.comparisons[baseline + "..." + "f" * 40] = comparison
+            row = {"filename": "AGENTS.md", "status": "added", "sha": "92908e6f704e9f298d8777bb78646c3be137bafb"}
+            comparison["files"].append(row)
+            result = verification.preserve_previous(self.client, repository, receipt)
+            self.assertEqual(result["main_diff_scope"], "README.md and pinned AGENTS.md")
+            for change in ({"sha": "0" * 40}, {"filename": "runtime.py"}, {"status": "renamed"}, {"previous_filename": "x"}):
+                with self.subTest(change=change), mock.patch.dict(row, change):
+                    with self.assertRaises(verification.PublicationError):
+                        verification.preserve_previous(self.client, repository, receipt)
+            comparison["files"].append({"filename": "disktest.py", "status": "modified", "sha": "1" * 40})
+            with self.assertRaises(verification.PublicationError):
+                verification.preserve_previous(self.client, repository, receipt)
+
     def test_previous_release_allows_descendant_readme_only_main_and_records_scope(self):
         receipt = self.previous_receipt()
         self.readme_main_update()

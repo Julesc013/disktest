@@ -1,5 +1,9 @@
 # RC6 completion and release plan
 
+**Completed 9 December 2026:** [RC6 is published and independently verified](https://github.com/Julesc013/disktest/releases/tag/v0.9.0-rc.6).
+[Current closeout](STATUS.md) and [original publication receipts](receipts/publication-5ae4c4f/README.md)
+record the result. The original acceptance criteria below are retained.
+
 Opened 9 December 2026 (AEDT). This is an implementation and publication task,
 authorized by the owner, not a request for another planning-only handoff.
 

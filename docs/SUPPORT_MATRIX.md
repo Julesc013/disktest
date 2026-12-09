@@ -18,6 +18,11 @@ Consult the [qualification record](0.9.0/QUALIFICATION-STATUS.md) for exact exec
 
 ## Environment-specific software qualification
 
+RC6 is now [published and independently verified](https://github.com/Julesc013/disktest/releases/tag/v0.9.0-rc.6) at
+`5ae4c4f2290a333af066dacf7b028a1c1580580e`. The [original publication and download evidence](0.9.0/rc6/receipts/publication-5ae4c4f/README.md)
+retains its final source, seven assets and safe entry checks. The table below
+retains the preceding identical-runtime authored-source execution at its own commit.
+
 RC6 integrated source `91f190e` passed its
 [complete hosted qualification](https://github.com/Julesc013/disktest/actions/runs/48206606477).
 The table describes that executed software scope. The separately retained

@@ -1,38 +1,34 @@
 # DiskTest 0.9.0 development and crash-recovery checkpoint
 
-## Recovery checkpoint — 9 December 2026 (AEDT): RC6 in progress
+## Recovery checkpoint — 9 December 2026 (AEDT): RC6 released and verified
 
-The owner explicitly authorizes finishing and publishing RC6 while preserving
-RC5. Recovered live `dev` and RC5 tag/release branch at
-`f97f8f31b9fe8701a4ca7dd659e0a1bc809f5961`. RC5 published on
-8 December at 02:51:58 UTC, seven assets, `immutable: false`; candidate run
-47973033301 and independent public-download verification 47974290764 passed.
-The older checkpoint below predates those completed operations.
+RC6 publication is complete. [Release](https://github.com/Julesc013/disktest/releases/tag/v0.9.0-rc.6) ·
+[Successful final workflow](https://github.com/Julesc013/disktest/actions/runs/48208916638) ·
+[Original publication/G10 receipts](0.9.0/rc6/receipts/publication-5ae4c4f/README.md).
+Published 13:05:25 AEDT, seven assets, ordinary prerelease, `immutable: false`.
+Exact released source `5ae4c4f2290a333af066dacf7b028a1c1580580e`, tree
+`11c54998756e119842b3620babc2deea04e359dc`; source fingerprint
+`b75d588d48869563dc3c57978fd09edb1ca7f730ef81c6e112a6d23bb50b6a30`.
+All final software gates and actual public-download verification passed.
 
-Follow the [RC6 plan](0.9.0/rc6/PLAN.md) and [current status](0.9.0/rc6/STATUS.md).
-Authored implementation `91f190e1d229f2e880d5763391f6f2091a927796`
-passed direct-push Verify 48206606477. Separate PR run 48206613425 tested
-merge commit `6a1116d78daf7ff87fd993752a848583c945b62f`, with the identical
-Git tree `15e7c1ece6b52953f2e0302b74adcb7ae6efd82e`; preserve that distinction.
-The [integrated RC6 review](0.9.0/rc6/REVIEW-20261209.md) records runtime,
-packaging, successor qualification and public-verification fixes. Fresh
-capture, 27-image visual, 40-mode/7-edge projection, 114-check guide,
-11-case stress and pinned platform/fio receipts are retained. The final
-verifier permits only a verified README-only main descendant, while retaining
-code/asset/tag and mid-run movement guards. Original failed attempts stay
-labelled failed.
+The [current status](0.9.0/rc6/STATUS.md) and [integrated review](0.9.0/rc6/REVIEW-20261209.md)
+record fixes, exact software/visual/guide/profile scopes and retained original
+failures. Direct authored-source qualification was `91f190e`, run 48206606477;
+the separate PR merge `6a1116d` had the identical tree and remains separately
+identified. Do not relabel execution commits or repeat completed stages.
 
-Next: commit reviewed receipts and current documentation, seal the exact
-tracked-input readiness fingerprint in its own commit, create the exact
-`release/disktest-0.9.0-rc.6` candidate branch, and let its complete validation,
-publication and public-download verification finish. Do not move main's
-prepared README until public verification succeeds. Then retain the actual
-publication result and close the development TODO/checkpoint. The packaged
-checkpoint identifies this prepublication freeze and links to live state.
+The product homepage update at `955bb68f524ebd97fb13820f4ebc00cbccdf9e7d`
+changes only main's README after G10. Stable runtime/latest remain 0.8.5.
+Its history is integrated into dev with the checkout's relative-link README
+retained, avoiding a later homepage merge conflict. This development closeout
+adds original publication receipts and current documentation without changing
+released code, tests or tools. The readiness seal belongs to the published tag.
 
-No physical drives are exercised by this task; hardware/operator/stable
-acceptance remain open. Do not enable GitHub release immutability or replace
-earlier release assets. Inspect live refs and working changes before resuming.
+RC5 at `f97f8f31b9fe8701a4ca7dd659e0a1bc809f5961` and all its assets remain
+preserved. No physical target was exercised. Next is named field evaluation,
+applicable operator/company acceptance and the separate stable protocol.
+Preserve prior releases and disabled GitHub release immutability. Inspect live
+refs and state before any subsequent development; RC6 does not need republishing.
 
 ---
 

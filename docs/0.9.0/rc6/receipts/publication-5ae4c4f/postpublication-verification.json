@@ -1,0 +1,161 @@
+{
+  "anonymous_public_downloads": true,
+  "assets": [
+    {
+      "api_digest": "sha256:9d8e995d094a66d77b95be00619f18e2887cdef59a703df6d1e647b09a9e2a36",
+      "bytes": 7121,
+      "id": 853257308,
+      "name": "DELIVERY_MANIFEST.json",
+      "sha256": "9d8e995d094a66d77b95be00619f18e2887cdef59a703df6d1e647b09a9e2a36"
+    },
+    {
+      "api_digest": "sha256:cb6005e1aa0fc1f1cb51b7833fb16e61c8ecf27a198becd3866689be4a875a18",
+      "bytes": 115054069,
+      "id": 853257733,
+      "name": "DiskTest-0.9.0-rc.6-python.zip",
+      "sha256": "cb6005e1aa0fc1f1cb51b7833fb16e61c8ecf27a198becd3866689be4a875a18"
+    },
+    {
+      "api_digest": "sha256:f1868926270d56fa05b95800aa09496ce45b0e53e7bdceca57e3b29fb1385a6f",
+      "bytes": 1253630,
+      "id": 853258140,
+      "name": "DiskTest-0.9.0-rc.6.pyz",
+      "sha256": "f1868926270d56fa05b95800aa09496ce45b0e53e7bdceca57e3b29fb1385a6f"
+    },
+    {
+      "api_digest": "sha256:593a1ec0599092eeb76fbc44ed39fa9c021d5115342fd0edfaa3a643aeb4cb20",
+      "bytes": 550,
+      "id": 853258392,
+      "name": "SHA256SUMS",
+      "sha256": "593a1ec0599092eeb76fbc44ed39fa9c021d5115342fd0edfaa3a643aeb4cb20"
+    },
+    {
+      "api_digest": "sha256:ef943d47f574edd2b11377d64f8557a65d0e0c4f8a3feaf186b60885e3b4a838",
+      "bytes": 21580900,
+      "id": 853258604,
+      "name": "VALIDATION.json",
+      "sha256": "ef943d47f574edd2b11377d64f8557a65d0e0c4f8a3feaf186b60885e3b4a838"
+    },
+    {
+      "api_digest": "sha256:d7e5a89f8e1f361a3b8384d982c35f4adc5126a07f81cd2389fcf5df04c0eb5c",
+      "bytes": 1272139,
+      "id": 853258804,
+      "name": "disktest-0.9.0rc6-py3-none-any.whl",
+      "sha256": "d7e5a89f8e1f361a3b8384d982c35f4adc5126a07f81cd2389fcf5df04c0eb5c"
+    },
+    {
+      "api_digest": "sha256:0eb107beee2e19264b0a372dfff2d47a2554416a68605d106babee2784d991a4",
+      "bytes": 325201,
+      "id": 853259015,
+      "name": "disktest-0.9.0rc6.tar.gz",
+      "sha256": "0eb107beee2e19264b0a372dfff2d47a2554416a68605d106babee2784d991a4"
+    }
+  ],
+  "check_results": [
+    {
+      "check": "extracted source version",
+      "exit": 0,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout_sha256": "2de77618ef2028464fc512bf7b92d519b33fea182b356f2cfbc207c6e9d7ae11"
+    },
+    {
+      "check": "extracted source safe synthetic plan",
+      "exit": 0,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout_sha256": "26576fd038aae58f98dc424ad7759f4c56a9c5ade8f0494862a1eaa89bbabe03"
+    },
+    {
+      "check": "public pyz version",
+      "exit": 0,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout_sha256": "2de77618ef2028464fc512bf7b92d519b33fea182b356f2cfbc207c6e9d7ae11"
+    },
+    {
+      "check": "public pyz safe synthetic plan",
+      "exit": 0,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout_sha256": "de2b3c2549f6ec8ae490fddea6caf17ddf857b9c7852cfa6842db58e413ed802"
+    },
+    {
+      "check": "disposable ordinary venv",
+      "exit": 0,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "check": "offline public wheel install",
+      "exit": 0,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout_sha256": "32f78bad39179c48e05223a733444931b84839b1e75329a9cf6a367d32e14b31"
+    },
+    {
+      "check": "installed wheel version",
+      "exit": 0,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout_sha256": "2de77618ef2028464fc512bf7b92d519b33fea182b356f2cfbc207c6e9d7ae11"
+    },
+    {
+      "check": "installed wheel safe synthetic plan",
+      "exit": 0,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout_sha256": "2d9e9ed773e48e60194f3eabe4e0aa417d58ba77f3210c0de824f41c309c2a12"
+    }
+  ],
+  "commit": "5ae4c4f2290a333af066dacf7b028a1c1580580e",
+  "draft": false,
+  "generated_at_utc": "2026-12-09T02:06:16.271364+00:00",
+  "github_immutable_flag": false,
+  "independent_exact_rebuild_and_validation": true,
+  "operator_qualification": false,
+  "physical_qualification": false,
+  "prerelease": true,
+  "preserved_release": {
+    "assets_unchanged": true,
+    "commit": "f97f8f31b9fe8701a4ca7dd659e0a1bc809f5961",
+    "comparison": "recorded tag and public asset metadata SHA-256",
+    "github_immutable_flag": false,
+    "latest_stable": "v0.8.5",
+    "main_baseline_commit": "bb5dda89f516231fb27edff3dd56f7c3e63a52c2",
+    "main_commit": "bb5dda89f516231fb27edff3dd56f7c3e63a52c2",
+    "main_diff_scope": "unchanged",
+    "main_stable_code_preserved": true,
+    "release_id": 473170023,
+    "tag": "v0.9.0-rc.5"
+  },
+  "published_at": "2026-12-09T02:05:25Z",
+  "readiness": {
+    "gates": [
+      "R5-G1",
+      "R5-G2",
+      "R5-G3",
+      "R5-G4",
+      "R5-G5",
+      "R5-G6",
+      "R5-G7",
+      "R5-G8",
+      "R5-G9"
+    ],
+    "register": "docs/0.9.0/rc5/RELEASE-READINESS.json",
+    "register_sha256": "8385b9bc547ce37a68955bcdef6f4bba692ac6f61d4432799252300227d6b152",
+    "required": true,
+    "source": {
+      "algorithm": "sha256-tracked-inputs-v1",
+      "sha256": "b75d588d48869563dc3c57978fd09edb1ca7f730ef81c6e112a6d23bb50b6a30"
+    },
+    "stable_components": [],
+    "status": "passed",
+    "version": "0.9.0-rc.6"
+  },
+  "release_id": 474580730,
+  "release_url": "https://github.com/Julesc013/disktest/releases/tag/v0.9.0-rc.6",
+  "repository": "Julesc013/disktest",
+  "runtime_tree_sha256": "16fab379c2f8c8ec949cfee877e8ce1cef3ef01eac265fd3779544b0c4303028",
+  "schema": 1,
+  "screen_contracts": 82,
+  "status": "passed",
+  "tag": "v0.9.0-rc.6",
+  "tree": "11c54998756e119842b3620babc2deea04e359dc",
+  "validation_sha256": "ef943d47f574edd2b11377d64f8557a65d0e0c4f8a3feaf186b60885e3b4a838",
+  "version": "0.9.0-rc.6",
+  "workflow_url": "https://github.com/Julesc013/disktest/actions/runs/48208916638"
+}

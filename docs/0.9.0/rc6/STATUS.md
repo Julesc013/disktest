@@ -1,37 +1,38 @@
 # RC6 current status
 
-Software review checkpoint: 9 December 2026 (AEDT).
-Authored implementation: `91f190e1d229f2e880d5763391f6f2091a927796`.
-[Integrated review](REVIEW-20261209.md) · [Plan](PLAN.md) ·
-[Live release](https://github.com/Julesc013/disktest/releases/tag/v0.9.0-rc.6) ·
-[Current development status](https://github.com/Julesc013/disktest/blob/dev/docs/0.9.0/rc6/STATUS.md).
+**Published and independently verified — 9 December 2026, 13:05:25 AEDT.**
 
-This checkpoint was frozen before publication. The completed software reviews
-below bind their recorded source. The candidate workflow executes final
-qualification of the sealed commit, publication and independent public-download
-verification; the live release and current development status provide that
-later result. A packaged checkpoint does not update itself after publication.
+[Download RC6](https://github.com/Julesc013/disktest/releases/tag/v0.9.0-rc.6) · [Final candidate workflow](https://github.com/Julesc013/disktest/actions/runs/48208916638) ·
+[Original publication/download receipts](receipts/publication-5ae4c4f/README.md) ·
+[Integrated software review](REVIEW-20261209.md) · [Roadmap](../../ROADMAP.md).
 
-| Area | Reviewed state |
+| Identity / completion | Verified result |
 | --- | --- |
-| RC5 | Published and independently verified; original download receipt retained; tag and seven assets preserved |
-| Runtime | Explicit RC5/RC6 data-only settings compatibility repaired; all other runtime owners retained |
-| Successor qualification | Current-version startup/control/route/screen requirements restored; exact administrator lifecycle mandatory in validation and publication |
-| Delivery | All output destinations checked before writing; compact formats avoid full-audit rereads; four formats retained |
-| Guides | Product README, current roadmap, exact eight-route release table, root-owned portable/source staging, lifecycle effects and limitations reconciled |
-| Authored-source hosted qualification | Direct push run [48206606477](https://github.com/Julesc013/disktest/actions/runs/48206606477) passed; separate PR-merge run [48206613425](https://github.com/Julesc013/disktest/actions/runs/48206613425) passed an identical Git tree |
-| Captures | 128 startup sessions/408 images/1,162 prompts; 19 control sessions/44 images; 135 routes/218 images; all 82 screens and 416 bindings closed |
-| Visual review | 27 representative actual PNGs inspected; no blocking finding; sample scope retained |
-| Guides and lifecycle | 114 checks/74 actual disposable commands passed; wheel/sdist reproduction and portable relocation included; administrator lifecycle separately retained |
-| Events and stress | All 40 display/log combinations, seven entry edges and 11 bounded stress workloads passed; full-history growth remains explicit |
-| Platform and fio supplements | Actual source-only floor/Darwin checks, source/portable ARM/below-floor checks, and both pinned fio sources passed their declared scopes |
-| Public verifier | Nine focused methods pass; fresh downloads, exact rebuild, old release preservation and only-README main movement checked; movement during verification refuses |
-| Failed attempts | Original 2,216-method local run remains one failure/14 native skips; obsolete RC6 future-reader fixture corrected to RC7; final hosted receipts supersede those gaps |
-| Publication phase | Final sealed-source candidate workflow owns publication and public-download verification; consult the live links above |
+| Released commit | `5ae4c4f2290a333af066dacf7b028a1c1580580e` |
+| Released Git tree | `11c54998756e119842b3620babc2deea04e359dc` |
+| Runtime tree SHA-256 | `16fab379c2f8c8ec949cfee877e8ce1cef3ef01eac265fd3779544b0c4303028` |
+| Reviewed input fingerprint | `b75d588d48869563dc3c57978fd09edb1ca7f730ef81c6e112a6d23bb50b6a30` |
+| Release state | Ordinary prerelease; non-draft; seven assets; GitHub immutability disabled |
+| Final software matrix | Eight stable Python series and separate 3.16.0a2 preview; 2,219 passing methods and 44 passing CLI scenarios per lane; zero failures/errors/skips; 12 userspaces passed declared scope |
+| Native / installation | 61 required regular-file controls; 52 administrator lifecycle checks, five transitions and four trust controls; disposable files/prefixes only |
+| Performance / stress | Five paired software cases with unchanged budgets passed; 11 bounded stress workloads passed; full-history growth explicit |
+| Interface | 128 startup sessions/408 images; 19 control sessions/44 images; 135 routes/218 images; all 82 screens/416 bindings closed; 27 representative PNGs individually reviewed |
+| Guides / formats | Four formats; 114 guide checks across 74 commands passed; source/pyz, managed lifecycle/relocation, wheel and byte-identical sdist rebuild |
+| Platform / fio supplements | Actual floor/ARM smoke and below-floor/Darwin refusal; both pinned fio sources passed 61 controls and nine native methods each |
+| Public downloads (G10) | All seven fresh anonymous downloads match API/publication identities; exact rebuild and validation pass; eight source/pyz/venv/wheel smokes pass |
+| RC5 preservation | Original tag/commit/release/assets retained; latest stable remains `v0.8.5` |
+| Product homepage | Main README updated after G10 at `955bb68f524ebd97fb13820f4ebc00cbccdf9e7d`; only README changed, stable runtime retained |
 | Physical/operator/stable acceptance | Unexecuted; 19 cases/190 physical checks and applicable external acceptance remain open |
 
-Software reviews and original receipts are retained under [receipts](receipts/).
-The exact input fingerprint excludes only the readiness register itself.
-After the candidate workflow succeeds, retain the actual public-download result
-and update the development checkpoint. Preserve earlier release bytes and keep
-GitHub release immutability disabled.
+The published tag is the exact qualified build. This later development
+closeout adds original publication evidence and current status; it does not
+replace released files. The release readiness fingerprint belongs to the
+published source snapshot. Check out that tag to reproduce its sealed inputs.
+The packaged prepublication checkpoint explicitly links to this live status.
+
+All RC6 software, documentation and delivery work is complete. Next work is
+named real-world evaluation using the published files and applicable physical
+checklist. Record unexpected behavior against the exact version, environment,
+command and appropriately redacted evidence. Licensing, booted-platform work
+and other deferred scope remain explicit in the roadmap; no hardware or
+operator result has been inferred from software tests.

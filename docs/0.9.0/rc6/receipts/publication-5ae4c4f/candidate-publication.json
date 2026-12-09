@@ -1,0 +1,87 @@
+{
+  "schema_version": 1,
+  "repository": "Julesc013/disktest",
+  "version": "0.9.0-rc.6",
+  "tag": "v0.9.0-rc.6",
+  "commit": "5ae4c4f2290a333af066dacf7b028a1c1580580e",
+  "mode": "publish",
+  "status": "passed",
+  "action": "published_verified",
+  "source_branch": "release/disktest-0.9.0-rc.6",
+  "product": "disktest",
+  "prerelease": true,
+  "make_latest": false,
+  "release_readiness": {
+    "required": true,
+    "status": "passed",
+    "version": "0.9.0-rc.6",
+    "source": {
+      "algorithm": "sha256-tracked-inputs-v1",
+      "sha256": "b75d588d48869563dc3c57978fd09edb1ca7f730ef81c6e112a6d23bb50b6a30"
+    },
+    "register": "docs/0.9.0/rc5/RELEASE-READINESS.json",
+    "register_sha256": "8385b9bc547ce37a68955bcdef6f4bba692ac6f61d4432799252300227d6b152",
+    "gates": [
+      "R5-G1",
+      "R5-G2",
+      "R5-G3",
+      "R5-G4",
+      "R5-G5",
+      "R5-G6",
+      "R5-G7",
+      "R5-G8",
+      "R5-G9"
+    ],
+    "stable_components": []
+  },
+  "authorization": {
+    "method": "generate_release_notes",
+    "repository": "Julesc013/disktest",
+    "tag": "v0.9.0-rc.6",
+    "commit": "5ae4c4f2290a333af066dacf7b028a1c1580580e"
+  },
+  "release_id": 474580730,
+  "url": "https://github.com/Julesc013/disktest/releases/tag/v0.9.0-rc.6",
+  "previous_latest": {
+    "id": 468526072,
+    "tag": "v0.8.5"
+  },
+  "missing_assets": [],
+  "assets": {
+    "DiskTest-0.9.0-rc.6-python.zip": {
+      "bytes": 115054069,
+      "sha256": "cb6005e1aa0fc1f1cb51b7833fb16e61c8ecf27a198becd3866689be4a875a18",
+      "label": "DiskTest 0.9.0-rc.6 (python)"
+    },
+    "DiskTest-0.9.0-rc.6.pyz": {
+      "bytes": 1253630,
+      "sha256": "f1868926270d56fa05b95800aa09496ce45b0e53e7bdceca57e3b29fb1385a6f",
+      "label": "DiskTest-0.9.0-rc.6.pyz"
+    },
+    "disktest-0.9.0rc6-py3-none-any.whl": {
+      "bytes": 1272139,
+      "sha256": "d7e5a89f8e1f361a3b8384d982c35f4adc5126a07f81cd2389fcf5df04c0eb5c",
+      "label": "disktest-0.9.0rc6-py3-none-any.whl"
+    },
+    "disktest-0.9.0rc6.tar.gz": {
+      "bytes": 325201,
+      "sha256": "0eb107beee2e19264b0a372dfff2d47a2554416a68605d106babee2784d991a4",
+      "label": "disktest-0.9.0rc6.tar.gz"
+    },
+    "DELIVERY_MANIFEST.json": {
+      "bytes": 7121,
+      "sha256": "9d8e995d094a66d77b95be00619f18e2887cdef59a703df6d1e647b09a9e2a36",
+      "label": "DELIVERY_MANIFEST.json"
+    },
+    "VALIDATION.json": {
+      "bytes": 21580900,
+      "sha256": "ef943d47f574edd2b11377d64f8557a65d0e0c4f8a3feaf186b60885e3b4a838",
+      "label": "Software validation receipts"
+    },
+    "SHA256SUMS": {
+      "bytes": 550,
+      "sha256": "593a1ec0599092eeb76fbc44ed39fa9c021d5115342fd0edfaa3a643aeb4cb20",
+      "label": "SHA-256 checksums"
+    }
+  }
+}

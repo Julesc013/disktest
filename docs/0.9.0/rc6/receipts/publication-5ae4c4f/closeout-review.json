@@ -1,0 +1,43 @@
+{
+  "schema": 1,
+  "scope": "Final publication metadata and documentation closeout; original publisher and public-download receipts remain unchanged",
+  "verified_at_utc": "2026-12-09 02:11:51 UTC",
+  "release_commit": "5ae4c4f2290a333af066dacf7b028a1c1580580e",
+  "release_id": 474580730,
+  "release_url": "https://github.com/Julesc013/disktest/releases/tag/v0.9.0-rc.6",
+  "published_at": "2026-12-09T02:05:25Z",
+  "workflow_run_id": 48208916638,
+  "workflow_conclusion": "success",
+  "github_immutable_flag": false,
+  "rc6_publication_unchanged_after_download_verification": true,
+  "rc5_preservation": {
+    "release_id": 473170023,
+    "tag": "v0.9.0-rc.5",
+    "commit": "f97f8f31b9fe8701a4ca7dd659e0a1bc809f5961",
+    "compared_with": "Metadata captured immediately before RC6 publication at 2026-12-09T01:58:33Z, in addition to the original RC5 G10 content identities checked by the publication verifier",
+    "unchanged_fields": [
+      "release ID",
+      "name",
+      "tag",
+      "target commit",
+      "draft/prerelease/immutable flags",
+      "publication time",
+      "complete release body",
+      "seven asset IDs, names, sizes, digests, labels and download URLs"
+    ],
+    "passed": true
+  },
+  "latest_stable": "v0.8.5",
+  "homepage": {
+    "commit": "955bb68f524ebd97fb13820f4ebc00cbccdf9e7d",
+    "baseline": "bb5dda89f516231fb27edff3dd56f7c3e63a52c2",
+    "changed_files": [
+      "README.md"
+    ],
+    "applied_after_public_download_verification": true,
+    "stable_runtime_preserved": true,
+    "dev_integration": "Retain checkout-relative README and integrate homepage commit ancestry in the documentation-only closeout."
+  },
+  "physical_target_operations": 0,
+  "operator_qualification": false
+}

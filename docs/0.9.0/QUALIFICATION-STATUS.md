@@ -2,19 +2,18 @@
 
 ## Current publication and RC6 work — 9 December 2026 (AEDT)
 
-**RC5 is published and independently verified. RC6 software review is complete;
-its sealed candidate workflow records the publication phase. Stable 0.9 and 1.0
-remain unqualified.**
+**RC5 and RC6 are published and independently verified. RC6 completed its
+software, documentation and delivery scope. Stable 0.9 and 1.0 remain unqualified.**
 
 | Boundary | Verified state |
 | --- | --- |
 | RC5 publication | [v0.9.0-rc.5](https://github.com/Julesc013/disktest/releases/tag/v0.9.0-rc.5), published 8 December 2026 at 13:51:58 AEDT; prerelease, non-draft, GitHub `immutable=false` |
-| Released source | Commit `f97f8f31b9fe8701a4ca7dd659e0a1bc809f5961`, Git tree `481abdae52851f4c2561d5922bb4d9ed596aa490` |
-| Final candidate qualification | [Workflow 47973033301](https://github.com/Julesc013/disktest/actions/runs/47973033301) succeeded; the published [VALIDATION.json](https://github.com/Julesc013/disktest/releases/download/v0.9.0-rc.5/VALIDATION.json) binds the actual packaged source |
-| Independent public verification | [Workflow 47974290764](https://github.com/Julesc013/disktest/actions/runs/47974290764) downloaded all seven assets, checked their sizes and SHA-256 digests, independently rebuilt/validated exact source, checked G1–G9 and 82 screen contracts, and exercised safe source/pyz and offline wheel routes |
-| Permanent G10 receipt | [Original downloaded artifact and provenance](rc5/receipts/publication-f97f8f3/README.md); unchanged receipt records stable `v0.8.5`, unchanged companion assets and no physical/operator qualification |
+| RC5 released source | Commit `f97f8f31b9fe8701a4ca7dd659e0a1bc809f5961`, Git tree `481abdae52851f4c2561d5922bb4d9ed596aa490` |
+| RC5 final candidate qualification | [Workflow 47973033301](https://github.com/Julesc013/disktest/actions/runs/47973033301) succeeded; the published [VALIDATION.json](https://github.com/Julesc013/disktest/releases/download/v0.9.0-rc.5/VALIDATION.json) binds the actual packaged source |
+| RC5 independent public verification | [Workflow 47974290764](https://github.com/Julesc013/disktest/actions/runs/47974290764) downloaded all seven assets, checked their sizes and SHA-256 digests, independently rebuilt/validated exact source, checked G1–G9 and 82 screen contracts, and exercised safe source/pyz and offline wheel routes |
+| RC5 permanent G10 receipt | [Original downloaded artifact and provenance](rc5/receipts/publication-f97f8f3/README.md); unchanged receipt records stable `v0.8.5`, unchanged companion assets and no physical/operator qualification |
 | RC6 authored source | `91f190e1d229f2e880d5763391f6f2091a927796`; [direct push qualification](https://github.com/Julesc013/disktest/actions/runs/48206606477) passed. [Integrated review](rc6/REVIEW-20261209.md) and original current receipts preserve its scope. |
-| RC6 publication phase | [Live release](https://github.com/Julesc013/disktest/releases/tag/v0.9.0-rc.6) and [current evidence/status](rc6/STATUS.md); packaged checkpoints predate publication, and RC5 results are not relabelled as RC6 tests. |
+| RC6 publication and G10 | [Released](https://github.com/Julesc013/disktest/releases/tag/v0.9.0-rc.6) at 13:05:25 AEDT on 9 December from `5ae4c4f2290a333af066dacf7b028a1c1580580e`; all seven assets independently downloaded/rebuilt/validated and eight smoke commands passed in [workflow 48208916638](https://github.com/Julesc013/disktest/actions/runs/48208916638). [Original receipts](rc6/receipts/publication-5ae4c4f/README.md) retained; GitHub immutability disabled. |
 | Physical, operator and stable acceptance | Open: named drive/controller/cache/firmware behavior, observed unassisted tasks, applicable company acceptance and actual stable-version qualification |
 
 Earlier development statements below describe their dated source. Their

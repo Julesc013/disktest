@@ -2,7 +2,21 @@
 
 Read CONTRIBUTING.md and docs/WORK_0.9.0.md before editing. The latter is the current development and interrupted-session recovery checkpoint. Inspect actual branch, HEAD, status and remote refs; preserve intervening work.
 
-The active direction is the [RC6 completion plan](docs/0.9.0/rc6/PLAN.md), [current status](docs/0.9.0/rc6/STATUS.md) and [current TODO](TODO.md). RC5 is published at f97f8f31b9fe8701a4ca7dd659e0a1bc809f5961; preserve its tag and assets. The owner authorizes completing and publishing a new ordinary RC6 prerelease without enabling GitHub release immutability. The [RC5 integrated closeout](docs/0.9.0/rc5/RC5-CLOSEOUT-20261208.md), [completion register](docs/0.9.0/rc5/completion-register.csv), charter/design/plan/handoff and exact receipts retain their adopted contracts and historical scope. Recover live state first; do not redo reviewed work or relabel receipts. Fix concrete findings, verify exact changed source, seal reviewed tracked inputs and publish/verify RC6. Stable follows [its acceptance protocol](docs/0.9.0/STABLE-ACCEPTANCE.md), Linux-first through 1.0. Preserve independent safety and earlier releases. Keep physical, operator, company and stable-design evidence separate.
+RC6 is published and independently verified at `5ae4c4f2290a333af066dacf7b028a1c1580580e`:
+[release](https://github.com/Julesc013/disktest/releases/tag/v0.9.0-rc.6), [successful workflow](https://github.com/Julesc013/disktest/actions/runs/48208916638) and
+[original receipts](docs/0.9.0/rc6/receipts/publication-5ae4c4f/README.md).
+Its software, documentation and delivery scope is complete. Read the
+[current status](docs/0.9.0/rc6/STATUS.md), [review](docs/0.9.0/rc6/REVIEW-20261209.md),
+[current TODO](TODO.md) and consolidated roadmap before new work. Preserve
+RC5 and RC6 tags/assets; do not republish them or enable GitHub release
+immutability. The published tag is the exact qualified source; later dev
+closeout documentation does not replace its input-bound readiness seal.
+Recover live state first and preserve original execution identities. Continue
+from actual remaining requirements instead of repeating completed phases.
+Stable follows [its acceptance protocol](docs/0.9.0/STABLE-ACCEPTANCE.md),
+Linux-first through 1.0. Physical, operator, company and stable-design acceptance
+remain separate; none was inferred from the passing software candidate.
+
 
 Work on dev in frequent coherent commits with detailed problem/behavior/validation descriptions. Update the recovery checkpoint with current source identity, requirement progress, exact failing/skipped gates and the next concrete action. A checkpoint cannot contain its own eventual commit SHA.
 

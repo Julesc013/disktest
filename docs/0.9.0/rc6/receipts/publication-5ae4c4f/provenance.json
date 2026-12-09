@@ -1,0 +1,93 @@
+{
+  "artifacts": [
+    {
+      "artifact_url": "https://github.com/Julesc013/disktest/actions/runs/48208916638/artifacts/16240941844",
+      "github_artifact_metadata": {
+        "archive_download_url": "https://api.github.com/repos/Julesc013/disktest/actions/artifacts/16240941844/zip",
+        "created_at": "2026-12-09T02:05:26Z",
+        "digest": "sha256:a9ac85b9584bb23b134c8b1707be13cfc572bdca3cbbc44a829811873ae47f1e",
+        "expired": false,
+        "expires_at": "2027-01-08T02:05:26Z",
+        "id": 16240941844,
+        "name": "candidate-publication",
+        "size_in_bytes": 1289,
+        "updated_at": "2026-12-09T02:05:26Z",
+        "url": "https://api.github.com/repos/Julesc013/disktest/actions/artifacts/16240941844",
+        "workflow_run": {
+          "head_branch": "release/disktest-0.9.0-rc.6",
+          "head_repository_id": 1479289761,
+          "head_sha": "5ae4c4f2290a333af066dacf7b028a1c1580580e",
+          "id": 48208916638,
+          "repository_id": 1479289761
+        }
+      },
+      "member_bytes": 2691,
+      "member_sha256": "77b48953c29ef57dcd31574f7c490492063ef984791b71c33e40d1c10f8c3b3b",
+      "original_archive_and_member_unchanged": true,
+      "retained_archive_path": "candidate-publication.zip",
+      "retained_member_path": "candidate-publication.json"
+    },
+    {
+      "artifact_url": "https://github.com/Julesc013/disktest/actions/runs/48208916638/artifacts/16238539532",
+      "github_artifact_metadata": {
+        "archive_download_url": "https://api.github.com/repos/Julesc013/disktest/actions/artifacts/16238539532/zip",
+        "created_at": "2026-12-09T02:06:17Z",
+        "digest": "sha256:cc8312272e9c00a6299b3088444a97463ea30a78ad46499003930d925ac5a57b",
+        "expired": false,
+        "expires_at": "2027-03-09T01:55:58Z",
+        "id": 16238539532,
+        "name": "candidate-public-verification",
+        "size_in_bytes": 2066,
+        "updated_at": "2026-12-09T02:06:17Z",
+        "url": "https://api.github.com/repos/Julesc013/disktest/actions/artifacts/16238539532",
+        "workflow_run": {
+          "head_branch": "release/disktest-0.9.0-rc.6",
+          "head_repository_id": 1479289761,
+          "head_sha": "5ae4c4f2290a333af066dacf7b028a1c1580580e",
+          "id": 48208916638,
+          "repository_id": 1479289761
+        }
+      },
+      "member_bytes": 6123,
+      "member_sha256": "2169377d59b797ecb3fc71c7f57121a085d883fafed5bccc87889410234d74f8",
+      "original_archive_and_member_unchanged": true,
+      "retained_archive_path": "candidate-public-verification.zip",
+      "retained_member_path": "postpublication-verification.json"
+    }
+  ],
+  "document_type": "disktest-publication-receipt-provenance",
+  "limits": [
+    "Original receipts attest the recorded hosted workflow operations; this retention step downloads and verifies those receipts rather than rerunning public asset execution.",
+    "No additional full VALIDATION artifact was acquired; its permanent public asset digest is retained in both originals.",
+    "Source and portable smoke are safe simulations; no physical or operator qualification is established.",
+    "Main README may be updated after this recorded verification. The original snapshot remains its recorded time and is not relabelled."
+  ],
+  "observed_job_conclusions": {
+    "publish": "success",
+    "verify-publication": "success"
+  },
+  "physical_or_operator_qualification": false,
+  "public_verification_job_id": 147984191612,
+  "publication_job_id": 147983346690,
+  "published_at_utc": "2026-12-09T02:05:25Z",
+  "release_id": 474580730,
+  "release_url": "https://github.com/Julesc013/disktest/releases/tag/v0.9.0-rc.6",
+  "review_checks": [
+    "Original GitHub artifact SHA256 and byte size, archive CRC and single JSON member identity verified.",
+    "Both original receipts name the exact sealed candidate version, tag, source commit and repository.",
+    "Postpublication tree, complete runtime digest, reviewed input fingerprint, register hash and G1-G9 evidence agree with the sealed source.",
+    "Exactly seven unique public asset names and all publication/download/API content digests and sizes agree.",
+    "Independent verifier reports fresh anonymous public downloads, exact rebuild/validation and 82 closed screen contracts.",
+    "All eight specified public source/pyz/venv/wheel smoke commands exited zero.",
+    "RC5 original tag/commit/seven asset identities retained; latest stable v0.8.5 and main code unchanged during this verification.",
+    "Both publication and verification jobs concluded success."
+  ],
+  "reviewed_at_utc": "2026-12-09T02:07:27.031177+00:00",
+  "reviewed_input_fingerprint": "b75d588d48869563dc3c57978fd09edb1ca7f730ef81c6e112a6d23bb50b6a30",
+  "runtime_tree_sha256": "16fab379c2f8c8ec949cfee877e8ce1cef3ef01eac265fd3779544b0c4303028",
+  "schema": 1,
+  "source_commit": "5ae4c4f2290a333af066dacf7b028a1c1580580e",
+  "source_tree": "11c54998756e119842b3620babc2deea04e359dc",
+  "workflow_run_id": 48208916638,
+  "workflow_url": "https://github.com/Julesc013/disktest/actions/runs/48208916638"
+}

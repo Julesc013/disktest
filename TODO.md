@@ -1,6 +1,6 @@
 # DiskTest completion TODO
 
-Current work: RC6 completion, 9 December 2026 (AEDT).
+RC6 software, documentation and delivery completed, 9 December 2026 (AEDT).
 [RC6 plan](docs/0.9.0/rc6/PLAN.md) ·
 [Current status](docs/0.9.0/rc6/STATUS.md) ·
 [Roadmap](docs/ROADMAP.md) ·
@@ -14,11 +14,11 @@ candidate with its own source, verification and publication.
 
 ## RC6 software, delivery and documentation
 
-This is the software review checkpoint before publication. The sealed candidate
-workflow executes the remaining publication-phase items. Its live result is on
-[the release page](https://github.com/Julesc013/disktest/releases/tag/v0.9.0-rc.6);
-[the development checklist](https://github.com/Julesc013/disktest/blob/dev/TODO.md)
-records subsequent closeout without changing the downloaded source snapshot.
+RC6 is [published](https://github.com/Julesc013/disktest/releases/tag/v0.9.0-rc.6) and its complete
+[final workflow](https://github.com/Julesc013/disktest/actions/runs/48208916638) passed, including actual public-download
+verification. Original receipts are [retained](docs/0.9.0/rc6/receipts/publication-5ae4c4f/README.md).
+This is the later development closeout; packaged files retain their dated
+prepublication checkpoint and link to current state.
 
 - [x] Recover actual RC5 tag, commit, release, seven assets and successful
   independent public-download verification; retain its original receipt.
@@ -35,11 +35,11 @@ records subsequent closeout without changing the downloaded source snapshot.
   original failures, skips and their resolutions.
 - [x] Review current gate-specific evidence and requirement associations
   without relabelling historical execution commits.
-- [ ] Run the final sealed-source candidate workflow and publish the new
+- [x] Run the final sealed-source candidate workflow and publish the new
   ordinary, non-latest RC6 prerelease, preserving RC5.
-- [ ] Independently verify actual public downloads, source/checksums/rebuild
+- [x] Independently verify actual public downloads, source/checksums/rebuild
   and safe entry routes; retain the resulting receipt on dev.
-- [ ] Apply the prepared product homepage README after successful public
+- [x] Apply the prepared product homepage README after successful public
   verification, preserving the stable runtime and latest stable release.
 
 ## Completed RC5 software and documentation

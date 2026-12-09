@@ -209,11 +209,4 @@ The [conditional-scope record](0.9.0/CONDITIONAL-SCOPE.md) names the 0.9 decisio
 
 ### Canonical event and activity projection
 
-The application parent assigns event IDs (session plus sequence), UTC and monotonic
-timing. Verbose and JSONL expose the exact command identity, input and stop fields
-without repeating opaque native output. Dialogue presentation and canonical
-resolution share a decision ID; internal local-I/O attempts and terminal status
-share an activity ID. A result before the journal closes is distinct from actual
-journal delivery. Internal actor/evidence outcomes are not authorization or
-completed operation credit. Schema 1 additions are backward-compatible additive
-fields; consumers must not assume an exhaustive event kind list.
+The application parent assigns event IDs (session plus sequence), UTC and monotonic timing. Verbose and JSONL expose the exact command identity, input and stop fields without repeating opaque native output. Dialogue presentation and canonical resolution share a decision ID; internal local-I/O attempts and terminal status share an activity ID. A result before the journal closes is distinct from actual journal delivery. Internal actor/evidence outcomes are not authorization or completed operation credit. Schema 1 additions are backward-compatible additive fields; consumers must not assume an exhaustive event kind list.

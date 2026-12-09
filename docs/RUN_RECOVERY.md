@@ -1,15 +1,22 @@
 # Interruption and run recovery — 0.9.0 candidate
 
-DiskTest supports continuing a paused live operation and reusing saved settings after a process has ended. These have different evidence and approval rules.
+DiskTest distinguishes a paused owned worker, a recoverable native interruption within an approved invocation, and a new process restoring old settings. Each has a different evidence and authority boundary.
 
 | Situation | Available action | What carries forward |
 | --- | --- | --- |
 | The same process still owns a paused operation | Review the status and choose Yes at **Resume this run** | The existing approved plan and that process's recorded progress, subject to current execution checks |
+| A settled native surface command is interrupted for a recognized recoverable cause | Auto/Ask can repeat its bounded read, compare, zero-write or exact sample | Exact completed checkpoints in the same invocation; no credit for unproved in-flight bytes |
 | A logged run was interrupted or stopped and has a matching recovery record | Reuse its settings, review the new plan and approve a fresh procedure | Validated selections and historical context only; every selected stage starts afresh |
 | Only a text log exists, or logging was off | Review the old evidence manually and start a fresh audited invocation | No automatic settings restoration or completed-stage credit |
 | The target, required observations or loaded policy no longer matches the record | Select and review settings afresh | The rejected record grants no permission or coverage |
 
-Startup inventory preferences are invocation-only in RC5. The reviewed saved-run recovery field schema does not serialize or reapply them, and older recordings retain their original selection meanings.
+Startup inventory preferences are invocation-only. The reviewed saved-run recovery field schema does not serialize or reapply them, and older recordings retain their original selection meanings.
+
+## Recover a settled surface interruption
+
+For larger full-device workloads the reviewed plan divides the exposed logical range into roughly 16 GiB checkpoints, with aligned boundaries and at most 1,024 extents. A completed exact read or write with required persistence becomes accepted evidence. A recognized pure interruption can replay the interrupted extent from the last accepted checkpoint, including up to 1 GiB of prior accepted read/compare coverage or 64 MiB of prior persisted zero-write coverage. The entire unproved extent is repeated, so actual replay can exceed the overlap. A bounded CRC sample is repeated only in its original exact scope.
+
+The replacement must use the same target, operation, reviewed effect and end boundary. DiskTest revalidates geometry, ownership, current use, health, permission and evidence destination first; the earlier worker must be settled. Overlap never inflates unique coverage. Recovery obeys Auto/Ask/Stop, retries and the shared time/attempt limits. It is not permitted after explicit Skip/Quit, an unresolved worker, mixed I/O/media evidence, changed identity, lost output or an unsafe gate. A write is never inferred to have completed from interrupted progress. Targeted I/O-fault investigation is separate; see [diagnostics and limits](DIAGNOSTICS_AND_LIMITS.md#what-recovery-is-allowed-to-do).
 
 ## Pause, return or quit deliberately
 

@@ -1,91 +1,40 @@
 # Changelog
 
-Published release assets and validation receipts identify the exact delivered
-source. Historical entries describe their own revisions, not a validation of
-later changes.
+Published release assets and validation receipts identify the exact delivered source. Historical entries describe their own revisions, not a validation of later changes.
+
+## 0.9.0-rc.7
+
+- Support verified positive logical sectors divisible by 512 through aligned direct-read/zero/sample planning; incompatible filesystems and specialist restrictions remain independently assessed.
+- Divide larger surface work into exact aligned checkpoints and recover pure settled interruptions within the approved invocation, with 1 GiB read/compare and 64 MiB persisted-zero overlap. Do not credit unproved in-flight bytes or duplicate coverage.
+- Prioritize bounded logical-range diagnostic rereads and authorized deterministic zero retests, using native request boundaries or fresh address-bearing ATA/NVMe logs. Preserve original unexplained I/O errors and decisive media-failure evidence.
+- Replace public transfer dispositions with STOP, separate them from evidence-limited HOLD, and provide the Result/Why/Next action for each outcome, including locked targets.
+- Preserve temperature-off behavior and reviewed saved-settings migrations, add six simulator scenarios and exact boundary, recovery-policy, eight-process and disposable-file checks, and consolidate user-facing guides.
 
 ## 0.9.0-rc.6
 
-- Preserve explicit data-preservation and strict read-engine selections in
-  RC6 recovery records. Accept the reviewed RC5-to-RC6 and RC6-to-RC6 migrations
-  while retaining fresh target approval and zero inherited completed coverage.
-- Carry the complete startup, native-control, delivery-route and 82-screen
-  qualification into successor candidates. A version change no longer skips
-  RC5-only verification branches or accepts historical captures as current.
-- Bind managed installation rehearsal to the actual candidate version and
-  retain its administrator-owned disposable lifecycle receipt in permanent
-  validation. Publication independently rechecks installer, harness, archive,
-  source identity, upgrade, rollback, downgrade and removal evidence.
-- Preflight every format-builder destination before writing. Refuse a tracked
-  output collision without overwriting it or leaving partial distribution
-  outputs. Read only runtime/build members when assembling compact formats;
-  preserve complete source evidence and reproducible artifact bytes.
-- Recover and retain RC5's original public-download verification, reconcile
-  stale publication TODOs and requirement dispositions, and establish one
-  current RC6 checkpoint and roadmap with honest hardware/operator boundaries.
-- Explain compact pyz, complete portable source, managed prefixes and Python
-  packages with exact examples and local effects. Add administrator-owned
-  staging instructions and absolute version-specific release guide links.
-- Make fresh public-download verification a separate dependent release job,
-  retaining exact asset and smoke evidence without republishing on retry.
+- Preserve explicit data-preservation and strict read-engine selections in RC6 recovery records. Accept the reviewed RC5-to-RC6 and RC6-to-RC6 migrations while retaining fresh target approval and zero inherited completed coverage.
+- Carry the complete startup, native-control, delivery-route and 82-screen qualification into successor candidates. A version change no longer skips RC5-only verification branches or accepts historical captures as current.
+- Bind managed installation rehearsal to the actual candidate version and retain its administrator-owned disposable lifecycle receipt in permanent validation. Publication independently rechecks installer, harness, archive, source identity, upgrade, rollback, downgrade and removal evidence.
+- Preflight every format-builder destination before writing. Refuse a tracked output collision without overwriting it or leaving partial distribution outputs. Read only runtime/build members when assembling compact formats; preserve complete source evidence and reproducible artifact bytes.
+- Recover and retain RC5's original public-download verification, reconcile stale publication TODOs and requirement dispositions, and establish one current RC6 checkpoint and roadmap with honest hardware/operator boundaries.
+- Explain compact pyz, complete portable source, managed prefixes and Python packages with exact examples and local effects. Add administrator-owned staging instructions and absolute version-specific release guide links.
+- Make fresh public-download verification a separate dependent release job, retaining exact asset and smoke evidence without republishing on retry.
 
 ## 0.9.0-rc.5
 
-- Unify the common adaptive inventory, target selection, procedure review and
-  execution model. Add blank-default and generation-bound paginated selection,
-  explicit current layout/effect warnings, and fresh target/geometry/authority
-  binding before operation dispatch.
-- Restore ordinary HP/HPE full-read default and selected/required HDD zeroing
-  under the normal gates; prioritize explicit 3PAR evidence. Permit eligible
-  EMC/Sun/3PAR baseline/full-read/post without mutation; local completion uses
-  transfer-local (exit 4) and retains intended-system obligations. Add reviewed
-  voluntary Preserve data and exact-part classification without importing
-  authority or removing independent restrictions.
-- Distinguish automatic, preferred and strict read selection; correct the exact
-  fio zero-I/O/settled initialization-rejection recovery and retain malformed,
-  mixed, partial and unresolved negative controls. Separate native logical
-  capacity/count/alignment/protection observations, and parse supported
-  sg_readcap READ CAPACITY(16) text without converting formats.
-- Keep typed selection defaults, origins, current explicit self-test/coverage
-  requirements, provider and operation metadata consistent across CLI,
-  preference, review and compatible restored settings. Expose target-free
-  config show/validate/template. Material changes invalidate stale approval.
-- Add bounded common Adaptive/stock/kernel/custom/none startup routes, per-route
-  timeout, ordinary-provider custody, literal argv and byte-accounted fallback.
-  Preserve the independent companion and explicit shell/managed opt-out.
-- Decompose canonical context and execution/capability/status ownership,
-  independent effect and completion checks, one terminal lifecycle or explicit
-  unresolved actor, exactly attributed observations and detached report
-  snapshots. Defer unused owners from nonexecuting startup paths.
-- Add parent-owned journal/event sequence, protected segments and delivery
-  receipts; complete native stream reconstruction and typed command/dialogue/
-  internal I/O records. Independent normal/concise/verbose/debug display and
-  none/concise/normal/verbose/debug recording; default-on Debug files, one
-  machine document or JSONL, preserved explicit None and no helper log for
-  help/version. Reuse only validated settings in a fresh approved run.
-- Expand review/editor effective states, work-order and preservation review,
-  protected default-No controls, actual last reported progress, current worker/
-  task/advisory/firmware/recording observations, and Result/Why/Next distinctions.
-  Retain exact synthetic, disposable-process and delivery captures.
-- Deliver reproducible full source ZIP, single-file pyz, wheel and sdist. Add
-  read-only coherent installer status, exact managed ownership/conflict,
-  preview/apply/recovery/rollback/downgrade and isolated system/user/custom/
-  portable lifecycle. Preserve Bash/Zsh and independent companion boundaries.
-- Expand the required interpreter and Linux userspace matrix, native disposable
-  file and upstream fio controls, fixed paired performance budgets, bounded
-  long-run stream/ledger tests and traceable screen/requirement review.
-  Correct the stable version-owner publication trigger and prepare explicit
-  known stable-version settings migrations without authorizing past work.
-- Require reviewed exact tracked-input fingerprint and gate-specific records
-  before publication; keep stable hardware/operator/company/design acceptance
-  separate. Reconcile the version-neutral product README, guides, roadmap and
-  precise download/installation routes.
+- Unify the common adaptive inventory, target selection, procedure review and execution model. Add blank-default and generation-bound paginated selection, explicit current layout/effect warnings, and fresh target/geometry/authority binding before operation dispatch.
+- Restore ordinary HP/HPE full-read default and selected/required HDD zeroing under the normal gates; prioritize explicit 3PAR evidence. Permit eligible EMC/Sun/3PAR baseline/full-read/post without mutation; local completion uses transfer-local (exit 4) and retains intended-system obligations. Add reviewed voluntary Preserve data and exact-part classification without importing authority or removing independent restrictions.
+- Distinguish automatic, preferred and strict read selection; correct the exact fio zero-I/O/settled initialization-rejection recovery and retain malformed, mixed, partial and unresolved negative controls. Separate native logical capacity/count/alignment/protection observations, and parse supported sg_readcap READ CAPACITY(16) text without converting formats.
+- Keep typed selection defaults, origins, current explicit self-test/coverage requirements, provider and operation metadata consistent across CLI, preference, review and compatible restored settings. Expose target-free config show/validate/template. Material changes invalidate stale approval.
+- Add bounded common Adaptive/stock/kernel/custom/none startup routes, per-route timeout, ordinary-provider custody, literal argv and byte-accounted fallback. Preserve the independent companion and explicit shell/managed opt-out.
+- Decompose canonical context and execution/capability/status ownership, independent effect and completion checks, one terminal lifecycle or explicit unresolved actor, exactly attributed observations and detached report snapshots. Defer unused owners from nonexecuting startup paths.
+- Add parent-owned journal/event sequence, protected segments and delivery receipts; complete native stream reconstruction and typed command/dialogue/ internal I/O records. Independent normal/concise/verbose/debug display and none/concise/normal/verbose/debug recording; default-on Debug files, one machine document or JSONL, preserved explicit None and no helper log for help/version. Reuse only validated settings in a fresh approved run.
+- Expand review/editor effective states, work-order and preservation review, protected default-No controls, actual last reported progress, current worker/ task/advisory/firmware/recording observations, and Result/Why/Next distinctions. Retain exact synthetic, disposable-process and delivery captures.
+- Deliver reproducible full source ZIP, single-file pyz, wheel and sdist. Add read-only coherent installer status, exact managed ownership/conflict, preview/apply/recovery/rollback/downgrade and isolated system/user/custom/ portable lifecycle. Preserve Bash/Zsh and independent companion boundaries.
+- Expand the required interpreter and Linux userspace matrix, native disposable file and upstream fio controls, fixed paired performance budgets, bounded long-run stream/ledger tests and traceable screen/requirement review. Correct the stable version-owner publication trigger and prepare explicit known stable-version settings migrations without authorizing past work.
+- Require reviewed exact tracked-input fingerprint and gate-specific records before publication; keep stable hardware/operator/company/design acceptance separate. Reconcile the version-neutral product README, guides, roadmap and precise download/installation routes.
 
-See the [release notes](docs/RELEASE_0.9.0-rc.5.md),
-[qualification record](docs/0.9.0/QUALIFICATION-STATUS.md), and
-[historical implementation evidence](docs/0.9.0/rc5/IMPLEMENTATION-STATUS.md)
-for exact scope, failures, fixes and tested source. No physical acceptance is
-implied.
+See the [release notes](docs/RELEASE_0.9.0-rc.5.md), [qualification record](docs/0.9.0/QUALIFICATION-STATUS.md), and [historical implementation evidence](docs/0.9.0/rc5/IMPLEMENTATION-STATUS.md) for exact scope, failures, fixes and tested source. No physical acceptance is implied.
 
 ## 0.9.0-rc.4 — 6 December 2026
 
@@ -125,158 +74,76 @@ Software candidate for 0.9.0, with physical-device and unassisted operator quali
 
 ## 0.8.5
 
-- Correct the earlier HP/HPE workshop-policy interpretation: use a default
-  full read within the common procedure while permitting applicable metadata,
-  filesystem and front/tail sample checks. An explicitly selected HDD full zero
-  write uses the ordinary approval and execution requirements. Eligible
-  HP/HPE SSDs use the same opt-in discard rules as other SSDs. Retain actual
-  site, preservation, capability and ownership restrictions.
-- Include a supported conditional extended firmware self-test in the default
-  reviewed plan. Run it only if no full host pass completes and continued
-  testing is permitted; successful host coverage makes it Not needed. Respect
-  explicit self-test/step selections and retain unmet host coverage requirements.
-- Replace the interactive exception sequence with one concise continuation
-  decision: show the condition, changed operations and consequences, then ask
-  Yes/No. Yes approves and starts that exact scope; No or Enter grants nothing
-  and opens a separate quit question.
-- Remove the numeric offer for a single eligible condition, separate risk
-  acknowledgement, reference/reason entry, typed target confirmation and repeated
-  Start from the interactive continuation path.
-- Record the actual Yes/No approval method and bind it to the verified target,
-  plan and original diagnostic observations. Keep the explicit structured
-  `--exception` contract for existing argument-mode callers.
-- Escape line breaks and tabs in automatically recorded exception reasons,
-  so wrapped native diagnostics do not cause a false continuation refusal.
-  Preserve the complete original diagnostic evidence and its approval binding.
-- Use consistent binary questions with a visible Enter default and `y`/`n`
-  aliases. Work-order and physical-target confirmation default to No; an
-  unresolved work-order check no longer needs a separate Unsure choice.
-- Make optional completed-stage pauses wait for Enter to resume the approved
-  plan. Keep Ctrl+C controls open through repeated interruptions, and default
-  **Quit this run?** to No so declining to quit returns to the pending decision.
-  Retain worker containment, current-state rechecks and incomplete coverage.
-- Use compact labels, spacing and semantic emphasis for decisions, retaining
-  clear erasure and missing-coverage consequences on narrow and plain terminals.
-  Cap program-composed output at 100 columns and show bounded native excerpts
-  in normal display mode while retaining independently selected log detail.
-- End final screens with **Result / Why / Next**, including a concrete cause
-  and case-specific next action. Keep canonical audit dispositions and exit
-  codes unchanged.
-- Save bounded private settings-recovery records beside enabled logs, with
-  atomic supervised writes and exact observed target/policy matching. Offer
-  recent matching records from the selected directory, or review a specific
-  record through interactive `--recover PATH`. Restore selections into a new
-  approved procedure; never import old coverage, exceptions or write offsets.
-  With logging off, explicitly report that saved recovery is unavailable.
-- Regenerate actual terminal interactions and their source-bound capture
-  evidence for the revised flow; retain the complete regression/release gates.
+- Correct the earlier HP/HPE workshop-policy interpretation: use a default full read within the common procedure while permitting applicable metadata, filesystem and front/tail sample checks. An explicitly selected HDD full zero write uses the ordinary approval and execution requirements. Eligible HP/HPE SSDs use the same opt-in discard rules as other SSDs. Retain actual site, preservation, capability and ownership restrictions.
+- Include a supported conditional extended firmware self-test in the default reviewed plan. Run it only if no full host pass completes and continued testing is permitted; successful host coverage makes it Not needed. Respect explicit self-test/step selections and retain unmet host coverage requirements.
+- Replace the interactive exception sequence with one concise continuation decision: show the condition, changed operations and consequences, then ask Yes/No. Yes approves and starts that exact scope; No or Enter grants nothing and opens a separate quit question.
+- Remove the numeric offer for a single eligible condition, separate risk acknowledgement, reference/reason entry, typed target confirmation and repeated Start from the interactive continuation path.
+- Record the actual Yes/No approval method and bind it to the verified target, plan and original diagnostic observations. Keep the explicit structured `--exception` contract for existing argument-mode callers.
+- Escape line breaks and tabs in automatically recorded exception reasons, so wrapped native diagnostics do not cause a false continuation refusal. Preserve the complete original diagnostic evidence and its approval binding.
+- Use consistent binary questions with a visible Enter default and `y`/`n` aliases. Work-order and physical-target confirmation default to No; an unresolved work-order check no longer needs a separate Unsure choice.
+- Make optional completed-stage pauses wait for Enter to resume the approved plan. Keep Ctrl+C controls open through repeated interruptions, and default **Quit this run?** to No so declining to quit returns to the pending decision. Retain worker containment, current-state rechecks and incomplete coverage.
+- Use compact labels, spacing and semantic emphasis for decisions, retaining clear erasure and missing-coverage consequences on narrow and plain terminals. Cap program-composed output at 100 columns and show bounded native excerpts in normal display mode while retaining independently selected log detail.
+- End final screens with **Result / Why / Next**, including a concrete cause and case-specific next action. Keep canonical audit dispositions and exit codes unchanged.
+- Save bounded private settings-recovery records beside enabled logs, with atomic supervised writes and exact observed target/policy matching. Offer recent matching records from the selected directory, or review a specific record through interactive `--recover PATH`. Restore selections into a new approved procedure; never import old coverage, exceptions or write offsets. With logging off, explicitly report that saved recovery is unavailable.
+- Regenerate actual terminal interactions and their source-bound capture evidence for the revised flow; retain the complete regression/release gates.
 
-See the [patch work record](docs/WORK_0.8.5.md) and
-[release notes](docs/RELEASE_0.8.5.md). The release's `VALIDATION.json` identifies
-which checks executed against the delivered source; physical qualification is
-not inferred from software or terminal tests.
+See the [patch work record](docs/WORK_0.8.5.md) and [release notes](docs/RELEASE_0.8.5.md). The release's `VALIDATION.json` identifies which checks executed against the delivered source; physical qualification is not inferred from software or terminal tests.
 
 ## 0.8.4
 
-- Review newly supplied workshop logs separately from historical source,
-  generated simulations, duplicate transcripts and unrelated appliance logs.
-- Correct diagnostic-only disposition: local access, telemetry and locked-device
-  problems produce HOLD; TRANSFER requires an established specialist route or
-  unsupported native format. This changes presentation and exit classification,
-  not permission to execute a workload.
-- Recover a source-known unsupported SCSI general statistics/performance page
-  through independently checked core SMART evidence. Reserved historical
-  self-test types do not become current test failures or completion credit.
-- Retain actual media, path, checksum, ownership, unknown current activity and
-  incomplete coverage findings. No general SMART-status override is added.
-- Add `H-DIAGNOSTIC-EVIDENCE` for a bounded missing-health condition when
-  independent target, geometry, ownership, required security and current-activity checks
-  establish the permitted host-workload scope. The original missing evidence
-  remains open and prevents a full technical PASS.
-- Offer eligible exception review directly, with case-specific risk/effects,
-  default-no acknowledgement, authority/job reference and reason, a second
-  target-bound confirmation, and separate approval of the resulting plan.
-- Bind diagnostic exceptions to their observed cause and evidence state;
-  target, material plan or evidence changes require fresh review. Firmware
-  self-test, discard and removal do not inherit missing-health permission.
-- Retain health observations from every diagnostic attempt. Worsening, reset or
-  lost counters in an alternative query remain visible and stop progression;
-  a later investigation cannot replace the observations originally approved.
-- Let independently safe selected work proceed without an unnecessary override;
-  missing evidence or an unavailable prerequisite cannot earn omitted coverage.
-- Name partial HDD/SSD plans from their selected coverage, and retain captured
-  partial SMART output with an explicit unverified label and command provenance.
-- Make terminal capture tolerate PTY reads split inside a colour sequence while
-  continuing to reject invalid controls in completed captures.
-- Extend recorded-response, invalidation and terminal-flow regressions while
-  preserving real faults and unsafe-state fixtures as restrictive cases.
-- Accept the current literal version in the performance harness while retaining
-  the immutable 0.8.2 comparison baseline and strict source/receipt bindings.
+- Review newly supplied workshop logs separately from historical source, generated simulations, duplicate transcripts and unrelated appliance logs.
+- Correct diagnostic-only disposition: local access, telemetry and locked-device problems produce HOLD; TRANSFER requires an established specialist route or unsupported native format. This changes presentation and exit classification, not permission to execute a workload.
+- Recover a source-known unsupported SCSI general statistics/performance page through independently checked core SMART evidence. Reserved historical self-test types do not become current test failures or completion credit.
+- Retain actual media, path, checksum, ownership, unknown current activity and incomplete coverage findings. No general SMART-status override is added.
+- Add `H-DIAGNOSTIC-EVIDENCE` for a bounded missing-health condition when independent target, geometry, ownership, required security and current-activity checks establish the permitted host-workload scope. The original missing evidence remains open and prevents a full technical PASS.
+- Offer eligible exception review directly, with case-specific risk/effects, default-no acknowledgement, authority/job reference and reason, a second target-bound confirmation, and separate approval of the resulting plan.
+- Bind diagnostic exceptions to their observed cause and evidence state; target, material plan or evidence changes require fresh review. Firmware self-test, discard and removal do not inherit missing-health permission.
+- Retain health observations from every diagnostic attempt. Worsening, reset or lost counters in an alternative query remain visible and stop progression; a later investigation cannot replace the observations originally approved.
+- Let independently safe selected work proceed without an unnecessary override; missing evidence or an unavailable prerequisite cannot earn omitted coverage.
+- Name partial HDD/SSD plans from their selected coverage, and retain captured partial SMART output with an explicit unverified label and command provenance.
+- Make terminal capture tolerate PTY reads split inside a colour sequence while continuing to reject invalid controls in completed captures.
+- Extend recorded-response, invalidation and terminal-flow regressions while preserving real faults and unsafe-state fixtures as restrictive cases.
+- Accept the current literal version in the performance harness while retaining the immutable 0.8.2 comparison baseline and strict source/receipt bindings.
 
-See the [field findings](docs/WORK_0.8.4.md) for scope, evidence boundaries and
-remaining workshop observations, and [release notes](docs/RELEASE_0.8.4.md) for
-the stable software contract. The release's `VALIDATION.json` identifies the
-executed final checks and their exact packaged source.
+See the [field findings](docs/WORK_0.8.4.md) for scope, evidence boundaries and remaining workshop observations, and [release notes](docs/RELEASE_0.8.4.md) for the stable software contract. The release's `VALIDATION.json` identifies the executed final checks and their exact packaged source.
 
 ## 0.8.3
 
 ### Improved
 
 - One typed setting schema for CLI, preferences and interactive scalar controls.
-- Focused timing/read submenus, local `0`/Enter/Back navigation, concise edit
-  confirmation and explicit full-plan redisplay.
-- Inapplicable SSD discard controls are omitted from HDD and restricted menus;
-  the remaining setting numbers stay stable.
-- Transactional global and step-override validation, including effective
-  cross-field read settings; material changes invalidate execution approval.
-- Smaller command-capture, evidence-assessment and native-identity/geometry
-  responsibilities inside the single-file runtime.
-- Frozen command provenance and executable continuity checks after capability
-  observation, with unknown and simulated version state kept explicit.
+- Focused timing/read submenus, local `0`/Enter/Back navigation, concise edit confirmation and explicit full-plan redisplay.
+- Inapplicable SSD discard controls are omitted from HDD and restricted menus; the remaining setting numbers stay stable.
+- Transactional global and step-override validation, including effective cross-field read settings; material changes invalidate execution approval.
+- Smaller command-capture, evidence-assessment and native-identity/geometry responsibilities inside the single-file runtime.
+- Frozen command provenance and executable continuity checks after capability observation, with unknown and simulated version state kept explicit.
 - Human and JSON host inventory using bounded, target-free version queries.
 
 ### Validation and delivery
 
 - Per-method and subtest-aware regression receipts with complete input bindings.
-- A machine-checked software evidence map for all 19 physical cases/190 checklist
-  items, retaining pending physical observations and company acceptance.
+- A machine-checked software evidence map for all 19 physical cases/190 checklist items, retaining pending physical observations and company acceptance.
 - Expanded actual PTY journeys, screenshots and a pinned 0.8.1 comparison.
 - Same-host software latency/CPU/memory profiling against immutable 0.8.2.
-- Python 3.8/3.12/3.15 release gates, native regular-file integration and strict
-  independent validation-receipt assembly.
+- Python 3.8/3.12/3.15 release gates, native regular-file integration and strict independent validation-receipt assembly.
 - Reproducible archival packaging for nine authenticated historical runtimes.
-- Interrupted historical draft publication resumes by verifying existing assets
-  and uploading only missing ones, without changing the latest release.
-- Publication preflight supports Actions installation tokens without relying on
-  user-only permission metadata. A live trusted-development check verifies
-  release access without creating a tag, draft or asset.
-- A prioritized maintenance and qualification roadmap with explicit closure
-  evidence for remaining software, hardware and owner decisions.
+- Interrupted historical draft publication resumes by verifying existing assets and uploading only missing ones, without changing the latest release.
+- Publication preflight supports Actions installation tokens without relying on user-only permission metadata. A live trusted-development check verifies release access without creating a tag, draft or asset.
+- A prioritized maintenance and qualification roadmap with explicit closure evidence for remaining software, hardware and owner decisions.
 
 ### Correctness checks
 
-- New systematic regressions cover missing required stages/dependencies, stale
-  approval, restricted effects, incomplete native receipts and diagnostic routes.
-- Deallocation coverage remains distinct from reads, writes, comparison and
-  persistence; it cannot provide credit for those requirements.
+- New systematic regressions cover missing required stages/dependencies, stale approval, restricted effects, incomplete native receipts and diagnostic routes.
+- Deallocation coverage remains distinct from reads, writes, comparison and persistence; it cannot provide credit for those requirements.
 - Known unsupported physical/native capabilities remain explicitly restricted.
-- JSON evidence is limited to 128 nested containers before decoding on every
-  supported interpreter. Complete or partial malformed final fio frames cannot
-  reuse an earlier progress snapshot as completion evidence.
+- JSON evidence is limited to 128 nested containers before decoding on every supported interpreter. Complete or partial malformed final fio frames cannot reuse an earlier progress snapshot as completion evidence.
 
-See [release notes](docs/RELEASE_0.8.3.md) and the published `VALIDATION.json` for
-the executed results and their limits.
+See [release notes](docs/RELEASE_0.8.3.md) and the published `VALIDATION.json` for the executed results and their limits.
 
 ## 0.8.2
 
-Recovered the complete development project from verified 0.8.1 source, restored
-the regression corpus and anonymized field fixtures, reorganized the startup
-review/settings, and introduced reproducible releases with permanent validation
-receipts. Settings return became a separate `0`/Enter action. See the
-[0.8.2 notes](docs/RELEASE_0.8.2.md).
+Recovered the complete development project from verified 0.8.1 source, restored the regression corpus and anonymized field fixtures, reorganized the startup review/settings, and introduced reproducible releases with permanent validation receipts. Settings return became a separate `0`/Enter action. See the [0.8.2 notes](docs/RELEASE_0.8.2.md).
 
 ## Earlier recovered versions
 
-See [historical source archives](docs/HISTORY.md) for exact commit and runtime
-identities. The recovered originals do not establish publication dates or
-current software/hardware qualification. Versions 0.6.0 and 0.7.0 remain missing.
+See [historical source archives](docs/HISTORY.md) for exact commit and runtime identities. The recovered originals do not establish publication dates or current software/hardware qualification. Versions 0.6.0 and 0.7.0 remain missing.

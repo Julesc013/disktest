@@ -548,7 +548,9 @@ class Execution:
         self.runner.pause_mode = "worker" if workload else "boundary"
         self.runner.operation_label = self.active_step.title if self.active_step else "Preflight / diagnostic command"
         if timeout is None:
-            timeout = self.config.timeout or (max(600.0, min(604800.0, self.device.size / float(constants.MIB) + 600.0)) if workload else 120.0)
+            scope = surface_recovery.checked_extent(argv, self.device.logical) if workload else None
+            transfer_size = scope.length if scope is not None else self.device.size
+            timeout = self.config.timeout or (max(600.0, min(604800.0, transfer_size / float(constants.MIB) + 600.0)) if workload else 120.0)
         try:
             result = self.runner.run(argv, timeout=timeout, display=display)
         except BaseException as exc:
@@ -1989,10 +1991,10 @@ class Execution:
                                  "observed" if verified else "unresolved", "Original fault remains recorded",
                                  dict(command_contracts.command_evidence(followup), offset=start, length=length,
                                       address_source=origin, qualification_credit=False))
-                    with self.recovery.safety():
-                        self.diagnostic_gate()
                     if followup.interrupted or followup.timed_out or followup.skipped:
                         return
+                    with self.recovery.safety():
+                        self.diagnostic_gate()
                 except dispatch.RecoveryDenied as exc:
                     self.outcome.diagnostic_notes.append(str(exc))
                     return
@@ -2056,8 +2058,9 @@ class Execution:
             self.recovery.authorize(route)
             # Read-only diagnosis is still useful after a growing media
             # counter; a decisive media fault prohibits diagnostic writes.
-            with self.recovery.safety():
-                self.diagnostic_gate()
+            if write_retest:
+                with self.recovery.safety():
+                    self.diagnostic_gate()
             if write_retest and not self.outcome.media_failed:
                 self.retest_zero_window(route, result, scope, window)
             else:
@@ -2072,6 +2075,10 @@ class Execution:
         except (runtime_errors.IdentityConflict, runtime_errors.TargetStateStop, runtime_errors.AuthorityConflict) as exc:
             self.outcome.stopped_unsafe = True
             self.outcome.diagnostic_notes.append("Bounded error-range investigation stopped: " + str(exc))
+            return True
+        except (runtime_errors.Cancelled, KeyboardInterrupt) as exc:
+            self.outcome.session_interrupted = True
+            self.outcome.diagnostic_notes.append("Bounded error-range investigation interrupted: " + str(exc))
             return True
         except (runtime_errors.CheckError, OSError) as exc:
             self.outcome.diagnostic_notes.append("Bounded error-range investigation stopped: " + str(exc))

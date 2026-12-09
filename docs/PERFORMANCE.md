@@ -25,7 +25,7 @@ Every measured DiskTest command contains `--simulate`, `--no-log`, `--color neve
 | --- | --- | --- |
 | `hdd-default` | Ordinary HDD procedure | PASS and complete full zero-write coverage |
 | `ssd-default` | Ordinary SSD procedure | PASS and complete full logical read |
-| `restricted-oem` | Restricted unusual-format target | Diagnostics-only transfer; no displayed writer |
+| `restricted-oem` | Restricted unusual-format target | Diagnostics-only STOP; no displayed writer |
 | `encrypted-read` | Preserved encrypted layout | Required write evidence remains incomplete; permitted full read completes |
 | `plan-only-startup` | Discovery, planning and exact command preview | No test starts |
 

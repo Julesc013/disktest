@@ -396,6 +396,12 @@ def verify(root, suite_report=None):
     require(not broken, 'README/document relative links resolve' +
             (': ' + repr(broken) if broken else ''))
 
+    if (root / "tools/check_public_markdown.py").is_file():
+        from check_public_markdown import check as check_markdown
+        formatting = check_markdown(root, version)
+        require(not formatting, "Public prose wraps naturally and release body starts with substance" +
+                (": " + "; ".join(formatting) if formatting else ""))
+
     verify_startup_captures(root, version, source_hash, require)
     control_captures = verify_control_gallery(root, version)
     if control_captures is not None:

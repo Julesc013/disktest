@@ -1,32 +1,12 @@
 # DiskTest terminal gallery
 
-Every frame comes from an actual DiskTest process or managed disposable-file
-fixture driven through a Linux terminal. The canonical procedure hardware is
-synthetic. The native-control supplement uses actual GNU dd/Python processes and
-owned regular files, never disk devices.
+Every frame comes from an actual DiskTest process or managed disposable-file fixture driven through a Linux terminal. The canonical procedure hardware is synthetic. The native-control supplement uses actual GNU dd/Python processes and owned regular files, never disk devices.
 
-The canonical, native-control and delivery/provider manifests retain exact
-runtime/generator identity, arguments, dimensions, responses, raw/printable
-buffers, viewport text and PNG hashes. The integrated runtime
-`963589403b0ebca4851e8ba1e1b01b538cab3becdf1ccc5fe2c7b784c4067124`
-has 128 startup sessions (408 images, 1,162 prompts), 19 control sessions
-(44 images) and 135 delivery/provider sessions (218 images).
-Earlier manifests and frames remain at their original Git commits.
+The canonical, native-control and delivery/provider manifests retain exact runtime/generator identity, arguments, dimensions, responses, raw/printable buffers, viewport text and PNG hashes. Their manifests state the actual source-bound session, image and prompt counts. Earlier manifests and frames remain at their original Git commits.
 
-[Browse procedure captures](images/index.html) ·
-[Canonical manifest](images/startup-manifest.json) ·
-[Browse native controls](0.9.0/rc5/control-gallery/index.html) ·
-[Control manifest](0.9.0/rc5/control-gallery/control-manifest.json) ·
-[Route manifest](0.9.0/rc5/route-gallery/route-manifest.json)
+[Browse procedure captures](images/index.html) · [Canonical manifest](images/startup-manifest.json) · [Browse native controls](0.9.0/rc5/control-gallery/index.html) · [Control manifest](0.9.0/rc5/control-gallery/control-manifest.json) · [Route manifest](0.9.0/rc5/route-gallery/route-manifest.json)
 
-**Evidence boundary:** see the [live checkpoint](WORK_0.9.0.md) for the current
-source-bound qualification and any outstanding failed or unreviewed routes.
-The executable [screen-by-screen evidence map](0.9.0/rc5/screen-evidence.json)
-links all 82 registered IDs to actual cases, frames and semantic assertions. Native platform/refusal and administrator-scope variants have separate actual command receipts in the current review. A complete generator invocation
-or an image count does not prove every registered variant. Screenshots and
-fixture interactions do not substitute for unassisted operators or actual
-hardware qualification. Historical galleries stay available at their original
-Git commits and releases.
+**Evidence boundary:** see the [live checkpoint](WORK_0.9.0.md) for the current source-bound qualification and any outstanding failed or unreviewed routes. The executable [screen-by-screen evidence map](0.9.0/rc5/screen-evidence.json) links all 82 registered IDs to actual cases, frames and semantic assertions. Native platform/refusal and administrator-scope variants have separate actual command receipts in the current review. A complete generator invocation or an image count does not prove every registered variant. Screenshots and fixture interactions do not substitute for unassisted operators or actual hardware qualification. Historical galleries stay available at their original Git commits and releases.
 
 ## Corrected procedure and actual controls
 
@@ -41,12 +21,7 @@ Git commits and releases.
 | Quitting requires a separate default-No decision | [Protected quit](0.9.0/rc5/control-gallery/native-stalled-dd-80x40-quit.png) |
 | Boundary worker continues while controls stay open | [Repeated Ctrl+C status](0.9.0/rc5/control-gallery/continuing-boundary-100x40-refreshed.png) |
 
-The paused native-worker view is not an all-actor dashboard. Userspace suspension
-does not establish that queued I/O or firmware is quiescent. In narrow live rows,
-the retained count/state and no-increase age have priority; trailing freshness
-fields can clip. The expanded control view wraps the detailed fields.
-Some canonical fixtures explicitly choose no file recording to isolate the UI.
-That choice does not change the unset 0.9 debug-log default.
+The paused native-worker view is not an all-actor dashboard. Userspace suspension does not establish that queued I/O or firmware is quiescent. In narrow live rows, the retained count/state and no-increase age have priority; trailing freshness fields can clip. The expanded control view wraps the detailed fields. Some canonical fixtures explicitly choose no file recording to isolate the UI. That choice does not change the unset 0.9 debug-log default.
 
 ## From setup to result
 

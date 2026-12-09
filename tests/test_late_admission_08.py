@@ -73,8 +73,8 @@ class BoundedDiagnosticReadAdmissionTests(unittest.TestCase):
         exe, runner, probe = execution(profile="hdd", full_compare=True,
                                       step_overrides={"read": "off"}, **settings)
         exe.active_step = next(step for step in exe.plan if step.key == "compare")
-        exe.last_result = models.CommandResult(["dd", "if=" + exe.device.path, "of=/dev/null"], 1,
-            stderr="%s bytes copied, 1 s\ndd: error reading: Input/output error\n" % constants.MIB)
+        exe.last_result = models.CommandResult(command_builders.read_range_command(exe.device, exe.device.path, 0, exe.device.size), 1,
+            stderr="%s bytes copied, 1 s\ndd: error reading: Input/output error\n" % constants.MIB, actor_state="terminated")
         return exe, runner, probe
 
     def test_unselected_full_read_does_not_prohibit_bounded_diagnostic_reads(self):
@@ -83,7 +83,7 @@ class BoundedDiagnosticReadAdmissionTests(unittest.TestCase):
         self.assertTrue(plan_model.operation_gate_reasons(exe.device, exe.base_config, "read"))
         self.assertEqual(plan_model.diagnostic_read_reasons(exe.device, exe.base_config), [])
         exe.investigate_range()
-        self.assertEqual(probe.checks, 2)
+        self.assertEqual(probe.checks, 4)
         self.assertEqual(len(runner.history), 2)
         for argv in runner.history:
             self.assertEqual(argv[0], "dd")
@@ -93,23 +93,23 @@ class BoundedDiagnosticReadAdmissionTests(unittest.TestCase):
         self.assertEqual(exe.outcome.read_bytes, 0)
         self.assertEqual(exe.outcome.full_compared_bytes, 0)
         self.assertEqual(exe.outcome.coverage, {})
-        self.assertTrue(all("Original read fault remains" in f["resolution"] for f in exe.outcome.findings))
+        self.assertTrue(all("Original fault remains" in f["resolution"] for f in exe.outcome.findings))
 
     def test_new_owner_or_firmware_activity_stops_before_first_diagnostic_read(self):
         for message in ("An autonomous self-test is active", "Other processes hold target", "Kernel exclusive-use probe failed"):
             with self.subTest(message=message):
                 exe, runner, probe = self.make()
                 with mock.patch.object(probe, "revalidate", side_effect=runtime_errors.CheckError(message)) as check:
-                    with self.assertRaisesRegex(runtime_errors.CheckError, message):
-                        exe.investigate_range()
+                    self.assertTrue(exe.investigate_range())
+                self.assertTrue(any(message in note for note in exe.outcome.diagnostic_notes))
                 check.assert_called_once_with(exe.device)
                 self.assertEqual(runner.history, [])
 
     def test_ownership_and_idle_are_revalidated_before_each_attempt(self):
         exe, runner, probe = self.make()
         with mock.patch.object(probe, "revalidate", side_effect=[exe.device, runtime_errors.CheckError("Other processes hold target")]) as check:
-            with self.assertRaisesRegex(runtime_errors.CheckError, "Other processes"):
-                exe.investigate_range()
+            self.assertTrue(exe.investigate_range())
+        self.assertTrue(any("Other processes" in note for note in exe.outcome.diagnostic_notes))
         self.assertEqual(check.call_count, 2)
         self.assertEqual(len(runner.history), 1)
 
@@ -137,11 +137,12 @@ class BoundedDiagnosticReadAdmissionTests(unittest.TestCase):
         current = copy.deepcopy(exe.device)
         current.serial = "REPLACEMENT"
         with mock.patch.object(probe, "revalidate", return_value=current):
-            with self.assertRaisesRegex(runtime_errors.CheckError, "binding changed"):
-                exe.investigate_range()
+            self.assertTrue(exe.investigate_range())
+        self.assertTrue(exe.outcome.stopped_unsafe)
+        self.assertTrue(any("binding changed" in note for note in exe.outcome.diagnostic_notes))
         self.assertEqual(runner.history, [])
 
-    def test_current_temperature_and_media_delta_still_gate_diagnostic_reads(self):
+    def test_temperature_stops_reads_but_media_delta_allows_read_only_diagnosis(self):
         for mutation in ("temperature", "media"):
             with self.subTest(mutation=mutation):
                 exe, runner, probe = self.make(max_temperature=None)
@@ -152,9 +153,14 @@ class BoundedDiagnosticReadAdmissionTests(unittest.TestCase):
                 else:
                     current.health["attributes"]["197"] = 1
                 with mock.patch.object(probe, "revalidate", return_value=current):
-                    with self.assertRaises(runtime_errors.CheckError):
-                        exe.investigate_range()
-                self.assertEqual(runner.history, [])
+                    self.assertTrue(exe.investigate_range())
+                if mutation == "temperature":
+                    self.assertEqual(runner.history, [])
+                else:
+                    self.assertTrue(exe.outcome.media_failed)
+                    self.assertEqual(len(runner.history), 2)
+                    self.assertTrue(all("of=/dev/null" in argv for argv in runner.history))
+                    self.assertEqual(exe.outcome.coverage, {})
 
     def test_unverified_dd_contract_is_not_used_just_because_executable_exists(self):
         exe, runner, probe = self.make()

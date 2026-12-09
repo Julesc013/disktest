@@ -1,120 +1,75 @@
 # DiskTest completion TODO
 
-RC6 software, documentation and delivery completed, 9 December 2026 (AEDT).
-[RC6 plan](docs/0.9.0/rc6/PLAN.md) ·
-[Current status](docs/0.9.0/rc6/STATUS.md) ·
-[Roadmap](docs/ROADMAP.md) ·
-[Published RC5 evidence](docs/0.9.0/rc5/receipts/publication-f97f8f3/README.md).
+## RC7 — current candidate
 
-RC5 was published on 8 December 2026 at 13:51:58 AEDT from
-`f97f8f31b9fe8701a4ca7dd659e0a1bc809f5961`. Its release and downloads
-remain unchanged. Completed RC5 checks below retain their original scope;
-they are not fresh RC6 test results. RC6 is an explicitly requested new
-candidate with its own source, verification and publication.
+- [x] Implement exact aligned checkpoint replay, bounded fault-range retests and STOP disposition; add regression cases.
+- [ ] Complete the new exact-source software, platform, screen, packaging and publication gates; retain the actual receipts.
+- [ ] Field evaluation on eight independently authorized targets; record logs and test results.
+- [ ] Complete the separate stable acceptance and 1.0 readiness work.
+
+[RC7 plan](docs/0.9.0/rc7/PLAN.md) · [Current qualification](docs/0.9.0/QUALIFICATION-STATUS.md)
+
+## Prior RC6 work
+
+RC6 software, documentation and delivery completed, 9 December 2026 (AEDT). [RC6 plan](docs/0.9.0/rc6/PLAN.md) · [Current status](docs/0.9.0/rc6/STATUS.md) · [Roadmap](docs/ROADMAP.md) · [Published RC5 evidence](docs/0.9.0/rc5/receipts/publication-f97f8f3/README.md).
+
+RC5 was published on 8 December 2026 at 13:51:58 AEDT from `f97f8f31b9fe8701a4ca7dd659e0a1bc809f5961`. Its release and downloads remain unchanged. Completed RC5 checks below retain their original scope; they are not fresh RC6 test results. RC6 is an explicitly requested new candidate with its own source, verification and publication.
 
 ## RC6 software, delivery and documentation
 
-RC6 is [published](https://github.com/Julesc013/disktest/releases/tag/v0.9.0-rc.6) and its complete
-[final workflow](https://github.com/Julesc013/disktest/actions/runs/48208916638) passed, including actual public-download
-verification. Original receipts are [retained](docs/0.9.0/rc6/receipts/publication-5ae4c4f/README.md).
-This is the later development closeout; packaged files retain their dated
-prepublication checkpoint and link to current state.
+RC6 is [published](https://github.com/Julesc013/disktest/releases/tag/v0.9.0-rc.6) and its complete [final workflow](https://github.com/Julesc013/disktest/actions/runs/48208916638) passed, including actual public-download verification. Original receipts are [retained](docs/0.9.0/rc6/receipts/publication-5ae4c4f/README.md). This is the later development closeout; packaged files retain their dated prepublication checkpoint and link to current state.
 
-- [x] Recover actual RC5 tag, commit, release, seven assets and successful
-  independent public-download verification; retain its original receipt.
-- [x] Complete the bounded implementation/delivery audit, repair concrete
-  findings and retain focused regression evidence.
-- [x] Reconcile the product README, current guides, roadmap, requirements and
-  release notes with actual behavior and recorded publication state.
-- [x] Check single-file, portable source, managed, wheel and source-build
-  routes, with exact commands, ownership requirements and local effects.
-- [x] Close applicable performance/footprint findings with measured scope;
-  keep physical throughput and sustained-history limitations explicit.
-- [x] Qualify the authored runtime/tools in the full interpreter, CLI,
-  native-file, userspace, capture, package and lifecycle matrix; retain
-  original failures, skips and their resolutions.
-- [x] Review current gate-specific evidence and requirement associations
-  without relabelling historical execution commits.
-- [x] Run the final sealed-source candidate workflow and publish the new
-  ordinary, non-latest RC6 prerelease, preserving RC5.
-- [x] Independently verify actual public downloads, source/checksums/rebuild
-  and safe entry routes; retain the resulting receipt on dev.
-- [x] Apply the prepared product homepage README after successful public
-  verification, preserving the stable runtime and latest stable release.
+- [x] Recover actual RC5 tag, commit, release, seven assets and successful independent public-download verification; retain its original receipt.
+- [x] Complete the bounded implementation/delivery audit, repair concrete findings and retain focused regression evidence.
+- [x] Reconcile the product README, current guides, roadmap, requirements and release notes with actual behavior and recorded publication state.
+- [x] Check single-file, portable source, managed, wheel and source-build routes, with exact commands, ownership requirements and local effects.
+- [x] Close applicable performance/footprint findings with measured scope; keep physical throughput and sustained-history limitations explicit.
+- [x] Qualify the authored runtime/tools in the full interpreter, CLI, native-file, userspace, capture, package and lifecycle matrix; retain original failures, skips and their resolutions.
+- [x] Review current gate-specific evidence and requirement associations without relabelling historical execution commits.
+- [x] Run the final sealed-source candidate workflow and publish the new ordinary, non-latest RC6 prerelease, preserving RC5.
+- [x] Independently verify actual public downloads, source/checksums/rebuild and safe entry routes; retain the resulting receipt on dev.
+- [x] Apply the prepared product homepage README after successful public verification, preserving the stable runtime and latest stable release.
 
 ## Completed RC5 software and documentation
 
-[Integrated review](docs/0.9.0/rc5/RC5-CLOSEOUT-20261208.md) ·
-[Exact evidence](docs/0.9.0/rc5/receipts/qualification-7e0b6d4/README.md) ·
-[86-row review register](docs/0.9.0/rc5/completion-register.csv) ·
-[Roadmap](docs/ROADMAP.md).
+[Integrated review](docs/0.9.0/rc5/RC5-CLOSEOUT-20261208.md) · [Exact evidence](docs/0.9.0/rc5/receipts/qualification-7e0b6d4/README.md) · [86-row review register](docs/0.9.0/rc5/completion-register.csv) · [Roadmap](docs/ROADMAP.md).
 
-- [x] Recover actual dev, repair PTY fixture races, integrate verified gallery
-  and native fio catalog, preserve the failed attempts.
-- [x] Correct HP/HPE common procedure/default and eligible explicit HDD writes;
-  specialist preserved read/transfer and voluntary generic preservation.
-- [x] Bind native capacity/PI observations, exact target/layout, reviewed
-  classification and independent hard gates/fresh approval.
-- [x] Canonical selections/context/capabilities, typed preferences, explicit
-  self-test requirements, preferred/strict backend and recovery.
-- [x] Bounded common inventory providers, internal target selector,
-  provider settlement/cancel/trust and actual delivered-route controls.
-- [x] Canonical command/actor/recording/events, independent finalizers,
-  truthful status/progress and independent log/display choices.
-- [x] Review all 82 registered software screen contracts, 416 semantic frame
-  bindings, 19 representative PNGs including widths/resize and actual
-  native/admin variant receipts.
-- [x] Verify integrated regression: nine interpreter lanes × 2,193 methods,
-  no failures/errors/skips, 43 CLI cases per lane and 12 named userspaces.
-- [x] Verify 61 required native disposable-file checks, both pinned upstream
-  fio builds (61 checks and 9 native methods each), native floor/ARM smoke
-  and below-floor/Darwin refusal.
-- [x] Verify five applied paired performance budgets and 11 bounded stream/
-  observation stress cases; retain earlier failures and growth limitations.
-- [x] Verify four formats, 44 independent downloaded-asset guide/lifecycle
-  checks, 52 isolated administrator checks and 140 companion methods.
-- [x] Review 172 inherited requirements, 86 work/backend/fixture items and
-  33 supplemental families against actual named method and scoped evidence.
-- [x] Reconcile evergreen README, quick start, current guides, support,
-  changelog, consolidated roadmap and exact release usage table.
+- [x] Recover actual dev, repair PTY fixture races, integrate verified gallery and native fio catalog, preserve the failed attempts.
+- [x] Correct HP/HPE common procedure/default and eligible explicit HDD writes; specialist preserved read/transfer and voluntary generic preservation.
+- [x] Bind native capacity/PI observations, exact target/layout, reviewed classification and independent hard gates/fresh approval.
+- [x] Canonical selections/context/capabilities, typed preferences, explicit self-test requirements, preferred/strict backend and recovery.
+- [x] Bounded common inventory providers, internal target selector, provider settlement/cancel/trust and actual delivered-route controls.
+- [x] Canonical command/actor/recording/events, independent finalizers, truthful status/progress and independent log/display choices.
+- [x] Review all 82 registered software screen contracts, 416 semantic frame bindings, 19 representative PNGs including widths/resize and actual native/admin variant receipts.
+- [x] Verify integrated regression: nine interpreter lanes × 2,193 methods, no failures/errors/skips, 43 CLI cases per lane and 12 named userspaces.
+- [x] Verify 61 required native disposable-file checks, both pinned upstream fio builds (61 checks and 9 native methods each), native floor/ARM smoke and below-floor/Darwin refusal.
+- [x] Verify five applied paired performance budgets and 11 bounded stream/ observation stress cases; retain earlier failures and growth limitations.
+- [x] Verify four formats, 44 independent downloaded-asset guide/lifecycle checks, 52 isolated administrator checks and 140 companion methods.
+- [x] Review 172 inherited requirements, 86 work/backend/fixture items and 33 supplemental families against actual named method and scoped evidence.
+- [x] Reconcile evergreen README, quick start, current guides, support, changelog, consolidated roadmap and exact release usage table.
 - [x] Retain complete original integrated and native receipts.
 
 ## Completed RC5 publication
 
 - [x] Seal G1–G9 with the actual reviewed tracked-input fingerprint.
-- [x] Run the final exact-source matrix and publication preflight on the
-  sealed source: [candidate workflow](https://github.com/Julesc013/disktest/actions/runs/47973033301).
+- [x] Run the final exact-source matrix and publication preflight on the sealed source: [candidate workflow](https://github.com/Julesc013/disktest/actions/runs/47973033301).
 - [x] Publish non-latest RC5 from its exact candidate branch.
-- [x] Verify actual public tag, commit, seven assets, latest stable pointer,
-  download checksums, independent rebuild and safe smoke (G10);
-  [original verification receipt](docs/0.9.0/rc5/receipts/publication-f97f8f3/postpublication-verification.json)
-  retained from the successful hosted run.
+- [x] Verify actual public tag, commit, seven assets, latest stable pointer, download checksums, independent rebuild and safe smoke (G10); [original verification receipt](docs/0.9.0/rc5/receipts/publication-f97f8f3/postpublication-verification.json) retained from the successful hosted run.
 
 ## Stable 0.9 and 1.0 (external to the software candidate)
 
-- [ ] Perform applicable named [19-case / 190-check physical qualification](docs/PHYSICAL_QUALIFICATION_TEMPLATE.json)
-  on authorized expendable hardware, including cache/barriers, firmware,
-  hotplug/interrupt, multiple drives, controllers, geometries/PI and specialists.
+- [ ] Perform applicable named [19-case / 190-check physical qualification](docs/PHYSICAL_QUALIFICATION_TEMPLATE.json) on authorized expendable hardware, including cache/barriers, firmware, hotplug/interrupt, multiple drives, controllers, geometries/PI and specialists.
 - [ ] Conduct observed novice/expert task pilot and fix/retest actual findings.
-- [ ] Obtain authorized company/work-order acceptance and freeze the public
-  scope. Do not advertise unobserved hardware.
-- [ ] Complete distinct stable-source settings/package/install/rollback,
-  design and release approval (G11).
-- [ ] Qualify actual 1.0 source, unset Verbose-default logging and preserved
-  explicit selections; independently approve publication.
+- [ ] Obtain authorized company/work-order acceptance and freeze the public scope. Do not advertise unobserved hardware.
+- [ ] Complete distinct stable-source settings/package/install/rollback, design and release approval (G11).
+- [ ] Qualify actual 1.0 source, unset Verbose-default logging and preserved explicit selections; independently approve publication.
 
 ## Deferred / evidence-driven engineering
 
-- [ ] Qualify actual booted distribution kernels, RHEL enforcing SELinux,
-  rescue boot/overlay/persistence and additional hardware/port combinations.
-- [ ] Measure equivalent approved fio/dd workloads, sustained recording,
-  retained-history memory growth and parallel contention on real benches.
-- [ ] Address further measured structural, performance and usability findings
-  with focused changes and affected-contract verification.
-- [ ] Independently qualify new native backends, unusual formats/PI, remote
-  fencing, scheduler, package/repository or Windows/macOS/BSD projects
-  before enabling them. These are explicit excluded effects/claims.
+- [ ] Qualify actual booted distribution kernels, RHEL enforcing SELinux, rescue boot/overlay/persistence and additional hardware/port combinations.
+- [ ] Measure equivalent approved fio/dd workloads, sustained recording, retained-history memory growth and parallel contention on real benches.
+- [ ] Address further measured structural, performance and usability findings with focused changes and affected-contract verification.
+- [ ] Independently qualify new native backends, unusual formats/PI, remote fencing, scheduler, package/repository or Windows/macOS/BSD projects before enabling them. These are explicit excluded effects/claims.
 - [ ] Owner selects license and recovers missing historical original bytes.
 
-The candidate is a software milestone, not a field-maturity guarantee.
-[Stable acceptance protocol](docs/0.9.0/STABLE-ACCEPTANCE.md).
+The candidate is a software milestone, not a field-maturity guarantee. [Stable acceptance protocol](docs/0.9.0/STABLE-ACCEPTANCE.md).

@@ -8,12 +8,13 @@ DiskTest has one Linux application and one adaptive procedure, delivered as comp
 | --- | --- |
 | 0.9 RC5 — published | Integrated runtime, canonical settings/capabilities, execution and evidence, UI/gallery and four-format delivery. Exact-source candidate workflow and G1–G10 passed at `f97f8f3`; [public-download receipt](0.9.0/rc5/receipts/publication-f97f8f3/README.md) is retained. |
 | 0.9 RC6 — published and verified | Concrete recovery, qualification and delivery findings repaired; current product guidance and all usage routes completed. The [published candidate](https://github.com/Julesc013/disktest/releases/tag/v0.9.0-rc.6) passed final qualification and fresh public-download verification at `5ae4c4f`. [Original evidence](0.9.0/rc6/receipts/publication-5ae4c4f/README.md); RC5 remains preserved. |
+| 0.9 RC7 — development candidate | Align ordinary sector sizes, add exact bounded same-invocation replay and target-range diagnosis, replace transfer results with STOP, and test independent concurrent sessions; publication requires fresh software and delivery evidence. [Plan](0.9.0/rc7/PLAN.md). |
 | Field evaluation | Use the actual published candidate on named authorized expendable media and record unexpected behavior, permitted scope, results and usability. Feed reproducible findings into the next candidate or stable work. |
 | 0.9 stable | Complete applicable hardware, operator, company, design and 1.0-readiness acceptance (G11); distinct stable build, migration and exact-source qualification. Freeze the supported public contract. |
 | 1.0 | Consolidate fixes from practical use, independently qualify its actual source/package; unset activity-file level becomes Verbose while explicitly saved choices remain explicit. Linux-first scope continues. |
 | Later major versions | Consider native non-Linux storage backends, additional adapters and delivery packaging only with independent effect, identity, ownership and lifecycle evidence. |
 
-Historical planning/failed attempts remain in the [RC5 dossier](0.9.0/rc5/README.md). RC6 is explicitly requested; it does not wait for physical testing before software completion and prerelease publication. Each new candidate still requires its own applicable software and delivery evidence. The [stable protocol](0.9.0/STABLE-ACCEPTANCE.md) defines the mandatory external gate. A synthetic PASS, userspace image or full automated suite is not a physical acceptance or a guarantee of no future defects.
+Historical planning/failed attempts remain in the [RC5 dossier](0.9.0/rc5/README.md). RC7 is explicitly requested for field evaluation after software and delivery qualification. Physical acceptance remains separate from prerelease publication. Each new candidate still requires its own applicable software and delivery evidence. The [stable protocol](0.9.0/STABLE-ACCEPTANCE.md) defines the mandatory external gate. A synthetic PASS, userspace image or full automated suite is not a physical acceptance or a guarantee of no future defects.
 
 ## First practical qualification
 
@@ -22,7 +23,7 @@ Use the exact release package, a named approved bench and the [physical template
 | Priority | Work | Closure |
 | --- | --- | --- |
 | P0 | First ordinary SATA/SAS HDD and SSD, including HP/HPE ordinary class | Fresh exact identity/use/layout and effect approval; required write/read/sample/barrier/health outcomes on approved expendable media. |
-| P0 | EMC/Sun/3PAR, unusual geometry/PI, actual restricted or contradictory endpoints | Preservation, correct HOLD/TRANSFER, destination obligations and no forbidden effects; actual controller evidence. |
+| P0 | EMC/Sun/3PAR, unusual geometry/PI, actual restricted or contradictory endpoints | Preservation, correct HOLD/STOP, destination obligations and no forbidden effects; actual controller evidence. |
 | P0 | Unassisted first-use task pilot | Observe novice and experienced users choosing the right target, review, settings, protected default-No decisions, status, recovery and result; record assistance, errors and retest fixes. |
 | P1 | NVMe, PATA, Fibre Channel, USB/bridge, storage controller and shared-use combinations | Named path/firmware/tool/sector/security state; do not advertise untested combinations. |
 | P1 | Interruptions, actual faulty media, hot removal and multiple independent drives | Retained worker/lease custody, truthful partial coverage, independent target isolation, actual controller/thermal/cache behavior. |

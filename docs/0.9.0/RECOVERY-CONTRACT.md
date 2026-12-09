@@ -11,7 +11,9 @@ The controller owns optional recovery for one invocation. A route is bound to th
 | SMART optional page/core/trace | 2 | 90 seconds | Same endpoint/type, complete required core evidence retained |
 | Inventory optional column | 1 | 30 seconds | Same selected target, optional output column removed |
 | Kernel cursor syntax | 1 | 45 seconds | Same journal observation scope |
-| Exact failing diagnostic range | 2 | 120 seconds | At most 4 MiB at a validated reported offset; no qualification coverage |
+| Exact failing diagnostic range | 2 | 120 seconds | Aligned window (normally at most 4 MiB) at a validated address or candidate request boundary; no qualification coverage |
+| Settled surface resume | retries preference | Existing approved workload deadline per attempt | Same exact original range or admitted overlap; no unproved in-flight credit |
+| Deterministic zero retest | 2 | 120 seconds per attempt | Exact bounded window of the failed authorized zero write, with fresh effect admission and required barriers; no qualification coverage |
 | Cooling | retries preference | Existing cumulative cooldown ceiling | Bounded health recheck; threshold and target gates remain mandatory |
 | Previously active firmware test | retries preference | Existing firmware wait deadline | Observe prior activity; never credit it as this invocation's requested test |
 | Post-stop or setup investigation | retries preference | 225 seconds | Read-only observations; no state-changing repair, reset or installation |
@@ -21,7 +23,7 @@ Optional routes have three policies. Auto admits an eligible bounded route witho
 
 A reservation is made immediately before dispatch. A refusal before any launch is refunded. An attempted launch, including failure, consumes the allowance. Absolute monotonic route deadlines limit both admission and native command timeout, so selecting another syntax cannot restart the clock. The event stream records proposal, decision, reservation, release and attempted command with route/shared counts. It is available as `Outcome.recovery_events` and on `Runner.recovery_controller.events` before an Execution exists.
 
-The recovery grammar admits only built-in read-only adapters. It rejects metadata/data writes, deallocation, firmware starts, cache/state changes and arbitrary executables. Initial approved firmware starts and their normal completion polling are ordinary selected work; they remain available with Stop or retries=0. Optional recovery of an earlier busy state is a separate route. No recovery path installs tools, unlocks or reformats drives, resets a controller, or replays an ambiguous write.
+The generic recovery grammar admits only built-in read-only adapters. The separately guarded surface-resume and surface-retest routes require the original owned terminal observation, exact command scope, target epoch, settled worker and a fresh effect gate; they can repeat the original deterministic data operation or exact sample, never invent or widen its approved effect. Other metadata/data writes, deallocation, firmware starts, cache/state changes and arbitrary executables remain rejected. Initial approved firmware starts and their normal completion polling are ordinary selected work; they remain available with Stop or retries=0. Optional recovery of an earlier busy state is a separate route. No recovery path installs tools, unlocks or reformats drives, resets a controller, or replays an ambiguous write.
 
 ## Evidence and interpretation
 

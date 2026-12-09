@@ -1,9 +1,12 @@
 # DiskTest 0.9.0 candidate qualification status
 
-## Current publication and RC6 work — 9 December 2026 (AEDT)
+## RC7 preparation — 9 December 2026 (AEDT)
 
-**RC5 and RC6 are published and independently verified. RC6 completed its
-software, documentation and delivery scope. Stable 0.9 and 1.0 remain unqualified.**
+RC7 is the next candidate for field evaluation. Its [scope and acceptance plan](rc7/PLAN.md) covers adaptive continuation, exact bounded retests and STOP/HOLD/PASS/FAIL. The software and publication gates are open until the new source is verified. RC6 was the most recent published candidate at the start of this preparation; historical receipts below remain unchanged. For publication status use the live release page. Stable and 1.0 physical/operator/company acceptance remains open.
+
+## RC6 and RC5 publication history
+
+**RC5 and RC6 are published and independently verified. RC6 completed its software, documentation and delivery scope. Stable 0.9 and 1.0 remain unqualified.**
 
 | Boundary | Verified state |
 | --- | --- |
@@ -16,25 +19,11 @@ software, documentation and delivery scope. Stable 0.9 and 1.0 remain unqualifie
 | RC6 publication and G10 | [Released](https://github.com/Julesc013/disktest/releases/tag/v0.9.0-rc.6) at 13:05:25 AEDT on 9 December from `5ae4c4f2290a333af066dacf7b028a1c1580580e`; all seven assets independently downloaded/rebuilt/validated and eight smoke commands passed in [workflow 48208916638](https://github.com/Julesc013/disktest/actions/runs/48208916638). [Original receipts](rc6/receipts/publication-5ae4c4f/README.md) retained; GitHub immutability disabled. |
 | Physical, operator and stable acceptance | Open: named drive/controller/cache/firmware behavior, observed unassisted tasks, applicable company acceptance and actual stable-version qualification |
 
-Earlier development statements below describe their dated source. Their
-"not yet released" and pending-gate wording is historical and does not
-override the current publication record above. Historical receipts and failed
-attempts retain their original bytes and scope.
+Earlier development statements below describe their dated source. Their "not yet released" and pending-gate wording is historical and does not override the current publication record above. Historical receipts and failed attempts retain their original bytes and scope.
 
 ## Historical integrated RC5 review — 8 December 2026
 
-**Integrated software matrix and finite review complete; publication requires
-the sealed register and final exact-commit candidate workflow.** Stable 0.9/1.0
-are not qualified. Integrated dev 7e0b6d4 passed
-[Verify 47927725007](https://github.com/Julesc013/disktest/actions/runs/47927725007)
-and actual publication preflight. The [review](rc5/RC5-CLOSEOUT-20261208.md)
-and [full receipt](rc5/receipts/qualification-7e0b6d4/README.md) record
-2,193 methods per nine passing interpreter lanes, 43 CLI cases per lane,
-12 userspaces, 61 native regular-file checks, both upstream fio source lanes,
-52 administrator-lifecycle checks, applied paired performance, full screen
-evidence and explicit requirement dispositions. The release VALIDATION.json
-binds the actual final packaged commit; prior receipts below remain historical.
-No physical or unassisted operator acceptance performed.
+**Integrated software matrix and finite review complete; publication requires the sealed register and final exact-commit candidate workflow.** Stable 0.9/1.0 are not qualified. Integrated dev 7e0b6d4 passed [Verify 47927725007](https://github.com/Julesc013/disktest/actions/runs/47927725007) and actual publication preflight. The [review](rc5/RC5-CLOSEOUT-20261208.md) and [full receipt](rc5/receipts/qualification-7e0b6d4/README.md) record 2,193 methods per nine passing interpreter lanes, 43 CLI cases per lane, 12 userspaces, 61 native regular-file checks, both upstream fio source lanes, 52 administrator-lifecycle checks, applied paired performance, full screen evidence and explicit requirement dispositions. The release VALIDATION.json binds the actual final packaged commit; prior receipts below remain historical. No physical or unassisted operator acceptance performed.
 
 ## Historical development checkpoints
 
@@ -42,19 +31,9 @@ No physical or unassisted operator acceptance performed.
 
 ## Current development — RC5 closeout, 7 December 2026
 
-**RC5 is partly implemented and not yet released. Stable 0.9 and 1.0 are not
-ready.** The [completion plan](rc5/COMPLETION-PLAN.md),
-[remaining-action register](rc5/completion-register.csv), [test plan](rc5/TEST-PLAN.md)
-and [stable protocol](STABLE-ACCEPTANCE.md) define the remaining gates.
-The [retained evidence bundle](rc5/receipts/qualification-8f0cf6d/INDEX.json)
-contains the original full hosted receipt and scoped local/exploratory results. The newer [exact 692e634 hosted baseline](rc5/receipts/qualification-692e634/README.md) is independently validated; all nine 2,128-method lanes, 12 Linux userspaces, required native and paired tests, package checks and isolated system lifecycle passed. It is historical to 692e634, not a qualification of subsequent fixes.
+**RC5 is partly implemented and not yet released. Stable 0.9 and 1.0 are not ready.** The [completion plan](rc5/COMPLETION-PLAN.md), [remaining-action register](rc5/completion-register.csv), [test plan](rc5/TEST-PLAN.md) and [stable protocol](STABLE-ACCEPTANCE.md) define the remaining gates. The [retained evidence bundle](rc5/receipts/qualification-8f0cf6d/INDEX.json) contains the original full hosted receipt and scoped local/exploratory results. The newer [exact 692e634 hosted baseline](rc5/receipts/qualification-692e634/README.md) is independently validated; all nine 2,128-method lanes, 12 Linux userspaces, required native and paired tests, package checks and isolated system lifecycle passed. It is historical to 692e634, not a qualification of subsequent fixes.
 
-**Policy correction:** the owner already clarified HP/HPE on 4 December.
-Default full read and eligible explicitly selected/required HDD zeroing are
-accepted requirements. RC5's erroneous brand-only full-zero hold was corrected
-at `d500212` with focused positive/negative tests. See
-[policy reconciliation](rc5/POLICY-RECONCILIATION.md). Actual per-target
-authority, exact-source qualification and physical qualification remain separate.
+**Policy correction:** the owner already clarified HP/HPE on 4 December. Default full read and eligible explicitly selected/required HDD zeroing are accepted requirements. RC5's erroneous brand-only full-zero hold was corrected at `d500212` with focused positive/negative tests. See [policy reconciliation](rc5/POLICY-RECONCILIATION.md). Actual per-target authority, exact-source qualification and physical qualification remain separate.
 
 | Evidence at its recorded source | Exact result / limitation |
 | --- | --- |
@@ -83,12 +62,7 @@ authority, exact-source qualification and physical qualification remain separate
 | Screen implementation/evidence map | [All 82 registered states](rc5/SCREEN-COVERAGE-STATUS.md), 22 settings and 14 operations mapped to implementation, evidence and next actions; executable semantic acceptance remains open |
 | Release readiness | All G1–G9 remain open until full charter closure; G10 publication unperformed; G11 physical/operator/company/design/1.0 acceptance open |
 
-The application reports 0.9.0-rc.5. The green baseline runtime tree is
-`739987880816e8fd652a59c488f542714b17f1c5710313b0a57ba95f816e8410`.
-Changing installer, tools, tests or the physical template invalidates matching
-suite input receipts even when that runtime digest stays identical. No previous
-receipt is relabelled as the new source. Main/latest stable remains 0.8.5 at
-this audit; RC4 stays immutable. The following release records are historical.
+The application reports 0.9.0-rc.5. The green baseline runtime tree is `739987880816e8fd652a59c488f542714b17f1c5710313b0a57ba95f816e8410`. Changing installer, tools, tests or the physical template invalidates matching suite input receipts even when that runtime digest stays identical. No previous receipt is relabelled as the new source. Main/latest stable remains 0.8.5 at this audit; RC4 stays immutable. The following release records are historical.
 
 ## Historical RC 4 qualification and release
 

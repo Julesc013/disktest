@@ -2,6 +2,8 @@
 
 ## 9 December 2026 — RC7 implementation authorized
 
+Owner-directed RC7 work is implemented in the current source. Focused cases exercised exact checkpoint continuity for both read engines and deterministic zero writes, recovery denial, barrier failure, repeated ambiguous errors and confirmed growth, aligned 512-byte multiples, fresh LBA attribution, STOP/locked and independent eight-process logs and disposable-file writes. The initial complete run exposed 11 legacy diagnostic fixtures using incomplete fabricated native argv and expecting the earlier no-read-after-media-delta behavior; the revised fixtures exercise real exact command scope, typed safety stops and new read-only diagnosis without qualification credit. Subsequent targeted runs passed. Run the exact clean source suite again; local native tooling gaps still require the hosted zero-skip matrix. Regenerate current captures, bind real validation receipts and seal gates only after actual verification. The old RC6 tag and receipts remain unchanged; no stable merge is authorized.
+
 The owner clarified logical sector eligibility (multiples of 512), off-mode thermal behavior, bounded repeatable recovery and targeted fault diagnosis, PASS/FAIL/HOLD/STOP dispositions and an eight-target overnight field trial. See the [RC7 implementation and qualification plan](0.9.0/rc7/PLAN.md). Baseline dev is `4b9742904424408164881cd133a7ea8166aa7ca6`. The RC7 readiness register is open. Preserve RC6 and all historical receipts.
 
 

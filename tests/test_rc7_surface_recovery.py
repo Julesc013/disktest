@@ -87,6 +87,42 @@ class ExactReplayTests(unittest.TestCase):
         self.assertEqual(len(self.extents(runner, workflow, "zero")), 1)
         self.assertEqual(len(self.extents(runner, workflow, "read")), 2)
 
+    def test_persistence_failure_cannot_close_an_interrupted_zero_range(self):
+        class BadFinalBarrier(simulation.SimRunner):
+            def run(self, argv, **kwargs):
+                if self.surface_faulted and self.bulk_written and argv[:2] == ["blockdev", "--flushbufs"]:
+                    self.history.append(list(argv))
+                    return self.command_finished(models.CommandResult(list(argv), 1,
+                        stderr="blockdev: Input/output error"), self.command_started(argv))
+                return super().run(argv, **kwargs)
+        out, _, text, workflow = session("write-resume", runner_class=BadFinalBarrier)
+        self.assertNotEqual(out.disposition, "pass", text)
+        self.assertEqual(out.coverage["persist"], [(0, 16 * GIB)])
+        self.assertEqual(out.full_written_bytes, 0)
+        self.assertTrue(any(f["category"] == "surface-interruption" and f["state"] == "unresolved"
+                            for f in out.findings))
+
+    def test_ambiguous_recurring_read_error_gets_two_rereads_not_false_pass(self):
+        class AmbiguousRead(simulation.SimRunner):
+            def run(self, argv, **kwargs):
+                scope = surface_recovery.checked_extent(argv, self.device.logical)
+                if scope is not None and scope.mode == "read":
+                    self.history.append(list(argv))
+                    provenance = self.command_started(argv)
+                    evidence = ("fio: io_u error on file %s: Input/output error: read offset=%s" %
+                                (scope.endpoint, scope.offset + 512) if argv[0] == "fio" else
+                                "dd: error reading: Input/output error\n0 bytes copied, 1 s")
+                    return self.command_finished(models.CommandResult(list(argv), 1, stderr=evidence), provenance)
+                return super().run(argv, **kwargs)
+        out, runner, text, workflow = session("sata-ssd", runner_class=AmbiguousRead)
+        self.assertEqual(out.disposition, "hold-connection", text)
+        ranges = self.extents(runner, workflow, "read")
+        self.assertEqual(len(ranges), 3)
+        self.assertEqual(ranges[1], ranges[2])
+        self.assertEqual((ranges[1].offset, ranges[1].length), (512, 4 * MIB))
+        self.assertIn("read", out.required_missing)
+        self.assertFalse(out.media_failed)
+
     def test_only_pure_settled_interruption_is_retryable(self):
         device = simulation.simulated_device("sata-hdd")
         argv = command_builders.read_range_command(device, device.path, 0, MIB)

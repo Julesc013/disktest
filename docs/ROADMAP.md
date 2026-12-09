@@ -1,11 +1,6 @@
 # DiskTest roadmap
 
-DiskTest has one Linux application and one adaptive procedure, delivered
-as complete source, single-file Python archive and a managed command, with
-ordinary Python packaging for development. The goal is an auditable,
-workshop-ready foundation rather than an expanding series of unrelated
-rewrites. [Current qualification](0.9.0/QUALIFICATION-STATUS.md) ·
-[Support envelope](SUPPORT_MATRIX.md) · [Working checklist](../TODO.md).
+DiskTest has one Linux application and one adaptive procedure, delivered as complete source, single-file Python archive and a managed command, with ordinary Python packaging for development. The goal is an auditable, workshop-ready foundation rather than an expanding series of unrelated rewrites. [Current qualification](0.9.0/QUALIFICATION-STATUS.md) · [Support envelope](SUPPORT_MATRIX.md) · [Working checklist](../TODO.md).
 
 ## Release progression
 
@@ -18,22 +13,11 @@ rewrites. [Current qualification](0.9.0/QUALIFICATION-STATUS.md) ·
 | 1.0 | Consolidate fixes from practical use, independently qualify its actual source/package; unset activity-file level becomes Verbose while explicitly saved choices remain explicit. Linux-first scope continues. |
 | Later major versions | Consider native non-Linux storage backends, additional adapters and delivery packaging only with independent effect, identity, ownership and lifecycle evidence. |
 
-Historical planning/failed attempts remain in the [RC5 dossier](0.9.0/rc5/README.md).
-RC6 is explicitly requested; it does not wait for physical testing before
-software completion and prerelease publication. Each new candidate still
-requires its own applicable software and delivery evidence.
-The [stable protocol](0.9.0/STABLE-ACCEPTANCE.md) defines the mandatory external
-gate. A synthetic PASS, userspace image or full automated suite is not a
-physical acceptance or a guarantee of no future defects.
+Historical planning/failed attempts remain in the [RC5 dossier](0.9.0/rc5/README.md). RC6 is explicitly requested; it does not wait for physical testing before software completion and prerelease publication. Each new candidate still requires its own applicable software and delivery evidence. The [stable protocol](0.9.0/STABLE-ACCEPTANCE.md) defines the mandatory external gate. A synthetic PASS, userspace image or full automated suite is not a physical acceptance or a guarantee of no future defects.
 
 ## First practical qualification
 
-Use the exact release package, a named approved bench and the
-[physical template](PHYSICAL_QUALIFICATION_TEMPLATE.json). Keep native logs,
-target-free doctor output, exact version/hash, identity, geometry, actual
-permitted effect, operator decision, outcomes and deviations. The template
-contains 19 cases/190 checks; execute the applicable named observation, not an
-inferred pass.
+Use the exact release package, a named approved bench and the [physical template](PHYSICAL_QUALIFICATION_TEMPLATE.json). Keep native logs, target-free doctor output, exact version/hash, identity, geometry, actual permitted effect, operator decision, outcomes and deviations. The template contains 19 cases/190 checks; execute the applicable named observation, not an inferred pass.
 
 | Priority | Work | Closure |
 | --- | --- | --- |
@@ -45,18 +29,11 @@ inferred pass.
 | P1 | Persistent workstation deployment | Trusted system installation, actual starting shell/path, log destinations, physical permissions, process settlement and recover/upgrade/rollback. |
 | P2 | Booted guest/rescue and actual RHEL enforcement | Distinct native kernel/SELinux and rescue boot/overlay/persistence observations; image userspace alone is not sufficient. |
 
-Correct reproducible safety, incorrect disposition and data integrity defects
-before throughput or presentation enhancements. Retain the failing observation
-as a sanitized test when possible. Evaluate company/work-order acceptance only
-with the authorized owner. See the [operator procedure](WORKSHOP_PROCEDURE.md).
+Correct reproducible safety, incorrect disposition and data integrity defects before throughput or presentation enhancements. Retain the failing observation as a sanitized test when possible. Evaluate company/work-order acceptance only with the authorized owner. See the [operator procedure](WORKSHOP_PROCEDURE.md).
 
 ## Engineering and optimization after the software freeze
 
-The software is decomposed into explicit source owners. Investigate unfinished
-requirements and measured defects, duplicated responsibility or demonstrated
-maintenance improvements; preserve independent checks of authority, effect
-and completion. Keep completed software work distinct from the physical
-measurements and conditional capabilities below.
+The software is decomposed into explicit source owners. Investigate unfinished requirements and measured defects, duplicated responsibility or demonstrated maintenance improvements; preserve independent checks of authority, effect and completion. Keep completed software work distinct from the physical measurements and conditional capabilities below.
 
 | Work | Trigger and acceptance |
 | --- | --- |
@@ -67,9 +44,7 @@ measurements and conditional capabilities below.
 | Delivery footprint and maintenance | Preserve full-source reproducibility and linked docs/evidence; prefer the small pyz for portable use. Consider a separately qualified smaller operational source bundle/evidence archive only if lifecycle/links/verification remain intact. |
 | Additional Linux/Python environments | Named current versions and actual interpreter execution; explicit unavailable tool/host scope, not compatibility inferred from syntax or brands. |
 
-[Architecture](ARCHITECTURE.md#8-structural-debt-that-remains) ·
-[Performance methodology](PERFORMANCE.md) ·
-[Conditional scope](0.9.0/CONDITIONAL-SCOPE.md).
+[Architecture](ARCHITECTURE.md#8-structural-debt-that-remains) · [Performance methodology](PERFORMANCE.md) · [Conditional scope](0.9.0/CONDITIONAL-SCOPE.md).
 
 ## Deferred capabilities: not enabled by this roadmap
 
@@ -85,11 +60,4 @@ measurements and conditional capabilities below.
 
 ## Project maintenance and source history
 
-The maintainer must explicitly select a project license; none is inferred.
-Recover missing original 0.6.0/0.7.0 only from authentic bytes. Preserve reviewed
-historical releases and independent Adaptive LSBLK bytes. New changes ship in
-a new version; GitHub release immutability is not required.
-Retain [source history](HISTORY.md) and [contribution/release instructions](../CONTRIBUTING.md).
-Dev is the recoverable development branch; a reviewed exact candidate
-branch publishes only the corresponding non-latest prerelease. Main remains
-the separately gated stable route.
+The maintainer must explicitly select a project license; none is inferred. Recover missing original 0.6.0/0.7.0 only from authentic bytes. Preserve reviewed historical releases and independent Adaptive LSBLK bytes. New changes ship in a new version; GitHub release immutability is not required. Retain [source history](HISTORY.md) and [contribution/release instructions](../CONTRIBUTING.md). Dev is the recoverable development branch; a reviewed exact candidate branch publishes only the corresponding non-latest prerelease. Main remains the separately gated stable route.

@@ -86,7 +86,7 @@ FRAME_ANCHORS = {
     "review-stable-malformed": (("blank-selector", b"Device: Enter an exact device name"),),
     "review-stale-retry": (("stale", b"Select the device again [No]:"), ("retry-blank", b"Device: Enter an exact device name"),
                             ("invalid-reference", b"Simulation accepts only its fixture device reference"),
-                            ("back", b"Choose the next physical drive")),
+                            ("back", b"Device [/dev/sdz]:")),
     "review-layout-signature": (("layout", b"changes may destroy their contents."),),
     "review-layout-unknown": (("layout", b"empty disk and cannot waive a preservation hold."),),
     "review-layout-unrecognized": (("layout", b"not proof that the drive is empty"),),
@@ -283,8 +283,9 @@ def verify_review_events(name, rows, require):
         rejected = [row["payload"] for row in rows if row["kind"] == "target.selection_rejected"]
         presented = [row["payload"] for row in rows if row["kind"] == "dialogue.presented" and row["payload"]["label"] == "Device"]
         require(len(rejected) == 2 and "row changed (serial)" in rejected[0]["reason"] and
-                "Simulation accepts only" in rejected[1]["reason"] and len(presented) >= 4 and
-                all(row["default"] == "" for row in presented), "Rejected/stale target became a default or lost rejection cause")
+                "Simulation accepts only" in rejected[1]["reason"] and len(presented) >= 5 and
+                all(row["default"] == "" for row in presented[:-1]) and presented[-1]["default"] == "/dev/sdz",
+                "Rejected/stale target became a default, fresh valid draft was lost, or rejection cause was missing")
     else:
         layout_rows = [row["payload"] for row in rows if row["kind"] == "target.layout_review"]
         require(len(layout_rows) == 1, "Missing exact typed layout/usage review")

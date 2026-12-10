@@ -126,6 +126,26 @@ Existing unmanaged aliases/functions retain precedence. A managed function can r
 
 The unchanged companion README retains its original standalone manual alias example. For this integrated workflow, the reuse-first and per-product activation rules above govern setup; no existing alias is overwritten automatically.
 
+## Manage an installed DiskTest
+
+In an extracted, verified source folder, `python3 -I -S -B install.py setup --scope user` shows the plan and offers an explicit APPLY confirmation on a terminal. Without terminal input or with `--json`, setup remains a preview unless you provide `--apply`. Choose the administrator-owned system scope or an explicit prefix where appropriate. A successful preview is not an installed version.
+
+The installed `disktest-manage` command uses the same installer and its own prefix, so no working copy of the repository or shell alias is required for local maintenance. Use the absolute path for a manager that is not on PATH. For system administration use only the verified administrator-owned command, not a user-writable copy. Examples below assume ordinary-user management; an upgrade requires the selected verified local ZIP.
+
+```sh
+disktest-manage status --json
+disktest-manage doctor
+disktest-manage doctor --smoke --json
+disktest-manage upgrade --source ./DiskTest-RELEASE-python.zip
+disktest-manage upgrade --source ./DiskTest-RELEASE-python.zip --apply
+disktest-manage cleanup
+disktest-manage cleanup --apply
+```
+
+Doctor reports recorded ownership, interpreter, PATH shadows, pending recovery and native utility availability. `--smoke` checks the actual managed version after file validation; it never runs a disk qualification. An absent utility is reported with its name, not automatically installed. To deliberately select an older version with upgrade or setup, review the exact source and use `--allow-downgrade`. A successfully applied result includes the observed active version and transaction identifier. Preserve that identifier for rollback. The JSON result distinguishes preview, committed and unchanged results, whether changes were applied, and verified active version. The durable recovery journal remains in the selected prefix. Use `--details` for every planned file action.
+
+For recovery, rollback or removal, use the installed manager while it is available or the exact verified extracted installer. Rollback and removal default to preview; commit explicitly with `--apply`. Keep the extracted installer available if removal or an interrupted transaction has deactivated the management command.
+
 ## Recover, roll back or uninstall
 
 Before changing an existing installation, use its read-only status route:
@@ -138,7 +158,7 @@ It reports the selected scope, recorded version, entry paths, current PATH resol
 
 Recorded interpreter/provider paths are observations of configuration, not proof that those programs run or are trustworthy. File bytes and permissions are sampled together from a revalidated ordinary-file descriptor; a concurrent change, symlink, FIFO, missing entrypoint or ambiguous ownership JSON is reported as changed or unavailable. Individual file reads are limited to 64 MiB; JSON records to 8 MiB, depth 32 and 131,072 values; status examines at most 8,192 owned files and 64 shell blocks per product. There is no hard filesystem-call deadline or separate aggregate-byte limit, so this is not a guaranteed-duration operation on a stalled filesystem. An installation can change after observation.
 
-The installer stages and hashes a complete product version before activating its entry points. Replacements are individually atomic. A journal and saved prior bytes support recovery across the multi-file sequence; this is not a universal atomic transaction. The prefix lock rejects concurrent installers. Each destination is checked again before replacement.
+The installer stages and hashes a complete product version before activating its entry points. It verifies installed file ownership and the actual active DiskTest version before committing. Verification failure restores prior bytes when conflict-free. Replacements are individually atomic. A journal and saved prior bytes support recovery across the multi-file sequence; this is not a universal atomic transaction. The prefix lock rejects concurrent installers. Each destination is checked again before replacement.
 
 ```sh
 python3 -I -S install.py recover --prefix /chosen/disktools
@@ -149,7 +169,7 @@ python3 -I -S install.py uninstall --product disktest --prefix /chosen/disktools
 
 The apply result prints its transaction identifier. A recovery preview reads the actual pending or explicitly named journal and reports its identifier, recorded state and conflict record without writing or creating a lock. If there is no pending transaction, it reports that no recovery apply is needed. The preview is not a locked authorization; apply rechecks the named record and destinations. Recovery finalizes a completed journal or restores an interrupted change. Explicit rollback restores only files whose current bytes and permissions still match that transaction's installed result. Later edits become recorded conflicts and remain intact, with backups/journal retained for review. Resolve the named conflict before retrying recovery. An old rollback cannot clear a different pending transaction or undo the independently installed other product.
 
-Uninstall removes only the selected product's unchanged owned files and unchanged managed shell blocks. It depends on recorded ownership, not reacquiring the source package or re-running the selected installation interpreter; the currently running manager still requires Python. Other startup text, external providers/config and unrelated files remain. Empty directories and small transaction/lock records may remain; the installer performs no blanket directory deletion. An active recovery record must be resolved before another installation.
+Cleanup previews removal of obsolete recorded versions, keeping the active version and its most recently staged predecessor; the transaction retains before-images. Uninstall refuses when observed managed process use is unresolved and removes only the selected product's unchanged owned files and unchanged managed shell blocks. It depends on recorded ownership, not reacquiring the source package or re-running the selected installation interpreter; the currently running manager still requires Python. Other startup text, external providers/config and unrelated files remain. Empty directories and small transaction/lock records may remain; the installer performs no blanket directory deletion. An active recovery record must be resolved before another installation.
 
 ## Exact optional download
 

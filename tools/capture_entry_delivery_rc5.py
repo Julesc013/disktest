@@ -83,6 +83,17 @@ def delivery_rules(version):
         rules["source-unprivileged-start"] = ("fixture-review-guard", 2, "stdout",
             ("SYNTHETIC REVIEW FIXTURE", "Selected drive", "Administrator access required to start",
              "Read-only discovery and plan review are available", "sudo /usr/local/bin/disktest"))
+    from delivery_formats import format_schema
+    if format_schema(version) == 2:
+        noargs = ("DISKTEST " + version, "Administrator access required to start", "No disk command was run")
+        for name in ("source-noargs", "extracted-source-noargs", "pyz-noargs", "managed-noargs", "wheel-noargs", "sdist-noargs"):
+            rules[name] = ("guard-refusal", 2, "stdout", noargs)
+        rules["source-unprivileged-start"] = ("fixture-review-guard", 2, "stdout",
+            ("SYNTHETIC REVIEW FIXTURE", "Administrator access required to start", "No disk command was run", "sudo /usr/local/bin/disktest"))
+        for name, (scope, code, channel, tokens) in list(rules.items()):
+            rules[name] = (scope, code, channel, tuple(
+                "DiskTest install preview" if token == "DiskTools install preview" else
+                "DiskTest status" if token == "read-only status" else token for token in tokens))
     return rules
 
 

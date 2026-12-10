@@ -1,17 +1,15 @@
 # DiskTest completion TODO
 
-## RC7 — combined current candidate
+## RC8 — workshop candidate
 
-- [x] Implement exact aligned checkpoint replay, bounded fault-range retests and STOP disposition; add regression cases.
-- [ ] Complete the new exact-source software, platform, screen, packaging and publication gates; retain the actual receipts.
-- [ ] Field evaluation on eight independently authorized targets; record logs and test results.
-- [ ] Complete the separate stable acceptance and 1.0 readiness work.
+- [x] Recover the frozen RC7 workshop evidence and release identity; develop on dev only.
+- [x] Implement task-level progress, compact prompts, reversible target drafts, eligible selector rows and default home artifacts.
+- [x] Implement version-verified managed setup, doctor, upgrade and cleanup; preserve recoverable before-images and prior ownership.
+- [x] Implement exact RC8 asset labels, canonical filenames and Zstandard source delivery.
+- [ ] Complete exact-source automated qualification, reviewed software gates, publication and independent download verification.
+- [ ] Obtain physical workshop feedback and complete separate stable/operator/company acceptance.
 
-- [x] Implement Concise/Normal/Verbose/Debug transcript hierarchy, shared native-result rendering, colour and retained journal scope.
-- [x] Use Verbose named operator files by default; keep a separate mandatory private Debug journal, append history and optional settled-display retention.
-- [ ] Complete all exact-source transcript, software and release gates; review selectable-text colour previews.
-
-[Combined RC7 plan](docs/0.9.0/rc7/PLAN.md) · [Transcript design (formerly RC8)](docs/0.9.0/rc8/PLAN.md) · [Current qualification](docs/0.9.0/QUALIFICATION-STATUS.md)
+[RC8 implementation plan](docs/0.9.0/rc8/PLAN.md) · [Current qualification](docs/0.9.0/QUALIFICATION-STATUS.md)
 
 ## Prior RC6 work
 

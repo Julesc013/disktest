@@ -101,6 +101,8 @@ sudo /usr/bin/python3 -I -S install.py --scope system
 
 The default system entry is `/usr/local/bin/disktest`. It is not a setuid program and installs no sudoers rules. **Do not elevate the ordinary user installation, a user-writable interpreter/source tree, shell alias or a user venv.** The workbench needs its own independently reviewed permissions, target and effects. The system preview needs a trusted path; a refusal is not an instruction to disable its trust checks.
 
+After applying, verify the selected active version with the absolute managed entry, then run its matching `disktest-manage doctor --smoke` (use `sudo /usr/local/bin/disktest-manage doctor --smoke` for the trusted system route). A preview that exits successfully makes no installation changes. The manager's status, upgrade, rollback, recovery, cleanup and uninstall routes are documented in [installation](INSTALLATION.md#manage-an-installed-disktest).
+
 ### Python packaging route
 
 In an ordinary user virtual environment with pip/venv installed, use the verified local release wheel. Replace the placeholder filenames with the exact local assets for your chosen download:
@@ -114,7 +116,8 @@ python3 -m venv "$HOME/disktest-venv"
 Do **not** use a global pip override or root. To rebuild the corresponding wheel from the release's source distribution without network access, with an appropriate local packaging frontend:
 
 ```sh
-"$HOME/disktest-venv/bin/python" -m pip wheel --no-index --no-deps --no-build-isolation --wheel-dir ./wheelhouse disktest-VERSION.tar.gz
+tar --zstd -xf disktest-VERSION.tar.zst
+"$HOME/disktest-venv/bin/python" -m pip wheel --no-index --no-deps --no-build-isolation --wheel-dir ./wheelhouse ./disktest-VERSION
 ```
 
 Install the resulting reviewed local wheel into the venv using the preceding pip route. The existing wheel command intentionally requires an ordinary-user venv. Missing `venv`/ensurepip is a distribution prerequisite to address, not a reason to bypass system Python ownership. The wheel/sdist build and ordinary-user lifecycle are covered by the [qualification record](0.9.0/QUALIFICATION-STATUS.md).

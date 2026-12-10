@@ -215,6 +215,15 @@ def validate_managed_lifecycle(report, root, version, commit, package):
             [row.get("status") for row in guards if isinstance(row, dict)] == [0, 125, 125, 0],
             "Managed lifecycle is missing administrator entry/trust refusal evidence")
 
+    if version == "0.9.0-rc.8":
+        workshop = report.get("workshop_transition")
+        require(isinstance(workshop, dict) and workshop.get("from") == "0.9.0-rc.7" and workshop.get("to") == version and
+                all(workshop.get(field) is True for field in ("doctor_verified", "rollback_verified", "reupgrade_verified",
+                    "cleanup_verified", "uninstall_idempotent", "reinstall_verified")) and
+                all(isinstance(workshop.get(field), str) and workshop[field] for field in
+                    ("upgrade_transaction", "cleanup_transaction", "historical_installer_sha256")),
+                "RC8 lacks actual verified RC7 upgrade, doctor, rollback, cleanup or reinstall evidence")
+
 
 def assemble(root, evidence_root, versions, archive_path, commit, workflow_url):
     require(re.fullmatch(r"[0-9a-f]{40}", commit) is not None, "A full release commit is required")

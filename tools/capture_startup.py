@@ -412,7 +412,7 @@ def cases():
         ("Save a qualification report", "yes"), ("Report destination", "__CASE_DIR__/unexecuted.json"),
         ("Setting", "0"), ("Option group", "0"), ("Start this procedure", "change"),
         ("Device", "1"), ("Does this model", "yes")),
-        images=("work-order", "start", "conclusion"), required=("Save a qualification report", "No qualification procedure executed"))
+        images=("work-order", "start", "conclusion"), required=("Save a qualification report", "no qualification procedure executed"))
     bind("change-drive-review", **{
         "fresh-selection": select("Device", occurrence=2),
         "fresh-work-order": select("Are all these work-order", occurrence=2),
@@ -669,14 +669,14 @@ def cases():
     bind("journal-fault-report-race", **{"refusal": select("Report destination", occurrence=2),
           "preflight": select("Setting", occurrence=2),
           "delivery-failure": select("Completed run")})
-    add("recording-transitions", script=(
+    add("recording-transitions", start="yes", expected=0, script=(
         ("Start this procedure", "options"), ("Option group", "3"),
         ("Setting", "2"), ("Log level", "concise"), ("New log destination", "__CASE_DIR__/summary.log.txt"),
         ("Setting", "2"), ("Log level", "debug"), ("New log destination", "__CASE_DIR__/complete.jsonl"),
         ("Setting", "2"), ("Log level", "none"), ("Setting", "2"), ("Log level", "verbose"),
         ("New log destination", "__CASE_DIR__/later.log.txt"),
         ("Setting", "0"), ("Option group", "0")), images=("returned-start", "conclusion"),
-        retained_logs=("summary.log.txt", "complete.jsonl", "later.log.txt"))
+        retained_logs=("later.log.txt",), absent_logs=("summary.log.txt", "complete.jsonl"))
     bind("recording-transitions", **{
         "start-summary": select("Log level", answer="concise"),
         "new-summary": select("New log destination", occurrence=1),
@@ -1054,6 +1054,12 @@ def capture_one(case, runtime, temporary, destination):
             if events[-1]["kind"] != "journal.close" or not any(e["kind"] == "journal.open" for e in events):
                 raise RuntimeError("Debug segment missing close/open evidence: " + name)
         retain(path, case["name"] + "-" + name)
+    absent_logs = case.get("absent_logs", ())
+    for name in absent_logs:
+        if (capture.DEST / name).exists():
+            raise RuntimeError("Editing an unopened draft created an orphan activity file: " + name)
+    if absent_logs:
+        record["uncreated_logs"] = list(absent_logs)
     for name in case.get("partial_logs", ()):
         path = capture.DEST / name
         events = [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines()]

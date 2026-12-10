@@ -89,9 +89,38 @@ def validate_case(name, display, log, code, console, journal, stderr, internal_d
             raise ValueError('Verbose does not retain each actual command start exactly once')
         normal = project(rows, 'normal')
         normal_commands = Counter(line.strip() for line in normal.splitlines() if line.startswith('  $ '))
-        mandatory = Counter(transcript.command_text(item).strip() for item in starts if item.get('normal_visibility') == 'live')
+        from disktest_core.surface_recovery import checked_extent
+        terminal_by_id = {row['command_id']: row['payload'] for row in rows if row['kind'] == 'command.terminal'}
+        mandatory = Counter()
+        surface, shown = None, set()
+        for row in rows:
+            payload = row['payload']
+            if row['kind'] == 'stage.start':
+                surface = payload if payload.get('surface_total', 0) > 0 else None
+                shown.clear()
+            elif row['kind'] == 'stage.terminal':
+                surface = None
+            elif row['kind'] == 'command.start' and payload.get('normal_visibility') == 'live':
+                terminal = terminal_by_id.get(row['command_id'], {})
+                failure = (terminal.get('status') != 0 or terminal.get('interrupted') or terminal.get('timed_out') or
+                           terminal.get('skipped') or terminal.get('capture_truncated') or terminal.get('cleanup_causes') or
+                           terminal.get('native_warning_count') or terminal.get('actor_state') not in ('terminated', None))
+                if surface:
+                    effect = payload.get('presentation_effect')
+                    argv = payload['argv']
+                    extent = checked_extent(argv, surface['surface_logical'])
+                    if effect == 'persistence barrier' and not failure:
+                        continue
+                    if extent is not None and extent.mode == surface['key'] and extent.offset + extent.length <= surface['surface_total']:
+                        key = (Path(argv[0]).name, effect, payload.get('presentation_purpose'),
+                               tuple(arg for arg in argv if arg.startswith('--ioengine=')))
+                        repeated = key in shown
+                        shown.add(key)
+                        if repeated and not failure:
+                            continue
+                mandatory[transcript.command_text(payload).strip()] += 1
         if any(normal_commands[command] < count for command, count in mandatory.items()):
-            raise ValueError('Normal omitted a state-changing/principal-I/O attempt')
+            raise ValueError('Normal omitted a principal task, changed backend or material attempt')
         concise = project(rows, 'concise')
         for stage in (row['payload'] for row in rows if row['kind'] == 'stage.start'):
             if 'Step %s of %s - %s' % (stage['index'], stage['total'], stage['title']) not in concise:

@@ -53,6 +53,7 @@ def main():
     parser.add_argument("--installer", type=Path, required=True)
     parser.add_argument("--old-source", type=Path, required=True)
     parser.add_argument("--current-source", type=Path, required=True)
+    parser.add_argument("--rc7-source", type=Path, help="Immutable RC7 source for the RC8 workshop transition")
     parser.add_argument("--commit", default="")
     parser.add_argument("--system", action="store_true")
     args = parser.parse_args()
@@ -61,7 +62,7 @@ def main():
     installer, old, current = (p.resolve(strict=True) for p in
                                (args.installer, args.old_source, args.current_source))
     scope = "system" if args.system else "user"
-    checks, transitions, entry_guards = [], [], []
+    checks, transitions, entry_guards, workshop_transition = [], [], [], None
     def require(condition, label):
         if not condition:
             raise RuntimeError(label)
@@ -217,6 +218,62 @@ def main():
         observation = manage(effective_installer, "status")
         require(observation["products"][0]["state"] == "not-installed", "Fresh status reports not installed")
         transitions.append({"action": "uninstall", "version": None})
+        if args.rc7_source is not None:
+            rc7 = args.rc7_source.resolve(strict=True)
+            require(rc7.is_dir() and candidate_version(rc7) == "0.9.0-rc.7" and
+                    not any(p.is_symlink() for p in rc7.rglob("*")), "Immutable RC7 source selected")
+            effective_rc7 = rc7
+            if args.system:
+                effective_rc7 = root / "rc7-source"
+                shutil.copytree(rc7, effective_rc7, symlinks=False)
+            require(install(effective_old / "install.py", effective_old)["status"] == "committed",
+                    "Clean legacy installation for retained-version cleanup")
+            require(install(effective_rc7 / "install.py", effective_rc7)["status"] == "committed",
+                    "Actual RC7 installation with its own immutable manager")
+            status("0.9.0-rc.7", 2)
+            preview = install(effective_installer, effective_current, False)
+            require(preview["status"] == "preview" and preview["applied"] is False and
+                    preview["writes_performed"] is False and preview["active_version"] == "0.9.0-rc.7",
+                    "RC7 upgrade preview retained old active version")
+            newer = manage(effective_installer, "upgrade", ("--source", effective_current, "--apply"))
+            require(newer["status"] == "committed" and newer["verified"] is True and newer["active_version"] == candidate,
+                    "RC7 -> RC8 actual verified upgrade")
+            status(candidate, 2)
+            manager = prefix / "bin/disktest-manage"
+            require(manager.is_file(), "Installed management entrypoint")
+            observed = json.loads(run([manager, "doctor", "--smoke", "--json"], path_environment))
+            require(observed["status"] == "observed" and observed["executables_launched"] is True and
+                    observed["verification"][0]["version_verified"] is True and
+                    observed["verification"][0]["active_version"] == candidate, "Installed manager doctor launches only actual version check")
+            rolled = manage(effective_installer, "rollback", ("--transaction", newer["transaction"], "--apply"))
+            require(rolled["status"] == "rolled-back" and rolled["verified"] is True, "Actual RC8 -> RC7 rollback verified")
+            status("0.9.0-rc.7", 2)
+            current_upgrade = manage(effective_installer, "upgrade", ("--source", effective_current, "--apply"))
+            require(current_upgrade["status"] == "committed" and current_upgrade["verified"] is True,
+                    "Actual RC7 -> RC8 reupgrade verified")
+            require(manage(effective_installer, "recover", ("--apply",))["status"] == "unchanged",
+                    "No-pending recovery is idempotent")
+            preview = json.loads(run([manager, "cleanup", "--json"], path_environment))
+            require(preview["status"] == "preview" and preview["writes_performed"] is False and
+                    any(row["action"] == "remove" for row in preview["actions"]), "Cleanup previews obsolete recorded version")
+            cleaned = json.loads(run([manager, "cleanup", "--apply", "--json"], path_environment))
+            require(cleaned["status"] == "committed" and cleaned["verified"] is True,
+                    "Cleanup removed obsolete managed version with actual active version reverified")
+            status(candidate, 2)
+            require(manage(effective_installer, "uninstall", ("--apply",))["status"] == "committed" and
+                    manage(effective_installer, "uninstall", ("--apply",))["status"] == "unchanged",
+                    "Managed removal and repeated removal are idempotent")
+            require(install(effective_installer, effective_current)["status"] == "committed",
+                    "Verified reinstall after cleanup and removal")
+            status(candidate, 2)
+            require(manage(effective_installer, "uninstall", ("--apply",))["status"] == "committed" and
+                    all(path.read_bytes() == before for path, before in retained_operator_files.items()),
+                    "Final removal retained all unrelated operator bytes")
+            workshop_transition = {"from": "0.9.0-rc.7", "to": candidate,
+                "upgrade_transaction": newer["transaction"], "cleanup_transaction": cleaned["transaction"],
+                "doctor_verified": True, "rollback_verified": True, "reupgrade_verified": True,
+                "cleanup_verified": True, "uninstall_idempotent": True, "reinstall_verified": True,
+                "historical_installer_sha256": hashlib.sha256((rc7 / "install.py").read_bytes()).hexdigest()}
         require(not list(home.iterdir()), "No real shell or home configuration changed")
     report = {"schema": 1, "commit": args.commit or None, "version": candidate, "status": "passed", "scope": scope,
         "effective_uid": os.geteuid(), "checks": checks, "count": len(checks), "transitions": transitions,
@@ -228,6 +285,8 @@ def main():
         "historical_launcher_sha256": hashlib.sha256((old / "tools/disktest_launcher.py").read_bytes()).hexdigest(),
         "physical_target_operations": 0, "actual_system_default_prefix_touched": False,
         "limitations": ["Disposable prefix and isolated home only", "No physical or operator qualification"]}
+    if workshop_transition is not None:
+        report["workshop_transition"] = workshop_transition
     print(json.dumps(report, indent=2))
 
 

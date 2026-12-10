@@ -237,6 +237,7 @@ def change_target_session(config, ui, runner, probe, execution_started=False):
     config._order_ref_prompted = False
     config._default_log_deferred = False
     config._draft_log_description = None
+    config._draft_recording = False
     config.profile, config.interactive = "auto", True
     ui.text("Choose the next physical drive. Identity, current use, work order and Start approval will be checked afresh.")
     next_runner, next_probe = new_target_runtime(config, ui)
@@ -497,7 +498,7 @@ def _run_main(argv=None, ui=None):
                 journal_setup.configure_logging(config, None, ui, runner, target_free=True)
             else:
                 journal_setup.configure_internal_logging(ui, runner, target_free=True)
-            ui.result("Administrator access required to start", "The live qualification needs a trusted administrator-owned invocation.",
+            ui.result("Administrator access required to start", "The live qualification needs a trusted administrator-owned invocation. No disk command was run.",
                       "Use inspect or plan for available read-only diagnostics, or deliberately start the trusted installed command with appropriate privileges.",
                       verdict="NOT STARTED", role="warning", next_command=["sudo", "/usr/local/bin/disktest"] + arguments)
             return 2

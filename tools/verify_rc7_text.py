@@ -130,6 +130,10 @@ def verify_startup(root, directory):
                 events = [json.loads(line) for line in data.splitlines()]
                 require(events[-1]["kind"] == "journal.close" and any(e["kind"] == "journal.open" for e in events),
                         "Missing actual debug log closure: " + name)
+        if case.get("absent_logs"):
+            require(row.get("uncreated_logs") == list(case["absent_logs"]) and
+                    all(name + "-" + log not in actual for log in case["absent_logs"]),
+                    "Draft recording materialized an unapproved segment: " + name)
         for log in case.get("partial_logs", ()):
             data = actual[name + "-partial-" + log]
             events = [json.loads(line) for line in data.splitlines()]

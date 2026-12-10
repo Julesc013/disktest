@@ -44,6 +44,7 @@ class SurfacePresentationTests(unittest.TestCase):
         self.assertEqual(normal, display)
         self.assertNotIn("worker progress", normal)
         self.assertNotIn("worker progress", verbose)
+        self.assertEqual(verbose.count("$ dd"), sum(r["kind"] == "command.start" for r in records))
         self.assertTrue(progress)
         self.assertNotIn("100.0%", "".join(progress))
         return normal, progress, records

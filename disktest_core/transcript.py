@@ -780,7 +780,7 @@ class NativeProjection:
                 if view.surface_scope:
                     surface.shown.add(signature)
                 if view.surface_normal_hidden:
-                    blocks = [b for b in blocks if b.minimum != "normal"]
+                    blocks = [Block(b.text, "verbose", b.maximum, b.role, b.layout) if b.minimum == "normal" else b for b in blocks]
             return tuple(blocks)
         view = self.active.get(key)
         if view is None:

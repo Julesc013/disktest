@@ -889,7 +889,9 @@ def settings_rows(config, device, ui):
         "display": (
             UISetting("audit_output", "Display detail", config.audit_output, config.audit_output),
             UISetting("recording", "Activity log", config.log_level,
-                      (config.log_level + ': ' + ui.log.path) if active else 'none; internal Debug stays on',
+                      (config.log_level + ': ' + ui.log.path) if active else
+                      (config.log_level + ' (opens at Start)' if config.log_level != "none" and getattr(config, "_defer_recording", False)
+                       else 'none; internal Debug stays on'),
                       'Operator file level is independent. Changing an active projection creates a new segment; internal Debug remains on.'),
             UISetting("progress", "Progress display", config.progress, config.progress),
             UISetting("color", "Terminal colour", config.color, config.color),

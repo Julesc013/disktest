@@ -109,6 +109,9 @@ def route_rules(version):
         scope, code, channel, tokens = rules["review-stale-retry"]
         rules["review-stale-retry"] = (scope, code, channel,
             tuple("Previous target closed" if item == "Closing the reviewed target epoch" else item for item in tokens))
+    from delivery_formats import format_schema
+    if format_schema(version) == 2:
+        rules["managed-status"] = ("disposable-installation", 0, "stdout", ("DiskTest status", "record-matches", version, "No changes"))
     return rules
 
 

@@ -1,16 +1,8 @@
 # DiskTest 0.9.0 candidate qualification status
 
-## Combined RC7 preparation — 10 December 2026 (AEDT)
+## RC8 workshop candidate
 
-The active [combined RC7 plan](rc7/PLAN.md) includes the previous unpublished RC8 transcript work and new independent operator/private recording. RC6 remains the latest verified published candidate; current exact-source software, performance, delivery and publication gates remain open. Intermediate development captures are not release or physical qualification.
-
-## Historical RC7 preparation — 9 December 2026 (AEDT)
-
-RC7 was the preceding development checkpoint. Its [scope and acceptance plan](rc7/PLAN.md) covers adaptive continuation, exact bounded retests and STOP/HOLD/PASS/FAIL. The software and publication gates are open until the new source is verified. RC6 was the most recent published candidate at the start of this preparation; historical receipts below remain unchanged. For publication status use the live release page. Stable and 1.0 physical/operator/company acceptance remains open.
-
-## RC7 current review
-
-The [procedure and text ownership review](rc7/TEXT-AND-PROCEDURE.md) defines the common transcript and question-based recovery. Intermediate current-development capture runs exercised 275 scenario/verbosity invocations and 129 interactive journeys, including 408 actual text viewports; they passed the startup byte-replay check. They are not a final-source release receipt. The release gate now requires current raw text catalogs and all registered screen witnesses, plus the complete existing native, interpreter, Linux, package, performance and lifecycle evidence. No screenshot is required. Final software, physical and publication scopes remain distinct.
+The [RC8 plan](rc8/PLAN.md) addresses observed progress, navigation, recording, protected-target selection, installation and distribution defects. RC7 remains the immutable published evaluation baseline. The exact RC8 source must pass the automated interpreter, scenario, terminal, native regular-file, userspace, package and managed lifecycle qualification before prerelease. The public validation receipt and independent download verification identify the exact candidate; earlier results are not RC8 qualification.
 
 ## RC6 and RC5 publication history
 

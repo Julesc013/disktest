@@ -2,6 +2,14 @@
 
 Published release assets and validation receipts identify the exact delivered source. Historical entries describe their own revisions, not a validation of later changes.
 
+## 0.9.0-rc.8
+
+- Aggregate full-write, read and compare presentation over accepted logical coverage, including checkpointed and resumed extents. Keep every actual native command in Verbose, retain exact private Debug evidence, and avoid repeated successful persistence and progress lines in Normal.
+- Preserve same-drive, brand, order and review drafts during reversible navigation; reject live non-administrator calls before selection; use Unicode native inventory and richer width-adaptive columns; exclude known protected or uncertain disks from numbered choices.
+- Defer the default named operator file until approved work, keep explicit diagnostic recording available, and resolve interactive operator exports under verified home with consistent identity-derived role names.
+- Verify the active managed version before committing installation. Add explicit setup/upgrade, doctor/smoke, managed command, cleanup and idempotent removal, without changing historical release assets or unrelated files.
+- Deliver the canonical installable ZIP, pyz, wheel and Zstandard source archive with readable GitHub asset labels, machine manifest, checksums and validation. Compare performance against the frozen RC7 baseline and record timing budget observations separately from correctness.
+
 ## 0.9.0-rc.7
 
 - Promote the previous Normal stage/progress presentation to Concise. Keep the reviewed plan, stage progress, before/after health, coverage and single Result / Why / Next card in both human operator levels.

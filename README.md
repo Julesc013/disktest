@@ -56,24 +56,24 @@ The screen and activity file use the same transcript renderer and independent le
 | --- | --- |
 | None | No routine display or operator file, as selected; essential interactive controls and the private Debug journal remain. |
 | Concise | Selected drive, reviewed procedure, every stage and progress milestone, important findings, coverage and actionable result. |
-| Normal | Concise plus disk-relevant native commands and their actual results. State-changing attempts and failures are visible; routine host probes and non-material query failures are suppressed. |
-| Verbose | Human-readable technical activity: all native command attempts/results, including polling and ancillary reports; structured data is converted to labelled rows. |
+| Normal | Concise plus disk-relevant native commands and results. Full-surface operations group repeated successful checkpoints into a single task; material failures remain visible. |
+| Verbose | Human-readable technical activity: every actual native command and meaningful result, with repeat observations compacted within a task; structured data uses labelled rows. |
 | Debug | Complete ordered machine events, exact argv, observed raw bytes and internal decisions (JSONL). |
 
-Colour and live progress are terminal presentation. Operator activity files append all emitted progress states by default, while `--log-history display` retains the settled logical screen buffer for the selected file level. Neither mode rewrites a file. The private Debug journal always retains the full machine event history.
+Colour and live progress are terminal presentation. A full-surface task redraws one overall progress row; ordinary human files retain the settled task and material changes rather than every native transfer tick. `--log-history display` additionally selects settled logical buffer retention for other progress. Neither mode rewrites a file. The private Debug journal always retains the full machine event history.
 
-Ordinary startup uses the system's native `lsblk` and falls back to bounded kernel inventory if it cannot obtain a usable listing. Review the full selected identity independently. The default per-drive Verbose file is written in the verified operator’s home, for example `~/QO123456_DELL_MODEL_SERIAL.log.txt`. Enter a work-order reference when prompted or supply `--work-order QO123456`; an unavailable reference becomes `NO-ORDER`. Choose a safe destination on separate host storage. Existing files are never overwritten. Private Debug journals remain in `~/.local/state/disktest/logs/` (or applicable XDG state location; direct root uses `/var/log/disktest/`). `--no-log` disables only the optional operator file and its automatic recovery companion. Help and version remain file-free.
+Ordinary startup uses the system's native `lsblk` and falls back to bounded kernel inventory if it cannot obtain a usable listing. Numbered choices exclude observed mounted/mapped, read-only and uncertain disks. Exact references remain available for independent identity and safety checks. Review the full selected identity independently. The default per-drive Verbose file is written in the verified operator’s home, for example `~/QO123456_DELL_MODEL_SERIAL.log.txt`. Enter a work-order reference when prompted or supply `--work-order QO123456`; an unavailable reference becomes `NO-ORDER`. Choose a safe destination on separate host storage. The default named activity file opens when the job starts; backing out of an unopened draft does not create another file. Existing files are never overwritten. Requested report and recovery names share its identity stem and ordinary default exports go directly to the verified home. Private Debug journals remain in `~/.local/state/disktest/logs/` (or applicable XDG state location; direct root uses `/var/log/disktest/`). `--no-log` disables only the optional operator file and its automatic recovery companion. Help and version remain file-free.
 
 ## Run, install or develop
 
 | Distribution | Use |
 | --- | --- |
 | Python archive (.pyz) | Portable single-file application; uses the host Python interpreter |
-| Source ZIP | Complete source, documentation, verification tools and managed installer |
+| Installable ZIP | Complete source, documentation, verification tools and managed installer |
 | Wheel (.whl) | Ordinary-user Python virtual environment |
-| Python source (.tar.gz) | Rebuild or inspect ordinary Python packaging |
+| Python source (.tar.zst) | Extract and rebuild or inspect the ordinary Python project |
 
-See the [installation guide](docs/INSTALLATION.md) for verified downloads and installation, upgrade, rollback and removal. Real work uses applicable installed Linux storage utilities. `--help` explains commands, `--doctor --no-log` checks the host tools without choosing a disk, and `--list-scenarios --no-log` lists safe simulations.
+See the [installation guide](docs/INSTALLATION.md) for verified downloads and setup, status, doctor, upgrade, cleanup, recover, rollback and removal. Real work uses applicable installed Linux storage utilities. `--help` explains commands, `--doctor --no-log` checks the host tools without choosing a disk, and `--list-scenarios --no-log` lists safe simulations.
 
 ## Further information
 

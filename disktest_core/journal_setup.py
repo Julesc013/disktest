@@ -66,6 +66,8 @@ def enable_recording(config, device, ui, runner, *, select_history=False):
         config.log_level, config.log_history = selected, history
         config.log_path, config.log_setup_done = destination, False
         config.log_origin, config.log_explicit = "reviewed draft choice", True
+        config._default_log_deferred = True
+        config._draft_recording = True
         settings_module.record_origin(config, "log_level", "editor")
         if select_history:
             settings_module.record_origin(config, "log_history", "editor")
@@ -443,7 +445,8 @@ def configure_logging(config, device, ui, runner, diagnostic=False, *, target_fr
         destination = None
         try:
             destination = normalize_log_destination(proposed, identity)
-            if defer_open and not log.active and device is not None and not explicit_path and proposed == suggested:
+            if (defer_open and not log.active and device is not None and
+                    (not explicit_path and proposed == suggested or getattr(config, "_draft_recording", False))):
                 # Automatic home name remains a draft. Explicit alternate
                 # paths are checked/opened when deliberately requested.
                 config._default_log_deferred = True
@@ -452,6 +455,7 @@ def configure_logging(config, device, ui, runner, diagnostic=False, *, target_fr
                     config._draft_log_description = (destination, log.level)
                 return
             config._default_log_deferred = False
+            config._draft_recording = False
             open_protected_log(log, destination, identity, runner, device, target_free=target_free,
                                prepare=not explicit_path and proposed == suggested)
             config.log_path, config.log_setup_done = log.path, True

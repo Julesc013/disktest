@@ -40,6 +40,37 @@ class DualJournalCLI(unittest.TestCase):
     def operator(self):
         return sorted(self.state.glob("disktest/operator-logs/*.log.txt"))
 
+    def test_concurrent_first_run_creates_private_shared_state(self):
+        from concurrent.futures import ThreadPoolExecutor
+        def run(index):
+            value = self.invoke("--simulate", "sata-ssd", "--plan-only", "--no-log",
+                                "--output", "debug", "--color", "never")
+            self.assertEqual(value.returncode, 0, value.stdout + value.stderr)
+        with ThreadPoolExecutor(max_workers=8) as pool:
+            list(pool.map(run, range(8)))
+        self.assertEqual(len(self.internal()), 8)
+        self.assertEqual(self.operator(), [])
+        for path in self.internal():
+            self.assertEqual(path.stat().st_mode & 0o777, 0o600)
+            self.assertEqual(rows(path)[-1]["payload"]["role"], "internal-debug")
+
+    def test_directory_creation_race_rechecks_privacy(self):
+        from types import SimpleNamespace
+        runner = SimpleNamespace(simulated=True, local_io=lambda label, action: action())
+        identity = journal_setup.log_operator_identity()
+        actual_mkdir = os.mkdir
+        for mode, accepted in ((0o700, True), (0o755, False)):
+            parent = self.root / ("race-" + str(mode))
+            def competing_mkdir(name, permissions, *, dir_fd=None):
+                actual_mkdir(name, mode, dir_fd=dir_fd)
+                raise FileExistsError(17, "simulated concurrent mkdir", name)
+            with mock.patch.object(os, "mkdir", side_effect=competing_mkdir):
+                if accepted:
+                    journal_setup.prepare_default_log_directory(parent / "raw.jsonl", identity, runner)
+                else:
+                    with self.assertRaisesRegex(runtime_errors.CheckError, "not private"):
+                        journal_setup.prepare_default_log_directory(parent / "raw.jsonl", identity, runner)
+
     def test_default_named_verbose_and_independent_debug(self):
         args = ["inspect", "--simulate", "sas-short-same-hour", "--work-order", "qo123456",
                 "--color", "never", "--output", "verbose", "--progress", "plain"]

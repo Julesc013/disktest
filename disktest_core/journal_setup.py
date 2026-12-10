@@ -225,8 +225,19 @@ def prepare_default_log_directory(destination, identity, runner, target_free=Fal
                     if parent.st_uid != identity['uid']:
                         raise runtime_errors.CheckError('Missing log directory has no parent owned by the verified account')
                     guard(fd, parent)
-                    os.mkdir(component, 0o700, dir_fd=fd)
+                    try:
+                        os.mkdir(component, 0o700, dir_fd=fd)
+                    except FileExistsError:
+                        # Another invocation may create the same private
+                        # parent after our lookup. Reopen by held parent fd;
+                        # do not follow symlinks or accept a foreign/public
+                        # replacement merely because mkdir raced.
+                        pass
                     child = os.open(component, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW | os.O_CLOEXEC, dir_fd=fd)
+                    created = os.fstat(child)
+                    if created.st_uid != identity['uid'] or stat.S_IMODE(created.st_mode) & 0o077:
+                        os.close(child)
+                        raise runtime_errors.CheckError('New default log directory is not private and owned by the verified account')
                 os.close(fd)
                 fd = child
             status = os.fstat(fd)

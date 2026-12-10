@@ -184,6 +184,27 @@ class ProfileReceiptTests(unittest.TestCase):
                                 profile.ProfileError, "version differs from the runtime"):
                             profile.verify_report(root, changed)
 
+    def test_rc7_compares_recorded_work_and_requires_raw_witnesses(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            (root / "disktest.py").write_text('VERSION = "0.9.0-rc.7"\n')
+            def measured(script, case, role, comparable, timeout, cwd):
+                self.assertTrue(comparable)
+                argv = profile.recording_arguments(script, case, role, comparable)
+                self.assertEqual("--no-log" in argv, role == "current")
+                self.assertEqual("--log" in argv, role == "baseline")
+                row, stdout, stderr = self.fake_measure(argv, timeout, cwd)
+                row["recording"] = {"bytes": 100, "events": 2, "sha256": "a"*64, "closed": True}
+                return row, stdout, stderr
+            with mock.patch.object(profile, "baseline_source", return_value=self.fake_baseline()), \
+                    mock.patch.object(profile, "measure_case", side_effect=measured):
+                report = profile.profile(root, repeats=1)
+                self.assertEqual(profile.verify_report(root, report)["measured_processes"], 10)
+                self.assertEqual(report["measurement"]["recording_scope"], "one-raw-debug-journal-per-process")
+                report["cases"][0]["samples"]["current"][0].pop("recording")
+                with self.assertRaisesRegex(profile.ProfileError, "raw journal witness"):
+                    profile.verify_report(root, report)
+
     def test_receipt_verifier_rejects_stale_sources_forged_counts_and_contradictory_metrics(self):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)

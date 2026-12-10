@@ -24,6 +24,7 @@ import time
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from validate_cli08 import emitted_synthetic_commands
+from validation_lanes import text_transcripts
 from source_metadata import (metadata_sources, runtime_files, runtime_binding,
                              runtime_binding_from_hashes, verify_runtime_binding)
 
@@ -159,6 +160,47 @@ def command_for(script, case):
     if case["plan_only"]:
         argv.append("--plan-only")
     return argv
+
+
+def recording_arguments(script, case, role, comparable, baseline_log="BASELINE_DEBUG.jsonl"):
+    argv = command_for(script, case)
+    if comparable and role == "baseline":
+        at = argv.index("--no-log")
+        argv[at:at+1] = ["--log-level", "debug", "--log", str(baseline_log)]
+    return argv
+
+
+def measure_case(script, case, role, comparable, timeout, cwd):
+    """RC7 retains raw evidence with --no-log. Measure the previous raw
+    journal path, not the previous entirely file-free path. No budget changes."""
+    if not comparable:
+        return measure(command_for(script, case), timeout, cwd)
+    with tempfile.TemporaryDirectory(prefix="disktest-profile-journal-") as temporary:
+        directory = Path(temporary)
+        previous = os.environ.get("XDG_STATE_HOME")
+        os.environ["XDG_STATE_HOME"] = str(directory / "state")
+        baseline_log = directory / "baseline.jsonl"
+        try:
+            row, stdout, stderr = measure(recording_arguments(script, case, role, True, baseline_log), timeout, cwd)
+            paths = ([baseline_log] if role == "baseline" else
+                     list((directory / "state" / "disktest" / "logs").glob("session-*.jsonl")))
+            if len(paths) != 1 or not paths[0].is_file():
+                raise ProfileError("Measurement did not retain exactly one raw journal: " + role)
+            raw = paths[0].read_bytes()
+            events = [json.loads(line) for line in raw.splitlines()]
+            if (not events or events[-1]["kind"] != "journal.close" or
+                    [event["sequence"] for event in events] != list(range(1, len(events)+1))):
+                raise ProfileError("Measured raw journal is incomplete: " + role)
+            if role == "current" and events[-1]["payload"].get("role") != "internal-debug":
+                raise ProfileError("Current measurement did not retain the required internal journal")
+            row["recording"] = {"bytes": len(raw), "sha256": digest(raw), "events": len(events),
+                                "closed": True}
+            return row, stdout, stderr
+        finally:
+            if previous is None:
+                os.environ.pop("XDG_STATE_HOME", None)
+            else:
+                os.environ["XDG_STATE_HOME"] = previous
 
 
 def wait_exit_status(status):
@@ -383,6 +425,9 @@ def verify_report(root, report, require_applied=False):
     require(measurement.get("fresh_resource_collector_per_process") is True and
             measurement.get("collector_resources_included") is False,
             "Measurements did not isolate the resource collector from the measured process")
+    comparable = text_transcripts(report["version"])
+    if comparable:
+        require(measurement.get("recording_scope") == "one-raw-debug-journal-per-process", "RC7 must compare equivalent recorded work")
     rows = report.get("cases")
     require(isinstance(rows, list) and len(rows) == len(CASES), "Performance case set is incomplete")
     for row, expected in zip(rows, CASES):
@@ -391,18 +436,32 @@ def verify_report(root, report, require_applied=False):
                 row.get("arguments") == command_for(Path("disktest.py"), expected)[5:] and
                 row.get("expected_exit") == expected["exit"] and row.get("expected_text") == list(expected["required"]),
                 "Performance case arguments/expectation changed")
+        if comparable:
+            require(row.get("arguments_by_source") == {
+                role: recording_arguments(Path("disktest.py"), expected, role, True)[5:]
+                for role in ("baseline", "current")}, "Different raw recording arguments")
         expected_checks = set(validate_output(expected, {"actual_exit": expected["exit"],
             "timed_out": False, "output_complete": True}, "", ""))
         for label in ("baseline", "current"):
             warmup = row.get("warmups", {}).get(label, {})
             require(warmup.get("status") == "passed" and set(warmup.get("checks", {})) == expected_checks and
                     all(value is True for value in warmup["checks"].values()), "Warm-up was not validated")
+            def verified_recording(item):
+                value = item.get("recording", {})
+                return (value.get("closed") is True and type(value.get("bytes")) is int and value["bytes"] > 0
+                        and type(value.get("events")) is int and value["events"] > 0
+                        and isinstance(value.get("sha256"), str)
+                        and re.fullmatch(r"[0-9a-f]{64}", value["sha256"]) is not None)
+            if comparable:
+                require(verified_recording(warmup), "Missing warm-up raw journal witness")
             samples = row.get("samples", {}).get(label)
             require(isinstance(samples, list) and len(samples) == count, "Measured process count does not match repeats")
             for index, sample in enumerate(samples, 1):
                 require(isinstance(sample, dict) and sample.get("iteration") == index and sample.get("status") == "passed" and
                     sample.get("actual_exit") == expected["exit"] and sample.get("timed_out") is False and
                     sample.get("output_complete") is True, "Measured process did not meet its expectation")
+                if comparable:
+                    require(verified_recording(sample), "Missing measured raw journal witness")
                 require(set(sample.get("checks", {})) == expected_checks and
                     all(value is True for value in sample["checks"].values()), "Missing/failed process validation")
                 for key in ("wall_seconds", "cpu_seconds", "user_cpu_seconds", "system_cpu_seconds", "peak_rss_kib"):
@@ -448,6 +507,7 @@ def profile(root, reference=DEFAULT_BASELINE, repeats=10, timeout=30, apply_gate
     harness_hash = digest(harness_path.read_bytes())
     started = datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="seconds")
     load_before = list(os.getloadavg())
+    comparable = text_transcripts(version)
     rows = []
     with tempfile.TemporaryDirectory(prefix="disktest-profile-") as temporary:
         paths = {}
@@ -464,15 +524,17 @@ def profile(root, reference=DEFAULT_BASELINE, repeats=10, timeout=30, apply_gate
             samples = {"baseline": [], "current": []}
             warmups = {}
             for label in ("baseline", "current"):
-                row, stdout, stderr = measure(command_for(paths[label], case), timeout, root)
+                row, stdout, stderr = measure_case(paths[label], case, label, comparable, timeout, root)
                 checks = validate_output(case, row, stdout, stderr, variant=label)
                 warmups[label] = {"status": "passed" if all(checks.values()) else "failed", "checks": checks}
+                if comparable:
+                    warmups[label]["recording"] = row["recording"]
                 if not all(checks.values()):
                     raise ProfileError("Warm-up failed for %s %s: %s" % (label, case["id"], checks))
             for iteration in range(repeats):
                 order = ("baseline", "current") if iteration % 2 == 0 else ("current", "baseline")
                 for label in order:
-                    row, stdout, stderr = measure(command_for(paths[label], case), timeout, root)
+                    row, stdout, stderr = measure_case(paths[label], case, label, comparable, timeout, root)
                     checks = validate_output(case, row, stdout, stderr, variant=label)
                     row.update(iteration=iteration + 1, checks=checks,
                                status="passed" if all(checks.values()) else "failed")
@@ -490,6 +552,8 @@ def profile(root, reference=DEFAULT_BASELINE, repeats=10, timeout=30, apply_gate
                 "arguments": command_for(Path("disktest.py"), case)[5:],
                 "expected_exit": case["exit"], "expected_text": list(case["required"]),
                 "warmups": warmups, "samples": samples, "summary": summary, "comparison": comparison})
+            if comparable:
+                rows[-1]["arguments_by_source"] = {role: recording_arguments(Path("disktest.py"), case, role, True)[5:] for role in ("baseline", "current")}
         copies_unchanged = (runtime_binding(paths["baseline"].parent) == baseline["binding"]
                             and runtime_binding(paths["current"].parent) == runtime_before)
     source_unchanged = (digest((root / "disktest.py").read_bytes()) == digest(current)
@@ -512,7 +576,8 @@ def profile(root, reference=DEFAULT_BASELINE, repeats=10, timeout=30, apply_gate
         "host": {"platform": platform.platform(), "machine": platform.machine(),
                  "logical_cpu_count": os.cpu_count(), "load_average_before": load_before,
                  "load_average_after": list(os.getloadavg())},
-        "measurement": {"repeats_per_source_and_case": repeats, "warmups_per_source_and_case": 1,
+        "measurement": {"recording_scope": "one-raw-debug-journal-per-process" if comparable else "no-recording",
+            "repeats_per_source_and_case": repeats, "warmups_per_source_and_case": 1,
             "per_process_timeout_seconds": timeout, "concurrent_measured_processes": 1,
             "fresh_resource_collector_per_process": True, "collector_resources_included": False,
             "ordering": "Alternating baseline/current order in paired iterations after one verified warm-up each",
@@ -527,6 +592,7 @@ def profile(root, reference=DEFAULT_BASELINE, repeats=10, timeout=30, apply_gate
             "Child RSS includes its lightweight collector's pre-exec footprint; that footprint is recorded separately and never subtracted",
             "Small samples on a shared host; no CPU affinity, cache isolation or statistical significance claim",
             "Version changes include added validation/provenance; a longer software run is not a storage throughput regression",
+            "RC7+ retains one raw Debug journal even with --no-log; the older baseline explicitly records Debug (including its legacy recovery companion) to measure actual recorded operation. This is not a file-free performance comparison.",
             "A passed applied gate meets the declared software wall/RSS limits; it makes no storage throughput claim"],
         "cases": rows}
 

@@ -170,22 +170,47 @@ def file_mode(path):
     return stat.S_IMODE(info.st_mode)
 
 
+def sync_directory(path):
+    descriptor = os.open(str(path), os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
+    try:
+        os.fsync(descriptor)
+    finally:
+        os.close(descriptor)
+
+
+def durable_mkdirs(path, mode=0o755):
+    path = checked_path(path)
+    if path.is_dir():
+        return
+    if path.exists():
+        raise InstallError("Expected installation directory: " + str(path))
+    durable_mkdirs(path.parent)
+    try:
+        path.mkdir(mode=mode)
+    except FileExistsError:
+        if not checked_path(path).is_dir():
+            raise
+    sync_directory(path.parent)
+
+
+def durable_unlink(path):
+    path = checked_path(path)
+    path.unlink()
+    sync_directory(path.parent)
+
+
 def atomic_write(path, data, mode=0o644):
     path = checked_path(path)
-    path.parent.mkdir(parents=True, exist_ok=True)
+    durable_mkdirs(path.parent)
     descriptor, temporary = tempfile.mkstemp(prefix=".disktools-", dir=str(path.parent))
     try:
         with os.fdopen(descriptor, "wb") as stream:
             stream.write(data)
             stream.flush()
-            os.fsync(stream.fileno())
             os.fchmod(stream.fileno(), mode)
+            os.fsync(stream.fileno())
         os.replace(temporary, str(path))
-        directory = os.open(str(path.parent), os.O_RDONLY | getattr(os, "O_DIRECTORY", 0))
-        try:
-            os.fsync(directory)
-        finally:
-            os.close(directory)
+        sync_directory(path.parent)
     finally:
         if os.path.exists(temporary):
             os.unlink(temporary)
@@ -233,7 +258,7 @@ class Transaction:
 
     def __enter__(self):
         checked_path(self.control)
-        self.control.mkdir(parents=True, exist_ok=True)
+        durable_mkdirs(self.control)
         path = self.control / "install.lock"
         self.lock = os.open(str(path), os.O_CREAT | os.O_RDWR | getattr(os, "O_NOFOLLOW", 0), 0o600)
         info = os.fstat(self.lock)
@@ -257,22 +282,29 @@ class Transaction:
     def save(self, directory, journal):
         atomic_write(directory / "journal.json", json_bytes(journal), 0o600)
 
-    def apply(self, actions, product_names, fault=None):
+    def apply(self, actions, product_names, fault=None, verify=None):
         if self.lock is None:
             raise InstallError("Installation changes require the prefix lock")
         active = self.control / "active.json"
         if active.exists():
-            raise InstallError("An interrupted installation needs --recover before new changes")
+            raise InstallError("An interrupted installation needs recover --apply before new changes")
         for action in actions:
             checked_path(action.path)
             if file_hash(action.path) != action.before or file_mode(action.path) != action.before_mode:
                 raise InstallError("Destination changed after preview: " + str(action.path))
         actions = [action for action in actions if action.changed]
         if not actions:
-            return {"status": "unchanged", "products": product_names}
+            return {"status": "unchanged", "products": product_names,
+                    "verification": verify() if verify else None}
+        # Reserve room for staged before/after images plus the live replacement.
+        # Actual writes may still fail; the retained transaction remains needed.
+        needed = sum((action.path.stat().st_size if action.before is not None else 0) +
+                     2 * (len(action.data) if action.data is not None else 0) for action in actions)
+        if shutil.disk_usage(self.control).free < needed:
+            raise InstallError("Insufficient space for staged installation and rollback bytes")
         transaction_id = time.strftime("%Y%m%dT%H%M%SZ", time.gmtime()) + "-" + uuid.uuid4().hex[:12]
         directory = self.control / "transactions" / transaction_id
-        directory.mkdir(parents=True, mode=0o700)
+        durable_mkdirs(directory, mode=0o700)
         journal = {"schema": SCHEMA, "id": transaction_id, "status": "prepared",
                    "products": list(product_names), "prefix": str(self.prefix), "entries": []}
         for index, action in enumerate(actions):
@@ -296,7 +328,7 @@ class Transaction:
                 if file_hash(action.path) != action.before or file_mode(action.path) != action.before_mode:
                     raise InstallError("Concurrent destination edit: " + str(action.path))
                 if action.data is None:
-                    action.path.unlink()
+                    durable_unlink(action.path)
                 else:
                     staged = read_file(directory / (str(index) + ".after"))
                     if digest(staged) != action.after:
@@ -306,10 +338,15 @@ class Transaction:
                     fault(index, action)
                 journal["last_applied"] = index
                 self.save(directory, journal)
+            if verify:
+                journal["status"] = "verifying"
+                self.save(directory, journal)
+                journal["verification"] = verify()
             journal["status"] = "committed"
             self.save(directory, journal)
-            active.unlink()
-            return {"status": "committed", "transaction": transaction_id, "products": product_names}
+            durable_unlink(active)
+            return {"status": "committed", "transaction": transaction_id, "products": product_names,
+                    "verification": journal.get("verification")}
         except BaseException:
             journal["status"] = "rollback-pending"
             self.save(directory, journal)
@@ -340,7 +377,7 @@ class Transaction:
                 conflicts.append(str(path))
                 continue
             if before is None:
-                path.unlink()
+                durable_unlink(path)
             else:
                 try:
                     data = read_file(directory / (str(entry["index"]) + ".before"))
@@ -356,7 +393,7 @@ class Transaction:
         self.save(directory, journal)
         if not conflicts:
             if active.exists():
-                active.unlink()
+                durable_unlink(active)
         return {"status": journal["status"], "conflicts": conflicts, "transaction": journal["id"]}
 
     def recovery_record(self, transaction_id=None, *, empty_ok=False):
@@ -387,7 +424,7 @@ class Transaction:
                 journal["schema"] != SCHEMA or journal.get("prefix") != str(self.prefix) or
                 journal.get("id") != transaction_id):
             raise InstallError("Transaction belongs to another prefix or schema")
-        if (journal.get("status") not in ("prepared", "applying", "rollback-pending", "committed", "rolled-back") or
+        if (journal.get("status") not in ("prepared", "applying", "verifying", "rollback-pending", "committed", "rolled-back") or
                 not isinstance(journal.get("entries"), list) or not isinstance(journal.get("products"), list)):
             raise InstallError("Invalid transaction journal state")
         return directory, journal
@@ -411,7 +448,9 @@ class Transaction:
     def recover(self, transaction_id=None, rollback=False):
         if self.lock is None:
             raise InstallError("Recovery requires the prefix lock")
-        directory, journal = self.recovery_record(transaction_id)
+        directory, journal = self.recovery_record(transaction_id, empty_ok=not rollback)
+        if journal is None:
+            return {"status": "unchanged", "transaction": None, "conflicts": []}
         transaction_id = journal["id"]
         active = self.control / "active.json"
         if journal["status"] == "committed" and not rollback:
@@ -422,11 +461,11 @@ class Transaction:
                 return {"status": "committed-with-edits", "transaction": transaction_id,
                         "conflicts": conflicts}
             if active.exists():
-                active.unlink()
+                durable_unlink(active)
             return {"status": "committed", "transaction": transaction_id, "conflicts": []}
         if journal["status"] == "rolled-back":
             if active.exists():
-                active.unlink()
+                durable_unlink(active)
             return {"status": "rolled-back", "transaction": transaction_id, "conflicts": []}
         return self.restore(directory, journal)
 
@@ -576,7 +615,7 @@ class Planner:
             raise InstallError("Unsupported ownership manifest for " + product)
         for name, record in value["files"].items():
             path = PurePosixPath(name)
-            allowed = ("bin/disktest", "bin/disktest-inventory") if product == "disktest" else ("bin/lsblk-auto",)
+            allowed = ("bin/disktest", "bin/disktest-inventory", "bin/disktest-manage") if product == "disktest" else ("bin/lsblk-auto",)
             if (path.is_absolute() or ".." in path.parts or str(path) != name or
                     not (name in allowed or name.startswith("share/" + product + "/")) or
                     not isinstance(record, dict) or not isinstance(record.get("sha256"), str) or
@@ -600,12 +639,15 @@ class Planner:
                   "files": [], "shell_blocks": [], "state": "not-installed"}
         try:
             if file_mode(checked_path(manifest_path)) is None:
-                if any(os.path.lexists(item["path"]) for item in result["entrypoints"]):
+                if any(os.path.lexists(item["path"]) for item in result["entrypoints"]) or (
+                    product == "disktest" and os.path.lexists(self.prefix / "bin/disktest-manage")):
                     result["state"] = "unmanaged-entrypoints"
                 return result
             value = self.load(product)
             if not isinstance(value.get("version"), str) or not value["version"] or not value["files"]:
                 raise InstallError("Managed status has no installed version or owned files")
+            if product == "disktest" and "bin/disktest-manage" in value["files"]:
+                result["entrypoints"].append({"path": str(self.prefix / "bin/disktest-manage"), "path_resolution": shutil.which("disktest-manage")})
             if any("bin/" + name not in value["files"] for name in entries):
                 raise InstallError("Managed status has an unrecorded product entrypoint")
             result.update({name: value.get(name) for name in ("version", "interpreter", "active_version_directory",
@@ -678,8 +720,16 @@ class Planner:
         product = "disktest"
         self.verify_owned(product)
         source = Path(source)
+        if os.geteuid() == 0:
+            checked_path(source)
+        launcher_path = source / "tools/disktest_launcher.py"
+        if not launcher_path.is_file():
+            launcher_path = source / "launcher.py"  # Existing managed version.
+        if os.geteuid() == 0:
+            checked_path(source / "disktest.py")
+            checked_path(launcher_path)
         runtime = read_file(source / "disktest.py")
-        launcher = read_file(source / "tools/disktest_launcher.py")
+        launcher = read_file(launcher_path)
         installer = read_file(Path(__file__))
         modules = {}
         package = source / "disktest_core"
@@ -695,6 +745,8 @@ class Planner:
                 if path.is_file():
                     if len(modules) >= 512:
                         raise InstallError("Application package exceeds the supported member bound")
+                    if os.geteuid() == 0:
+                        checked_path(path)
                     modules[path.relative_to(source).as_posix()] = read_file(path)
         version = runtime_version(modules.get("disktest_core/version.py", runtime))
         launcher_schema = launcher_config_schema(launcher)
@@ -750,6 +802,8 @@ class Planner:
         for entry, listing in (("disktest", False), ("disktest-inventory", True)):
             self.add(product, "bin/" + entry, executable_wrapper(base + "/launcher.py", interpreter,
                      base + "/launcher.json", listing), 0o755, "activate complete version", files)
+        self.add(product, "bin/disktest-manage", management_wrapper(base + "/install.py", interpreter),
+                 0o755, "managed installation control", files)
         self.finish_manifest(product, version, files, blocks,
                              {"active_version_directory": base, "interpreter": interpreter,
                               "provider": selected, "configuration_sources": [base + "/launcher.json"],
@@ -804,7 +858,9 @@ class Planner:
     def uninstall(self, product):
         value = self.load(product)
         if not self.manifest_path(product).exists():
-            raise InstallError("No managed installation for " + product)
+            if self.status(product)["state"] != "not-installed":
+                raise InstallError("No managed ownership for existing " + product + " entrypoints")
+            return
         self.verify_owned(product)
         self.plan_shell(product, (), "", "")
         # Deactivate first; then remove only exact files owned by this product.
@@ -814,6 +870,120 @@ class Planner:
                                        record["sha256"], product, "remove unchanged owned file"))
         path = self.manifest_path(product)
         self.actions.append(Action(path, None, 0o600, file_hash(path), product, "remove ownership manifest"))
+
+
+def management_wrapper(relative_script, interpreter):
+    return ("""#!/bin/sh
+case "$0" in /*) entry=$0 ;; *) entry=$PWD/$0 ;; esac
+bindir=$(CDPATH= cd -- "${entry%/*}" && pwd -P) || exit 125
+exec """ + shlex.quote(interpreter) + ' -I -S -B "$bindir/../' + relative_script +
+            '" --prefix "$bindir/.." "$@"\n').encode("utf-8")
+
+
+def visible_version_users(prefix, names):
+    """Conservative process observation for removal, with limits disclosed."""
+    directories = [str(prefix / name) for name in names]
+    users = []
+    if not directories:
+        return users
+    try:
+        with os.scandir("/proc") as entries:
+            for count, entry in enumerate(entries):
+                if count > 65536:
+                    users.append("process inventory reached bound")
+                    break
+                if not entry.name.isdecimal() or int(entry.name) == os.getpid():
+                    continue
+                try:
+                    base = Path(entry.path)
+                    if os.geteuid() != 0 and base.stat().st_uid != os.geteuid():
+                        continue
+                    with (base / "cmdline").open("rb") as stream:
+                        raw = stream.read(1024 * 1024 + 1)
+                    if len(raw) > 1024 * 1024:
+                        users.append("unresolved process " + entry.name)
+                        continue
+                    text = os.fsdecode(raw)
+                    if any(directory + "/" in text for directory in directories):
+                        users.append("active managed process " + entry.name)
+                except FileNotFoundError:
+                    continue
+                except ProcessLookupError:
+                    continue
+                except (OSError, ValueError):
+                    users.append("unresolved process " + entry.name)
+    except OSError:
+        users.append("process inventory unavailable")
+    return users
+
+
+def cleanup_plan(planner, product):
+    manifest = planner.load(product)
+    if not manifest["files"]:
+        return []
+    planner.verify_owned(product)
+    active = manifest.get("active_version_directory")
+    groups = {}
+    for name in manifest["files"]:
+        parts = PurePosixPath(name).parts
+        if len(parts) >= 5 and parts[:3] == ("share", product, "versions"):
+            groups.setdefault("/".join(parts[:4]), []).append(name)
+    if active not in groups:
+        raise InstallError("Cannot establish active version for cleanup")
+    previous = [name for name in groups if name != active]
+    previous.sort(key=lambda name: checked_path(planner.prefix / (name + "/launcher.json")).stat().st_mtime_ns
+                  if (planner.prefix / name / "launcher.json").is_file() else 0, reverse=True)
+    # Keep the active version and most recently staged prior version. A cleanup
+    # transaction retains before-images; its own rollback restores removed bytes.
+    removing = previous[1:]
+    if visible_version_users(planner.prefix, removing):
+        raise InstallError("Some obsolete versions may still be in use; cleanup deferred")
+    files = dict(manifest["files"])
+    for base in removing:
+        for name in groups[base]:
+            record = files.pop(name)
+            planner.actions.append(Action(checked_path(planner.prefix / name), None,
+                                           record["mode"], record["sha256"], product, "cleanup obsolete owned version"))
+    if removing:
+        updated = dict(manifest, files=files)
+        path = planner.manifest_path(product)
+        planner.actions.append(Action(path, json_bytes(updated), 0o600, file_hash(path), product, "ownership manifest"))
+    return removing
+
+
+def verify_installed(prefix, selections):
+    """Observe the selected active command before marking a transaction committed."""
+    checks = []
+    planner = Planner(prefix)
+    for selected in selections:
+        product, expected = selected["product"], selected["selected_version"]
+        observed = planner.status(product)
+        if expected is None:
+            if observed["state"] != "not-installed":
+                raise InstallError("Removal verification failed for " + product)
+            checks.append({"product": product, "active_version": None})
+            continue
+        if observed["state"] != "record-matches" or observed.get("version") != expected:
+            raise InstallError("Installed ownership/version verification failed for " + product)
+        if product == "disktest":
+            entry = checked_path(prefix / "bin/disktest")
+            interpreter_path(observed.get("interpreter"))
+            # An isolated invocation checks the actual entry, not a PATH alias.
+            with tempfile.TemporaryDirectory(prefix="disktest-install-verify-") as directory:
+                environment = {"PATH": os.defpath, "HOME": directory, "LC_ALL": "C.UTF-8",
+                               "XDG_STATE_HOME": str(Path(directory) / "state"),
+                               "PYTHONDONTWRITEBYTECODE": "1", "TERM": "dumb"}
+                result = subprocess.run([str(entry), "--version"], cwd=directory, env=environment,
+                    stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=30)
+                if result.returncode or result.stdout.strip() != "disktest " + expected:
+                    raise InstallError("Actual installed entry did not report " + expected +
+                        " (exit %s): " % result.returncode + result.stdout.strip()[-160:])
+            checks.append({"product": product, "active_version": expected,
+                           "entry": str(entry), "path_resolution": shutil.which("disktest"),
+                           "version_verified": True})
+        else:
+            checks.append({"product": product, "active_version": expected})
+    return checks
 
 
 def shell_block(product, prefix, base, interpreter, inventory=True):
@@ -991,7 +1161,8 @@ def observe_status(prefix, scope, products):
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("action", nargs="?", default="install", choices=("install", "status", "uninstall", "recover", "rollback"))
+    parser.add_argument("action", nargs="?", default="setup" if argv is None and len(sys.argv) == 1 and sys.stdin.isatty() else "install",
+                        choices=("setup", "install", "upgrade", "status", "doctor", "cleanup", "uninstall", "remove", "recover", "rollback"))
     parser.add_argument("--product", choices=PRODUCTS + ("both",), default="disktest")
     parser.add_argument("--scope", choices=("user", "system", "portable", "custom"),
                         help="Default: user for ordinary accounts; root must choose a scope or prefix")
@@ -1016,9 +1187,16 @@ def main(argv=None):
     parser.add_argument("--allow-prerelease", action="store_true", help="Permit an explicitly selected prerelease tag")
     parser.add_argument("--transaction", help="Recorded identifier for explicit rollback")
     parser.add_argument("--apply", action="store_true", help="Apply the displayed changes; default is a read-only preview")
+    parser.add_argument("--allow-downgrade", action="store_true", help="Explicitly permit selecting an older version in upgrade/setup")
+    parser.add_argument("--details", action="store_true", help="Show the full file/action list")
+    parser.add_argument("--smoke", action="store_true", help="Doctor: also execute the verified installed version command")
     parser.add_argument("--json", action="store_true", help="Emit the preview/result as JSON")
     args = parser.parse_args(argv)
     try:
+        if args.action == "remove":
+            args.action = "uninstall"
+        if args.smoke and args.action != "doctor":
+            raise InstallError("--smoke applies only to doctor")
         if args.scope is None:
             if args.prefix is not None:
                 args.scope = "custom"
@@ -1026,7 +1204,7 @@ def main(argv=None):
                 raise InstallError("Root installation requires explicit --scope system/user/portable or --prefix")
             else:
                 args.scope = "user"
-        if args.scope == "system" and os.geteuid() != 0 and args.action != "status":
+        if args.scope == "system" and os.geteuid() != 0 and args.action not in ("status", "doctor"):
             raise InstallError("System installation requires an explicitly elevated invocation")
         if args.scope == "custom" and args.prefix is None:
             raise InstallError("Custom installation requires --prefix")
@@ -1034,15 +1212,39 @@ def main(argv=None):
                                   "portable": Path.cwd() / "disktools"}.get(args.scope))
         prefix = checked_path(prefix)
         products = list(PRODUCTS) if args.product == "both" else [args.product]
-        if args.action == "status":
+        if args.action in ("status", "doctor"):
             if (args.apply or args.transaction or args.download_tag or args.provider or args.native_inventory or
                     args.no_inventory or args.inventory_mode or args.disktest_shell or args.lsblk_auto_shell):
                 raise InstallError("Status is read-only and does not accept install/recovery selections")
             result = observe_status(prefix, args.scope, products)
+            if args.action == "doctor":
+                result["action"] = "doctor"
+                result["checks"] = []
+                for row in result["products"]:
+                    if row["state"] == "record-matches":
+                        recorded = row.get("interpreter")
+                        try:
+                            interpreter_path(recorded)
+                            result["checks"].append({"product": row["product"], "interpreter": recorded, "status": "available"})
+                        except (InstallError, OSError, ValueError) as error:
+                            result["status"] = "attention"
+                            result["checks"].append({"product": row["product"], "status": "attention", "reason": str(error)})
+                        for entry in row["entrypoints"]:
+                            resolved = entry.get("path_resolution")
+                            if not resolved or Path(resolved).resolve() != Path(entry["path"]).resolve():
+                                result["checks"].append({"entry": entry["path"], "PATH": resolved, "status": "shadowed or not on PATH"})
+                result["native_tools"] = {name: shutil.which(name, path=os.defpath + ":/usr/sbin:/sbin") for name in
+                    ("lsblk", "smartctl", "fio", "dd", "blockdev", "sg_sync", "wipefs", "parted", "mkfs.ext4", "e2fsck")}
+                if args.smoke:
+                    if result["status"] != "observed" or not all(row["state"] == "record-matches" for row in result["products"]):
+                        raise InstallError("Doctor smoke needs a complete verified installation and no pending transaction")
+                    result["verification"] = verify_installed(prefix, [{"product": row["product"],
+                        "selected_version": row["version"]} for row in result["products"]])
+                    result["executables_launched"] = True
             if args.json:
                 print(json.dumps(result, indent=2, sort_keys=True))
             else:
-                print("DiskTools read-only status: " + json.dumps(str(prefix)))
+                print("DiskTest " + args.action + " — " + str(prefix))
                 print("Scope: " + args.scope)
                 for row in result["products"]:
                     print("%s: %s (recorded version %s)" % (row["product"], row["state"], json.dumps(row.get("version"))))
@@ -1065,6 +1267,12 @@ def main(argv=None):
                     for item in row["files"] + row["shell_blocks"]:
                         if item["state"] != "record-matches":
                             print("  %s: %s" % (item["state"], json.dumps(item["path"])))
+                if args.action == "doctor":
+                    for row in result["checks"]:
+                        print("  " + row["status"] + ": " + str(row.get("reason") or row.get("entry") or row.get("interpreter")))
+                    missing = [name for name, value in result["native_tools"].items() if not value]
+                    print("Native tools missing: " + (", ".join(missing) or "none in this inventory"))
+                    print("Shell aliases/functions outside this process require an operator check. No drive commands executed.")
                 pending = result["active_transaction"]
                 print("Transaction: " + pending["state"] + (" " + json.dumps(pending["transaction"]) if "transaction" in pending else ""))
                 print("No changes. Use --json for recorded configuration, paths and file observations.")
@@ -1078,12 +1286,28 @@ def main(argv=None):
                 with Transaction(prefix) as transaction:
                     result = transaction.recover(args.transaction, rollback=args.action == "rollback")
             result["scope"] = args.scope
+            if args.apply and result.get("status") in ("rolled-back", "committed", "unchanged"):
+                observed = observe_status(prefix, args.scope, products)
+                if observed["status"] != "observed":
+                    result["status"] = "verification-attention"
+                else:
+                    try:
+                        result["verification"] = verify_installed(prefix, [{"product": row["product"],
+                            "selected_version": row.get("version")} for row in observed["products"]])
+                        result["verified"] = True
+                    except (InstallError, OSError, subprocess.SubprocessError) as error:
+                        result.update(status="verification-attention", reason=str(error), verified=False)
             print(json.dumps(result, indent=2))
-            return 0 if result.get("status") not in ("rollback-pending", "committed-with-edits") else 2
+            return 0 if result.get("status") not in ("rollback-pending", "committed-with-edits", "verification-attention") else 2
         if args.download_tag and len(products) != 1:
             raise InstallError("Acquire each exact product release separately")
-        if args.action == "uninstall" and args.download_tag:
-            raise InstallError("Uninstallation uses recorded ownership only; omit --download-tag")
+        installing = args.action in ("install", "upgrade", "setup")
+        if not installing and args.download_tag:
+            raise InstallError("Removal/cleanup uses recorded ownership only; omit --download-tag")
+        if installing and os.geteuid() == 0:
+            checked_path(Path(__file__))
+            if not args.download_tag:
+                checked_path(args.source)
         with tempfile.TemporaryDirectory(prefix="disktools-source-") as temporary:
             source, package = args.source, args.lsblk_package
             if args.download_tag:
@@ -1093,7 +1317,7 @@ def main(argv=None):
                 else:
                     package = Path(temporary) / "lsblk-auto-2.0.zip"
                     package.write_bytes(raw)
-            elif args.action != "uninstall" and source.is_file():
+            elif installing and source.is_file():
                 raw = read_file(source, limit=MAX_SOURCE_ARCHIVE)
                 if args.expected_sha256 and digest(raw) != args.expected_sha256:
                     raise InstallError("Local archive differs from expected SHA-256")
@@ -1101,15 +1325,26 @@ def main(argv=None):
             planner = Planner(prefix)
             # Removing recorded bytes and shell blocks does not depend on the
             # interpreter that was selected when the product was installed.
-            interpreter = interpreter_path(args.interpreter) if args.action == "install" else None
+            interpreter = interpreter_path(args.interpreter) if installing else None
             selected_products = []
             # Installing both explicitly creates the independent companion first.
             for product in reversed(products):
                 previous_version = planner.load(product).get("version")
+                if args.action == "cleanup":
+                    cleanup_plan(planner, product)
+                    selected_products.append({"product": product, "recorded_version": previous_version, "selected_version": previous_version})
+                    continue
                 if args.action == "uninstall":
+                    manifest = planner.load(product)
+                    active_dirs = {"/".join(PurePosixPath(name).parts[:4]) for name in manifest["files"]
+                                   if name.startswith("share/" + product + "/versions/")}
+                    if visible_version_users(prefix, active_dirs):
+                        raise InstallError("Managed runtime may still be in use; finish work before removal")
                     planner.uninstall(product)
                     selected_products.append({"product": product, "recorded_version": previous_version, "selected_version": None})
                     continue
+                if args.action == "upgrade" and not previous_version:
+                    raise InstallError("No managed version to upgrade; use setup or install")
                 shells = requested_shells(getattr(args, product.replace("-", "_") + "_shell"), product,
                                           planner, args.bashrc, args.zshrc)
                 if product == "lsblk-auto":
@@ -1118,16 +1353,25 @@ def main(argv=None):
                     planner.install_disktest(source, interpreter, "" if args.native_inventory else args.provider,
                                              False if args.no_inventory else None, shells, args.inventory_mode)
                 planned = next(action for action in planner.actions if action.path == planner.manifest_path(product))
+                selected_version = load_record(planned.data)["version"]
+                if args.action in ("setup", "upgrade") and previous_version and not args.allow_downgrade:
+                    def order(value):
+                        numbers, _, rc = value.partition("-rc.")
+                        return tuple(map(int, numbers.split("."))) + (int(rc) if rc else 10**9,)
+                    if order(selected_version) < order(previous_version):
+                        raise InstallError("Selected release is older; review and specify --allow-downgrade")
                 selected_products.append({"product": product, "recorded_version": previous_version,
-                                          "selected_version": load_record(planned.data)["version"]})
+                                          "selected_version": selected_version})
             result = {"schema": SCHEMA, "status": "preview", "action": args.action, "prefix": str(prefix),
                       "scope": args.scope, "products": products, "interpreter": interpreter,
                       "selected_products": selected_products,
                       "external_references": planner.external,
                       "actions": [action.preview() for action in planner.actions],
+                      "plan_sha256": digest(json_bytes([action.preview() for action in planner.actions])),
+                      "applied": False, "writes_performed": False, "verified": False,
                       "transaction_semantics": "Staged and recoverable; replacements are individually atomic"}
             if not args.json:
-                print("DiskTools %s preview: %s" % (args.action, prefix))
+                print("DiskTest %s %s — %s" % (args.action, "apply" if args.apply else "preview", prefix))
                 print("Scope: " + args.scope)
                 print("Python: " + (interpreter or "not required to remove recorded files"))
                 for selection in selected_products:
@@ -1135,21 +1379,38 @@ def main(argv=None):
                           selection["recorded_version"] or "none", selection["selected_version"] or "remove recorded product"))
                 for reference in planner.external:
                     print("Keep external reference: " + reference["path"])
+                counts = {}
                 for action in result["actions"]:
-                    print("  %-7s %-13s %s" % (action["action"], action["product"], action["path"]))
+                    counts[action["action"]] = counts.get(action["action"], 0) + 1
+                    if args.details:
+                        print("  %-7s %-13s %s" % (action["action"], action["product"], action["path"]))
+                print("Files: " + (", ".join("%s %d" % pair for pair in sorted(counts.items())) or "unchanged"))
+                print("User data and external products retained. --details shows each action.")
+            if args.action == "setup" and not args.apply and not args.json and sys.stdin.isatty():
+                try:
+                    args.apply = input("Type APPLY to commit this plan [cancel]: ").strip() == "APPLY"
+                except (EOFError, KeyboardInterrupt):
+                    args.apply = False
             if args.apply:
                 with Transaction(prefix) as transaction:
-                    result.update(transaction.apply(planner.actions, products))
+                    result.update(transaction.apply(planner.actions, products,
+                        verify=lambda: verify_installed(prefix, selected_products)))
+                result.update(applied=True, writes_performed=result["status"] == "committed", verified=True)
+            result["active_version"] = (selected_products[0]["selected_version"] if result["verified"]
+                                        else selected_products[0]["recorded_version"]) if len(selected_products) == 1 else None
             if args.json:
                 print(json.dumps(result, indent=2, sort_keys=True))
             else:
                 print("Status: " + result["status"])
+                print("Active version: " + str(result["active_version"] or "none"))
+                if result["verified"]:
+                    print("Managed files and selected active version verified.")
                 if result.get("transaction"):
                     print("Recovery/rollback transaction: " + result["transaction"])
                 if not args.apply:
-                    print("No installation changes. Add --apply to perform these actions.")
+                    print("Preview only — no installation changes. Add --apply to perform these actions.")
         return 0
-    except (InstallError, OSError, ValueError, KeyError, zipfile.BadZipFile, urllib.error.URLError) as error:
+    except (InstallError, OSError, ValueError, KeyError, zipfile.BadZipFile, urllib.error.URLError, subprocess.SubprocessError) as error:
         print("DiskTools installer: " + str(error), file=sys.stderr)
         if isinstance(error, PermissionError):
             print("Choose a writable owned user/custom/portable prefix, or review the explicit administrator-owned system scope. "

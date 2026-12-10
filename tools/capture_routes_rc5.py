@@ -89,7 +89,7 @@ def run_capture(destination, text_only=False):
                     offsets.append((key.replace("_", "-"), sum(len(line) for line in lines[:matches[0]+1])))
             if name == "inventory-selector":
                 for label, anchor in (("page-two",b"2/2"),("hidden-row",b"Choose a row number"),
-                                      ("no-matches",b"No matching list entries"),("fresh-row",b"FIXTURE-SERIAL-01-2")):
+                                      ("no-matches",b"No matching list entries"),("fresh-row",b"FIXTURE-SERIAL-03-2")):
                     position = raw.index(anchor)
                     end = raw.index(b"Device:",position) + len(b"Device:")
                     offsets.append((label,end))

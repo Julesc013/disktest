@@ -112,6 +112,8 @@ def route_rules(version):
     from delivery_formats import format_schema
     if format_schema(version) == 2:
         rules["managed-status"] = ("disposable-installation", 0, "stdout", ("DiskTest status", "record-matches", version, "No changes"))
+        rules["inventory-selector"] = ("fixture-provider", 0, "stdout", ("Page:", "1/2", "2/2", "Choose a row number actually shown",
+            "No matching list entries", "FIXTURE-SERIAL-03-2", "2 mounted, protected, or uncertain entries excluded"))
     return rules
 
 
@@ -223,6 +225,11 @@ def verify_provider_events(name, raw, version=VERSION):
         require([r["generation"] for r in snapshots] == [1,2] and len(choices)==1 and
                 choices[0]["generation"]==2 and choices[0]["row"]==2 and
                 choices[0]["requires_fresh_discovery"] is True, "Selected stale/hidden row")
+        from delivery_formats import format_schema
+        if format_schema(VERSION) == 2:
+            require(all(r["eligible_rows"] == 13 and r["rows"] == 15 for r in snapshots) and
+                    choices[0]["path"] == "/dev/fixture03",
+                    "Mounted/read-only fixture row was selectable or the fresh eligible index was wrong")
     verify_additional_provider_events(name, rows, require, native_auto=text_transcripts(version))
     return len(rows)
 

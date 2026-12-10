@@ -113,6 +113,19 @@ class LogGuardTests(unittest.TestCase):
                 with self.assertRaisesRegex(runtime_errors.CheckError, "shares physical backing"):
                     self.guard(target)
 
+    def test_rc8_system_disk_explanation_precedes_log_overlap(self):
+        self.block("8:1", "sda1", parent=self.sda)
+        self.block("8:2", "sda2", parent=self.sda)
+        self.mount(number="8:1", point="/", actual="/home/fixture/logs",
+                   extra="43 1 8:2 / /boot/efi rw - vfat /dev/fixture rw\n")
+        with self.assertRaises(runtime_errors.CheckError) as raised:
+            self.guard()
+        message = str(raised.exception)
+        self.assertTrue(message.startswith("Protected system disk"), message)
+        self.assertIn("/boot/efi", message)
+        self.assertIn("Moving the log cannot", message)
+        self.assertIn("shares physical backing", message)
+
     def test_dm_and_md_slaves_are_walked_recursively(self):
         mirror = self.block("9:0", "md0", virtual=True)
         mapped = self.block("253:0", "dm-0", virtual=True)

@@ -65,7 +65,7 @@ def main():
                     for i in range(15)]})
             with mock.patch.object(operator_review, "target_inventory", side_effect=[snapshot(1), snapshot(2)]):
                 path, selected = operator_review.select_target(cfg, runner, ui)
-            if selected is None or selected["serial"] != "FIXTURE-SERIAL-01-2":
+            if selected is None or selected["serial"] != "FIXTURE-SERIAL-03-2":
                 raise RuntimeError("Selector did not bind fresh displayed row")
         else:
             adaptive = root/"lsblk-auto"

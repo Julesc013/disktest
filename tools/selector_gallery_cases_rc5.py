@@ -339,7 +339,7 @@ def verify_delivered_provider_events(rows, require, native_auto=False):
             not any(row["kind"] in ("selector.choice","target.context") for row in rows), diagnostic)
     device, quit_dialog = (r["payload"] for r in dialogs)
     require([(item["label"],item["default"],item["quit_confirmation"],item["attempt"]) for item in (device,quit_dialog)] ==
-            [("Device","",False,1),("Quit this run?","no",True,1)] and device["escape"] == "stay" and
+            [("Device","",False,1),("Quit this run?","no",True,1)] and device["escape"] == "back" and
             quit_dialog["escape"] == "no" and [item["key"] for item in quit_dialog["actions"]] == ["yes","no"] and
             isinstance(device["decision_id"],str) and device["decision_id"] and
             isinstance(quit_dialog["decision_id"],str) and quit_dialog["decision_id"] and

@@ -169,7 +169,7 @@ def verify_rc7_baseline(client, repository, root):
     return {"tag": snapshot["tag"], "commit": snapshot["commit"], "unchanged": True}
 
 
-def smoke_entries(directory, manifest, version):
+def smoke_entries(directory, manifest, version, root=ROOT):
     require(os.geteuid() != 0, "Public wheel verification must use an ordinary account")
     results = []
     with tempfile.TemporaryDirectory(prefix="disktest-public-smoke-") as temporary:
@@ -215,6 +215,33 @@ def smoke_entries(directory, manifest, version):
             wheel = manifest["formats"]["wheel"]
             require((rebuilt / wheel).read_bytes() == (directory / wheel).read_bytes(), "Public source wheel rebuild differs")
             results.append({"check": "Zstandard source rebuild", "exit": 0})
+        if version == "0.9.0-rc.8":
+            # Independently rehearse the actual downloaded ZIP, not a local
+            # package named like it. Only explicit immutable tracked paths
+            # enter these disposable ordinary-user prefixes.
+            historical = []
+            for previous in ("0.9.0-rc.4", "0.9.0-rc.7"):
+                old = temporary / previous
+                old.mkdir()
+                archive = git(root, "archive", "v" + previous, "--", "disktest.py", "disktest_core", "install.py",
+                              "tools/disktest_launcher.py")
+                subprocess.run(["tar", "-x", "-C", str(old)], input=archive, check=True, timeout=30)
+                historical.append(old)
+            process = subprocess.run([sys.executable, "-I", "-S", "-B", str(root / "tools/qualify_managed_lifecycle_rc5.py"),
+                "--installer", str(source.parent / "install.py"), "--old-source", str(historical[0]),
+                "--rc7-source", str(historical[1]), "--current-source", str(directory / installable(manifest)),
+                "--commit", manifest["commit"]], cwd=temporary, env=environment, stdin=subprocess.DEVNULL,
+                capture_output=True, timeout=300)
+            require(process.returncode == 0, "Downloaded managed lifecycle failed: " + process.stderr.decode("utf-8", "replace")[-1000:])
+            lifecycle = json.loads(process.stdout)
+            require(lifecycle["status"] == "passed" and lifecycle["physical_target_operations"] == 0 and
+                    lifecycle["current_archive_sha256"] == file_hash(directory / installable(manifest)) and
+                    lifecycle["workshop_transition"]["from"] == "0.9.0-rc.7" and
+                    lifecycle["workshop_transition"]["to"] == version,
+                    "Downloaded RC7 transition evidence is not bound to the actual archive")
+            results.append({"check": "Downloaded managed lifecycle from RC7", "exit": 0,
+                            "stdout_sha256": digest(process.stdout), "stderr_sha256": digest(process.stderr),
+                            "workshop_transition": lifecycle["workshop_transition"], "count": lifecycle["count"]})
     return results
 
 
@@ -258,7 +285,7 @@ def verify_publication(root, repository, commit, directory, preserve_receipt=Non
     else:
         screen = verify_screen(root, require_complete=True)
     manifest = json.loads((directory / "DELIVERY_MANIFEST.json").read_text(encoding="utf-8"))
-    results = (smoke or smoke_entries)(directory, manifest, version)
+    results = smoke(directory, manifest, version) if smoke else smoke_entries(directory, manifest, version, root)
     clean_snapshot(root, commit)
     require(check_metadata(client.api("repos/" + repository + "/releases/tags/" + tag), repository, version, commit) == rows,
             "Public asset metadata changed during verification")

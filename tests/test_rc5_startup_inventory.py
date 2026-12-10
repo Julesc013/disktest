@@ -378,10 +378,25 @@ with mock.patch.object(startup_inventory,'ordinary_provider_context',return_valu
         row["mountpoint"] = None
         self.assertIn("no mounts reported", inventory.selector_rows({"blockdevices": [row]})[0]["use"])
         row["children"] = [{"type": "part", "mountpoint": "/workshop/fixture"}]
-        self.assertIn("mounts reported", inventory.selector_rows({"blockdevices": [row]})[0]["use"])
+        self.assertIn("mounts or mapped use reported", inventory.selector_rows({"blockdevices": [row]})[0]["use"])
         row["children"] = {}
         with self.assertRaises(runtime_errors.CheckError):
             inventory.selector_rows({"blockdevices": [row]})
+
+    def test_rc8_numbers_only_inactive_known_writable_whole_disks(self):
+        base = {"type": "disk", "size": 4096, "ro": False, "mountpoints": [None]}
+        def disk(name, minor, **kwargs):
+            return dict(base, name="/dev/" + name, **{"maj:min": "240:" + str(minor)}, **kwargs)
+        rows = inventory.selector_rows({"blockdevices": [
+            disk("fixturea", 1, children=[{"type": "part", "mountpoints": ["/"]}]),
+            disk("fixtureb", 2, children=[{"type": "part", "mountpoints": [None]}]),
+            dict(disk("fixturec", 3), ro=True),
+            dict(disk("fixtured", 4), mountpoints="unknown"),
+            disk("fixturee", 5, children=[{"type": "lvm", "mountpoints": [None]}]),
+            dict(disk("fixturef", 6), ro=None),
+        ]})
+        self.assertEqual([r["path"] for r in rows if r["eligible"]], ["/dev/fixtureb"])
+        self.assertEqual(len(rows), 6)  # Direct-reference validation still possible.
 
     def test_legacy_columns_follow_only_a_settled_compatible_rejection(self):
         row = {"name": "/dev/fake", "maj:min": "240:1", "type": "disk", "size": 4096, "mountpoint": None}

@@ -147,7 +147,7 @@ class WizardIntentAudit(unittest.TestCase):
 
         with contextlib.redirect_stdout(captured), \
              mock.patch.object(terminal_ui.UI, 'question', question), \
-             mock.patch.object(simulation.SimProbe, 'discover', side_effect=[copy.deepcopy(item) for item in devices]), \
+             mock.patch.object(simulation.SimProbe, 'discover', side_effect=[copy.deepcopy(item) for item in devices + devices[1:]]), \
              mock.patch.object(operator_review, 'print_plan', side_effect=capture_plan), \
              mock.patch.object(execution_flow, 'execute', side_effect=AssertionError('Declined plans cannot execute')):
             result = engine.main(['--simulate', 'sata-ssd', '--interactive', '--no-log', '--color', 'never'])

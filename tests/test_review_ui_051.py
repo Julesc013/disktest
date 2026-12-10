@@ -115,7 +115,7 @@ class OptionalEvidenceApprovalTests(unittest.TestCase):
                     self.assertIn("Options", output)
                 elif answers[0] == "back":
                     self.assertEqual(sum(prompt.startswith("Device") for prompt in prompts), 1)
-                    self.assertIn("This view has no parent", output)
+                    self.assertEqual(sum(prompt.startswith("Are all these work-order") for prompt in prompts), 2)
 
     def test_command_review_still_requires_the_final_yes(self):
         code, output, prompts, starts, executions, runners = self.invoke(["commands", "no"])

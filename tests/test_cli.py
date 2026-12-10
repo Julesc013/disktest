@@ -197,7 +197,8 @@ class WizardTests(unittest.TestCase):
         self.assertEqual(sum(p.startswith("Device") for p in prompts), 2)
         self.assertEqual(sum(p.startswith("Does this model and serial match your drive") for p in prompts), 2)
         self.assertEqual(executions, [(True, "SIM-SATA-HDD", "SIM-SATA-HDD")])
-        self.assertIn("Previous target closed. The next drive has its own log and review.", output)
+        self.assertNotIn("Previous target closed", output)
+        self.assertTrue(any(p.startswith("Device [/dev/sdz]") for p in prompts))
 
     def test_back_at_root_review_stays_before_one_execution(self):
         def response(prompt, seen):

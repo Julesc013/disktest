@@ -72,7 +72,7 @@ def main():
         adaptive.chmod(0o700)
         stock = root / "lsblk"
         metadata = {"blockdevices":[{"name":"/dev/fixture-delivered", "maj:min":"240:15", "type":"disk",
-            "size":4096, "model":"DELIVERED FIXTURE MODEL", "serial":"DELIVERED-FIXTURE-SELECT-SERIAL", "tran":"sas"}]}
+            "size":4096, "ro":False, "mountpoints":[None], "model":"DELIVERED FIXTURE MODEL", "serial":"DELIVERED-FIXTURE-SELECT-SERIAL", "tran":"sas"}]}
         stock_text = "DELIVERED FIXTURE STOCK TABLE\nNAME SIZE TYPE\nfixture-native 4K disk"
         stock.write_text("#!" + sys.executable + "\nimport sys\nprint(" + repr(json.dumps(metadata)) +
                          " if '--json' in sys.argv else " + repr(stock_text) + ")\n")

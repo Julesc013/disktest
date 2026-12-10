@@ -94,15 +94,18 @@ class LoggingCLITests(unittest.TestCase):
         self.assertFalse(any("Work order reference" in prompt for prompt in prompts))
 
     def test_blocked_discovery_can_save_full_diagnostic_evidence_before_exit(self):
-        code, screen, errors, prompts, runners = self.invoke(
-            ["--simulate", "nvme-permission-denied", "--interactive"],
-            lambda prompt: "debug" if prompt.startswith("Log level") else "")
+        destination = self.base / "diagnostic.jsonl"
+        with mock.patch.object(journal_setup, "target_log_destination", return_value=str(self.base / "default.jsonl")):
+            code, screen, errors, prompts, runners = self.invoke(
+                ["--simulate", "nvme-permission-denied", "--interactive"],
+                lambda prompt: "debug" if prompt.startswith("Log level") else
+                str(destination) if prompt.startswith("Log destination") else "")
         self.assertEqual(code, 130, screen + errors)
         self.assertTrue(any(prompt.startswith("Log level [Verbose]") for prompt in prompts))
         self.assertTrue(prompts[-2].startswith("Collect these diagnostics"))
         self.assertTrue(prompts[-1].startswith("Quit this run"))
-        files = self.operator_logs()
-        self.assertEqual(len(files), 1)
+        files = [destination] if destination.exists() else []
+        self.assertEqual(len(files), 1, screen + errors)
         self.assertEqual(len(self.private_logs()), 1)
         self.assertTrue(files[0].name.endswith(".jsonl"))
         evidence = files[0].read_text()
@@ -110,6 +113,36 @@ class LoggingCLITests(unittest.TestCase):
         self.assertIn("Permission denied", evidence)
         self.assertIn("NOT STARTED", evidence)
         self.assertIn(b'"exit_status": 4', stream_bytes(files[0]))
+        self.assertFalse(runners[0].payload_mutations)
+
+    def test_rc8_back_and_same_drive_keep_order_and_no_orphan_activity(self):
+        destination = self.base / "fixture.jsonl"
+        starts = []
+        orders = []
+        def answer(prompt):
+            if prompt.startswith("Log level"):
+                return "debug"
+            if prompt.startswith("Work order reference"):
+                orders.append(prompt)
+                return "QO123456" if len(orders) == 1 else ""
+            if prompt.startswith("Are all these work-order"):
+                return "yes"
+            if prompt.startswith("Start this procedure"):
+                starts.append(prompt)
+                return "change" if len(starts) == 1 else "no"
+            return ""
+        with mock.patch.object(journal_setup, "target_log_destination", return_value=str(destination)), \
+                mock.patch.object(journal_setup, "helper_log_destination", return_value=str(self.base / "orphan.jsonl")), \
+                mock.patch.object(execution_flow, "execute", side_effect=AssertionError("No approved workload")):
+            code, screen, errors, prompts, runners = self.invoke(["--simulate", "sata-ssd", "--interactive"], answer)
+        self.assertEqual(code, 130, screen + errors)
+        self.assertEqual(len(starts), 2)
+        self.assertEqual(len(runners), 1)
+        self.assertIn("[QO123456]", orders[-1])
+        self.assertEqual(sum(p.startswith("Log destination") for p in prompts), 1)
+        self.assertFalse(destination.exists())
+        self.assertFalse((self.base / "orphan.jsonl").exists())
+        self.assertEqual(len(self.private_logs()), 1)
         self.assertFalse(runners[0].payload_mutations)
 
     def test_blocked_discovery_no_log_retains_only_private_debug(self):
@@ -286,7 +319,7 @@ class LoggingCLITests(unittest.TestCase):
 
     def test_change_drive_records_distinct_epochs_in_one_invocation_journal(self):
         path = self.base / "back.log.txt"
-        next_path = self.base / "next.log.txt"
+        next_path = self.base / "next.jsonl"
         devices = [simulation.simulated_device("sata-ssd"), simulation.simulated_device("sata-hdd")]
         approvals = []
         selections = []
@@ -315,6 +348,7 @@ class LoggingCLITests(unittest.TestCase):
             probe.runner.set_target_context(device)
             return device
         with mock.patch.object(simulation.SimProbe, "discover", autospec=True, side_effect=discover), \
+                mock.patch.object(journal_setup, "target_log_destination", return_value=str(self.base / "default.jsonl")), \
                 mock.patch.object(log_backing, "log_directory_guard", side_effect=guard), \
                 mock.patch.object(execution_flow, "execute", side_effect=AssertionError("No approved workload here")):
             code, screen, errors, prompts, runners = self.invoke(

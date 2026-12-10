@@ -682,7 +682,7 @@ class SurfaceView:
             return extent
         return None
 
-    def progress(self, payload, active):
+    def progress_block(self, payload, active):
         obs = payload.get("transfer")
         scopes = [(key, view.surface_scope) for key, view in active.items() if getattr(view, "surface_scope", None)]
         confirmed = self.confirmed
@@ -725,7 +725,7 @@ class SurfaceView:
             row += phase
         return Block(row + "\n", role="activity", layout="task_progress")
 
-    def result(self, payload):
+    def terminal_block(self, payload):
         status = payload["status"]
         confirmed = self.confirmed
         percent = 100.0 * confirmed / self.total
@@ -759,9 +759,9 @@ class NativeProjection:
                 surface.accept(payload)
             if kind == "stage.terminal" and payload.get("key") == surface.key:
                 self.surface = None
-                return (surface.result(payload),)
+                return (surface.terminal_block(payload),)
             if kind == "message" and payload.get("layout") == "progress":
-                return (surface.progress(payload, self.active),)
+                return (surface.progress_block(payload, self.active),)
         if kind not in ('command.start', 'command.output', 'command.stream_close', 'command.terminal'):
             return None
         if kind == 'command.start':

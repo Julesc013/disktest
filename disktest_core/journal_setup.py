@@ -427,12 +427,6 @@ def configure_logging(config, device, ui, runner, diagnostic=False, *, target_fr
     if device is None and not config.log_path and not target_free and not force_open:
         ui.text('Log: preparing a private activity file after target identity is checked.', role='secondary')
         return
-    if defer_open and not log.active and device is not None:
-        identity = log_operator_identity()
-        proposed = config.log_path or target_log_destination(config.log_level, identity,
-            ui.events.session_id, config, device, runner.simulated)
-        ui.field("Log after Start", normalize_log_destination(proposed, identity), role="secondary")
-        return
     identity = log_operator_identity()
     explicit_path = bool(config.log_path)
     session_id = ui.events.session_id + '-%06d' % ui.events.sequence
@@ -441,12 +435,23 @@ def configure_logging(config, device, ui, runner, diagnostic=False, *, target_fr
     # Keep the raw proposal until validation so an invalid directory-only name
     # cannot silently become a file name after abspath().
     ui.field('Log owner', '%s (UID %d, GID %d)' % (identity['route'], identity['uid'], identity['gid']), minimum='verbose')
+    deferred = bool(getattr(config, "_default_log_deferred", False))
     while True:
         proposed = ui.question('Log destination', suggested,
-            hint='A new private regular file (0600) is required on proven storage. Existing files are never overwritten or appended.') if config.interactive else suggested
+            hint='A new private regular file (0600) is required on proven storage. Existing files are never overwritten or appended.') if config.interactive and not deferred else suggested
+        deferred = False
         destination = None
         try:
             destination = normalize_log_destination(proposed, identity)
+            if defer_open and not log.active and device is not None and not explicit_path and proposed == suggested:
+                # Automatic home name remains a draft. Explicit alternate
+                # paths are checked/opened when deliberately requested.
+                config._default_log_deferred = True
+                if getattr(config, "_draft_log_description", None) != (destination, log.level):
+                    ui.field("Log after Start", destination + " | Log level: " + log.level, role="secondary")
+                    config._draft_log_description = (destination, log.level)
+                return
+            config._default_log_deferred = False
             open_protected_log(log, destination, identity, runner, device, target_free=target_free,
                                prepare=not explicit_path and proposed == suggested)
             config.log_path, config.log_setup_done = log.path, True

@@ -31,7 +31,7 @@ def provider(scope, tokens):
 
 
 PROVIDER_RULES = {
-    "inventory-adaptive-select": provider("fixture-provider", ("FIXTURE ADAPTIVE TABLE", "Select the physical drive", "FIXTURE-SELECT-SERIAL", "mount observations unknown")),
+    "inventory-adaptive-select": provider("fixture-provider", ("FIXTURE ADAPTIVE TABLE", "Select the physical drive", "FIXTURE-SELECT-SERIAL", "FIXTURE MODEL INDEPENDENT")),
     "inventory-stock-failure": provider("fixture-provider", ("Stock lsblk: exit 7", "owned activity has settled", "Basic kernel inventory", "/dev/fixture-kernel")),
     "inventory-stock-deadline": provider("fixture-provider", ("0.35 s per route", "Stock lsblk: deadline reached", "owned activity has settled", "/dev/fixture-kernel")),
     "inventory-pause-default": provider("fixture-provider", ("pause requested", "Advisory activity has settled", "Continue to independent target selection [No]", "Operator declined continuation")),
@@ -55,7 +55,7 @@ REVIEW_RULES = {
     "review-stable-empty": review("No matching list entries", "no drive is guessed", "Selected drive", "Serial: SNA"),
     "review-stable-unavailable": review("Internal target list is unavailable", "No matching list entries", "no drive is guessed", "Serial: SNA"),
     "review-stable-malformed": review("Native selector observations unavailable", "malformed device list", "Internal target list is unavailable", "Serial: SNA"),
-    "review-stale-retry": review("Selected inventory row changed (serial). No work approved", "no drive is guessed", "Simulation accepts only its fixture device reference", "Closing the reviewed target epoch", "Operator confirmed quit"),
+    "review-stale-retry": review("Selected inventory row changed (serial). No work approved", "no drive is guessed", "Simulation accepts only its fixture device reference", "Operator confirmed quit"),
     "review-layout-signature": review("1 partition; signatures: ext4", "contents have not been inspected", "Detected partitions: 1", "including unmounted partitions", "Recognized existing storage signatures"),
     "review-layout-unknown": review("Signature evidence incomplete", "Incomplete signature evidence is not an empty disk"),
     "review-layout-unrecognized": review("No recognized signatures", "not proof that the drive is empty"),

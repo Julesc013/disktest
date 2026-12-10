@@ -73,7 +73,7 @@ def main():
             adaptive.chmod(0o700)
             stock = root/"lsblk"
             structured = {"blockdevices": [{"name": "/dev/fixture-select", "maj:min": "240:9", "type": "disk",
-                "size": 4096, "model": "FIXTURE MODEL INDEPENDENT", "serial": "FIXTURE-SELECT-SERIAL", "tran": "sas"}]}
+                "size": 4096, "ro": False, "mountpoints": [None], "model": "FIXTURE MODEL INDEPENDENT", "serial": "FIXTURE-SELECT-SERIAL", "tran": "sas"}]}
             stock_payload = ("raise SystemExit(7)" if args.mode == "stock-failure" else
                              "import time\ntry: time.sleep(2)\nexcept KeyboardInterrupt: raise SystemExit(130)" if args.mode == "stock-deadline" else
                              "import sys; print(" + repr(json.dumps(structured)) + " if '--json' in sys.argv else " +

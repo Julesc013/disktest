@@ -477,7 +477,7 @@ def run_advisory(config, runner, ui, *, effective, human_terminal):
 
 SELECTOR_COLUMNS = (
     "NAME,KNAME,MAJ:MIN,TYPE,SIZE,MODEL,SERIAL,TRAN,RO,MOUNTPOINTS,WWN",
-    "NAME,MAJ:MIN,TYPE,SIZE,MOUNTPOINT",
+    "NAME,MAJ:MIN,TYPE,SIZE,RO,MOUNTPOINT",
 )
 
 
@@ -510,7 +510,7 @@ def selector_rows(document):
         for child in children:
             child_known, child_mounted = visit(child, depth + 1)
             mount_known = mount_known and child_known
-            mounted = mounted or child_mounted
+            mounted = mounted or child_mounted or child.get("type") not in ("part", "disk")
         if node.get("type") != "disk":
             return mount_known, mounted
         path, number = node.get("name"), node.get("maj:min")
@@ -530,18 +530,22 @@ def selector_rows(document):
             size = int(node["size"])
         if size is None or not 0 <= size <= (1 << 64) - 1:
             size = 0
-        use = ("mounts reported; requires resolution" if mounted else
+        use = ("mounts or mapped use reported; requires resolution" if mounted else
                "no mounts reported; other use not yet audited" if mount_known else
                "mount observations unknown; requires resolution")
-        if node.get("ro") in (True, 1):
+        read_only = node.get("ro")
+        writable_known = type(read_only) in (bool, int) and read_only == 0
+        if read_only in (True, 1):
             use += "; read-only"
+        elif not writable_known:
+            use += "; read-only state unknown"
         def field(key):
             value = node.get(key)
             return value.strip() if isinstance(value, str) and len(value) <= 2000 else ""
         rows.append({"path": path, "major_minor": number, "size": size,
                      "model": field("model"), "serial": field("serial"), "wwn": field("wwn"),
                      "transport": field("tran") or "unknown", "diskseq": "",
-                     "eligible": bool(mount_known and not mounted and size > 0 and node.get("ro") not in (True, 1)), "use": use})
+                     "eligible": bool(mount_known and not mounted and size > 0 and writable_known), "use": use})
         return mount_known, mounted
 
     for node in document["blockdevices"]:

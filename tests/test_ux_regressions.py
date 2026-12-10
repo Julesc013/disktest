@@ -67,7 +67,7 @@ class TranscriptUX(unittest.TestCase):
             code = engine.main(args)
         self.assertEqual(code, 2, out.getvalue())
         execute.assert_not_called()
-        self.assertIn("Selected drive", out.getvalue())
+        self.assertNotIn("Selected drive", out.getvalue())
         self.assertIn("Administrator access required to start", out.getvalue())
         command = next(line[2:] for line in out.getvalue().splitlines() if line.startswith("$ sudo "))
         self.assertEqual(shlex.split(command), ["sudo", "/usr/local/bin/disktest"] + args)

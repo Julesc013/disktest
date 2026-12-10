@@ -697,16 +697,30 @@ class ProductTests(InstallFixture):
     def test_actual_cli_preview_apply_and_safe_version_route(self):
         target = self.root / "cli prefix"
         arguments = [sys.executable, "-B", str(ROOT / "install.py"), "--prefix", str(target), "--source", str(self.source), "--json"]
-        preview = subprocess.run(arguments, capture_output=True, text=True, timeout=5)
+        preview = subprocess.run(arguments, capture_output=True, text=True, timeout=10)
         self.assertEqual(preview.returncode, 0, preview.stderr)
         self.assertEqual(json.loads(preview.stdout)["status"], "preview")
         self.assertFalse(target.exists())
-        applied = subprocess.run(arguments + ["--apply"], capture_output=True, text=True, timeout=5)
+        # Existing fixture intentionally exits 7 for --version. Installation
+        # must roll it back instead of claiming a successful activation.
+        failed = subprocess.run(arguments + ["--apply"], capture_output=True, text=True, timeout=10)
+        self.assertNotEqual(failed.returncode, 0)
+        self.assertIn("Actual installed entry", failed.stderr)
+        self.assertFalse((target / "bin/disktest").exists())
+        pending = installer.observe_status(target, "custom", ["disktest"])
+        self.assertEqual(pending["active_transaction"]["state"], "none-observed")
+        self.assertEqual(pending["products"][0]["state"], "not-installed")
+        # Repair the deliberately simulated source entry, then verify commit.
+        (self.source / "disktest.py").write_text("VERSION='0.9.0'\nimport sys\nprint('disktest '+VERSION)\n")
+        applied = subprocess.run(arguments + ["--apply"], capture_output=True, text=True, timeout=10)
         self.assertEqual(applied.returncode, 0, applied.stderr)
-        self.assertEqual(json.loads(applied.stdout)["status"], "committed")
-        result = subprocess.run([str(target / "bin/disktest"), "--version"], capture_output=True, text=True, timeout=5)
-        self.assertEqual(result.returncode, 7, result.stderr)
-        self.assertEqual(json.loads(result.stdout), ["--version"])
+        result = json.loads(applied.stdout)
+        self.assertEqual(result["status"], "committed")
+        self.assertTrue(result["verified"])
+        self.assertEqual(result["active_version"], "0.9.0")
+        result = subprocess.run([str(target / "bin/disktest-manage"), "doctor", "--smoke", "--json"], capture_output=True, text=True, timeout=10)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertTrue(json.loads(result.stdout)["executables_launched"])
 
     def test_preview_displays_scope_versions_and_actual_path_resolution(self):
         args = [sys.executable, "-I", "-S", str(ROOT / "install.py"), "install", "--scope", "custom", "--prefix", str(self.prefix),

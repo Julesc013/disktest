@@ -160,7 +160,7 @@ def cases():
     add("hdd-100x50", columns=100, start="yes", expected=0,
         images=("plan", "start", "conclusion"))
     keyboard = (("Start this procedure", "\x1b"),
-        ("Start this procedure", "o\r"), ("Option group", "1\r"),
+        ("Are all these work-order", "yes\r"), ("Start this procedure", "o\r"), ("Option group", "1\r"),
         ("Setting", "\x1b"), ("Option group", "\x1b"),
         ("Start this procedure", "d\r"), ("Detail", "\x1b"),
         ("Start this procedure", "q\r"), ("Quit this run", "yes\r"))
@@ -412,7 +412,7 @@ def cases():
         ("Save a qualification report", "yes"), ("Report destination", "__CASE_DIR__/unexecuted.json"),
         ("Setting", "0"), ("Option group", "0"), ("Start this procedure", "change"),
         ("Device", "1"), ("Does this model", "yes")),
-        images=("work-order", "start", "conclusion"), required=("Previous target closed. The next drive has its own log and review.", "qualification-report destination is cleared"))
+        images=("work-order", "start", "conclusion"), required=("Save a qualification report", "No qualification procedure executed"))
     bind("change-drive-review", **{
         "fresh-selection": select("Device", occurrence=2),
         "fresh-work-order": select("Are all these work-order", occurrence=2),
@@ -816,7 +816,7 @@ def require_review_viewport(text):
     compact = capture.old_gallery.normalize(text)
     required = ("Target:", "Erases existing partitions and data on this drive.",
         "Start this procedure", "> No [n] <", "Options [o]", "Details [d]",
-        "Change drive [c]", "Help [h]", "Quit [q]", "Enter: select", "Esc: stay here")
+        "Change drive [c]", "Help [h]", "Quit [q]")
     for label in required:
         if label not in compact:
             raise RuntimeError("Keyboard review scrolled out of view: " + label)

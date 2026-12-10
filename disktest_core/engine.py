@@ -235,6 +235,8 @@ def change_target_session(config, ui, runner, probe, execution_started=False):
                                  if not name.startswith("step.")}
     config._exception_activation = {}
     config._order_ref_prompted = False
+    config._default_log_deferred = False
+    config._draft_log_description = None
     config.profile, config.interactive = "auto", True
     ui.text("Choose the next physical drive. Identity, current use, work order and Start approval will be checked afresh.")
     next_runner, next_probe = new_target_runtime(config, ui)
@@ -484,21 +486,33 @@ def _run_main(argv=None, ui=None):
             config.device = config.device or runner.device.path
     execution_started = False
     draft_device = None
+    pending_target = None
     config._defer_recording = bool(config.interactive and config.command != "inspect" and not config.plan_only)
     try:
-        journal_setup.configure_logging(config, None, ui, runner, defer_open=config._defer_recording)
-        inventory_entry.show_advisory(config, runner, ui, human_terminal=bool(sys.stdin.isatty() and ui.stream.isatty()))
         if not config.simulate and os.geteuid() != 0 and config.command not in ("inspect", "plan") and not config.plan_only:
+            # Preserve private evidence and any explicitly requested output;
+            # do not start the live wizard or issue advisory/device commands.
+            config.interactive = False
+            if config.log_explicit:
+                journal_setup.configure_logging(config, None, ui, runner, target_free=True)
+            else:
+                journal_setup.configure_internal_logging(ui, runner, target_free=True)
             ui.result("Administrator access required to start", "The live qualification needs a trusted administrator-owned invocation.",
                       "Use inspect or plan for available read-only diagnostics, or deliberately start the trusted installed command with appropriate privileges.",
-                      verdict="NOT STARTED", role="warning")
+                      verdict="NOT STARTED", role="warning", next_command=["sudo", "/usr/local/bin/disktest"] + arguments)
             return 2
+        journal_setup.configure_logging(config, None, ui, runner, defer_open=config._defer_recording)
+        inventory_entry.show_advisory(config, runner, ui, human_terminal=bool(sys.stdin.isatty() and ui.stream.isatty()))
         while True:
             try:
                 selected = None
-                if config.interactive or not config.device:
+                if pending_target is not None or config.interactive or not config.device:
                     try:
-                        reference, selected = operator_review.select_target(config, runner, ui)
+                        if pending_target is not None:
+                            reference, selected = pending_target
+                            pending_target = None
+                        else:
+                            reference, selected = operator_review.select_target(config, runner, ui)
                     except runtime_errors.Back:
                         try:
                             if ui.log is not None and ui.log.active:
@@ -675,6 +689,12 @@ def _run_main(argv=None, ui=None):
                                     "Escape returns one visited review level. Missing required evidence never becomes PASS.")
                             continue
                         if action == "change":
+                            # The picker is a child of this review. Cancelling
+                            # it changes neither the draft nor the authority.
+                            try:
+                                pending_target = operator_review.select_target(config, runner, ui)
+                            except runtime_errors.Back:
+                                continue
                             raise runtime_errors.Back()
                         if action == "back":
                             config.job_check = "unknown"
@@ -820,7 +840,8 @@ def _run_main(argv=None, ui=None):
         # proof remains mandatory; an unavailable destination cannot be called
         # a complete record.
         if (not config.log_setup_done and not config.log_path and config.log_explicit
-                and config.log_level != 'none' and ui.log is not None and not ui.audit_failed):
+                and config.log_level != 'none' and ui.log is not None and not ui.audit_failed
+                and not getattr(config, '_default_log_deferred', False)):
             try:
                 config.interactive = False
                 journal_setup.configure_logging(config, None, ui, runner, target_free=not runner.simulated, force_open=True)

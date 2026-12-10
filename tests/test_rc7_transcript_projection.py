@@ -53,12 +53,16 @@ class TranscriptProjection(unittest.TestCase):
         self.assertIn(reason, " ".join(" ".join(lines).split()))
 
     def test_native_columns_and_wide_terminal_have_no_arbitrary_ceiling(self):
-        profiles = {'39':'NAME,SIZE', '40':'NAME,SIZE,RO,MOUNTPOINT', '60':'NAME,SIZE,SERIAL,RO,MOUNTPOINT',
-                    '80':'NAME,SIZE,MODEL,SERIAL,RO,MOUNTPOINT', '100':'NAME,SIZE,TYPE,MODEL,SERIAL,TRAN,RO,MOUNTPOINT',
-                    '120':'NAME,SIZE,TYPE,MODEL,SERIAL,TRAN,RO,LOG-SEC,PHY-SEC,MOUNTPOINTS'}
+        profiles = {'39':'NAME,SIZE', '40':'NAME,SIZE,RO,MOUNTPOINT',
+                    '60':'NAME,SIZE,SERIAL,RO,FSTYPE,MOUNTPOINT',
+                    '80':'NAME,SIZE,MODEL,SERIAL,RO,PTTYPE,FSTYPE,MOUNTPOINT',
+                    '100':'NAME,SIZE,TYPE,MODEL,SERIAL,TRAN,ROTA,RO,FSTYPE,MOUNTPOINT',
+                    '120':'NAME,SIZE,TYPE,MODEL,SERIAL,TRAN,ROTA,RO,PTTYPE,FSTYPE,MOUNTPOINTS',
+                    '160':'NAME,SIZE,TYPE,MODEL,SERIAL,TRAN,ROTA,RO,PTTYPE,FSTYPE,LOG-SEC,PHY-SEC,MOUNTPOINTS'}
         for width, columns in profiles.items():
             self.assertEqual(startup_inventory.native_listing_candidates(int(width))[0], columns)
-        self.assertEqual(startup_inventory.native_listing_candidates(160)[0], profiles['120'])
+        self.assertIn('FSUSE%', startup_inventory.native_listing_candidates(200)[0])
+        self.assertEqual(startup_inventory.native_listing_candidates(200), startup_inventory.native_listing_candidates(300))
 
     def test_identity_filename_and_collision_suffixes(self):
         dev = simulation.simulated_device('sas-short-same-hour')

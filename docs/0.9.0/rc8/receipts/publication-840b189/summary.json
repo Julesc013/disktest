@@ -1,0 +1,116 @@
+{
+  "version": "0.9.0-rc.8",
+  "tag": "v0.9.0-rc.8",
+  "commit": "840b189a5555903ac989dfbb03f5909ce1127898",
+  "tree": "2cff0e1736e2524adcfba3da3ba849dc7fe3005c",
+  "release_url": "https://github.com/Julesc013/disktest/releases/tag/v0.9.0-rc.8",
+  "release_id": 476238890,
+  "published_at": "2026-12-10T06:04:08Z",
+  "candidate_workflow": "https://github.com/Julesc013/disktest/actions/runs/48479073828",
+  "prerelease": true,
+  "draft": false,
+  "runtime_tree_sha256": "43fd7cfe7cb863fc0cdb91f12faa448148f4d943c6c41c9f29b9ad7db3fe6b55",
+  "validation_sha256": "d18a27d2a285bd6c34f2d418f97e4a74d3ba7c0198d87d832dc726625c3e2dad",
+  "asset_labels": {
+    "DiskTest-0.9.0-rc.8-python.zip": "DiskTest 0.9.0 RC 8 (installable)",
+    "DiskTest-0.9.0-rc.8.pyz": "DiskTest 0.9.0 RC 8 (portable)",
+    "disktest-0.9.0rc8-py3-none-any.whl": "DiskTest 0.9.0 RC 8 (wheel)",
+    "disktest-0.9.0rc8.tar.zst": "DiskTest 0.9.0 RC 8 (source)",
+    "DELIVERY_MANIFEST.json": "DiskTest 0.9.0 RC 8 (manifest)",
+    "SHA256SUMS": "DiskTest 0.9.0 RC 8 (checksums)",
+    "VALIDATION.json": "DiskTest 0.9.0 RC 8 (validation)"
+  },
+  "assets": [
+    {
+      "api_digest": "sha256:b82c0a91494f0c20a820c4d21bed251d2a262dac6d29cd1c1df582e7b997baf5",
+      "bytes": 7639,
+      "id": 858939825,
+      "name": "DELIVERY_MANIFEST.json",
+      "sha256": "b82c0a91494f0c20a820c4d21bed251d2a262dac6d29cd1c1df582e7b997baf5"
+    },
+    {
+      "api_digest": "sha256:dbdb3379c61991ceab0f2907202a42a8a834e671a3aefd376ed6fa795396b64e",
+      "bytes": 118158201,
+      "id": 858940227,
+      "name": "DiskTest-0.9.0-rc.8-python.zip",
+      "sha256": "dbdb3379c61991ceab0f2907202a42a8a834e671a3aefd376ed6fa795396b64e"
+    },
+    {
+      "api_digest": "sha256:f6927ad4d7148d89e4278f35a429c0518bd0ce2fe485b15ca494ab11edc6e3f8",
+      "bytes": 1387303,
+      "id": 858940744,
+      "name": "DiskTest-0.9.0-rc.8.pyz",
+      "sha256": "f6927ad4d7148d89e4278f35a429c0518bd0ce2fe485b15ca494ab11edc6e3f8"
+    },
+    {
+      "api_digest": "sha256:1301424b8b475ee1093d7fa2caf4398cbfea6e68766e2932a7eea1837aa90599",
+      "bytes": 551,
+      "id": 858941125,
+      "name": "SHA256SUMS",
+      "sha256": "1301424b8b475ee1093d7fa2caf4398cbfea6e68766e2932a7eea1837aa90599"
+    },
+    {
+      "api_digest": "sha256:d18a27d2a285bd6c34f2d418f97e4a74d3ba7c0198d87d832dc726625c3e2dad",
+      "bytes": 19590568,
+      "id": 858941459,
+      "name": "VALIDATION.json",
+      "sha256": "d18a27d2a285bd6c34f2d418f97e4a74d3ba7c0198d87d832dc726625c3e2dad"
+    },
+    {
+      "api_digest": "sha256:d424a9cccbcb57c19dbd84ff649e0dc2679009c21eceaf7197e4efaeaf22fb5d",
+      "bytes": 1397945,
+      "id": 858941799,
+      "name": "disktest-0.9.0rc8-py3-none-any.whl",
+      "sha256": "d424a9cccbcb57c19dbd84ff649e0dc2679009c21eceaf7197e4efaeaf22fb5d"
+    },
+    {
+      "api_digest": "sha256:82a19aab5d96f2e0a565a8e8dff5edb58960bf4362107ca61979c22f7137724d",
+      "bytes": 276317,
+      "id": 858942157,
+      "name": "disktest-0.9.0rc8.tar.zst",
+      "sha256": "82a19aab5d96f2e0a565a8e8dff5edb58960bf4362107ca61979c22f7137724d"
+    }
+  ],
+  "anonymous_public_downloads": true,
+  "postdownload_checks": 10,
+  "screen_contracts": 82,
+  "preserved_rc7": true,
+  "preserved_other_publications": {
+    "v0.9.0-rc.6": {
+      "unchanged": true,
+      "release_id": 474580730,
+      "commit": "5ae4c4f2290a333af066dacf7b028a1c1580580e",
+      "asset_count": 7,
+      "body_sha256": "019a2cb8235ae0a3799a00091cbf727f53dbe43378d879900f3f316856d39e94",
+      "metadata_assets_sha256": "a17af9c42abebd37793980eb2b53b8103e5a2577d604f06cec83e835210d53d7"
+    },
+    "v0.9.0-rc.7": {
+      "unchanged": true,
+      "release_id": 476063823,
+      "commit": "002ef53ffe07167a6334713125ac702bafb2b03f",
+      "asset_count": 6,
+      "body_sha256": "f7311f31fc4bd374dfeeb617d739ab42306e956ceab40f8c4d482bd0d74c36e1",
+      "metadata_assets_sha256": "1305c087cc5ff784860c4d32b44682a2ac7981bd32a2aff36224ba67bc4904ac"
+    },
+    "adaptive-lsblk-v2.0.0": {
+      "unchanged": true,
+      "release_id": 468783725,
+      "commit": "257e718aa019cae839d88c14adf098da449c8e70",
+      "asset_count": 4,
+      "body_sha256": "55e0b0edba74d961cf0a29141695de5d1c9fd23e36ca6a864b550d2c66a112d5",
+      "metadata_assets_sha256": "8908d068e09d4e62a5db6f39d4d833ff15c0c98e1d0a84848f3e956777550df0"
+    },
+    "v0.8.5": {
+      "unchanged": true,
+      "release_id": 468526072,
+      "commit": "bb5dda89f516231fb27edff3dd56f7c3e63a52c2",
+      "asset_count": 3,
+      "body_sha256": "88a746037fe5cdc303f57f1e3e883259eaa98c387825986b300fbbeba8c010d7",
+      "metadata_assets_sha256": "ce8f2a01e80826b9137b92a61f6537c05686e023224687c85fe2981ca926ea4b"
+    }
+  },
+  "main": "367e59f98f16512a678aa194628821c87a4e5681",
+  "latest": "v0.8.5",
+  "physical_qualification": false,
+  "operator_qualification": false
+}

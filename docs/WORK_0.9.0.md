@@ -1,5 +1,9 @@
 # DiskTest 0.9.0 development and crash-recovery checkpoint
 
+## 10 December 2026 — RC8 published and independently verified
+
+Published [DiskTest 0.9.0 RC 8](https://github.com/Julesc013/disktest/releases/tag/v0.9.0-rc.8) on the exact sealed commit `840b189a5555903ac989dfbb03f5909ce1127898`. The [candidate workflow](https://github.com/Julesc013/disktest/actions/runs/48479073828) passed its final validation, publisher and public-download verification. All nine software readiness gates and G10 publication evidence are complete for this immutable candidate. The [actual receipts](0.9.0/rc8/receipts/publication-840b189/README.md) retain asset hashes, labels, independent checks and prior-publication comparison. RC7, previous releases, companion, main and latest stable are unchanged. Next obtain authorized physical workshop evidence, particularly full-device progress, navigation and installation on the actual bench. Do not change the RC8 release; develop any corrections on dev for a later candidate.
+
 ## 10 December 2026 — RC8 exact reviewed software input
 
 The hosted Verify run [48476533727](https://github.com/Julesc013/disktest/actions/runs/48476533727) completed successfully at `d20f2712a876bf6b6b15f531c201bb60c059ec35`. The actual downloaded validation artifact matched GitHub's digest and passed independent receipt revalidation. All nine software readiness reviews are assembled for the exact runtime; the separate register-only seal and final candidate workflow are next. No physical or operator qualification is claimed; RC7 and stable remain frozen. See [review receipt](0.9.0/rc8/receipts/qualification-d20f271/hosted-summary.json).

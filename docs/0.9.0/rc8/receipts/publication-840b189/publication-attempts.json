@@ -1,0 +1,26 @@
+{
+  "workflow_run": 48479073828,
+  "commit": "840b189a5555903ac989dfbb03f5909ce1127898",
+  "attempts": [
+    {
+      "attempt": 1,
+      "publisher_job": 148935088345,
+      "status": "failed",
+      "observed_error": "Current release publication rejected: Created tag does not resolve to the validated commit",
+      "subsequent_observation": {
+        "tag_commit": "840b189a5555903ac989dfbb03f5909ce1127898",
+        "release": "absent"
+      },
+      "action": "Retry failed publication work only; preserve exact tag and qualified source."
+    },
+    {
+      "attempt": 2,
+      "publisher_job": 148938084581,
+      "verification_job": 148939497228,
+      "status": "passed",
+      "public_release_id": 476238890
+    }
+  ],
+  "tag_retargeted": false,
+  "historical_release_mutations": false
+}

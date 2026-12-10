@@ -1,0 +1,42 @@
+{
+  "publication": {
+    "id": 16371866423,
+    "node_id": "MDg6QXJ0aWZhY3QxNjM3MTg2NjQyMw==",
+    "name": "candidate-publication",
+    "size_in_bytes": 1294,
+    "url": "https://api.github.com/repos/Julesc013/disktest/actions/artifacts/16371866423",
+    "archive_download_url": "https://api.github.com/repos/Julesc013/disktest/actions/artifacts/16371866423/zip",
+    "expired": false,
+    "digest": "sha256:a3c408d81b66191d4394994f6e0922f4038664c9b2ccca8d3aa6193a22d67a95",
+    "created_at": "2026-12-10T06:04:11Z",
+    "updated_at": "2026-12-10T06:04:11Z",
+    "expires_at": "2027-01-09T06:04:10Z",
+    "workflow_run": {
+      "id": 48479073828,
+      "repository_id": 1479289761,
+      "head_repository_id": 1479289761,
+      "head_branch": "release/disktest-0.9.0-rc.8",
+      "head_sha": "840b189a5555903ac989dfbb03f5909ce1127898"
+    }
+  },
+  "verification": {
+    "id": 16371122815,
+    "node_id": "MDg6QXJ0aWZhY3QxNjM3MTEyMjgxNQ==",
+    "name": "candidate-public-verification",
+    "size_in_bytes": 2550,
+    "url": "https://api.github.com/repos/Julesc013/disktest/actions/artifacts/16371122815",
+    "archive_download_url": "https://api.github.com/repos/Julesc013/disktest/actions/artifacts/16371122815/zip",
+    "expired": false,
+    "digest": "sha256:097bad124de0aacd0fc36c3032e1e24d16393e87aebe0dfb87d71f2a5789e79f",
+    "created_at": "2026-12-10T06:05:24Z",
+    "updated_at": "2026-12-10T06:05:24Z",
+    "expires_at": "2027-03-10T06:00:58Z",
+    "workflow_run": {
+      "id": 48479073828,
+      "repository_id": 1479289761,
+      "head_repository_id": 1479289761,
+      "head_branch": "release/disktest-0.9.0-rc.8",
+      "head_sha": "840b189a5555903ac989dfbb03f5909ce1127898"
+    }
+  }
+}

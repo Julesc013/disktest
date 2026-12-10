@@ -6,7 +6,7 @@
 - [x] Implement task-level progress, compact prompts, reversible target drafts, eligible selector rows and default home artifacts.
 - [x] Implement version-verified managed setup, doctor, upgrade and cleanup; preserve recoverable before-images and prior ownership.
 - [x] Implement exact RC8 asset labels, canonical filenames and Zstandard source delivery.
-- [ ] Complete exact-source automated qualification, reviewed software gates, publication and independent download verification.
+- [x] Complete exact-source automated qualification, reviewed software gates, publication and independent download verification.
 - [ ] Obtain physical workshop feedback and complete separate stable/operator/company acceptance.
 
 [RC8 implementation plan](docs/0.9.0/rc8/PLAN.md) · [Current qualification](docs/0.9.0/QUALIFICATION-STATUS.md)

@@ -701,8 +701,8 @@ def cases():
         ("Save a qualification report", "yes"), ("Report destination", "__CASE_DIR__/occupied"),
         ("Report destination", "__CASE_DIR__/approved.json"),
         ("Setting", "0"), ("Option group", "0"), ("Start this procedure", "yes"),
-        ("Completed run", "details"), ("Completed run", "save"),
-        ("Report destination", "__CASE_DIR__/approved.json"), ("Completed run", "save"),
+        ("Completed run", "details"), ("Completed run", "save"), ("Save another report copy", "yes"),
+        ("Report destination", "__CASE_DIR__/approved.json"), ("Completed run", "save"), ("Save another report copy", "yes"),
         ("Report destination", "__CASE_DIR__/late.json"), ("Completed run", "done")),
         images=("conclusion",), occupied=True, retained_reports=("approved.json", "late.json"))
     bind("report-journey", **{
@@ -1159,7 +1159,7 @@ def main():
         r"Run one read-only recheck", r"Select the device again",
         r"Adopt the data preservation plan", r"Remove the voluntary preservation restriction",
         r"Review this exact part as generic", r"Type the serial and site review reference",
-        r"Logging setup", r"Save a qualification report after this run", r"Report destination",
+        r"Logging setup", r"Save a qualification report after this run", r"Report destination", r"Save another report copy",
         r"Wait for cooling before this step"]
     capture.BASE_PROMPT_PATTERN = "|".join(labels)
     capture.old_gallery.displayed_prompt = prompt_reader

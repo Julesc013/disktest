@@ -291,6 +291,55 @@ class KeyboardQuestions(unittest.TestCase):
         process.wait('TEXT 界')
         process.wait('RESTORED True')
 
+    def test_rc8_first_log_choice_escape_has_protected_quit_and_preserves_default(self):
+        process = QuestionPTY(self, 'print("EXIT",d.main(["--simulate","sata-hdd","--interactive","--color","never"]),flush=True)', width=100)
+        self.addCleanup(process.close)
+        process.wait("Log level [Verbose]")
+        process.send(b'\x1b')
+        process.wait("Quit this run? [No]")
+        process.send('\r')
+        process.wait("Log level [Verbose]", count=2)
+        process.send('none\r')
+        process.wait("Device:")
+        process.send(b'\x1b')
+        process.wait("Log level [None]")
+        process.send('\r')
+        process.wait("Device:", count=2)
+        process.send('q\r')
+        process.wait("Quit this run?", count=2)
+        process.send('yes\r')
+        process.wait("EXIT 130")
+        process.wait("RESTORED True")
+        self.assertNotIn("Approved:", process.text)
+
+    def test_rc8_back_from_recording_path_revisits_immediately_previous_order(self):
+        home = tempfile.TemporaryDirectory(prefix="disktest-home-back-")
+        self.addCleanup(home.cleanup)
+        statements = ("import os; import disktest_core.journal_setup as js; "
+            "js.log_operator_identity=lambda: {'home':%r,'route':'ordinary-user','uid':os.geteuid(),'gid':os.getegid()}; "
+            "print('EXIT',d.main(['--simulate','sata-hdd','--interactive','--color','never']),flush=True)" % home.name)
+        process = QuestionPTY(self, statements, width=110)
+        self.addCleanup(process.close)
+        for token, answer in (("Log level [Verbose]", "\r"), ("Device:", "1\r"),
+                              ("Does this model and serial", "yes\r"), ("Brand/OEM on the physical label", "\r"),
+                              ("Work order reference:", "QO123456\r")):
+            process.wait(token)
+            process.send(answer)
+        process.wait("Log destination")
+        offset = len(process.text)
+        process.send(b'\x1b')
+        process.wait("Work order reference [QO123456]", after=offset)
+        process.send('\r')
+        process.wait("Log destination", count=2)
+        process.send('q\r')
+        process.wait("Quit this run?")
+        process.send('yes\r')
+        process.wait("EXIT 130")
+        self.assertEqual(process.text.count("Select the physical drive"), 1)
+        self.assertNotIn("Approved:", process.text)
+        self.assertEqual(list(Path(home.name).glob("*.log.txt")), [])
+        self.assertEqual(list(Path(home.name).glob("*.jsonl")), [])
+
     def test_actual_main_root_escape_and_nested_options_do_not_start_work(self):
         process = self.start('print("EXIT",d.main(["--simulate","sata-hdd","--interactive","--no-log","--color","never"]),flush=True)')
         for token, answer in (('Device:', '1\r'), ('Does this model and serial', 'yes\r'),

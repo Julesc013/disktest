@@ -126,10 +126,11 @@ class CanonicalInputTests(unittest.TestCase):
                 if "--expect-model" in arguments:
                     self.assertNotEqual(wrapped.returncode, 0)
                 else:
-                    self.assertEqual(wrapped.stdout, direct.stdout)
+                    import re
+                    without_clock = lambda text: re.sub(r"(?m)^\[\d{2}:\d{2}:\d{2}\] ", "[TIME] ", text)
+                    self.assertEqual(without_clock(wrapped.stdout), without_clock(direct.stdout))
                     # A meaningful helper has its own mandatory private journal.
                     # Normalize only its unique pathname, not its exit or output.
-                    import re
                     def receipt(proc):
                         line = next((row for row in proc.stderr.splitlines()
                                      if row.startswith("Internal Debug saved and synchronized: ")), None)

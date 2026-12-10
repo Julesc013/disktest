@@ -49,6 +49,7 @@ def finish_qualification_delivery(config, runner, ui):
         return
     if config.report_path:
         reporting.save_qualification_report(execution, config.report_path)
+    last_saved = ui.report_delivery if (ui.report_delivery or {}).get("status") == "saved" else None
     try:
         usable = sys.stdin.isatty() and os.isatty(sys.stdin.fileno()) and ui.stream.isatty()
     except (AttributeError, OSError, ValueError):
@@ -69,8 +70,8 @@ def finish_qualification_delivery(config, runner, ui):
                 continue
             ui.field("Target", "%s | %s" % (execution.device.path, execution.device.serial or execution.device.wwn), role="strong")
             ui.text("Save retained assessment and observations. Earlier unrecorded native detail cannot be recreated; the report will disclose it.")
-            if (ui.report_delivery or {}).get("status") == "saved":
-                ui.field("Existing report", ui.report_delivery["path"] + " | SHA256 " + ui.report_delivery["sha256"])
+            if last_saved is not None:
+                ui.field("Existing report", last_saved["path"] + " | SHA256 " + last_saved["sha256"])
                 if ui.question("Save another report copy", "no", ("yes", "no"),
                     help_text="No retains the existing export without writing another file.") != "yes":
                     continue
@@ -80,7 +81,9 @@ def finish_qualification_delivery(config, runner, ui):
             previous = config._report_preflight
             config._report_preflight = None  # This explicit late destination receives a fresh guard.
             try:
-                reporting.save_qualification_report(execution, journal_setup.operator_export_path(destination), late=True)
+                delivery = reporting.save_qualification_report(execution, journal_setup.operator_export_path(destination), late=True)
+                if delivery and delivery.get("status") == "saved":
+                    last_saved = delivery
             finally:
                 config._report_preflight = previous
         except runtime_errors.Back:
@@ -250,6 +253,18 @@ def change_target_session(config, ui, runner, probe, execution_started=False):
     inventory_entry.show_advisory(config, next_runner, ui,
         human_terminal=bool(sys.stdin.isatty() and ui.stream.isatty()))
     return next_runner, next_probe
+
+
+def review_recording(config, device, probe, ui, runner, *, revisit=False):
+    if revisit:
+        config._default_log_deferred = False
+    while True:
+        try:
+            journal_setup.configure_logging(config, device, ui, runner, defer_open=config._defer_recording)
+            return config
+        except runtime_errors.Back:
+            config = operator_review.audit_settings(config, device, probe, ui, collect_order=True,
+                start_at="order" if config.log_level != "none" else "brand")
 
 
 def _run_main(argv=None, ui=None):
@@ -508,7 +523,15 @@ def _run_main(argv=None, ui=None):
                       "Use inspect or plan for available read-only diagnostics, or deliberately start the trusted installed command with appropriate privileges.",
                       verdict="NOT STARTED", role="warning", next_command=["sudo", "/usr/local/bin/disktest"] + arguments)
             return 2
-        journal_setup.configure_logging(config, None, ui, runner, defer_open=config._defer_recording)
+        while True:
+            try:
+                journal_setup.configure_logging(config, None, ui, runner, defer_open=config._defer_recording)
+                break
+            except runtime_errors.Back:
+                # At the first setup question there is no prior target state.
+                # A protected No-default quit returns to this same choice.
+                if ui.question("Quit this run?", "no", ("yes", "no"), _quit_confirmation=True) == "yes":
+                    raise runtime_errors.OperatorQuit("Operator confirmed quit during setup")
         inventory_entry.show_advisory(config, runner, ui, human_terminal=bool(sys.stdin.isatty() and ui.stream.isatty()))
         while True:
             try:
@@ -580,7 +603,7 @@ def _run_main(argv=None, ui=None):
                     config = operator_review.audit_settings(config, device, probe, ui, collect_order=True)
                 settings_module.validate_config(config, device)
                 admission.expect_identity(device, config)
-                journal_setup.configure_logging(config, device, ui, runner, defer_open=config._defer_recording)
+                config = review_recording(config, device, probe, ui, runner)
                 config = offer_session_recovery(config, device, runner, ui, recover_path)
                 recover_path = ""
                 displayed_review = None
@@ -635,8 +658,11 @@ def _run_main(argv=None, ui=None):
                             if not operator_review.audit_job(config, device, approval_policy, ui):
                                 return 2
                         except runtime_errors.Back:
-                            config = operator_review.audit_settings(config, device, probe, ui, collect_order=True,
-                                start_at="order" if config.log_level != "none" else "brand")
+                            if config.log_level != "none" and getattr(config, "_default_log_deferred", False) and not ui.log.active:
+                                config = review_recording(config, device, probe, ui, runner, revisit=True)
+                            else:
+                                config = operator_review.audit_settings(config, device, probe, ui, collect_order=True,
+                                    start_at="order" if config.log_level != "none" else "brand")
                             displayed_review = None
                             continue
                     if config.yes:
@@ -848,7 +874,7 @@ def _run_main(argv=None, ui=None):
         # a complete record.
         if (not config.log_setup_done and not config.log_path and config.log_explicit
                 and config.log_level != 'none' and ui.log is not None and not ui.audit_failed
-                and not getattr(config, '_default_log_deferred', False)):
+                and not config._defer_recording and not getattr(config, '_default_log_deferred', False)):
             try:
                 config.interactive = False
                 journal_setup.configure_logging(config, None, ui, runner, target_free=not runner.simulated, force_open=True)

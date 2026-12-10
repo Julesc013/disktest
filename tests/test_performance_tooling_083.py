@@ -205,6 +205,31 @@ class ProfileReceiptTests(unittest.TestCase):
                 with self.assertRaisesRegex(profile.ProfileError, "raw journal witness"):
                     profile.verify_report(root, report)
 
+    def test_rc7_timing_exception_is_narrow_and_never_a_pass(self):
+        report = {"version": "0.9.0-rc.7", "status": "failed",
+                  "runtime_tree_sha256": "ffdc774a43df04be4bac6402dd6074a8f5f9edf084d4a78ad93e90ef4fac7a5a",
+                  "baseline": {"commit": profile.REFERENCE_BASELINES["0.9.0-rc.4"][0]}}
+        gates = {"applied": True, "status": "failed",
+                 "failures": [{"case": "restricted-oem", "metric": "wall_seconds",
+                               "difference": .2205, "ratio": 1.3384}]}
+        self.assertTrue(profile.accepted_rc7_performance_exception(report, gates))
+        self.assertEqual(report["status"], "failed")
+        self.assertEqual(gates["status"], "failed")
+        for key, value in (("version", "0.9.0-rc.8"), ("version", "0.9.0"),
+                           ("runtime_tree_sha256", "0"*64), ("status", "passed"),
+                           ("baseline", {"commit": "b"*40})):
+            altered = dict(report, **{key: value})
+            self.assertFalse(profile.accepted_rc7_performance_exception(altered, gates))
+        for key, value in (("case", "hdd-default"), ("metric", "peak_rss_kib"),
+                           ("difference", .51), ("ratio", 1.51)):
+            altered = copy.deepcopy(gates)
+            altered["failures"][0][key] = value
+            self.assertFalse(profile.accepted_rc7_performance_exception(report, altered))
+        self.assertFalse(profile.accepted_rc7_performance_exception(report,
+                         dict(gates, failures=gates["failures"] * 2)))
+        self.assertFalse(profile.accepted_rc7_performance_exception(report,
+                         dict(gates, applied=False)))
+
     def test_receipt_verifier_rejects_stale_sources_forged_counts_and_contradictory_metrics(self):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)

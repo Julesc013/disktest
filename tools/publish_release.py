@@ -103,7 +103,13 @@ in this attachment; publication does not pretend to recover those raw buffers.
                         re.fullmatch(r"[0-9a-f]{64}", row["buffer_sha256"]),
                         "CLI scenario outcome or retained buffer receipt is invalid")
     validate_native(record.get("native_regular_files", {}), root, source_hash)
-    verify_report(root, record.get("software_performance", {}), require_applied=(root / "disktest_core/version.py").is_file())
+    performance_disposition = verify_report(root, record.get("software_performance", {}), require_applied=(root / "disktest_core/version.py").is_file())
+    if performance_disposition["status"] == "accepted_exception":
+        require(record.get("software_performance_disposition") == performance_disposition,
+                "Missing or inconsistent RC7 performance exception disclosure")
+    else:
+        require("software_performance_disposition" not in record,
+                "Unexpected performance exception disclosure")
     if expanded(version):
         require(record.get("software_performance", {}).get("baseline", {}).get("commit") == RC4_COMMIT,
                 "Publication requires an applied profile against immutable RC4")

@@ -261,13 +261,15 @@ def assemble(root, evidence_root, versions, archive_path, commit, workflow_url):
     receipt["native_regular_files"] = native
     from profile_release083 import verify_report
     performance = read_json(evidence_root / "validation-3.12/performance.json")
-    verify_report(root, performance, require_applied=True)
+    performance_disposition = verify_report(root, performance, require_applied=True)
     require(performance.get("interpreter", {}).get("version", "").startswith("3.12."),
             "Software profile interpreter does not match the required CI job")
     if expanded(version):
         require(performance.get("baseline", {}).get("commit") == RC4_COMMIT,
                 "RC5 performance evidence must compare the immutable RC4 source")
     receipt["software_performance"] = performance
+    if performance_disposition["status"] == "accepted_exception":
+        receipt["software_performance_disposition"] = performance_disposition
     if (root / "tools/qualify_linux.py").is_file() and (root / "disktest_core/version.py").is_file():
         from qualify_linux import verify
         matrix = {lane: read_json(evidence_root / "linux-userspace" / (lane + ".json")) for lane in linux_images(version)}

@@ -30,4 +30,6 @@ The simulation accesses no real drive. For an actual workshop installation, use 
 
 Use separate sessions, independently reviewed drive identities and unique Debug logs on separate host storage. Supervise the first real-drive start, confirm the procedure and controls, then add the independently approved targets. Record each result, actual durations, any repeated errors, and the logs. Do not treat a synthetic or disposable-file concurrency check as hardware concurrency qualification.
 
+The earlier RC7 synthetic comparison against RC4 measured a restricted-OEM timing increase of 0.221 seconds (+33.8%). This is an application-overhead finding, not a physical I/O measurement. An explicitly scoped RC7-only timing exception may be recorded in the validation attachment; original measured failures are retained and all functional, native, target-safety and package checks remain required. See the [performance scope](https://github.com/Julesc013/disktest/blob/v0.9.0-rc.7/docs/0.9.0/rc7/PERFORMANCE-SCOPE.md).
+
 Published `VALIDATION.json` binds the exact delivered source and the actual software qualification receipts. The [stable acceptance protocol](https://github.com/Julesc013/disktest/blob/v0.9.0-rc.7/docs/0.9.0/STABLE-ACCEPTANCE.md) sets out the remaining physical, operator, company and design checks. RC5 and RC6 remain available at their original tags and assets.

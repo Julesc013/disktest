@@ -187,6 +187,27 @@ def main():
             target.write_bytes(b"\xa5" * total)
             assert_regular(target)
             device = models.Device(path=str(target), logical=sector, physical=sector, size=total)
+            # This regular-file fixture models an independently verified block
+            # endpoint. It cannot obtain block-device ioctls and makes no
+            # physical geometry claim. Check the real production refusal
+            # before supplying the modelled evidence required by RC7.
+            if sector > os.sysconf("SC_PAGE_SIZE"):
+                try:
+                    command_builders.validate_extent(device, 0, total)
+                except runtime_errors.CheckError:
+                    rejected = True
+                else:
+                    rejected = False
+                check("{}-byte alignment: unverified large logical geometry is refused".format(sector), rejected)
+            device.block_geometry = {"logical": sector, "size": total + sector, "ioctl_verified": True}
+            try:
+                command_builders.validate_extent(device, 0, total)
+            except runtime_errors.CheckError:
+                rejected = True
+            else:
+                rejected = False
+            check("{}-byte alignment: contradictory geometry is refused".format(sector), rejected)
+            device.block_geometry = {"logical": sector, "size": total, "ioctl_verified": True}
             counts = native_fio(device, target, offset, length, "sample")
             check("{}-byte alignment: sample writes and CRC32C-reads exact requested bytes".format(sector),
                   counts == [length, length])

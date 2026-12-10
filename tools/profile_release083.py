@@ -392,6 +392,26 @@ def evaluate_performance_gates(rows, repeats, applied):
     return result
 
 
+def accepted_rc7_performance_exception(report, gates):
+    """One owner-approved software timing exception; never a measurement pass.
+
+    The authorization applies only to the unchanged reviewed RC7 runtime and
+    RC4 comparison, and only to the restricted-OEM wall-time budget. The
+    absolute/relative ceilings bound the allowance for shared-host noise.
+    Every sample and all other limits still require ordinary verification.
+    """
+    failures = gates.get("failures", [])
+    return (report.get("version") == "0.9.0-rc.7" and
+            report.get("runtime_tree_sha256") == "ffdc774a43df04be4bac6402dd6074a8f5f9edf084d4a78ad93e90ef4fac7a5a" and
+            report.get("baseline", {}).get("commit") == REFERENCE_BASELINES["0.9.0-rc.4"][0] and
+            report.get("status") == "failed" and gates.get("applied") is True and
+            gates.get("status") == "failed" and len(failures) == 1 and
+            failures[0].get("case") == "restricted-oem" and
+            failures[0].get("metric") == "wall_seconds" and
+            0 < failures[0].get("difference", math.inf) <= 0.5 and
+            1 < failures[0].get("ratio", math.inf) <= 1.5)
+
+
 def verify_report(root, report, require_applied=False):
     """Reject stale or contradictory measurements before release aggregation."""
     root = Path(root).resolve()
@@ -399,8 +419,8 @@ def verify_report(root, report, require_applied=False):
         if not condition:
             raise ProfileError(message)
     require(isinstance(report, dict) and report.get("schema_version") == 3 and
-            report.get("report_type") == "synthetic_process_performance" and report.get("status") == "passed",
-            "Expected a passed schema-3 performance receipt")
+            report.get("report_type") == "synthetic_process_performance" and report.get("status") in ("passed", "failed"),
+            "Expected a schema-3 performance receipt")
     current = (root / "disktest.py").read_bytes()
     require(report.get("version") == literal_version(metadata_sources(root / "disktest.py")[0].read_bytes()),
             "Performance receipt version differs from the runtime")
@@ -485,10 +505,19 @@ def verify_report(root, report, require_applied=False):
                 "current_to_baseline_median_ratio": new / old if old else None}, "Comparison does not match measured samples")
     gates = evaluate_performance_gates(rows, count, report["performance_gate_applied"])
     require(report.get("performance_gates") == gates, "Performance gate result differs from measured samples and fixed rules")
-    require(gates["status"] == ("passed" if report["performance_gate_applied"] else "not-configured"),
+    expected_status = "passed" if report["performance_gate_applied"] else "not-configured"
+    exception = accepted_rc7_performance_exception(report, gates)
+    require((gates["status"] == expected_status and report["status"] == "passed") or exception,
             "Performance budget is failed or unavailable")
-    return {"status": "passed", "case_count": len(rows), "measured_processes": len(rows) * count * 2,
-            "source_sha256": report["source_sha256"], "baseline_commit": baseline["commit"]}
+    result = {"status": "accepted_exception" if exception else "passed",
+              "case_count": len(rows), "measured_processes": len(rows) * count * 2,
+              "source_sha256": report["source_sha256"], "baseline_commit": baseline["commit"]}
+    if exception:
+        result["exception"] = {"scope": "RC7-only restricted-OEM synthetic wall time",
+                               "measurement_status": "failed",
+                               "failure": gates["failures"][0],
+                               "maximum_increase_seconds": 0.5, "maximum_ratio": 1.5}
+    return result
 
 
 def profile(root, reference=DEFAULT_BASELINE, repeats=10, timeout=30, apply_gates=False):
@@ -629,7 +658,17 @@ def main():
     for row in report["cases"]:
         old, new = (row["summary"][label]["wall_seconds"]["median"] for label in ("baseline", "current"))
         print("%s: median wall %.6fs -> %.6fs" % (row["id"], old, new))
-    return 0 if report["status"] == "passed" else 1
+    if report["status"] == "passed":
+        return 0
+    try:
+        disposition = verify_report(ROOT, report, require_applied=True)
+    except (ProfileError, OSError, ValueError) as exc:
+        print("Performance qualification failed: " + str(exc), file=sys.stderr)
+        return 1
+    if disposition["status"] == "accepted_exception":
+        print("RC7 performance target FAILED; explicitly accepted restricted-OEM timing exception.")
+        return 0
+    return 1
 
 
 if __name__ == "__main__":

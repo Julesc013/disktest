@@ -1,0 +1,24 @@
+{
+  "runtime_tree_sha256": "ffdc774a43df04be4bac6402dd6074a8f5f9edf084d4a78ad93e90ef4fac7a5a",
+  "counts": {
+    "emergency": 33,
+    "forwarding-envelope": 1,
+    "indirect-lifecycle": 15,
+    "indirect-recovery": 16,
+    "indirect-ui": 556,
+    "literal-event": 81,
+    "machine-document": 3,
+    "non-event-io": 3,
+    "not-event-api": 69,
+    "paired-ledger-update": 3,
+    "pre-event-entry": 11,
+    "render-only": 15,
+    "retained-ledger-only": 1,
+    "sink-write": 3
+  },
+  "unknown_call_sites": [],
+  "unknown_indirect_references": [],
+  "full_receipt_sha256": "2e150114dc05322bf44e104d42f34498d714da336cfb71c35f8e2fcfb42dd715",
+  "event_kinds": 57,
+  "status": "passed"
+}

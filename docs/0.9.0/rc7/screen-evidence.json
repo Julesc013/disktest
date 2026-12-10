@@ -333,7 +333,7 @@
           "case": "logging-opt-in",
           "frame": "logging-opt-in-startup-log-level.png",
           "tokens": [
-            "Log level [Debug]",
+            "Log level [Verbose]",
             "None",
             "Concise",
             "Normal",
@@ -346,10 +346,10 @@
           "case": "journal-choice-none",
           "frame": "journal-choice-none-log-help.png",
           "tokens": [
-            "Log level [Debug]",
+            "Log level [Verbose]",
             "None | Concise | Normal | Verbose | Debug",
-            "Display level remains independent",
-            "no activity file or automatic recovery companion"
+            "internal Debug remains on",
+            "None disables the optional operator file and its recovery companion only"
           ]
         },
         {
@@ -365,10 +365,10 @@
           "case": "journal-choice-concise",
           "frame": "journal-choice-concise-log-help.png",
           "tokens": [
-            "Log level [Debug]",
+            "Log level [Verbose]",
             "None | Concise | Normal | Verbose | Debug",
-            "Display level remains independent",
-            "no activity file or automatic recovery companion"
+            "internal Debug remains on",
+            "None disables the optional operator file and its recovery companion only"
           ]
         },
         {
@@ -376,7 +376,7 @@
           "case": "journal-choice-concise",
           "frame": "journal-choice-concise-after-choice.png",
           "tokens": [
-            "Log level [Debug]: concise",
+            "Log level [Verbose]: concise",
             "Log: preparing a private activity file after target identity is checked",
             "Select the physical drive"
           ]
@@ -386,10 +386,10 @@
           "case": "journal-choice-normal",
           "frame": "journal-choice-normal-log-help.png",
           "tokens": [
-            "Log level [Debug]",
+            "Log level [Verbose]",
             "None | Concise | Normal | Verbose | Debug",
-            "Display level remains independent",
-            "no activity file or automatic recovery companion"
+            "internal Debug remains on",
+            "None disables the optional operator file and its recovery companion only"
           ]
         },
         {
@@ -397,7 +397,7 @@
           "case": "journal-choice-normal",
           "frame": "journal-choice-normal-after-choice.png",
           "tokens": [
-            "Log level [Debug]: normal",
+            "Log level [Verbose]: normal",
             "Log: preparing a private activity file after target identity is checked",
             "Select the physical drive"
           ]
@@ -407,10 +407,10 @@
           "case": "journal-choice-verbose",
           "frame": "journal-choice-verbose-log-help.png",
           "tokens": [
-            "Log level [Debug]",
+            "Log level [Verbose]",
             "None | Concise | Normal | Verbose | Debug",
-            "Display level remains independent",
-            "no activity file or automatic recovery companion"
+            "internal Debug remains on",
+            "None disables the optional operator file and its recovery companion only"
           ]
         },
         {
@@ -418,7 +418,7 @@
           "case": "journal-choice-verbose",
           "frame": "journal-choice-verbose-after-choice.png",
           "tokens": [
-            "Log level [Debug]: verbose",
+            "Log level [Verbose]: verbose",
             "Log: preparing a private activity file after target identity is checked",
             "Select the physical drive"
           ]
@@ -428,10 +428,10 @@
           "case": "journal-choice-debug",
           "frame": "journal-choice-debug-log-help.png",
           "tokens": [
-            "Log level [Debug]",
+            "Log level [Verbose]",
             "None | Concise | Normal | Verbose | Debug",
-            "Display level remains independent",
-            "no activity file or automatic recovery companion"
+            "internal Debug remains on",
+            "None disables the optional operator file and its recovery companion only"
           ]
         },
         {
@@ -439,7 +439,7 @@
           "case": "journal-choice-debug",
           "frame": "journal-choice-debug-after-choice.png",
           "tokens": [
-            "Log level [Debug]: debug",
+            "Log level [Verbose]: debug",
             "Log: preparing a private activity file after target identity is checked",
             "Select the physical drive"
           ]
@@ -449,10 +449,10 @@
           "case": "journal-choice-default",
           "frame": "journal-choice-default-log-help.png",
           "tokens": [
-            "Log level [Debug]",
+            "Log level [Verbose]",
             "None | Concise | Normal | Verbose | Debug",
-            "Display level remains independent",
-            "no activity file or automatic recovery companion"
+            "internal Debug remains on",
+            "None disables the optional operator file and its recovery companion only"
           ]
         },
         {
@@ -460,7 +460,7 @@
           "case": "journal-choice-default",
           "frame": "journal-choice-default-after-choice.png",
           "tokens": [
-            "Log level [Debug]:",
+            "Log level [Verbose]:",
             "Log: preparing a private activity file after target identity is checked",
             "Select the physical drive"
           ]
@@ -2677,7 +2677,8 @@
           "case": "settings-output",
           "frame": "settings-output-logging-detail.png",
           "tokens": [
-            "One independent choice",
+            "Operator file level is independent",
+            "internal Debug remains on",
             "None | Concise | Normal | Verbose | Debug",
             "Log level [Debug]"
           ]
@@ -2971,9 +2972,16 @@
           "case": "debug-recovery-yes-80x40",
           "frame": "debug-recovery-yes-80x40-conclusion.png",
           "tokens": [
-            "Health: before → after",
             "Full readback: full logical read complete",
-            "PASS — Required tests completed",
+            "PASS — Required tests completed"
+          ]
+        },
+        {
+          "catalog": "startup",
+          "case": "hdd-80x50",
+          "frame": "hdd-80x50-conclusion.png",
+          "tokens": [
+            "Health: before → after",
             "PASS — Required tests completed"
           ]
         }

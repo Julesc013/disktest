@@ -23,3 +23,5 @@ The corrected local 10-pair run **passed** all five cases, with complete ordered
 | restricted-oem | 0.571 s | 0.650 s | 13.7% |
 | encrypted-read | 0.712 s | 0.808 s | 13.5% |
 | plan-only-startup | 0.458 s | 0.511 s | 11.5% |
+
+The subsequent exact directory-race-fixed runtime (tree `ffdc774a43df04be4bac6402dd6074a8f5f9edf084d4a78ad93e90ef4fac7a5a`) passed four of five original paired cases but failed the restricted-OEM wall-time limit on the local shared host: 0.651 s → 0.872 s. This failed measurement is retained, not discarded or reported as passed. Receipt SHA-256: `60d1a0901de303f9556a1d3949c798f0e2e28bed7d870f611135fd4bd17f7a4d`. No physical throughput or storage-safety conclusion follows from this synthetic wall-time measurement.

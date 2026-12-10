@@ -129,7 +129,20 @@ def capture_extra(case, destination, render_frame, printable):
         else:
             events = session.events(redirected=redirected)
         if kind == 'cli-reject':
-            frames.append(('rejected', len(raw), name + ': rejected'))
+            # The explicit Debug control refusal is a machine event. Capture
+            # the actual refusal's end, not later private-journal finalization
+            # rows that can scroll the relevant event out of the viewport.
+            offset, witnessed = 0, []
+            for line in raw.splitlines(keepends=True):
+                offset += len(line)
+                event = json.loads(line)
+                guidance = event.get('payload', {}).get('result_guidance', {})
+                if (event.get('kind') == 'message' and guidance.get('verdict') == 'HOLD'
+                        and 'Redirect debug stdout' in guidance.get('why', '')):
+                    witnessed.append(offset)
+            if len(witnessed) != 1:
+                raise RuntimeError('Expected one observed Debug control refusal')
+            frames.append(('rejected', witnessed[0], name + ': rejected'))
         elif kind.startswith('recovery-'):
             frames.append(('conclusion', len(raw), name + ': conclusion'))
         expected_frames = KINDS[name][2]

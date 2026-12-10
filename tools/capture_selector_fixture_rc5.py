@@ -20,7 +20,7 @@ from disktest_core import admission, command_runner, engine, journal, linux_disc
 from disktest_core import operator_review, plan_model, runtime_errors, simulation, startup_inventory, terminal_ui
 from test_probe import LinuxFixture
 
-MODES = ("stable-empty", "stable-unavailable", "stable-malformed", "stale-retry", "layout-signature",
+MODES = ("stable-empty", "stable-unavailable", "stable-malformed", "stale-retry", "change-target", "layout-signature",
          "layout-unknown", "layout-unrecognized", "system-root", "swap", "active-member", "namespace-unknown",
          "specialist-read", "security-locked", "native-unsupported", "media-unknown", "health-gap-recheck",
          "health-gap-refused")
@@ -120,6 +120,32 @@ def stale_retry(ui):
     require(code == 130, "Stale/invalid retry journey did not stop before qualification")
 
 
+def change_target(ui):
+    """Two genuinely distinct synthetic targets through the actual engine."""
+    actual = engine.new_target_runtime
+    seen = []
+    def new_runtime(config, ui):
+        prior = config.simulate
+        if seen:
+            config.simulate = "sata-ssd"
+        try:
+            runner, probe = actual(config, ui)
+        finally:
+            config.simulate = prior
+        if seen:
+            runner.device.path, runner.device.kname = "/dev/sdy", "sdy"
+        seen.append(runner)
+        return runner, probe
+    with tempfile.TemporaryDirectory(prefix="disktest-change-target-") as directory:
+        report = Path(directory) / "never.json"
+        with mock.patch.object(engine, "new_target_runtime", side_effect=new_runtime):
+            code = engine._run_main(["--simulate", "sata-hdd", "--interactive", "--no-log",
+                "--inventory", "none", "--color", "never", "--input-mode", "line",
+                "--progress", "plain", "--report", str(report)], ui)
+        require(code == 130 and len(seen) == 2 and all(not runner.payload_mutations for runner in seen)
+                and not report.exists(), "Target change escaped the review-only fixture boundary")
+
+
 def synthetic_restriction(mode, ui):
     case = {"specialist-read": "sun-disk", "security-locked": "sed-locked", "native-unsupported": "emc-520",
             "media-unknown": "unknown-media", "health-gap-recheck": "diagnostic-gap", "health-gap-refused": "diagnostic-gap"}[mode]
@@ -160,6 +186,8 @@ def main():
         direct_after_listing(args.mode, ui)
     elif args.mode == "stale-retry":
         stale_retry(ui)
+    elif args.mode == "change-target":
+        change_target(ui)
     elif args.mode.startswith("layout-") or args.mode in ("system-root", "swap", "active-member", "namespace-unknown"):
         fixture_discovery(args.mode, ui)
     else:

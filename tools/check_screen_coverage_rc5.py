@@ -43,9 +43,12 @@ def verify(root, *, require_complete=False, text_evidence=None):
     with (root / REGISTER).open(encoding="utf-8", newline="") as stream:
         register = list(csv.DictReader(stream))
     ids = {row["screen_id"] for row in register}
-    doc = json.loads((root / (Path("docs/0.9.0/rc7/screen-evidence.json") if text_evidence is not None else MAP)).read_text(encoding="utf-8"))
-    require(set(doc) == {"schema", "screens"} and doc["schema"] == 1, "Screen evidence schema")
     version = runtime_declarations(root / "disktest.py")["VERSION"] if text_evidence is not None else None
+    from delivery_formats import format_schema
+    mapping = (Path("docs/0.9.0/rc8/screen-evidence.json" if format_schema(version) == 2 else
+                    "docs/0.9.0/rc7/screen-evidence.json") if text_evidence is not None else MAP)
+    doc = json.loads((root / mapping).read_text(encoding="utf-8"))
+    require(set(doc) == {"schema", "screens"} and doc["schema"] == 1, "Screen evidence schema")
     records = doc["screens"]
     require(isinstance(records, list) and len(records) == len(ids) and
             {row["screen_id"] for row in records} == ids, "Missing, duplicated or unexpected screen evidence identity")

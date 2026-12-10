@@ -164,7 +164,8 @@ def run_capture(destination, text_only=False):
             event_path = root/(mode+".events.jsonl")
             execute(name, base[:-1]+[ROOT/"tools/capture_selector_fixture_rc5.py", mode, "--events", event_path],
                     stdin_data=b"\n/dev/disk/by-id/FIXTURE-SNA\n" if mode.startswith("stable-") else
-                    b"1\nyes\n\n/dev/fixture-invalid\nyes\nsdz\nno\nq\nyes\n" if mode=="stale-retry" else None,
+                    b"1\nyes\n\n/dev/fixture-invalid\nyes\nsdz\nno\nq\nyes\n" if mode=="stale-retry" else
+                    b"1\nyes\n\nyes\nchange\n/dev/sdy\nyes\n\nyes\nno\nyes\n" if mode=="change-target" else None,
                     event_path=event_path)
         # Build from the committed clean input, not from an unrelated cached artifact.
         formats = build_formats(ROOT, root/"formats", VERSION)

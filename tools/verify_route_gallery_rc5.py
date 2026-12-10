@@ -110,6 +110,8 @@ def route_rules(version):
         rules["review-stale-retry"] = (scope, code, channel,
             tuple("Previous target closed" if item == "Closing the reviewed target epoch" else item for item in tokens))
     from delivery_formats import format_schema
+    if format_schema(version) == 1:
+        rules.pop("review-change-target", None)
     if format_schema(version) == 2:
         rules["managed-status"] = ("disposable-installation", 0, "stdout", ("DiskTest status", "record-matches", version, "No changes"))
         rules["inventory-selector"] = ("fixture-provider", 0, "stdout", ("Page:", "1/2", "2/2", "Choose a row number actually shown",

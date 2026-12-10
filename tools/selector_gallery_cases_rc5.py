@@ -56,6 +56,8 @@ REVIEW_RULES = {
     "review-stable-unavailable": review("Internal target list is unavailable", "No matching list entries", "no drive is guessed", "Serial: SNA"),
     "review-stable-malformed": review("Native selector observations unavailable", "malformed device list", "Internal target list is unavailable", "Serial: SNA"),
     "review-stale-retry": review("Selected inventory row changed (serial). No work approved", "no drive is guessed", "Simulation accepts only its fixture device reference", "Operator confirmed quit"),
+    "review-change-target": review("Previous target closed", "qualification-report destination is cleared for the new target",
+                                     "Choose the next physical drive", "Serial: SIM-SATA-SSD", "Not started"),
     "review-layout-signature": review("1 partition; signatures: ext4", "contents have not been inspected", "Detected partitions: 1", "including unmounted partitions", "Recognized existing storage signatures"),
     "review-layout-unknown": review("Signature evidence incomplete", "Incomplete signature evidence is not an empty disk"),
     "review-layout-unrecognized": review("No recognized signatures", "not proof that the drive is empty"),
@@ -87,6 +89,7 @@ FRAME_ANCHORS = {
     "review-stale-retry": (("stale", b"Select the device again [No]:"), ("retry-blank", b"Device: Enter an exact device name"),
                             ("invalid-reference", b"Simulation accepts only its fixture device reference"),
                             ("back", b"Device [/dev/sdz]:")),
+    "review-change-target": (("transition", b"choose it again explicitly."), ("new-target", b"Serial: SIM-SATA-SSD")),
     "review-layout-signature": (("layout", b"changes may destroy their contents."),),
     "review-layout-unknown": (("layout", b"empty disk and cannot waive a preservation hold."),),
     "review-layout-unrecognized": (("layout", b"not proof that the drive is empty"),),
@@ -270,6 +273,7 @@ def verify_review_events(name, rows, require):
                        action == "wipefs" and args[1:3] == ["--no-act", "--json"] or
                        action == "smartctl" and args[1:3] == ["--json=o", "-x"] or
                        action == "sg_requests" and args[1:3] == ["--hex", "--maxlen=252"] or
+                       action == "fio" and args[1:] == ["--version"] or
                        action == "fuser")
             require(allowed, "Fixture review attempted an operation outside read-only observations")
     choices = [row["payload"] for row in rows if row["kind"] == "selector.choice"]
@@ -286,6 +290,14 @@ def verify_review_events(name, rows, require):
                 "Simulation accepts only" in rejected[1]["reason"] and len(presented) >= 5 and
                 all(row["default"] == "" for row in presented[:-1]) and presented[-1]["default"] == "/dev/sdz",
                 "Rejected/stale target became a default, fresh valid draft was lost, or rejection cause was missing")
+    elif name == "review-change-target":
+        closed = [row for row in rows if row["kind"] == "target.closed"]
+        layout_rows = [row for row in rows if row["kind"] == "target.layout_review"]
+        require(len(closed) == 1 and closed[0]["payload"]["qualification_started"] is False and
+                len(layout_rows) >= 2 and layout_rows[0]["target_epoch"] != layout_rows[-1]["target_epoch"] and
+                choices[0]["path"] == "/dev/sdz" and choices[-1]["path"] == "/dev/sdy" and
+                not any(row["kind"] in ("stage.start", "coverage.accepted") for row in rows),
+                "Distinct target did not acquire a fresh review-only epoch")
     else:
         layout_rows = [row["payload"] for row in rows if row["kind"] == "target.layout_review"]
         require(len(layout_rows) == 1, "Missing exact typed layout/usage review")

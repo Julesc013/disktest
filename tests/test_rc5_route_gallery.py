@@ -40,7 +40,7 @@ class RouteObservationTests(unittest.TestCase):
             verify_observation("inspect",0,raw+b"Stage 1/3",b"")
 
     def test_current_version_rules_cover_entry_delivery_and_python_package_output(self):
-        for version, package in (("0.9.0-rc.6", "0.9.0rc6"), ("0.9.0-rc.7", "0.9.0rc7"), ("0.9.0", "0.9.0"), ("1.0.0", "1.0.0")):
+        for version, package in (("0.9.0-rc.6", "0.9.0rc6"), ("0.9.0-rc.7", "0.9.0rc7"), ("0.9.0-rc.8", "0.9.0rc8"), ("0.9.0", "0.9.0"), ("1.0.0", "1.0.0")):
             with self.subTest(version=version):
                 raw = ("disktest " + version + "\n").encode()
                 for name in ("source-version", "pyz-relocated-version", "extracted-source-version",
@@ -56,7 +56,14 @@ class RouteObservationTests(unittest.TestCase):
                         verify_observation(name, 0, b"Successfully installed disktest-0.9.0rc5", b"", version=version)
                 self.assertIn("0.9.0-rc.4", verifier.route_rules(version)["managed-old-version"][3][0])
                 self.assertIn("0.9.0rc4", verifier.route_rules(version)["wheel-downgrade"][3][0])
-                if verifier.text_transcripts(version):
+                from delivery_formats import format_schema
+                if format_schema(version) == 2:
+                    verify_observation("source-noargs", 2,
+                        ("DISKTEST " + version + " Administrator access required to start; No disk command was run").encode(),
+                        b"", version=version)
+                    with self.assertRaises(ValueError):
+                        verify_observation("source-noargs", 130, b"Log level; Input ended", b"", version=version)
+                elif verifier.text_transcripts(version):
                     verify_observation("source-noargs", 130,
                         ("DISKTEST " + version + " Log level; Input ended; no further work was approved; No qualification stage started").encode(),
                         b"", version=version)

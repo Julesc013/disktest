@@ -69,7 +69,13 @@ def finish_qualification_delivery(config, runner, ui):
                 continue
             ui.field("Target", "%s | %s" % (execution.device.path, execution.device.serial or execution.device.wwn), role="strong")
             ui.text("Save retained assessment and observations. Earlier unrecorded native detail cannot be recreated; the report will disclose it.")
-            suggested = journal_setup.operator_export_path(journal_setup.artifact_name(config, execution.device, ".qualification.json", ui.log))
+            if (ui.report_delivery or {}).get("status") == "saved":
+                ui.field("Existing report", ui.report_delivery["path"] + " | SHA256 " + ui.report_delivery["sha256"])
+                if ui.question("Save another report copy", "no", ("yes", "no"),
+                    help_text="No retains the existing export without writing another file.") != "yes":
+                    continue
+            suggested = journal_setup.unused_log_name(journal_setup.operator_export_path(
+                journal_setup.artifact_name(config, execution.device, ".qualification.json", ui.log)))
             destination = ui.question("Report destination", suggested, hint="A new private file outside this drive is required. Back returns to the completed result.")
             previous = config._report_preflight
             config._report_preflight = None  # This explicit late destination receives a fresh guard.

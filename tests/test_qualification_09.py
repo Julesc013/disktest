@@ -285,6 +285,38 @@ class QualificationReports(unittest.TestCase):
         self.assertIsNot(new_runner, runner)
         self.assertFalse((self.base / 'first.json').exists())
 
+    def test_rc8_default_late_save_from_downloads_stays_in_verified_home(self):
+        home, downloads = self.base / "verified home", self.base / "Downloads"
+        home.mkdir()
+        downloads.mkdir()
+        statements = ("import os; import disktest_core.journal_setup as js; "
+            "js.log_operator_identity=lambda: {'home':%r,'route':'ordinary-user','uid':os.geteuid(),'gid':os.getegid()}; "
+            "os.chdir(%r); print('EXIT',d.main(['--simulate','sata-hdd','--interactive','--no-log','--color','never']),flush=True)"
+            % (str(home), str(downloads)))
+        process = QuestionPTY(self, statements, width=100)
+        self.addCleanup(process.close)
+        for token, answer in (('Device:', '1\r'), ('Does this model and serial', 'yes\r'),
+                              ('Brand/OEM on the physical', '\r'), ('Are all these work-order', 'yes\r'),
+                              ('Start this procedure', 'yes\r')):
+            process.wait(token)
+            process.send(answer)
+        process.wait('Completed run')
+        process.send('s\r')
+        process.wait('Report destination')
+        process.send('\r')
+        process.wait('Report saved')
+        process.wait('Completed run', count=2)
+        process.send('s\r')
+        process.wait('Save another report copy')
+        process.send('\r')
+        process.wait('Completed run', count=3)
+        process.send('\r')
+        process.wait('EXIT 0')
+        reports = list(home.glob("*.qualification.json"))
+        self.assertEqual(len(reports), 1)
+        self.assertEqual(list(downloads.iterdir()), [])
+        self.assertEqual(json.loads(reports[0].read_text())["assessment"]["disposition"], "pass")
+
     def test_real_keyboard_pty_can_save_retained_result_and_exit_without_new_work(self):
         path = self.base / "late PTY Ω.json"
         statements = 'print("EXIT",d.main(["--simulate","sata-hdd","--interactive","--no-log","--output","readable","--color","never"]),flush=True)'

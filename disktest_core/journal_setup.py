@@ -133,7 +133,7 @@ def unused_log_name(path):
     path = os.path.abspath(os.path.expanduser(str(path)))
     if not os.path.lexists(path):
         return path
-    suffix = '.log.txt' if path.endswith('.log.txt') else Path(path).suffix
+    suffix = next((ending for ending in ('.log.txt', '.recovery.json', '.qualification.json') if path.endswith(ending)), Path(path).suffix)
     base = path[:-len(suffix)] if suffix else path
     for number in range(2, 10002):
         candidate = base + "_" + str(number) + suffix
@@ -444,7 +444,8 @@ def configure_logging(config, device, ui, runner, diagnostic=False, *, target_fr
         deferred = False
         destination = None
         try:
-            destination = normalize_log_destination(proposed, identity)
+            interactive_path = config.interactive and (not explicit_path or proposed != suggested or getattr(config, "_draft_recording", False))
+            destination = (operator_export_path(proposed, identity) if interactive_path else normalize_log_destination(proposed, identity))
             if (defer_open and not log.active and device is not None and
                     (not explicit_path and proposed == suggested or getattr(config, "_draft_recording", False))):
                 # Automatic home name remains a draft. Explicit alternate

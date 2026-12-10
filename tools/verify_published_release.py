@@ -18,6 +18,7 @@ import tempfile
 import urllib.request
 import zipfile
 
+from delivery_formats import format_schema, payload_names, title_and_labels, installable, source_archive, extract_source
 from build_release import PackageError, atomic_write, clean_snapshot, digest, git
 from check_screen_coverage_rc5 import verify as verify_screen
 from publish_historical import GitHubCLI, PublicationError, require, tag_commit
@@ -30,12 +31,7 @@ MAX_ASSET_BYTES = 128 * 1024 * 1024
 
 
 def asset_names(version):
-    match = re.fullmatch(r"([0-9]+\.[0-9]+\.[0-9]+)(?:-rc\.([1-9][0-9]*))?", version)
-    require(match is not None, "Expected an ordinary stable or rc.N application version")
-    package = match[1] + ("rc" + match[2] if match[2] else "")
-    return {"DiskTest-" + version + "-python.zip", "DiskTest-" + version + ".pyz",
-            "disktest-" + package + "-py3-none-any.whl", "disktest-" + package + ".tar.gz",
-            "DELIVERY_MANIFEST.json", "VALIDATION.json", "SHA256SUMS"}
+    return set(payload_names(version).values()) | {"DELIVERY_MANIFEST.json", "VALIDATION.json", "SHA256SUMS"}
 
 
 def file_hash(path):
@@ -77,6 +73,10 @@ def check_metadata(release, repository, version, commit):
     names = [row.get("name") for row in rows]
     require(all(isinstance(name, str) for name in names) and len(names) == len(set(names)) and
             set(names) == asset_names(version), "Published release must contain exactly the seven expected assets")
+    if format_schema(version) == 2:
+        title, labels = title_and_labels(version)
+        require(release.get("name") == title, "Published release title mismatch")
+        require(all(row.get("label") == labels[row["name"]] for row in rows), "Published asset label mismatch")
     for row in rows:
         require(row.get("state") == "uploaded" and type(row.get("size")) is int and
                 0 < row["size"] <= MAX_ASSET_BYTES and type(row.get("id")) is int and row["id"] > 0,
@@ -147,6 +147,28 @@ def preserve_previous(client, repository, receipt):
             "github_immutable_flag": release["immutable"], "comparison": "recorded tag and public asset metadata SHA-256"}
 
 
+def verify_rc7_baseline(client, repository, root):
+    """RC7 has six grandfathered assets; never retrofit current metadata."""
+    snapshot = json.loads((Path(root) / "docs/0.9.0/rc8/receipts/rc7-public-baseline.json").read_text())
+    release = client.api("repos/" + repository + "/releases/tags/" + snapshot["tag"])
+    for field, expected in (("id", snapshot["release_id"]), ("name", snapshot["title"]),
+                            ("target_commitish", snapshot["commit"]), ("tag_name", snapshot["tag"]),
+                            ("published_at", snapshot["published_at"]), ("updated_at", snapshot["updated_at"]),
+                            ("prerelease", snapshot["prerelease"]), ("draft", snapshot["draft"])):
+        require(release.get(field) == expected, "RC7 publication field changed: " + field)
+    require(digest(release["body"].encode()) == snapshot["body_sha256"], "RC7 release notes changed")
+    actual = [{key: row.get(key) for key in ("name", "id", "label", "size", "digest")} for row in release["assets"]]
+    require(sorted(actual, key=lambda r: r["name"]) == sorted(snapshot["assets"], key=lambda r: r["name"]),
+            "RC7 assets or labels changed")
+    require(tag_commit(client, repository, snapshot["tag"]) == snapshot["commit"], "RC7 tag changed")
+    require(client.api("repos/" + repository + "/branches/release/disktest-0.9.0-rc.7")["commit"]["sha"] == snapshot["commit"],
+            "RC7 source branch changed")
+    require(client.api("repos/" + repository + "/branches/main")["commit"]["sha"] == snapshot["main_commit"] and
+            client.api("repos/" + repository + "/releases/latest")["tag_name"] == snapshot["latest_stable"],
+            "Stable publication changed during RC8")
+    return {"tag": snapshot["tag"], "commit": snapshot["commit"], "unchanged": True}
+
+
 def smoke_entries(directory, manifest, version):
     require(os.geteuid() != 0, "Public wheel verification must use an ordinary account")
     results = []
@@ -164,7 +186,7 @@ def smoke_entries(directory, manifest, version):
                             "stdout_sha256": digest(result.stdout), "stderr_sha256": digest(result.stderr)})
 
         extracted = temporary / "source"
-        with zipfile.ZipFile(directory / manifest["formats"]["source"]) as archive:
+        with zipfile.ZipFile(directory / installable(manifest)) as archive:
             for name in archive.namelist():
                 path = PurePosixPath(name)
                 require(not path.is_absolute() and ".." not in path.parts and "\\" not in name,
@@ -183,6 +205,16 @@ def smoke_entries(directory, manifest, version):
         run("installed wheel version", [virtual / "bin/disktest", "--version"], "disktest " + version)
         run("installed wheel safe synthetic plan", [virtual / "bin/disktest", "--simulate", "sata-ssd",
                                                      "--plan-only", "--no-log"], "SIMULATION")
+        if format_schema(version) == 2:
+            rebuilt_source = extract_source(directory / source_archive(manifest), temporary / "source-project", version)
+            rebuilt = temporary / "rebuilt"
+            script = "import disktest_build,sys;disktest_build.build_wheel(sys.argv[1])"
+            process = subprocess.run([sys.executable, "-B", "-c", script, str(rebuilt)],
+                cwd=rebuilt_source, env=environment, capture_output=True, timeout=90)
+            require(process.returncode == 0, "Public source rebuild failed")
+            wheel = manifest["formats"]["wheel"]
+            require((rebuilt / wheel).read_bytes() == (directory / wheel).read_bytes(), "Public source wheel rebuild differs")
+            results.append({"check": "Zstandard source rebuild", "exit": 0})
     return results
 
 
@@ -200,6 +232,7 @@ def verify_publication(root, repository, commit, directory, preserve_receipt=Non
     rows = check_metadata(release, repository, version, commit)
     require(tag_commit(client, repository, tag) == commit, "Published tag differs from the exact checkout")
     preserved = preserve_previous(client, repository, preserve_receipt) if preserve_receipt else None
+    rc7_preserved = verify_rc7_baseline(client, repository, root) if version == "0.9.0-rc.8" else None
     require(not directory.exists(), "Use a new empty download destination")
     directory.mkdir(parents=True)
     download = download or download_public
@@ -232,7 +265,9 @@ def verify_publication(root, repository, commit, directory, preserve_receipt=Non
     require(tag_commit(client, repository, tag) == commit, "Published tag changed during verification")
     require(preserve_receipt is None or preserve_previous(client, repository, preserve_receipt) == preserved,
             "Preserved release state changed during verification")
-    return {"schema": 1, "status": "passed", "generated_at_utc": datetime.now(timezone.utc).isoformat(),
+    if rc7_preserved is not None:
+        require(verify_rc7_baseline(client, repository, root) == rc7_preserved, "RC7 preservation changed during verification")
+    return {"schema": 1, "status": "passed", "preserved_rc7": rc7_preserved, "generated_at_utc": datetime.now(timezone.utc).isoformat(),
             "repository": repository, "version": version, "tag": tag, "commit": commit,
             "tree": git(root, "rev-parse", "HEAD^{tree}").decode("ascii").strip(),
             "release_id": release["id"], "release_url": release["html_url"], "published_at": release["published_at"],

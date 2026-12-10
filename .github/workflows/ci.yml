@@ -61,6 +61,8 @@ jobs:
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y --no-install-recommends fio e2fsprogs util-linux zsh
+      - name: Source archive encoder
+        run: command -v zstd || (sudo apt-get update -qq && sudo apt-get install -y --no-install-recommends zstd)
       - name: Offline regression suite
         run: python -B tests/run_suite_08.py --report-json evidence/suite-${{ matrix.python }}.json
       - name: Reconcile all physical checklist items with executed software evidence
@@ -158,6 +160,8 @@ jobs:
         with:
           persist-credentials: false
           fetch-depth: 0
+      - name: Source archive encoder
+        run: command -v zstd || (sudo apt-get update -qq && sudo apt-get install -y --no-install-recommends zstd)
       - name: Build the committed delivery assets
         run: python3 -B tools/build_formats.py --output-dir dist
       - name: Install ISO readers for the verified rescue userspace
@@ -192,6 +196,8 @@ jobs:
       - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
         with:
           python-version: '3.12'
+      - name: Source archive encoder
+        run: command -v zstd || (sudo apt-get update -qq && sudo apt-get install -y --no-install-recommends zstd)
       - name: Rebuild package and verify complete publication inputs
         env:
           GH_TOKEN: ${{ github.token }}

@@ -22,6 +22,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tests"))
 from generate_previews_07 import replay, png_view
 from build_formats import build_formats
+from delivery_formats import installable, source_archive, format_schema, extract_source
 from capture_entry_delivery_rc5 import extracted_and_portable, managed_variants
 from source_metadata import runtime_binding
 from verify_route_gallery_rc5 import INPUTS, RULES, VERSION, digest, verify_observation, verify_provider_events
@@ -170,7 +171,7 @@ def run_capture(destination, text_only=False):
         # The installer must actually accept its complete delivered source ZIP,
         # not only a checkout directory; full gallery growth is part of this
         # explicit delivery boundary.
-        source_archive = root/"formats"/formats["formats"]["source"]
+        source_archive = root/"formats"/installable(formats)
         relocated = root/"relocated space"; relocated.mkdir()
         pyz = relocated/("candidate.pyz")
         shutil.copyfile(root/"formats"/formats["formats"]["pyz"], pyz)
@@ -255,7 +256,9 @@ def run_capture(destination, text_only=False):
             raise RuntimeError("Disposable venv prerequisite failed: " + p.stderr.decode("utf-8", "replace"))
         pip = [venv/"bin/python", "-m", "pip", "--disable-pip-version-check"]
         wheel = root/"formats"/formats["formats"]["wheel"]
-        sdist = root/"formats"/formats["formats"]["sdist"]
+        sdist = root/"formats"/source_archive(formats)
+        if format_schema(VERSION) == 2:
+            sdist = extract_source(sdist, root / "source-project", VERSION)
         old_build = root/"old-wheel"; old_build.mkdir()
         built = run([sys.executable, "-I", "-S", "-B", "-c",
             "import sys; sys.path.insert(0,sys.argv[1]); import disktest_build; print(disktest_build.build_wheel(sys.argv[2]))",

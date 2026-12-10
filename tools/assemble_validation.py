@@ -18,7 +18,7 @@ from validate_cli08 import EXPECTED, check_cli_result, runtime_metadata
 from build_release import build_release, git
 from qualify_software083 import test_catalog
 from source_metadata import runtime_binding, verify_runtime_binding
-from validation_lanes import required_python, preview_lane, require_interpreter, require_preview_status, linux_images, expanded, RC4_COMMIT
+from validation_lanes import required_python, preview_lane, require_interpreter, require_preview_status, linux_images, expanded, baseline_commit
 
 
 class ReceiptError(ValueError):
@@ -265,10 +265,10 @@ def assemble(root, evidence_root, versions, archive_path, commit, workflow_url):
     require(performance.get("interpreter", {}).get("version", "").startswith("3.12."),
             "Software profile interpreter does not match the required CI job")
     if expanded(version):
-        require(performance.get("baseline", {}).get("commit") == RC4_COMMIT,
-                "RC5 performance evidence must compare the immutable RC4 source")
+        require(performance.get("baseline", {}).get("commit") == baseline_commit(version),
+                "RC5 performance evidence must compare the immutable selected baseline source")
     receipt["software_performance"] = performance
-    if performance_disposition["status"] == "accepted_exception":
+    if performance_disposition["status"] in ("accepted_exception", "budget_exceeded"):
         receipt["software_performance_disposition"] = performance_disposition
     if (root / "tools/qualify_linux.py").is_file() and (root / "disktest_core/version.py").is_file():
         from qualify_linux import verify

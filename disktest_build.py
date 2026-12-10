@@ -116,7 +116,7 @@ def build_wheel(wheel_directory, config_settings=None, metadata_directory=None):
     return write_artifact(wheel_directory, prefix + "-py3-none-any.whl", zip_bytes(files, (script,)))
 
 
-def build_sdist(sdist_directory, config_settings=None):
+def source_tar():
     release = version()
     prefix = "disktest-" + release
     files = package_files()
@@ -124,15 +124,21 @@ def build_sdist(sdist_directory, config_settings=None):
         files[name] = (ROOT / name).read_bytes()
     files["PKG-INFO"] = metadata()
     output = io.BytesIO()
+    with tarfile.open(fileobj=output, mode="w", format=tarfile.PAX_FORMAT) as archive:
+        for name, data in sorted(files.items()):
+            info = tarfile.TarInfo(prefix + "/" + name)
+            info.size, info.mode, info.mtime = len(data), 0o644, 0
+            info.uid = info.gid = 0
+            info.uname = info.gname = ""
+            archive.addfile(info, io.BytesIO(data))
+    return output.getvalue()
+
+
+def build_sdist(sdist_directory, config_settings=None):
+    output = io.BytesIO()
     with gzip.GzipFile(fileobj=output, mode="wb", filename="", mtime=0) as compressed:
-        with tarfile.open(fileobj=compressed, mode="w", format=tarfile.PAX_FORMAT) as archive:
-            for name, data in sorted(files.items()):
-                info = tarfile.TarInfo(prefix + "/" + name)
-                info.size, info.mode, info.mtime = len(data), 0o644, 0
-                info.uid = info.gid = 0
-                info.uname = info.gname = ""
-                archive.addfile(info, io.BytesIO(data))
-    return write_artifact(sdist_directory, prefix + ".tar.gz", output.getvalue())
+        compressed.write(source_tar())
+    return write_artifact(sdist_directory, "disktest-" + version() + ".tar.gz", output.getvalue())
 
 
 def get_requires_for_build_wheel(config_settings=None):

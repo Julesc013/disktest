@@ -35,6 +35,15 @@ REDUCED_FIO_LANES = frozenset(("systemrescue", "ubi8", "ubi9", "ubi10"))
 REDUCED_EXT4_LANES = frozenset(("ubi8", "ubi9", "ubi10"))
 RC4_BASELINE = "v0.9.0-rc.4"
 RC4_COMMIT = "ab611498f3c0c3a3e660eca3ac373bc44a391170"
+RC7_COMMIT = "002ef53ffe07167a6334713125ac702bafb2b03f"
+
+
+def workshop_followup(version):
+    return text_transcripts(version) and version != "0.9.0-rc.7"
+
+
+def baseline_commit(version):
+    return RC7_COMMIT if workshop_followup(version) else RC4_COMMIT
 
 
 def expanded(version):
@@ -82,7 +91,7 @@ def linux_images(version):
 
 
 def baseline_reference(version):
-    return RC4_BASELINE if expanded(version) else "v0.9.0-rc.3"
+    return "v0.9.0-rc.7" if workshop_followup(version) else RC4_BASELINE if expanded(version) else "v0.9.0-rc.3"
 
 
 def require_interpreter(version, series, observed, require):

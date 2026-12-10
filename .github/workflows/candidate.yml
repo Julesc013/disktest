@@ -32,6 +32,8 @@ jobs:
       - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
         with:
           python-version: '3.12'
+      - name: Source archive encoder
+        run: command -v zstd || (sudo apt-get update -qq && sudo apt-get install -y --no-install-recommends zstd)
       - name: Rebuild exact candidate and bind all qualification receipts
         env:
           GH_TOKEN: ${{ github.token }}
@@ -78,6 +80,8 @@ jobs:
       - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
         with:
           python-version: '3.12'
+      - name: Source archive encoder
+        run: command -v zstd || (sudo apt-get update -qq && sudo apt-get install -y --no-install-recommends zstd)
       - name: Independently verify fresh public downloads and preserve RC5
         env:
           GH_TOKEN: ${{ github.token }}

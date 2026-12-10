@@ -37,6 +37,8 @@ jobs:
       - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
         with:
           python-version: '3.12'
+      - name: Source archive encoder
+        run: command -v zstd || (sudo apt-get update -qq && sudo apt-get install -y --no-install-recommends zstd)
       - name: Build verified release commit
         run: python -B tools/build_formats.py --output-dir dist
       - name: Preserve release validation receipts

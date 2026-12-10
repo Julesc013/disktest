@@ -180,7 +180,7 @@ def qualify(assets, lane, image_id):
     # Extract to an owned directory, independent of the host bind mount's UID.
     with tempfile.TemporaryDirectory(prefix="disktest-linux-") as tmp:
         root = Path(tmp)
-        with zipfile.ZipFile(assets / manifest["formats"]["source"]) as archive:
+        with zipfile.ZipFile(assets / manifest["formats"]["installable" if manifest.get("schema", 1) == 2 else "source"]) as archive:
             archive.extractall(root)
         source = root / ("DiskTest-" + version + "-python")
         portable = root / "DiskTest.pyz"

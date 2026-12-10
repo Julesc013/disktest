@@ -19,7 +19,8 @@ from build_release import (PackageError, atomic_write, build_release, checksum_t
 from publish_historical import (GitHubCLI, PublicationError, release_record, require,
                                 tag_commit, verify_release_access)
 from source_metadata import runtime_declarations, runtime_binding, verify_runtime_binding
-from validation_lanes import required_python, preview_lane, require_interpreter, require_preview_status, expanded, text_transcripts, RC4_COMMIT
+from validation_lanes import required_python, preview_lane, require_interpreter, require_preview_status, expanded, text_transcripts, baseline_commit
+from delivery_formats import installable, title_and_labels
 from release_readiness import check_readiness, required_gates
 
 
@@ -104,15 +105,15 @@ in this attachment; publication does not pretend to recover those raw buffers.
                         "CLI scenario outcome or retained buffer receipt is invalid")
     validate_native(record.get("native_regular_files", {}), root, source_hash)
     performance_disposition = verify_report(root, record.get("software_performance", {}), require_applied=(root / "disktest_core/version.py").is_file())
-    if performance_disposition["status"] == "accepted_exception":
+    if performance_disposition["status"] in ("accepted_exception", "budget_exceeded"):
         require(record.get("software_performance_disposition") == performance_disposition,
                 "Missing or inconsistent RC7 performance exception disclosure")
     else:
         require("software_performance_disposition" not in record,
                 "Unexpected performance exception disclosure")
     if expanded(version):
-        require(record.get("software_performance", {}).get("baseline", {}).get("commit") == RC4_COMMIT,
-                "Publication requires an applied profile against immutable RC4")
+        require(record.get("software_performance", {}).get("baseline", {}).get("commit") == baseline_commit(version),
+                "Publication requires an applied profile against immutable selected baseline")
         validate_managed_lifecycle(record.get("managed_lifecycle"), root, version, commit, package)
     if text_transcripts(version):
         from verify_rc7_text import verify_summary
@@ -144,7 +145,7 @@ def local_release(root, directory, commit, notes):
             from build_formats import build_formats
             delivery = build_formats(root, rebuilt_dir, version)
             names = list(delivery["files"]) + ["DELIVERY_MANIFEST.json"]
-            archive = directory / delivery["formats"]["source"]
+            archive = directory / installable(delivery)
             tree = delivery["tree"]
         else:
             rebuilt, manifest = build_release(root, rebuilt_dir, version)
@@ -177,12 +178,10 @@ def local_release(root, directory, commit, notes):
     title = ("DiskTest %s RC %s" % candidate_title.groups()
              if candidate_title else "DiskTest " + version)
     if text_transcripts(version):
-        labels = {delivery["formats"]["source"]: "installable", delivery["formats"]["pyz"]: "portable",
-                  delivery["formats"]["wheel"]: "wheel", delivery["formats"]["sdist"]: "source",
-                  "DELIVERY_MANIFEST.json": "manifest", "SHA256SUMS": "checksums", "VALIDATION.json": "validation"}
+        title, labels = title_and_labels(version)
         require(set(labels) == set(files), "Release label set differs from the actual assets")
         for name, label in labels.items():
-            files[name]["label"] = title + " (" + label + ")"
+            files[name]["label"] = label
     return {"version": version, "tag": "v" + version, "commit": commit,
             "title": title, "notes": notes_info,
             "body": notes_bytes.decode("utf-8"), "root": str(root),

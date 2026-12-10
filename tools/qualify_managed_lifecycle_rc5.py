@@ -176,9 +176,18 @@ def main():
                 isinstance(result["preferences"], dict),
                 "Installed current target-free template")
         synthetic = run([entry, "--simulate", "sata-ssd", "--plan-only", "--no-log", "--inventory", "none", "--color", "never"])
-        require("SYNTHETIC" in synthetic and "Procedure for this drive" in synthetic and
-                "planned, not yet verified" in synthetic and "Stage 1/" not in synthetic,
-                "Installed explicit synthetic plan")
+        compact = " ".join(synthetic.split())
+        require(all(marker in compact for marker in ("SYNTHETIC", "Procedure for this drive", "Full read", "Coverage:",
+                "PLAN ONLY: no test, self-test, metadata change, write, discard or removal was executed")) and
+                not re.search(r"(?m)^Step [0-9]+ of ", synthetic),
+                "Installed explicit synthetic plan: " + compact[-1500:])
+        if candidate not in ("0.9.0-rc.5", "0.9.0-rc.6"):
+            raw = run([entry, "--simulate", "sata-ssd", "--plan-only", "--no-log", "--inventory", "none", "--output", "debug"])
+            events = [json.loads(row) for row in raw.splitlines()]
+            require(bool(events) and all(row.get("kind") not in ("stage.start", "stage.accepted", "coverage.accepted") and
+                        (row.get("kind") != "command.admitted" or row["payload"].get("spawn_attempted") is False)
+                        for row in events) and any(row.get("kind") == "invocation.finish" for row in events),
+                    "Installed synthetic preview never starts or credits a workload")
         require(install(effective_installer, effective_current)["status"] == "unchanged", "Repeat current delivery is idempotent")
         transitions.append({"action": "upgrade", "version": candidate, "transaction": upgrade["transaction"]})
         preview = manage(effective_installer, "rollback", ("--transaction", upgrade["transaction"]))

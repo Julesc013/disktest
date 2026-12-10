@@ -6,8 +6,10 @@ import json
 from pathlib import Path
 import re
 import sys
+import subprocess
 import tempfile
 import zipfile
+from delivery_formats import format_schema, payload_names, compress_source
 
 from build_release import (build_release, atomic_write, checksum_text, digest,
                            clean_snapshot, git, release_version, PackageError)
@@ -22,13 +24,7 @@ def check_output_paths(root, output):
     """
     commit = clean_snapshot(root)
     version = release_version(git(root, "show", commit + ":disktest_core/version.py"))
-    match = re.fullmatch(r"([0-9]+\.[0-9]+\.[0-9]+)(?:-rc\.([1-9][0-9]*))?", version)
-    if match is None:
-        raise PackageError("Distribution version must be stable or an explicit rc.N")
-    package_version = match[1] + ("rc" + match[2] if match[2] else "")
-    names = ("DiskTest-" + version + "-python.zip", "DiskTest-" + version + ".pyz",
-             "disktest-" + package_version + "-py3-none-any.whl",
-             "disktest-" + package_version + ".tar.gz", "DELIVERY_MANIFEST.json", "SHA256SUMS")
+    names = tuple(payload_names(version).values()) + ("DELIVERY_MANIFEST.json", "SHA256SUMS")
     tracked = set(git(root, "ls-tree", "-rz", "--name-only", commit).split(b"\0"))
     for name in names:
         try:
@@ -76,21 +72,30 @@ def build_formats(root, output, expected_version=None):
         backend = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(backend)
         wheel = output / backend.build_wheel(str(output))
-        sdist = output / backend.build_sdist(str(output))
+        schema = format_schema(source["version"])
+        formats = payload_names(source["version"])
+        if schema == 2:
+            sdist = output / formats["source_archive"]
+            compressed, encoder = compress_source(backend.source_tar())
+            atomic_write(sdist, compressed)
+        else:
+            sdist = output / backend.build_sdist(str(output))
         portable = output / ("DiskTest-" + source["version"] + ".pyz")
         pyz = dict(modules)
         pyz["__main__.py"] = payload["disktest.py"]
         atomic_write(portable, b"#!/usr/bin/env python3\n" + backend.zip_bytes(pyz))
     files = {path.name: {"sha256": digest(path.read_bytes()), "bytes": path.stat().st_size}
              for path in (archive, portable, wheel, sdist)}
-    manifest = {"schema": 1, "version": source["version"], "commit": source["commit"],
+    manifest = {"schema": schema, "version": source["version"], "commit": source["commit"],
                 "tree": source["tree"], "runtime_tree_sha256": provenance["runtime_tree_sha256"],
                 "runtime_source_hashes": inputs, "files": files,
-                "formats": {"source": archive.name, "pyz": portable.name, "wheel": wheel.name, "sdist": sdist.name},
+                "formats": formats,
                 "privileged_routes": ["administrator-owned source or pyz with initial Python -I -S",
                                       "administrator-owned managed system installation"],
                 "wheel_scope": "ordinary unprivileged environment; root console refuses",
                 "physical_qualification": False}
+    if schema == 2:
+        manifest["source_encoder"] = encoder
     manifest_path = output / "DELIVERY_MANIFEST.json"
     atomic_write(manifest_path, (json.dumps(manifest, indent=2, sort_keys=True) + "\n").encode())
     checksummed = {name: (output / name).read_bytes() for name in files}
@@ -108,7 +113,7 @@ def main():
     args = parser.parse_args()
     try:
         result = build_formats(args.root, args.output_dir, args.expect_version)
-    except (OSError, ValueError, KeyError, PackageError) as error:
+    except (OSError, ValueError, KeyError, PackageError, subprocess.SubprocessError) as error:
         print("build_formats: " + str(error), file=sys.stderr)
         return 1
     print(json.dumps(result, indent=2, sort_keys=True))

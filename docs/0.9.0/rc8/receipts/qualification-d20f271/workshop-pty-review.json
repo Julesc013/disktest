@@ -1,0 +1,27 @@
+{
+  "single": {
+    "exit": 0,
+    "bytes": 437,
+    "newlines": 5,
+    "row_refreshes": 2,
+    "sha256": "7542c23ac198e24a9dac4329a9b756c9a9b7f43913be48d517de4fe62e676285"
+  },
+  "multi": {
+    "exit": 0,
+    "bytes": 13853,
+    "newlines": 5,
+    "row_refreshes": 210,
+    "sha256": "57f41a42dda70000fc8ffd7bc808138704864bedbb682f7de1407aa468104056"
+  },
+  "skip": {
+    "exit": 0,
+    "bytes": 3658,
+    "newlines": 7,
+    "row_refreshes": 48,
+    "sha256": "25053349e9b1a7a984f962ded53f1ce1b66a37ffc1b311fab3e9db38b47756cd"
+  },
+  "scope": "Synthetic event/PTY replay, 1,800,360,124,416 nominal bytes; zero device commands or allocated payload",
+  "commit": "d20f2712a876bf6b6b15f531c201bb60c059ec35",
+  "runtime_tree_sha256": "43fd7cfe7cb863fc0cdb91f12faa448148f4d943c6c41c9f29b9ad7db3fe6b55",
+  "replay_source_sha256": "e14af29486e3898fac8610466bcc81acaad026ba7abcabe730f95de587476f52"
+}

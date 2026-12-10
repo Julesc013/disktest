@@ -1,0 +1,624 @@
+{
+  "schema": 1,
+  "version": "0.9.0-rc.8",
+  "review_scope": "Exact hosted development input, independent receipt validation and local synthetic PTY/static review; no physical acceptance",
+  "reviewed_commit": "d20f2712a876bf6b6b15f531c201bb60c059ec35",
+  "tree": "0e4a8848fae3eb00d0de4234310fb283b574ff59",
+  "runtime_tree_sha256": "43fd7cfe7cb863fc0cdb91f12faa448148f4d943c6c41c9f29b9ad7db3fe6b55",
+  "workflow_url": "https://github.com/Julesc013/disktest/actions/runs/48476533727",
+  "artifact_id": 16369466434,
+  "artifact_sha256": "b6fd13f4ddd0f4deb3c0f89d03ca8d44642e1b42d27f56daeccbd500333d57f8",
+  "validation_json_sha256": "2766937e9a1dfd0cb7cb0217c10d233fb4900311c8cebf51e605afd933382ac0",
+  "job_results": [
+    {
+      "name": "Reviewed qualification matrix",
+      "id": 148913469179,
+      "status": "success",
+      "url": "https://github.com/Julesc013/disktest/actions/runs/48476533727/job/148913469179"
+    },
+    {
+      "name": "Python 3.10.22",
+      "id": 148913605779,
+      "status": "success",
+      "url": "https://github.com/Julesc013/disktest/actions/runs/48476533727/job/148913605779"
+    },
+    {
+      "name": "Python 3.14.10",
+      "id": 148913605790,
+      "status": "success",
+      "url": "https://github.com/Julesc013/disktest/actions/runs/48476533727/job/148913605790"
+    },
+    {
+      "name": "Python 3.12.16",
+      "id": 148913605818,
+      "status": "success",
+      "url": "https://github.com/Julesc013/disktest/actions/runs/48476533727/job/148913605818"
+    },
+    {
+      "name": "Python 3.11.18",
+      "id": 148913605864,
+      "status": "success",
+      "url": "https://github.com/Julesc013/disktest/actions/runs/48476533727/job/148913605864"
+    },
+    {
+      "name": "Python 3.15.2",
+      "id": 148913605882,
+      "status": "success",
+      "url": "https://github.com/Julesc013/disktest/actions/runs/48476533727/job/148913605882"
+    },
+    {
+      "name": "Linux userspace · systemrescue",
+      "id": 148913605916,
+      "status": "success",
+      "url": "https://github.com/Julesc013/disktest/actions/runs/48476533727/job/148913605916"
+    },
+    {
+      "name": "Python 3.8.20",
+      "id": 148913605920,
+      "status": "success",
+      "url": "https://github.com/Julesc013/disktest/actions/runs/48476533727/job/148913605920"
+    },
+    {
+      "name": "Python 3.9.25",
+      "id": 148913605926,
+      "status": "success",
+      "url": "https://github.com/Julesc013/disktest/actions/runs/48476533727/job/148913605926"
+    },
+    {
+      "name": "Python 3.13.18",
+      "id": 148913605929,
+      "status": "success",
+      "url": "https://github.com/Julesc013/disktest/actions/runs/48476533727/job/148913605929"
+    },
+    {
+      "name": "Linux userspace · rocky",
+      "id": 148913605930,
+      "status": "success",
+      "url": "https://github.com/Julesc013/disktest/actions/runs/48476533727/job/148913605930"
+    },
+    {
+      "name": "Python 3.16.0-alpha.2",
+      "id": 148913605937,
+      "status": "success",
+      "url": "https://github.com/Julesc013/disktest/actions/runs/48476533727/job/148913605937"
+    },
+    {
+      "name": "Linux userspace · ubi9",
+      "id": 148913605946,
+      "status": "success",
+      "url": "https://github.com/Julesc013/disktest/actions/runs/48476533727/job/148913605946"
+    },
+    {
+      "name": "Linux userspace · debian12",
+      "id": 148913605952,
+      "status": "success",
+      "url": "https://github.com/Julesc013/disktest/actions/runs/48476533727/job/148913605952"
+    },
+    {
+      "name": "Linux userspace · ubuntu",
+      "id": 148913606019,
+      "status": "success",
+      "url": "https://github.com/Julesc013/disktest/actions/runs/48476533727/job/148913606019"
+    },
+    {
+      "name": "Linux userspace · debian",
+      "id": 148913606032,
+      "status": "success",
+      "url": "https://github.com/Julesc013/disktest/actions/runs/48476533727/job/148913606032"
+    },
+    {
+      "name": "Linux userspace · fedora",
+      "id": 148913606051,
+      "status": "success",
+      "url": "https://github.com/Julesc013/disktest/actions/runs/48476533727/job/148913606051"
+    },
+    {
+      "name": "Linux userspace · ubi10",
+      "id": 148913606101,
+      "status": "success",
+      "url": "https://github.com/Julesc013/disktest/actions/runs/48476533727/job/148913606101"
+    },
+    {
+      "name": "Linux userspace · rocky10",
+      "id": 148913606107,
+      "status": "success",
+      "url": "https://github.com/Julesc013/disktest/actions/runs/48476533727/job/148913606107"
+    },
+    {
+      "name": "Linux userspace · ubi8",
+      "id": 148913606137,
+      "status": "success",
+      "url": "https://github.com/Julesc013/disktest/actions/runs/48476533727/job/148913606137"
+    },
+    {
+      "name": "Linux userspace · arch",
+      "id": 148913606214,
+      "status": "success",
+      "url": "https://github.com/Julesc013/disktest/actions/runs/48476533727/job/148913606214"
+    },
+    {
+      "name": "Linux userspace · alpine",
+      "id": 148913606235,
+      "status": "success",
+      "url": "https://github.com/Julesc013/disktest/actions/runs/48476533727/job/148913606235"
+    },
+    {
+      "name": "Complete release evidence",
+      "id": 148919879393,
+      "status": "success",
+      "url": "https://github.com/Julesc013/disktest/actions/runs/48476533727/job/148919879393"
+    }
+  ],
+  "stable_interpreters": {
+    "3.8": {
+      "python": "3.8.20",
+      "methods": 2285,
+      "failed": 0,
+      "errors": 0,
+      "skipped": 0,
+      "status": "passed",
+      "unchanged": true
+    },
+    "3.9": {
+      "python": "3.9.25",
+      "methods": 2285,
+      "failed": 0,
+      "errors": 0,
+      "skipped": 0,
+      "status": "passed",
+      "unchanged": true
+    },
+    "3.10": {
+      "python": "3.10.22",
+      "methods": 2285,
+      "failed": 0,
+      "errors": 0,
+      "skipped": 0,
+      "status": "passed",
+      "unchanged": true
+    },
+    "3.11": {
+      "python": "3.11.18",
+      "methods": 2285,
+      "failed": 0,
+      "errors": 0,
+      "skipped": 0,
+      "status": "passed",
+      "unchanged": true
+    },
+    "3.12": {
+      "python": "3.12.16",
+      "methods": 2285,
+      "failed": 0,
+      "errors": 0,
+      "skipped": 0,
+      "status": "passed",
+      "unchanged": true
+    },
+    "3.13": {
+      "python": "3.13.18",
+      "methods": 2285,
+      "failed": 0,
+      "errors": 0,
+      "skipped": 0,
+      "status": "passed",
+      "unchanged": true
+    },
+    "3.14": {
+      "python": "3.14.10",
+      "methods": 2285,
+      "failed": 0,
+      "errors": 0,
+      "skipped": 0,
+      "status": "passed",
+      "unchanged": true
+    },
+    "3.15": {
+      "python": "3.15.2",
+      "methods": 2285,
+      "failed": 0,
+      "errors": 0,
+      "skipped": 0,
+      "status": "passed",
+      "unchanged": true
+    }
+  },
+  "preview": {
+    "attempt": {
+      "commit": "d20f2712a876bf6b6b15f531c201bb60c059ec35",
+      "series": "3.16",
+      "requested": "3.16.0-alpha.2",
+      "experimental": true,
+      "setup_outcome": "success",
+      "binary_setup_outcome": "success",
+      "source_build_outcome": "skipped",
+      "provision_method": "hosted-binary",
+      "observed": "3.16.0a2",
+      "status": "passed"
+    },
+    "suite": {
+      "python": "3.16.0a2",
+      "methods": 2285,
+      "failed": 0,
+      "errors": 0,
+      "skipped": 0,
+      "status": "passed",
+      "unchanged": true
+    }
+  },
+  "linux_userspaces": {
+    "debian": {
+      "status": "passed",
+      "scope": "Linux userspace under the runner kernel; no physical device or boot qualification",
+      "image": "debian:13-slim"
+    },
+    "ubuntu": {
+      "status": "passed",
+      "scope": "Linux userspace under the runner kernel; no physical device or boot qualification",
+      "image": "ubuntu:24.04"
+    },
+    "arch": {
+      "status": "passed",
+      "scope": "Linux userspace under the runner kernel; no physical device or boot qualification",
+      "image": "archlinux:base"
+    },
+    "fedora": {
+      "status": "passed",
+      "scope": "Linux userspace under the runner kernel; no physical device or boot qualification",
+      "image": "registry.fedoraproject.org/fedora:44"
+    },
+    "rocky": {
+      "status": "passed",
+      "scope": "Linux userspace under the runner kernel; no physical device or boot qualification",
+      "image": "rockylinux/rockylinux:9"
+    },
+    "alpine": {
+      "status": "passed",
+      "scope": "Linux userspace under the runner kernel; no physical device or boot qualification",
+      "image": "alpine:3.23"
+    },
+    "systemrescue": {
+      "status": "passed",
+      "scope": "Linux userspace under the runner kernel; no physical device or boot qualification",
+      "image": "systemrescue-13.03-amd64.iso"
+    },
+    "debian12": {
+      "status": "passed",
+      "scope": "Linux userspace under the runner kernel; no physical device or boot qualification",
+      "image": "debian:12-slim"
+    },
+    "rocky10": {
+      "status": "passed",
+      "scope": "Linux userspace under the runner kernel; no physical device or boot qualification",
+      "image": "rockylinux/rockylinux:10"
+    },
+    "ubi8": {
+      "status": "passed",
+      "scope": "Linux userspace under the runner kernel; no physical device or boot qualification",
+      "image": "registry.access.redhat.com/ubi8/ubi:8.10"
+    },
+    "ubi9": {
+      "status": "passed",
+      "scope": "Linux userspace under the runner kernel; no physical device or boot qualification",
+      "image": "registry.access.redhat.com/ubi9/ubi:latest"
+    },
+    "ubi10": {
+      "status": "passed",
+      "scope": "Linux userspace under the runner kernel; no physical device or boot qualification",
+      "image": "registry.access.redhat.com/ubi10/ubi:latest"
+    }
+  },
+  "native_disposable_files": {
+    "status": "passed",
+    "checks": 67,
+    "commands": 68,
+    "unavailable": []
+  },
+  "managed_lifecycle": {
+    "schema": 1,
+    "commit": "d20f2712a876bf6b6b15f531c201bb60c059ec35",
+    "version": "0.9.0-rc.8",
+    "status": "passed",
+    "scope": "system",
+    "effective_uid": 0,
+    "checks": [
+      "Historical installation preview made no directory",
+      "Install immutable RC4 using its own installer",
+      "Read-only installed status",
+      "Recorded owned version 0.9.0-rc.4",
+      "Actual installed version 0.9.0-rc.4",
+      "Installed entrypoint owner/mode",
+      "Current selected-scope preview names recorded/selected versions without changing active entry or operator file",
+      "Upgrade actual older installation to 0.9.0-rc.8",
+      "Read-only installed status",
+      "Recorded owned version 0.9.0-rc.8",
+      "Selected launcher schema 2",
+      "Actual installed version 0.9.0-rc.8",
+      "Installed entrypoint owner/mode",
+      "Explicit advisory opt-out retained",
+      "Selected scope has actual exact PATH resolution and version",
+      "Actual owned administrator isolated source version",
+      "Actual administrator nonisolated source refuses before dispatch",
+      "Actual administrator source trust refusal on replaceable child parent",
+      "Actual owned source works after restoring trust boundary",
+      "Installed current target-free template",
+      "Installed explicit synthetic plan: installed Planned command: $ hdparm -I /dev/sdz Collect native diagnostic evidence Condition: If the applicable utility is installed Planned command: $ sg_inq /dev/sg77 Collect native diagnostic evidence Condition: If the applicable utility is installed Planned command: $ sg_inq --page=0x80 /dev/sg77 Collect native diagnostic evidence Condition: If the applicable utility is installed Planned command: $ sg_inq --page=0x83 /dev/sg77 Collect native diagnostic evidence Condition: If the applicable utility is installed Planned command: $ sg_readcap --long --readonly /dev/sg77 Collect native diagnostic evidence Condition: If the applicable utility is installed Planned command: $ sg_logs --list /dev/sg77 Collect native diagnostic evidence Condition: If the applicable utility is installed Planned command: $ sg_logs --all /dev/sg77 Inspect kernel messages from this run Condition: Live runs only, when the selected kernel-log utility is available; unavailable evidence stays a limitation Planned command: $ journalctl --dmesg --since '<run-start-time>' --no-pager -o short-iso Repeated identity/use/health discovery is additional read-only work. --output debug shows those commands and their machine responses too. Available alternative: Full reads use the verified Flexible I/O Tester; engine/depth are printed in the exact command. A compiled async engine can still be unavailable on this kernel. [05:17:42] PLAN ONLY: no test, self-test, metadata change, write, discard or removal was executed.",
+      "Installed synthetic preview never starts or credits a workload",
+      "Repeat current delivery is idempotent",
+      "Rollback preview before any changes",
+      "Rollback actual upgrade",
+      "Read-only installed status",
+      "Recorded owned version 0.9.0-rc.4",
+      "Actual installed version 0.9.0-rc.4",
+      "Installed entrypoint owner/mode",
+      "Rollback retained operator file, log and preferences bytes",
+      "Read-only installed status",
+      "Recorded owned version 0.9.0-rc.8",
+      "Selected launcher schema 2",
+      "Actual installed version 0.9.0-rc.8",
+      "Installed entrypoint owner/mode",
+      "Current manager explicitly selects legacy source",
+      "Read-only installed status",
+      "Recorded owned version 0.9.0-rc.4",
+      "Selected launcher schema 1",
+      "Actual installed version 0.9.0-rc.4",
+      "Installed entrypoint owner/mode",
+      "Legacy schema retains future core preference without claiming support",
+      "Read-only installed status",
+      "Recorded owned version 0.9.0-rc.8",
+      "Selected launcher schema 2",
+      "Actual installed version 0.9.0-rc.8",
+      "Installed entrypoint owner/mode",
+      "Recovery preview",
+      "Uninstall preview retained current entry",
+      "Uninstall managed product",
+      "Uninstall retained unrelated operator file, log and preferences bytes",
+      "Fresh status reports not installed",
+      "Immutable RC7 source selected",
+      "Clean legacy installation for retained-version cleanup",
+      "Actual RC7 installation with its own immutable manager",
+      "Read-only installed status",
+      "Recorded owned version 0.9.0-rc.7",
+      "Selected launcher schema 2",
+      "Actual installed version 0.9.0-rc.7",
+      "Installed entrypoint owner/mode",
+      "RC7 upgrade preview retained old active version",
+      "RC7 -> RC8 actual verified upgrade",
+      "Read-only installed status",
+      "Recorded owned version 0.9.0-rc.8",
+      "Selected launcher schema 2",
+      "Actual installed version 0.9.0-rc.8",
+      "Installed entrypoint owner/mode",
+      "Installed management entrypoint",
+      "Installed manager doctor launches only actual version check",
+      "Actual RC8 -> RC7 rollback verified",
+      "Read-only installed status",
+      "Recorded owned version 0.9.0-rc.7",
+      "Selected launcher schema 2",
+      "Actual installed version 0.9.0-rc.7",
+      "Installed entrypoint owner/mode",
+      "Actual RC7 -> RC8 reupgrade verified",
+      "No-pending recovery is idempotent",
+      "Cleanup previews obsolete recorded version",
+      "Cleanup removed obsolete managed version with actual active version reverified",
+      "Read-only installed status",
+      "Recorded owned version 0.9.0-rc.8",
+      "Selected launcher schema 2",
+      "Actual installed version 0.9.0-rc.8",
+      "Installed entrypoint owner/mode",
+      "Managed removal and repeated removal are idempotent",
+      "Verified reinstall after cleanup and removal",
+      "Read-only installed status",
+      "Recorded owned version 0.9.0-rc.8",
+      "Selected launcher schema 2",
+      "Actual installed version 0.9.0-rc.8",
+      "Installed entrypoint owner/mode",
+      "Final removal retained all unrelated operator bytes",
+      "No real shell or home configuration changed"
+    ],
+    "count": 93,
+    "transitions": [
+      {
+        "action": "historical-install",
+        "version": "0.9.0-rc.4"
+      },
+      {
+        "action": "upgrade",
+        "version": "0.9.0-rc.8",
+        "transaction": "20261210T051741Z-c1847b9b3baf"
+      },
+      {
+        "action": "rollback",
+        "version": "0.9.0-rc.4"
+      },
+      {
+        "action": "selected-downgrade",
+        "version": "0.9.0-rc.4",
+        "launcher_schema": 1
+      },
+      {
+        "action": "uninstall",
+        "version": null
+      }
+    ],
+    "entry_guards": [
+      {
+        "case": "Actual owned administrator isolated source version",
+        "status": 0,
+        "stdout": "disktest 0.9.0-rc.8\n",
+        "stderr": ""
+      },
+      {
+        "case": "Actual administrator nonisolated source refuses before dispatch",
+        "status": 125,
+        "stdout": "",
+        "stderr": "Elevated DiskTest requires isolated initial startup: use a trusted Python with -I -S, or the administrator-owned installed disktest command.\n"
+      },
+      {
+        "case": "Actual administrator source trust refusal on replaceable child parent",
+        "status": 125,
+        "stdout": "",
+        "stderr": "Elevated DiskTest requires administrator-owned source/archive, interpreter and nonreplaceable parent directories. Use a managed system installation.\n"
+      },
+      {
+        "case": "Actual owned source works after restoring trust boundary",
+        "status": 0,
+        "stdout": "disktest 0.9.0-rc.8\n",
+        "stderr": ""
+      }
+    ],
+    "historical_source": "v0.9.0-rc.4 (caller-supplied immutable source)",
+    "current_archive_sha256": "6633db9847ce91a84cd56954888ab0e6fcf94365335a5e3e78f1d7fbabca8c60",
+    "installer_sha256": "0aea6b203178498b86513913c7375ab6879a750dad218aaa4043b961b98c5885",
+    "harness_sha256": "92d9e2240dc959ac6623817574e6315f29263eadd9d2670c8328f220f357c0d8",
+    "historical_launcher_sha256": "6570b858b16f0d48b637b27e7e855135a7881c1319af4a27fdec322b90f46e2c",
+    "physical_target_operations": 0,
+    "actual_system_default_prefix_touched": false,
+    "limitations": [
+      "Disposable prefix and isolated home only",
+      "No physical or operator qualification"
+    ],
+    "workshop_transition": {
+      "from": "0.9.0-rc.7",
+      "to": "0.9.0-rc.8",
+      "upgrade_transaction": "20261210T051753Z-59b2f7fc1732",
+      "cleanup_transaction": "20261210T051755Z-433f282824db",
+      "doctor_verified": true,
+      "rollback_verified": true,
+      "reupgrade_verified": true,
+      "cleanup_verified": true,
+      "uninstall_idempotent": true,
+      "reinstall_verified": true,
+      "historical_installer_sha256": "3777a6b3bc916c377ebfc722c9a6f2e430a08f52b6cbe6cc2bf99d71918d8832"
+    }
+  },
+  "text_acceptance": {
+    "schema": 1,
+    "runtime_source_schema": 1,
+    "runtime_source_hashes": {
+      "disktest.py": "1a8ae2b941e90e6ee3c0a15bcc8c76fbebb3943c7328658fea3930b21c7b2d20",
+      "disktest_core/__init__.py": "c1839e3453367357021752a09b2b0012323ee8eaf515c4a5bb4bda8230654489",
+      "disktest_core/admission.py": "c46215c93598d7ec19faebebcdf3b5cd0aeef387c4ce4a097f515a08dd81e52e",
+      "disktest_core/admission_codes.py": "5e56fe6ce89f4ba4e00037a1f63af71f2e6bd60a6a25ced6e8dd60063e163913",
+      "disktest_core/bootstrap.py": "0b978349062a986047146f80717c674c5eadc4dd5a20392350121cf7c0c5bef4",
+      "disktest_core/capabilities.py": "985dad0a7399d832feaa138a546f3d508bafdb7128ed211648e7c964cebd575e",
+      "disktest_core/cli_schema.py": "9d6bd6ded0476253bd60b21ed5eb913c5b7b90d7168bb4faf7cf3162811e4452",
+      "disktest_core/command_builders.py": "aa58598658589de4d89faa6a923d56d750b0ba471389c89e4b66b344809cf737",
+      "disktest_core/command_contracts.py": "691001b2524ce7f7a29c9b82608a94acf236fa1a221c6016978ad0d835c29d63",
+      "disktest_core/command_output.py": "97576ee23ea866ba9a98d4100498d00d18ceda3c393f6e59a7b1ce6660ed9e30",
+      "disktest_core/command_runner.py": "f589870ed009b3662731a64d2541775b25fdacd40ecb4390ca10d6670bc7969f",
+      "disktest_core/completion_checks.py": "9088bf61d6bf513e55c01bfccb6dd0424ef324d7bbced57d0247358928561cd1",
+      "disktest_core/constants.py": "fc845b706793d372bfaa81485d7587852b34a0af4e47be89bb73f99d124dc825",
+      "disktest_core/control_state.py": "ba7e9c87f468776b97bf6933c90ae2123d3b23550294314abb74875e3219c982",
+      "disktest_core/disk_health.py": "70c9b7fa8db9bc7c32887b539e118bfd70c8ac0f831aa28be80713d9c4f0d4ea",
+      "disktest_core/dispatch.py": "3c956bcbfa6edf1557a58a01882d7415b76c8d28c6fe66572cb9373b49abd616",
+      "disktest_core/engine.py": "6e892b05b903acd9a7630a19eecfda55bdd8b0619963f89ecf37732f700e81bb",
+      "disktest_core/events.py": "ffa3d39fdc8f9223097e38669df3d021c109333e1784227a90daa3d55907295f",
+      "disktest_core/evidence_ledger.py": "59e6f110a4b4a819a5009be4edac0254bfebace211f0bddf46b22b7cbc1fd196",
+      "disktest_core/execution_flow.py": "b1a9558ee4bdfa9333dd32de3a0bce8eef780718d25791d1ea65096c9ac031d2",
+      "disktest_core/health_observation.py": "82bf21e01f64154fb411b516aa2bf2fb3ef3e84954aa612da036485ac354c716",
+      "disktest_core/host.py": "58ad40ad6365c0334377dd057eae6beb286fc0959ca62db4fe826cc283268d8f",
+      "disktest_core/inventory_custody.py": "dee5b472a8b034b1f1ef74478fb6cd790acdc48e59fe432deac46cd29a93a08a",
+      "disktest_core/inventory_entry.py": "7578ef309bb2b6b1d857766b71ec49c792093a39ec009e8b6399128ef6720a67",
+      "disktest_core/journal.py": "880e435f06e2fa1a106cfaf29fa0805021d51f1287ecbfa3b7c2533e543822f1",
+      "disktest_core/journal_setup.py": "f7bbd0c01dd0edc7772de74ac36fe9447fb26748deed22b4dd24059de40d7542",
+      "disktest_core/linux_discovery.py": "43457f62ae1dfc48d8c0051f8925f79d7292ce0e3ed17e88d6c4cc86b7932f89",
+      "disktest_core/log_backing.py": "f7fc98f8190fe0e14d9d60e95d8c81f3f622f4ebaffc49df41ad17b366cb5a26",
+      "disktest_core/models.py": "2396ca5c6f61bc9cc315ca5df92298552619a797849c435888fa2b3bf8f370f7",
+      "disktest_core/observation_store.py": "aa2ac5178b73d9db38e799f85b0477414bc449325c8c2e45ff5f85da76e8faea",
+      "disktest_core/operation_catalog.py": "0168bfa7a1a4c25d8f29fd1e83a2d5777bafbe88366461f3bd4e2620080324c8",
+      "disktest_core/operator_review.py": "c858173b42bb310aa562b98f2a26814c968bdad381e97bffc88c4344d7c3e400",
+      "disktest_core/ownership_locks.py": "8a2a6aaa0dcc362adf5e5642ac31618eedb9ed29a8493afa370694ef71fb56a0",
+      "disktest_core/plan_model.py": "cc472268e7588374ec1a8db22ba9906ca451e1cc2a1e55f9ddefc62af94a62ee",
+      "disktest_core/policy_rules.py": "0bf148b59ded29e03e5129d07038154beed4a8d10b56971a743863c77f6e4adb",
+      "disktest_core/process_supervision.py": "b3eef27ad27f477f03b0924dd04e152f8f443c30199e07285513a0b9f7fc34d9",
+      "disktest_core/provenance.py": "c53e1d3428f05d005ec9994b0c8860d588e697661620af9dac451c7699551b05",
+      "disktest_core/recording.py": "479a124452df0e71f77fe82831c071744279b4d28e621939ed735545b7a302c4",
+      "disktest_core/recovery_control.py": "752445d8a8fa0a697be7a4ee3792c9797f212ca4935809f8dacfe2f5c28ee78c",
+      "disktest_core/reporting.py": "3673980c8beb07fcd6b02e6c913ba786f9d7007a59d5bf7b49b9062fbcfd0391",
+      "disktest_core/requests.py": "9852bea15c19eb76fdc8472419cd3785c708fae5b1b247fcbde8b6b12fbacef4",
+      "disktest_core/result_model.py": "f2a62ee46374a02c1da78f684335b9d77c95c91d5ed47fa3f03e83126cbabc19",
+      "disktest_core/runtime_errors.py": "7a1624ad944b56d9574984c658b62bedadfc3a630d4cca6999ad4980263ee2e3",
+      "disktest_core/saved_settings.py": "f9ff3aafe70b701b7b01cd788d34f2b2492d2e8ca604a5da302945ecb80c260c",
+      "disktest_core/scenario_catalog.py": "7179cea7cdbab27a9457a083a5f795c075e0395ec1a342d5e2d02f3529a2b37c",
+      "disktest_core/scsi_capacity.py": "4aaa0d21fc6305579863186aca47b1878736a558f653e11426bcca3ad0b77089",
+      "disktest_core/security.py": "7a65757560aee0b4fa410f6b6f1c9154022803ed657e6eac04f3bb312d3874a5",
+      "disktest_core/settings.py": "c484b8646bbdc449aac7a7fac74d3fe406851f4ac39df2855a5a7568886f9ea6",
+      "disktest_core/simulation.py": "8d1b3a7fb003b5c61d2c2ee8e3225dc0c77b8e749975b9cd8231cd313f367130",
+      "disktest_core/startup_inventory.py": "f2399729f8e4566e2ac012daf02e3f836353032c4fe7d34a8262d7b48d8fade6",
+      "disktest_core/status_board.py": "98a418b1d8d92e9e9938fed801f8b977fda708d5ebe2d56356ca0cf0226ee823",
+      "disktest_core/storage_state.py": "0c1b6c16819d882f36de5b1751138d695ce5bdda45e75e51fcfeb8a8f9d0633c",
+      "disktest_core/surface_recovery.py": "5a9fbbfbfedd50e32aa618054470e2f0cd51740be9df1041badcb5da43e8c7df",
+      "disktest_core/terminal_ui.py": "87a8047d8265781046e53786edbf9be8b9713b2c2a71cb3a100c56b701841ab8",
+      "disktest_core/text_formatting.py": "91966dfe118390ab8db74e0854a81512ca098a03e75bf0593c2d56ae4a7c7a7e",
+      "disktest_core/transcript.py": "754d18378e98ede5ea0ac82cc42b14b81e289b94f26ec69043b56b67cfcf44c4",
+      "disktest_core/usage.py": "1d4677dc334d3089e4e479f89cad34af9557c4b36858d949274616397b3c13f5",
+      "disktest_core/value_parsing.py": "f5af84b77ac88dd685049a70ecbdf3e744f976752d05a4d87833ae96938dbe92",
+      "disktest_core/version.py": "7311bdbcfc200c75c65df1a529d77982be22863d3291d8f7d6d44ce97e5518f5"
+    },
+    "runtime_tree_sha256": "43fd7cfe7cb863fc0cdb91f12faa448148f4d943c6c41c9f29b9ad7db3fe6b55",
+    "version": "0.9.0-rc.8",
+    "status": "passed",
+    "physical_hardware_qualified": false,
+    "operator_qualified": false,
+    "harness_sha256": "9066513ec328d7e00c711965e74a9376bc923da5803b138719961e4e75a61846",
+    "transcripts": {
+      "cases": 275,
+      "manifest_sha256": "a30a00f99f96aa70a72c0e58b07301af7438f23a609ed92391f4e99b575ab00a"
+    },
+    "startup": {
+      "cases": 130,
+      "viewports": 412,
+      "prompts": 1219,
+      "manifest_sha256": "bb588bf319c5f7d120a35b3073c51988db9c9822f93463985287547210905c49"
+    },
+    "control": {
+      "captured_version": "0.9.0-rc.8",
+      "current_runtime_bound": true,
+      "scope": "current 0.9.0-rc.8 control captures",
+      "sessions": 19,
+      "images": 0,
+      "text_viewports": 44,
+      "physical_hardware_qualified": false,
+      "frame_check": "exact terminal-cell replay and raw-prefix witnesses",
+      "manifest_sha256": "13a4166c46faeb121bee7416cf80f01b84cd6cb3a5db764ca7ac8a3cfbbc7eb9"
+    },
+    "route": {
+      "status": "passed",
+      "cases": 138,
+      "images": 194,
+      "physical_target_operations": 0,
+      "manifest_sha256": "abb3fca5c666882be53950524e762293ecd8b25a5730e6b6b8cc9625cb37aa12"
+    },
+    "screens": {
+      "schema": 1,
+      "status": "complete",
+      "registered_screens": 82,
+      "with_representative_frames": 82,
+      "semantic_frame_bindings": 414,
+      "closed_screen_contracts": 82,
+      "remaining": [],
+      "physical_or_operator_qualification": false
+    }
+  },
+  "performance": {
+    "status": "passed",
+    "disposition": null,
+    "timing_budget_status": "passed",
+    "timing_budget_findings": [],
+    "baseline_commit": "002ef53ffe07167a6334713125ac702bafb2b03f",
+    "physical_throughput_measured": false
+  },
+  "package": {
+    "file": "DiskTest-0.9.0-rc.8-python.zip",
+    "bytes": 116365629,
+    "sha256": "6633db9847ce91a84cd56954888ab0e6fcf94365335a5e3e78f1d7fbabca8c60",
+    "commit": "d20f2712a876bf6b6b15f531c201bb60c059ec35",
+    "tree": "0e4a8848fae3eb00d0de4234310fb283b574ff59"
+  },
+  "event_kinds": 58,
+  "classified_event_call_sites": 818,
+  "release_notes_sha256": "b2ac4f17dfd67c76d4828ee09270bf8fdfcdd8efa40d2265ac54ca071afdcc0d",
+  "physical_qualification": false,
+  "operator_qualification": false
+}

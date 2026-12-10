@@ -1,0 +1,27 @@
+{
+  "schema": 1,
+  "document_type": "disktest-release-readiness-evidence",
+  "version": "0.9.0-rc.8",
+  "runtime_tree_sha256": "43fd7cfe7cb863fc0cdb91f12faa448148f4d943c6c41c9f29b9ad7db3fe6b55",
+  "gate": "R5-G1",
+  "status": "passed",
+  "summary": "Exact hosted suite, complete typed retention and replay; 58 static event kinds with no unknown owners. 275 actual scenario/level transcript invocations. The 105-extent synthetic PTY retains the same five newline characters as a single extent; skipped coverage remains 368 GiB (21.95%).",
+  "evidence_refs": [
+    {
+      "reference": "docs/0.9.0/rc8/receipts/qualification-d20f271/candidate-validation.zip",
+      "sha256": "b6fd13f4ddd0f4deb3c0f89d03ca8d44642e1b42d27f56daeccbd500333d57f8"
+    },
+    {
+      "reference": "docs/0.9.0/rc8/receipts/qualification-d20f271/hosted-summary.json",
+      "sha256": "cdfae18ded161b9cd244628dec0a938ff90c64693d29d36b8a7169732156c76d"
+    },
+    {
+      "reference": "docs/0.9.0/rc8/receipts/qualification-d20f271/event-producers.json.gz",
+      "sha256": "d151f73df12275099ff219749a518fd38970b9e225554d8c8fd979aee11ec2c9"
+    },
+    {
+      "reference": "docs/0.9.0/rc8/receipts/qualification-d20f271/workshop-pty-review.json",
+      "sha256": "e308dca1d005e272fc12fd16b38040287b254aa439d99a3b695d6cace041ffab"
+    }
+  ]
+}

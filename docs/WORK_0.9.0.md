@@ -1,5 +1,9 @@
 # DiskTest 0.9.0 development and crash-recovery checkpoint
 
+## 10 December 2026 — RC8 exact reviewed software input
+
+The hosted Verify run [48476533727](https://github.com/Julesc013/disktest/actions/runs/48476533727) completed successfully at `d20f2712a876bf6b6b15f531c201bb60c059ec35`. The actual downloaded validation artifact matched GitHub's digest and passed independent receipt revalidation. All nine software readiness reviews are assembled for the exact runtime; the separate register-only seal and final candidate workflow are next. No physical or operator qualification is claimed; RC7 and stable remain frozen. See [review receipt](0.9.0/rc8/receipts/qualification-d20f271/hosted-summary.json).
+
 ## 10 December 2026 — RC 8 implementation in progress
 
 Owner authorized implementation, test, documentation and prerelease. Baseline dev is f0e4de63c380ded71f1425f3905e61db5f229100. RC 7 and main remain frozen. Authored changes cover task-level surface presentation, deferred named recording and reversible setup, native inventory and OS-use explanations, managed transaction verification and lifecycle actions, tar.zst delivery and versioned profile/label verification. Workshop-size synthetic transfer replay passes (105 versus one extent, partial 368 GiB). Ordinary disposable managed install and doctor version smoke pass. Initial full suite is exploratory and has outstanding failures; native fio/ext tools absent locally. No release gate closed. Next finish regressions and actual CLI/PTY/package/lifecycle checks, update current guides, then qualify against exact hosted source.

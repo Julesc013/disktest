@@ -1,0 +1,74 @@
+[
+  {
+    "check": "extracted source version",
+    "exit": 0,
+    "stdout_sha256": "ae5d4fbc8cec630347d5988f553d0f114c16282d64690efb8737a9040d9a9039",
+    "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "check": "extracted source safe synthetic plan",
+    "exit": 0,
+    "stdout_sha256": "f2b66de2acd06f2c76c0526493797df81bf8b827feda6bbffe521432f09158cf",
+    "stderr_sha256": "f56057fac10282289992bfa9a4b8b3908cecf04595ddb59ed3d29396691a818c"
+  },
+  {
+    "check": "public pyz version",
+    "exit": 0,
+    "stdout_sha256": "ae5d4fbc8cec630347d5988f553d0f114c16282d64690efb8737a9040d9a9039",
+    "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "check": "public pyz safe synthetic plan",
+    "exit": 0,
+    "stdout_sha256": "eeed372dd93a2759038667c4b5cdc2b974f37f58076d5c57e1e677e09ede8ba5",
+    "stderr_sha256": "60fcaabe769bcdb1ac62bcb88b0384c98976b8901d04172f70c3269534075ec4"
+  },
+  {
+    "check": "disposable ordinary venv",
+    "exit": 0,
+    "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "check": "offline public wheel install",
+    "exit": 0,
+    "stdout_sha256": "268e390095d4508b1d88b5db6a3b410bc9beedfbcba49b7c445d953ade1b05f1",
+    "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "check": "installed wheel version",
+    "exit": 0,
+    "stdout_sha256": "ae5d4fbc8cec630347d5988f553d0f114c16282d64690efb8737a9040d9a9039",
+    "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "check": "installed wheel safe synthetic plan",
+    "exit": 0,
+    "stdout_sha256": "24a694060e690e08c3d232d76626ef485ec7cd7f52fcfbed2178ff7a52795611",
+    "stderr_sha256": "4e4bb3ee15f2e4334e6c2a2614ed89594ce9caac03535493feca42e2fb352541"
+  },
+  {
+    "check": "Zstandard source rebuild",
+    "exit": 0
+  },
+  {
+    "check": "Downloaded managed lifecycle from RC7",
+    "exit": 0,
+    "stdout_sha256": "7079669672d946b33acffe58d0366c0fc4353b09764b9259472e0e5e4db9ddee",
+    "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "workshop_transition": {
+      "from": "0.9.0-rc.7",
+      "to": "0.9.0-rc.8",
+      "upgrade_transaction": "20261210T051006Z-141386cbb38d",
+      "cleanup_transaction": "20261210T051010Z-610deb974616",
+      "doctor_verified": true,
+      "rollback_verified": true,
+      "reupgrade_verified": true,
+      "cleanup_verified": true,
+      "uninstall_idempotent": true,
+      "reinstall_verified": true,
+      "historical_installer_sha256": "3777a6b3bc916c377ebfc722c9a6f2e430a08f52b6cbe6cc2bf99d71918d8832"
+    },
+    "count": 89
+  }
+]

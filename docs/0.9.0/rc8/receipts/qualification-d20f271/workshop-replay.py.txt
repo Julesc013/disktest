@@ -1,0 +1,61 @@
+"""Synthetic workshop-sized event replay; no native command executes."""
+import os, sys, pty, fcntl, termios, struct, json, select, hashlib
+from pathlib import Path
+root = Path(sys.argv[1])
+sys.path.insert(0,str(root))
+from disktest_core import transcript, terminal_ui, command_builders, models, events
+TOTAL=1800360124416
+def replay(mode):
+    tty_ui=terminal_ui.UI("always", progress="auto", output="normal")
+    s=tty_ui.events
+    s.bind_target("SYNTHETIC")
+    s.emit("stage.start",{"key":"zero","title":"Full zero write","index":7,"total":8,
+                          "surface_total":TOTAL,"surface_logical":512})
+    ranges=command_builders.checkpoint_ranges(TOTAL,512) if mode!="single" else [(0,TOTAL)]
+    for i,(off,n) in enumerate(ranges,1):
+        key="write-%d"%i
+        disk=models.Device("/dev/SYNTHETIC","SYNTHETIC","240:1",size=TOTAL,logical=512,physical=4096)
+        argv=command_builders.zero_range_command(disk,"/dev/SYNTHETIC",off,n)
+        s.start_command(key,argv,simulated=True,normal_visibility="live",presentation_effect="writes target payload")
+        skipped=mode=="skip" and i==24
+        for ratio in range(1,8):
+            done=min(n, n*ratio//7)
+            if skipped: done=min(done,n*3//4)
+            tty_ui.transfer(done,n,ratio,label="Host write",force=True)
+        s.close_stream(key,"stdout")
+        s.close_stream(key,"stderr")
+        s.finish_command(key,{"status":-2 if skipped else 0,"actor_state":"terminated","skipped":skipped})
+        tty_ui.finish_progress()
+        if skipped:break
+        for j,argv in enumerate((["blockdev","--flushbufs","/dev/SYNTHETIC"],["sg_sync","/dev/SYNTHETIC-SG"])):
+            b="flush-%d-%d"%(i,j)
+            s.start_command(b,argv,simulated=True,normal_visibility="live",presentation_effect="persistence barrier")
+            s.close_stream(b,"stdout");s.close_stream(b,"stderr")
+            s.finish_command(b,{"status":0,"actor_state":"terminated"})
+        s.emit("coverage.accepted",{"step":"zero","kind":"persist","range_start":off,"range_bytes":n,"predicate":"SYNTHETIC test barrier"})
+    s.emit("stage.terminal",{"key":"zero","title":"Full zero write","status":"SKIPPED" if mode=="skip" else "COMPLETE","attempted":True,"elapsed":10})
+    tty_ui.finish_progress()
+if len(sys.argv)>2:replay(sys.argv[2]);sys.exit()
+out=root/"evidence"
+report={}
+for mode in ("single","multi","skip"):
+    pid,fd=pty.fork()
+    if not pid:
+        fcntl.ioctl(0,termios.TIOCSWINSZ,struct.pack("HHHH",24,110,0,0))
+        os.execve(sys.executable,[sys.executable,"-B",__file__,str(root),mode],dict(os.environ,TERM="xterm-256color"))
+    body=b""
+    while True:
+        try:
+            data=os.read(fd,65536)
+            if not data:break
+            body+=data
+        except OSError:break
+    _,status=os.waitpid(pid,0);os.close(fd)
+    p=out/("workshop-"+mode+".ansi.txt")
+    p.write_bytes(body)
+    report[mode]={"exit":os.WEXITSTATUS(status),"bytes":len(body),"newlines":body.count(b"\n"),"row_refreshes":body.count(b"\r\x1b[K"),"sha256":hashlib.sha256(body).hexdigest()}
+    if status:print(body[-1000:])
+report["scope"]="Synthetic event/PTY replay, 1,800,360,124,416 nominal bytes; zero device commands or allocated payload"
+report["source"]=str(root)
+(out/"workshop-pty-review.json").write_text(json.dumps(report,indent=2)+"\n")
+print(json.dumps(report,indent=2))

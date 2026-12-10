@@ -1,0 +1,200 @@
+{
+  "v0.9.0-rc.6": {
+    "id": 474580730,
+    "name": "DiskTest 0.9.0 RC 6",
+    "tag": "v0.9.0-rc.6",
+    "target_commitish": "5ae4c4f2290a333af066dacf7b028a1c1580580e",
+    "draft": false,
+    "prerelease": true,
+    "created_at": "2026-12-09T01:55:50Z",
+    "published_at": "2026-12-09T02:05:25Z",
+    "updated_at": "2026-12-09T05:53:30Z",
+    "body": "This release carries the complete adaptive-procedure, runtime, interface, logging and packaging overhaul from RC5, with the completion fixes below. RC5 remains available unchanged.\r\n\r\n## Changes since RC5\r\n\r\n- **Recovery that survives the update:** RC6 reads its own and reviewed RC5 settings records, preserving data-preservation and strict read-engine choices. Restored settings still require fresh target review and approval; completed coverage and execution authority are never imported.\r\n- **Complete successor qualification:** startup, native-control, delivery-route, screen and administrator-installation checks now follow the current version. RC6 cannot silently skip checks that previously named only RC5. Captures must bind the actual runtime and generators.\r\n- **Safer package generation:** every generated destination is checked before writing; tracked-output collisions refuse before overwriting files. Compact formats read their actual inputs without rereading the entire audit bundle. The four distribution formats and full evidence remain available.\r\n- **Permanent installation evidence:** the published validation includes the disposable administrator-owned installation, upgrade, rollback, downgrade and removal rehearsal, bound to the exact candidate and delivered ZIP.\r\n- **Clear completion and use:** corrected stale RC5 publication status, retained its original download-verification receipt, consolidated the current roadmap and added explicit portable/install/staging instructions. Release links point to this exact source version.\r\n- **Verification after publication:** a separate job downloads the public assets afresh, checks their identities, independently rebuilds the delivery, exercises safe entry points and confirms RC5 remains unchanged. Its retry does not republish the release.\r\n\r\n## Download and use\r\n\r\nUse **Linux and Python 3.8 or newer**. A maintained interpreter is preferable. Native storage utilities are required for their corresponding real operations; they are not bundled or installed silently. The simulator needs no drive.\r\n\r\n**Quickest start:** download `DiskTest-0.9.0-rc.6.pyz` and `SHA256SUMS` into the same folder. Verify the matching checksum, then run:\r\n\r\n```sh\r\nsha256sum --ignore-missing -c SHA256SUMS\r\npython3 -I -S DiskTest-0.9.0-rc.6.pyz --simulate sata-hdd --interactive --no-log\r\n```\r\n\r\nThe checksum command verifies the listed assets present in that folder; the checksums establish byte identity, not an independent publisher signature. The `.pyz` is the all-in-one Python application. It still needs an installed Python interpreter. The source ZIP's `disktest.py` is a launcher and must stay with its `disktest_core/` directory.\r\n\r\n| Route | Asset and exact example | Benefits, side effects and limitations |\r\n| --- | --- | --- |\r\n| **One-file portable** | `DiskTest-0.9.0-rc.6.pyz`; try the simulation above, or use [portable real-work staging](#portable-file-for-real-work) below. | Small and movable; no extraction or managed installation. Elevated real work needs an administrator-owned copy. No PATH change; native tools required; normal runs create logs. |\r\n| **Full portable source** | Extract `DiskTest-0.9.0-rc.6-python.zip`; enter `DiskTest-0.9.0-rc.6-python`; run `python3 -I -S disktest.py --simulate sata-hdd --interactive --no-log`. | Readable modules, installer, operator guides, fixtures and retained evidence. Larger complete audit bundle; keep the folder together. No installation. |\r\n| **Command for your account** | Inside the extracted folder: `python3 -I -S install.py --scope user`; review, then repeat with `--apply`. Run `\"$HOME/.local/bin/disktest\" --version`. | Managed files and transaction history under `~/.local`; optional shell activation. Does not grant administrator access; user-owned installed code cannot be elevated. |\r\n| **Custom folder** | `python3 -I -S install.py --scope custom --prefix \"$HOME/Scripts/disktools\"`; review, then repeat with `--apply`. Run `\"$HOME/Scripts/disktools/bin/disktest\" --version`. | Explicit destination with managed rollback/removal. Setup writes only the displayed owned destinations; no alias is required. |\r\n| **Movable installed prefix** | Use the custom example with `--scope portable --prefix \"$HOME/disktools\"`. | Move the entire prefix on the same host. The recorded Python path must remain valid; absolute shell hooks need reactivation after moving. |\r\n| **Workshop system command** | Use the complete administrator-owned staging example below, then `/usr/local/bin/disktest --version`. | Trusted system command and managed lifecycle; requires administrator setup. No setuid helper, sudoers change or automatic updater. |\r\n| **Wheel in a venv** | `python3 -m venv \"$HOME/disktest-venv\"`, then `\"$HOME/disktest-venv/bin/python\" -m pip install --no-index --no-deps disktest-0.9.0rc6-py3-none-any.whl`. | Isolated Python package; pip owns installation/removal. The console refuses elevated use; this route has no managed-installer rollback. |\r\n| **Rebuild a Python wheel** | In that venv: `\"$HOME/disktest-venv/bin/python\" -m pip wheel --no-index --no-deps --no-build-isolation -w ./wheelhouse disktest-0.9.0rc6.tar.gz`. | Compact source and dependency-free build backend. Creates a wheel without installing it; requires an already available packaging frontend. |\r\n\r\nInstaller commands preview by default. `--apply` performs the displayed changes. Read-only status uses the same scope/prefix, for example `python3 -I -S install.py status --scope user`. Recovery, rollback and uninstall preserve unrelated files and separate logs/preferences; the [installation guide](https://github.com/Julesc013/disktest/blob/v0.9.0-rc.6/docs/INSTALLATION.md)\r\ndescribes exact commands and ownership/conflict rules.\r\n\r\n### Portable file for real work\r\n\r\nFirst verify the downloaded `.pyz` against its published SHA-256 and establish that you trust its source. From that download folder, create an administrator-owned copy and check it using the isolated system interpreter:\r\n\r\n```sh\r\ndisktest_pyz=\"$PWD/DiskTest-0.9.0-rc.6.pyz\"\r\ndisktest_portable=$(sudo mktemp -d /opt/disktest-portable.XXXXXX) &&\r\nsudo install -o root -g root -m 0644 -- \"$disktest_pyz\" \"$disktest_portable/disktest.pyz\" &&\r\nsudo /usr/bin/python3 -I -S \"$disktest_portable/disktest.pyz\" --version &&\r\nsudo /usr/bin/python3 -I -S \"$disktest_portable/disktest.pyz\" --doctor --no-log\r\n```\r\n\r\nThis leaves one persistent directory and application file under `/opt`; record `disktest_portable` for later use. There is no PATH edit, shell hook or managed installation/rollback history. Python and the appropriate native utilities must already be installed. These setup checks do not test a drive.\r\n\r\nWhen ready for an authorized real procedure, start the interactive workflow:\r\n\r\n```sh\r\nsudo /usr/bin/python3 -I -S \"$disktest_portable/disktest.pyz\"\r\n```\r\n\r\nReview the actual serial, current use, work order and planned effects before approving Start. Normal runs enable activity logging; review its destination and recording choice. Keep the application and its parent directories administrator-owned; a user-writable Downloads copy cannot be elevated.\r\n\r\n### First system installation from a downloaded ZIP\r\n\r\nFirst verify the published ZIP's SHA-256 and establish that you trust its source. From the folder containing that verified archive:\r\n\r\n```sh\r\ndisktest_archive=\"$PWD/DiskTest-0.9.0-rc.6-python.zip\"\r\ndisktest_stage=$(sudo mktemp -d /opt/disktest-install.XXXXXX) &&\r\nsudo /usr/bin/python3 -I -S -m zipfile -e \"$disktest_archive\" \"$disktest_stage\" &&\r\ndisktest_source=\"$disktest_stage/DiskTest-0.9.0-rc.6-python\" &&\r\nsudo /usr/bin/python3 -I -S \"$disktest_source/install.py\" --scope system\r\n```\r\n\r\nReview that preview, then apply and check the installed command:\r\n\r\n```sh\r\nsudo /usr/bin/python3 -I -S \"$disktest_source/install.py\" --scope system --apply\r\n/usr/local/bin/disktest --version\r\n/usr/local/bin/disktest --doctor --no-log\r\n```\r\n\r\nThe staging directory remains under `/opt` for later use of that exact installer. The managed command is installed under `/usr/local`. This setup does not test a drive or install native packages or the optional Adaptive LSBLK companion. For an authorized real procedure, run\r\n`sudo /usr/local/bin/disktest` and review the actual serial, current use, geometry, work order and planned effects before explicit approval.\r\n\r\n**Normal qualification can erase data.** A full-read default still permits other applicable temporary metadata/sample writes. Ordinary HP/HPE uses the common generic procedure with a full-read default; selected/required HDD zeroing remains available through ordinary gates. Specialist EMC/Sun/3PAR preserves contents and retains intended-system acceptance. Preserve data restricts operations without waiving missing required evidence.\r\n\r\n## Validation and work still requiring a real bench\r\n\r\n`VALIDATION.json`, `DELIVERY_MANIFEST.json` and `SHA256SUMS` bind the actual release commit and delivered assets. Publication requires the complete reviewed software matrix, source-bound terminal evidence, native disposable file checks, applied software performance budgets, package rebuilds and managed lifecycle evidence. The separate public-download job verifies the published result and records preservation of earlier releases.\r\n\r\nPhysical-drive/controller/firmware/cache persistence, hotplug and concurrent bench behavior, unassisted operator acceptance, booted rescue systems and company/work-order acceptance remain open. The 19-case/190-check physical template remains explicitly unexecuted. Linux userspace containers share the host kernel; reduced-tool lanes have their stated scope. Software evidence does not establish those physical or operational results. Stable publication requires its separate acceptance record.\r\n\r\n[Quick start](https://github.com/Julesc013/disktest/blob/v0.9.0-rc.6/docs/QUICKSTART.md) · [Workshop procedure](https://github.com/Julesc013/disktest/blob/v0.9.0-rc.6/docs/WORKSHOP_PROCEDURE.md) · [Settings](https://github.com/Julesc013/disktest/blob/v0.9.0-rc.6/docs/SETTINGS_AND_POLICY.md) · [Terminal gallery](https://github.com/Julesc013/disktest/blob/v0.9.0-rc.6/docs/TERMINAL_GALLERY.md) · [Qualification](https://github.com/Julesc013/disktest/blob/v0.9.0-rc.6/docs/0.9.0/QUALIFICATION-STATUS.md) · [Roadmap](https://github.com/Julesc013/disktest/blob/v0.9.0-rc.6/docs/ROADMAP.md)",
+    "assets": [
+      {
+        "id": 853258140,
+        "name": "DiskTest.0.9.0.RC.6.pyz",
+        "label": "DiskTest-0.9.0-rc.6.pyz",
+        "size": 1253630,
+        "digest": "sha256:f1868926270d56fa05b95800aa09496ce45b0e53e7bdceca57e3b29fb1385a6f"
+      },
+      {
+        "id": 853259015,
+        "name": "DiskTest.0.9.0.RC.6.tar",
+        "label": "disktest-0.9.0rc6.tar.gz",
+        "size": 325201,
+        "digest": "sha256:0eb107beee2e19264b0a372dfff2d47a2554416a68605d106babee2784d991a4"
+      },
+      {
+        "id": 853258804,
+        "name": "DiskTest.0.9.0.RC.6.whl",
+        "label": "disktest-0.9.0rc6-py3-none-any.whl",
+        "size": 1272139,
+        "digest": "sha256:d7e5a89f8e1f361a3b8384d982c35f4adc5126a07f81cd2389fcf5df04c0eb5c"
+      },
+      {
+        "id": 853257733,
+        "name": "DiskTest.0.9.0.RC.6.zip",
+        "label": "DiskTest 0.9.0-rc.6 (python)",
+        "size": 115054069,
+        "digest": "sha256:cb6005e1aa0fc1f1cb51b7833fb16e61c8ecf27a198becd3866689be4a875a18"
+      },
+      {
+        "id": 853257308,
+        "name": "MANIFEST",
+        "label": "DELIVERY_MANIFEST.json",
+        "size": 7121,
+        "digest": "sha256:9d8e995d094a66d77b95be00619f18e2887cdef59a703df6d1e647b09a9e2a36"
+      },
+      {
+        "id": 853258392,
+        "name": "SHA256SUMS",
+        "label": "SHA-256 checksums",
+        "size": 550,
+        "digest": "sha256:593a1ec0599092eeb76fbc44ed39fa9c021d5115342fd0edfaa3a643aeb4cb20"
+      },
+      {
+        "id": 853258604,
+        "name": "VALIDATION",
+        "label": "Software validation receipts",
+        "size": 21580900,
+        "digest": "sha256:ef943d47f574edd2b11377d64f8557a65d0e0c4f8a3feaf186b60885e3b4a838"
+      }
+    ]
+  },
+  "v0.9.0-rc.7": {
+    "id": 476063823,
+    "name": "DiskTest 0.9.0 RC 7",
+    "tag": "v0.9.0-rc.7",
+    "target_commitish": "002ef53ffe07167a6334713125ac702bafb2b03f",
+    "draft": false,
+    "prerelease": true,
+    "created_at": "2026-12-10T01:34:26Z",
+    "published_at": "2026-12-10T01:53:27Z",
+    "updated_at": "2026-12-10T01:55:59Z",
+    "body": "This is not a stable or fully qualified release. The standard release qualification is incomplete: the latest Verify run failed synthetic performance profiling, the corrected managed-lifecycle harness has not yet completed, and the readiness register remains open. No passing VALIDATION receipt is claimed or supplied. Physical and operator qualification remain outstanding. Changes and further qualification are deferred to RC8.\r\n\r\nThe package builder, checksums and portable version check are run against the exact frozen commit before publication. These checks do not establish safe physical-disk operation.\r\n\r\nNormal qualification can erase data. Use simulation or disposable, isolated test media first; do not use on valuable or production data. Verify the device identity, use state, geometry, and reviewed procedure before any physical operation.\r\n\r\n[Previous verification run](https://github.com/Julesc013/disktest/actions/runs/48449520162) · [Frozen release branch](https://github.com/Julesc013/disktest/tree/release/disktest-0.9.0-rc.7) · [RC7 change description](https://github.com/Julesc013/disktest/blob/002ef53ffe07167a6334713125ac702bafb2b03f/docs/RELEASE_0.9.0-rc.7.md)\r\n",
+    "assets": [
+      {
+        "id": 858189415,
+        "name": "DELIVERY_MANIFEST.json",
+        "label": "",
+        "size": 7546,
+        "digest": "sha256:39c543963cf7fe426a085722cb66b2104906a87c9457e65bd0468f2993e8bc40"
+      },
+      {
+        "id": 858189417,
+        "name": "DiskTest-0.9.0-rc.7-python.zip",
+        "label": "",
+        "size": 116076752,
+        "digest": "sha256:11d446a5fb80c8c76264c535a6019101329825abe86835274a3fd1081ee69fd7"
+      },
+      {
+        "id": 858189420,
+        "name": "DiskTest-0.9.0-rc.7.pyz",
+        "label": "",
+        "size": 1361655,
+        "digest": "sha256:e106f678c65b3bb5a1eef8bb773170cd46146f88baba8fd2c017b696a1332fbc"
+      },
+      {
+        "id": 858189421,
+        "name": "disktest-0.9.0rc7-py3-none-any.whl",
+        "label": "",
+        "size": 1371762,
+        "digest": "sha256:91d3c2293c952023b2c337f2f04b9d059a22bc86955369e7db07f80c8ccce553"
+      },
+      {
+        "id": 858189483,
+        "name": "disktest-0.9.0rc7.tar.gz",
+        "label": "",
+        "size": 351488,
+        "digest": "sha256:17f484bd8138d12a9d32cce371580ed01f20a540082a07a2e00065b8174eef24"
+      },
+      {
+        "id": 858189423,
+        "name": "SHA256SUMS",
+        "label": "",
+        "size": 468,
+        "digest": "sha256:a21db3494d9dd7fe3c016115be85541d85e925866439f77b0972875dc098188c"
+      }
+    ]
+  },
+  "adaptive-lsblk-v2.0.0": {
+    "id": 468783725,
+    "name": "Adaptive LSBLK 2.0",
+    "tag": "adaptive-lsblk-v2.0.0",
+    "target_commitish": "257e718aa019cae839d88c14adf098da449c8e70",
+    "draft": false,
+    "prerelease": false,
+    "created_at": "2026-12-04T06:41:10Z",
+    "published_at": "2026-12-04T06:43:57Z",
+    "updated_at": "2026-12-09T23:53:20Z",
+    "body": "This is an independent distribution of the existing Adaptive List Block 2 runtime. It adds explicit installation, ownership, activation, recovery and product-specific publication around the original component. The renderer, original ZIP, all 30 original members, native passthrough, configuration precedence and display behavior are unchanged.\r\n\r\nThe original `lsblk-auto-2.0.zip` remains available with SHA-256 `7f82119bb3205ba2aec1347e3e357f8c99d2eae5e7a885449b75d1fc0a32c367`. The original runtime hash is `7353784acbc85ce30788566a76e894ba18839371aa3825c3ba74110a260803ad`. The separate `Adaptive-LSBLK-2.0.0-installer.zip` contains the unchanged original archive and outer installer/documentation support. Original validation files inside the frozen archive retain their historical meaning; newly executed distribution tests are attached separately as `COMPANION_VALIDATION.json`.\r\n\r\nExtract the installer distribution and preview:\r\n\r\n```sh\r\npython3 -I -S install.py --product lsblk-auto --scope user\r\n```\r\n\r\nReview the actions, then add `--apply`. Bash/Zsh activation is a separate per-product choice. Existing unmanaged aliases/functions and external configuration retain precedence. See `docs/INSTALLATION.md` in the installer bundle for custom/system/portable locations, rollback and independent uninstall. DiskTest is optional and is not embedded in the companion installer bundle.\r\n\r\nThe tag is `adaptive-lsblk-v2.0.0`, the package version is `2.0.0`, and the unchanged runtime continues to report `2.0` in its adaptive help. Ordinary `--version` continues to delegate to native lsblk. The companion publication explicitly retains `make_latest=false`, so it does not replace the latest DiskTest release or direct DiskTest updates toward a companion asset.\r\n\r\nThe attached qualification receipt identifies the exact source commit, input hashes, interpreter and executed methods. It covers frozen renderer regression and installer/launcher integration using synthetic fixtures, shell processes and temporary files. It does not qualify a physical drive or assert new hardware support.\r\n",
+    "assets": [
+      {
+        "id": 830867260,
+        "name": "Adaptive-LSBLK-2.0.0-installer.zip",
+        "label": "Independent 2.0.0 installer distribution",
+        "size": 271321,
+        "digest": "sha256:f2c7087baecc124f5d8b8036f136f924517b289a34411a3a35448b214a36b574"
+      },
+      {
+        "id": 830867398,
+        "name": "COMPANION_VALIDATION.json",
+        "label": "Companion distribution qualification",
+        "size": 30153,
+        "digest": "sha256:16e6615a87318d40e0e2f304c5234bd0f249424f351b636161d333852fde6c66"
+      },
+      {
+        "id": 830867726,
+        "name": "lsblk-auto-2.0.zip",
+        "label": "Original unchanged Adaptive LSBLK 2.0 archive",
+        "size": 207518,
+        "digest": "sha256:7f82119bb3205ba2aec1347e3e357f8c99d2eae5e7a885449b75d1fc0a32c367"
+      },
+      {
+        "id": 830867559,
+        "name": "SHA256SUMS",
+        "label": "SHA-256 checksums",
+        "size": 278,
+        "digest": "sha256:a77c3290833dbfc250564d54b6eaf78a6e836589a47c5543c39bbf28e38bb3f6"
+      }
+    ]
+  },
+  "v0.8.5": {
+    "id": 468526072,
+    "name": "DiskTest 0.8.5",
+    "tag": "v0.8.5",
+    "target_commitish": "bb5dda89f516231fb27edff3dd56f7c3e63a52c2",
+    "draft": false,
+    "prerelease": false,
+    "created_at": "2026-12-04T00:18:39Z",
+    "published_at": "2026-12-04T00:23:48Z",
+    "updated_at": "2026-12-04T01:05:37Z",
+    "body": "DiskTest 0.8.5 simplifies interactive approval for supervised Linux Workshop/Lab testing. An eligible scoped exception now explains the condition, the changed operations and the consequences, then asks **Yes / No** once. Yes approves and starts that exact scope. No or Enter grants nothing and asks whether to quit; the quit question defaults to No and returns to the pending decision.\r\n\r\nThe patch also keeps interruption controls available through repeated Ctrl+C, limits normal presentation to a readable width, explains **Result / Why / Next**, and can restore settings from a matching interrupted run for a newly approved procedure. Saved settings never carry over old test completion or permission.\r\n\r\nHP/HPE now follows the same master procedure with a default full read, permitted sample and metadata checks, and ordinary approval for an explicitly selected HDD full zero write. The earlier blanket brand restriction was a misinterpretation of the workshop procedure. The default short self-test selection also includes a supported conditional extended test in the reviewed scope, for when no full host pass completes.\r\n\r\nThe runtime remains one Python file with Python 3.8 compatibility. The release package, retained validation receipt and published checksums identify the exact source and software checks. Physical drive qualification remains a separate recorded workshop activity.\r\n\r\n## What changed\r\n\r\n### HP/HPE uses the common procedure with the intended full-read default\r\n\r\nThe operator clarified that choosing a full read for HP/HPE saves workshop time; it was not a manufacturer prohibition on writes. DiskTest now applies that supplied workshop policy directly. Applicable temporary partition, filesystem, front/tail comparison samples and boundary checks remain part of the common procedure. These operations still change data and require the normal reviewed destructive scope.\r\n\r\nA full zero write can be explicitly selected or required for an HP/HPE HDD when the ordinary execution requirements pass. HP/HPE SSDs retain the common SSD sample-and-read procedure without a full zero stage, and use the same optional-discard checks as other SSDs; discard remains off until selected, with exact bounds and explicit approval. An actual site restriction, protected layout, active use, unsupported backend or missing prerequisite still restricts the affected work. Neither the HP/HPE label nor the changed default supplies missing evidence or permission.\r\n\r\nThe default `short` self-test setting includes a supported conditional extended firmware test in the plan approved at Start. It runs only if no full host read, write or compare pass completes and continued testing remains permitted. A successful full host pass makes that fallback **Not needed**, avoiding the extra test time. A safely classified host-backend rejection can continue to this already approved firmware fallback; it does not authorize a new effect outside the reviewed scope.\r\n\r\nActual media/path I/O errors still stop the affected procedure. The fallback does not recast a failing host transfer as a harmless capability limitation.\r\n\r\nExplicit `none` or disabling the long step disables the conditional fallback. An explicitly selected long/both test or a required long test retains its ordinary required behavior. No firmware result satisfies missing required host read, write or compare coverage; the conclusion records every remaining gap.\r\n\r\nThe upstream [smartctl manual](https://github.com/smartmontools/smartmontools/blob/main/src/smartctl.8.in) describes protocol-specific extended self-tests, and the [nvme-cli device-self-test documentation](https://github.com/linux-nvme/nvme-cli/blob/master/Documentation/nvme-device-self-test.txt) separates initiating a test from querying its result. DiskTest therefore records firmware completion independently of its own full host transfer byte counts.\r\n\r\n### A short explanation, followed by one decision\r\n\r\nThe 0.8.4 interactive path combined a numeric offer, exception selection, risk acknowledgement, authority reference, reason, typed target/reference confirmation and a later Start question. That required repeated input for the same scoped continuation.\r\n\r\nThe revised path completes the work-order check first and shows the essential information at the decision:\r\n\r\n- What happened and why it restricts the ordinary procedure.\r\n- Which selected operations will change if the operator continues.\r\n- The target, any erasure effect and the remaining qualification consequences.\r\n\r\n**Continue with these changes** is the approval question. **Yes** or `y` authorizes and starts the displayed scope; **No**, `n` or Enter opens **Quit this run?** without starting work. No or Enter at that quit question returns to the continuation decision. The interactive path does not ask for a reference, reason or typed target again, and does not ask a second Start question after accepting the exception.\r\n\r\nThe recorded confirmation method reflects the actual Yes/No choice. It does not claim that a target or authority reference was typed. Existing structured `--exception` callers retain their explicit identity/reference contract.\r\n\r\n### Consistent choices and Enter-only stage pauses\r\n\r\nBinary questions use the same Yes/No presentation and show which answer Enter selects. Work-order and physical-target confirmation default to No. A work-order check that is unresolved uses No; a separate Unsure option is unnecessary. Existing preference values can remain defaults when editing settings.\r\n\r\nWhen **Pause after stages** is enabled, a completed stage waits for **Enter to continue**. It resumes only the already approved plan and rechecks execution requirements. It does not require another Yes. This setting remains off by default.\r\n\r\nCtrl+C opens or retains safe interruption controls; repeated Ctrl+C keeps them open. During a paused operation, **Resume this run** defaults to No. No or Enter opens the quit question, whose No default returns to Resume without restarting work. Confirmed quitting and skipping retain the existing worker-containment and incomplete-coverage rules. Firmware activity and a kernel-blocked host worker cannot be promised an immediate pause or cancellation.\r\n\r\nSettings with several meaningful values retain their focused menus. Review commands remain available for the complete plan, exact commands, settings, individual steps and fresh investigation. The concise continuation view shows the relevant changes instead of repeating the whole procedure. Labels, spacing and semantic emphasis draw attention to the decision, destructive effects and missing evidence; the plain and narrow-terminal versions retain the same words.\r\n\r\n### A readable width and a useful conclusion\r\n\r\nProgram-composed output adapts to the terminal and is capped at 100 columns. Normal display shows bounded native excerpts with relevant diagnostic context and an explicit notice when detail is omitted. Native/debug display can retain full detail; optional log detail remains independent of screen brevity.\r\n\r\nFinal screens end with **Result / Why / Next** after the detailed evidence, so the actionable conclusion remains visible. The cause and next action reflect the recorded condition, such as missing tools, unavailable health, target use, connection faults or a required specialist environment. Canonical audit dispositions, coverage requirements and exit-code meanings do not change.\r\n\r\n### Reuse settings after interruption, with a fresh procedure\r\n\r\nEnabled logging saves a private structured recovery file beside the log at run start, before stages, after synchronized stage evidence and at finalization. Interactive invocations without `--yes` check only the selected log directory for the newest valid matching unfinished record updated within 24 hours. The offer shows its drive, age and last recorded stage. No or Enter keeps current settings; Yes restores validated selections before new work-order, exception and Start approval.\r\n\r\n`--recover PATH` reviews a specific record, including an older one, in an interactive terminal. Stable identity, geometry, protection/security observations and the current independently loaded policy must match. Current required coverage is not weakened, and command backends are observed afresh. Every selected stage starts again; previous write offsets, completed coverage, PASS and execution authority are never imported. Earlier changes are not rolled back.\r\n\r\nRecovery reads have strict schema, ownership, link, size and mutation checks. Atomic supervised snapshot writes preserve the original log. An auxiliary snapshot failure reports that recovery is unavailable without classifying the drive as failed; existing evidence-log or supervision failures still retain their restrictions. Logging off means no saved recovery. See the [run recovery guide](https://github.com/Julesc013/disktest/blob/v0.8.5/docs/RUN_RECOVERY.md).\r\n\r\n## Execution and qualification boundaries\r\n\r\nThe eligible exception contracts remain `H-INACTIVE-LAYOUT` and `H-DIAGNOSTIC-EVIDENCE`. Supported diagnostic alternatives still run first. Independent work already permitted by the plan needs no waiver. An exception is bound to the observed target, material plan and underlying evidence; a changed fault or plan cannot reuse an earlier approval.\r\n\r\nThe diagnostic exception permits only its listed host operations where the ordinary operation gates also pass. It does not authorize missing firmware self-test, discard or removal requirements. Unknown health remains unknown and can still produce **HOLD INCOMPLETE** after useful host testing finishes.\r\n\r\nIdentity/geometry conflicts, live consumers, unresolved required security or current-activity observations, actual media/path faults, unreliable evidence, OEM restrictions, encryption preservation and unsupported payload backends retain their restrictions. No general SMART-error bypass is introduced.\r\n\r\n## Validation and delivery\r\n\r\nPublication requires the complete software suite on Python 3.8, 3.12 and 3.15, synthetic CLI journeys, source/capture checks, extracted-package verification, native disposable regular-file checks, software profiling and independently assembled publication evidence. Interactive regression coverage includes acceptance, No/Enter without approval, confirmed quitting, repeated interruption,\r\nchanged plans, retained diagnostic health and unavailable exceptions. Recovery regressions check fresh authority and coverage, exact identity and policy, bounded reads, atomic writes and supervised disposable-file behavior. Actual terminal captures cover the changed choices, stage pauses, recovery and narrow/plain presentation.\r\n\r\nThe permanent `VALIDATION.json` asset records the final method outcomes, interpreter/native-tool observations, source bindings and package identity. Historical receipts are not reused as proof of this patch. Disposable files and simulations do not establish physical-drive, controller, firmware, cache-barrier or intended-system qualification.\r\n\r\nRelease assets:\r\n\r\n- **DiskTest 0.8.5 (python)** — `DiskTest-0.8.5-python.zip`.\r\n- **VALIDATION.json** — retained release evidence.\r\n- **SHA256SUMS** — published asset checksums.\r\n\r\nThe 0.8.4 tag and assets remain unchanged. See the [patch work record](https://github.com/Julesc013/disktest/blob/v0.8.5/docs/WORK_0.8.5.md), [settings guide](https://github.com/Julesc013/disktest/blob/v0.8.5/docs/SETTINGS_AND_POLICY.md) and [terminal gallery](https://github.com/Julesc013/disktest/blob/v0.8.5/docs/TERMINAL_GALLERY.md).\r\n",
+    "assets": [
+      {
+        "id": 829723997,
+        "name": "DiskTest-0.8.5-python.zip",
+        "label": "DiskTest 0.8.5 (python)",
+        "size": 22600604,
+        "digest": "sha256:abd83e351eb22591441e8c5c73692055c033d9882ebe8685e5d144bcb6d5c07b"
+      },
+      {
+        "id": 829724239,
+        "name": "SHA256SUMS",
+        "label": "SHA-256 checksums",
+        "size": 174,
+        "digest": "sha256:20cae0c719c731752862774510daddb5fd6ad5c24fedc1d079311b4e2ef6f7a5"
+      },
+      {
+        "id": 829724397,
+        "name": "VALIDATION.json",
+        "label": "Software validation receipts",
+        "size": 3382888,
+        "digest": "sha256:ecfae1996d0e23ba144c934be9959e43ff8ad44a07892f76e256a744d5c36321"
+      }
+    ]
+  },
+  "main": "367e59f98f16512a678aa194628821c87a4e5681",
+  "latest": "v0.8.5"
+}

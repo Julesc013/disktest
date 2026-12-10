@@ -1,0 +1,5 @@
+[1;36m
+Step 7 of 8 - Full zero write[0m
+[90m  $ dd if=/dev/zero of=/dev/SYNTHETIC bs=4M iflag=fullblock,count_bytes count=1800360124416 conv=fdatasync,nocreat status=progress oflag=direct[0m
+[1;33m  Writes target payload.[0m
+[K[1;36mFull write [##--------------]  14.3% 239.53GiB/1.64TiB 239.53GiB/s ETA ~0m06s | 0m01s elapsed · confirmed 0 b[0m[K[1;32m  OK  Full write — 1.64 TiB / 1.64 TiB confirmed (100.00%)[0m

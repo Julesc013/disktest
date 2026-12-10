@@ -1,0 +1,31 @@
+{
+  "schema": 1,
+  "document_type": "disktest-release-readiness-evidence",
+  "version": "0.9.0-rc.8",
+  "runtime_tree_sha256": "43fd7cfe7cb863fc0cdb91f12faa448148f4d943c6c41c9f29b9ad7db3fe6b55",
+  "gate": "R5-G6",
+  "status": "passed",
+  "summary": "Complete exact package/rebuild verification including Zstandard source and canonical labels, actual installed entry and administrator-owned disposable old/current lifecycle including immutable RC7 upgrade, rollback, doctor, cleanup and reinstall. No real system default prefix touched. The separate local exact-source postdownload rehearsal passed all ten checks.",
+  "evidence_refs": [
+    {
+      "reference": "docs/0.9.0/rc8/receipts/qualification-d20f271/candidate-validation.zip",
+      "sha256": "b6fd13f4ddd0f4deb3c0f89d03ca8d44642e1b42d27f56daeccbd500333d57f8"
+    },
+    {
+      "reference": "docs/0.9.0/rc8/receipts/qualification-d20f271/hosted-summary.json",
+      "sha256": "cdfae18ded161b9cd244628dec0a938ff90c64693d29d36b8a7169732156c76d"
+    },
+    {
+      "reference": "docs/0.9.0/rc8/receipts/qualification-d20f271/public-smoke-rehearsal.json",
+      "sha256": "baa6027058b5fe40ffa6dfea97c16bc543a03b2bd8c6fff59873348f20128314"
+    },
+    {
+      "reference": "docs/0.9.0/rc8/receipts/qualification-d20f271/local-delivery-manifest.json",
+      "sha256": "a72f43969cea80bbf7c0e2ccecabbd63c51d10488df26df3705aafae5aa3c42e"
+    },
+    {
+      "reference": "docs/0.9.0/rc8/receipts/qualification-d20f271/preserved-releases-before.json",
+      "sha256": "0fc3ed6cb58b8f22fddeedd3f7d674719cf60fbb5970ede4780ee99bf2efe7ff"
+    }
+  ]
+}

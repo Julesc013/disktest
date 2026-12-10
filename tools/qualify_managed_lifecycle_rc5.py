@@ -168,7 +168,12 @@ def main():
                 source_entry.parent.chmod(before_mode)
             guard("Actual owned source works after restoring trust boundary",isolated,0,"disktest "+candidate)
         result = json.loads(run([entry, "config", "template", "--no-log"]))
-        require(set(result) == {"schema_version", "preferences"} and result["schema_version"] == 2,
+        # RC5 and RC6 exported schema 2; RC7 introduces schema 3 for the
+        # explicit recovery-policy migration. Check the exact versioned contract.
+        expected_schema = 2 if candidate in ("0.9.0-rc.5", "0.9.0-rc.6") else 3
+        require(set(result) == {"schema_version", "preferences"} and
+                type(result["schema_version"]) is int and result["schema_version"] == expected_schema and
+                isinstance(result["preferences"], dict),
                 "Installed current target-free template")
         synthetic = run([entry, "--simulate", "sata-ssd", "--plan-only", "--no-log", "--inventory", "none", "--color", "never"])
         require("SYNTHETIC" in synthetic and "Procedure for this drive" in synthetic and

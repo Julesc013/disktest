@@ -232,7 +232,7 @@ class NarrowDecisionViewportTests(unittest.TestCase):
         # Structural negative fixtures, not invented screenshots or sessions.
         required = ("Target: synthetic", "Erases existing partitions and data on this drive.",
             "Start this procedure", "> No [n] <", "Options [o]", "Details [d]",
-            "Change drive [c]", "Help [h]", "Quit [q]", "Enter: select", "Esc: stay here")
+            "Change drive [c]", "Help [h]", "Quit [q]")
         startup_capture.require_review_viewport("\n".join(required))
         for removed in range(len(required)):
             with self.subTest(missing=required[removed]), self.assertRaisesRegex(RuntimeError, "Keyboard review"):

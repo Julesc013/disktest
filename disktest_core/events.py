@@ -88,7 +88,7 @@ class EventStream:
         projected = json.loads(encoded) if kind == 'command.terminal' else {**data, 'payload': dict(data['payload'])}
         blocks = self._projection.feed(projected, record_failure=True)
         layout = data['payload'].get('layout')
-        if layout == 'progress' or blocks and any(block.layout == 'native_history' for block in blocks):
+        if layout == 'progress' or blocks and any(block.layout in ('native_history', 'task_progress') for block in blocks):
             # Freeze the actual display's logical retention decision on the
             # event, before either journal or terminal sees it. Independent
             # Debug replay can then reconstruct the same durable buffer.
@@ -278,7 +278,8 @@ def render_event(event, level):
 
 def retained_records(event, level, retention, history='append'):
     """Select durable file records; Debug records are never coalesced."""
-    records = render_records(event, level)
+    records = tuple((body, style) for body, style in render_records(event, level)
+                    if style.get('layout') != 'task_progress')
     if level == 'debug' or history == 'append' or level == 'none':
         return records
     if history != 'display':

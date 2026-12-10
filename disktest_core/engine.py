@@ -69,12 +69,12 @@ def finish_qualification_delivery(config, runner, ui):
                 continue
             ui.field("Target", "%s | %s" % (execution.device.path, execution.device.serial or execution.device.wwn), role="strong")
             ui.text("Save retained assessment and observations. Earlier unrecorded native detail cannot be recreated; the report will disclose it.")
-            suggested = journal_store.suggested_log_name(config.brand or disk_health.suggested_brand(execution.device), execution.device.model, execution.device.serial).replace(".log.txt", ".qualification.json")
+            suggested = journal_setup.operator_export_path(journal_setup.artifact_name(config, execution.device, ".qualification.json", ui.log))
             destination = ui.question("Report destination", suggested, hint="A new private file outside this drive is required. Back returns to the completed result.")
             previous = config._report_preflight
             config._report_preflight = None  # This explicit late destination receives a fresh guard.
             try:
-                reporting.save_qualification_report(execution, destination, late=True)
+                reporting.save_qualification_report(execution, journal_setup.operator_export_path(destination), late=True)
             finally:
                 config._report_preflight = previous
         except runtime_errors.Back:
@@ -90,10 +90,16 @@ def finish_qualification_delivery(config, runner, ui):
 def offer_session_recovery(config, device, runner, ui, explicit_path=""):
     """Offer only validated settings from a matching session; start a new ledger."""
     log = getattr(ui, "log", None)
-    if not explicit_path and (config.yes or not config.interactive or log is None or not log.active):
+    if not explicit_path and (config.yes or not config.interactive or config.log_level == "none"):
         return config
     from . import saved_settings  # Optional recovery machinery, after the route guard.
-    directory = str(Path(log.path).parent) if log is not None and log.active else os.getcwd()
+    if log is not None and log.active:
+        directory = str(Path(log.path).parent)
+    else:
+        identity = journal_setup.log_operator_identity()
+        directory = str(journal_setup.operator_state_directory(identity) if runner.simulated else identity["home"])
+        if not Path(directory).is_dir() and not explicit_path:
+            return config
     try:
         found = saved_settings.discover_recovery_records(directory, device, runner, explicit_path=explicit_path)
     except runtime_errors.Cancelled:
@@ -179,7 +185,7 @@ def new_target_runtime(config, ui):
     runner = simulation.SimRunner(config.simulate, ui, config.heartbeat) if config.simulate else command_runner.Runner(ui, config.heartbeat)
     runner.interactive = ui.interactive_control_available()
     probe = simulation.SimProbe(runner, ui) if config.simulate else linux_discovery.Probe(runner, ui)
-    probe.exclusive_discovery = not config.simulate
+    probe.exclusive_discovery = not config.simulate and (os.geteuid() == 0 or not config.plan_only and config.command != "inspect")
     ui.target_session_id = os.urandom(16).hex()
     ui.completed_execution = None
     ui.report_delivery = {"status": "not-requested", "path": None, "required": False}
@@ -207,6 +213,9 @@ def change_target_session(config, ui, runner, probe, execution_started=False):
         config.log_path, config.log_setup_done = None, False
     else:
         probe.release()
+        if previous_log is not None:
+            ui.log = journal_store.EvidenceLog(level=config.log_level, history=config.log_history)
+            config.log_path, config.log_setup_done = None, False
     ui.events.bind_target('', {'state': 'awaiting fresh selection'})
     ui.text('Previous target closed. The next drive has its own log and review.')
     if config.report_path:
@@ -474,14 +483,43 @@ def _run_main(argv=None, ui=None):
         if not config.interactive:
             config.device = config.device or runner.device.path
     execution_started = False
+    draft_device = None
+    config._defer_recording = bool(config.interactive and config.command != "inspect" and not config.plan_only)
     try:
-        journal_setup.configure_logging(config, None, ui, runner)
+        journal_setup.configure_logging(config, None, ui, runner, defer_open=config._defer_recording)
         inventory_entry.show_advisory(config, runner, ui, human_terminal=bool(sys.stdin.isatty() and ui.stream.isatty()))
+        if not config.simulate and os.geteuid() != 0 and config.command not in ("inspect", "plan") and not config.plan_only:
+            ui.result("Administrator access required to start", "The live qualification needs a trusted administrator-owned invocation.",
+                      "Use inspect or plan for available read-only diagnostics, or deliberately start the trusted installed command with appropriate privileges.",
+                      verdict="NOT STARTED", role="warning")
+            return 2
         while True:
             try:
                 selected = None
                 if config.interactive or not config.device:
-                    config.device, selected = operator_review.select_target(config, runner, ui)
+                    try:
+                        reference, selected = operator_review.select_target(config, runner, ui)
+                    except runtime_errors.Back:
+                        try:
+                            if ui.log is not None and ui.log.active:
+                                journal_setup.enable_recording(config, draft_device, ui, runner)
+                            else:
+                                config.log_level = ui.question("Log level", config.log_level, events_module.LOG_LEVELS,
+                                    help_text="Back returns to the drive list. Internal Debug remains on.")
+                                config.log_explicit, config.log_setup_done = True, False
+                                config.log_origin = "interactive choice"
+                                if ui.log is None or ui.log.discarded or ui.log.closed:
+                                    ui.log = journal_store.EvidenceLog(level=config.log_level, history=config.log_history)
+                                else:
+                                    ui.log.level = config.log_level
+                        except runtime_errors.Back:
+                            pass
+                        continue
+                    reference_path = reference if reference.startswith("/") else "/dev/" + reference
+                    if draft_device is not None and (reference_path if runner.simulated else os.path.realpath(reference_path)) != draft_device.path:
+                        runner, probe = change_target_session(config, ui, runner, probe, execution_started)
+                        draft_device = None
+                    config.device = reference
                 settings_module.validate_config(config)
                 ui.say("Checking identity, sector format, health and whether the drive is in use...")
                 recovery_control.recovery_controller(runner, config)
@@ -489,6 +527,15 @@ def _run_main(argv=None, ui=None):
                 control_state._raise_if_session_stopped(runner)
                 operator_review.check_target_selection(device, selected)
                 log_backing.verify_selected_log_backing(ui, device, simulated=runner.simulated)
+                if draft_device is not None and draft_device.identity() != device.identity():
+                    # Same pathname can now refer to different media. Settle
+                    # the old review and discard its authority before retry.
+                    reference = device.path
+                    runner, probe = change_target_session(config, ui, runner, probe, execution_started)
+                    draft_device = None
+                    config.device = reference
+                    continue
+                draft_device = device
                 config.device = device.path
                 operator_review.print_device_card(device, ui)
                 if (device.telemetry_limitations or device.recovered_diagnostics) and hasattr(runner, "show_diagnostics"):
@@ -509,10 +556,10 @@ def _run_main(argv=None, ui=None):
                 # Every discovered target reaches a reviewable scoped plan.
                 # Actual hazards still prohibit dependent operations at their gates.
                 if config.interactive:
-                    config = operator_review.audit_settings(config, device, probe, ui)
+                    config = operator_review.audit_settings(config, device, probe, ui, collect_order=True)
                 settings_module.validate_config(config, device)
                 admission.expect_identity(device, config)
-                journal_setup.configure_logging(config, device, ui, runner)
+                journal_setup.configure_logging(config, device, ui, runner, defer_open=config._defer_recording)
                 config = offer_session_recovery(config, device, runner, ui, recover_path)
                 recover_path = ""
                 displayed_review = None
@@ -563,12 +610,19 @@ def _run_main(argv=None, ui=None):
                     if approval_policy.profile != "inventory" and config.job_check != "yes":
                         if config.yes or (not sys.stdin.isatty() and not config.interactive):
                             raise runtime_errors.JobNotReady("Work-order checks are not confirmed. Review --plan-only; use --job-checked only after checking the order, physical part, intended system and required coverage. No test started.")
-                        if not operator_review.audit_job(config, device, approval_policy, ui):
-                            return 2
+                        try:
+                            if not operator_review.audit_job(config, device, approval_policy, ui):
+                                return 2
+                        except runtime_errors.Back:
+                            config = operator_review.audit_settings(config, device, probe, ui, collect_order=True,
+                                start_at="order" if config.log_level != "none" else "brand")
+                            displayed_review = None
+                            continue
                     if config.yes:
                         break
                     if not sys.stdin.isatty() and not config.interactive:
                         raise runtime_errors.CheckError("No interactive terminal for plan approval. Inspect --plan-only, then use --yes with all required authorization/identity options.")
+                    shown_effect = False
                     while True:
                         shown_config = preview["config"] if preview else config
                         shown_policy = preview["policy"] if preview else policy
@@ -579,13 +633,14 @@ def _run_main(argv=None, ui=None):
                             operator_review.print_exception_review(device, preview, ui)
                         elif policy.profile != "inventory" and device.telemetry_limitations:
                             approval = "Start with this SMART limitation"
-                        if not preview:
+                        if not preview and not shown_effect:
                             ui.field("Target", "%s | %s | %s" % (device.path, device.model, device.serial or device.wwn or "unverified"), role="strong")
                             if any(step.mutation for step in plan):
                                 operator_review.print_layout_warning(device, ui, True)
                                 ui.text("Erases existing partitions and data on this drive.", role="danger")
                             else:
                                 ui.text("This plan does not write host payload or change the drive format.", role="strong")
+                        shown_effect = True
                         actions = ("yes", "no", "options", "details", "change", "help", "quit",
                                    "investigate", "exceptions", "commands", "edit", "settings", "plan", "back", "preserve")
                         if preview:
@@ -594,12 +649,12 @@ def _run_main(argv=None, ui=None):
                         if can_classify:
                             actions += ("classify",)
                         visible = ("yes", "no", "options", "details", "change", "help", "quit", "preserve") + (("limited",) if preview else ()) + (("classify",) if can_classify else ())
-                        action = ui.question(approval, "no", actions, quit_on_no=True, escape_value="stay",
-                            actions=ui.panel(approval, visible, "no", "stay").actions,
+                        action = ui.question(approval, "no", actions, quit_on_no=True, back_value="back", escape_value="back",
+                            actions=ui.panel(approval, visible, "no", "back").actions,
                             aliases={"o": "options", "d": "details", "c": "change", "h": "help", "q": "quit", "change drive": "change", "settings": "options"},
                             help_text="Yes starts the displayed procedure, including any scoped changes above. No asks whether to quit, with No as the initial default. y/n are accepted. "
                             "Options changes the proposal; Preserve data reviews a wholly nonmutating scope; Details shows the plan, commands and observations. Change drive finalizes this target session before a new review. "
-                            "Escape stays at Review. Quit opens a protected No-default question. Expert plan/commands/settings/edit/investigate/exceptions words remain available. "
+                            "Escape returns to the work-order review. Quit opens a protected No-default question. Expert plan/commands/settings/edit/investigate/exceptions words remain available. "
                             "Missing required evidence still prevents PASS.")
                         if action == "no":
                             ui.result("HOLD — Not started — you chose to quit",
@@ -617,10 +672,19 @@ def _run_main(argv=None, ui=None):
                             ui.text("Match the Target to the physical label and check the stated changes. Yes approves this exact displayed procedure once. No opens Quit, where No returns here. Options edits the proposal; Details explains its coverage and commands. Change drive closes this target's record before a new review.")
                             ui._refresh_terminal()
                             ui.text(("Arrows/Tab focus; Enter selects. " if ui.keyboard_available else "Type a displayed short label or full word, then Enter. ") +
-                                    "Escape returns one level in a nested view and stays here at root Review. Missing required evidence never becomes PASS.")
+                                    "Escape returns one visited review level. Missing required evidence never becomes PASS.")
                             continue
                         if action == "change":
                             raise runtime_errors.Back()
+                        if action == "back":
+                            config.job_check = "unknown"
+                            config.allow_destructive = False
+                            config.approved_plan_digest = ""
+                            if approval_policy.profile == "inventory":
+                                config = operator_review.audit_settings(config, device, probe, ui, collect_order=True,
+                                    start_at="order" if config.log_level != "none" else "brand")
+                            displayed_review = None
+                            break
                         if action == "details":
                             action = operator_review.details_menu(device, shown_config, shown_policy, shown_plan, ui)
                             if action == "back":
@@ -670,8 +734,10 @@ def _run_main(argv=None, ui=None):
                             if device.telemetry_limitations and policy.profile != "inventory":
                                 config.accept_optional_smart_gap = True
                         break
-                    if action not in ("options", "settings", "edit", "investigate", "exceptions", "limited", "preserve", "classify"):
+                    if action not in ("options", "settings", "edit", "investigate", "exceptions", "limited", "preserve", "classify", "back"):
                         break
+                config._defer_recording = False
+                journal_setup.configure_logging(config, device, ui, runner, force_open=True)
                 runner.heartbeat = config.heartbeat
                 ui.output = config.audit_output
                 if config.report_path:
@@ -698,9 +764,15 @@ def _run_main(argv=None, ui=None):
                 finish_qualification_delivery(config, runner, ui)
                 return result_model.outcome_exit(outcome)
             except runtime_errors.Back:
-                runner, probe = change_target_session(config, ui, runner, probe, execution_started)
-                original_expected = {name: getattr(config, name) for name in original_expected}
-                original_brand = config.brand
+                control_state._raise_if_session_stopped(runner)
+                if execution_started or runner.active is not None or runner.blocked_reason:
+                    raise runtime_errors.CheckError("Cannot return to setup while work or custody is unresolved")
+                probe.release()
+                config.audited = config.allow_destructive = config.yes = False
+                config.job_check = "unknown"
+                config.approved_plan_digest = ""
+                config.exceptions = []
+                config._exception_activation = {}
                 continue
             except runtime_errors.Cancelled:
                 raise
@@ -723,6 +795,7 @@ def _run_main(argv=None, ui=None):
                         for name, value in original_expected.items():
                             setattr(config, name, value)
                         runner, probe = new_target_runtime(config, ui)
+                        draft_device = None
                         continue
                     raise runtime_errors.OperatorQuit("Operator confirmed quit after device selection failed: " + str(exc))
                 raise

@@ -976,6 +976,10 @@ class Runner:
         # dynamic loader or application-specific override variables.
         env = dict(PATH=constants.SAFE_PATH, LC_ALL='C', LANG='C', PAGER='cat',
                    SYSTEMD_PAGER='cat', TERM=os.environ.get('TERM', 'dumb'))
+        # Native human inventory uses UTF-8 box drawing where available.
+        # Machine parsers retain the invariant C locale.
+        if Path(argv[0]).name == "lsblk" and "--output" in argv and not machine and "--paths" not in argv:
+            env["LC_ALL"] = env["LANG"] = "C.UTF-8"
         proc = sel = None
         last_output = last_heartbeat = last_progress = last_check = started
         output_received = False

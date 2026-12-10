@@ -488,7 +488,11 @@ class RecoveryJournal:
                 self._settings = recovery_settings(config)
                 self._policy_digest = config.policy_digest
                 self._plan_keys = [step.key for step in plan_model.build_plan(device, config)]
-                self._filename = "disktest-" + self._run_id + RECOVERY_SUFFIX
+                from . import journal_setup
+                self._filename = journal_setup.artifact_name(config, device, RECOVERY_SUFFIX, log)
+                # A previous sidecar for the same explicit log stem is never
+                # overwritten. Each new job owns its own record.
+                self._filename = Path(journal_setup.unused_log_name(Path(log.path).parent / self._filename)).name
                 self.path = os.path.join(str(Path(log.path).parent), self._filename)
             except (runtime_errors.CheckError, ValueError, TypeError, argparse.ArgumentTypeError) as exc:
                 self.enabled = False

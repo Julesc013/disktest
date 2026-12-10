@@ -258,12 +258,13 @@ def choose_report_destination(config, device, ui, runner=None):
             config.report_path, config._report_preflight = None, None
             ui.text("Qualification report off; no report file created.")
             return
-        suggested = previous or journal_store.suggested_log_name(config.brand or disk_health.suggested_brand(device), device.model, device.serial).replace(".log.txt", ".qualification.json")
+        from . import journal_setup
+        suggested = previous or journal_setup.operator_export_path(journal_setup.artifact_name(config, device, ".qualification.json", ui.log))
         while True:
             destination = ui.question("Report destination", suggested,
                 hint="Choose a new private file outside this drive; never overwrite. Back cancels this edit. Earlier unrecorded native output cannot be recreated.")
             try:
-                config.report_path = destination
+                config.report_path = journal_setup.operator_export_path(destination)
                 settings_module.validate_config(config)
                 if runner is not None:
                     prepare_report_destination(config, device, runner)

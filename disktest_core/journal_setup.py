@@ -62,6 +62,21 @@ def enable_recording(config, device, ui, runner, *, select_history=False):
     except runtime_errors.Back:
         ui.text('Log choice unchanged.', role='secondary')
         return
+    if getattr(config, "_defer_recording", False) and (old_log is None or not old_log.active):
+        config.log_level, config.log_history = selected, history
+        config.log_path, config.log_setup_done = destination, False
+        config.log_origin, config.log_explicit = "reviewed draft choice", True
+        settings_module.record_origin(config, "log_level", "editor")
+        if select_history:
+            settings_module.record_origin(config, "log_history", "editor")
+        if old_log is None or old_log.discarded or old_log.closed:
+            ui.log = journal_store.EvidenceLog(level=selected, history=history)
+        else:
+            old_log.level, old_log.history = selected, history
+        ui.event("settings.selection", {**settings_module.selection_metadata(config, "log_level"),
+                 "operation_authorization": False}, "debug")
+        ui.text("Recording choice saved for this job; file opens at Start.", role="secondary")
+        return
     if old_log is not None and old_log.active:
         ui.finish_progress()
         ui.event('journal.segment_change', {'old_path': old_log.path, 'old_level': old_log.level,
@@ -192,7 +207,7 @@ def operator_state_directory(identity):
 
 def helper_log_destination(level, identity, config):
     """An explicitly requested device-free file has no disk identity."""
-    parent = operator_state_directory(identity)
+    parent = Path(identity["home"])
     name = journal_store.suggested_log_name('DiskTest', config.command.upper(), 'NO-TARGET', level,
                                            order_ref=config.order_ref)
     return unused_log_name(parent / name)
@@ -290,6 +305,25 @@ def normalize_log_destination(path, identity):
     return os.path.abspath(path)
 
 
+def operator_export_path(path, identity=None):
+    """Interactive names and tilde use the verified operator's home."""
+    identity = identity or log_operator_identity()
+    if isinstance(path, str) and path and os.path.basename(path) == path:
+        path = str(Path(identity["home"]) / path)
+    return normalize_log_destination(path, identity)
+
+
+def artifact_name(config, device, suffix, log=None):
+    if log is not None and getattr(log, "active", False):
+        name = Path(log.path).name
+        for ending in (".log.txt", ".jsonl"):
+            if name.endswith(ending):
+                return name[:-len(ending)] + suffix
+    name = journal_store.suggested_log_name(config.brand or disk_health.suggested_brand(device),
+        device.model, device.serial or device.wwn, order_ref=config.order_ref)
+    return name[:-len(".log.txt")] + suffix
+
+
 def open_protected_log(log, destination, identity, runner, device=None, *, target_free=False, prepare=False):
     """The same owner, no-follow, backing, and read-access contract for both roles."""
     if prepare:
@@ -336,13 +370,13 @@ def configure_internal_logging(ui, runner, device=None, *, target_free=False):
         raise
 
 
-def collect_order_reference(config, device, ui, *, ask=False):
+def collect_order_reference(config, device, ui, *, ask=False, revisit=False):
     """Collect an identifier for the file and evidence, never attest the order."""
-    if device is None or getattr(config, '_order_ref_prompted', False):
+    if device is None or getattr(config, '_order_ref_prompted', False) and not revisit:
         return
-    if ask and not config.order_ref:
+    if ask and (not config.order_ref or revisit):
         while True:
-            value = ui.question('Work order reference', '',
+            value = ui.question('Work order reference', config.order_ref,
                 hint='Usually QO followed by six digits (e.g. QO123456). Enter a reference, or leave blank if unavailable. This does not confirm the order.')
             if isinstance(value, str) and len(value) <= 2000 and all(c.isprintable() for c in value):
                 value = value.strip()
@@ -355,7 +389,7 @@ def collect_order_reference(config, device, ui, *, ask=False):
     ui.event('target.identity', {'path': device.path, 'serial': device.serial, 'model': device.model,
              'wwn': device.wwn, 'size': device.size, 'work_order_reference': config.order_ref})
 
-def configure_logging(config, device, ui, runner, diagnostic=False, *, target_free=False, force_open=False):
+def configure_logging(config, device, ui, runner, diagnostic=False, *, target_free=False, force_open=False, defer_open=False):
     """Retain a bounded prelude, then establish the protected named journal."""
     if target_free and device is not None:
         raise runtime_errors.CheckError("A target-free journal cannot be attached to a selected device")
@@ -392,6 +426,12 @@ def configure_logging(config, device, ui, runner, diagnostic=False, *, target_fr
         return
     if device is None and not config.log_path and not target_free and not force_open:
         ui.text('Log: preparing a private activity file after target identity is checked.', role='secondary')
+        return
+    if defer_open and not log.active and device is not None:
+        identity = log_operator_identity()
+        proposed = config.log_path or target_log_destination(config.log_level, identity,
+            ui.events.session_id, config, device, runner.simulated)
+        ui.field("Log after Start", normalize_log_destination(proposed, identity), role="secondary")
         return
     identity = log_operator_identity()
     explicit_path = bool(config.log_path)

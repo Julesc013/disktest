@@ -52,6 +52,10 @@ class ProgressRetention:
     def observe(self, record, coalesce=False):
         _body, style = record
         layout = style.get('layout')
+        if layout == 'task_progress':
+            # The task row is transient even on append-only recording. The
+            # stage terminal owns the durable progress/outcome record.
+            return (), record if coalesce else None
         if coalesce and layout == 'native_history':
             return (), None
         if coalesce and layout == 'progress':
@@ -636,26 +640,151 @@ class _NativeView:
         return output
 
 
+class SurfaceView:
+    """Presentation-only stage state. Coverage comes solely from ledger events."""
+    def __init__(self, data):
+        payload = data["payload"]
+        self.key, self.total, self.logical = payload["key"], payload["surface_total"], payload["surface_logical"]
+        self.target = data["target_epoch"]
+        self.kind = {"zero": "persist", "read": "read", "compare": "compare"}[self.key]
+        self.label = {"zero": "Full write", "read": "Full read", "compare": "Full compare"}[self.key]
+        self.ranges = []
+        self.shown = set()
+        self.query_results = {}
+        self.rate_samples = []
+        self.last_command = None
+
+    @staticmethod
+    def union(ranges, start, end):
+        output = []
+        for lo, hi in sorted([*ranges, (start, end)]):
+            if output and lo <= output[-1][1]:
+                output[-1] = (output[-1][0], max(hi, output[-1][1]))
+            else:
+                output.append((lo, hi))
+        return output
+
+    @property
+    def confirmed(self):
+        return sum(end - start for start, end in self.ranges)
+
+    def accept(self, payload):
+        if payload.get("step") != self.key or payload.get("kind") != self.kind:
+            return
+        start, length = payload.get("range_start"), payload.get("range_bytes")
+        if type(start) is int and type(length) is int and 0 <= start < start + length <= self.total:
+            self.ranges = self.union(self.ranges, start, start + length)
+
+    def scope(self, view):
+        from . import surface_recovery
+        extent = surface_recovery.checked_extent(view.argv, self.logical)
+        if extent is not None and extent.mode == self.key and extent.offset + extent.length <= self.total:
+            return extent
+        return None
+
+    def progress(self, payload, active):
+        obs = payload.get("transfer")
+        scopes = [(key, view.surface_scope) for key, view in active.items() if getattr(view, "surface_scope", None)]
+        confirmed = self.confirmed
+        observed, speed = confirmed, None
+        phase = ""
+        if isinstance(obs, dict) and len(scopes) == 1:
+            key, scope = scopes[0]
+            done, total = obs.get("done"), obs.get("total")
+            if type(done) is int and type(total) is int and 0 <= done <= scope.length == total:
+                observed = sum(hi - lo for lo, hi in self.union(self.ranges, scope.offset, scope.offset + done))
+                elapsed = obs.get("elapsed")
+                if key != self.last_command:
+                    self.rate_samples.clear()
+                    self.last_command = key
+                if type(elapsed) in (float, int) and elapsed > 0:
+                    if not self.rate_samples or observed >= self.rate_samples[-1][0]:
+                        self.rate_samples.append((observed, elapsed))
+                    else:
+                        self.rate_samples = []
+                    self.rate_samples = self.rate_samples[-8:]
+                    first = self.rate_samples[0]
+                    if elapsed > first[1] and observed > first[0]:
+                        speed = (observed - first[0]) / (elapsed - first[1])
+                    elif len(self.rate_samples) == 1 and observed > confirmed:
+                        speed = (observed - confirmed) / elapsed
+                if done == scope.length:
+                    phase = " · verifying"
+        if observed >= self.total:
+            # Even a final native sample is not a successful stage terminal.
+            observed = self.total
+            row = "%s · verifying %s; confirmed %s" % (self.label, text_formatting.readable_bytes(self.total),
+                                                       text_formatting.readable_bytes(confirmed))
+        else:
+            # Avoid rounding an almost-complete transfer to a premature 100.0%.
+            shown = min(observed, max(0, self.total - max(1, self.total // 2000 + 1)))
+            rate_time = shown / speed if speed and shown else None
+            row = text_formatting.compact_transfer(shown, self.total, rate_time, 100, self.label)
+            if observed != confirmed:
+                row += " · confirmed " + text_formatting.readable_bytes(confirmed)
+            row += phase
+        return Block(row + "\n", role="activity", layout="task_progress")
+
+    def result(self, payload):
+        status = payload["status"]
+        confirmed = self.confirmed
+        percent = 100.0 * confirmed / self.total
+        # Completion is the stage owner's fact. A mismatch stays conspicuous.
+        body = "  %s  %s — %s / %s confirmed (%.2f%%)\n" % (
+            "OK" if status == "COMPLETE" and confirmed == self.total else
+            "Coverage evidence incomplete" if status == "COMPLETE" else status, self.label,
+            text_formatting.readable_bytes(confirmed), text_formatting.readable_bytes(self.total), percent)
+        if status != "COMPLETE":
+            reason = payload.get("reason")
+            if reason:
+                body += "  " + text_formatting.safe_output(reason) + "\n"
+        return Block(body, role="success" if status == "COMPLETE" and confirmed == self.total else "warning")
+
+
 class NativeProjection:
-    """Live and replay command projection; no retained completed command cache."""
+    """Live and replay projection; bounded state for the current logical task."""
     def __init__(self):
         self.active = {}
+        self.surface = None
 
     def feed(self, data, record_failure=False):
         kind = data['kind']
+        payload, key = data['payload'], data['command_id']
+        if kind == "stage.start" and payload.get("surface_total", 0) > 0:
+            self.surface = SurfaceView(data)
+            return None  # Standard stage heading.
+        surface = self.surface if self.surface and self.surface.target == data["target_epoch"] else None
+        if surface:
+            if kind == "coverage.accepted":
+                surface.accept(payload)
+            if kind == "stage.terminal" and payload.get("key") == surface.key:
+                self.surface = None
+                return (surface.result(payload),)
+            if kind == "message" and payload.get("layout") == "progress":
+                return (surface.progress(payload, self.active),)
         if kind not in ('command.start', 'command.output', 'command.stream_close', 'command.terminal'):
             return None
-        payload, key = data['payload'], data['command_id']
         if kind == 'command.start':
             view = self.active[key] = _NativeView(payload)
-            return tuple(view.start_blocks(key))
+            blocks = list(view.start_blocks(key))
+            if surface:
+                view.surface_scope = surface.scope(view)
+                # Only one ordinary principal transfer and one materially new
+                # backend per stage. A repeated persistence success is internal
+                # evidence; its attempted failure is always displayed.
+                signature = (view.tool, view.purpose, view.effect,
+                             tuple(a for a in view.argv if a.startswith("--ioengine=")))
+                view.surface_repeat = signature in surface.shown
+                view.surface_barrier = view.effect == "persistence barrier"
+                view.surface_normal_hidden = bool(view.surface_barrier or view.surface_scope and view.surface_repeat)
+                if view.surface_scope:
+                    surface.shown.add(signature)
+                if view.surface_normal_hidden:
+                    blocks = [b for b in blocks if b.minimum != "normal"]
+            return tuple(blocks)
         view = self.active.get(key)
         if view is None:
-            # A new segment begins only at a settled boundary. An incomplete
-            # replay cannot manufacture a matching command result.
             return ()
-        # A human-only decode failure is a real event-time fact. Retain its
-        # boundary in Debug so replay does not silently repair the history.
         if payload.get('human_capture_failed'):
             view.capture_error = True
         prior = view.capture_error
@@ -672,6 +801,31 @@ class NativeProjection:
                 blocks = view.finish(payload, key)
         if record_failure and view.capture_error and not prior:
             payload['human_capture_failed'] = True
+        if surface:
+            # Raw transfer refreshes are already captured by the typed task
+            # row and complete Debug stream. Always retain diagnostics.
+            blocks = [b for b in blocks if b.layout != "native_history" or b.role == "warning"]
+            if kind == "command.terminal":
+                abnormal = (payload.get("status") != 0 or view._material(payload) or view.capture_error or
+                            payload.get("skipped") or any(b.role == "warning" for b in blocks))
+                if not abnormal:
+                    if view.surface_scope or view.surface_barrier:
+                        blocks = [b for b in blocks if b.minimum != "normal"]
+                    elif view.tool in ("lsblk", "smartctl", "sg_logs", "sg_readcap", "nvme", "wipefs"):
+                        # Fold only exact, complete, identical structured responses
+                        # at this task/target/argv. Keep the attempt and exit.
+                        import hashlib
+                        if _json_requested(view.argv) and all(view.closed.values()) and not view.capture_error:
+                            identity = (tuple(view.argv), view.purpose)
+                            content = tuple(hashlib.sha256(view.capture.buffers[name]).digest() for name in ("stdout", "stderr"))
+                            previous = surface.query_results.get(identity)
+                            if previous and previous[0] == content:
+                                blocks = [Block("  Same observed response as " + previous[1] + "; exit 0\n",
+                                                "verbose", "verbose", "secondary")]
+                            elif len(surface.query_results) < 128 or identity in surface.query_results:
+                                surface.query_results[identity] = (content, key)
+                elif getattr(view, "surface_normal_hidden", False) and view.mode == "live":
+                    blocks.insert(0, Block(command_text(view.start), "normal", "normal", "native_command", "command"))
         return tuple(blocks)
 
 

@@ -1,5 +1,9 @@
 # DiskTest 0.9.0 development and crash-recovery checkpoint
 
+## 10 December 2026 — RC 8 implementation in progress
+
+Owner authorized implementation, test, documentation and prerelease. Baseline dev is f0e4de63c380ded71f1425f3905e61db5f229100. RC 7 and main remain frozen. Authored changes cover task-level surface presentation, deferred named recording and reversible setup, native inventory and OS-use explanations, managed transaction verification and lifecycle actions, tar.zst delivery and versioned profile/label verification. Workshop-size synthetic transfer replay passes (105 versus one extent, partial 368 GiB). Ordinary disposable managed install and doctor version smoke pass. Initial full suite is exploratory and has outstanding failures; native fio/ext tools absent locally. No release gate closed. Next finish regressions and actual CLI/PTY/package/lifecycle checks, update current guides, then qualify against exact hosted source.
+
 ## 10 December 2026 AEDT — RC 8 workshop plan takes precedence
 
 **Current work is RC 8 on dev. RC 7 was published for evaluation and is frozen.** Do not retry its publication, change its release metadata, labels, tag or assets, or merge it into main. Earlier directions describing an active combined RC 7 preceded [publication](https://github.com/Julesc013/disktest/actions/runs/48452005504). Use the [current implementation and prerelease plan](0.9.0/rc8/PLAN.md) for the workshop defects, distribution names, operator defaults and release sequence. This is a planning checkpoint only. No RC 8 implementation, review closure, authorization or prerelease is recorded here.

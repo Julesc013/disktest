@@ -953,8 +953,8 @@ class Execution:
         ranges = command_builders.checkpoint_ranges(size, self.device.logical)
         for number, (offset, length) in enumerate(ranges, 1):
             if len(ranges) > 1:
-                self.ui.say("%s checkpoint %s/%s: %s of %s bytes previously accepted; %s bytes next" %
-                            (label, number, len(ranges), offset, size, length))
+                self.ui.event("surface.checkpoint", {"label": label, "index": number,
+                    "count": len(ranges), "offset": offset, "length": length, "total": size}, "debug")
             yield offset, length
 
     def fio(self, target, offset, size, mode):
@@ -1618,7 +1618,9 @@ class Execution:
         self.ui.event("stage.start", {"key": step.key, "title": step.title,
             "index": self.plan.index(step) + 1, "total": len(self.plan),
             "required": step.required, "effect": step.effect, "mutation": step.mutation,
-            "condition": step.condition, "simulated": self.runner.simulated}, "debug")
+            "condition": step.condition, "simulated": self.runner.simulated,
+            "surface_total": self.device.size if step.key in ("read", "zero", "compare") else 0,
+            "surface_logical": self.device.logical}, "debug")
 
     def record_stage_terminal(self, step, status, started=None, reason=""):
         """Single accountable terminal, including unattempted conditional/dependency rows."""

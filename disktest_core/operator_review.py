@@ -75,7 +75,7 @@ def audit_job(config, device, policy, ui):
     ui.field("Coverage", "All QO tests included; unavailable/skipped checks remain outstanding.")
     answer = ui.question("Are all these work-order checks complete", "no", ("yes", "no"),
         quit_on_no=True,
-        help_text="Confirm the order, physical part, intended system and required coverage. Yes confirms all four checks; No asks whether to quit. If unsure, choose No. Back returns to drive selection. This check does not start the procedure.")
+        help_text="Confirm the order, physical part, intended system and required coverage. Yes confirms all four checks; No asks whether to quit. If unsure, choose No. Back returns to the preceding input. This check does not start the procedure.")
     config.job_check = "yes" if answer == "yes" else "no"
     if config.job_check != "yes":
         ui.result("HOLD — Not started", "The required work-order checks were not confirmed.",
@@ -1030,9 +1030,13 @@ def select_target(config, runner, ui):
             startup_inventory.check_session(runner, ui)
             ui.text(str(exc), role="warning")
             result, status = [], "unavailable"
+        candidates = [row for row in result if row.get("eligible", True)]
         ui.event("selector.snapshot", {"generation": generation, "status": status, "rows": len(result),
-                "authorization": False}, "debug")
-        return result
+                "eligible_rows": len(candidates), "authorization": False}, "debug")
+        if len(candidates) != len(result):
+            ui.text("%d candidate(s); %d mounted, protected, or uncertain entries excluded. Exact path checks remain available." %
+                    (len(candidates), len(result) - len(candidates)), role="secondary")
+        return candidates
 
     rows = collect_rows()
     filtered = rows
@@ -1040,7 +1044,7 @@ def select_target(config, runner, ui):
     page_size = 12
     while True:
         ui.section("Select the physical drive")
-        ui.text("This compact list is a snapshot. Match the physical label; the selected drive is checked again before approval.")
+        ui.text("Match the physical label. The selected drive is checked again before approval.", role="secondary")
         pages = max(1, (len(filtered) + page_size - 1) // page_size)
         page = min(page, pages - 1)
         start = page * page_size
@@ -1050,14 +1054,13 @@ def select_target(config, runner, ui):
                      (page + 1, pages, start + 1, start + len(shown), len(filtered)))
         for index, row in enumerate(shown, start + 1):
             ui.menu_item(index, row["path"] + " | " + (text_formatting.readable_bytes(row["size"]) if row["size"] else "capacity unknown"),
-                         row["model"] + " | " + row["transport"])
-            ui.text("ID: %s | %s" % (row["serial"] or row["wwn"] or "unknown", row["use"]), "      ")
+                         row["model"] + " | " + row["transport"] + " | " + (row["serial"] or row["wwn"] or "unknown"))
         if pages > 1:
             ui.text("Use next/prev to change page; only numbered rows on this page are selectable.")
         if not shown:
             ui.text("No matching list entries. Direct path or stable-identifier entry remains available.")
-        ui.text("Path or row number | filter TEXT | next/prev | list | refresh | Help [?] | Quit [q]", role="strong")
-        value = ui.question("Device", config.device, escape_value="stay",
+        ui.text("Number or path · ? help · Esc back", role="secondary")
+        value = ui.question("Device", config.device,
             help_text="Enter a visible row number or an exact device/path such as sda or /dev/disk/by-id/.... filter TEXT narrows this snapshot; next/prev pages the matches; refresh obtains a new list. The program never infers the intended physical disk. q asks to quit.",
             validator=lambda text: text if text else (_ for _ in ()).throw(runtime_errors.CheckError("Enter an exact device name or a visible row number; no drive is guessed")))
         lowered = value.lower()
@@ -1134,25 +1137,44 @@ def details_menu(device, config, policy, plan, ui):
             return action
 
 
-def audit_settings(config, device, probe, ui):
-    """Confirm physical facts; measured media determines the procedure."""
+def audit_settings(config, device, probe, ui, *, collect_order=False, start_at="identity"):
+    """A reversible sequence of editable inputs, without saved approval."""
     previous_scope = settings_module.job_scope(config)
     previous_identity = (config.expect_id, config.expect_serial, config.expect_model)
     previously_audited = config.audited
-    if ui.question("Does this model and serial match your drive", "no", ("yes", "no"),
-                   hint="Check model and serial against the physical drive.",
-                   help_text="Check both against the physical label. Yes confirms the displayed identity; No, Enter or back returns to device selection. No test starts here.") == "no":
-        raise runtime_errors.Back()
-    for attr, setting in (("serial", "expect_serial"), ("model", "expect_model"), ("vendor", "expect_vendor"),
-                          ("firmware", "expect_firmware"), ("protocol", "expect_protocol"), ("transport", "expect_transport"),
-                          ("media", "expect_media"), ("rpm", "expect_rpm"), ("logical", "expect_logical"),
-                          ("physical", "expect_physical"), ("size", "expect_size")):
-        setattr(config, setting, getattr(device, attr))
-    config.expect_id = device.unique_id()
-    config.brand = ui.question("Brand/OEM on the physical label", config.brand or disk_health.suggested_brand(device),
-        hint="Use the carrier/label brand; Enter keeps the detected value.",
-        help_text="Enter the carrier/label brand, e.g. Dell, HP/HPE, EMC or Sun. An Intel model sold by Dell can correctly have Dell here. This does not alter measured hardware identity.",
-        validator=lambda x: x if x and len(x) <= 2000 and not any(ord(c) < 32 for c in x) else (_ for _ in ()).throw(runtime_errors.CheckError("Enter a label brand or unknown")))
+    step = start_at
+    while True:
+        if step == "identity":
+            if ui.question("Does this model and serial match your drive", "no", ("yes", "no"),
+                           hint="Check model and serial against the physical drive.",
+                           help_text="Yes confirms the displayed physical identity. No or Back returns to Drive. No work starts.") != "yes":
+                raise runtime_errors.Back()
+            for attr, setting in (("serial", "expect_serial"), ("model", "expect_model"), ("vendor", "expect_vendor"),
+                                  ("firmware", "expect_firmware"), ("protocol", "expect_protocol"), ("transport", "expect_transport"),
+                                  ("media", "expect_media"), ("rpm", "expect_rpm"), ("logical", "expect_logical"),
+                                  ("physical", "expect_physical"), ("size", "expect_size")):
+                setattr(config, setting, getattr(device, attr))
+            config.expect_id = device.unique_id()
+            step = "brand"
+        if step == "brand":
+            try:
+                config.brand = ui.question("Brand/OEM on the physical label", config.brand or disk_health.suggested_brand(device),
+                    hint="Use the carrier/label brand; Enter keeps the detected value.",
+                    help_text="Enter the carrier/label brand, e.g. Dell, HP/HPE, EMC or Sun. An Intel model sold by Dell can correctly have Dell here. This does not alter measured hardware identity.",
+                    validator=lambda x: x if x and len(x) <= 2000 and not any(ord(c) < 32 for c in x) else (_ for _ in ()).throw(runtime_errors.CheckError("Enter a label brand or unknown")))
+            except runtime_errors.Back:
+                step = "identity"
+                continue
+            step = "order"
+        if step == "order":
+            if collect_order and config.log_level != "none":
+                try:
+                    journal_setup.collect_order_reference(config, device, ui, ask=True,
+                        revisit=start_at == "order" or getattr(config, "_order_ref_prompted", False))
+                except runtime_errors.Back:
+                    step = "brand"
+                    continue
+            break
     config.profile = "auto"
     if settings_module.job_scope(config) != previous_scope or (previously_audited and previous_identity !=
                                               (config.expect_id, config.expect_serial, config.expect_model)):

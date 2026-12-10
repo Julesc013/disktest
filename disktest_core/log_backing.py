@@ -271,6 +271,45 @@ def _log_ext_journal_backing(filesystem_number, sys_root, proc_root):
     return backing
 
 
+def visible_host_use(device, sys_root="/sys", proc_root="/proc"):
+    """Bounded independent mount explanation; deeper admission remains mandatory."""
+    result = []
+    try:
+        target = _log_target_backing(device, sys_root)
+        mounts = _log_mount_records(_log_read_kernel(Path(proc_root) / "self/mountinfo", 4 * 1024 * 1024))
+    except (runtime_errors.CheckError, OSError, ValueError):
+        return ()
+    for record in mounts.values():
+        try:
+            if not record["major_minor"].startswith("0:") and target.intersection(
+                    _log_block_backing(record["major_minor"], sys_root)):
+                result.append(record["mountpoint"])
+        except (runtime_errors.CheckError, OSError, ValueError):
+            continue  # Unknown is still checked by the independent admission owner.
+    try:
+        lines = _log_read_kernel(Path(proc_root) / "swaps", 1024 * 1024).splitlines()
+        for line in lines[1:]:
+            fields = line.split()
+            if len(fields) != 5:
+                continue
+            path = _log_unescape_mount(fields[0])
+            info = os.stat(path)
+            number = info.st_rdev if stat.S_ISBLK(info.st_mode) else info.st_dev
+            if target.intersection(_log_block_backing("%d:%d" % (os.major(number), os.minor(number)), sys_root)):
+                result.append("active swap")
+    except (runtime_errors.CheckError, OSError, ValueError):
+        pass
+    return tuple(sorted(set(result), key=lambda p: (p not in ("/", "/boot", "/boot/efi", "active swap"), p)))
+
+
+def host_use_explanation(roles):
+    if not roles:
+        return ""
+    system = any(role in ("/", "/boot", "/boot/efi") for role in roles)
+    return ("Protected system disk" if system else "Active host storage") + " — " + ", ".join(roles) + (
+        ". Moving the log cannot make this disk eligible for destructive work.")
+
+
 def log_directory_guard(parent_fd, parent_stat, device, simulated=False,
                         sys_root="/sys", proc_root="/proc"):
     """Reject a log destination that can write to the selected physical disk.
@@ -307,7 +346,10 @@ def log_directory_guard(parent_fd, parent_stat, device, simulated=False,
     if not backing or device is not None and not target:
         raise runtime_errors.CheckError("Physical backing of the log destination and selected disk was not established")
     if target.intersection(backing):
-        raise runtime_errors.CheckError("Log destination shares physical backing with the selected test disk; choose another disk")
+        roles = visible_host_use(device, sys_root, proc_root)
+        explanation = host_use_explanation(roles)
+        raise runtime_errors.CheckError((explanation + " " if explanation else "") +
+            "Log destination shares physical backing with the selected test disk; choose another disk")
     # Re-read mount association after topology inspection. An unmount/overmount
     # must not turn a previous successful lookup into permission to create.
     again = _log_fd_mount(parent_fd, os.fstat(parent_fd), proc_root)

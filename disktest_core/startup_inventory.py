@@ -90,7 +90,7 @@ def kernel_snapshot(root=Path("/sys/class/block")):
             rows.append({"path": "/dev/" + name, "major_minor": number, "size": size,
                          "serial": "", "model": "", "wwn": "",
                          "transport": "unknown", "diskseq": sequence,
-                         "use": "kernel whole node; type/current use unknown; fresh independent discovery required"})
+                         "eligible": False, "use": "kernel whole node; type/current use unknown; fresh independent discovery required"})
     rows.sort(key=lambda row: row["path"])
     # Duplicated node identities are not reliable choices.
     if len({row["major_minor"] for row in rows}) != len(rows) or len({row["path"] for row in rows}) != len(rows):
@@ -540,7 +540,8 @@ def selector_rows(document):
             return value.strip() if isinstance(value, str) and len(value) <= 2000 else ""
         rows.append({"path": path, "major_minor": number, "size": size,
                      "model": field("model"), "serial": field("serial"), "wwn": field("wwn"),
-                     "transport": field("tran") or "unknown", "diskseq": "", "use": use})
+                     "transport": field("tran") or "unknown", "diskseq": "",
+                     "eligible": bool(mount_known and not mounted and size > 0 and node.get("ro") not in (True, 1)), "use": use})
         return mount_known, mounted
 
     for node in document["blockdevices"]:

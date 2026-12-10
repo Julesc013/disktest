@@ -227,6 +227,9 @@ class ControlInput:
     def __init__(self, ui, panel, fd, keyboard, trace_owner=""):
         self.ui, self.fd, self.keyboard = ui, fd, keyboard
         self.trace_owner = trace_owner
+        self.show_navigation = bool(trace_owner or not getattr(ui, "_keyboard_help_shown", False))
+        if keyboard:
+            ui._keyboard_help_shown = True
         self.decision_id = ui._new_dialogue_id() if trace_owner else ""
         self.decision_attempt = 0
         self.decision_open = False
@@ -334,15 +337,18 @@ class ControlInput:
             rows.extend(text_formatting.wrap_cells(self.notice, width))
         if self.panel.actions:
             help_line = 'Arrows/Tab: focus | Enter: select | Esc: ' + escape
-            rows.extend(text_formatting.wrap_cells(help_line, width))
+            if self.show_navigation:
+                rows.extend(text_formatting.wrap_cells(help_line, width))
             if self.panel.show_choices:
                 rows.extend(text_formatting.wrap_cells(text_formatting.safe_text(self.ui.choice_text(self.panel, self.focus)), width))
             selected = self.panel.actions[self.focus].key
         else:
-            rows.extend(text_formatting.wrap_cells('Enter: accept | Esc: ' + escape, width))
+            if self.show_navigation:
+                rows.extend(text_formatting.wrap_cells('Enter: accept | Esc: ' + escape, width))
             selected = self.panel.default
         if self.panel.input_hint:
             rows.extend(text_formatting.wrap_cells(text_formatting.safe_text(self.panel.input_hint), width))
+        prompt_start = len(rows)
         rows.extend(text_formatting.wrap_cells(text_formatting.safe_text(self.ui.prompt_text(self.panel, selected) + self.text), width))
         if not self.text and text_formatting.display_cells(rows[-1]) < width:
             rows[-1] += ' '
@@ -356,7 +362,8 @@ class ControlInput:
             self.ui._emit('\r' + '\x1b[1A' * (old_rows - 1))
         total = max(old_rows, len(rows))
         for index in range(total):
-            self.ui._emit('\r\x1b[2K' + (rows[index] if index < len(rows) else '') + ('\n' if index + 1 < total else ''))
+            row = rows[index] if index < len(rows) else ''
+            self.ui._emit('\r\x1b[2K' + (self.ui._role(row, 'section') if index >= prompt_start else row) + ('\n' if index + 1 < total else ''))
         if total > len(rows):
             self.ui._emit('\x1b[1A' * (total - len(rows)))
         self.rows, self.size = len(rows), size
@@ -614,7 +621,7 @@ class UI:
             for body, style in events_module.render_records(event, level):
                 if not body:
                     continue
-                if style.get('layout') == 'progress':
+                if style.get('layout') in ('progress', 'task_progress'):
                     self._progress_last_record = body, style
                 durable, transient = self._progress_retention.observe((body, style), data.get('terminal_coalescing', False))
                 for row, metadata in durable:
@@ -1032,7 +1039,7 @@ class UI:
             self._begin_output()
             self.record(clean, 'native', layout='raw', event_fields={'normal_text': excerpt})
 
-    def progress(self, value, force=False, final=False, category='progress', log_text=None):
+    def progress(self, value, force=False, final=False, category='progress', log_text=None, transfer=None):
         now = time.monotonic()
         clean = text_formatting.safe_text(value)
         detail = text_formatting.safe_text(log_text if log_text is not None else value)
@@ -1044,7 +1051,7 @@ class UI:
             self._progress_observation = observation
             self.record(self._stamp() + ' ' + clean + '\n', 'progress', role='activity', layout='progress',
                         event_fields={'progress_detail': detail, 'progress_row': clean, 'progress_final': final,
-                                      'progress_force': force, 'progress_milestone': checkpoint})
+                                      'progress_force': force, 'progress_milestone': checkpoint, 'transfer': transfer})
         elif force and not final and self._progress_last_record is not None:
             # Redraw an unchanged value if requested (e.g. after resize), but
             # do not manufacture another identical journal observation.
@@ -1065,7 +1072,8 @@ class UI:
         valid_time = isinstance(elapsed, (int, float)) and math.isfinite(elapsed) and elapsed >= 0
         record = '%s: reported=%s bytes; total=%s bytes; elapsed=%s seconds; provisional until coverage/persistence validation' % (
             label, done, total, '%.3f' % elapsed if valid_time else 'unknown')
-        self.progress(row, force=force, final=final, log_text=record)
+        self.progress(row, force=force, final=final, log_text=record,
+                      transfer={'done': done, 'total': total, 'elapsed': elapsed if valid_time else None, 'label': label})
         if not final:
             self._last_transfer_at = time.monotonic()
 
@@ -1228,7 +1236,7 @@ class UI:
                     raise runtime_errors.OperatorQuit("Operator confirmed quit")
                 continue
             self.event('message', {'text': plain_prompt + text_formatting.safe_text(answer) + "\n",
-                'minimum': 'verbose', 'role': 'secondary', 'layout': 'text',
+                'minimum': 'debug' if answer == '\x1b' else 'verbose', 'role': 'secondary', 'layout': 'text',
                 'dialogue': {'decision_id': decision_id, 'attempt': attempt,
                              'label': str(label), 'default': str(default),
                              'choices': [item.key for item in panel.actions],

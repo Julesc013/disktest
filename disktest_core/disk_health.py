@@ -579,6 +579,8 @@ def absolute_health(health):
     if health.get("scsi_background_status") in (3, 4, 5, 6, 7) or (
             "scsi_background_status" in health and health["scsi_background_status"] > 8):
         reviews.append("SCSI background scan reports a halted or unknown scan status; investigate the reported status")
+    if any(value > 0 for phy in (health.get("scsi_sas_phy_counters") or {}).values() for value in phy.values()):
+        reviews.append("Existing SAS PHY link error history; inspect the observed port counters and connection acceptance criteria")
     pending = health.get("scsi_pending_defects")
     if type(pending) is int and pending > 0:
         failures.append("Unacceptable current media condition: SCSI pending defects=%s" % pending)
@@ -658,6 +660,17 @@ def compare_health(before, after):
     if "scsi_pending_defects" in before or "scsi_pending_defects" in after:
         if "scsi_pending_defects" not in before or "scsi_pending_defects" not in after:
             warnings.append("SCSI pending-defect count lacks a comparable before/after observation")
+    old_phy, new_phy = before.get("scsi_sas_phy_counters"), after.get("scsi_sas_phy_counters")
+    if old_phy is not None and new_phy is not None:
+        if set(old_phy) != set(new_phy):
+            warnings.append("SAS PHY counter scope changed or disappeared")
+        for phy in set(old_phy) & set(new_phy):
+            for name in health_observation.SAS_PHY_COUNTERS:
+                if new_phy[phy][name] != old_phy[phy][name]:
+                    warnings.append("SAS PHY %s %s changed: %s -> %s; investigate link history" %
+                                    (phy, name, old_phy[phy][name], new_phy[phy][name]))
+    elif old_phy is not None and any(value > 0 for phy in old_phy.values() for value in phy.values()):
+        warnings.append("Previously observed nonzero SAS PHY error history is unavailable")
     for key in ("scsi_non_medium_errors", "endurance_used", "scsi_percentage_used_endurance_indicator", "percentage_used"):
         if key not in before and key not in after:
             continue

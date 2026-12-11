@@ -145,6 +145,44 @@ def _background_scan(data, native, out):
     out["scsi_background_records"] = [records[key] for key in sorted(records)]
 
 
+SAS_PHY_COUNTERS = ("invalid_dword_count", "running_disparity_error_count",
+                    "loss_of_dword_synchronization_count", "phy_reset_problem_count")
+
+
+def _sas_phy_health(data, out):
+    """Keep known SAS link counters bound to their reported port/PHY."""
+    ports = {key: value for key, value in data.items() if re.fullmatch(r"scsi_sas_port_\d+", key)}
+    if not ports:
+        return
+    counters = {}
+    try:
+        if len(ports) > 256:
+            raise ValueError("too many target ports")
+        for port in ports.values():
+            ident, count = port["relative_target_port_id"], port["number_of_phys"]
+            if type(ident) is not int or not 0 <= ident <= 65535 or type(count) is not int or not 0 <= count <= 255:
+                raise ValueError("invalid target port identity/PHY count")
+            phys = [item for key, item in port.items() if re.fullmatch(r"phy_\d+", key)]
+            if len(phys) != count:
+                raise ValueError("incomplete port PHY list")
+            for phy in phys:
+                identifier = phy["identifier"]
+                values = [phy[key] for key in SAS_PHY_COUNTERS]
+                if (type(identifier) is not int or not 0 <= identifier <= 255
+                        or any(type(value) is not int or not 0 <= value <= 2**32-1 for value in values)):
+                    raise ValueError("invalid link-counter value/PHY identity")
+                key = "%d:%d" % (ident, identifier)
+                if key in counters:
+                    raise ValueError("duplicate target port/PHY")
+                counters[key] = dict(zip(SAS_PHY_COUNTERS, values))
+        if not counters:
+            raise ValueError("no complete SAS PHY counters")
+    except (AttributeError, TypeError, KeyError, ValueError) as exc:
+        out["invalid"].append("SCSI SAS transport evidence: " + str(exc))
+        return
+    out["scsi_sas_phy_counters"] = counters
+
+
 def decode_health(data):
     out = {"passed": None, "attributes": {}, "attribute_details": {}, "invalid": []}
     def mapping(value, label):
@@ -186,6 +224,7 @@ def decode_health(data):
             out["scsi_grown_defect_list"] = value
     native = command_output.extract_smart_native(data) or ""
     _background_scan(data, native, out)
+    _sas_phy_health(data, out)
     if data.get("_disktest_grown_defect_unavailable") is True:
         out["scsi_grown_defect_unknown"] = True
     if type(data.get("_disktest_grown_defect_unknown")) is int:
@@ -393,6 +432,10 @@ def health_lines(health):
         recovered = sum(row["reassign_status"] in BMS_RECOVERED_STATES for row in rows)
         lines.append("Background scan history: %d result record(s); %d recovered/reassigned, %d unresolved or unknown (not unique current defects)" %
                      (len(rows), recovered, len(rows) - recovered))
+    if "scsi_sas_phy_counters" in health:
+        count = sum(value != 0 for phy in health["scsi_sas_phy_counters"].values() for value in phy.values())
+        lines.append("SAS PHY link counters: %d observed PHY(s); %d nonzero counters" %
+                     (len(health["scsi_sas_phy_counters"]), count))
     if health.get("scsi_grown_defect_not_requested"):
         lines.append("Grown-defect count: not requested by the selective SCSI route; count unknown")
     if health.get("scsi_grown_defect_unknown"):

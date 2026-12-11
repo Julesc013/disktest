@@ -165,8 +165,14 @@ class Execution:
         endpoint = target or self.target()
         base, extent = (self.partition.start, self.partition.size) if self.partition is not None and endpoint == self.part_target() else (0, self.device.size)
         scope = {"endpoint": endpoint, "parent_endpoint": self.target(), "base_offset": base, "extent": extent}
-        return self.evidence.record_range(kind, start, length, source=source,
-            step=self.active_step.key if self.active_step else "direct-operation", scope=scope, dependencies=dependencies)
+        step = self.active_step.key if self.active_step else "direct-operation"
+        progress_kind = {"read": "read", "zero": "persist", "compare": "compare"}.get(step)
+        prior = self.evidence.verified_prefix(step, kind) if progress_kind == kind else None
+        result = self.evidence.record_range(kind, start, length, source=source,
+            step=step, scope=scope, dependencies=dependencies)
+        if prior is not None and self.evidence.verified_prefix(step, kind) > prior:
+            self.reader_wait.credit_progress()
+        return result
 
     def operation_proof(self, key, predicate, details=None, sources=()):
         self._stage_proof = {"key": key, "predicate": predicate, "details": copy.deepcopy(details or {}), "sources": list(sources)}
@@ -934,6 +940,8 @@ class Execution:
             route = self.recovery.route("persistence-repeat", original, repr(self.device.identity()),
                 "Repeat only the temporarily rejected host persistence barrier after fresh safety gates; do not repeat payload writes.")
         while True:
+            if not self.runner.simulated:
+                self.idle_wait(0.25, "Waiting before the temporary persistence-barrier repeat")
             try:
                 result = self.recovery.dispatch(route, argv, lambda: self.required(argv, timeout=120),
                                                 before_launch=self.gate, repeat_reason="temporary host flush rejection")
@@ -1533,9 +1541,12 @@ class Execution:
         deadline = began + min(self.reader_wait.per_event, max(0, self.reader_wait.total - self.reader_wait.used))
         locked = False
         waiting = False
+        budget_at_start = self.reader_wait.used
         try:
             while True:
                 control_state._raise_if_session_stopped(self.runner)
+                if waiting and time.monotonic() >= deadline:
+                    raise runtime_errors.TargetStateStop("consumer-conflict", "Whole-device advisory lock wait expired")
                 def acquire():
                     fcntl.flock(descriptor, fcntl.LOCK_EX | fcntl.LOCK_NB)
                     return {"locked": True}
@@ -1559,11 +1570,15 @@ class Execution:
                 self.ui.record("Advisory whole-device lock held for this data stage. Non-cooperating consumers remain independently checked.\n", "debug")
                 break
             if waiting:
-                self.reader_wait.used += max(0.0, time.monotonic() - began)
+                # Consumer rechecks inside the lock wait charge their own
+                # elapsed time. Charge only the additional lock-wait time.
+                additional = max(0.0, time.monotonic() - began - (self.reader_wait.used - budget_at_start))
+                self.reader_wait.used += additional
+                self.reader_wait.total_wait += additional
             self.watch_target(force=True)
             yield
         finally:
-            if locked and self.runner.active is None and self.runner.internal_actor is None:
+            if locked and self.runner.active is None and self.runner.internal_actor is None and not self.ui.audit_failed:
                 # All inherited actor handles have settled. A failed release
                 # still leaves the pinned descriptor under finalization custody.
                 self.runner.local_io("Releasing advisory whole-device data-stage lock",

@@ -280,11 +280,16 @@ class ReaderWaitBudget:
     """Bounded wait at an idle or confirmed suspended worker boundary.
 
     Two fresh complete clear samples, separated by an interval, are required.
-    The total is invocation-local; it cannot reset on each surface extent.
+    The cumulative budget resets only after accepted contiguous surface progress.
+    Repeated or unproved bytes cannot reset it.
     Hard stops escape immediately. No native command is dispatched here.
     """
     def __init__(self, per_event=30.0, total=600.0, interval=0.25):
         self.per_event, self.total, self.interval = per_event, total, interval
+        self.used = 0.0
+        self.total_wait = 0.0
+
+    def credit_progress(self):
         self.used = 0.0
 
     def resolve(self, initial, observe, notice, check, settled=True):
@@ -326,7 +331,9 @@ class ReaderWaitBudget:
                 "Target readers did not clear within the bounded ownership wait; no further workload authorized",
                 initial.stop_details)
         finally:
-            self.used += max(0.0, time.monotonic() - started)
+            elapsed = max(0.0, time.monotonic() - started)
+            self.used += elapsed
+            self.total_wait += elapsed
 
 
 def collect_target_state(device, pins=None, owned_pids=(), owned_pgid=None,

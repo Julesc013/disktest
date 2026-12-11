@@ -1263,11 +1263,13 @@ class Runner:
 
         def check_target():
             nonlocal pause_seconds, pause_pending, cancel_pending
+            active_before = worker_alive() or bool(process_supervision.owned_group_states(proc.pid))
             try:
                 self.tick_check()
                 return
             except runtime_errors.ReaderContention as conflict:
-                if self.reader_clear_check is None or stopping is not None or self.ui.audit_failed:
+                if (self.reader_clear_check is None or stopping is not None or self.ui.audit_failed
+                        or active_before and conflict.stop_details.get("settled_boundary_only")):
                     raise
                 active = worker_alive() or bool(process_supervision.owned_group_states(proc.pid))
                 # A waitable exit is deliberately not reaped yet. A previously

@@ -250,6 +250,12 @@ def print_plan(device, config, policy, steps, ui, commands=False, proposal=False
         if config.yes and any(step.mutation for step in steps) and not config.accept_optional_smart_gap:
             ui.text("Unattended approval also requires --accept-optional-smart-gap after reviewing this limitation.", role="warning")
     if policy.profile != "inventory":
+        if config.step:
+            ui.text("Stage pauses are on. This run needs an operator after each completed stage.", role="warning")
+        if config.recovery == "ask":
+            ui.text("Ask recovery may wait for an operator. Select Auto for unattended recovery.", role="warning")
+        elif config.recovery == "stop":
+            ui.text("Stop recovery is selected. Optional recovery and ownership waits are disabled.", role="warning")
         limit, reason = disk_health.temperature_limit(device, config)
         ui.field("Temperature", "off; reported values are still recorded" if limit is None and config.max_temperature == 0 else
             ("stop at %.1f C — %s" % (limit, reason)) if limit is not None else reason,

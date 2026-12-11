@@ -70,6 +70,7 @@ class Probe:
         self.ownership.claim(device, stable=stable)
 
     def release(self):
+        self.reader_wait = storage_state.ReaderWaitBudget()
         if self.ownership is not None:
             ownership = self.ownership
             self.ownership = None
@@ -199,7 +200,7 @@ class Probe:
                     health = health_observation.decode_health(obj)
                     required = {0x02: "scsi_uncorrected_write", 0x03: "scsi_uncorrected_read",
                                 0x05: "scsi_uncorrected_verify", 0x06: "scsi_non_medium_errors",
-                                0x0d: "temperature", 0x15: "scsi_background_records"}
+                                0x0d: "temperature", 0x15: "scsi_background_records", 0x18: "scsi_sas_phy_counters"}
                     missing = [metric for page, metric in required.items() if page in pages and metric not in health]
                     if missing:
                         selective_problem = selective_problem or "Advertised SCSI log-page evidence is missing: " + ", ".join(missing)
@@ -994,8 +995,12 @@ class Probe:
     def _check_idle_consumers(self, current, initial=None):
         owner_pid = os.getpid()
         def observe():
-            return self.runner.local_io("Checking target process users through /proc",
-                lambda: storage_state.collect_target_state(current, owned_pids=(owner_pid,)), timeout=30.0)
+            try:
+                return self.runner.local_io("Checking target process users through /proc",
+                    lambda: storage_state.collect_target_state(current, owned_pids=(owner_pid,)), timeout=30.0)
+            except runtime_errors.ReaderContention as exc:
+                self.ui.record("Foreign reader observation: " + json.dumps(exc.stop_details, sort_keys=True) + "\n", "debug")
+                raise
         def check():
             control_state._raise_if_session_stopped(self.runner)
             if self.ui.audit_failed:

@@ -431,6 +431,19 @@ class SelectiveScsiSsd(unittest.TestCase):
         _, issues = probe.smart(dev)
         self.assertTrue(any("non-medium errors increased" in issue for issue in issues), issues)
 
+    def test_selected_sas_link_history_growth_or_loss_remains_material(self):
+        original = self.sample()
+        changed = copy.deepcopy(original)
+        changed["scsi_sas_port_0"]["phy_0"]["invalid_dword_count"] = 1
+        before, after = health_observation.decode_health(original), health_observation.decode_health(changed)
+        self.assertTrue(any("SAS PHY" in item and "changed" in item for item in disk_health.compare_health(before, after)[1]))
+        self.assertTrue(any("nonzero SAS PHY" in item for item in disk_health.compare_health(after, dict(before, scsi_sas_phy_counters=None))[1]))
+        queue = self.queue([original, changed])
+        probe, dev = linux_discovery.Probe(queue), self.target()
+        probe._enrich(dev, False)
+        _, issues = probe.smart(dev)
+        self.assertTrue(any("SAS PHY" in item for item in issues), issues)
+
     def test_selected_log_shape_decoder_rejects_wrong_page_duplicate_and_truncated(self):
         page = "Temperature log page  [0xd]\n  Current temperature = 23 C\n  Reference temperature = 60 C\n"
         for text, truncated in ((page.replace("0xd", "0x5"), False), (page + "  Current temperature = 30 C\n", False),

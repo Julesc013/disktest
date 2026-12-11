@@ -1,5 +1,9 @@
 # DiskTest 0.9.0 development and crash-recovery checkpoint
 
+## 11 December 2026 — RC9 recovered field-forensics plan
+
+Owner authorized implementation and publication of a new RC9 prerelease. Actual remote dev, main, RC7 and RC8 match the private forensic receipt. [RC9 plan](0.9.0/rc9/PLAN.md) establishes R9-01–R9-09, resets the current readiness register to open, and leaves all physical/stable acceptance separate. Next reproduce defects using sanitized fixtures, implement corrective routes and verify exact bytes before candidate publication. No RC9 software or publication gate is yet closed.
+
 ## 10 December 2026 — RC8 published and independently verified
 
 Published [DiskTest 0.9.0 RC 8](https://github.com/Julesc013/disktest/releases/tag/v0.9.0-rc.8) on the exact sealed commit `840b189a5555903ac989dfbb03f5909ce1127898`. The [candidate workflow](https://github.com/Julesc013/disktest/actions/runs/48479073828) passed its final validation, publisher and public-download verification. All nine software readiness gates and G10 publication evidence are complete for this immutable candidate. The [actual receipts](0.9.0/rc8/receipts/publication-840b189/README.md) retain asset hashes, labels, independent checks and prior-publication comparison. RC7, previous releases, companion, main and latest stable are unchanged. Next obtain authorized physical workshop evidence, particularly full-device progress, navigation and installation on the actual bench. Do not change the RC8 release; develop any corrections on dev for a later candidate.

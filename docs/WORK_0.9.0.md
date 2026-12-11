@@ -1,5 +1,9 @@
 # DiskTest 0.9.0 development and crash-recovery checkpoint
 
+## 11 December 2026 — RC9 overnight incident implementation
+
+The completed eight field captures supersede the earlier partial logs. Four successful native zero-write exits were discarded by the current-consumer stop path before persistence. Changes committed at d79b8f3 implement bounded transient-reader settlement and confirmed live suspension, separate pure temporary host barrier recovery, data-stage advisory locking, primary selective SAS SSD diagnostics and selected native observations. Delivery follow-up at abeef26 retains the RC8 upgrade and public comparison. Focused native disposable-file and workshop-size synthetic checks pass. An integrated exact-source local suite is running on abeef26; the software seal and publication remain open. Next reconcile the complete suite and candidate-specific hosted receipts, review G1–G9 and publish through the existing candidate workflow. Private original logs are deliberately excluded from public source.
+
 ## 11 December 2026 — RC9 recovered field-forensics plan
 
 Owner authorized implementation and publication of a new RC9 prerelease. Actual remote dev, main, RC7 and RC8 match the private forensic receipt. [RC9 plan](0.9.0/rc9/PLAN.md) establishes R9-01–R9-09, resets the current readiness register to open, and leaves all physical/stable acceptance separate. Next reproduce defects using sanitized fixtures, implement corrective routes and verify exact bytes before candidate publication. No RC9 software or publication gate is yet closed.

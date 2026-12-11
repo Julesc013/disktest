@@ -4,6 +4,8 @@ Published release assets and validation receipts identify the exact delivered so
 
 ## 0.9.0-rc.9
 
+- Resolve verified transient whole-disk readers at supervised boundaries without relaunching successful work. Check every consumer, preserve settled native status, confirm suspension before live resume, retain advisory stage locking, and repeat pure temporary host-flush rejections independently of payload.
+
 - Correct contextual SCSI diagnostic routing, selective no-attribute queries and independent typed current-activity observations. Keep adverse counter changes, real errors and uncollected data distinct.
 - Decode background-scan and pending-defect evidence with bounds and continuity; separately retain paired SCSI defect-list diagnostic records without assuming a failed connection or benign cause.
 - Use the canonical observe-only baseline in diagnostic plans and verify settings-only RC9 recovery with explicit version mappings.

@@ -2,6 +2,9 @@ Workshop evaluation prerelease focused on accurate SCSI diagnostic admission, cu
 
 ### What changed
 
+- Repair the overnight surface-work failure in which a transient foreign read-only block descriptor observed around a successful native exit could mark the completed command interrupted. Recheck all relevant consumers and live state, preserve the native result, hold a verified suspended worker when necessary, and wait for two clear observations within a finite budget. Long data stages cooperate with Linux advisory block-device locking. Persistent, writable, management, unsafe or unknown use remains restrictive.
+- A narrowly classified temporary host flush rejection can repeat the same barrier after fresh gates, without repeating the associated payload. Every required persistence barrier must still complete before persisted coverage is credited.
+
 - Distinguish native SCSI temperature-warning configuration from real failed commands. Recover an unavailable optional page using a validated same-target core query; retain supported background-scan history. Reported SMART OK is not a drive qualification.
 - Use distinct read-only diagnostic profiles, including a selective SCSI identity/health/error/self-test path without vendor-attribute requests where appropriate. Missing defect counts are unknown, and unexplained counter increases remain restrictive.
 - Explain fixed and descriptor REQUEST SENSE activity, including a valid progress field of zero. Investigate a distinct descriptor response only when supported by the current target evidence; ambiguous activity cannot admit a workload.

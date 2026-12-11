@@ -5,6 +5,8 @@
 - [x] Recover the exact previously published baseline and record the bounded implementation plan.
 - [x] Implement contextual SCSI SMART routes, typed activity observations, historical media evidence and canonical diagnostic recovery.
 - [x] Implement opt-in operator recording, transient firmware progress and repeated-query projection.
+- [x] Repair the overnight ownership/worker-exit race, bounded read-only consumer rechecks, long-stage advisory locks and exact persistence-barrier retry.
+- [x] Add actual disposable-file exit/suspend regressions, independently selected SCSI SSD diagnostic routes and workshop-scale synthetic completion/missing-evidence controls.
 - [ ] Complete fresh exact-candidate software and delivery qualification; reviewed readiness seal and publication verification.
 - [ ] Run independent controlled physical diagnosis and stable G11 acceptance.
 

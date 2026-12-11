@@ -5,6 +5,7 @@ import math
 import os
 import re
 import stat
+import time
 from pathlib import Path
 
 from . import constants
@@ -22,7 +23,7 @@ def kernel_fault_line(line):
         return False
     if re.match(r"^\s*(?:No errors|Error counter log|Non-medium error count|.*(?:error|timeout) (?:count|limit|setting):\s*\d+\s*$)", line, re.I):
         return False
-    return bool(re.search(r"\b(?:error|reset|timeout|timed out|failed|failure|blocked for more than)\b|DID_(?:TIME_OUT|ERROR|RESET)|Sense Key\s*:", line, re.I))
+    return bool(re.search(r"\b(?:error|reset|timeout|timed out|failed|failure|blocked for more than)\b|DID_(?:TIME_OUT|ERROR|RESET)|Sense Key\s*:|Add\. Sense:\s*Defect list not found", line, re.I))
 
 
 def kernel_event_scope(line, device):
@@ -205,6 +206,14 @@ def process_identity_evidence(process, descriptor=None):
         evidence['executable'] = text_formatting.safe_text(os.readlink(str(process / 'exe')))[:512]
     except OSError:
         evidence['unreadable'].append('executable')
+    def descriptor_flags():
+        with open(process / 'fdinfo' / evidence['fd'], 'r', encoding='ascii') as handle:
+            raw = handle.read(8193)
+        match = re.search(r'(?m)^flags:[ \t]*([0-7]{1,16})[ \t]*$', raw)
+        if len(raw) > 8192 or match is None:
+            raise ValueError('Incomplete descriptor flags')
+        return match.group(1)
+
     if descriptor is not None:
         evidence['fd'] = Path(descriptor).name
         try:
@@ -212,12 +221,7 @@ def process_identity_evidence(process, descriptor=None):
         except OSError:
             evidence['unreadable'].append('endpoint')
         try:
-            with open(process / 'fdinfo' / evidence['fd'], 'r', encoding='ascii') as handle:
-                raw = handle.read(8193)
-            match = re.search(r'(?m)^flags:\s*([0-7]+)\s*$', raw)
-            if len(raw) > 8192 or match is None:
-                raise ValueError('Incomplete descriptor flags')
-            evidence['fd_flags_octal'] = match.group(1)
+            evidence['fd_flags_octal'] = descriptor_flags()
         except (OSError, ValueError, UnicodeError):
             evidence['unreadable'].append('fd-flags')
     if 'start_ticks' in evidence:
@@ -228,7 +232,101 @@ def process_identity_evidence(process, descriptor=None):
                 evidence['unreadable'].append('identity-changed-during-observation')
         except (OSError, ValueError, UnicodeError):
             evidence['unreadable'].append('identity-recheck')
+    if descriptor is not None:
+        try:
+            info = Path(descriptor).stat()
+            evidence['rechecked_device_number'] = "%s:%s" % (os.major(info.st_rdev), os.minor(info.st_rdev))
+            evidence['rechecked_block'] = stat.S_ISBLK(info.st_mode)
+            evidence['descriptor_stable'] = (descriptor_flags() == evidence.get('fd_flags_octal')
+                and text_formatting.safe_text(os.readlink(str(descriptor)))[:512] == evidence.get('endpoint'))
+        except (FileNotFoundError, ProcessLookupError):
+            evidence['unreadable'].append('descriptor-recheck')
+            try:
+                Path(descriptor).stat()
+            except (FileNotFoundError, ProcessLookupError):
+                evidence["descriptor_gone"] = True
+            except OSError:
+                pass
+        except (OSError, ValueError, UnicodeError):
+            evidence['unreadable'].append('descriptor-recheck')
+        if evidence.get("identity_stable"):
+            try:
+                evidence["identity_stable"] = read_fields()["start_ticks"] == evidence["start_ticks"]
+            except (OSError, ValueError, UnicodeError):
+                evidence["identity_stable"] = False
     return evidence
+
+
+def waitable_reader(evidence, device_number):
+    """A reader is a wait candidate only on the exact whole block endpoint.
+
+    A read-only FD can still issue ioctls. No pathname, daemon, PID, UID or
+    access mode authorizes concurrent work or a retry of an uncertain write.
+    """
+    flags = evidence.get("fd_flags_octal", "")
+    if not (isinstance(flags, str) and re.fullmatch(r"[0-7]{1,16}", flags)):
+        return False
+    mode = int(flags, 8)
+    return (mode & os.O_ACCMODE == os.O_RDONLY
+            and not mode & getattr(os, "O_PATH", 0)
+            and evidence.get("identity_stable") is True
+            and evidence.get("descriptor_stable") is True
+            and not evidence.get("unreadable")
+            and evidence.get("rechecked_block") is True
+            and evidence.get("rechecked_device_number") == device_number)
+
+
+class ReaderWaitBudget:
+    """Bounded wait at an idle or confirmed suspended worker boundary.
+
+    Two fresh complete clear samples, separated by an interval, are required.
+    The total is invocation-local; it cannot reset on each surface extent.
+    Hard stops escape immediately. No native command is dispatched here.
+    """
+    def __init__(self, per_event=30.0, total=600.0, interval=0.25):
+        self.per_event, self.total, self.interval = per_event, total, interval
+        self.used = 0.0
+
+    def resolve(self, initial, observe, notice, check, settled=True):
+        if initial.stop_details.get("settled_boundary_only") and not settled:
+            raise initial
+        started = time.monotonic()
+        allowance = min(self.per_event, max(0.0, self.total - self.used))
+        deadline = started + allowance
+        clear = 0
+        try:
+            if allowance > 0:
+                notice("waiting", initial, allowance)
+            # Bound even on a faulty clock. Observation itself is supervised.
+            for _ in range(max(0, math.ceil(allowance / self.interval)) + 1):
+                check()
+                remaining = deadline - time.monotonic()
+                if remaining <= 0:
+                    break
+                time.sleep(min(self.interval, remaining))
+                check()
+                if time.monotonic() >= deadline:
+                    break
+                try:
+                    state = observe()
+                except runtime_errors.ReaderContention as candidate:
+                    if candidate.stop_details.get("settled_boundary_only") and not settled:
+                        raise
+                    clear = 0
+                    continue
+                if time.monotonic() > deadline:
+                    break
+                clear += 1
+                if clear == 2:
+                    check()
+                    notice("cleared", initial, time.monotonic() - started)
+                    return state
+            notice("expired", initial, time.monotonic() - started)
+            raise runtime_errors.TargetStateStop("consumer-conflict",
+                "Target readers did not clear within the bounded ownership wait; no further workload authorized",
+                initial.stop_details)
+        finally:
+            self.used += max(0.0, time.monotonic() - started)
 
 
 def collect_target_state(device, pins=None, owned_pids=(), owned_pgid=None,
@@ -323,6 +421,7 @@ def collect_target_state(device, pins=None, owned_pids=(), owned_pgid=None,
         management_ids.add("%s:%s" % (os.major(info.st_rdev), os.minor(info.st_rdev)))
     skipped_pids = set(owned_pids) | {os.getpid()}
     seen_namespaces = set()
+    consumers = []
     processes = 0
     for process in proc.iterdir():
         if not process.name.isdecimal():
@@ -364,7 +463,20 @@ def collect_target_state(device, pins=None, owned_pids=(), owned_pgid=None,
                     ident = "%s:%s" % (os.major(info.st_rdev), os.minor(info.st_rdev))
                     if (stat.S_ISBLK(info.st_mode) and ident in ids or
                             stat.S_ISCHR(info.st_mode) and ident in management_ids):
-                        raise runtime_errors.TargetStateStop("consumer-conflict", "Another process opened the target during the operation: PID %s" % pid, process_identity_evidence(process, entry))
+                        if len(consumers) >= 64:
+                            raise runtime_errors.TargetStateStop("observer-unavailable", "Target consumer inventory exceeds the bounded descriptor limit")
+                        record = process_identity_evidence(process, entry)
+                        record.update(device_number=ident,
+                                      whole_block=stat.S_ISBLK(info.st_mode) and ident == device.major_minor)
+                        record["waitable_reader"] = record["whole_block"] and waitable_reader(record, ident)
+                        flags = record.get("fd_flags_octal", "")
+                        # When an opener actually vanished during collection,
+                        # an idle boundary can re-observe from scratch. Never
+                        # use this weaker evidence to resume a live worker.
+                        mode = int(flags, 8) if flags else None
+                        record["boundary_only"] = bool(record["whole_block"] and record.get("descriptor_gone")
+                            and (mode is None or mode & os.O_ACCMODE == os.O_RDONLY and not mode & getattr(os, "O_PATH", 0)))
+                        consumers.append(record)
         except (FileNotFoundError, ProcessLookupError):
             continue
         except (OSError, UnicodeError) as exc:
@@ -397,5 +509,14 @@ def collect_target_state(device, pins=None, owned_pids=(), owned_pgid=None,
         if not -80 <= value <= 200:
             raise runtime_errors.TargetStateStop("observer-unavailable", "Selected live temperature sensor is outside an auditable range")
         temperatures.append(value)
+    if consumers:
+        hard = next((row for row in consumers if not (row["waitable_reader"] or row["boundary_only"])), None)
+        first = hard if hard is not None else consumers[0]
+        details = dict(first, consumers=consumers, temperatures=temperatures,
+                       settled_boundary_only=any(row["boundary_only"] for row in consumers))
+        message = "Another process opened the target during the operation: PID %s" % first["pid"]
+        if hard is not None:
+            raise runtime_errors.TargetStateStop("consumer-conflict", message, details)
+        raise runtime_errors.ReaderContention(message, details)
     return {"device_numbers": sorted(ids), "namespaces_checked": len(seen_namespaces),
             "processes_observed": processes, "temperatures": temperatures}

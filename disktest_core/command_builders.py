@@ -106,6 +106,10 @@ def smart_command(device, core=False, *, minimal=False, background=False, sasphy
     Background and SAS port logs are selected from the earlier observed
     capability, not guessed from the vendor.
     """
+    if not core and device.protocol == "scsi" and device.scsi_log_pages:
+        core, minimal = True, True
+        background = 0x15 in device.scsi_log_pages
+        sasphy = 0x18 in device.scsi_log_pages
     if (minimal or background or sasphy) and device.protocol != "scsi":
         raise runtime_errors.CheckError("Selective SMART log profile requires SCSI")
     if minimal:
@@ -152,7 +156,9 @@ def diagnostic_commands(device):
         sg = device.sg or device.path
         commands += [["sg_inq", sg], ["sg_inq", "--page=0x80", sg],
                      ["sg_inq", "--page=0x83", sg], ["sg_readcap", "--long", "--readonly", sg],
-                     ["sg_logs", "--list", sg], ["sg_logs", "--all", sg]]
+                     ["sg_logs", "--list", sg]]
+        if not device.scsi_log_pages:
+            commands.append(["sg_logs", "--all", sg])
     return commands
 
 

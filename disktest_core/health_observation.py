@@ -23,6 +23,10 @@ BMS_REASSIGNMENT = {
     8: "Unsuccessfully reassigned by app",
 }
 BMS_RECOVERED_STATES = frozenset((2, 5, 6))
+BMS_SCAN_STATUS = ("no scans active", "scan is active", "pre-scan is active",
+                   "halted due to fatal error", "halted due to a vendor specific pattern of error",
+                   "halted due to medium formatted without P-List", "halted - vendor specific cause",
+                   "halted due to temperature out of range", "waiting until BMS interval timer expires")
 
 
 def _background_scan(data, native, out):
@@ -36,6 +40,8 @@ def _background_scan(data, native, out):
     if "scsi_background_scan" not in data and not has_native:
         return
     records, text_records = {}, {}
+    text_status = None
+    table_seen = False
     def invalid(message):
         out["invalid"].append("SCSI background scan: " + message)
     try:
@@ -46,7 +52,7 @@ def _background_scan(data, native, out):
         logical = data.get("logical_block_size")
         limit = size // logical if type(size) is int and type(logical) is int and logical > 0 and size > 0 and size % logical == 0 else None
 
-        def record(param, minutes, lba, key, asc, ascq, state):
+        def background_record(param, minutes, lba, key, asc, ascq, state):
             values = (param, minutes, lba, key, asc, ascq, state)
             ceilings = (65535, 2**32-1, 2**64-1, 15, 255, 255, 15)
             if (any(type(value) is not int or not 0 <= value <= ceiling for value, ceiling in zip(values, ceilings))
@@ -70,7 +76,7 @@ def _background_scan(data, native, out):
                 param = int(match[1])
                 if item.get("parameter_code") != param or type(item.get("parameter_code")) is not int:
                     raise ValueError("parameter code and record name disagree")
-                row = record(param, item.get("accumulated_power_on", {}).get("minutes"),
+                row = background_record(param, item.get("accumulated_power_on", {}).get("minutes"),
                              item.get("lba"), item.get("sense_key", {}).get("value"),
                              item.get("asc"), item.get("ascq"), item.get("reassign_status", {}).get("value"))
                 records[param] = row
@@ -84,8 +90,18 @@ def _background_scan(data, native, out):
                 in_bms = True
                 in_table = False
                 continue
+            if in_bms and line.strip().startswith("Status:"):
+                description = line.strip()[len("Status:"):].strip()
+                if description in BMS_SCAN_STATUS:
+                    text_status = BMS_SCAN_STATUS.index(description)
+                else:
+                    match_status = re.fullmatch(r"unknown \[0x([0-9a-fA-F]{1,2})\] background scan status value", description)
+                    if match_status:
+                        text_status = int(match_status[1], 16)
+                    else:
+                        invalid("unknown/incomplete native scan status")
             if in_bms and re.fullmatch(r"\s*#\s+when\s+lba\(hex\)\s+\[sk,asc,ascq\]\s+reassign_status\s*", line):
-                in_table = True
+                in_table = table_seen = True
                 continue
             if not in_table:
                 continue
@@ -105,14 +121,23 @@ def _background_scan(data, native, out):
             param, hours, rem = map(int, match.group(1, 2, 3))
             if rem >= 60 or param in text_records:
                 raise ValueError("invalid native lifetime or duplicate parameter")
-            text_records[param] = record(param, hours*60+rem, int(match[4], 16),
+            text_records[param] = background_record(param, hours*60+rem, int(match[4], 16),
                                          int(match[5], 16), int(match[6], 16), int(match[7], 16), state)
         if re.search(r"^\s*>>>> log truncated,", native, re.M):
             invalid("reported log truncated")
-        if text_records and isinstance(structured, dict) and text_records != records:
+        if table_seen and not text_records:
+            invalid("native history table has no complete records")
+        if table_seen and isinstance(structured, dict) and text_records != records:
             invalid("native and machine records disagree")
+        if text_status is not None:
+            if "scsi_background_status" in out and out["scsi_background_status"] != text_status:
+                invalid("native and machine scan status disagree")
+            else:
+                out["scsi_background_status"] = text_status
         if not isinstance(structured, dict):
             records = text_records
+        if not records and "scsi_background_status" not in out:
+            invalid("log has neither complete status nor records")
         if len(records) > 2048:
             raise ValueError("result count exceeds the supported log bound")
     except (AttributeError, TypeError, ValueError) as exc:
@@ -257,7 +282,75 @@ def decode_health(data):
             out["temperature_trip"] = trip
         elif trip is not None:
             out["temperature_limit_note"] = "Reported temperature trip limit is unavailable/invalid; configured policy limit applies"
+    if data.get("_disktest_scsi_selective") is True and "scsi_grown_defect_list" not in out and not out.get("scsi_grown_defect_unknown"):
+        out["scsi_grown_defect_not_requested"] = True
+    if "_disktest_scsi_metrics" in data:
+        supplemental = mapping(data["_disktest_scsi_metrics"], "SCSI selected log metrics")
+        limits = {"temperature": (-80, 200), "temperature_trip": (1, 254),
+                  "scsi_uncorrected_verify": (0, 2**64-1), "scsi_non_medium_errors": (0, 2**64-1)}
+        for key, value in supplemental.items():
+            if key not in limits or type(value) is not int or not limits[key][0] <= value <= limits[key][1]:
+                out["invalid"].append("Malformed selected SCSI log metric: " + key)
+            elif key in out and out[key] != value:
+                out["invalid"].append("Contradictory selected SCSI log metric: " + key)
+            else:
+                out[key] = value
     return out
+
+
+def scsi_supported_pages(result):
+    """Decode the bounded native LOG SENSE page-0 listing, never infer support."""
+    if (result.returncode or result.interrupted or result.timed_out or result.truncated
+            or result.stderr.strip() or command_output.native_warning_lines(result)):
+        raise ValueError("Supported SCSI log-page observation failed")
+    lines = result.stdout.splitlines()
+    headers = [i for i, line in enumerate(lines)
+               if re.fullmatch(r"\s*Supported log pages log page\s+\[0x0+\]:?\s*", line)]
+    if len(headers) != 1:
+        raise ValueError("Supported SCSI log-page list framing is absent or ambiguous")
+    pages = []
+    for line in lines[headers[0] + 1:]:
+        if not line.strip():
+            continue
+        match = re.fullmatch(r"\s*0x([0-9a-fA-F]{2})(?:\s+[^\r\n]*)?", line)
+        if not match:
+            raise ValueError("Malformed or unexpected supported SCSI log-page row")
+        page = int(match[1], 16)
+        if page > 0x3f or page in pages:
+            raise ValueError("Reserved or duplicate SCSI log page")
+        pages.append(page)
+    if 0 not in pages:
+        raise ValueError("SCSI page listing does not include page zero")
+    return tuple(sorted(pages))
+
+
+def scsi_selected_log_metrics(page, result):
+    """Only code-owned read-only page shapes can supplement missing SMART roles."""
+    if (result.returncode or result.interrupted or result.timed_out or result.truncated
+            or result.stderr.strip() or command_output.native_warning_lines(result)):
+        raise ValueError("Selected SCSI log page failed")
+    specs = {
+        0x05: ("Verify error counter", (("Total uncorrected errors", "scsi_uncorrected_verify", 0, 2**64-1, ""),)),
+        0x06: ("Non-medium error", (("Non-medium error count", "scsi_non_medium_errors", 0, 2**64-1, ""),)),
+        0x0d: ("Temperature", (("Current temperature", "temperature", 0, 200, " C"),
+                                ("Reference temperature", "temperature_trip", 1, 254, " C"))),
+    }
+    title, fields = specs[page]
+    headers = re.findall(r"(?m)^\s*(.*?) log page\s+\[0x([0-9a-fA-F]+)\]\s*$", result.stdout)
+    if len(headers) != 1 or headers[0][0] != title or int(headers[0][1], 16) != page:
+        raise ValueError("Selected SCSI log-page identity is missing or mismatched")
+    metrics = {}
+    for label, key, low, high, suffix in fields:
+        values = re.findall(r"(?m)^\s*" + re.escape(label) + r"\s*=\s*(\d+)" + re.escape(suffix) + r"\s*$", result.stdout)
+        # A reference threshold may explicitly be unavailable. Current
+        # temperature and every requested counter must actually be present.
+        if key == "temperature_trip" and not values:
+            continue
+        if len(values) != 1 or not low <= int(values[0]) <= high:
+            raise ValueError("Selected SCSI log page lacks a unique valid " + label)
+        metrics[key] = int(values[0])
+    return metrics
+
 
 def ata_counter_known(health, key):
     """Recognize conventional smartmontools counter names, not just numeric IDs."""
@@ -300,6 +393,8 @@ def health_lines(health):
         recovered = sum(row["reassign_status"] in BMS_RECOVERED_STATES for row in rows)
         lines.append("Background scan history: %d result record(s); %d recovered/reassigned, %d unresolved or unknown (not unique current defects)" %
                      (len(rows), recovered, len(rows) - recovered))
+    if health.get("scsi_grown_defect_not_requested"):
+        lines.append("Grown-defect count: not requested by the selective SCSI route; count unknown")
     if health.get("scsi_grown_defect_unknown"):
         lines.append("Grown-defect count: unknown" + (" (reported list length is not a defect count)" if "scsi_grown_defect_bytes" in health else " (diagnostic unavailability)"))
     return lines

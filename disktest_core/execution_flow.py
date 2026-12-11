@@ -1,5 +1,8 @@
 """Operation coordinator, live target authority, stage execution and settlement."""
+import contextlib
 import copy
+import errno
+import fcntl
 import dataclasses
 import datetime
 import hashlib
@@ -58,6 +61,8 @@ class Execution:
         self._plans_mutation = any(step.mutation for step in self.plan)
         self.outcome = result_model.Outcome(limitations=list(dict.fromkeys(list(self.policy.limitations) + list(getattr(self.policy, "acceptance_gaps", [])))),
                                diagnostic_notes=list(getattr(device, "recovered_diagnostics", [])) + capabilities.backend_notes(config) + list(getattr(self.policy, "notes", [])))
+        if device.scsi_log_pages and device.health.get("scsi_grown_defect_not_requested"):
+            self.outcome.optional_gaps.append("Grown-defect count was not requested by the selective SCSI SSD route; no zero count is inferred")
         self.evidence = evidence_ledger.EvidenceLedger(self.outcome, device.size, runner=runner)
         self.baseline = copy.deepcopy(device.health)
         query = getattr(probe, "last_smart_query", {})
@@ -93,9 +98,12 @@ class Execution:
         self.finalization = runtime_errors.FinalizationReport()
         self.required_steps = set(plan_model.plan_requirements(device, config, self.policy))
         self.runner.interactive = self.ui.interactive_control_available()
-        self._previous_observer_ports = (self.runner.resume_check, self.runner.tick_check)
+        self._previous_observer_ports = (self.runner.resume_check, self.runner.tick_check,
+                                         getattr(self.runner, "reader_clear_check", None))
         self.runner.resume_check = self.resume_guard
         self.runner.tick_check = self.watch_target
+        self.runner.reader_clear_check = self.clear_readers
+        self.reader_wait = getattr(probe, "reader_wait", None) or storage_state.ReaderWaitBudget()
         self.runner.tick_interval = min(30.0, config.watch_seconds)
         self.runner.stall_seconds = config.stall_seconds
         self.runner.target_label = "%s | %s | %s" % (device.path, device.model, device.serial)
@@ -223,36 +231,26 @@ class Execution:
                 previous = self.outcome.peak_temperature
                 self.outcome.peak_temperature = value if previous is None else max(previous, value)
 
-    def watch_target(self, force=False):
-        """Bounded, read-only observation of this target during long workloads.
-
-        A snapshot is not an atomic reservation against an unrelated privileged
-        program. Cooperative locks plus repeated consumer checks detect conflicts;
-        a changed or unreadable target ends progression without crediting coverage.
-        """
-        if self.runner.simulated or self.device.peripheral == "generic":
-            return
-        now = time.monotonic()
-        if not force and self._last_watch and now - self._last_watch < self.config.watch_seconds:
-            return
+    def _observe_live_target(self):
         owner_pid, owned_pgid = self._owner_pid, self.runner.active_pgid
         def observe():
-            # Off mode keeps required identity/consumer checks independent of
-            # optional hwmon reads, which can disappear or block on a driver.
-            # SMART observations at normal health boundaries remain visible.
             options = {"sensor_paths": self._hwmon_paths if self.config.max_temperature != 0 else ()}
             if self.partition is not None and not self._topology_pending:
                 options["expected_child"] = self.partition
             return storage_state.collect_target_state(self.device, self.pinned, (owner_pid,), owned_pgid, **options)
+        contention = None
         try:
             state = self.runner.local_io("Rechecking target identity and consumers", observe,
                                          timeout=30.0, allow_active=True)
+        except runtime_errors.ReaderContention as exc:
+            contention = exc
+            state = {"temperatures": exc.stop_details.get("temperatures", [])}
+            self.ui.record("Foreign reader observation: " + json.dumps(exc.stop_details, sort_keys=True) + "\n", "debug")
         except (runtime_errors.TargetStateStop, runtime_errors.SupervisionError, runtime_errors.Cancelled):
             raise
         except (runtime_errors.CheckError, OSError, UnicodeError) as exc:
             raise runtime_errors.TargetStateStop("observer-unavailable", str(exc),
                                   {"exception_type": type(exc).__name__}) from exc
-        self._last_watch = time.monotonic()
         self._live_temperatures = state["temperatures"]
         self.observe_temperatures(state["temperatures"])
         limit, _ = disk_health.temperature_limit(self.device, self.config)
@@ -264,11 +262,60 @@ class Execution:
             raise runtime_errors.TargetStateStop("thermal-stop", "Live temperature %.1fC reached the %.1fC workshop stop threshold" %
                              (max(state["temperatures"]), limit),
                              {"temperature_celsius": max(state["temperatures"]), "limit_celsius": limit})
+        if contention is not None:
+            raise contention
         self.ui.record("Target observation: " + json.dumps(state, sort_keys=True) + "\n", "debug")
+        return state
+
+    def clear_readers(self, initial):
+        """Required ownership rechecks, with no native dispatch or retry.
+
+        Runner calls this only at a settled or observed suspended boundary.
+        A foreign descriptor is never exempted. Hard evidence from any new
+        snapshot ends recovery, and an operator stop takes priority.
+        """
+        if self.config.recovery == "stop":
+            raise initial
+        def notice(status, cause, seconds):
+            self.ui.record("Reader ownership wait: " + json.dumps({"status": status, "seconds": seconds,
+                "observed": cause.stop_details}, sort_keys=True) + "\n", "debug")
+            if status == "waiting":
+                self.ui.say("Transient target consumer observation (PID %s). Holding new workload and waiting up to %.0fs for two clear ownership checks." %
+                            (cause.stop_details.get("pid"), seconds), "RECOVERY")
+            elif status == "cleared":
+                self.ui.say("Target consumer cleared; fresh identity, ownership and live safety checks passed. Continuing the existing approved operation.", "RECOVERY")
+        def check():
+            control_state._raise_if_session_stopped(self.runner)
+            if self.ui.audit_failed:
+                raise runtime_errors.CheckError("Audit delivery failed during ownership wait")
+        state = self.reader_wait.resolve(initial, self._observe_live_target, notice, check,
+                                         settled=self.runner.active is None or self.runner.state == "completed")
+        self._last_watch = time.monotonic()
+        return state
+
+    def watch_target(self, force=False):
+        """Check exact live target, all foreign descriptors and thermal state."""
+        if self.runner.simulated or self.device.peripheral == "generic":
+            return
+        now = time.monotonic()
+        if not force and self._last_watch and now - self._last_watch < self.config.watch_seconds:
+            return
+        try:
+            self._observe_live_target()
+        except runtime_errors.ReaderContention as exc:
+            if self.runner.active is not None:
+                raise  # Native supervisor owns suspension/settlement.
+            self.clear_readers(exc)
+        self._last_watch = time.monotonic()
 
     def resume_guard(self):
-        """The same full target observation is mandatory before worker resume."""
-        self.watch_target(force=True)
+        """Resume only after a fresh complete observation of the target."""
+        try:
+            self.watch_target(force=True)
+        except runtime_errors.ReaderContention as exc:
+            if self.runner.state not in ("paused", "completed"):
+                raise
+            self.clear_readers(exc)
 
     def pin(self, path, expected_major, write=False):
         if self.runner.simulated:
@@ -536,10 +583,14 @@ class Execution:
             raise runtime_errors.AuthorityConflict("Specialist preservation forbids this command effect: " + effect)
         if mutates and self.active_step is not None and not self.active_step.mutation:
             raise runtime_errors.AuthorityConflict("Backend effects exceed the approved operation: " + self.active_step.key)
+        workload = command in ("dd", "fio") and not any(x in argv for x in ("--version", "--help", "--enghelp"))
+        surface = self.active_step is not None and self.active_step.key in ("read", "zero", "compare", "front", "tail")
+        if surface and (workload or command in ("blockdev", "sg_sync", "hdparm", "nvme")):
+            self.watch_target(force=True)
+            log_backing.checkpoint_log(self.ui, self.device, self.runner)
         if mutates:
             self.outcome.mutation_attempted = True
             self.outcome.final_state = "mutation attempted; previous contents may have changed; completion/cleanup not yet established"
-        workload = command in ("dd", "fio") and not any(x in argv for x in ("--version", "--help", "--enghelp"))
         if workload or mutates:
             self._stage_host_io_attempted = True
         self.runner.pause_mode = "worker" if workload else "boundary"
@@ -588,6 +639,8 @@ class Execution:
         notices = command_output.native_warning_lines(result)
         if notices:
             raise runtime_errors.ReviewRequired("Command reported a warning despite status zero: " + "; ".join(notices))
+        if surface and workload:
+            self.watch_target(force=True)
         self._stage_sources.append(result)
         return result
 
@@ -865,8 +918,39 @@ class Execution:
         target = target or self.target()
         results = []
         for argv in command_builders.flush_commands(self.device, target, self.target()):
-            results.append(self.required(argv, timeout=120))
+            results.append(self.persistence_barrier(argv))
         return results
+
+    def persistence_barrier(self, argv):
+        """Preserve a proven payload extent while resolving a temporary flush rejection."""
+        try:
+            return self.required(argv, timeout=120)
+        except runtime_errors.CheckError as error:
+            original = getattr(error, "command_result", None)
+            if (self.active_step is None or self.active_step.key not in ("zero", "front", "tail")
+                    or self._topology_pending or not command_contracts.persistence_barrier_retryable(original)):
+                raise
+            failures = [error]
+            route = self.recovery.route("persistence-repeat", original, repr(self.device.identity()),
+                "Repeat only the temporarily rejected host persistence barrier after fresh safety gates; do not repeat payload writes.")
+        while True:
+            try:
+                result = self.recovery.dispatch(route, argv, lambda: self.required(argv, timeout=120),
+                                                before_launch=self.gate, repeat_reason="temporary host flush rejection")
+            except dispatch.RecoveryDenied:
+                raise failures[-1]
+            except runtime_errors.CheckError as error:
+                if not command_contracts.persistence_barrier_retryable(getattr(error, "command_result", None)):
+                    raise
+                failures.append(error)
+                continue
+            for error in failures:
+                finding = next((row for row in self.outcome.findings if row["id"] == getattr(error, "finding_id", "")), None)
+                if finding is None:
+                    raise runtime_errors.SupervisionError("Persistence recovery lost its original finding")
+                self.resolve_finding(finding, "The same host persistence barrier completed after renewed safety checks",
+                                     dict(command_contracts.command_evidence(result), remedy="persistence-repeat"))
+            return result
 
     def refresh_partitions(self):
         commands = command_builders.partition_refresh_commands(self.target(), self.config)
@@ -1284,6 +1368,11 @@ class Execution:
                 continue
             if scope == "boilerplate":
                 continue
+            if scope == "target" and re.fullmatch(r"sd \d+:\d+:\d+:\d+: \[sd[a-z]+\] tag#\d+ Add\. Sense:\s*Defect list not found", record["message"].strip()):
+                message = "Unpaired SCSI defect-list diagnostic detail; command attribution unresolved"
+                self.finding("kernel-attribution", message, "open-required", evidence=record)
+                self.ui.say(message, "WARN")
+                continue
             if scope in ("target", "shared"):
                 self.outcome.path_fault = True
                 message = "Target/path kernel fault requires investigation" if scope == "target" else "Shared-controller kernel fault requires investigation"
@@ -1427,6 +1516,59 @@ class Execution:
                 except runtime_errors.SkipStep:
                     raise runtime_errors.Cancelled("Wait skipped; no overlap with the existing firmware test was permitted")
 
+    @contextlib.contextmanager
+    def surface_device_lock(self):
+        """Cooperate with Linux block-device readers such as udev.
+
+        Lock the verified whole-device open file description during a long
+        surface stage only. No partition refresh, topology change or settle
+        command is inside this scope; all ordinary identity/use guards remain.
+        """
+        if self.runner.simulated or self.device.peripheral != "disk":
+            yield
+            return
+        self.gate()
+        descriptor = int(self.target().rsplit("/", 1)[-1])
+        began = time.monotonic()
+        deadline = began + min(self.reader_wait.per_event, max(0, self.reader_wait.total - self.reader_wait.used))
+        locked = False
+        waiting = False
+        try:
+            while True:
+                control_state._raise_if_session_stopped(self.runner)
+                def acquire():
+                    fcntl.flock(descriptor, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                    return {"locked": True}
+                try:
+                    self.runner.local_io("Acquiring advisory whole-device data-stage lock", acquire, timeout=30.0)
+                except OSError as exc:
+                    if exc.errno in (errno.ENOSYS, errno.EOPNOTSUPP, errno.ENOTSUP):
+                        self.outcome.optional_gaps.append("Whole-device advisory locking is unsupported; repeated independent ownership checks remain required")
+                        break
+                    if exc.errno not in (errno.EAGAIN, errno.EACCES) or self.config.recovery == "stop" or time.monotonic() >= deadline:
+                        raise runtime_errors.TargetStateStop("consumer-conflict",
+                            "Whole-device advisory lock could not be acquired; no data workload authorized",
+                            {"errno": exc.errno}) from exc
+                    if not waiting:
+                        self.ui.say("Waiting at the idle stage boundary for the device advisory lock.", "RECOVERY")
+                        waiting = True
+                    self.idle_wait(min(0.25, max(0, deadline - time.monotonic())), "Waiting for target lock")
+                    self.watch_target(force=True)
+                    continue
+                locked = True
+                self.ui.record("Advisory whole-device lock held for this data stage. Non-cooperating consumers remain independently checked.\n", "debug")
+                break
+            if waiting:
+                self.reader_wait.used += max(0.0, time.monotonic() - began)
+            self.watch_target(force=True)
+            yield
+        finally:
+            if locked and self.runner.active is None and self.runner.internal_actor is None:
+                # All inherited actor handles have settled. A failed release
+                # still leaves the pinned descriptor under finalization custody.
+                self.runner.local_io("Releasing advisory whole-device data-stage lock",
+                    lambda: (fcntl.flock(descriptor, fcntl.LOCK_UN), {"released": True})[1], timeout=30.0)
+
     def run_operation(self, step):
         """The code-owned registry is the only dispatch map; data cannot add code."""
         if self.policy.allowed_operations and step.key not in self.policy.allowed_operations:
@@ -1437,7 +1579,11 @@ class Execution:
         handler = getattr(self, spec.handler, None)
         if not callable(handler):
             raise runtime_errors.CheckError("Registered operation has no callable executor: " + step.key)
-        handler(*spec.arguments)
+        if step.key in ("zero", "read", "compare"):
+            with self.surface_device_lock():
+                handler(*spec.arguments)
+        else:
+            handler(*spec.arguments)
 
     def baseline_evidence(self):
         self.present_smart(self.baseline_obj, "Initial SMART / health evidence")
@@ -1642,6 +1788,8 @@ class Execution:
             self.runner.resume_check = self._previous_observer_ports[0]
         if self.runner.active is None and self.runner.tick_check == self.watch_target:
             self.runner.tick_check = self._previous_observer_ports[1]
+        if self.runner.active is None and self.runner.reader_clear_check == self.clear_readers:
+            self.runner.reader_clear_check = self._previous_observer_ports[2]
 
     def record_stage_start(self, step):
         """One reached attempt, before the code-owned effect handler."""
@@ -1856,11 +2004,11 @@ class Execution:
             self.runner.show_diagnostics()
         for problem in self.outcome.failures:
             self.ui.say(problem, "FAIL")
-        if self.ui.output_failed or getattr(self.runner, "blocked_reason", ""):
-            self.outcome.limitations.append("Further diagnostics stopped because the output/log or command supervision failed; no unrecorded commands were issued")
-            return
         if self.outcome.stopped_unsafe:
             self.outcome.limitations.append("Current target/ownership is unresolved; prior evidence retained without optional investigation")
+            return
+        if self.ui.output_failed or getattr(self.runner, "blocked_reason", ""):
+            self.outcome.limitations.append("Further diagnostics stopped because the output/log or command supervision failed; no unrecorded commands were issued")
             return
         original = getattr(self, "last_result", None)
         # An addressable workload failure has priority over supplementary

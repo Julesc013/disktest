@@ -44,6 +44,9 @@ class Probe:
         self.last_smart_recovered = []
         self.last_smart_query = {}
         self._smart_routes = {}
+        self._scsi_page_routes = {}
+        self.last_scsi_log_pages = []
+        self.reader_wait = storage_state.ReaderWaitBudget()
         self.exclusive_discovery = False
         self.ownership = None
         self.recovery_observation_route = None
@@ -93,6 +96,37 @@ class Probe:
                 self._observe_scsi_activity(device, self.last_smart, self.last_smart_issues)
             return self.last_smart, self.last_smart_issues
 
+    def _selective_scsi_target(self, device):
+        # SAS transport plus an independently mapped whole non-rotating disk
+        # permits a read-only SCSI inquiry profile. The resulting native
+        # protocol/identity/geometry are still independently validated.
+        if device.media != "ssd" or device.transport != "sas" or device.protocol not in ("scsi", "unknown"):
+            return None
+        target = dataclasses.replace(device, protocol="scsi", smart_type="scsi")
+        if not admission.independent_diagnostic_target(target) or target.block_geometry.get("ioctl_verified") is not True:
+            return None
+        return target if self.runner.available("sg_logs") else None
+
+    def _supplement_scsi_metrics(self, target, obj, pages, supplementary, announce):
+        """Fresh selected log-page evidence, used only for absent roles."""
+        metrics = {}
+        for page, key in ((0x05, "scsi_uncorrected_verify"), (0x06, "scsi_non_medium_errors"),
+                          (0x0d, "temperature")):
+            if page not in pages or key in health_observation.decode_health(obj):
+                continue
+            argv = ["sg_logs", "--readonly", "--page=0x%02x" % page, target.path]
+            result = self.runner.run(argv, timeout=30, display=False, announce=announce)
+            if result.interrupted or result.timed_out or result.returncode < 0:
+                raise runtime_errors.Cancelled("Selected SCSI log page did not complete")
+            supplementary.append(self.runner.observation_record(result))
+            try:
+                selected = health_observation.scsi_selected_log_metrics(page, result)
+            except ValueError as exc:
+                return str(exc) + ": " + shlex.join(argv)
+            metrics.update(selected)
+            obj["_disktest_scsi_metrics"] = dict(metrics)
+        return ""
+
     def _smart(self, device, announce=True):
         if hasattr(self.runner, "set_target_context"):
             self.runner.set_target_context(device)
@@ -102,18 +136,42 @@ class Probe:
         self.last_smart_limitations = []
         self.last_smart_recovered = []
         self.last_smart_query = {}
+        self.last_scsi_log_pages = []
         # Cache a command route, never live health, mount state or identity.
         # Without a Linux instance number and independent identity, do not cache.
         key = ((device.path, device.major_minor, device.diskseq, device.serial,
                 disk_health.normalized_wwn(device.wwn), device.model, device.vendor, device.firmware,
                 device.size, device.logical, device.physical, device.controller,
-                device.nsid, device.smart_type) if device.diskseq and device.major_minor
+                device.nsid, device.smart_type or ("scsi" if device.protocol == "unknown" and device.transport == "sas" else "")) if device.diskseq and device.major_minor
                and (device.serial or disk_health.normalized_wwn(device.wwn)) else None)
         cached = self._smart_routes.get(key) if key else None
         args = list(cached["argv"]) if cached else command_builders.smart_command(device)
         if not self.runner.available("smartctl"):
             self.last_smart_issues = ["smartctl unavailable; health telemetry not established"]
             return {}, self.last_smart_issues
+        selective = self._selective_scsi_target(device) if not cached or cached.get("selective") else None
+        # Select the finite non-attribute route before a broad query can
+        # perturb the cumulative non-medium baseline. Cache only capabilities.
+        pages, supplementary, selective_problem = (), [], ""
+        if selective is not None:
+            pages = self._scsi_page_routes.get(key, ())
+            if not pages:
+                listed = self.runner.run(["sg_logs", "--readonly", "--list", selective.path],
+                                         timeout=30, display=False, announce=announce)
+                if listed.interrupted or listed.timed_out or listed.returncode < 0:
+                    raise runtime_errors.Cancelled("SCSI supported-page observation did not complete")
+                supplementary.append(self.runner.observation_record(listed))
+                try:
+                    pages = health_observation.scsi_supported_pages(listed)
+                except ValueError as exc:
+                    selective_problem = str(exc)
+                if pages and key:
+                    if len(self._scsi_page_routes) >= 4:
+                        self._scsi_page_routes.pop(next(iter(self._scsi_page_routes)))
+                    self._scsi_page_routes[key] = pages
+            args = command_builders.smart_command(selective, core=True, minimal=True,
+                                                   background=0x15 in pages, sasphy=0x18 in pages)
+            self.last_scsi_log_pages = list(pages)
         result = (self.recovery.run(self.recovery_observation_route, args, timeout=45, display=False, announce=announce)
                   if self.recovery_observation_route is not None else
                   self.runner.run(args, timeout=45, display=False, announce=announce))
@@ -130,9 +188,37 @@ class Probe:
             self.last_smart_issues = ["smartctl response unavailable or not machine-readable: " + str(exc)]
             return {}, self.last_smart_issues
         issues = disk_health.smart_exit_bits(result.returncode)
+        if selective is not None:
+            obj["_disktest_scsi_selective"] = True
+            try:
+                disk_health.validate_smart_binding(selective, obj)
+                if obj.get("rotation_rate") != 0:
+                    raise runtime_errors.CheckError("Selective SCSI SSD route has no matching native non-rotating media observation")
+                if result.returncode == 0 and not result.stderr.strip() and not command_output.smart_diagnostic_lines(obj, result):
+                    selective_problem = selective_problem or self._supplement_scsi_metrics(selective, obj, pages, supplementary, announce)
+                    health = health_observation.decode_health(obj)
+                    required = {0x02: "scsi_uncorrected_write", 0x03: "scsi_uncorrected_read",
+                                0x05: "scsi_uncorrected_verify", 0x06: "scsi_non_medium_errors",
+                                0x0d: "temperature", 0x15: "scsi_background_records"}
+                    missing = [metric for page, metric in required.items() if page in pages and metric not in health]
+                    if missing:
+                        selective_problem = selective_problem or "Advertised SCSI log-page evidence is missing: " + ", ".join(missing)
+                    selective_problem = selective_problem or disk_health.scsi_core_evidence_error(obj, obj)
+                else:
+                    selective_problem = selective_problem or "Selective SCSI core reported command/diagnostic errors"
+            except runtime_errors.CheckError as exc:
+                if isinstance(exc, runtime_errors.Cancelled):
+                    raise
+                selective_problem = str(exc)
+            if selective_problem:
+                issues.append("Required selective SCSI evidence unresolved: " + selective_problem)
+                self.last_smart_findings.append(admission_codes.finding("H-HEALTH-EVIDENCE", selective_problem))
+            else:
+                self.last_smart_recovered = ["Selective SCSI SSD diagnostics: current identity, health and declared log roles checked independently; optional READ DEFECT DATA was omitted."]
         self.last_smart_query = {"complete": not result.truncated,
             "status": result.returncode, "diagnostics": command_output.smart_diagnostic_lines(obj, result),
-            "attempts": [admission.diagnostic_attempt(device, obj, result)]}
+            "attempts": [admission.diagnostic_attempt(device, obj, result)],
+            "supplementary": supplementary}
         native = command_output.extract_smart_native(obj) or ""
         if command_output.native_warning_lines(models.CommandResult(args, result.returncode, native, result.stderr)):
             issues.append("native warning requires review")
@@ -146,6 +232,8 @@ class Probe:
                        getattr(getattr(result, "provenance", None), "executable_identity", None))
             if cached.get("utility") != utility:
                 problem = "SMART utility version or executable identity changed"
+            if cached.get("selective") and (selective is None or selective_problem):
+                problem = selective_problem or "Previously established selective SCSI route is unavailable"
             if result.returncode or result.stderr.strip() or command_output.smart_diagnostic_lines(obj, result) or problem:
                 self._smart_routes.pop(key, None)
                 message = "Required SMART evidence unresolved: cached diagnostic route failed validation: " + (problem or "command status/native diagnostic")
@@ -158,6 +246,14 @@ class Probe:
                     if marker in cached["evidence"]:
                         obj[marker] = cached["evidence"][marker]
                 cached["evidence"] = copy.deepcopy(obj)
+        if selective is not None and not cached and not selective_problem and key:
+            if len(self._smart_routes) >= 4:
+                self._smart_routes.pop(next(iter(self._smart_routes)))
+            metadata = obj.get("smartctl", {})
+            self._smart_routes[key] = {"argv": list(args), "evidence": copy.deepcopy(obj),
+                "note": self.last_smart_recovered[0], "limitations": [], "selective": True,
+                "utility": (metadata.get("version"), metadata.get("svn_revision"),
+                            getattr(getattr(result, "provenance", None), "executable_identity", None))}
         cause = disk_health.optional_smart_cause(obj, result) or disk_health.scsi_optional_smart_cause(obj, result) or disk_health.supplementary_smart_cause(obj, result)
         obj["_disktest_smart_argv"] = list(args)
         if hasattr(self.runner, "observation_record"):
@@ -166,7 +262,7 @@ class Probe:
         investigate_scsi = (not cached and protocol == "scsi" and result.returncode == 4
                             and not result.truncated and not command_output.smart_diagnostic_lines(obj, result)
                             and not result.stderr.strip())
-        if (not cached and (cause or investigate_scsi)
+        if (selective is None and not cached and (cause or investigate_scsi)
                 and not command_contracts.compatibility_rejection(result, args, ("capability", "command"), self.runner)):
             # Choose the smallest read-only route that can still answer the
             # outstanding question. Keep material background history when the
@@ -220,7 +316,9 @@ class Probe:
                         and alternative.returncode == 0 and not alternative.stderr.strip()
                         and not command_output.smart_diagnostic_lines(core, alternative)
                         and health_observation.decode_health(obj).get("scsi_grown_defect_unknown")
-                        and re.fullmatch(r"health changed between queries: SCSI non-medium errors increased: \d+ -> \d+; investigate command/path evidence, not assumed media failure", str(exc))
+                        and type(health_observation.decode_health(obj).get("scsi_non_medium_errors")) is int
+                        and type(health_observation.decode_health(core).get("scsi_non_medium_errors")) is int
+                        and health_observation.decode_health(core)["scsi_non_medium_errors"] > health_observation.decode_health(obj)["scsi_non_medium_errors"]
                         and not attempt.get("binding_error")):
                     # The original -x and -a paths both request attributes.
                     # A genuinely narrower status/error/self-test observation
@@ -798,6 +896,7 @@ class Probe:
         with self.ui.native_purpose('Identity and health' if verbose else 'Identity recheck'):
             obj, issues = self.smart(dev, announce=verbose)
         dev.telemetry_limitations = list(self.last_smart_limitations)
+        dev.scsi_log_pages = list(self.last_scsi_log_pages)
         dev.recovered_diagnostics = list(self.last_smart_recovered)
         dev.selftest_estimates = disk_health.reported_selftest_seconds(obj)
         integrity = {}
@@ -892,6 +991,31 @@ class Probe:
             admission_codes.add(dev, "H-DIAGNOSTIC-COMMAND", "One or more health/identity commands failed; inspect before active qualification")
         admission.record_diagnostic_admission(dev, obj, issues, self.last_smart_query)
 
+    def _check_idle_consumers(self, current, initial=None):
+        owner_pid = os.getpid()
+        def observe():
+            return self.runner.local_io("Checking target process users through /proc",
+                lambda: storage_state.collect_target_state(current, owned_pids=(owner_pid,)), timeout=30.0)
+        def check():
+            control_state._raise_if_session_stopped(self.runner)
+            if self.ui.audit_failed:
+                raise runtime_errors.CheckError("Audit delivery failed during ownership wait")
+        def notice(status, cause, seconds):
+            self.ui.record("Prelaunch ownership wait: " + json.dumps({"status": status, "seconds": seconds,
+                "observed": cause.stop_details}, sort_keys=True) + "\n", "debug")
+            if status == "waiting":
+                self.ui.say("Target briefly in use. Waiting up to %.0fs at the idle boundary for fresh clear consumer observations." % seconds, "RECOVERY")
+            elif status == "cleared":
+                self.ui.say("Target is clear on two fresh complete ownership observations.", "RECOVERY")
+        if initial is None:
+            try:
+                return observe()
+            except runtime_errors.ReaderContention as exc:
+                initial = exc
+        if self.recovery.config.recovery == "stop":
+            raise initial
+        return self.reader_wait.resolve(initial, observe, notice, check)
+
     def revalidate(self, expected):
         with self.ui.inspection():
             return self._revalidate(expected)
@@ -921,12 +1045,12 @@ class Probe:
         paths = list(dict.fromkeys([current.path] + [c.path for c in current.children] +
                                   [path for path in (current.sg, current.controller) if path]))
         if not self.runner.available("fuser"):
-            owner_pid = os.getpid()
-            self.runner.local_io("Checking target process users through /proc",
-                lambda: storage_state.collect_target_state(current, owned_pids=(owner_pid,)), timeout=30.0)
+            self._check_idle_consumers(current)
         else:
-            # A brief unrelated monitor open may disappear. Retry the same
-            # nonmutating check twice; persistent owners are never overridden.
+            # A native fuser hit does not identify descriptor access or
+            # ownership. At an idle boundary use the complete proc observer
+            # and the shared bounded wait. Synthetic legacy providers retain
+            # their finite mocked fuser result path.
             for attempt in range(3):
                 result = self.runner.run(["fuser"] + paths, timeout=15, display=False, announce=True)
                 if result.returncode not in (0, 1) or result.interrupted or result.timed_out or result.truncated:
@@ -938,6 +1062,14 @@ class Probe:
                     raise runtime_errors.TargetStateStop("observer-unavailable", "Process-user check found use without an auditable PID")
                 foreign = users - {os.getpid()}
                 if not foreign:
+                    break
+                if not self.runner.simulated:
+                    # No workload is running yet. An initially unclassified
+                    # fuser hit is only a prompt to re-observe. A presently
+                    # visible writer/management consumer is still a hard stop.
+                    conflict = runtime_errors.ReaderContention("Process-user check observed a foreign opener before workload",
+                        {"pids": sorted(foreign), "settled_boundary_only": True})
+                    self._check_idle_consumers(current, conflict)
                     break
                 if attempt == 2:
                     raise runtime_errors.TargetStateStop("consumer-conflict", "Other processes hold target: " + ", ".join(str(x) for x in sorted(foreign)))

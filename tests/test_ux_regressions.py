@@ -112,13 +112,12 @@ class TranscriptUX(unittest.TestCase):
         code, output, prompts, runners = invoke(['--simulate', 'sata-ssd', '--interactive', '--color', 'never'],
             lambda prompt, seen: 'yes' if prompt.startswith('Are all these work-order') else '')
         self.assertEqual(code, 130)
-        # Default-on logging adds the work-order identifier and path selection.
-        # A wrapped default path may put its label in the printed view, not
-        # the final input() fragment; assert that actual context as well.
-        self.assertEqual(len(prompts), 9, prompts)
+        # RC9 leaves the optional operator file off unless selected. The
+        # private Debug recording remains independently mandatory.
+        self.assertEqual(len(prompts), 7, prompts)
         self.assertTrue(prompts[0].startswith('Log level [None]'))
-        self.assertIn('Log destination', output + ''.join(prompts))
-        self.assertEqual(sum(prompt.startswith("Work order reference") for prompt in prompts), 1)
+        self.assertNotIn('Log destination', ''.join(prompts))
+        self.assertEqual(sum(prompt.startswith("Work order reference") for prompt in prompts), 0)
         self.assertEqual(sum(prompt.startswith('Log level') for prompt in prompts), 1)
         self.assertEqual(sum(prompt.startswith('Device') for prompt in prompts), 1)
         self.assertEqual(sum(prompt.startswith('Start this procedure') for prompt in prompts), 1)

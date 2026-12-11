@@ -116,8 +116,8 @@ class RecoveryController:
             raise runtime_errors.CheckError("Recovery route belongs to another invocation")
         if self.config.recovery == "stop":
             return "Optional recovery is disabled by --recovery stop"
-        if route.kind in dispatch.PAYLOAD_ROUTES and route.attempts >= route.repeat_limit:
-            return "Repeated payload allowance for this interrupted/failed extent is exhausted"
+        if route.kind in dispatch.REPEATED_ROUTES and route.attempts >= route.repeat_limit:
+            return "Repeated command allowance for this interrupted/failed operation is exhausted"
         if route.deadline_monotonic is not None and time.monotonic() >= route.deadline_monotonic:
             return "The deadline for this diagnostic question has expired"
         state = vars(self.runner)
@@ -196,6 +196,14 @@ class RecoveryController:
                         and surface_recovery.allowed_zero_retest(original, argv, target))
             if not allowed:
                 raise runtime_errors.CheckError("Surface recovery would expand or change the reviewed native effect")
+        elif route.kind == "persistence-repeat":
+            target = getattr(self.runner, "target_context", None)
+            original = getattr(self.runner, "_terminal_sources", {}).get(route.original_command)
+            if (before_launch is None or target is None or original is None or target.epoch != route.target_epoch
+                    or not command_contracts.persistence_barrier_retryable(original)
+                    or list(argv) != list(original.argv)):
+                raise runtime_errors.CheckError("Persistence recovery needs its exact settled original barrier and a fresh effect gate")
+            self.runner.terminal_observation(original, target)
         else:
             validate_recovery_command(argv)
         refusal = self.available(route)
@@ -219,7 +227,7 @@ class RecoveryController:
                 reason = "Previous identical command has no settled dispatch receipt"
                 self.event(route, "not-admitted", reason=reason, argv=list(argv))
                 raise dispatch.RecoveryDenied(reason)
-        if repeated and route.kind not in dispatch.POLL_ROUTES | dispatch.PAYLOAD_ROUTES:
+        if repeated and route.kind not in dispatch.POLL_ROUTES | dispatch.REPEATED_ROUTES:
             # Syntax alternatives cannot cycle. Only an explicitly justified
             # bounded diagnostic confirmation may repeat an identical query.
             reason = ("This command was already tried for the same diagnostic question"

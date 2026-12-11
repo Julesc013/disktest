@@ -374,6 +374,8 @@ def supervised_io(label, callback, timeout=30.0, heartbeat=5.0, pass_fds=(),
             if kind in known_errors:
                 error = known_errors[kind](message)
                 error.stop_details = details
+            elif kind == 'ReaderContention' and stop_kind == 'consumer-conflict':
+                error = runtime_errors.ReaderContention(message, details)
             elif stop_kind in runtime_errors.TARGET_STOP_KINDS:
                 error = runtime_errors.TargetStateStop(stop_kind, message, details)
             elif result.get('category') == 'guard' and stop_kind != 'supervisor-error':

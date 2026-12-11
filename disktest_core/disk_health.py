@@ -333,10 +333,9 @@ def smart_response(result):
     if "exit_status" in metadata and (type(metadata["exit_status"]) is not int or metadata["exit_status"] != result.returncode):
         raise runtime_errors.CheckError("smartctl process and JSON exit status disagree")
     # Internal witnesses must only be made by this program, never trusted from JSON.
-    obj.pop("_disktest_scsi_sense", None)
-    obj.pop("_disktest_smart_argv", None)
-    obj.pop("_disktest_grown_defect_unknown", None)
-    obj.pop("_disktest_grown_defect_unavailable", None)
+    for key in list(obj):
+        if key.startswith("_disktest_"):
+            obj.pop(key)
     # smartctl 7.x's SCSI schema prefixes these facts. Preserve its raw fields
     # while presenting the established canonical names to every identity gate.
     for source, target in (("scsi_vendor", "vendor"), ("scsi_product", "product"),
@@ -639,6 +638,10 @@ def compare_health(before, after):
                 bucket.append(message)
             elif after[key] < before[key]:
                 warnings.append("Counter decreased/reset; historical continuity uncertain: " + key)
+    if "scsi_background_status" in before and (
+            "scsi_background_status" not in after or
+            before["scsi_background_status"] not in (0, 1, 2, 8) and before["scsi_background_status"] != after["scsi_background_status"]):
+        warnings.append("SCSI background scan status changed from an unresolved state or was lost")
     if "scsi_background_records" in before or "scsi_background_records" in after:
         if "scsi_background_records" not in after or "scsi_background_records" not in before:
             warnings.append("SCSI background scan history lacks a comparable before/after observation")

@@ -17,10 +17,11 @@ RECOVERY_ROUTES = {
     "optional-syntax": 90.0, "read-engine": None, "smart-query": 90.0,
     "scsi-activity": 30.0, "inventory-syntax": 30.0, "kernel-syntax": 45.0, "diagnostic-range": 120.0,
     "cooling": None, "existing-firmware-wait": None, "surface-resume": None, "surface-retest": 120.0,
-    "independent-continuation": None, "investigation": 225.0, "setup-investigation": 225.0,
+    "independent-continuation": None, "persistence-repeat": 300.0, "investigation": 225.0, "setup-investigation": 225.0,
 }
 POLL_ROUTES = frozenset(("cooling", "existing-firmware-wait"))
 PAYLOAD_ROUTES = frozenset(("surface-resume", "surface-retest"))
+REPEATED_ROUTES = PAYLOAD_ROUTES | {"persistence-repeat"}
 
 
 @dataclass

@@ -108,7 +108,9 @@ def validate_command_contract(argv):
     elif name in ("sg_inq", "sg_readcap", "sg_logs", "sg_requests", "sg_sync", "sg_start"):
         allowed = {"sg_inq": ([], ["--page=0x80"], ["--page=0x83"]),
                    "sg_readcap": ([], ["--readonly"], ["--long", "--readonly"], ["--readonly", "--long"]),
-                   "sg_logs": (["--list"], ["--all"]),
+                   "sg_logs": (["--list"], ["--all"], ["--readonly", "--list"],
+                               ["--readonly", "--page=0x05"], ["--readonly", "--page=0x06"],
+                               ["--readonly", "--page=0x0d"]),
                    "sg_requests": (["--hex", "--maxlen=252"], ["--hex", "--maxlen=252", "--desc"]),
                    "sg_sync": ([],), "sg_start": (["--readonly", "--stop"],)}
         if not args or args[-1].startswith("-") or args[:-1] not in allowed[name]:
@@ -320,6 +322,22 @@ def command_failure_causes(result):
     if re.search(r"unrecognized option|unknown option|invalid option|illegal option|unsupported option|not supported|not implemented|invalid argument|(?:unknown|unrecognized|invalid) (?:sub)?command|\bdeprecated\b", text):
         causes.append("capability")
     return tuple(dict.fromkeys(causes)) or ("command",)
+
+
+def persistence_barrier_retryable(result):
+    """Only a settled, pure temporary BLKFLSBUF rejection can be repeated.
+
+    A second flush submits no replacement payload. Ambiguous synchronization,
+    transport/medium errors, incomplete capture and mixed messages are held.
+    """
+    return bool(result is not None and result.actor_state == "terminated"
+        and result.returncode > 0 and not (result.interrupted or result.timed_out or result.truncated
+            or result.skipped or result.stop_kind or result.cleanup_causes)
+        and len(result.argv) == 3 and result.argv[:2] == ["blockdev", "--flushbufs"]
+        and not result.stdout.strip()
+        and re.fullmatch(r"blockdev: ioctl error on BLKFLSBUF: (?:Device or resource busy|Resource temporarily unavailable)",
+                         result.stderr.strip())
+        and set(command_failure_causes(result)) == {"access"})
 
 
 def command_failure_kind(result):

@@ -29,6 +29,16 @@ class TargetStateStop(CheckError):
         self.stop_details = dict(details or {})
 
 
+class ReaderContention(TargetStateStop):
+    """All observed foreign consumers are verified read-only whole-disk FDs.
+
+    This is a request for quiescence, never permission to ignore a consumer.
+    Only a supervised boundary may resolve it through fresh observations.
+    """
+    def __init__(self, message, details):
+        super().__init__("consumer-conflict", message, details)
+
+
 class SupervisionError(CheckError):
     """An unexpected internal failure, distinct from observed target state."""
     stop_kind = "supervisor-error"

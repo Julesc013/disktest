@@ -71,6 +71,7 @@ class Runner:
         self.cancel_grace = 10.0
         self.kill_grace = 30.0
         self.tick_check = None
+        self.reader_clear_check = None
         self.tick_interval = 30.0
         self.stall_seconds = 300.0
         self.state = 'quiescent'
@@ -1260,6 +1261,66 @@ class Runner:
                     self.ui.text('Choose a displayed action.', role='warning')
                 self._pause_controls(quitting, control)
 
+        def check_target():
+            nonlocal pause_seconds, pause_pending, cancel_pending
+            try:
+                self.tick_check()
+                return
+            except runtime_errors.ReaderContention as conflict:
+                if self.reader_clear_check is None or stopping is not None or self.ui.audit_failed:
+                    raise
+                active = worker_alive() or bool(process_supervision.owned_group_states(proc.pid))
+                # A waitable exit is deliberately not reaped yet. A previously
+                # completed command cannot become an interrupted command only
+                # because a transient reader was seen while draining its output.
+                suspended_at = None
+                if active:
+                    if (not pause_capable or Path(argv[0]).name not in ("dd", "fio")
+                            or conflict.stop_details.get("settled_boundary_only")):
+                        raise
+                    if not signal_child(signal.SIGSTOP):
+                        if worker_alive() or process_supervision.owned_group_states(proc.pid):
+                            raise
+                    deadline = time.monotonic() + 5.0
+                    while True:
+                        control_state._raise_if_session_stopped(self)
+                        if cancel_pending:
+                            raise runtime_errors.SessionStopped("Session stop during reader ownership wait")
+                        states = process_supervision.owned_group_states(proc.pid)
+                        alive = worker_alive()
+                        if not alive and not states:
+                            active = False
+                            break
+                        if states and all(state in ('T', 't') for state in states):
+                            suspended_at = time.monotonic()
+                            break
+                        if time.monotonic() >= deadline:
+                            raise runtime_errors.TargetStateStop("consumer-conflict",
+                                "Cannot establish suspended worker tasks during reader ownership wait", conflict.stop_details)
+                        time.sleep(0.05)
+                self.state = 'paused' if active else 'completed'
+                try:
+                    self.reader_clear_check(conflict)
+                    control_state._raise_if_session_stopped(self)
+                    if cancel_pending or stopping is not None:
+                        raise runtime_errors.SessionStopped("Session stop during reader ownership wait")
+                    if active:
+                        states = process_supervision.owned_group_states(proc.pid)
+                        if (worker_alive() or states) and (not states or not all(state in ('T', 't') for state in states)):
+                            raise runtime_errors.TargetStateStop("consumer-conflict",
+                                "Worker suspension changed during reader ownership wait", conflict.stop_details)
+                        # A manual pause request or an existing pause menu owns
+                        # the next resume decision. Never send CONT past it.
+                        if not (menu or pause_pending or control_state.CONTROL_MAILBOX.pause_pending):
+                            if (worker_alive() or states) and not signal_child(signal.SIGCONT):
+                                raise runtime_errors.SupervisionError("Could not resume owned suspended worker")
+                            self.state = 'running'
+                    else:
+                        self.state = 'running'  # Complete normal stream/exit settlement.
+                finally:
+                    if suspended_at is not None and paused_at is None:
+                        pause_seconds += max(0.0, time.monotonic() - suspended_at)
+
         def finish_after_failure():
             """Drain/reap even when selector creation or audit output failed."""
             stop_started = stopping if stopping is not None else time.monotonic()
@@ -1398,8 +1459,8 @@ class Runner:
                         cancel_pending = True
                         self.stop_reason = 'Interrupted without an interactive terminal'
                 if self.tick_check and stopping is None and now - last_check >= self.tick_interval:
-                    self.tick_check()
-                    last_check = now
+                    check_target()
+                    now = last_check = time.monotonic()
                 leader_running = worker_alive()
                 group_observed = menu or not leader_running
                 group_states = process_supervision.owned_group_states(proc.pid) if group_observed else ['?']

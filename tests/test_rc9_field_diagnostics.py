@@ -328,3 +328,116 @@ class CompactFieldProjection(unittest.TestCase):
                 self.assertNotIn("Firmware next poll", output)
                 self.assertIn("Short self-test passed", output)
         self.assertEqual(sum(row["payload"].get("layout") == "task_progress" for row in rows), 30)
+
+
+class SelectiveScsiSsd(unittest.TestCase):
+    """Two anonymized SSD shapes, including the omitted VERIFY role.
+
+    Native SMART machine response is a constructed derivative, page text and
+    sense use the observed C-locale formats. No physical command execution.
+    """
+    def target(self):
+        d = device()
+        d.media, d.rpm = "ssd", 0
+        d.kernel_identity = {"serial": d.serial, "wwn": d.wwn}
+        d.block_geometry = {"size": d.size, "logical": d.logical, "physical": d.physical, "ioctl_verified": True}
+        return d
+
+    def sample(self, counter=50):
+        obj = capture("core")
+        obj["rotation_rate"] = 0
+        obj.pop("temperature", None)
+        obj.pop("scsi_grown_defect_list", None)
+        obj["scsi_error_counter_log"].pop("verify", None)
+        ext = capture("extended")
+        for key in ext:
+            if key.startswith("scsi_sas_port_"):
+                obj[key] = ext[key]
+        obj["smartctl"]["output"] = [line for line in obj["smartctl"]["output"]
+            if not line.strip().startswith(("Rotation Rate:", "Current Drive Temperature:", "Drive Trip Temperature:",
+                                            "Elements in grown defect list:", "Non-medium error count:"))]
+        obj["smartctl"]["output"] += ["Rotation Rate: Solid State Device", "Non-medium error count: %s" % counter]
+        return obj
+
+    def queue(self, samples, idle=True, page_status=0, verify=0, verify_sequence=None):
+        class PageQueue(Queue):
+            def run(inner, argv, **kwargs):
+                if argv[0] == "sg_logs" or "--desc" in argv:
+                    inner.history.append(list(argv))
+                    status = 0
+                    if "--desc" in argv:
+                        output = sense_hex(bytes([0x72, 0, 0, 0, 0, 0, 0, 0])) if idle else sense_hex(data)
+                    elif "--list" in argv:
+                        output = "Supported log pages log page  [0x0]:\n" + "".join(
+                            "  0x%02x        synthetic page\n" % page for page in (0,2,3,5,6,13,16,17,21,24))
+                    elif "--page=0x05" in argv:
+                        status = page_status
+                        value = verify if verify_sequence is None else next(verify_sequence)
+                        output = "Verify error counter log page  [0x5]\n  Total bytes processed = 100\n  Total uncorrected errors = %d\n" % value
+                    elif "--page=0x0d" in argv:
+                        output = "Temperature log page  [0xd]\n  Current temperature = 23 C\n  Reference temperature = 60 C\n"
+                    else:
+                        raise AssertionError(argv)
+                    return inner.command_finished(models.CommandResult(argv, status, output), inner.command_started(argv))
+                return super().run(argv, **kwargs)
+        data = fixed_sense()
+        data[15] = 0x80
+        return PageQueue([reply(x) for x in samples], sense=models.CommandResult(["sg_requests"], 0, sense_hex(data)))
+
+    def test_both_ssd_shapes_resolve_only_with_actual_independent_idle(self):
+        for counter in (50, 200):
+            for idle in (True, False):
+                with self.subTest(counter=counter, idle=idle):
+                    obj = self.sample(counter)
+                    queue = self.queue([obj, copy.deepcopy(obj)], idle)
+                    probe, dev = linux_discovery.Probe(queue), self.target()
+                    probe._enrich(dev, False)
+                    plan = plan_model.build_plan(dev, models.Config(platform="generic-linux"))
+                    self.assertEqual("read" in {step.key for step in plan}, idle, (dev.admission_findings, probe.last_smart_issues))
+                    self.assertEqual(dev.selftest_active, False if idle else None)
+                    self.assertEqual(dev.health["scsi_uncorrected_verify"], 0)
+                    self.assertEqual(dev.health["temperature"], 23)
+                    self.assertTrue(dev.health["scsi_grown_defect_not_requested"])
+                    self.assertNotIn("scsi_grown_defect_list", dev.health)
+                    self.assertFalse(any(set(argv) & {"-x", "-a", "-A"} for argv in queue.history if argv[0] == "smartctl"))
+                    self.assertEqual(sum("--list" in argv for argv in queue.history), 1)
+                    self.assertEqual(len(probe.last_smart_query["supplementary"]), 3)
+                    # Fresh selected pages are read again, proven capability
+                    # list is reused. Final/current evidence is never cached.
+                    probe.smart(dev)
+                    self.assertEqual(sum("--list" in argv for argv in queue.history), 1)
+                    self.assertEqual(sum("--page=0x05" in argv for argv in queue.history), 2)
+                    self.assertEqual(sum("--page=0x0d" in argv for argv in queue.history), 2)
+
+    def test_real_counter_growth_and_failed_advertised_page_do_not_qualify(self):
+        obj = self.sample()
+        for failure in (True, False):
+            with self.subTest(failure=failure):
+                queue = self.queue([obj, copy.deepcopy(obj)], page_status=1 if failure else 0,
+                                   verify_sequence=iter([0, 1]))
+                probe, dev = linux_discovery.Probe(queue), self.target()
+                probe._enrich(dev, False)
+                if failure:
+                    self.assertTrue(probe.last_smart_issues)
+                    self.assertEqual([s.key for s in plan_model.build_plan(dev, models.Config(platform="generic-linux"))],
+                                     ["baseline", "post"])
+                else:
+                    self.assertFalse(probe.last_smart_issues, probe.last_smart_issues)
+                    _, issues = probe.smart(dev)
+                    self.assertTrue(any("health changed" in issue for issue in issues), issues)
+        queue = self.queue([self.sample(50), self.sample(51)])
+        probe, dev = linux_discovery.Probe(queue), self.target()
+        probe._enrich(dev, False)
+        _, issues = probe.smart(dev)
+        self.assertTrue(any("non-medium errors increased" in issue for issue in issues), issues)
+
+    def test_selected_log_shape_decoder_rejects_wrong_page_duplicate_and_truncated(self):
+        page = "Temperature log page  [0xd]\n  Current temperature = 23 C\n  Reference temperature = 60 C\n"
+        for text, truncated in ((page.replace("0xd", "0x5"), False), (page + "  Current temperature = 30 C\n", False),
+                                (page, True), (page.replace("23 C", "255 C"), False)):
+            with self.subTest(text=text, truncated=truncated):
+                result = models.CommandResult(["sg_logs"], 0, text, truncated=truncated)
+                with self.assertRaises(ValueError):
+                    health_observation.scsi_selected_log_metrics(13, result)
+        actual = models.CommandResult(["sg_logs"], 0, page)
+        self.assertEqual(health_observation.scsi_selected_log_metrics(13, actual), {"temperature": 23, "temperature_trip": 60})

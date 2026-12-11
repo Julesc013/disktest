@@ -89,6 +89,7 @@ class Device:
     security: Dict[str, Any] = field(default_factory=dict)
     diagnostic_gap: Dict[str, Any] = field(default_factory=dict)
     diagnostic_health: List[Dict[str, Any]] = field(default_factory=list)
+    scsi_log_pages: List[int] = field(default_factory=list)
 
     def identity(self):
         return (self.serial, self.model, self.wwn, self.size, self.logical,

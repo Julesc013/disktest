@@ -148,7 +148,7 @@ class SimRunner(command_runner.Runner):
             if self.selftest_polls >= (1 if self.scenario == "sas-short-same-hour" else 2):
                 self.selftest_active = False
                 self.selftest_sequence += 1
-                if self.scenario == "sas-short-same-hour":
+                if self.scenario in ("sas-short-same-hour", "hpe-ssd", "hpe-unknown-defects"):
                     self.scsi_history.insert(0, self.scsi_record(self.selftest_kind, 100))
                     self.scsi_history = self.scsi_history[:20]
         active = self.selftest_active
@@ -198,11 +198,19 @@ class SimRunner(command_runner.Runner):
             obj["scsi_self_test_0"] = {"code": {"value": self.selftest_kind},
                                       "result": {"value": 0, "string": "Completed"},
                                       "power_on_time": {"hours": 1000 + self.selftest_sequence}}
-            if self.scenario == "sas-short-same-hour":
+            if self.scenario in ("sas-short-same-hour", "hpe-ssd", "hpe-unknown-defects"):
                 obj.update({"scsi_self_test_%d" % index: copy.deepcopy(record)
                             for index, record in enumerate(self.scsi_history)})
             if active:
                 lines.append("Self-test execution status:\t\t90% of test remaining")
+            if self.scenario in ("hpe-ssd", "hpe-unknown-defects"):
+                obj.update(scsi_vendor=dev.vendor, scsi_product=dev.model, scsi_revision=dev.firmware,
+                           smart_support={"available": True, "enabled": True},
+                           scsi_background_scan={"status": {"value": 1}},
+                           scsi_self_test_status={"in_progress": active})
+                lines.extend(["Background scan results log", "  Status: scan is active", ""])
+                if self.scenario == "hpe-ssd":
+                    lines.append("Non-medium error count: 50")
             lines += ["Elements in grown defect list: %s" % obj["scsi_grown_defect_list"],
                       "Read/write/verify total uncorrected errors: %s/0/0" % obj["scsi_error_counter_log"]["read"]["total_uncorrected_errors"]]
             if self.scenario == "hpe-unknown-defects":
@@ -269,6 +277,10 @@ class SimRunner(command_runner.Runner):
             if self.scenario == "nvme-temperature":
                 result.returncode = 8  # smartctl's current-health bit; no command error.
             obj = self.telemetry()
+            if self.scenario == "hpe-ssd" and "-i" in argv and not {"-A", "-x", "-a"}.intersection(argv):
+                obj.pop("scsi_grown_defect_list", None)
+                obj["smartctl"]["output"] = [line for line in obj["smartctl"]["output"]
+                                            if not line.startswith("Elements in grown defect list:")]
             obj.setdefault("smartctl", {})["exit_status"] = result.returncode
             result.stdout = json.dumps(obj, indent=2) + "\n"
         elif name == "sg_requests":
@@ -407,7 +419,18 @@ class SimRunner(command_runner.Runner):
                 result.returncode = 1
                 result.stderr = "Synthetic native capacity unavailable\n"
         elif name == "sg_logs":
-            result.stdout = "[SYNTHETIC] Supported log pages: read/write/verify error counters, temperature, self-test\n  Total uncorrected read errors: %d\n  Temperature: 32 C\n" % int(self.medium_failed)
+            if self.scenario in ("hpe-ssd", "hpe-unknown-defects") and "--readonly" in argv:
+                if "--list" in argv:
+                    result.stdout = "Supported log pages log page  [0x0]:\n" + "".join(
+                        "  0x%02x        Synthetic supported log page\n" % page for page in (0, 2, 3, 5, 6, 13, 16, 17, 21))
+                elif "--page=0x0d" in argv:
+                    result.stdout = "Temperature log page  [0xd]\n  Current temperature = 32 C\n  Reference temperature = 60 C\n"
+                elif "--page=0x05" in argv:
+                    result.stdout = "Verify error counter log page  [0x5]\n  Total uncorrected errors = 0\n"
+                elif "--page=0x06" in argv:
+                    result.stdout = "Non-medium error log page  [0x6]\n  Non-medium error count = 50\n"
+            else:
+                result.stdout = "[SYNTHETIC] Supported log pages: read/write/verify error counters, temperature, self-test\n  Total uncorrected read errors: %d\n  Temperature: 32 C\n" % int(self.medium_failed)
         elif name in ("journalctl", "dmesg") and self.scenario == "other-disk-events":
             stamp = datetime.datetime.now().astimezone().isoformat(timespec="seconds")
             result.stdout = (stamp + " fixture kernel: sd 3:0:0:0: [sdf] tag#1 FAILED Result: hostbyte=DID_OK driverbyte=DRIVER_OK\n" +
@@ -443,6 +466,7 @@ class SimProbe(linux_discovery.Probe):
             with self.ui.native_purpose('Identity and health' if verbose else 'Identity recheck'):
                 obj, issues = self.smart(current, announce=verbose)
             current.health = health_observation.decode_health(obj)
+            current.scsi_log_pages = list(self.last_scsi_log_pages)
             current.selftest_active = disk_health.selftest_state(obj, current.protocol)[0]
             admission.record_diagnostic_admission(current, obj, issues, self.last_smart_query)
         if verbose:

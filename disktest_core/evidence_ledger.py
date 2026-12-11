@@ -216,6 +216,23 @@ class EvidenceLedger:
             return
         if category in ("capability", "access", "command"):
             original = self.command_record(finding["evidence"])
+            if remedy == "persistence-repeat" and state == "resolved":
+                replacement = self.command_record(evidence, successful=True,
+                                                  since=original["provenance"]["finished_monotonic"])
+                before = self.runner._terminal_sources.get(original["command_id"])
+                after = self.runner._terminal_sources.get(replacement["command_id"])
+                controller = vars(self.runner).get("recovery_controller")
+                route = next((item for item in getattr(controller, "routes", {}).values()
+                    if item.identifier == getattr(after, "recovery_route_id", "") and item.kind == "persistence-repeat"), None)
+                receipt = getattr(after, "dispatch_receipt", None)
+                if (route is None or before is None or not command_contracts.persistence_barrier_retryable(before)
+                        or after.recovery_owner_id != controller.identifier
+                        or not isinstance(receipt, dispatch.DispatchReceipt) or not receipt.settled
+                        or controller.dispatch_receipts.get(receipt.reservation_id) != receipt
+                        or (route.original_command != original["command_id"] and before.recovery_route_id != route.identifier)
+                        or replacement["argv"] != original["argv"]):
+                    raise runtime_errors.CheckError("Persistence closure needs this exact admitted successful repeat")
+                return
             if remedy == "compatibility" and state == "resolved":
                 replacement = self.command_record(evidence, successful=True,
                                                   since=original["provenance"]["finished_monotonic"])

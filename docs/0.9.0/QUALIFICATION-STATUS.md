@@ -1,5 +1,9 @@
 # DiskTest 0.9.0 candidate qualification status
 
+## RC9 published and independently verified
+
+The [RC9 prerelease](https://github.com/Julesc013/disktest/releases/tag/v0.9.0-rc.9) was published from `430bb4ce51f4541e8ce15bb9556d540103385b74` on 11 December 2026 13:20:22 AEDT. [Final candidate workflow](https://github.com/Julesc013/disktest/actions/runs/48694622458) and [retained public-delivery receipts](rc9/receipts/publication-430bb4c/README.md) establish G1–G9 and G10 independently for the exact public bytes. All seven assets were downloaded and checked, all 10 smoke/entry checks passed. Prior RC7 and RC8 publications, main and stable remain preserved. Keep the released tag/assets unchanged. Next is the authorized physical workshop retest and actual hardware/operator/stable evidence, not stable promotion or a claim of guaranteed completion.
+
 ## RC9 development-source qualification reviewed
 
 [RC9](rc9/receipts/qualification-2f3d3e5/README.md) addresses the workshop ownership-race, diagnostic-admission, recovery and recording defects. The [actual hosted development-source qualification](https://github.com/Julesc013/disktest/actions/runs/48690729664) passed on `2f3d3e52a9d8fb54a933b8aa322404643dfa964b`. Reviewed G1–G9 evidence is available for sealing; actual candidate publication and independent fresh-public-download verification remain separate. Stable and physical acceptance remain open.

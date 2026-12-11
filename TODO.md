@@ -8,7 +8,7 @@
 - [x] Repair the overnight ownership/worker-exit race, bounded read-only consumer rechecks, long-stage advisory locks and exact persistence-barrier retry.
 - [x] Add actual disposable-file exit/suspend regressions, independently selected SCSI SSD diagnostic routes and workshop-scale synthetic completion/missing-evidence controls.
 - [x] Complete fresh development-source software and delivery qualification and review G1–G9 evidence.
-- [ ] Seal the reviewed inputs, complete final exact-source candidate qualification, publish RC9 and independently verify all public assets.
+- [x] Seal the reviewed inputs, complete final exact-source candidate qualification, publish RC9 and independently verify all public assets.
 - [ ] Run independent controlled physical diagnosis and stable G11 acceptance.
 
 [RC9 plan](docs/0.9.0/rc9/PLAN.md)

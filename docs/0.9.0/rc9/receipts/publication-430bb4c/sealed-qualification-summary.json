@@ -1,0 +1,98 @@
+{
+  "version": "0.9.0-rc.9",
+  "commit": "430bb4ce51f4541e8ce15bb9556d540103385b74",
+  "runtime_tree_sha256": "2b21f4a48d8d2d7328773d2b7bcd5a95f6e985e97ccd4cf8506890b676eb6c83",
+  "workflow_url": "https://github.com/Julesc013/disktest/actions/runs/48694622458",
+  "artifact_id": 16479556769,
+  "artifact_sha256": "3d8bae42b06b8a5abaaac475067b4a453b15f027080b5ac5d733405fb99cc753",
+  "validation_sha256": "fea660ba25a539dffbc203f720383fd3ed60d4b46a21b53ea4a8fb8e0b1a17a2",
+  "performance": {
+    "status": "passed",
+    "case_count": 5,
+    "measured_processes": 100,
+    "source_sha256": "1a8ae2b941e90e6ee3c0a15bcc8c76fbebb3943c7328658fea3930b21c7b2d20",
+    "baseline_commit": "840b189a5555903ac989dfbb03f5909ce1127898"
+  },
+  "performance_budget_failures": [],
+  "methods_per_lane": 2317,
+  "native_checks": 67,
+  "lifecycle_checks": 93,
+  "text_acceptance": {
+    "transcripts": {
+      "cases": 275,
+      "manifest_sha256": "0464ff4c2de4a5f7c94bddf07b685dca95f7af539ec7ce306dd08a0f8bbf1965"
+    },
+    "startup": {
+      "cases": 130,
+      "viewports": 411,
+      "prompts": 1217,
+      "manifest_sha256": "8ebea30d594ea07f611c586f0d22c58b5b301004232bbf393e4414b252055bfd"
+    },
+    "control": {
+      "captured_version": "0.9.0-rc.9",
+      "current_runtime_bound": true,
+      "scope": "current 0.9.0-rc.9 control captures",
+      "sessions": 19,
+      "images": 0,
+      "text_viewports": 44,
+      "physical_hardware_qualified": false,
+      "frame_check": "exact terminal-cell replay and raw-prefix witnesses",
+      "manifest_sha256": "df1574eefc9c5361d98c2dcdcf509f81be7c7019505f43200cb8b56fd9104b54"
+    },
+    "route": {
+      "status": "passed",
+      "cases": 138,
+      "images": 195,
+      "physical_target_operations": 0,
+      "manifest_sha256": "27403eff0e01f5f8d0941d8f990d95dab7d1542f8f7a62dc0fa256ffd95782b4"
+    },
+    "screens": {
+      "schema": 1,
+      "status": "complete",
+      "registered_screens": 82,
+      "with_representative_frames": 82,
+      "semantic_frame_bindings": 414,
+      "closed_screen_contracts": 82,
+      "remaining": [],
+      "physical_or_operator_qualification": false
+    }
+  },
+  "package": {
+    "file": "DiskTest-0.9.0-rc.9-python.zip",
+    "bytes": 120393139,
+    "sha256": "1f3bbac467b02b8d172d3cfcd7df9472a7588db504e68edb5776a46e6221d3dc",
+    "commit": "430bb4ce51f4541e8ce15bb9556d540103385b74",
+    "tree": "94ae21d64d15ea7c8a793b850dc56b206915d0fa"
+  },
+  "files": {
+    "DiskTest-0.9.0-rc.9-python.zip": {
+      "sha256": "1f3bbac467b02b8d172d3cfcd7df9472a7588db504e68edb5776a46e6221d3dc",
+      "bytes": 120393139
+    },
+    "DiskTest-0.9.0-rc.9.pyz": {
+      "sha256": "377b3badd8c60772c213edf00877f60532e60833fba2d2f0680fcb8e244f6a3a",
+      "bytes": 1469917
+    },
+    "disktest-0.9.0rc9-py3-none-any.whl": {
+      "sha256": "df94224f0b1cd8c1c5b017b3947663a30cf8decd489b0b5b7029e95f616addea",
+      "bytes": 1481002
+    },
+    "disktest-0.9.0rc9.tar.zst": {
+      "sha256": "ed7cc29df42ce93f1136126b4b4251ecebbdbcecf7b32dcf940ab376e7c31c03",
+      "bytes": 290680
+    },
+    "DELIVERY_MANIFEST.json": {
+      "sha256": "c34bb5574870f013111dc5d493fb6403c7b5b3657ae67b1014e7ad25dfa99d93",
+      "bytes": 7639
+    },
+    "VALIDATION.json": {
+      "sha256": "fea660ba25a539dffbc203f720383fd3ed60d4b46a21b53ea4a8fb8e0b1a17a2",
+      "bytes": 19819328
+    },
+    "SHA256SUMS": {
+      "sha256": "1d165969d128ef1a44eae231a054d287831b339cbdba729807804e59e9550cd7",
+      "bytes": 551
+    }
+  },
+  "physical_qualification": false
+}

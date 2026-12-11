@@ -1,0 +1,195 @@
+{
+  "anonymous_public_downloads": true,
+  "assets": [
+    {
+      "api_digest": "sha256:a8f5e5d7006063f8a5144e88fb1de1d973e653f6707d385a12aadc5c3a07fd84",
+      "bytes": 7639,
+      "id": 863316082,
+      "name": "DELIVERY_MANIFEST.json",
+      "sha256": "a8f5e5d7006063f8a5144e88fb1de1d973e653f6707d385a12aadc5c3a07fd84"
+    },
+    {
+      "api_digest": "sha256:1f3bbac467b02b8d172d3cfcd7df9472a7588db504e68edb5776a46e6221d3dc",
+      "bytes": 120393139,
+      "id": 863316460,
+      "name": "DiskTest-0.9.0-rc.9-python.zip",
+      "sha256": "1f3bbac467b02b8d172d3cfcd7df9472a7588db504e68edb5776a46e6221d3dc"
+    },
+    {
+      "api_digest": "sha256:377b3badd8c60772c213edf00877f60532e60833fba2d2f0680fcb8e244f6a3a",
+      "bytes": 1469917,
+      "id": 863317045,
+      "name": "DiskTest-0.9.0-rc.9.pyz",
+      "sha256": "377b3badd8c60772c213edf00877f60532e60833fba2d2f0680fcb8e244f6a3a"
+    },
+    {
+      "api_digest": "sha256:5e30855eb1ea784aa137c5cbca4c603674b30dba2a1fa6a13af731734013c79c",
+      "bytes": 551,
+      "id": 863317368,
+      "name": "SHA256SUMS",
+      "sha256": "5e30855eb1ea784aa137c5cbca4c603674b30dba2a1fa6a13af731734013c79c"
+    },
+    {
+      "api_digest": "sha256:fea660ba25a539dffbc203f720383fd3ed60d4b46a21b53ea4a8fb8e0b1a17a2",
+      "bytes": 19819328,
+      "id": 863317646,
+      "name": "VALIDATION.json",
+      "sha256": "fea660ba25a539dffbc203f720383fd3ed60d4b46a21b53ea4a8fb8e0b1a17a2"
+    },
+    {
+      "api_digest": "sha256:df94224f0b1cd8c1c5b017b3947663a30cf8decd489b0b5b7029e95f616addea",
+      "bytes": 1481002,
+      "id": 863318097,
+      "name": "disktest-0.9.0rc9-py3-none-any.whl",
+      "sha256": "df94224f0b1cd8c1c5b017b3947663a30cf8decd489b0b5b7029e95f616addea"
+    },
+    {
+      "api_digest": "sha256:ed7cc29df42ce93f1136126b4b4251ecebbdbcecf7b32dcf940ab376e7c31c03",
+      "bytes": 290680,
+      "id": 863318479,
+      "name": "disktest-0.9.0rc9.tar.zst",
+      "sha256": "ed7cc29df42ce93f1136126b4b4251ecebbdbcecf7b32dcf940ab376e7c31c03"
+    }
+  ],
+  "check_results": [
+    {
+      "check": "extracted source version",
+      "exit": 0,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout_sha256": "78af1914d56e7c74a3a2234a1a0f07d3316dad9837ae165640880f026c23bee8"
+    },
+    {
+      "check": "extracted source safe synthetic plan",
+      "exit": 0,
+      "stderr_sha256": "323048627664a2216a711629e630adbe025da66ce35f143291ab5f2024090533",
+      "stdout_sha256": "86e59ba5f0ea0b5f892be90785db45aeaf6a4e03d0e1f7316f71bfaf4658dc95"
+    },
+    {
+      "check": "public pyz version",
+      "exit": 0,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout_sha256": "78af1914d56e7c74a3a2234a1a0f07d3316dad9837ae165640880f026c23bee8"
+    },
+    {
+      "check": "public pyz safe synthetic plan",
+      "exit": 0,
+      "stderr_sha256": "6cac9cb33900f7743de9b2f4d63a24d2d5e0802e18fa577b1a38049be9c8730d",
+      "stdout_sha256": "f4ef201a16554c05ef3e33410bb44a54d301477687422efaf9f3b56d7906cab4"
+    },
+    {
+      "check": "disposable ordinary venv",
+      "exit": 0,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "check": "offline public wheel install",
+      "exit": 0,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout_sha256": "fc74384087aefe1168adfbdaae7372be4aa0c470ae935bcb1ffac1b88081968f"
+    },
+    {
+      "check": "installed wheel version",
+      "exit": 0,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout_sha256": "78af1914d56e7c74a3a2234a1a0f07d3316dad9837ae165640880f026c23bee8"
+    },
+    {
+      "check": "installed wheel safe synthetic plan",
+      "exit": 0,
+      "stderr_sha256": "ae9840440d26a373ac849842c1f1f5f276b393e98126f1787b88d8023ea7c66d",
+      "stdout_sha256": "a702f140c8a508f982cc615f2dd4654e28d49afe037984125752c056a7972a2c"
+    },
+    {
+      "check": "Zstandard source rebuild",
+      "exit": 0
+    },
+    {
+      "check": "Downloaded managed lifecycle from 0.9.0-rc.8",
+      "count": 89,
+      "exit": 0,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout_sha256": "e42c6b757a7b99ffec6856a48cbc614660d4809c1fbfdbac1b8939526dde39a2",
+      "workshop_transition": {
+        "cleanup_transaction": "20261211T022140Z-737ed6d1c8b9",
+        "cleanup_verified": true,
+        "doctor_verified": true,
+        "from": "0.9.0-rc.8",
+        "historical_installer_sha256": "0aea6b203178498b86513913c7375ab6879a750dad218aaa4043b961b98c5885",
+        "reinstall_verified": true,
+        "reupgrade_verified": true,
+        "rollback_verified": true,
+        "to": "0.9.0-rc.9",
+        "uninstall_idempotent": true,
+        "upgrade_transaction": "20261211T022134Z-7a833feab7a4"
+      }
+    }
+  ],
+  "commit": "430bb4ce51f4541e8ce15bb9556d540103385b74",
+  "draft": false,
+  "generated_at_utc": "2026-12-11T02:21:51.600642+00:00",
+  "github_immutable_flag": false,
+  "independent_exact_rebuild_and_validation": true,
+  "operator_qualification": false,
+  "physical_qualification": false,
+  "prerelease": true,
+  "preserved_rc7": {
+    "commit": "002ef53ffe07167a6334713125ac702bafb2b03f",
+    "tag": "v0.9.0-rc.7",
+    "unchanged": true
+  },
+  "preserved_rc8": {
+    "commit": "840b189a5555903ac989dfbb03f5909ce1127898",
+    "tag": "v0.9.0-rc.8",
+    "unchanged": true
+  },
+  "preserved_release": {
+    "assets_unchanged": true,
+    "commit": "f97f8f31b9fe8701a4ca7dd659e0a1bc809f5961",
+    "comparison": "recorded tag and public asset metadata SHA-256",
+    "github_immutable_flag": false,
+    "latest_stable": "v0.8.5",
+    "main_baseline_commit": "bb5dda89f516231fb27edff3dd56f7c3e63a52c2",
+    "main_commit": "367e59f98f16512a678aa194628821c87a4e5681",
+    "main_diff_scope": "README.md and pinned AGENTS.md",
+    "main_stable_code_preserved": true,
+    "release_id": 473170023,
+    "tag": "v0.9.0-rc.5"
+  },
+  "published_at": "2026-12-11T02:20:22Z",
+  "readiness": {
+    "gates": [
+      "R5-G1",
+      "R5-G2",
+      "R5-G3",
+      "R5-G4",
+      "R5-G5",
+      "R5-G6",
+      "R5-G7",
+      "R5-G8",
+      "R5-G9"
+    ],
+    "register": "docs/0.9.0/rc5/RELEASE-READINESS.json",
+    "register_sha256": "ffd5ead9ab2b774f4a6ec12e278ae1dd81be3c4df8db0d89de6047585bf970dd",
+    "required": true,
+    "source": {
+      "algorithm": "sha256-tracked-inputs-v1",
+      "sha256": "c5fa6c959431ce6ca55fb9bbee5c8229b3ad5359a78e770c12e49fb6e1b54074"
+    },
+    "stable_components": [],
+    "status": "passed",
+    "version": "0.9.0-rc.9"
+  },
+  "release_id": 477582692,
+  "release_url": "https://github.com/Julesc013/disktest/releases/tag/v0.9.0-rc.9",
+  "repository": "Julesc013/disktest",
+  "runtime_tree_sha256": "2b21f4a48d8d2d7328773d2b7bcd5a95f6e985e97ccd4cf8506890b676eb6c83",
+  "schema": 1,
+  "screen_contracts": 82,
+  "status": "passed",
+  "tag": "v0.9.0-rc.9",
+  "tree": "94ae21d64d15ea7c8a793b850dc56b206915d0fa",
+  "validation_sha256": "fea660ba25a539dffbc203f720383fd3ed60d4b46a21b53ea4a8fb8e0b1a17a2",
+  "version": "0.9.0-rc.9",
+  "workflow_url": "https://github.com/Julesc013/disktest/actions/runs/48694622458"
+}

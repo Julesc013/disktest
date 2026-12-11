@@ -1,0 +1,50 @@
+{
+  "status": "public_bytes_verified",
+  "scope": "Independent anonymous public asset downloads and full SHA-256 comparison; independent local candidate rebuild plus exact public manifest provenance comparison",
+  "commit": "430bb4ce51f4541e8ce15bb9556d540103385b74",
+  "files": {
+    "DELIVERY_MANIFEST.json": {
+      "bytes": 7639,
+      "sha256": "a8f5e5d7006063f8a5144e88fb1de1d973e653f6707d385a12aadc5c3a07fd84",
+      "matches_api": true
+    },
+    "DiskTest-0.9.0-rc.9-python.zip": {
+      "bytes": 120393139,
+      "sha256": "1f3bbac467b02b8d172d3cfcd7df9472a7588db504e68edb5776a46e6221d3dc",
+      "matches_api": true
+    },
+    "DiskTest-0.9.0-rc.9.pyz": {
+      "bytes": 1469917,
+      "sha256": "377b3badd8c60772c213edf00877f60532e60833fba2d2f0680fcb8e244f6a3a",
+      "matches_api": true
+    },
+    "disktest-0.9.0rc9-py3-none-any.whl": {
+      "bytes": 1481002,
+      "sha256": "df94224f0b1cd8c1c5b017b3947663a30cf8decd489b0b5b7029e95f616addea",
+      "matches_api": true
+    },
+    "disktest-0.9.0rc9.tar.zst": {
+      "bytes": 290680,
+      "sha256": "ed7cc29df42ce93f1136126b4b4251ecebbdbcecf7b32dcf940ab376e7c31c03",
+      "matches_api": true
+    },
+    "SHA256SUMS": {
+      "bytes": 551,
+      "sha256": "5e30855eb1ea784aa137c5cbca4c603674b30dba2a1fa6a13af731734013c79c",
+      "matches_api": true
+    },
+    "VALIDATION.json": {
+      "bytes": 19819328,
+      "sha256": "fea660ba25a539dffbc203f720383fd3ed60d4b46a21b53ea4a8fb8e0b1a17a2",
+      "matches_api": true
+    }
+  },
+  "payloads_and_validation_byte_identical": true,
+  "strict_local_release_rebuild": {
+    "status": "manifest_provenance_difference",
+    "actual_error": "DELIVERY_MANIFEST.json differs from an independent build of the exact commit",
+    "cause": "Local zstd v1.5.7 versus publisher and hosted verifier v1.6.0; the exact downloaded manifest differs only in the source_encoder field and checksums reflect it. All four distribution payloads and validation bytes match."
+  },
+  "independent_hosted_public_rebuild": "passed",
+  "physical_qualification": false
+}

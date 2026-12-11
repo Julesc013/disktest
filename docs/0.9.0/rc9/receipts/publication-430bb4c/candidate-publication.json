@@ -1,0 +1,87 @@
+{
+  "schema_version": 1,
+  "repository": "Julesc013/disktest",
+  "version": "0.9.0-rc.9",
+  "tag": "v0.9.0-rc.9",
+  "commit": "430bb4ce51f4541e8ce15bb9556d540103385b74",
+  "mode": "publish",
+  "status": "passed",
+  "action": "published_verified",
+  "source_branch": "release/disktest-0.9.0-rc.9",
+  "product": "disktest",
+  "prerelease": true,
+  "make_latest": false,
+  "release_readiness": {
+    "required": true,
+    "status": "passed",
+    "version": "0.9.0-rc.9",
+    "source": {
+      "algorithm": "sha256-tracked-inputs-v1",
+      "sha256": "c5fa6c959431ce6ca55fb9bbee5c8229b3ad5359a78e770c12e49fb6e1b54074"
+    },
+    "register": "docs/0.9.0/rc5/RELEASE-READINESS.json",
+    "register_sha256": "ffd5ead9ab2b774f4a6ec12e278ae1dd81be3c4df8db0d89de6047585bf970dd",
+    "gates": [
+      "R5-G1",
+      "R5-G2",
+      "R5-G3",
+      "R5-G4",
+      "R5-G5",
+      "R5-G6",
+      "R5-G7",
+      "R5-G8",
+      "R5-G9"
+    ],
+    "stable_components": []
+  },
+  "authorization": {
+    "method": "generate_release_notes",
+    "repository": "Julesc013/disktest",
+    "tag": "v0.9.0-rc.9",
+    "commit": "430bb4ce51f4541e8ce15bb9556d540103385b74"
+  },
+  "release_id": 477582692,
+  "url": "https://github.com/Julesc013/disktest/releases/tag/v0.9.0-rc.9",
+  "previous_latest": {
+    "id": 468526072,
+    "tag": "v0.8.5"
+  },
+  "missing_assets": [],
+  "assets": {
+    "DiskTest-0.9.0-rc.9-python.zip": {
+      "bytes": 120393139,
+      "sha256": "1f3bbac467b02b8d172d3cfcd7df9472a7588db504e68edb5776a46e6221d3dc",
+      "label": "DiskTest 0.9.0 RC 9 (installable)"
+    },
+    "DiskTest-0.9.0-rc.9.pyz": {
+      "bytes": 1469917,
+      "sha256": "377b3badd8c60772c213edf00877f60532e60833fba2d2f0680fcb8e244f6a3a",
+      "label": "DiskTest 0.9.0 RC 9 (portable)"
+    },
+    "disktest-0.9.0rc9-py3-none-any.whl": {
+      "bytes": 1481002,
+      "sha256": "df94224f0b1cd8c1c5b017b3947663a30cf8decd489b0b5b7029e95f616addea",
+      "label": "DiskTest 0.9.0 RC 9 (wheel)"
+    },
+    "disktest-0.9.0rc9.tar.zst": {
+      "bytes": 290680,
+      "sha256": "ed7cc29df42ce93f1136126b4b4251ecebbdbcecf7b32dcf940ab376e7c31c03",
+      "label": "DiskTest 0.9.0 RC 9 (source)"
+    },
+    "DELIVERY_MANIFEST.json": {
+      "bytes": 7639,
+      "sha256": "a8f5e5d7006063f8a5144e88fb1de1d973e653f6707d385a12aadc5c3a07fd84",
+      "label": "DiskTest 0.9.0 RC 9 (manifest)"
+    },
+    "VALIDATION.json": {
+      "bytes": 19819328,
+      "sha256": "fea660ba25a539dffbc203f720383fd3ed60d4b46a21b53ea4a8fb8e0b1a17a2",
+      "label": "DiskTest 0.9.0 RC 9 (validation)"
+    },
+    "SHA256SUMS": {
+      "bytes": 551,
+      "sha256": "5e30855eb1ea784aa137c5cbca4c603674b30dba2a1fa6a13af731734013c79c",
+      "label": "DiskTest 0.9.0 RC 9 (checksums)"
+    }
+  }
+}

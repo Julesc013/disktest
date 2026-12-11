@@ -1,0 +1,70 @@
+{
+  "tag": "v0.9.0-rc.9",
+  "commit": "430bb4ce51f4541e8ce15bb9556d540103385b74",
+  "published_at": "2026-12-11T02:20:22Z",
+  "release_id": 477582692,
+  "url": "https://github.com/Julesc013/disktest/releases/tag/v0.9.0-rc.9",
+  "title": "DiskTest 0.9.0 RC 9",
+  "prerelease": true,
+  "draft": false,
+  "immutable": false,
+  "latest_stable": "v0.8.5",
+  "assets": [
+    {
+      "name": "DELIVERY_MANIFEST.json",
+      "sha256": "a8f5e5d7006063f8a5144e88fb1de1d973e653f6707d385a12aadc5c3a07fd84",
+      "bytes": 7639,
+      "id": 863316082,
+      "url": "https://github.com/Julesc013/disktest/releases/download/v0.9.0-rc.9/DELIVERY_MANIFEST.json",
+      "state": "uploaded"
+    },
+    {
+      "name": "DiskTest-0.9.0-rc.9-python.zip",
+      "sha256": "1f3bbac467b02b8d172d3cfcd7df9472a7588db504e68edb5776a46e6221d3dc",
+      "bytes": 120393139,
+      "id": 863316460,
+      "url": "https://github.com/Julesc013/disktest/releases/download/v0.9.0-rc.9/DiskTest-0.9.0-rc.9-python.zip",
+      "state": "uploaded"
+    },
+    {
+      "name": "DiskTest-0.9.0-rc.9.pyz",
+      "sha256": "377b3badd8c60772c213edf00877f60532e60833fba2d2f0680fcb8e244f6a3a",
+      "bytes": 1469917,
+      "id": 863317045,
+      "url": "https://github.com/Julesc013/disktest/releases/download/v0.9.0-rc.9/DiskTest-0.9.0-rc.9.pyz",
+      "state": "uploaded"
+    },
+    {
+      "name": "disktest-0.9.0rc9-py3-none-any.whl",
+      "sha256": "df94224f0b1cd8c1c5b017b3947663a30cf8decd489b0b5b7029e95f616addea",
+      "bytes": 1481002,
+      "id": 863318097,
+      "url": "https://github.com/Julesc013/disktest/releases/download/v0.9.0-rc.9/disktest-0.9.0rc9-py3-none-any.whl",
+      "state": "uploaded"
+    },
+    {
+      "name": "disktest-0.9.0rc9.tar.zst",
+      "sha256": "ed7cc29df42ce93f1136126b4b4251ecebbdbcecf7b32dcf940ab376e7c31c03",
+      "bytes": 290680,
+      "id": 863318479,
+      "url": "https://github.com/Julesc013/disktest/releases/download/v0.9.0-rc.9/disktest-0.9.0rc9.tar.zst",
+      "state": "uploaded"
+    },
+    {
+      "name": "SHA256SUMS",
+      "sha256": "5e30855eb1ea784aa137c5cbca4c603674b30dba2a1fa6a13af731734013c79c",
+      "bytes": 551,
+      "id": 863317368,
+      "url": "https://github.com/Julesc013/disktest/releases/download/v0.9.0-rc.9/SHA256SUMS",
+      "state": "uploaded"
+    },
+    {
+      "name": "VALIDATION.json",
+      "sha256": "fea660ba25a539dffbc203f720383fd3ed60d4b46a21b53ea4a8fb8e0b1a17a2",
+      "bytes": 19819328,
+      "id": 863317646,
+      "url": "https://github.com/Julesc013/disktest/releases/download/v0.9.0-rc.9/VALIDATION.json",
+      "state": "uploaded"
+    }
+  ]
+}

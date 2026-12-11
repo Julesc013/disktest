@@ -215,17 +215,19 @@ def validate_managed_lifecycle(report, root, version, commit, package):
             [row.get("status") for row in guards if isinstance(row, dict)] == [0, 125, 125, 0],
             "Managed lifecycle is missing administrator entry/trust refusal evidence")
 
-    if version == "0.9.0-rc.8":
+    if version in ("0.9.0-rc.8", "0.9.0-rc.9"):
+        previous = "0.9.0-rc.8" if version == "0.9.0-rc.9" else "0.9.0-rc.7"
+        pinned = "840b189a5555903ac989dfbb03f5909ce1127898" if version == "0.9.0-rc.9" else "002ef53ffe07167a6334713125ac702bafb2b03f"
         workshop = report.get("workshop_transition")
-        require(isinstance(workshop, dict) and workshop.get("from") == "0.9.0-rc.7" and workshop.get("to") == version and
+        require(isinstance(workshop, dict) and workshop.get("from") == previous and workshop.get("to") == version and
                 all(workshop.get(field) is True for field in ("doctor_verified", "rollback_verified", "reupgrade_verified",
                     "cleanup_verified", "uninstall_idempotent", "reinstall_verified")) and
                 all(isinstance(workshop.get(field), str) and workshop[field] for field in
                     ("upgrade_transaction", "cleanup_transaction", "historical_installer_sha256")),
-                "RC8 lacks actual verified RC7 upgrade, doctor, rollback, cleanup or reinstall evidence")
-        require(git(root, "rev-parse", "v0.9.0-rc.7^{commit}").decode().strip() == "002ef53ffe07167a6334713125ac702bafb2b03f" and
-                hashlib.sha256(git(root, "show", "v0.9.0-rc.7:install.py")).hexdigest() == workshop["historical_installer_sha256"],
-                "Workshop lifecycle did not use the immutable RC7 installer")
+                "Candidate lacks actual verified previous-version upgrade, doctor, rollback, cleanup or reinstall evidence")
+        require(git(root, "rev-parse", "v" + previous + "^{commit}").decode().strip() == pinned and
+                hashlib.sha256(git(root, "show", "v" + previous + ":install.py")).hexdigest() == workshop["historical_installer_sha256"],
+                "Workshop lifecycle did not use the immutable prior installer")
 
 
 def assemble(root, evidence_root, versions, archive_path, commit, workflow_url):

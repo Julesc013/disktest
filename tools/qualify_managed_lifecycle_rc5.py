@@ -53,7 +53,9 @@ def main():
     parser.add_argument("--installer", type=Path, required=True)
     parser.add_argument("--old-source", type=Path, required=True)
     parser.add_argument("--current-source", type=Path, required=True)
-    parser.add_argument("--rc7-source", type=Path, help="Immutable RC7 source for the RC8 workshop transition")
+    workshop = parser.add_mutually_exclusive_group()
+    workshop.add_argument("--rc7-source", type=Path, help="Immutable RC7 source for the RC8 workshop transition")
+    workshop.add_argument("--rc8-source", type=Path, help="Immutable RC8 source for the RC9 workshop transition")
     parser.add_argument("--commit", default="")
     parser.add_argument("--system", action="store_true")
     args = parser.parse_args()
@@ -218,26 +220,27 @@ def main():
         observation = manage(effective_installer, "status")
         require(observation["products"][0]["state"] == "not-installed", "Fresh status reports not installed")
         transitions.append({"action": "uninstall", "version": None})
-        if args.rc7_source is not None:
-            rc7 = args.rc7_source.resolve(strict=True)
-            require(rc7.is_dir() and candidate_version(rc7) == "0.9.0-rc.7" and
-                    not any(p.is_symlink() for p in rc7.rglob("*")), "Immutable RC7 source selected")
-            effective_rc7 = rc7
+        if args.rc7_source is not None or args.rc8_source is not None:
+            previous = "0.9.0-rc.8" if args.rc8_source is not None else "0.9.0-rc.7"
+            previous_source = (args.rc8_source or args.rc7_source).resolve(strict=True)
+            require(previous_source.is_dir() and candidate_version(previous_source) == previous and
+                    not any(p.is_symlink() for p in previous_source.rglob("*")), "Immutable workshop source selected: " + previous)
+            effective_previous = previous_source
             if args.system:
-                effective_rc7 = root / "rc7-source"
-                shutil.copytree(rc7, effective_rc7, symlinks=False)
+                effective_previous = root / "workshop-source"
+                shutil.copytree(previous_source, effective_previous, symlinks=False)
             require(install(effective_old / "install.py", effective_old)["status"] == "committed",
                     "Clean legacy installation for retained-version cleanup")
-            require(install(effective_rc7 / "install.py", effective_rc7)["status"] == "committed",
-                    "Actual RC7 installation with its own immutable manager")
-            status("0.9.0-rc.7", 2)
+            require(install(effective_previous / "install.py", effective_previous)["status"] == "committed",
+                    "Actual workshop installation with its own immutable manager: " + previous)
+            status(previous, 2)
             preview = install(effective_installer, effective_current, False)
             require(preview["status"] == "preview" and preview["applied"] is False and
-                    preview["writes_performed"] is False and preview["active_version"] == "0.9.0-rc.7",
-                    "RC7 upgrade preview retained old active version")
+                    preview["writes_performed"] is False and preview["active_version"] == previous,
+                    "Workshop upgrade preview retained old active version")
             newer = manage(effective_installer, "upgrade", ("--source", effective_current, "--apply"))
             require(newer["status"] == "committed" and newer["verified"] is True and newer["active_version"] == candidate,
-                    "RC7 -> RC8 actual verified upgrade")
+                    "Actual verified upgrade: " + previous + " -> " + candidate)
             status(candidate, 2)
             manager = prefix / "bin/disktest-manage"
             require(manager.is_file(), "Installed management entrypoint")
@@ -246,11 +249,11 @@ def main():
                     observed["verification"][0]["version_verified"] is True and
                     observed["verification"][0]["active_version"] == candidate, "Installed manager doctor launches only actual version check")
             rolled = manage(effective_installer, "rollback", ("--transaction", newer["transaction"], "--apply"))
-            require(rolled["status"] == "rolled-back" and rolled["verified"] is True, "Actual RC8 -> RC7 rollback verified")
-            status("0.9.0-rc.7", 2)
+            require(rolled["status"] == "rolled-back" and rolled["verified"] is True, "Actual verified rollback: " + candidate + " -> " + previous)
+            status(previous, 2)
             current_upgrade = manage(effective_installer, "upgrade", ("--source", effective_current, "--apply"))
             require(current_upgrade["status"] == "committed" and current_upgrade["verified"] is True,
-                    "Actual RC7 -> RC8 reupgrade verified")
+                    "Actual verified reupgrade: " + previous + " -> " + candidate)
             require(manage(effective_installer, "recover", ("--apply",))["status"] == "unchanged",
                     "No-pending recovery is idempotent")
             preview = json.loads(run([manager, "cleanup", "--json"], path_environment))
@@ -269,11 +272,11 @@ def main():
             require(manage(effective_installer, "uninstall", ("--apply",))["status"] == "committed" and
                     all(path.read_bytes() == before for path, before in retained_operator_files.items()),
                     "Final removal retained all unrelated operator bytes")
-            workshop_transition = {"from": "0.9.0-rc.7", "to": candidate,
+            workshop_transition = {"from": previous, "to": candidate,
                 "upgrade_transaction": newer["transaction"], "cleanup_transaction": cleaned["transaction"],
                 "doctor_verified": True, "rollback_verified": True, "reupgrade_verified": True,
                 "cleanup_verified": True, "uninstall_idempotent": True, "reinstall_verified": True,
-                "historical_installer_sha256": hashlib.sha256((rc7 / "install.py").read_bytes()).hexdigest()}
+                "historical_installer_sha256": hashlib.sha256((previous_source / "install.py").read_bytes()).hexdigest()}
         require(not list(home.iterdir()), "No real shell or home configuration changed")
     report = {"schema": 1, "commit": args.commit or None, "version": candidate, "status": "passed", "scope": scope,
         "effective_uid": os.geteuid(), "checks": checks, "count": len(checks), "transitions": transitions,

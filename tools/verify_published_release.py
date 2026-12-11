@@ -147,26 +147,35 @@ def preserve_previous(client, repository, receipt):
             "github_immutable_flag": release["immutable"], "comparison": "recorded tag and public asset metadata SHA-256"}
 
 
-def verify_rc7_baseline(client, repository, root):
-    """RC7 has six grandfathered assets; never retrofit current metadata."""
-    snapshot = json.loads((Path(root) / "docs/0.9.0/rc8/receipts/rc7-public-baseline.json").read_text())
+def verify_candidate_baseline(client, repository, root, snapshot_path):
+    """Preserve exact observed release metadata, assets and candidate branch."""
+    snapshot = json.loads((Path(root) / snapshot_path).read_text())
     release = client.api("repos/" + repository + "/releases/tags/" + snapshot["tag"])
     for field, expected in (("id", snapshot["release_id"]), ("name", snapshot["title"]),
                             ("target_commitish", snapshot["commit"]), ("tag_name", snapshot["tag"]),
                             ("published_at", snapshot["published_at"]), ("updated_at", snapshot["updated_at"]),
                             ("prerelease", snapshot["prerelease"]), ("draft", snapshot["draft"])):
-        require(release.get(field) == expected, "RC7 publication field changed: " + field)
-    require(digest(release["body"].encode()) == snapshot["body_sha256"], "RC7 release notes changed")
+        require(release.get(field) == expected, snapshot["tag"] + " publication field changed: " + field)
+    require(digest(release["body"].encode()) == snapshot["body_sha256"], "Prior candidate release notes changed")
     actual = [{key: row.get(key) for key in ("name", "id", "label", "size", "digest")} for row in release["assets"]]
     require(sorted(actual, key=lambda r: r["name"]) == sorted(snapshot["assets"], key=lambda r: r["name"]),
-            "RC7 assets or labels changed")
-    require(tag_commit(client, repository, snapshot["tag"]) == snapshot["commit"], "RC7 tag changed")
-    require(client.api("repos/" + repository + "/branches/release/disktest-0.9.0-rc.7")["commit"]["sha"] == snapshot["commit"],
-            "RC7 source branch changed")
+            "Prior candidate assets or labels changed")
+    require(tag_commit(client, repository, snapshot["tag"]) == snapshot["commit"], "Prior candidate tag changed")
+    require(client.api("repos/" + repository + "/branches/release/disktest-" + snapshot["tag"][1:])["commit"]["sha"] == snapshot["commit"],
+            "Prior candidate source branch changed")
     require(client.api("repos/" + repository + "/branches/main")["commit"]["sha"] == snapshot["main_commit"] and
             client.api("repos/" + repository + "/releases/latest")["tag_name"] == snapshot["latest_stable"],
-            "Stable publication changed during RC8")
+            "Stable publication changed during candidate release")
     return {"tag": snapshot["tag"], "commit": snapshot["commit"], "unchanged": True}
+
+
+def verify_rc7_baseline(client, repository, root):
+    """RC7 has six grandfathered assets; never retrofit current metadata."""
+    return verify_candidate_baseline(client, repository, root, "docs/0.9.0/rc8/receipts/rc7-public-baseline.json")
+
+
+def verify_rc8_baseline(client, repository, root):
+    return verify_candidate_baseline(client, repository, root, "docs/0.9.0/rc9/receipts/rc8-public-baseline.json")
 
 
 def smoke_entries(directory, manifest, version, root=ROOT):
@@ -215,12 +224,14 @@ def smoke_entries(directory, manifest, version, root=ROOT):
             wheel = manifest["formats"]["wheel"]
             require((rebuilt / wheel).read_bytes() == (directory / wheel).read_bytes(), "Public source wheel rebuild differs")
             results.append({"check": "Zstandard source rebuild", "exit": 0})
-        if version == "0.9.0-rc.8":
+        if version in ("0.9.0-rc.8", "0.9.0-rc.9"):
+            previous_version = "0.9.0-rc.8" if version == "0.9.0-rc.9" else "0.9.0-rc.7"
+            previous_option = "--rc8-source" if version == "0.9.0-rc.9" else "--rc7-source"
             # Independently rehearse the actual downloaded ZIP, not a local
             # package named like it. Only explicit immutable tracked paths
             # enter these disposable ordinary-user prefixes.
             historical = []
-            for previous in ("0.9.0-rc.4", "0.9.0-rc.7"):
+            for previous in ("0.9.0-rc.4", previous_version):
                 old = temporary / previous
                 old.mkdir()
                 archive = git(root, "archive", "v" + previous, "--", "disktest.py", "disktest_core", "install.py",
@@ -229,17 +240,17 @@ def smoke_entries(directory, manifest, version, root=ROOT):
                 historical.append(old)
             process = subprocess.run([sys.executable, "-I", "-S", "-B", str(root / "tools/qualify_managed_lifecycle_rc5.py"),
                 "--installer", str(source.parent / "install.py"), "--old-source", str(historical[0]),
-                "--rc7-source", str(historical[1]), "--current-source", str(directory / installable(manifest)),
+                previous_option, str(historical[1]), "--current-source", str(directory / installable(manifest)),
                 "--commit", manifest["commit"]], cwd=temporary, env=environment, stdin=subprocess.DEVNULL,
                 capture_output=True, timeout=300)
             require(process.returncode == 0, "Downloaded managed lifecycle failed: " + process.stderr.decode("utf-8", "replace")[-1000:])
             lifecycle = json.loads(process.stdout)
             require(lifecycle["status"] == "passed" and lifecycle["physical_target_operations"] == 0 and
                     lifecycle["current_archive_sha256"] == file_hash(directory / installable(manifest)) and
-                    lifecycle["workshop_transition"]["from"] == "0.9.0-rc.7" and
+                    lifecycle["workshop_transition"]["from"] == previous_version and
                     lifecycle["workshop_transition"]["to"] == version,
-                    "Downloaded RC7 transition evidence is not bound to the actual archive")
-            results.append({"check": "Downloaded managed lifecycle from RC7", "exit": 0,
+                    "Downloaded prior-version transition evidence is not bound to the actual archive")
+            results.append({"check": "Downloaded managed lifecycle from " + previous_version, "exit": 0,
                             "stdout_sha256": digest(process.stdout), "stderr_sha256": digest(process.stderr),
                             "workshop_transition": lifecycle["workshop_transition"], "count": lifecycle["count"]})
     return results
@@ -259,7 +270,8 @@ def verify_publication(root, repository, commit, directory, preserve_receipt=Non
     rows = check_metadata(release, repository, version, commit)
     require(tag_commit(client, repository, tag) == commit, "Published tag differs from the exact checkout")
     preserved = preserve_previous(client, repository, preserve_receipt) if preserve_receipt else None
-    rc7_preserved = verify_rc7_baseline(client, repository, root) if version == "0.9.0-rc.8" else None
+    rc7_preserved = verify_rc7_baseline(client, repository, root) if version in ("0.9.0-rc.8", "0.9.0-rc.9") else None
+    rc8_preserved = verify_rc8_baseline(client, repository, root) if version == "0.9.0-rc.9" else None
     require(not directory.exists(), "Use a new empty download destination")
     directory.mkdir(parents=True)
     download = download or download_public
@@ -294,7 +306,9 @@ def verify_publication(root, repository, commit, directory, preserve_receipt=Non
             "Preserved release state changed during verification")
     if rc7_preserved is not None:
         require(verify_rc7_baseline(client, repository, root) == rc7_preserved, "RC7 preservation changed during verification")
-    return {"schema": 1, "status": "passed", "preserved_rc7": rc7_preserved, "generated_at_utc": datetime.now(timezone.utc).isoformat(),
+    if rc8_preserved is not None:
+        require(verify_rc8_baseline(client, repository, root) == rc8_preserved, "RC8 preservation changed during verification")
+    return {"schema": 1, "status": "passed", "preserved_rc7": rc7_preserved, "preserved_rc8": rc8_preserved, "generated_at_utc": datetime.now(timezone.utc).isoformat(),
             "repository": repository, "version": version, "tag": tag, "commit": commit,
             "tree": git(root, "rev-parse", "HEAD^{tree}").decode("ascii").strip(),
             "release_id": release["id"], "release_url": release["html_url"], "published_at": release["published_at"],

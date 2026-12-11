@@ -98,10 +98,12 @@ class Probe:
             return self.last_smart, self.last_smart_issues
 
     def _selective_scsi_target(self, device):
-        # SAS transport plus an independently mapped whole non-rotating disk
-        # permits a read-only SCSI inquiry profile. The resulting native
-        # protocol/identity/geometry are still independently validated.
-        if device.media != "ssd" or device.transport != "sas" or device.protocol not in ("scsi", "unknown"):
+        # SAS is a transport, and SATA-through-SAS is common. A Linux ATA
+        # inquiry hint keeps the ordinary autodetect route. Otherwise only a
+        # separately proven native SCSI protocol (or a fresh identity-only
+        # query below) may select the SCSI-specific page profile.
+        if (device.media != "ssd" or device.transport != "sas" or device.protocol not in ("scsi", "unknown")
+                or device.protocol == "unknown" and device.vendor.strip().upper() == "ATA"):
             return None
         target = dataclasses.replace(device, protocol="scsi", smart_type="scsi")
         if not admission.independent_diagnostic_target(target) or target.block_geometry.get("ioctl_verified") is not True:
@@ -143,7 +145,8 @@ class Probe:
         key = ((device.path, device.major_minor, device.diskseq, device.serial,
                 disk_health.normalized_wwn(device.wwn), device.model, device.vendor, device.firmware,
                 device.size, device.logical, device.physical, device.controller,
-                device.nsid, device.smart_type or ("scsi" if device.protocol == "unknown" and device.transport == "sas" else "")) if device.diskseq and device.major_minor
+                device.nsid, device.smart_type or ("scsi" if device.protocol == "unknown" and device.transport == "sas"
+                    and device.vendor.strip().upper() != "ATA" else "")) if device.diskseq and device.major_minor
                and (device.serial or disk_health.normalized_wwn(device.wwn)) else None)
         cached = self._smart_routes.get(key) if key else None
         args = list(cached["argv"]) if cached else command_builders.smart_command(device)
@@ -154,6 +157,35 @@ class Probe:
         # Select the finite non-attribute route before a broad query can
         # perturb the cumulative non-medium baseline. Cache only capabilities.
         pages, supplementary, selective_problem = (), [], ""
+        if selective is not None and not cached and device.protocol == "unknown":
+            # A non-rotating drive through a SAS HBA can still speak ATA/SAT.
+            # The read-only identity request never enables vendor attributes.
+            identity_args = ["smartctl", "--json=o", "-i", device.path]
+            identity = self.runner.run(identity_args, timeout=45, display=False, announce=announce)
+            if identity.interrupted or identity.timed_out or identity.returncode < 0:
+                raise runtime_errors.Cancelled("Native protocol identity observation did not complete")
+            supplementary.append(self.runner.observation_record(identity))
+            identity_obj = {}
+            try:
+                identity_obj = disk_health.smart_response(identity)
+                if identity.returncode or identity.stderr.strip() or command_output.smart_diagnostic_lines(identity_obj, identity):
+                    raise runtime_errors.CheckError("Native identity-only command reported an unresolved error")
+                native_protocol = identity_obj.get("device", {}).get("protocol")
+                if native_protocol == "ATA":
+                    selective = None  # Ordinary SMART path still independently binds the disk.
+                elif native_protocol == "SCSI":
+                    disk_health.validate_smart_binding(selective, identity_obj)
+                else:
+                    raise runtime_errors.CheckError("Native identity did not establish ATA or SCSI protocol")
+            except runtime_errors.CheckError as exc:
+                self.last_smart, self.last_smart_result = identity_obj, identity
+                self.last_smart_issues = disk_health.smart_exit_bits(identity.returncode) + ["Required native protocol evidence unresolved: " + str(exc)]
+                self.last_smart_findings = [admission_codes.finding("H-HEALTH-EVIDENCE", self.last_smart_issues[-1])]
+                self.last_smart_query = {"complete": not identity.truncated, "status": identity.returncode,
+                    "diagnostics": command_output.smart_diagnostic_lines(identity_obj, identity),
+                    "attempts": [admission.diagnostic_attempt(device, identity_obj, identity)],
+                    "supplementary": supplementary}
+                return identity_obj, self.last_smart_issues
         if selective is not None:
             pages = self._scsi_page_routes.get(key, ())
             if not pages:

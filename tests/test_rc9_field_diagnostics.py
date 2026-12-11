@@ -384,6 +384,31 @@ class SelectiveScsiSsd(unittest.TestCase):
         data[15] = 0x80
         return PageQueue([reply(x) for x in samples], sense=models.CommandResult(["sg_requests"], 0, sense_hex(data)))
 
+    def test_unknown_sas_endpoint_establishes_native_protocol_before_selected_pages(self):
+        obj = self.sample()
+        identity = copy.deepcopy(obj)
+        queue = self.queue([identity, obj])
+        probe, dev = linux_discovery.Probe(queue), self.target()
+        dev.protocol, dev.smart_type = "unknown", ""
+        probe._enrich(dev, False)
+        self.assertFalse(probe.last_smart_issues, probe.last_smart_issues)
+        self.assertEqual(queue.history[0], ["smartctl", "--json=o", "-i", dev.path])
+        self.assertEqual(queue.history[1][:3], ["sg_logs", "--readonly", "--list"])
+        self.assertEqual(dev.protocol, "scsi")
+        self.assertIn("read", {step.key for step in plan_model.build_plan(dev, models.Config())})
+
+    def test_unresolved_identity_does_not_guess_scsi_page_or_erase_error(self):
+        obj = self.sample()
+        obj["smartctl"]["exit_status"] = 2
+        queue = self.queue([obj])
+        probe, dev = linux_discovery.Probe(queue), self.target()
+        dev.protocol, dev.smart_type = "unknown", ""
+        probe._enrich(dev, False)
+        self.assertTrue(probe.last_smart_issues)
+        self.assertTrue(any("protocol evidence" in issue for issue in probe.last_smart_issues))
+        self.assertEqual(len(queue.history), 1)
+        self.assertEqual([step.key for step in plan_model.build_plan(dev, models.Config())], ["baseline", "post"])
+
     def test_both_ssd_shapes_resolve_only_with_actual_independent_idle(self):
         for counter in (50, 200):
             for idle in (True, False):

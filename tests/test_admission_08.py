@@ -62,7 +62,7 @@ class ScopedAdmissionTests(unittest.TestCase):
                 device = fx.probe.discover("sdz")
                 self.assertEqual(len(calls), 2)
                 self.assertEqual(device.transport, transport)
-                if transport == "fc": self.assertEqual(chosen(device), {"inventory", "post"})
+                if transport == "fc": self.assertEqual(chosen(device), {"baseline", "post"})
                 else: self.assertIn("zero", chosen(device))
 
     def test_old_lsblk_missing_mountpoint_value_is_not_assumed_unmounted(self):
@@ -77,7 +77,7 @@ class ScopedAdmissionTests(unittest.TestCase):
                 return models.CommandResult(argv, 0, json.dumps({"blockdevices": [node]}))
             fx.runner.run = response
             device = fx.probe.discover("sdz")
-            self.assertEqual(chosen(device), {"inventory", "post"})
+            self.assertEqual(chosen(device), {"baseline", "post"})
 
     def test_lsblk_generic_failure_never_triggers_option_guessing(self):
         with LinuxFixture() as fx:
@@ -164,7 +164,7 @@ class ScopedAdmissionTests(unittest.TestCase):
             fx.signatures["/dev/sdz"] = [{"type": "zfs_member"}]
             fx.runner.available = lambda name: name != "zpool"
             device = fx.probe.discover("sdz")
-            self.assertEqual(chosen(device), {"inventory", "post"})
+            self.assertEqual(chosen(device), {"baseline", "post"})
             self.assertEqual(admission.exception_candidates(device, models.Config()), [])
 
     def test_current_zfs_target_is_held_but_other_pool_is_not(self):
@@ -177,7 +177,7 @@ class ScopedAdmissionTests(unittest.TestCase):
                 fx.runner.run = lambda argv, **kw: models.CommandResult(argv, 0, "  pool: test\n    /dev/zfs-path ONLINE 0 0 0\n") if argv[0] == "zpool" else original(argv, **kw)
                 device = fx.probe.discover("sdz")
                 if number == (240, 0):
-                    self.assertEqual(chosen(device), {"inventory", "post"})
+                    self.assertEqual(chosen(device), {"baseline", "post"})
                 else:
                     self.assertIn("read", chosen(device))
                     self.assertEqual(len(admission.exception_candidates(device, models.Config())), 1)
@@ -206,7 +206,7 @@ class ScopedAdmissionTests(unittest.TestCase):
     def test_unknown_unclassified_reason_remains_a_hard_hold(self):
         device = fixture()
         device.reasons = ["An unfamiliar ownership inconsistency"]
-        self.assertEqual(chosen(device), {"inventory", "post"})
+        self.assertEqual(chosen(device), {"baseline", "post"})
         self.assertTrue(plan_model.operation_gate_reasons(device, models.Config(), "read"))
 
     def test_mount_swap_alias_and_fabric_are_not_soft_policy(self):
@@ -217,13 +217,13 @@ class ScopedAdmissionTests(unittest.TestCase):
                    dataclasses.replace(fixture(), reasons=["Shared/virtual/fabric topology requires a dedicated external ownership procedure"])]
         for device in devices:
             device.storage_signatures = inactive_device().storage_signatures
-            self.assertEqual(chosen(device), {"inventory", "post"})
+            self.assertEqual(chosen(device), {"baseline", "post"})
             self.assertEqual(admission.exception_candidates(device, models.Config()), [])
 
     def test_bad_geometry_is_not_overrideable(self):
         for changes in ({"size": 0}, {"logical": 520}, {"logical": 4116}, {"serial": "", "wwn": ""}):
             device = dataclasses.replace(inactive_device(), **changes)
-            self.assertEqual(chosen(device), {"inventory", "post"})
+            self.assertEqual(chosen(device), {"baseline", "post"})
             self.assertEqual(admission.exception_candidates(device, models.Config()), [])
 
     def test_tool_limitations_do_not_delete_requirements(self):
@@ -249,12 +249,12 @@ class ScopedAdmissionTests(unittest.TestCase):
         self.assertIn("read", chosen(device))
         self.assertFalse(any(step.mutation for step in plan_model.build_plan(device, models.Config())))
         device.admission_findings = [admission_codes.finding("H-SECURITY-LOCKED", "Locked observed ATA security")]
-        self.assertEqual(chosen(device), {"inventory", "post"})
+        self.assertEqual(chosen(device), {"baseline", "post"})
 
     def test_unclassified_prose_cannot_relax_an_admission_hold(self):
         device = fixture()
         device.reasons = ["Security configuration unresolved: contradictory enabled state"]
-        self.assertEqual(chosen(device), {"inventory", "post"})
+        self.assertEqual(chosen(device), {"baseline", "post"})
         self.assertTrue(all(f.hard for f in admission.admission_findings(device)))
         device.reasons = []
         device.admission_findings = [admission_codes.finding("H-SECURITY-EVIDENCE", "A separately typed fact")]
@@ -276,11 +276,11 @@ class ScopedAdmissionTests(unittest.TestCase):
 
     def test_array_and_explicit_site_routes_remain_restricted(self):
         for platform in ("emc-vnx2", "sun-solaris", "dell-equallogic", "ibm-san-v", "netapp"):
-            expected = {"baseline", "read", "post"} if platform in ("emc-vnx2", "sun-solaris") else {"inventory", "post"}
+            expected = {"baseline", "read", "post"} if platform in ("emc-vnx2", "sun-solaris") else {"baseline", "post"}
             self.assertEqual(chosen(fixture(), models.Config(platform=platform, job_check="yes")), expected)
         config = models.Config(policy_data={"rules": [{"id": "special", "match": {},
             "effect": {"route_to": "dell-poweredge"}, "reason": "controlled station only", "sources": ["project"]}]})
-        self.assertEqual(chosen(fixture(), config), {"inventory", "post"})
+        self.assertEqual(chosen(fixture(), config), {"baseline", "post"})
 
     def test_current_operation_boundary_obeys_scoped_block(self):
         device = inactive_device("crypto_luks")
@@ -366,7 +366,7 @@ class BoundedExceptionTests(unittest.TestCase):
             altered = copy.deepcopy(device)
             setattr(altered, change, ["/mnt"] if change == "mounts" else ["Kernel and device serial disagree"])
             with mock.patch.object(time, "time", return_value=1001):
-                self.assertEqual(chosen(altered, config), {"inventory", "post"})
+                self.assertEqual(chosen(altered, config), {"baseline", "post"})
 
     def test_hpe_layout_exception_permits_samples_without_requiring_full_zero(self):
         device, config = inactive_device(), models.Config(brand="HPE")

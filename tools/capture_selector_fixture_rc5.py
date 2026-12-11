@@ -37,7 +37,7 @@ def review(device, cfg, ui, hard_hold=False):
     policy = plan_model.derive_policy(device, cfg)
     steps = plan_model.build_plan(device, cfg, policy)
     if hard_hold:
-        require(policy.profile == "inventory" and {step.key for step in steps} == {"inventory", "post"}
+        require(policy.profile == "inventory" and {step.key for step in steps} == {"baseline", "post"}
                 and not admission.exception_candidates(device, cfg), "Fixture hard current-use hold was weakened")
     if policy.profile == "inventory":
         operator_review.show_blocked(device, cfg, policy, ui)

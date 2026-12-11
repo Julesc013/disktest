@@ -106,7 +106,7 @@ class RC5SyntheticMatrix(unittest.TestCase):
                     plan = plan_model.build_plan(device, cfg)
                     keys = {step.key for step in plan}
                     if case["expected"] == "inventory-only":
-                        self.assertEqual(keys, {"inventory", "post"})
+                        self.assertEqual(keys, {"baseline", "post"})
                         self.assertFalse(any(step.mutation for step in plan))
                     elif case["expected"] == "read-only":
                         self.assertIn("read", keys)

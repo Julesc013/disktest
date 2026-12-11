@@ -116,7 +116,7 @@ class TranscriptUX(unittest.TestCase):
         # A wrapped default path may put its label in the printed view, not
         # the final input() fragment; assert that actual context as well.
         self.assertEqual(len(prompts), 9, prompts)
-        self.assertTrue(prompts[0].startswith('Log level [Verbose]'))
+        self.assertTrue(prompts[0].startswith('Log level [None]'))
         self.assertIn('Log destination', output + ''.join(prompts))
         self.assertEqual(sum(prompt.startswith("Work order reference") for prompt in prompts), 1)
         self.assertEqual(sum(prompt.startswith('Log level') for prompt in prompts), 1)

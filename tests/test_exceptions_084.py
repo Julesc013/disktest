@@ -354,7 +354,7 @@ class DiagnosticException084(unittest.TestCase):
                 self.assertTrue(admission.diagnostic_health_conflicts(probe.last_smart_query["attempts"]))
                 self.assertFalse(device.diagnostic_gap)
                 self.assertEqual(admission.exception_candidates(device, config), [])
-                self.assertTrue(any("contradictory health" in reason for reason in device.reasons))
+                self.assertTrue(any("health continuity unresolved" in reason for reason in device.reasons))
 
     def test_fallback_health_growth_stops_before_full_write_and_retains_observation(self):
         for field in ("grown", "uncorrected", "nonmedium"):

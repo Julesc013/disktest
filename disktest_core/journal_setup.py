@@ -407,7 +407,7 @@ def configure_logging(config, device, ui, runner, diagnostic=False, *, target_fr
             log_backing.checkpoint_log(ui, device, runner)
         return
     if config.interactive and not config.log_explicit:
-        ui.text('Activity files can include device serials and local paths. Verbose is the default operator log. The separate private Debug journal is always retained; nothing is uploaded.')
+        ui.text('Activity files can include device serials and local paths. Operator recording defaults to None; choose a level to enable it. The separate private Debug journal is always retained; nothing is uploaded.')
         config.log_level = ui.question('Log level', config.log_level, events_module.LOG_LEVELS,
             help_text='None disables the optional operator file and its recovery companion only. The default operator filename includes the order and disk identity; internal Debug remains on.')
         config.log_origin = 'interactive choice'

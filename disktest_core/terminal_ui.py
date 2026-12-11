@@ -1039,7 +1039,7 @@ class UI:
             self._begin_output()
             self.record(clean, 'native', layout='raw', event_fields={'normal_text': excerpt})
 
-    def progress(self, value, force=False, final=False, category='progress', log_text=None, transfer=None):
+    def progress(self, value, force=False, final=False, category='progress', log_text=None, transfer=None, transient=False):
         now = time.monotonic()
         clean = text_formatting.safe_text(value)
         detail = text_formatting.safe_text(log_text if log_text is not None else value)
@@ -1049,7 +1049,7 @@ class UI:
             if checkpoint or self._progress_checkpoint_at is None:
                 self._progress_checkpoint_at = now
             self._progress_observation = observation
-            self.record(self._stamp() + ' ' + clean + '\n', 'progress', role='activity', layout='progress',
+            self.record(self._stamp() + ' ' + clean + '\n', 'progress', role='activity', layout='task_progress' if transient else 'progress',
                         event_fields={'progress_detail': detail, 'progress_row': clean, 'progress_final': final,
                                       'progress_force': force, 'progress_milestone': checkpoint, 'transfer': transfer})
         elif force and not final and self._progress_last_record is not None:

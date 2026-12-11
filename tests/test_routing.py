@@ -37,7 +37,7 @@ class RoutingTests(unittest.TestCase):
         result = plan_model.derive_policy(self.device, config)
         self.assertEqual(result.profile, "inventory")
         self.assertFalse(any(s.mutation for s in plan_model.build_plan(self.device, config, result)))
-        self.assertEqual([s.key for s in plan_model.build_plan(self.device, config, result)], ["inventory", "post"])
+        self.assertEqual([s.key for s in plan_model.build_plan(self.device, config, result)], ["baseline", "post"])
 
     def test_default_local_candidate_derives_hdd_without_granting_authorization(self):
         config = models.Config()

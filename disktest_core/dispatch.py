@@ -15,7 +15,7 @@ class RecoveryDenied(runtime_errors.CheckError):
 # scope, repeat/time budgets at their owning procedure boundaries.
 RECOVERY_ROUTES = {
     "optional-syntax": 90.0, "read-engine": None, "smart-query": 90.0,
-    "inventory-syntax": 30.0, "kernel-syntax": 45.0, "diagnostic-range": 120.0,
+    "scsi-activity": 30.0, "inventory-syntax": 30.0, "kernel-syntax": 45.0, "diagnostic-range": 120.0,
     "cooling": None, "existing-firmware-wait": None, "surface-resume": None, "surface-retest": 120.0,
     "independent-continuation": None, "investigation": 225.0, "setup-investigation": 225.0,
 }

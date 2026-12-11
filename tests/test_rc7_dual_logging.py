@@ -71,9 +71,16 @@ class DualJournalCLI(unittest.TestCase):
                     with self.assertRaisesRegex(runtime_errors.CheckError, "not private"):
                         journal_setup.prepare_default_log_directory(parent / "raw.jsonl", identity, runner)
 
-    def test_default_named_verbose_and_independent_debug(self):
+    def test_unset_operator_file_is_off_but_private_debug_is_retained(self):
+        result = self.invoke("inspect", "--simulate", "sas-short-same-hour", "--work-order", "SYNTHETIC",
+                             "--color", "never")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(len(self.internal()), 1)
+        self.assertEqual(self.operator(), [])
+
+    def test_explicit_named_verbose_and_independent_debug(self):
         args = ["inspect", "--simulate", "sas-short-same-hour", "--work-order", "qo123456",
-                "--color", "never", "--output", "verbose", "--progress", "plain"]
+                "--color", "never", "--output", "verbose", "--progress", "plain", "--log-level", "verbose"]
         first = self.invoke(*args)
         self.assertEqual(first.returncode, 0, first.stdout + first.stderr)
         internal, = self.internal()

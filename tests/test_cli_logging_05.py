@@ -65,18 +65,18 @@ class LoggingCLITests(unittest.TestCase):
     def operator_logs(self):
         return sorted((self.base / "operator-logs").glob("*.jsonl"))
 
-    def test_defaults_are_thorough_normal_display_and_independent_verbose_log(self):
+    def test_defaults_are_thorough_normal_display_and_optional_operator_log(self):
         parsed = cli_schema.argument_parser().parse_args([])
         self.assertEqual((parsed.self_test, parsed.recovery, parsed.audit_output,
                           parsed.progress, parsed.log_level, parsed.log_path),
-                         ("short", "auto", "normal", "auto", "verbose", None))
+                         ("short", "auto", "normal", "auto", "none", None))
 
     def test_wizard_none_creates_only_private_debug_and_precedes_device_selection(self):
         result = self.invoke(["--simulate", "sata-ssd", "--interactive", "--plan-only"],
                              lambda prompt: "none" if prompt.startswith("Log level") else "")
         code, screen, errors, prompts, runners = result
         self.assertEqual(code, 0, screen + errors)
-        self.assertTrue(prompts[0].startswith("Log level [Verbose]"))
+        self.assertTrue(prompts[0].startswith("Log level [None]"))
         self.assertTrue(prompts[1].startswith("Device"))
         self.assertFalse(any("Log destination" in prompt for prompt in prompts))
         self.assertEqual(list(self.base.iterdir()), self.private_logs())
@@ -101,7 +101,7 @@ class LoggingCLITests(unittest.TestCase):
                 lambda prompt: "debug" if prompt.startswith("Log level") else
                 str(destination) if prompt.startswith("Log destination") else "")
         self.assertEqual(code, 130, screen + errors)
-        self.assertTrue(any(prompt.startswith("Log level [Verbose]") for prompt in prompts))
+        self.assertTrue(any(prompt.startswith("Log level [None]") for prompt in prompts))
         self.assertTrue(prompts[-2].startswith("Collect these diagnostics"))
         self.assertTrue(prompts[-1].startswith("Quit this run"))
         files = [destination] if destination.exists() else []

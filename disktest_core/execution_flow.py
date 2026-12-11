@@ -807,7 +807,7 @@ class Execution:
                     poll_deadline = time.monotonic() + self.config.poll_seconds
                     while time.monotonic() < poll_deadline:
                         self.ui.progress("%s self-test active; elapsed %.0fs; next status in %.0fs; device continues independently" %
-                                         (kind, time.monotonic() - start, max(0, poll_deadline - time.monotonic())))
+                                         (kind, time.monotonic() - start, max(0, poll_deadline - time.monotonic())), transient=True)
                         self.idle_wait(min(1.0, max(0, poll_deadline - time.monotonic())),
                                        "%s self-test polling" % kind, autonomous=True)
                 except runtime_errors.SkipStep:
@@ -836,7 +836,7 @@ class Execution:
                     witness_source = self.smart_source(current)
                 percent = disk_health.selftest_percent(current, self.device.protocol)
                 progress = ("%s%% complete; ETA unknown" % percent) if percent is not None else "progress unavailable; ETA unknown"
-                self.ui.progress("%s self-test RUNNING; elapsed %.0fs; %s" % (kind, time.monotonic() - start, progress))
+                self.ui.progress("%s self-test RUNNING; elapsed %.0fs; %s" % (kind, time.monotonic() - start, progress), transient=True)
                 continue
             if self.device.protocol == "ata":
                 execution = current.get("ata_smart_data", {}).get("self_test", {}).get("status", {}).get("value")
@@ -1144,6 +1144,19 @@ class Execution:
         if any(x in issues for x in ("historical threshold failure", "historical error records", "self-test failure records")):
             self.outcome.warnings.append("SMART history requires interpretation: " + "; ".join(issues))
         self.outcome.final_health = final
+        attempts = getattr(self.probe, "last_smart_query", {}).get("attempts", [])
+        if issues and attempts:
+            samples = [attempt for attempt in attempts if isinstance(attempt, dict)]
+            counters = [attempt.get("health", {}).get("scsi_non_medium_errors") for attempt in samples]
+            if any(type(value) is int for value in counters):
+                observation = "Final diagnostic observations (non-medium counter; query, status): " + "; ".join(
+                    "%s (%s, exit %s)" % ("not reported" if value is None else value,
+                    shlex.join(attempt.get("request", ())), attempt.get("status")) for attempt, value in zip(samples, counters))
+                self.outcome.diagnostic_notes.append(observation)
+                self.ui.text(observation, minimum="normal")
+            for issue in issues:
+                if issue.startswith("SCSI idle state unresolved"):
+                    self.outcome.limitations.append(issue)
         self.observe_temperatures([final.get("temperature")])
         self.present_smart(obj, "Final SMART / health evidence")
         failures, warnings = disk_health.compare_health(self.baseline, final)
@@ -1180,10 +1193,10 @@ class Execution:
                 result = self.runner.run(["journalctl", "--dmesg", "--no-pager", "--show-cursor", "-n", "0", "-o", "json"], timeout=15, display=False)
                 if result.interrupted or result.timed_out:
                     raise runtime_errors.Cancelled("Kernel boundary query interrupted; no workload started")
-                if result.returncode == 0 and not result.truncated:
-                    match = re.search(r"^-- cursor: (\S+)\s*$", result.stdout, re.M)
-                    if match:
-                        self.kernel_context["cursor"] = match[1]
+                if result.returncode == 0 and not result.truncated and not result.stderr.strip():
+                    cursor = command_output.journal_cursor(result.stdout)
+                    if cursor:
+                        self.kernel_context["cursor"] = cursor
             if not self.kernel_context.get("cursor"):
                 self.outcome.optional_gaps.append("Kernel cursor unavailable; the bounded time-window fallback may omit events after wall-clock changes")
         except runtime_errors.Cancelled:
@@ -1233,7 +1246,27 @@ class Execution:
         if not records:
             self.outcome.optional_gaps.append("No attributable retained kernel entries in this interval; absence is not proof no transport event occurred")
         count_other = 0
-        for record in records:
+        pairs = storage_state.scsi_diagnostic_pairs(records, self.device,
+            getattr(self.runner, "observations", ()), context.get("boot_id", "")) if structured and not gaps else ()
+        paired = {pair.first: pair for pair in pairs}
+        companion = {pair.last for pair in pairs if pair.last != pair.first}
+        for index, record in enumerate(records):
+            if index in companion:
+                continue
+            pair = paired.get(index)
+            if pair is not None:
+                detail = records[pair.last]
+                pair_key = record["cursor"] or hashlib.sha256(record["message"].encode("utf-8", "replace")).hexdigest()
+                if pair_key in self.kernel_seen:
+                    continue
+                self.kernel_seen.add(pair_key)
+                evidence = {"pair": dataclasses.asdict(pair), "records": [record] if pair.last == index else [record, detail]}
+                message = ("Recovered SCSI error paired with unavailable defect-list diagnostic; "
+                           "command/counter attribution remains unresolved")
+                self.finding("diagnostic-capability" if pair.command_id else "kernel-attribution", message,
+                             "open-required", evidence=evidence)
+                self.ui.say(message, "WARN")
+                continue
             # A journal record is one event; multiline sense/CDB text keeps its
             # own endpoint context. Never join interleaved messages from drives.
             faults = [line for line in record["message"].splitlines() if storage_state.kernel_fault_line(line)]
@@ -1386,7 +1419,7 @@ class Execution:
             disk_health.temperature_guard(self.device, self.config, health_observation.decode_health(obj))
             if time.monotonic() >= deadline:
                 raise runtime_errors.Cancelled("Existing self-test wait reached its deadline; firmware may still be active")
-            self.ui.progress("Waiting for existing firmware test: %s; ETA unavailable; remaining wait budget %.0fs" % (summary, max(0, deadline - time.monotonic())))
+            self.ui.progress("Waiting for existing firmware test: %s; ETA unavailable; remaining wait budget %.0fs" % (summary, max(0, deadline - time.monotonic())), transient=True)
             if not self.runner.simulated:
                 try:
                     self.idle_wait(min(self.config.poll_seconds, max(0, deadline - time.monotonic())),
@@ -1396,9 +1429,9 @@ class Execution:
 
     def run_operation(self, step):
         """The code-owned registry is the only dispatch map; data cannot add code."""
-        if self.policy.allowed_operations and step.key not in self.policy.allowed_operations + ("inventory",):
+        if self.policy.allowed_operations and step.key not in self.policy.allowed_operations:
             raise runtime_errors.AuthorityConflict("Operation is outside the derived preservation scope: " + step.key)
-        spec = operation_catalog.OPERATION_BY_KEY.get("baseline" if step.key == "inventory" else step.key)
+        spec = operation_catalog.OPERATION_BY_KEY.get(step.key)
         if spec is None or not spec.handler:
             raise runtime_errors.CheckError("No validated executor for operation " + step.key)
         handler = getattr(self, spec.handler, None)
@@ -1409,7 +1442,7 @@ class Execution:
     def baseline_evidence(self):
         self.present_smart(self.baseline_obj, "Initial SMART / health evidence")
         self.diagnostics()
-        key = "inventory" if self.policy.profile == "inventory" else "baseline"
+        key = "baseline"
         source = getattr(self, "_baseline_source", None)
         self.operation_proof(key, "diagnostics-retained", {"health_available": bool(self.baseline_obj)},
                              [source] if source is not None else [])

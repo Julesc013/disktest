@@ -11,6 +11,115 @@ from . import command_output
 from . import value_parsing
 
 
+# SBC background scan result log (0x15). Smartmontools 7.4 produces
+# scsi_background_scan.result_<parameter code>. State 5 is recovered by
+# in-place rewrite, not an outstanding write request; unknown/reserved
+# states remain unresolved. No LBA is counted as a unique bad sector.
+BMS_REASSIGNMENT = {
+    0: "Reserved [0x0]", 1: "Require Write or Reassign Blocks command",
+    2: "Successfully reassigned", 3: "Reserved [0x3]",
+    4: "Reassignment by disk failed", 5: "Recovered via rewrite in-place",
+    6: "Reassigned by app, has valid data", 7: "Reassigned by app, has no valid data",
+    8: "Unsuccessfully reassigned by app",
+}
+BMS_RECOVERED_STATES = frozenset((2, 5, 6))
+
+
+def _background_scan(data, native, out):
+    """Decode the actual 7.4 machine schema or its anchored native table.
+
+    Keep parameter/address/time/sense/state together. An absent page does not
+    mean an empty log; malformed or inconsistent records never imply success.
+    """
+    structured = data.get("scsi_background_scan")
+    has_native = bool(re.search(r"^\s*Background scan results log\s*$", native, re.M))
+    if "scsi_background_scan" not in data and not has_native:
+        return
+    records, text_records = {}, {}
+    def invalid(message):
+        out["invalid"].append("SCSI background scan: " + message)
+    try:
+        if "scsi_background_scan" in data and not isinstance(structured, dict):
+            raise ValueError("malformed log object")
+        capacity = data.get("user_capacity", {})
+        size = capacity.get("bytes") if isinstance(capacity, dict) else None
+        logical = data.get("logical_block_size")
+        limit = size // logical if type(size) is int and type(logical) is int and logical > 0 and size > 0 and size % logical == 0 else None
+
+        def record(param, minutes, lba, key, asc, ascq, state):
+            values = (param, minutes, lba, key, asc, ascq, state)
+            ceilings = (65535, 2**32-1, 2**64-1, 15, 255, 255, 15)
+            if (any(type(value) is not int or not 0 <= value <= ceiling for value, ceiling in zip(values, ceilings))
+                    or param == 0 or limit is None or lba >= limit):
+                raise ValueError("invalid parameter, lifetime, sense, reassignment or LBA outside known geometry")
+            return dict(parameter=param, minutes=minutes, lba=lba, sense_key=key,
+                        asc=asc, ascq=ascq, reassign_status=state)
+
+        if isinstance(structured, dict):
+            for name, item in structured.items():
+                if name == "status":
+                    status = item.get("value") if isinstance(item, dict) else None
+                    if type(status) is not int or not 0 <= status <= 255:
+                        invalid("malformed scan status")
+                    else:
+                        out["scsi_background_status"] = status
+                    continue
+                match = re.fullmatch(r"result_([1-9]\d{0,4})", name)
+                if match is None or not isinstance(item, dict):
+                    raise ValueError("unknown/malformed result record")
+                param = int(match[1])
+                if item.get("parameter_code") != param or type(item.get("parameter_code")) is not int:
+                    raise ValueError("parameter code and record name disagree")
+                row = record(param, item.get("accumulated_power_on", {}).get("minutes"),
+                             item.get("lba"), item.get("sense_key", {}).get("value"),
+                             item.get("asc"), item.get("ascq"), item.get("reassign_status", {}).get("value"))
+                records[param] = row
+
+        # Source-known native heading and table grammar, e.g. on older
+        # releases without the JSON result fields. No arbitrary text match.
+        in_bms = False
+        in_table = False
+        for line in native.splitlines():
+            if line.strip() == "Background scan results log":
+                in_bms = True
+                in_table = False
+                continue
+            if in_bms and re.fullmatch(r"\s*#\s+when\s+lba\(hex\)\s+\[sk,asc,ascq\]\s+reassign_status\s*", line):
+                in_table = True
+                continue
+            if not in_table:
+                continue
+            match = re.fullmatch(r"\s*(\d{1,5})\s+(\d{1,8}):(\d{2})\s+([0-9a-fA-F]{16})\s+\[([0-9a-fA-F]),([0-9a-fA-F]{1,2}),([0-9a-fA-F]{1,2})\]\s+(.*?)\s*", line)
+            if not match:
+                if re.match(r"^\s*\d+\s+", line):
+                    invalid("incomplete native result row")
+                elif line.strip():
+                    in_bms = in_table = False
+                continue
+            state_text = match[8]
+            state = next((code for code, label in BMS_REASSIGNMENT.items() if label == state_text), None)
+            if state is None:
+                reserved = re.fullmatch(r"Reassign status: reserved \[0x([0-9a-fA-F])\]", state_text)
+                if reserved:
+                    state = int(reserved[1], 16)
+            param, hours, rem = map(int, match.group(1, 2, 3))
+            if rem >= 60 or param in text_records:
+                raise ValueError("invalid native lifetime or duplicate parameter")
+            text_records[param] = record(param, hours*60+rem, int(match[4], 16),
+                                         int(match[5], 16), int(match[6], 16), int(match[7], 16), state)
+        if re.search(r"^\s*>>>> log truncated,", native, re.M):
+            invalid("reported log truncated")
+        if text_records and isinstance(structured, dict) and text_records != records:
+            invalid("native and machine records disagree")
+        if not isinstance(structured, dict):
+            records = text_records
+        if len(records) > 2048:
+            raise ValueError("result count exceeds the supported log bound")
+    except (AttributeError, TypeError, ValueError) as exc:
+        invalid(str(exc))
+    out["scsi_background_records"] = [records[key] for key in sorted(records)]
+
+
 def decode_health(data):
     out = {"passed": None, "attributes": {}, "attribute_details": {}, "invalid": []}
     def mapping(value, label):
@@ -51,6 +160,9 @@ def decode_health(data):
         if value is not None:
             out["scsi_grown_defect_list"] = value
     native = command_output.extract_smart_native(data) or ""
+    _background_scan(data, native, out)
+    if data.get("_disktest_grown_defect_unavailable") is True:
+        out["scsi_grown_defect_unknown"] = True
     if type(data.get("_disktest_grown_defect_unknown")) is int:
         out["scsi_grown_defect_unknown"] = True
         out["scsi_grown_defect_bytes"] = data["_disktest_grown_defect_unknown"]
@@ -65,7 +177,32 @@ def decode_health(data):
         entry = mapping(data["scsi_pending_defects"], "scsi_pending_defects")
         value = number(entry.get("count"), "scsi_pending_defects.count")
         if value is not None:
-            out["scsi_pending_defects"] = value
+            if value > 2**32-1:
+                out["invalid"].append("SCSI pending-defect count exceeds its field width")
+            else:
+                out["scsi_pending_defects"] = value
+        if "table" in entry:
+            table = entry["table"]
+            size = data.get("user_capacity", {}).get("bytes") if isinstance(data.get("user_capacity"), dict) else None
+            logical = data.get("logical_block_size")
+            max_lba = size // logical if type(size) is int and type(logical) is int and logical > 0 and size > 0 and size % logical == 0 else 0
+            if not isinstance(table, list) or len(table) > 4096:
+                out["invalid"].append("Malformed SCSI pending-defect table")
+            else:
+                addresses = []
+                for index, row in enumerate(table):
+                    if row is None:  # smartmontools parameter-indexed array; index zero is count
+                        continue
+                    if (not isinstance(row, dict) or type(row.get("lba")) is not int
+                            or not 0 <= row["lba"] < max_lba or type(row.get("accum_power_on_hours")) is not int
+                            or not 0 <= row["accum_power_on_hours"] <= 2**32-1):
+                        out["invalid"].append("Invalid SCSI pending-defect entry")
+                        continue
+                    addresses.append({"parameter": index, "lba": row["lba"],
+                                      "hours": row["accum_power_on_hours"]})
+                if value is not None and len(addresses) > value:
+                    out["invalid"].append("SCSI pending-defect count contradicts table")
+                out["scsi_pending_records"] = addresses
     if "scsi_percentage_used_endurance_indicator" in data:
         value = number(data["scsi_percentage_used_endurance_indicator"], "scsi_percentage_used_endurance_indicator")
         if value is not None and value <= 255:
@@ -158,6 +295,11 @@ def health_lines(health):
     for key, value in health.items():
         if key.startswith("scsi_uncorrected_"):
             lines.append("Uncorrected %s errors: %s" % (key[len("scsi_uncorrected_"):], value))
+    if "scsi_background_records" in health:
+        rows = health["scsi_background_records"]
+        recovered = sum(row["reassign_status"] in BMS_RECOVERED_STATES for row in rows)
+        lines.append("Background scan history: %d result record(s); %d recovered/reassigned, %d unresolved or unknown (not unique current defects)" %
+                     (len(rows), recovered, len(rows) - recovered))
     if health.get("scsi_grown_defect_unknown"):
-        lines.append("Grown-defect count: unknown (reported list length is not a defect count)")
+        lines.append("Grown-defect count: unknown" + (" (reported list length is not a defect count)" if "scsi_grown_defect_bytes" in health else " (diagnostic unavailability)"))
     return lines

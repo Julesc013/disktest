@@ -50,7 +50,7 @@ def constrain_to_available_tools(policy, device, config):
 def operation_gate_reasons(device, config, key):
     """Current selected operation must remain permitted at its effect boundary."""
     policy = derive_policy(device, config)
-    if key in ("", "baseline", "inventory", "post"):
+    if key in ("", "baseline", "post"):
         return list(policy.reasons) if policy.profile == "inventory" and key == "" else []
     if policy.profile == "inventory":
         return list(policy.reasons) or ["Only diagnostic information is permitted"]
@@ -271,7 +271,7 @@ def step_command_rows(device, config, key, policy=None):
             add(None, "Acquire the physical-device lock, then perform the fresh safety gate")
             add(command_builders.smart_command(device), "Establish current health and autonomous-test state after the safety gate")
             add(None, "Pin the verified data node before workload commands")
-    elif key in ("inventory", "baseline"):
+    elif key == "baseline":
         diagnostics()
     elif key in ("short", "long"):
         add(command_builders.smart_command(device), "Read the current self-test state before deciding whether a start is permitted")
@@ -384,7 +384,7 @@ def requested_self_tests(config):
 def _default_operation_keys(device, config, policy):
     """Procedure evidence before preferences, unavailable tools or skipped steps."""
     if policy.profile == "inventory":
-        return {"inventory", "post"}
+        return {"baseline", "post"}
     if policy.allowed_operations:
         # The preservation cap supplies the applicable defaults. Explicit
         # obligations remain visible even when the cap prohibits their execution.
@@ -463,7 +463,7 @@ def plan_requirements(device, config, policy=None):
 
 def operation_tools(device, config, key):
     barrier = "nvme" if device.protocol == "nvme" else "sg_sync" if device.sg or device.protocol == "scsi" else "hdparm"
-    spec = operation_catalog.OPERATION_BY_KEY.get("baseline" if key == "inventory" else key)
+    spec = operation_catalog.OPERATION_BY_KEY.get(key)
     if spec is None:
         raise runtime_errors.CheckError("No registered tool contract for operation " + str(key))
     backends = {"selftest-tool": "nvme" if device.protocol == "nvme" else "smartctl",
@@ -478,7 +478,7 @@ def operation_states(device, config, policy=None):
     """Evaluate the same registry for selection, editing, preview and execution."""
     policy = policy or derive_policy(device, config)
     if policy.profile == "inventory":
-        return [models.Step("inventory", "Collect supported identity, capacity and diagnostics", required=True),
+        return [models.Step("baseline", "Collect supported identity, capacity and diagnostics", required=True),
                 models.Step("post", "Report restrictions and observed health; no qualification", required=True)]
     defaults = _default_operation_keys(device, config, policy)
     required = plan_requirements(device, config, policy)

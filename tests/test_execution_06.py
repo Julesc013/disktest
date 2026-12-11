@@ -134,7 +134,7 @@ class SelectedToolTests(unittest.TestCase):
                 plan = plan_model.build_plan(dev, cfg, policy)
                 if dev.logical == 520:
                     self.assertEqual(policy.profile, "inventory")
-                    self.assertEqual({step.key for step in plan}, {"inventory", "post"})
+                    self.assertEqual({step.key for step in plan}, {"baseline", "post"})
                 else:
                     self.assertEqual(policy.profile, "read")
                     self.assertEqual(set(policy.allowed_operations), {"baseline", "read", "post"})

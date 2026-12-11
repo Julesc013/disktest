@@ -1,5 +1,15 @@
 # DiskTest completion TODO
 
+## RC9 — field-correctness candidate
+
+- [x] Recover the exact previously published baseline and record the bounded implementation plan.
+- [x] Implement contextual SCSI SMART routes, typed activity observations, historical media evidence and canonical diagnostic recovery.
+- [x] Implement opt-in operator recording, transient firmware progress and repeated-query projection.
+- [ ] Complete fresh exact-candidate software and delivery qualification; reviewed readiness seal and publication verification.
+- [ ] Run independent controlled physical diagnosis and stable G11 acceptance.
+
+[RC9 plan](docs/0.9.0/rc9/PLAN.md)
+
 ## RC8 — workshop candidate
 
 - [x] Recover the frozen RC7 workshop evidence and release identity; develop on dev only.
@@ -64,7 +74,7 @@ RC6 is [published](https://github.com/Julesc013/disktest/releases/tag/v0.9.0-rc.
 - [ ] Conduct observed novice/expert task pilot and fix/retest actual findings.
 - [ ] Obtain authorized company/work-order acceptance and freeze the public scope. Do not advertise unobserved hardware.
 - [ ] Complete distinct stable-source settings/package/install/rollback, design and release approval (G11).
-- [ ] Qualify actual 1.0 source, unset Verbose-default logging and preserved explicit selections; independently approve publication.
+- [ ] Qualify actual 1.0 source, unset optional recording defaults to None and preserved explicit selections; independently approve publication.
 
 ## Deferred / evidence-driven engineering
 

@@ -141,6 +141,11 @@ class Probe:
         validate_core = disk_health.scsi_core_evidence_error if protocol == "scsi" else disk_health.core_smart_evidence_error
         if cached:
             problem = validate_core(cached["evidence"], obj, continuing=True) if protocol == "scsi" else validate_core(cached["evidence"], obj)
+            metadata = obj.get("smartctl", {})
+            utility = (metadata.get("version"), metadata.get("svn_revision"),
+                       getattr(getattr(result, "provenance", None), "executable_identity", None))
+            if cached.get("utility") != utility:
+                problem = "SMART utility version or executable identity changed"
             if result.returncode or result.stderr.strip() or command_output.smart_diagnostic_lines(obj, result) or problem:
                 self._smart_routes.pop(key, None)
                 message = "Required SMART evidence unresolved: cached diagnostic route failed validation: " + (problem or "command status/native diagnostic")
@@ -149,8 +154,9 @@ class Probe:
             else:
                 self.last_smart_recovered = [cached["note"]]
                 self.last_smart_limitations = list(cached.get("limitations", []))
-                if "_disktest_grown_defect_unknown" in cached["evidence"]:
-                    obj["_disktest_grown_defect_unknown"] = cached["evidence"]["_disktest_grown_defect_unknown"]
+                for marker in ("_disktest_grown_defect_unknown", "_disktest_grown_defect_unavailable"):
+                    if marker in cached["evidence"]:
+                        obj[marker] = cached["evidence"][marker]
                 cached["evidence"] = copy.deepcopy(obj)
         cause = disk_health.optional_smart_cause(obj, result) or disk_health.scsi_optional_smart_cause(obj, result) or disk_health.supplementary_smart_cause(obj, result)
         obj["_disktest_smart_argv"] = list(args)
@@ -162,9 +168,14 @@ class Probe:
                             and not result.stderr.strip())
         if (not cached and (cause or investigate_scsi)
                 and not command_contracts.compatibility_rejection(result, args, ("capability", "command"), self.runner)):
-            # One read-only alternative, on the same node and with the same
-            # explicitly selected device type. Never retry failed test/writes.
-            core_args = command_builders.smart_command(dataclasses.replace(device, protocol=protocol), core=True)
+            # Choose the smallest read-only route that can still answer the
+            # outstanding question. Keep material background history when the
+            # original query actually returned it.
+            target = dataclasses.replace(device, protocol=protocol)
+            scsi_roles = disk_health.scsi_optional_diagnostics(obj, result) if protocol == "scsi" else {}
+            background = protocol == "scsi" and "scsi_background_records" in health_observation.decode_health(obj)
+            minimal = "grown-defect" in scsi_roles.values()
+            core_args = command_builders.smart_command(target, core=True, minimal=minimal, background=background)
             route = self.recovery_observation_route or self.recovery.route("smart-query", result, repr(device.identity()),
                 "Collect the supported narrower read-only SMART query; original command and required evidence remain recorded.")
             alternative = self.recovery.run(route, core_args, timeout=45, display=False, announce=announce)
@@ -172,6 +183,7 @@ class Probe:
                 raise runtime_errors.Cancelled("Core SMART query did not complete; no testing can be approved")
             attempt = admission.diagnostic_attempt(comparison_target, None, alternative)
             self.last_smart_query["attempts"].append(attempt)
+            core = None
             try:
                 core = disk_health.smart_response(alternative)
                 attempt.update(admission.diagnostic_attempt(comparison_target, core, alternative))
@@ -203,6 +215,40 @@ class Probe:
                 if hasattr(self.runner, "remember_diagnostic"):
                     self.runner.remember_diagnostic(alternative, "Core SMART evidence could not resolve the hold: " + str(exc))
                 issues.append("core SMART fallback did not establish complete required evidence: " + str(exc))
+                if (protocol == "scsi" and not minimal and isinstance(core, dict)
+                        and admission.independent_diagnostic_target(comparison_target)
+                        and alternative.returncode == 0 and not alternative.stderr.strip()
+                        and not command_output.smart_diagnostic_lines(core, alternative)
+                        and health_observation.decode_health(obj).get("scsi_grown_defect_unknown")
+                        and re.fullmatch(r"health changed between queries: SCSI non-medium errors increased: \d+ -> \d+; investigate command/path evidence, not assumed media failure", str(exc))
+                        and not attempt.get("binding_error")):
+                    # The original -x and -a paths both request attributes.
+                    # A genuinely narrower status/error/self-test observation
+                    # is informative, but no counter subtraction or attribution
+                    # is allowed without command-correlated external evidence.
+                    selective_args = command_builders.smart_command(target, core=True, minimal=True,
+                        background=background, sasphy=any(str(k).startswith("scsi_sas_port_") for k in obj))
+                    try:
+                        selected = self.recovery.run(route, selective_args, timeout=30, display=False, announce=announce)
+                    except dispatch.RecoveryDenied as denied:
+                        issues.append("Selective SCSI diagnostic not admitted: " + str(denied))
+                    else:
+                        if selected.interrupted or selected.timed_out or selected.returncode < 0:
+                            raise runtime_errors.Cancelled("Selective SCSI diagnostic did not complete")
+                        selected_attempt = admission.diagnostic_attempt(comparison_target, None, selected)
+                        self.last_smart_query["attempts"].append(selected_attempt)
+                        try:
+                            response = disk_health.smart_response(selected)
+                            selected_attempt.update(admission.diagnostic_attempt(comparison_target, response, selected))
+                            error = validate_core(core, response)
+                            if selected.returncode or selected.stderr.strip() or command_output.smart_diagnostic_lines(response, selected) or error:
+                                raise runtime_errors.CheckError(error or "selective command reported unresolved diagnostics")
+                        except runtime_errors.CheckError as selective_error:
+                            issues.append("Selective SCSI diagnostic incomplete: " + str(selective_error))
+                        else:
+                            issues.append("Selective SCSI diagnostic collected comparable evidence; earlier non-medium increase remains unresolved")
+                        if hasattr(self.runner, "remember_diagnostic"):
+                            self.runner.remember_diagnostic(selected, "Selective read-only SCSI observation; original non-medium increase remains unresolved")
             else:
                 note = "Recovered SMART diagnostics: %s. Required identity, geometry, health and error/self-test evidence verified with %s; no required test coverage lost." % (cause, shlex.join(core_args))
                 if hasattr(self.runner, "mark_diagnostic_recovered"):
@@ -211,7 +257,13 @@ class Probe:
                 original_health = health_observation.decode_health(obj)
                 if original_health.get("scsi_grown_defect_unknown"):
                     self.last_smart_limitations.append("Grown-defect element count remains unknown; the native byte length is not a count")
-                    core["_disktest_grown_defect_unknown"] = original_health["scsi_grown_defect_bytes"]
+                    if "scsi_grown_defect_bytes" in original_health:
+                        core["_disktest_grown_defect_unknown"] = original_health["scsi_grown_defect_bytes"]
+                    else:
+                        core["_disktest_grown_defect_unavailable"] = True
+                elif minimal and "scsi_grown_defect_list" not in health_observation.decode_health(core):
+                    self.last_smart_limitations.append("Grown-defect element count unavailable through observed diagnostic; no zero count inferred")
+                    core["_disktest_grown_defect_unavailable"] = True
                 obj = core
                 args = core_args
                 result = alternative
@@ -219,8 +271,11 @@ class Probe:
                 if key:
                     if len(self._smart_routes) >= 4:
                         self._smart_routes.pop(next(iter(self._smart_routes)))
+                    metadata = core.get("smartctl", {})
+                    utility = (metadata.get("version"), metadata.get("svn_revision"),
+                               getattr(getattr(result, "provenance", None), "executable_identity", None))
                     self._smart_routes[key] = {"argv": list(args), "evidence": copy.deepcopy(core), "note": note,
-                                               "limitations": list(self.last_smart_limitations)}
+                                               "limitations": list(self.last_smart_limitations), "utility": utility}
         self._observe_scsi_activity(device, obj, issues)
         obj["_disktest_smart_argv"] = list(args)
         if hasattr(self.runner, "observation_record"):
@@ -266,15 +321,50 @@ class Probe:
                 self.last_sense_result = sense
                 if sense.interrupted or sense.timed_out or sense.returncode < 0:
                     raise runtime_errors.Cancelled("SCSI idle-state query did not complete; no test can start")
-                state, explanation = disk_health.scsi_sense_state(sense)
-                if state is None:
+                observed = disk_health.scsi_activity_observation(sense)
+                observations = [dataclasses.asdict(observed)]
+                explanation = observed.summary
+                # An actual fixed-format NO SENSE response with a valid zero
+                # progress field leaves a specific question. Try a distinct
+                # descriptor observation only on an independently bound target.
+                # A returned fixed response, any progress, or wrong/deferred
+                # framing does not supply the alternative idle witness.
+                if (independently_bound and observed.running is None and observed.current is True
+                        and observed.complete and observed.format == "fixed"
+                        and (observed.key, observed.asc, observed.ascq) == (0, 0, 0)
+                        and observed.sksv and observed.progress_value == 0):
+                    route = self.recovery.route("scsi-activity", sense, repr(activity_target.identity()),
+                        "Request a distinct current descriptor sense observation; a valid zero progress field is ambiguous.")
+                    try:
+                        alternate = self.recovery.run(route, disk_health.scsi_sense_command(activity_target, descriptor=True),
+                                                      timeout=30, display=False, announce=True)
+                    except dispatch.RecoveryDenied as exc:
+                        explanation += "; descriptor observation not admitted: " + str(exc)
+                    else:
+                        if alternate.interrupted or alternate.timed_out or alternate.returncode < 0:
+                            raise runtime_errors.Cancelled("SCSI descriptor activity observation did not complete")
+                        candidate = disk_health.scsi_activity_observation(alternate)
+                        observations.append(dataclasses.asdict(candidate))
+                        explanation += "; descriptor request: " + candidate.summary
+                        if candidate.running is True or (candidate.running is False and candidate.format == "descriptor"
+                                and candidate.current is True and candidate.complete
+                                and disk_health.selftest_state(obj, "scsi")[0] is not True):
+                            # Both observations and their original source
+                            # commands remain retained; this is current activity,
+                            # never a completed firmware-test result.
+                            observed = candidate
+                            self.last_sense_result = alternate
+                        elif hasattr(self.runner, "remember_diagnostic"):
+                            self.runner.remember_diagnostic(alternate, candidate.summary)
+                self.last_smart_query["activity"] = observations
+                if observed.running is None:
                     message = "SCSI idle state unresolved: " + explanation
                     issues.append(message)
                     self.last_smart_findings.append(admission_codes.finding("H-IDLE", message))
                     if hasattr(self.runner, "remember_diagnostic"):
                         self.runner.remember_diagnostic(sense, explanation)
                 else:
-                    obj["_disktest_scsi_sense"] = {"running": state, "summary": explanation}
+                    obj["_disktest_scsi_sense"] = {"running": observed.running, "summary": explanation}
             else:
                 message = "SCSI idle state unresolved: sg_requests from sg3-utils is needed for a fresh current-state check; an empty log or an old completed record cannot prove idle"
                 issues.append(message)

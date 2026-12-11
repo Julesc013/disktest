@@ -2,6 +2,15 @@
 
 DiskTest treats a failed command, a missing observation, a connection fault, and a demonstrated media defect as different findings. It preserves the original command and response while collecting additional permitted evidence. A later healthy response does not automatically erase an earlier problem.
 
+
+## SCSI diagnostic roles and current activity
+
+The exact native temperature-warning configuration field is descriptive, not a temperature fault. An optional general-statistics page rejection may justify a bounded narrower same-target health query. When a background-scan page has been observed, the narrower query also requests that material history. The selective identity/health/error/self-test route avoids vendor-attribute queries that can request grown-defect data; its actual returned fields and continuity still need validation. A missing grown-defect count is not zero.
+
+A valid zero progress indication in current REQUEST SENSE does not establish idle. A supported distinct descriptor-format observation can answer that question only when its response actually has complete current framing and no adverse or progress state. A readiness status, old completed self-test or healthy summary cannot substitute. Separate counter increases, missing evidence and actual connection/media problems remain restrictive. Paired recovered-error/defect-list records may explain a diagnostic limitation, but a command interval is not conclusive CDB causality and the finding remains open.
+
+Historical SCSI background-scan records describe a reported parameter, address, lifetime, sense and reassignment state. Recovered rewrites and reassignments are not outstanding write requests; unresolved/unknown historical records require acceptance review. A missing or changed history cannot silently clear an observed finding. Existing protected geometry, access, ownership and work-order gates are unchanged.
+
 ## What recovery is allowed to do
 
 Automatic investigation is bounded by question-specific deadlines, distinct supported commands and justified repeat limits. It can repeat read-only observations, use a defined alternative, or perform explicitly admitted bounded data replay within the existing approved procedure. Each alternative uses a defined command contract and the same validated device identity. It does not invent command options, install software, change drive security, or reformat a device.

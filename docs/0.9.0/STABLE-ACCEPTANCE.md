@@ -1,6 +1,6 @@
 # Stable 0.9 acceptance and 1.0 design readiness
 
-**9 December 2026 (AEDT). Stable acceptance is open.** Use the [published candidate](https://github.com/Julesc013/disktest/releases) after independently verifying its exact release artifacts. RC7 is prepared for the next field evaluation under its [implementation plan](rc7/PLAN.md). Its [publication evidence](rc6/receipts/publication-5ae4c4f/README.md) and [integrated review](rc6/REVIEW-20261209.md) identify the software and delivery checks completed. Record actual observations against the applicable rows of the [physical guide](../PHYSICAL_QUALIFICATION.md) and [19-case / 190-check template](../PHYSICAL_QUALIFICATION_TEMPLATE.json). The [completion plan](rc5/COMPLETION-PLAN.md) and [test plan](rc5/TEST-PLAN.md) retain the underlying acceptance requirements.
+**11 December 2026 (AEDT). Stable acceptance is open.** Use the [published candidate](https://github.com/Julesc013/disktest/releases) after independently verifying its exact release artifacts. RC8 was published and verified; RC9 follows the [field-correctness plan](rc9/PLAN.md). Record actual observations against the applicable rows of the [physical guide](../PHYSICAL_QUALIFICATION.md) and [19-case / 190-check template](../PHYSICAL_QUALIFICATION_TEMPLATE.json). The [completion plan](rc5/COMPLETION-PLAN.md) and [test plan](rc5/TEST-PLAN.md) retain the underlying acceptance requirements.
 
 ## 1. Declare the intended support envelope
 
@@ -34,7 +34,7 @@ The managed native-worker status now retains reported progress, shows output and
 
 ### Explicit stable recovery readers
 
-The explicit reader/producer mappings in `disktest_core/saved_settings.py` cover the RC6 and RC7 successors. The prepared 0.9.0 reader accepts its own records, RC1 through RC7 and 0.8.5 under their reviewed semantics. The prepared 1.0.0 reader also accepts its own records. Older readers reject unreviewed future producers. Rehearse these migrations with the distinct delivered packages before stable acceptance.
+The explicit reader/producer mappings in `disktest_core/saved_settings.py` cover RC9 explicitly. The prepared 0.9.0 reader accepts its own records, RC1 through RC9 and 0.8.5 under their reviewed semantics. The prepared 1.0.0 reader also accepts its own records. Older readers reject unreviewed future producers. Rehearse these migrations with the distinct delivered packages before stable acceptance.
 
 `tests/test_stable_recovery_090.py` exercises the actual producer, parser and restore path with patched version identities, synthetic targets and temporary journals. It covers own-version records, supported historical migrations, negative future/unknown cases, explicit log choices, current identity/policy binding, and the separation of settings from old approval and coverage. This is focused code evidence, not an executed stable/1.0 package lifecycle. The [retained receipt](rc5/receipts/stable-settings-workflow-20261207.json) records 61 passing focused methods, independent recovery/logging checks and workflow assertions. Run the same applicable contract against distinct delivered version bytes before stable acceptance.
 
@@ -44,7 +44,7 @@ Each migration restores valid selections only. Test that target references, appr
 
 Use an isolated disposable worktree and package outputs, not the release branch, tag or deployed workshop prefix. Use the explicit prepared 1.0 reader semantics and build all four formats from that source. Execute actual source/portable/installed/wheel routes with isolated settings:
 
-1. Unset activity logging resolves to Verbose; 0.9 still resolves to Debug.
+1. Unset optional activity logging resolves to None in RC9, prepared stable 0.9 and 1.0; the private Debug journal remains on. RC7 and RC8 recorded Verbose by default.
 2. Explicit None/Debug and supported older choices remain explicit and win over the new default; screen output remains independently selected.
 3. Upgrade from the exact RC6 and stable preparation packages preserves valid settings and unrelated files. Repeat is idempotent.
 4. Recovery restores selections without authority. Invalid or future input is rejected safely with the documented machine/human output and exit status.

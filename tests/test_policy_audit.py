@@ -138,7 +138,7 @@ class PolicyMonotonicityAudit(unittest.TestCase):
                                yes=True, self_test='both', remove='scsi', hotplug_confirmed=True, slot='SYNTHETIC')
         policy = plan_model.derive_policy(runner.device, config)
         self.assertEqual(policy.profile, 'inventory')
-        self.assertEqual([step.key for step in plan_model.build_plan(runner.device, config, policy)], ['inventory', 'post'])
+        self.assertEqual([step.key for step in plan_model.build_plan(runner.device, config, policy)], ['baseline', 'post'])
         result = execution_flow.execute(runner.device, config, runner, simulation.SimProbe(runner, ui), ui)
         self.assertEqual(result.verdict, 'STOP — DIAGNOSTICS ONLY')
         forbidden = {'dd', 'fio', 'mkfs.ext4', 'parted', 'blkdiscard', 'sg_start', 'ssh'}

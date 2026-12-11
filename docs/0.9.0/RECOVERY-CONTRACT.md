@@ -19,3 +19,5 @@ Every dispatch still validates its code-owned command/effect contract; payload r
 History, fresh health and host/firmware activity stay separate. A later successful diagnostic cannot erase a material path/media failure, nor does it qualify an omitted workload. An unresolved question becomes HOLD with its specific next action; an unsafe or specialist route becomes STOP; attributable failure stays FAIL.
 
 The earlier RC1–RC6 shared-count contract is retained in their tagged history and original qualification receipts. The current RC7 controller, focused regression tests, CLI traces and release validation describe this replacement. These tests do not establish physical HBA or firmware behavior.
+
+RC9 uses the same registered baseline operation for ordinary and information-only plans. It explicitly supports the reviewed historical settings readers and its own record producer; prior authority or byte coverage remains non-transferable. An absent optional operator file disables automatic settings sidecars, not the private Debug journal.

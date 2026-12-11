@@ -30,8 +30,15 @@ FIXTURE = Path(__file__).parent / "fixtures" / "field_084" / "scsi_optional_stat
 OPTIONAL = "Device does not support General statistics and performance logging"
 
 
-def capture(kind="core"):
-    return json.loads(FIXTURE.read_text(encoding="utf-8"))[kind]
+def capture(kind="core", with_background=True):
+    stored = json.loads(FIXTURE.read_text(encoding="utf-8"))
+    obj = stored[kind]
+    if kind == "core" and with_background:
+        # RC9 deliberately asks for the background page alongside the core
+        # report if it was observed on -x. This is a synthetic derivative of
+        # the two frozen observations, NOT a newly captured hardware response.
+        obj["scsi_background_scan"] = copy.deepcopy(stored["extended"]["scsi_background_scan"])
+    return obj
 
 
 def reply(obj, **flags):

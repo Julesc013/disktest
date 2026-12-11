@@ -52,7 +52,7 @@ def main():
             device.mounts = ["/fixture-mount"]
             policy = plan_model.derive_policy(device, cfg)
             plan = plan_model.build_plan(device, cfg, policy)
-            if {step.key for step in plan} != {"inventory", "post"} or admission.exception_candidates(device,cfg):
+            if {step.key for step in plan} != {"baseline", "post"} or admission.exception_candidates(device,cfg):
                 raise RuntimeError("Mounted fixture was not hard-restricted")
             operator_review.show_blocked(device,cfg,policy,ui)
         elif args.mode == "selector":

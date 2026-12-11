@@ -170,7 +170,7 @@ def verify_startup_captures(root, version, source_hash, require):
             answers = [prompt["answer"] for prompt in case["prompts"] if prompt["prompt"].startswith("Log level")]
             require(answers == ["?", "" if choice == "default" else choice],
                     "Actual initial log choice and help/default interaction: " + name)
-            chosen = ("verbose" if text_transcripts(version) else "debug") if choice == "default" else choice
+            chosen = (("verbose" if version in ("0.9.0-rc.7", "0.9.0-rc.8") else "none") if text_transcripts(version) else "debug") if choice == "default" else choice
             files = [item["file"] for item in case["files"] if item["file"].startswith(name + "-activity.")]
             require(len(files) == (0 if chosen == "none" else 1), "Initial choice has its exact retained log: " + name)
             if files:

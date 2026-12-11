@@ -88,7 +88,7 @@ class EventStream:
         projected = json.loads(encoded) if kind == 'command.terminal' else {**data, 'payload': dict(data['payload'])}
         blocks = self._projection.feed(projected, record_failure=True)
         layout = data['payload'].get('layout')
-        if layout == 'progress' or blocks and any(block.layout in ('native_history', 'task_progress') for block in blocks):
+        if layout in ('progress', 'task_progress') or blocks and any(block.layout in ('native_history', 'task_progress') for block in blocks):
             # Freeze the actual display's logical retention decision on the
             # event, before either journal or terminal sees it. Independent
             # Debug replay can then reconstruct the same durable buffer.
@@ -303,11 +303,15 @@ def project_events(rows, level, history='append'):
 
 
 def default_log_level(version):
-    """Final RC7 changes the unset operator-file choice; explicit choices survive."""
+    """Only the unset optional operator-file choice changes across releases."""
     core, _, suffix = version.partition('-')
     major_minor = tuple(int(part) for part in core.split('.')[:2])
-    earlier_rc = core == '0.9.0' and suffix.startswith('rc.') and suffix[3:].isdigit() and int(suffix[3:]) < 7
-    return 'debug' if major_minor < (0, 9) or earlier_rc else 'verbose'
+    rc = int(suffix[3:]) if core == '0.9.0' and suffix.startswith('rc.') and suffix[3:].isdigit() else None
+    if major_minor < (0, 9) or rc is not None and rc < 7:
+        return 'debug'
+    if rc in (7, 8):
+        return 'verbose'
+    return 'none'
 
 
 def resolve_log_level(version, command='wizard', explicit_level=None, explicit_path=None,
@@ -324,7 +328,8 @@ def resolve_log_level(version, command='wizard', explicit_level=None, explicit_p
     if choice is not None:
         return choice, 'explicit invocation'
     if explicit_path is not None:
-        return saved_level if saved_level not in (None, 'none') else default_log_level(version), 'explicit destination'
+        default = default_log_level(version)
+        return saved_level if saved_level not in (None, 'none') else ('verbose' if default == 'none' else default), 'explicit destination'
     if command in ('help', 'version'):
         return 'none', 'pure helper default'
     if saved_level is not None:

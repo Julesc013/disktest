@@ -191,7 +191,7 @@ class RecoveryExecutionTests(unittest.TestCase):
         self.assertFalse(p.last_smart_limitations)
         self.assertTrue(p.last_smart_recovered)
         self.assertEqual(q.history, [["smartctl", "--json=o", "-x", "-d", "scsi", "/dev/sdz"],
-                                     ["smartctl", "--json=o", "-a", "-d", "scsi", "/dev/sdz"],
+                                     ["smartctl", "--json=o", "-a", "-l", "background", "-d", "scsi", "/dev/sdz"],
                                      disk_health.scsi_sense_command(device())])
         self.assertIs(disk_health.selftest_state(obj, "scsi")[0], False)
         self.assertTrue(any(item.returncode == 4 for item, _ in q.diagnostics))

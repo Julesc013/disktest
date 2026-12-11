@@ -172,7 +172,7 @@ class NativeCapacityTests(unittest.TestCase):
             self.assertEqual(device.native_capacity["logical"], 520)
             self.assertTrue(disk_health.block_geometry_reason(device))
             self.assertEqual({step.key for step in plan_model.build_plan(device, models.Config())},
-                             {"inventory", "post"})
+                             {"baseline", "post"})
 
 
 if __name__ == "__main__":

@@ -378,18 +378,62 @@ def parse_json(result):
     return obj
 
 
+def journal_cursor(text):
+    """Recognize only a cursor-only journalctl control result, not JSON data."""
+    if not isinstance(text, str) or len(text) > 8192:
+        return None
+    lines = [line.strip() for line in text.splitlines() if line.strip()]
+    if lines and lines[0] == "-- No entries --":
+        lines = lines[1:]
+    if len(lines) != 1:
+        return None
+    match = re.fullmatch(r"-- cursor: ([!-~]+)", lines[0])
+    return match[1] if match else None
+
+
 def smart_diagnostic_lines(obj, result):
-    """Native table rows are evidence; structured diagnostics are never discarded."""
+    """Classify native diagnostic roles without discarding raw observations.
+
+    In SCSI information output, the exact temperature-warning configuration
+    field describes firmware support/settings (smartmontools scsiprint.cpp).
+    It is not a command failure. That exception never applies to messages or
+    stderr, nor does it mask a different native warning about temperature.
+    """
     metadata = obj.get("smartctl", {}) if isinstance(obj, dict) else {}
     if not isinstance(metadata, dict):
         return []
+    device = obj.get("device", {}) if isinstance(obj, dict) else {}
+    scsi = isinstance(device, dict) and device.get("protocol") == "SCSI"
     body = metadata.get("output", [])
     native = [line for line in body if isinstance(line, str)] if isinstance(body, list) else []
-    lines = [line for line in native if not re.match(r"^\s*#\s*\d+\s+(?:Extended|Short|Conveyance|Selective|Vendor|Offline|Background)\b", line, re.I)
-             and not re.match(r"^\s*(?:No Errors Logged|SMART .*Log (?:Version|Structure)|Error counter log:)", line, re.I)]
+    signal = re.compile(r"\bfailed\b|\bfailure\b|\bchecksum\b|\bunsupported\b|\bnot supported\b|\bdoes not support\b|\bI/O\b|input/output|transport error|connection reset|medium error|unrecovered read|permission denied|operation not permitted|no such device|timed? out|timeout|device.{0,20}busy|page mismatch|too short|log truncated|^\s*(?:warning|error|fatal)[:!]", re.I)
+    lines = []
+    background_table = False
+    for line in native:
+        if scsi and re.fullmatch(r"\s*#\s+when\s+lba\(hex\)\s+\[sk,asc,ascq\]\s+reassign_status\s*", line):
+            background_table = True
+            continue
+        if background_table:
+            if re.fullmatch(r"\s*\d{1,5}\s+\d{1,8}:\d{2}\s+[0-9a-fA-F]{16}\s+\[[0-9a-fA-F],[0-9a-fA-F]{1,2},[0-9a-fA-F]{1,2}\]\s+(?:Reserved \[0x[03]\]|Require Write or Reassign Blocks command|Successfully reassigned|Reassignment by disk failed|Recovered via rewrite in-place|Reassigned by app, has (?:valid|no valid) data|Unsuccessfully reassigned by app|Reassign status: reserved \[0x[0-9a-fA-F]\])\s*", line):
+                # The separate health decoder assesses historical result rows.
+                continue
+            if line.strip():
+                background_table = False
+        if (re.match(r"^\s*#\s*\d+\s+(?:Extended|Short|Conveyance|Selective|Vendor|Offline|Background)\b", line, re.I)
+                or re.match(r"^\s*(?:No Errors Logged|SMART .*Log (?:Version|Structure)|Error counter log:)", line, re.I)
+                or diagnostic_context_line(line)):
+            continue
+        if scsi and re.fullmatch(r"\s*Temperature Warning:\s*Disabled or Not Supported\s*", line):
+            continue
+        if signal.search(line):
+            lines.append(line.strip())
     messages = metadata.get("messages", [])
     if isinstance(messages, list):
-        lines += [item["string"] for item in messages if isinstance(item, dict) and isinstance(item.get("string"), str)]
-    lines += result.stderr.splitlines()
-    signal = re.compile(r"\bfailed\b|\bfailure\b|\bchecksum\b|\bunsupported\b|\bnot supported\b|\bdoes not support\b|\bI/O\b|input/output|transport error|connection reset|medium error|unrecovered read|permission denied|operation not permitted|no such device|timed? out|timeout|device.{0,20}busy|page mismatch|too short|log truncated|^\s*(?:warning|error|fatal)[:!]", re.I)
-    return list(dict.fromkeys(line.strip() for line in lines if signal.search(line) and not diagnostic_context_line(line)))
+        for item in messages:
+            if not isinstance(item, dict) or not isinstance(item.get("string"), str):
+                continue
+            line = item["string"].strip()
+            if signal.search(line) or str(item.get("severity", "")).lower() in ("warning", "error", "fatal"):
+                lines.append(line)
+    lines.extend(line.strip() for line in result.stderr.splitlines() if signal.search(line))
+    return list(dict.fromkeys(lines))

@@ -1,5 +1,7 @@
 """Fresh target-consumer and kernel event observations."""
+import dataclasses
 import errno
+import math
 import os
 import re
 import stat
@@ -82,10 +84,85 @@ def kernel_records(text, boot_id="", start_us=None, structured=False):
             cursor = row.get("__CURSOR", "")
             if not isinstance(cursor, str):
                 raise ValueError("journal cursor is malformed")
-            records.append({"message": row["MESSAGE"], "cursor": cursor, "monotonic_us": stamp})
+            records.append({"message": row["MESSAGE"], "cursor": cursor, "monotonic_us": stamp, "boot_id": row.get("_BOOT_ID", "")})
         except (ValueError, TypeError, runtime_errors.CheckError, RecursionError) as exc:
             gaps.append("Kernel event could not be attributed: " + str(exc))
     return records, list(dict.fromkeys(gaps))
+
+
+@dataclasses.dataclass(frozen=True)
+class KernelDiagnosticPair:
+    first: int
+    last: int
+    endpoint: str
+    tag: int
+    attribution: str
+    command_id: str = ""
+
+
+def scsi_diagnostic_pairs(records, device, command_observations, boot_id):
+    """Retain a bounded exact same-tag recovered/defect-list pair.
+
+    Only adjacent, timestamped records on the bound endpoint and boot may
+    associate. A reused tag, missing interval, unrelated command or additional
+    native sense text cannot be converted into a benign optional failure.
+    Even a correlated candidate is an open finding, not a health exemption.
+    """
+    if device.protocol != "scsi" or not isinstance(boot_id, str) or not re.fullmatch(r"[0-9a-f]{32}", boot_id):
+        return ()
+    endpoint = next((part for part in reversed(Path(device.sys_path).parts)
+                     if re.fullmatch(r"\d+:\d+:\d+:\d+", part)), None)
+    name = device.kname or Path(device.path).name
+    if not endpoint or not name:
+        return ()
+    prefix = r"sd " + re.escape(endpoint) + r": \[" + re.escape(name) + r"\] tag#(\d+) "
+    first = re.compile(prefix + r"Sense Key\s*:\s*Recovered Error\s*\[current\]")
+    last = re.compile(prefix + r"Add\. Sense:\s*Defect list not found")
+    intervals = []
+    for item in command_observations:
+        if not isinstance(item, dict) or item.get("kind") == "synthetic":
+            continue
+        provenance = item.get("provenance") or {}
+        context = item.get("target_context") or {}
+        argv = item.get("argv", ())
+        if (not isinstance(argv, (tuple, list)) or not argv or Path(argv[0]).name != "smartctl"
+                or argv[-1] != device.path or not any(option in argv for option in ("-x", "-a", "-A", "--xall", "--all", "--attributes"))
+                or any(option in argv for option in ("-t", "--test"))
+                or context.get("binding") != "observed-device" or context.get("path") != device.path
+                or context.get("diskseq") != device.diskseq or context.get("major_minor") != device.major_minor
+                or tuple(context.get("identity", ())) != tuple(device.identity())
+                or item.get("complete") is not True or item.get("actor_state") != "terminated"):
+            continue
+        start, end = provenance.get("started_monotonic"), provenance.get("finished_monotonic")
+        identifier = item.get("command_id")
+        if (type(start) in (int, float) and type(end) in (int, float) and math.isfinite(start)
+                and math.isfinite(end) and start <= end and isinstance(identifier, str) and identifier):
+            intervals.append((start * 1000000, end * 1000000, identifier))
+    out = []
+    for index, record in enumerate(records):
+        rows = record["message"].splitlines()
+        if len(rows) not in (1, 2):
+            continue
+        a = first.fullmatch(rows[0].strip())
+        if a is None:
+            continue
+        fin = index if len(rows) == 2 else index + 1
+        if fin >= len(records):
+            continue
+        other = records[fin]
+        detail = rows[1].strip() if len(rows) == 2 else other["message"].strip()
+        b = last.fullmatch(detail)
+        x, y = record.get("monotonic_us"), other.get("monotonic_us")
+        if (b is None or a[1] != b[1] or record.get("boot_id") != boot_id or other.get("boot_id") != boot_id
+                or type(x) is not int or type(y) is not int or not 0 <= y - x <= 250000):
+            continue
+        # Capture-time association is not a verified CDB trace. Keep this
+        # candidate open even when exactly one owned attribute query overlaps.
+        matched = [identifier for start, end, identifier in intervals if start <= x <= y <= end]
+        identifier = matched[0] if len(matched) == 1 else ""
+        out.append(KernelDiagnosticPair(index, fin, endpoint, int(a[1]),
+            "attribute-query-interval" if identifier else "command-unresolved", identifier))
+    return tuple(out)
 
 
 def validate_scratch_binding(expected, children):

@@ -160,7 +160,9 @@ def result_guidance(device, config, policy, outcome, command_result=None):
         action = "Ask the storage owner to isolate this physical drive from its other access paths, then repeat discovery and ownership checks."
     elif device.transport == "usb" and policy.profile == "inventory":
         action = "Connect this physical drive through a supported direct SATA/SAS/NVMe bench path that exposes its identity, capacity and SMART, then repeat discovery. Preserve its contents until the new plan is reviewed."
-    elif device.diagnostic_gap or operation_catalog.DIAGNOSTIC_EXCEPTION in codes or "H-HEALTH-EVIDENCE" in codes:
+    elif "H-IDLE" in codes:
+        action = "Establish current firmware activity with supported read-only sense/status evidence and resolve any separate diagnostic reliability finding. Do not start a host workload or another firmware test while activity is unknown."
+    elif device.diagnostic_gap or operation_catalog.DIAGNOSTIC_EXCEPTION in codes or "H-HEALTH-EVIDENCE" in codes or "H-DIAGNOSTIC-COMMAND" in codes:
         action = "Check smartctl access and controller passthrough on this bench, then rerun discovery to obtain the missing health evidence. "
         action += ("Completed host coverage remains recorded." if any((outcome.read_bytes, outcome.written_bytes,
                     outcome.compared_bytes, outcome.persisted_bytes)) else "No host coverage was credited.")

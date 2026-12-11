@@ -232,7 +232,7 @@ def record_diagnostic_admission(device, obj, issues, query):
     device.diagnostic_health = copy.deepcopy(query.get("attempts", [])) if isinstance(query, dict) else []
     conflicts = diagnostic_health_conflicts(device.diagnostic_health)
     if conflicts:
-        device.reasons.append("Diagnostic queries report contradictory health observations: " + "; ".join(conflicts))
+        device.reasons.append("Diagnostic query health continuity unresolved: " + "; ".join(conflicts))
     device.diagnostic_gap = diagnostic_gap_evidence(device, obj, issues, query)
     if not device.diagnostic_gap:
         return

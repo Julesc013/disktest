@@ -97,12 +97,31 @@ PLAN_GATE_NOTE = (
 )
 
 
-def smart_command(device, core=False):
-    options = (["-a"] if device.protocol == "scsi" else
-               ["-i", "-H", "-c", "-A", "-g", "security", "-l", "xerror,error", "-l", "xselftest,selftest"]) if core else ["-x"]
+def smart_command(device, core=False, *, minimal=False, background=False, sasphy=False):
+    """Declared read-only SMART profiles; retain supported material log pages.
+
+    In smartmontools 7.4, -a/-x both enable vendor attributes/READ DEFECT
+    DATA. The SCSI selective route excludes -A; -H includes available
+    solid-state media statistics, and -l error includes pending-defect data.
+    Background and SAS port logs are selected from the earlier observed
+    capability, not guessed from the vendor.
+    """
+    if (minimal or background or sasphy) and device.protocol != "scsi":
+        raise runtime_errors.CheckError("Selective SMART log profile requires SCSI")
+    if minimal:
+        if not core:
+            raise runtime_errors.CheckError("Minimal SMART profile is a core diagnostic route")
+        options = ["-i", "-H", "-l", "error", "-l", "selftest"]
+    else:
+        options = (["-a"] if device.protocol == "scsi" else
+                   ["-i", "-H", "-c", "-A", "-g", "security", "-l", "xerror,error", "-l", "xselftest,selftest"]) if core else ["-x"]
     if core and device.protocol != "ata" and "-g" in options:
         index = options.index("-g")
         del options[index:index + 2]
+    if background:
+        options += ["-l", "background"]
+    if sasphy:
+        options += ["-l", "sasphy"]
     argv = ["smartctl", "--json=o"] + options
     if device.smart_type:
         argv += ["-d", device.smart_type]

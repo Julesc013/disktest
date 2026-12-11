@@ -565,7 +565,7 @@ def cases():
     # Every initial choice is an actual independent invocation. Explicit
     # synthetic paths ensure these captures cannot write account state.
     for level in ("none", "concise", "normal", "verbose", "debug", "default"):
-        chosen = "verbose" if level == "default" else level
+        chosen = "none" if level == "default" else level
         name = "journal-choice-" + level
         script = [("Log level", "?"), ("Log level", "" if level == "default" else level)]
         retained = ()

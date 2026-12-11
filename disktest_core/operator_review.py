@@ -135,7 +135,6 @@ def stage_description(step, device, config):
     config = settings_module.step_config(config, step.key)
     scratch = text_formatting.readable_bytes(command_builders.scratch_layout(device, config.scratch_bytes)[1]) if step.key in ("prepare", "front", "filesystem") else ""
     text = {
-        "inventory": "Collect supported identity, capacity and health information.",
         "baseline": "Record starting health and supported native diagnostics.",
         "short": "Run a short internal drive self-test and wait for a fresh result.",
         "prepare": "Replace the partition table with GPT; create a temporary %s partition." % scratch,

@@ -2,6 +2,14 @@
 
 Published release assets and validation receipts identify the exact delivered source. Historical entries describe their own revisions, not a validation of later changes.
 
+## 0.9.0-rc.9
+
+- Correct contextual SCSI diagnostic routing, selective no-attribute queries and independent typed current-activity observations. Keep adverse counter changes, real errors and uncollected data distinct.
+- Decode background-scan and pending-defect evidence with bounds and continuity; separately retain paired SCSI defect-list diagnostic records without assuming a failed connection or benign cause.
+- Use the canonical observe-only baseline in diagnostic plans and verify settings-only RC9 recovery with explicit version mappings.
+- Default optional operator files to None (explicit paths and levels still enable them). Keep private Debug evidence; summarize repeated complete native reports and use transient firmware polling rows. Retain exact accepted surface coverage and actual command starts.
+- Preserve the reviewed guarded publication and Linux-first stable boundary.
+
 ## 0.9.0-rc.8
 
 - Aggregate full-write, read and compare presentation over accepted logical coverage, including checkpointed and resumed extents. Keep every actual native command in Verbose, retain exact private Debug evidence, and avoid repeated successful persistence and progress lines in Normal.

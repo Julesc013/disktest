@@ -98,7 +98,7 @@ SETTING_SPECS = (
     SettingSpec("audit_output", "Display detail", "choice", events_module.DISPLAY_LEVELS,
                 "concise: procedure and progress; normal: key native commands and results; verbose: human technical trace; debug: exact JSONL events. File log level is independent.", True),
     SettingSpec("log_level", "Log detail", "choice", events_module.LOG_LEVELS,
-                "Operator activity file; defaults to Verbose. None disables only this file. The private internal Debug journal always records the entire session. Changes require a settled segment.", True),
+                "Optional operator activity file; None disables only this file. An explicit destination enables recording. The private internal Debug journal always records the entire session. Changes require a settled segment.", True),
     SettingSpec("log_history", "Activity-file history", "choice", events_module.LOG_HISTORY_MODES,
                 "append records every distinct sampled state; display retains the logical terminal buffer at the selected level. Both append to private files without rewriting. Internal Debug is unaffected.", True),
     SettingSpec("progress", "Progress display", "choice", ("auto", "plain"),

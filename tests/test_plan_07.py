@@ -213,7 +213,7 @@ class GeometryContractTests(unittest.TestCase):
     def test_smart_native_size_cannot_replace_zero_kernel_capacity(self):
         device = fixture()
         device.block_geometry = {"logical": device.logical, "size": 0}
-        self.assertEqual(keys(device, models.Config()), {"inventory", "post"})
+        self.assertEqual(keys(device, models.Config()), {"baseline", "post"})
 
     def test_discard_exact_bytes_no_force_or_zeroout(self):
         device = fixture("ssd", 2048)

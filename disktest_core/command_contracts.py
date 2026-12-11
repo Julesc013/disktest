@@ -109,7 +109,7 @@ def validate_command_contract(argv):
         allowed = {"sg_inq": ([], ["--page=0x80"], ["--page=0x83"]),
                    "sg_readcap": ([], ["--readonly"], ["--long", "--readonly"], ["--readonly", "--long"]),
                    "sg_logs": (["--list"], ["--all"]),
-                   "sg_requests": (["--hex", "--maxlen=252"],),
+                   "sg_requests": (["--hex", "--maxlen=252"], ["--hex", "--maxlen=252", "--desc"]),
                    "sg_sync": ([],), "sg_start": (["--readonly", "--stop"],)}
         if not args or args[-1].startswith("-") or args[:-1] not in allowed[name]:
             reject("only the declared diagnostic/flush/local-stop form is permitted")

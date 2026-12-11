@@ -5,6 +5,8 @@ replaying Debug records. Active command views are bounded independently of
 the execution parser. They are not serialized into the raw evidence stream.
 """
 import base64
+import hashlib
+import json
 from dataclasses import dataclass
 from itertools import groupby
 from pathlib import Path
@@ -228,6 +230,10 @@ def _json_report(text, argv, verbose, purpose=''):
     stripped = text.strip()
     if not stripped:
         return []
+    if name == 'journalctl' and '--show-cursor' in argv:
+        cursor = command_output.journal_cursor(text)
+        if cursor is not None:
+            return ['-- cursor: ' + cursor]
     try:
         obj = value_parsing.strict_json_loads(stripped)
     except (ValueError, TypeError, RecursionError):
@@ -650,7 +656,6 @@ class SurfaceView:
         self.label = {"zero": "Full write", "read": "Full read", "compare": "Full compare"}[self.key]
         self.ranges = []
         self.shown = set()
-        self.query_results = {}
         self.rate_samples = []
         self.last_command = None
 
@@ -742,10 +747,84 @@ class SurfaceView:
 
 
 class NativeProjection:
-    """Live and replay projection; bounded state for the current logical task."""
+    """Live/replay projection with bounded fresh-observation summaries."""
     def __init__(self):
         self.active = {}
         self.surface = None
+        self.query_results = {}
+
+    def compact_query(self, view, terminal, key, target):
+        """Summarize repeated complete successful structured safety reports.
+
+        This changes only presentation, not command execution, collection,
+        supervision, raw evidence or semantic health/permission checks.
+        Failures, malformed/partial observations and actual diagnostics retain
+        the ordinary complete view. Store hashes, never another raw history.
+        """
+        if (view.tool not in ("lsblk", "smartctl") or not _json_requested(view.argv)
+                or terminal.get("status") != 0 or view._material(terminal) or view.capture_error
+                or terminal.get("skipped") or not all(view.closed.values())
+                or view.totals["stderr"] or view.stream_modes["stdout"] != "deferred"):
+            return None
+        stdout, stderr, truncated, _omitted = view.capture.materialize()
+        if truncated or stderr:
+            return None
+        try:
+            obj = value_parsing.strict_json_loads(stdout)
+        except (ValueError, TypeError, RecursionError):
+            return None
+        if not isinstance(obj, dict):
+            return None
+        if view.tool == "lsblk":
+            if not isinstance(obj.get("blockdevices"), list) or not obj["blockdevices"]:
+                return None
+            fields = obj
+        else:
+            meta = obj.get("smartctl")
+            if (not isinstance(meta, dict) or not isinstance(meta.get("output"), list)
+                    or any(not isinstance(line, str) for line in meta["output"])
+                    or command_output.smart_diagnostic_lines(obj, SimpleNamespace(stderr=""))):
+                return None
+            health = health_observation.decode_health(obj)
+            if health.get("invalid") or health.get("passed") is not True or health.get("critical_warning"):
+                return None
+            # Preserve all non-volatile decoded fields, including unknown
+            # new telemetry. The native body itself is retained in Debug.
+            fields = {name: value for name, value in obj.items() if name not in ("smartctl", "local_time")}
+            fields["smartctl version"] = {name: meta.get(name) for name in ("version", "svn_revision", "build_info")}
+        fingerprint = lambda value: hashlib.sha256(json.dumps(value, sort_keys=True, separators=(",", ":"), ensure_ascii=True).encode("utf-8")).digest()
+        digests = {name: fingerprint(value) for name, value in fields.items()}
+        identity = (target, tuple(view.argv))
+        previous = self.query_results.get(identity)
+        if len(self.query_results) < 128 or identity in self.query_results:
+            self.query_results[identity] = (digests, key, hashlib.sha256(stdout.encode("utf-8", "replace")).digest())
+        if previous is None or view.purpose == "Final health read":
+            return None
+        old, prior, raw_digest = previous
+        changes = sorted(name for name in old.keys() | digests.keys() if old.get(name) != digests.get(name))
+        if view.tool == "lsblk" and changes:
+            return None  # A changed inventory remains visible, not a stale summary.
+        if not changes:
+            rows = ["Fresh %s observation: %s as %s; exact response in Debug." %
+                    ("inventory" if view.tool == "lsblk" else "decoded SMART",
+                     "same native response" if raw_digest == hashlib.sha256(stdout.encode("utf-8", "replace")).digest()
+                     else "same decoded fields", prior)]
+        else:
+            rows = smart_summary(obj, view.purpose or "Fresh SMART observation")
+            rows.extend("Changed decoded field: " + label(name) for name in changes)
+            # Report changed values, not only field names. If an extensive
+            # change would no longer be compact, use the normal report.
+            for name in changes:
+                rows.extend(labelled_rows(fields[name], label(name)) if name in fields else [label(name) + ": no longer reported"])
+            if sum(map(len, rows)) > 12000:
+                return None
+        rows.append("Exit status: 0")
+        output = list(native_blocks(((row, 'secondary', 'text') for row in rows), "verbose"))
+        if view.mode == "report":
+            output.append(Block(command_text(view.start), "normal", "normal", "native_command", "command"))
+            summary = smart_summary(obj, view.purpose) if view.tool == "smartctl" else rows[:1]
+            output.extend(native_blocks(((row, 'secondary', 'text') for row in summary), "normal"))
+        return output
 
     def feed(self, data, record_failure=False):
         kind = data['kind']
@@ -795,7 +874,9 @@ class NativeProjection:
         else:
             self.active.pop(key)
             try:
-                blocks = view.finish(payload, key)
+                blocks = self.compact_query(view, payload, key, data["target_epoch"])
+                if blocks is None:
+                    blocks = view.finish(payload, key)
             except (ValueError, TypeError, RecursionError):
                 view.capture_error = True
                 blocks = view.finish(payload, key)
@@ -811,19 +892,6 @@ class NativeProjection:
                 if not abnormal:
                     if view.surface_scope or view.surface_barrier:
                         blocks = [b for b in blocks if b.minimum != "normal"]
-                    elif view.tool in ("lsblk", "smartctl", "sg_logs", "sg_readcap", "nvme", "wipefs"):
-                        # Fold only exact, complete, identical structured responses
-                        # at this task/target/argv. Keep the attempt and exit.
-                        import hashlib
-                        if _json_requested(view.argv) and all(view.closed.values()) and not view.capture_error:
-                            identity = (tuple(view.argv), view.purpose)
-                            content = tuple(hashlib.sha256(view.capture.buffers[name]).digest() for name in ("stdout", "stderr"))
-                            previous = surface.query_results.get(identity)
-                            if previous and previous[0] == content:
-                                blocks = [Block("  Same observed response as " + previous[1] + "; exit 0\n",
-                                                "verbose", "verbose", "secondary")]
-                            elif len(surface.query_results) < 128 or identity in surface.query_results:
-                                surface.query_results[identity] = (content, key)
                 elif getattr(view, "surface_normal_hidden", False) and view.mode == "live":
                     blocks.insert(0, Block(command_text(view.start), "normal", "normal", "native_command", "command"))
         return tuple(blocks)

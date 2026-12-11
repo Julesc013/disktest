@@ -168,8 +168,8 @@ class CanonicalInputTests(unittest.TestCase):
 
     def test_release_default_and_reviewed_settings_producers(self):
         with mock.patch.object(version, "VERSION", "1.0.0"):
-            self.assertEqual(models.Config().log_level, "verbose")
-        self.assertEqual(models.Config().log_level, "verbose")
+            self.assertEqual(models.Config().log_level, "none")
+        self.assertEqual(models.Config().log_level, "none")
         with mock.patch.object(version, "VERSION", "0.9.0-rc.6"):
             self.assertEqual(models.Config().log_level, "debug")
         for source in ("0.9.0-rc.3", "0.9.0-rc.4"):

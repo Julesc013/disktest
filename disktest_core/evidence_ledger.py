@@ -372,7 +372,7 @@ class EvidenceLedger:
         return copy.deepcopy(record)
 
     def record_stage(self, key, predicate, sources, details, limited=False, since=None):
-        predicates = {"baseline": "diagnostics-retained", "inventory": "diagnostics-retained",
+        predicates = {"baseline": "diagnostics-retained",
             "post": "health-delta-assessed", "short": "fresh-firmware-result", "long": "fresh-firmware-result",
             "prepare": "scratch-topology-verified", "filesystem": "filesystem-checked",
             "teardown": "cleanup-observed", "front": "sample-integrity", "tail": "sample-integrity",
@@ -381,7 +381,7 @@ class EvidenceLedger:
         if key in self._stages or predicates.get(key) != predicate or type(limited) is not bool or not isinstance(details, dict):
             raise runtime_errors.CheckError("Stage completion is duplicated or has no supported evidence predicate")
         observations = [self.source(item, successful=False,
-            since=None if key in ("baseline", "inventory") else since) for item in sources]
+            since=None if key == "baseline" else since) for item in sources]
         identifiers = [item["command_id"] for item in observations]
         if len(set(identifiers)) != len(identifiers):
             raise runtime_errors.CheckError("Stage completion contains duplicate sources")
@@ -395,7 +395,7 @@ class EvidenceLedger:
                 kinds = {kind for step, kind in self._stage_ranges if step == key}
                 if not {"write", "read", "compare", "persist"} <= kinds:
                     raise runtime_errors.CheckError("Sample completion lacks separate write, readback, comparison or persistence evidence")
-            if key not in ("baseline", "inventory", "post", "remove") and not observations:
+            if key not in ("baseline", "post", "remove") and not observations:
                 raise runtime_errors.CheckError("Stage completion has no owned command observations")
             completion_checks.validate_stage_completion(key, sources, details, self.target)
         row = {"id": "E%04d" % (len(self._completions) + 1), "kind": "stage", "step": key,

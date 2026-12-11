@@ -116,7 +116,7 @@ class CommandPlans(unittest.TestCase):
         with mock.patch.object(dc.os, 'open', side_effect=AssertionError('preview opened something')), \
              mock.patch.object(dc.subprocess, 'Popen', side_effect=AssertionError('preview launched something')):
             stages = dc.command_plan(dev, config, dc.derive_policy(dev, config))
-        self.assertEqual([stage.key for stage in stages], ['preflight', 'inventory', 'post'])
+        self.assertEqual([stage.key for stage in stages], ['preflight', 'baseline', 'post'])
         self.assertFalse(any(row.argv and workload(row.argv) for stage in stages for row in stage.rows))
         self.assertIn('/proc/self/fd/N', dc.PLAN_BINDING_NOTE)
         self.assertIn('not runnable commands', dc.PLAN_BINDING_NOTE)

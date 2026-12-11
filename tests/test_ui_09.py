@@ -294,11 +294,11 @@ class KeyboardQuestions(unittest.TestCase):
     def test_rc8_first_log_choice_escape_has_protected_quit_and_preserves_default(self):
         process = QuestionPTY(self, 'print("EXIT",d.main(["--simulate","sata-hdd","--interactive","--color","never"]),flush=True)', width=100)
         self.addCleanup(process.close)
-        process.wait("Log level [Verbose]")
+        process.wait("Log level [None]")
         process.send(b'\x1b')
         process.wait("Quit this run? [No]")
         process.send('\r')
-        process.wait("Log level [Verbose]", count=2)
+        process.wait("Log level [None]", count=2)
         process.send('none\r')
         process.wait("Device:")
         process.send(b'\x1b')
@@ -320,7 +320,7 @@ class KeyboardQuestions(unittest.TestCase):
             "print('EXIT',d.main(['--simulate','sata-hdd','--interactive','--color','never']),flush=True)" % home.name)
         process = QuestionPTY(self, statements, width=110)
         self.addCleanup(process.close)
-        for token, answer in (("Log level [Verbose]", "\r"), ("Device:", "1\r"),
+        for token, answer in (("Log level [None]", "verbose\r"), ("Device:", "1\r"),
                               ("Does this model and serial", "yes\r"), ("Brand/OEM on the physical label", "\r"),
                               ("Work order reference:", "QO123456\r")):
             process.wait(token)

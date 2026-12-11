@@ -75,15 +75,15 @@ class ResultPresentation(unittest.TestCase):
         before = {"passed": True, "attributes": {"1": 7, "5": 0, "9": 100, "188": 8590065666}, "scsi_uncorrected_read": 0}
         after = {"passed": True, "attributes": {"1": 7, "5": 0, "9": 101, "188": 8590065666}, "scsi_uncorrected_read": 1}
         rows = {name: (a, b) for name, a, b in disk_health.health_comparison_rows(before, after)}
-        self.assertEqual(rows["Overall health"], ("PASS", "PASS"))
-        for value, expected in ((True, "PASS"), (False, "FAIL"), (None, "unavailable"),
+        self.assertEqual(rows["Overall health"], ("reported OK", "reported OK"))
+        for value, expected in ((True, "reported OK"), (False, "reported failure"), (None, "unavailable"),
                                 (0, "unavailable"), (1, "unavailable"), ("true", "unavailable")):
             with self.subTest(health=value):
                 comparison = dict((name, (a, b)) for name, a, b in
                                   disk_health.health_comparison_rows({"passed": value}, {"passed": False}))
-                self.assertEqual(comparison["Overall health"], (expected, "FAIL"))
+                self.assertEqual(comparison["Overall health"], (expected, "reported failure"))
         absent = dict((name, (a, b)) for name, a, b in disk_health.health_comparison_rows({}, {"passed": True}))
-        self.assertEqual(absent["Overall health"], ("unavailable", "PASS"))
+        self.assertEqual(absent["Overall health"], ("unavailable", "reported OK"))
         self.assertNotIn("ATA 1 raw", rows)
         self.assertEqual(rows["ATA 9 raw"], (100, 101))
         self.assertEqual(rows["ATA 188 raw"], (8590065666, 8590065666))

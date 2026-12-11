@@ -1,5 +1,6 @@
 """Native identity, geometry, health and protocol observations."""
 import copy
+import dataclasses
 import fcntl
 import json
 import math
@@ -8,6 +9,7 @@ import re
 import stat
 import struct
 import sys
+from typing import Optional, Tuple
 
 from . import admission_codes
 from . import command_output
@@ -71,14 +73,25 @@ def smart_exit_bits(code):
     return [name for bit, name in enumerate(names) if code & (1 << bit)] if code >= 0 else ["process terminated"]
 
 
-def scsi_sense_state(result):
-    """Decode one successful sg_requests --hex --maxlen=252 response.
+@dataclasses.dataclass(frozen=True)
+class ScsiActivityObservation:
+    running: Optional[bool]
+    summary: str
+    source: Tuple[str, ...] = ()
+    format: str = "unknown"
+    current: Optional[bool] = None
+    complete: bool = False
+    key: Optional[int] = None
+    asc: Optional[int] = None
+    ascq: Optional[int] = None
+    sksv: bool = False
+    progress_value: Optional[int] = None
 
-    Primary: https://github.com/doug-gilbert/sg3_utils/blob/master/doc/sg_requests.8
-    and lib/sg_lib.c (sg_scsi_normalize_sense / dStrHexFp) in the same repository.
-    A clean sense response establishes idle only, never a completed test.
-    """
-    unknown = (None, "REQUEST SENSE did not establish a complete, clean current state")
+
+def scsi_activity_observation(result):
+    """Decode current fixed/descriptor sense, not a readiness or test result."""
+    source = tuple(result.argv)
+    unknown = ScsiActivityObservation(None, "REQUEST SENSE did not establish a complete, clean current state", source)
     if (type(result.returncode) is not int or result.returncode != 0 or
             result.interrupted or result.timed_out or result.truncated or
             not isinstance(result.stdout, str) or not isinstance(result.stderr, str) or
@@ -107,31 +120,69 @@ def scsi_sense_state(result):
         previous = len(row)
         if len(data) > 252:
             return unknown
-    if len(data) < 8 or (data[0] & 0x7f) not in (0x70, 0x72):
+    if len(data) < 8:
+        return unknown
+    code = data[0] & 0x7f
+    if code in (0x71, 0x73):
+        return ScsiActivityObservation(None, "REQUEST SENSE returned deferred rather than current sense",
+                                       source, "fixed" if code == 0x71 else "descriptor", False)
+    if code not in (0x70, 0x72):
         return unknown
     extent = 8 + data[7]
     if extent > len(data) or any(data[extent:]):
         return unknown
-    if (data[0] & 0x7f) == 0x70:
+    sksv, progress, detail, descriptors = False, None, "", []
+    if code == 0x70:
         if extent < 14 or data[2] & 0xf0:
             return unknown
         key, asc, ascq = data[2] & 15, data[12], data[13]
-        progress = extent >= 18 and bool(data[15] & 0x80)
+        sksv = extent >= 18 and bool(data[15] & 0x80)
+        if sksv and key in (0, 2):
+            progress = int.from_bytes(data[16:18], "big")
+        if sksv:
+            detail = "; SKSV set" + ("; progress field=%d/65536" % progress if progress is not None else "")
     else:
         if data[0] != 0x72 or data[1] & 0xf0 or data[4] or data[5] or data[6]:
-            return unknown  # SDAT_OVFL: potentially omitted evidence
+            return unknown
         key, asc, ascq = data[1] & 15, data[2], data[3]
-        progress, pos = False, 8
+        pos = 8
         while pos < extent:
             if pos + 2 > extent or pos + 2 + data[pos + 1] > extent:
                 return unknown
-            progress = progress or data[pos] in (0x02, 0x0a)
-            pos += 2 + data[pos + 1]
+            kind, length = data[pos], data[pos + 1]
+            descriptors.append(kind)
+            # SPC sense-key-specific and progress indication descriptors each
+            # have six additional bytes. Incomplete/reserved evidence is not idle.
+            if kind in (0x02, 0x0a):
+                if length != 6:
+                    return unknown
+                if kind == 0x02:
+                    sksv = bool(data[pos + 4] & 0x80)
+                    if sksv and key in (0, 2):
+                        progress = int.from_bytes(data[pos + 5:pos + 7], "big")
+                else:
+                    progress = int.from_bytes(data[pos + 6:pos + 8], "big")
+            pos += 2 + length
+        if descriptors:
+            detail = "; descriptor types=" + ",".join("%02x" % kind for kind in descriptors)
+            if sksv:
+                detail += "; SKSV set"
+            if progress is not None:
+                detail += "; progress field=%d/65536" % progress
+    values = dict(source=source, format="fixed" if code == 0x70 else "descriptor",
+                  current=True, complete=True, key=key, asc=asc, ascq=ascq,
+                  sksv=sksv, progress_value=progress)
     if (asc, ascq) == (0x04, 0x09):
-        return True, "REQUEST SENSE reports a self-test in progress (ASC/ASCQ 04/09)"
-    if (key, asc, ascq) == (0, 0, 0) and not progress:
-        return False, "REQUEST SENSE reports NO SENSE, ASC/ASCQ 00/00; no completion result inferred"
-    return None, "REQUEST SENSE requires review: key=%02x ASC/ASCQ=%02x/%02x" % (key, asc, ascq)
+        return ScsiActivityObservation(True, "REQUEST SENSE reports a self-test in progress (ASC/ASCQ 04/09)" + detail, **values)
+    if (key, asc, ascq) == (0, 0, 0) and not sksv and progress is None and not descriptors:
+        return ScsiActivityObservation(False, "REQUEST SENSE reports NO SENSE, ASC/ASCQ 00/00; no completion result inferred", **values)
+    return ScsiActivityObservation(None, "REQUEST SENSE requires review: key=%02x ASC/ASCQ=%02x/%02x" % (key, asc, ascq) + detail, **values)
+
+
+def scsi_sense_state(result):
+    """Established tuple API for evidence readers; typed observation owns parsing."""
+    observed = scsi_activity_observation(result)
+    return observed.running, observed.summary
 
 
 def scsi_empty_selftest_log(obj):
@@ -177,8 +228,8 @@ def scsi_idle_probe_needed(obj):
         return False
 
 
-def scsi_sense_command(device):
-    return ["sg_requests", "--hex", "--maxlen=252", device.path]
+def scsi_sense_command(device, descriptor=False):
+    return ["sg_requests", "--hex", "--maxlen=252"] + (["--desc"] if descriptor else []) + [device.path]
 
 
 def optional_smart_cause(obj, result):
@@ -203,27 +254,36 @@ def optional_smart_cause(obj, result):
     return "; ".join(primary)
 
 
-def scsi_optional_smart_cause(obj, result):
-    """An unsupported OPTIONAL page is different from invalid or unreadable data.
+def scsi_optional_diagnostics(obj, result):
+    """Finite source-known optional SCSI diagnostic roles.
 
-    These callers are part of SCSI -x, outside -a's health/identity/attributes/
-    error/self-test contract. Their exact native wording is from upstream
-    smartmontools/src/scsiprint.cpp. No device/model-specific exception applies.
+    Only the declared unsupported page or READ DEFECT DATA failure is a
+    candidate for a narrower query. This never establishes required health.
     """
-    if (result.returncode != 4 or result.interrupted or result.timed_out or result.truncated or
+    if (result.returncode not in (0, 4) or result.interrupted or result.timed_out or result.truncated or
             obj.get("device", {}).get("protocol") != "SCSI"):
-        return ""
+        return {}
     lines = command_output.smart_diagnostic_lines(obj, result)
     unsupported = r"(?:unsupported scsi opcode|unsupported field in scsi command)"
-    pattern = re.compile(r"(?:scsiPrintBackgroundResults|scsiPrintGStatsPerf|scsiPrintSasPhy)(?::| Log Sense) Failed \[" + unsupported + r"\]", re.I)
-    # scsiprint.cpp also raises OPTIONAL_CMD / FAILSMART when the supported
-    # page inventory omits this page; no failed LOG SENSE wording is emitted.
-    absent = "Device does not support General statistics and performance logging"
-    primary = [line for line in lines if pattern.fullmatch(line) or line == absent]
-    if (not primary or len(primary) != len(lines) or
-            any(line.strip() and line.strip() not in primary for line in result.stderr.splitlines())):
-        return ""
-    return "; ".join(primary)
+    page = re.compile(r"(?:scsiPrintBackgroundResults|scsiPrintGStatsPerf|scsiPrintSasPhy)(?::| Log Sense) Failed \[" + unsupported + r"\]", re.I)
+    defect = re.compile(r"Read defect list \((?:10|12)\) Failed: (?:Defect list not found|unsupported scsi opcode|unsupported field in scsi command)", re.I)
+    out = {}
+    for line in lines:
+        if result.returncode == 4 and (page.fullmatch(line) or line == "Device does not support General statistics and performance logging"):
+            out[line] = "optional-page"
+        elif defect.fullmatch(line):
+            out[line] = "grown-defect"
+        else:
+            return {}
+    if any(line.strip() and line.strip() not in out for line in result.stderr.splitlines()):
+        return {}
+    return out
+
+
+def scsi_optional_smart_cause(obj, result):
+    """An unsupported supplementary page is not a required health failure."""
+    roles = scsi_optional_diagnostics(obj, result)
+    return "; ".join(roles) if "optional-page" in roles.values() else ""
 
 
 def supplementary_smart_cause(obj, result):
@@ -276,6 +336,7 @@ def smart_response(result):
     obj.pop("_disktest_scsi_sense", None)
     obj.pop("_disktest_smart_argv", None)
     obj.pop("_disktest_grown_defect_unknown", None)
+    obj.pop("_disktest_grown_defect_unavailable", None)
     # smartctl 7.x's SCSI schema prefixes these facts. Preserve its raw fields
     # while presenting the established canonical names to every identity gate.
     for source, target in (("scsi_vendor", "vendor"), ("scsi_product", "product"),
@@ -510,7 +571,15 @@ def absolute_health(health):
     if type(spare) is int and type(threshold) is int and spare < threshold:
         failures.append("NVMe available spare %s%% is below the reported threshold %s%%" % (spare, threshold))
     if health.get("scsi_grown_defect_unknown"):
-        reviews.append("Grown-defect element count is unavailable: the reported %s-byte list has an unknown format; bytes are not defects" % health.get("scsi_grown_defect_bytes", "unknown"))
+        reviews.append("Grown-defect element count is unavailable: the reported %s-byte list has an unknown format; bytes are not defects" % health["scsi_grown_defect_bytes"]
+                       if "scsi_grown_defect_bytes" in health else "Grown-defect element count is unavailable; no zero count inferred")
+    records = health.get("scsi_background_records", ())
+    unresolved = [row for row in records if row["reassign_status"] not in health_observation.BMS_RECOVERED_STATES]
+    if unresolved:
+        reviews.append("SCSI background scan: %d unresolved or unknown historical result record(s); review reported addresses and acceptance criteria, not assumed current defects" % len(unresolved))
+    if health.get("scsi_background_status") in (3, 4, 5, 6, 7) or (
+            "scsi_background_status" in health and health["scsi_background_status"] > 8):
+        reviews.append("SCSI background scan reports a halted or unknown scan status; investigate the reported status")
     pending = health.get("scsi_pending_defects")
     if type(pending) is int and pending > 0:
         failures.append("Unacceptable current media condition: SCSI pending defects=%s" % pending)
@@ -570,6 +639,22 @@ def compare_health(before, after):
                 bucket.append(message)
             elif after[key] < before[key]:
                 warnings.append("Counter decreased/reset; historical continuity uncertain: " + key)
+    if "scsi_background_records" in before or "scsi_background_records" in after:
+        if "scsi_background_records" not in after or "scsi_background_records" not in before:
+            warnings.append("SCSI background scan history lacks a comparable before/after observation")
+        else:
+            old = {row["parameter"]: row for row in before["scsi_background_records"]}
+            new = {row["parameter"]: row for row in after["scsi_background_records"]}
+            if any(new.get(parameter) != row for parameter, row in old.items()):
+                warnings.append("SCSI background scan records changed or disappeared; earlier history remains unresolved")
+            if any(old.get(parameter) != row for parameter, row in new.items()):
+                warnings.append("New or changed SCSI background scan result records: review media history")
+    if "scsi_pending_records" in before or "scsi_pending_records" in after:
+        if before.get("scsi_pending_records") != after.get("scsi_pending_records"):
+            warnings.append("SCSI pending-defect table changed or disappeared; review original addresses")
+    if "scsi_pending_defects" in before or "scsi_pending_defects" in after:
+        if "scsi_pending_defects" not in before or "scsi_pending_defects" not in after:
+            warnings.append("SCSI pending-defect count lacks a comparable before/after observation")
     for key in ("scsi_non_medium_errors", "endurance_used", "scsi_percentage_used_endurance_indicator", "percentage_used"):
         if key not in before and key not in after:
             continue
@@ -1219,8 +1304,16 @@ def health_comparison_rows(before, after, full=False):
             continue
         values = [before.get(key, "unavailable"), after.get(key, "unavailable")]
         if key == "passed":
-            values = ["PASS" if value is True else "FAIL" if value is False else "unavailable" for value in values]
+            values = ["reported OK" if value is True else "reported failure" if value is False else "unavailable" for value in values]
         rows.append((label, values[0], values[1]))
+    if "scsi_background_records" in before or "scsi_background_records" in after:
+        def background_counts(health):
+            rows = health.get("scsi_background_records")
+            if rows is None:
+                return "unavailable"
+            unresolved = sum(row["reassign_status"] not in health_observation.BMS_RECOVERED_STATES for row in rows)
+            return "%d records; %d unresolved" % (len(rows), unresolved)
+        rows.append(("SCSI background history", background_counts(before), background_counts(after)))
     for key in sorted(set(before) | set(after)):
         if key.startswith("scsi_uncorrected_"):
             rows.append(("Uncorrected " + key[len("scsi_uncorrected_"):], before.get(key, "unavailable"), after.get(key, "unavailable")))

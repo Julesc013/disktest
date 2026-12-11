@@ -68,7 +68,7 @@ def validate_stage_completion(key, sources, details, target):
     if any(not isinstance(item, models.CommandResult) for item in sources):
         raise runtime_errors.CheckError("Stage evidence needs retained command results")
     commands = [item.argv for item in sources]
-    if key not in ("baseline", "inventory", "post", "short", "long") and any(item.returncode != 0 for item in sources):
+    if key not in ("baseline", "post", "short", "long") and any(item.returncode != 0 for item in sources):
         raise runtime_errors.CheckError("An unsuccessful native command cannot complete this stage")
     if key in ("baseline", "post"):
         if type(details.get("health_available")) is not bool or details["health_available"] and not any(

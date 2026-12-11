@@ -22,13 +22,13 @@ from disktest_core.events import resolve_log_level
 
 class JournalPolicyTests(unittest.TestCase):
     def test_level_precedence_survives_release_default_change(self):
-        for version, default in (("0.9.0-rc.3", "debug"), ("0.9.0-rc.7", "verbose"), ("1.0.0", "verbose")):
+        for version, default in (("0.9.0-rc.3", "debug"), ("0.9.0-rc.7", "verbose"), ("0.9.0-rc.8", "verbose"), ("0.9.0-rc.9", "none"), ("1.0.0", "none")):
             for saved in (None, "none", "normal", "debug"):
                 with self.subTest(version=version, saved=saved):
                     self.assertEqual(resolve_log_level(version, "run", saved_level=saved)[0], saved or default)
                     self.assertEqual(resolve_log_level(version, "plan", "concise", saved_level=saved)[0], "concise")
                     self.assertEqual(resolve_log_level(version, "inspect", explicit_path="/log",
-                                     saved_level=saved)[0], saved if saved not in (None, "none") else default)
+                                     saved_level=saved)[0], saved if saved not in (None, "none") else ("verbose" if default == "none" else default))
                     for scope in ("doctor", "catalog", "validate", "config", "simulation"):
                         self.assertEqual(resolve_log_level(version, scope, saved_level=saved)[0], saved or (default if scope == "simulation" else "none"))
                     self.assertEqual(resolve_log_level(version, "help", saved_level=saved)[0], "none")

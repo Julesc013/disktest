@@ -1,5 +1,9 @@
 # DiskTest 0.9.0 development and crash-recovery checkpoint
 
+## 11 December 2026 — RC9 qualification and screen-contract correction
+
+The full local 8a6bdae runtime suite executed 2,317 methods, with 2,303 passes, no failures/errors and 14 unavailable-native-tool skips. All 51 synthetic CLI cases passed, all four formats built and verified, and each of the four text capture harnesses completed. Hosted Verify run 48681666179 completed all eight other Python jobs and 12 Linux userspace jobs successfully. Its 3.12 job passed the runtime suite and synthetic CLI before failing the old RC8 default-log semantic marker; the subsequent native/profile/system/assembly steps did not run. New RC9-specific screen mapping preserves all 82 screen contracts and 414 actual frame bindings, explicitly verifies default None and private Debug, and leaves the historical RC8 map unchanged. Independent local text verification now passes. Continue the exact-source hosted checks and seal only reviewed evidence.
+
 ## 11 December 2026 — RC9 overnight incident implementation
 
 The completed eight field captures supersede the earlier partial logs. Four successful native zero-write exits were discarded by the current-consumer stop path before persistence. Changes committed at d79b8f3 implement bounded transient-reader settlement and confirmed live suspension, separate pure temporary host barrier recovery, data-stage advisory locking, primary selective SAS SSD diagnostics and selected native observations. Delivery follow-up at abeef26 retains the RC8 upgrade and public comparison. Focused native disposable-file and workshop-size synthetic checks pass. An integrated exact-source local suite is running on abeef26; the software seal and publication remain open. Next reconcile the complete suite and candidate-specific hosted receipts, review G1–G9 and publish through the existing candidate workflow. Private original logs are deliberately excluded from public source.

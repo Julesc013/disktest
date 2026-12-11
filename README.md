@@ -4,6 +4,8 @@ DiskTest is a Linux workshop drive-testing and qualification tool. It identifies
 
 [Downloads](https://github.com/Julesc013/disktest/releases) · [Quick start](docs/QUICKSTART.md) · [Installation](docs/INSTALLATION.md) · [Support matrix](docs/SUPPORT_MATRIX.md)
 
+**Development status:** RC9 failed workshop field acceptance; previous automated/public-delivery verification was not physical acceptance. [RC10 corrective plan](docs/0.9.0/rc10/POSTMORTEM-AND-PLAN.md) is ready for independent failing fixtures, implementation remains open. The supported usage below describes the published runtime, not proposed RC10 behavior.
+
 ## Try it without a disk
 
 Download the single-file Python archive (`.pyz`) and `SHA256SUMS` from the same release into an empty folder. On Linux with Python 3.8 or newer, open a terminal in that folder and check the archive before running it. Continue only if the downloaded archive reports **OK**.

@@ -1,5 +1,7 @@
 # Settings, policy and authorization — 0.9.0 candidate
 
+**RC10 planning note:** This guide describes RC9. The [planned configurable directory and terminal contract](0.9.0/rc10/PRESENTATION-AND-PATHS.md) and [fault recovery budgets/scope](0.9.0/rc10/RECOVERY-AND-VERDICTS.md) are not yet supported runtime options. Do not use the proposed RC10 schema with RC9.
+
 There is one public workflow. The internal `inventory`, `read`, `metadata`, `hdd` and `ssd` scopes are implementation details, not a menu of competing procedures.
 
 ## Optional settings navigation
@@ -42,9 +44,10 @@ A test-setting change refreshes the plan and invalidates applicable approval; a 
 | Pause after stages | Off | When enabled, Enter resumes the already approved plan after a completed stage; no additional Yes is needed. |
 | Preserve data | off; current proposal only | `--preserve-data` or Review > Preserve data limits the plan to baseline/read/post. Ordinary unmet requirements remain missing. |
 | Full-read engine policy | `preferred` | `--read-engine-policy strict` prevents backend/engine substitution after approval and refuses an unavailable named engine. Preferred may propose a qualified alternative in advance or take a narrowly proven zero-I/O same-range recovery under the recovery policy. |
-| File logging | Debug for meaningful 0.9 invocations, including helpers/simulation; help/version remain file-free | Explicit None disables automatic activity and recovery files. Enabled logging also permits a private settings-recovery record beside the log. |
+| Optional operator activity file | None (RC9 onward) | Explicit level or exact destination enables recording; None disables the optional activity file and its settings-only recovery companion. RC7/RC8 defaulted to Verbose. |
+| Mandatory internal Debug | Debug for meaningful managed invocations, independent of optional file; help/version remain file-free | Private structured event and native byte evidence retained; None does not disable it. |
 | Display detail | `normal` | Phase starts/completions, material exceptions and progress; ordinary text adapts to the actual terminal width. Exact identifiers and arguments remain copyable. |
-| File detail when logging | `debug` | Structured evidence and repeated probes retained independently of display. |
+| Operator file detail when enabled by exact destination without level | Saved non-None level, otherwise `verbose` | Explicit level overrides; independent of display and mandatory private Debug. |
 | Color / progress | `auto` | Semantic ANSI foreground emphasis and one live progress row on supported terminals; readable plain fallback. |
 | Self-test | `short` with conditional long fallback | Include a supported extended fallback in the reviewed scope; run it only if no full host pass completes and continued testing is permitted. Successful host coverage makes it Not needed. |
 | Ordinary HDD full coverage | One zero write plus persistence | No default second whole-device read. |

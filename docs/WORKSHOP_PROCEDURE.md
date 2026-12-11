@@ -1,5 +1,7 @@
 # Linux workshop procedure — DiskTest
 
+**RC10 planning note:** The sequence below is the current shipped procedure. [Planned RC10 recovery and verdicts](0.9.0/rc10/RECOVERY-AND-VERDICTS.md) specify eligible localized write/compare and stable recovery for ordinary expendable drives at any stage, including HP/HPE full-read default after explicit approval; it does not change the existing preservation/sector/PI/security/identity/use restrictions. Do not treat the planned route as available in RC9.
+
 This is the human-readable procedure implemented by the supplied runtime. It is one procedure with operation-specific applicability. Exact commands are generated from the measured device and available backends; open **Details** in Review, or use the retained **commands** action, to inspect them. A manual substitution must satisfy the same identity, range, effect and evidence requirements. The [qualification status](0.9.0/QUALIFICATION-STATUS.md) distinguishes software evidence from the named bench and operator work still required.
 
 ## Configuration that must remain intact

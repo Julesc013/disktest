@@ -6,7 +6,7 @@ DiskTest is a storage-testing tool with destructive operations. Changes must pre
 
 Work on dev with focused commits. Publish an RC from its exact release/disktest-VERSION branch after candidate validation. Main is the stable publication route. Preserve published tags and asset bytes.
 
-The runtime lives in disktest_core. The former engine is now a composition root. Import and test the actual module owner; do not establish a hidden monkey-patching or reexport contract. Keep the source launcher, executable pyz and managed entry on the common bootstrap. Use the authored package, installer, tests and source-identity tools together. Retain Python 3.8 coverage and record named Linux image results. [Current RC9 plan](docs/0.9.0/rc9/PLAN.md) · [Published RC6 status](docs/0.9.0/rc6/STATUS.md) · [Adopted RC5 contracts](docs/0.9.0/rc5/README.md) · [Current module owners](docs/ARCHITECTURE.md#4-source-navigation)
+The runtime lives in disktest_core. The former engine is now a composition root. Import and test the actual module owner; do not establish a hidden monkey-patching or reexport contract. Keep the source launcher, executable pyz and managed entry on the common bootstrap. Use the authored package, installer, tests and source-identity tools together. Retain Python 3.8 coverage and record named Linux image results. [Current RC10 corrective plan](docs/0.9.0/rc10/POSTMORTEM-AND-PLAN.md) · [RC10 audit and test design](docs/0.9.0/rc10/SOURCE-AUDIT-AND-VALIDATION.md) · [Published RC6 status](docs/0.9.0/rc6/STATUS.md) · [Adopted RC5 contracts](docs/0.9.0/rc5/README.md) · [Current module owners](docs/ARCHITECTURE.md#4-source-navigation)
 
 Before submitting a change:
 
@@ -52,9 +52,9 @@ The native harness requires its listed installed utilities and creates disposabl
 | Approval | Enter must not approve or expand a procedure; declining to quit returns to the pending decision; an optional completed-stage pause may use Enter to resume an already approved plan; changed plans invalidate prior approval |
 | Requirements | Skipping or losing required evidence must not create a PASS |
 | Commands | Code-owned builders and contracts; no arbitrary shell evaluation or executable policy actions |
-| Recovery | Bounded, justified alternatives; saved settings enter a fresh procedure with no inherited authority or coverage; no automatic retry of an ambiguous partial mutation |
+| Recovery | Bounded, justified alternatives; RC10 planned localized remediation must be within deliberately approved effect scope, retain original incident and prove stability/coverage; saved settings confer no prior authority or coverage; no automatic replay of an ambiguous mutation |
 | Evidence | Missing values remain unknown; history, new observations, and target attribution stay distinct |
-| Interface | Words accompany color; readable narrow/plain terminals with program output capped at 100 columns; Result / Why / Next; repeated Ctrl+C retains controls; navigation is separate from editable settings |
+| Interface | Words accompany color; readable narrow/plain terminals with cell-aware actual-width wrapping and exact copyable tokens; Result / Why / Next; repeated Ctrl+C retains controls; navigation is separate from editable settings |
 | Packaging | Runtime version, tag, source, documented changes, and packaged bytes agree |
 
 Interface-only changes should demonstrate their actual emitted output. Use the real simulator or terminal capture harness; label synthetic hardware and avoid hand-written output presented as an executed session. Retain destructive effects and required-coverage warnings when shortening text.

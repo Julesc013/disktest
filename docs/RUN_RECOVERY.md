@@ -1,5 +1,7 @@
 # Interruption and run recovery — 0.9.0 candidate
 
+**RC10 planning note:** This describes the RC9 runtime, including current settings-only restart and terminal fault investigation limitations. [The expanded RC10 recovery plan](0.9.0/rc10/RECOVERY-AND-VERDICTS.md) proposes incident-scoped unattended continuation and durable off-target job state independent of optional logging; [planned paths](0.9.0/rc10/PRESENTATION-AND-PATHS.md) are not shipped flags.
+
 DiskTest distinguishes a paused owned worker, a recoverable native interruption within an approved invocation, and a new process restoring old settings. Each has a different evidence and authority boundary.
 
 | Situation | Available action | What carries forward |
@@ -50,7 +52,7 @@ Terminal loss, EOF or termination without an interactive answer cannot become pe
 
 ## Reuse settings from a previous run
 
-Operational runs default to a Verbose operator file and always retain a separate private Debug journal. With an active operator file, DiskTest writes a separate private `<activity-log-stem>.recovery.json` file beside the selected log (the default is directly under the verified operator home). Earlier `disktest-<run-id>.recovery.json` records remain supported. It records the observed stable identity, geometry, protection/security state, current policy digest, selected settings, last recorded stage and bounded progress context. It saves at run start, before a stage, after that stage's evidence is synchronized, and at finalization. The conclusion shows the recovery path when available.
+RC9 operational runs default to no optional operator activity file (RC7/RC8 defaulted to Verbose) and always retain a separate private Debug journal for meaningful managed invocations. With an active operator file, DiskTest writes a separate private `<activity-log-stem>.recovery.json` file beside the selected log (the default is directly under the verified operator home). Earlier `disktest-<run-id>.recovery.json` records remain supported. It records the observed stable identity, geometry, protection/security state, current policy digest, selected settings, last recorded stage and bounded progress context. It saves at run start, before a stage, after that stage's evidence is synchronized, and at finalization. The conclusion shows the recovery path when available.
 
 The last recorded stage describes where the earlier process had reached. A record saved before a stage does not prove that stage finished; an old completed row does not prove that the drive's contents or health remain unchanged. No row from this record is imported into the new execution ledger.
 
@@ -62,7 +64,7 @@ For the ordinary interactive workflow:
 4. Answer **Reuse these settings for a fresh run**. No or Enter keeps the current selections. Yes restores validated selections; neither answer starts a test.
 5. Review the newly derived procedure and complete fresh work-order, exception and Start approvals before testing.
 
-Automatic discovery checks only the selected enabled log directory, for an interactive invocation without `--yes`. Default journal filenames use the verified account’s private state directory. Direct root uses /var/log/disktest. It offers the newest eligible unfinished record updated within 24 hours. It does not search other directories or follow links.
+Automatic discovery runs only for an interactive invocation without `--yes` and with operator logging enabled: the active operator file directory, otherwise verified home (isolated state directory in simulation). The explicit `--recover PATH` route can review a matching record separately. Mandatory Debug defaults to the verified account’s state directory; direct root uses /var/log/disktest, not the default operator file location. It offers the newest eligible unfinished record updated within 24 hours. It does not search other directories or follow links.
 
 To review a specific record, including one older than 24 hours, use an interactive terminal and replace both paths below with the actual selected target and record:
 

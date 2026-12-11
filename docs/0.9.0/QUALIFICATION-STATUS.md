@@ -1,5 +1,9 @@
 # DiskTest 0.9.0 candidate qualification status
 
+## Expanded RC10 corrective planning — 11 December 2026 AEDT
+
+The [expanded RC10 plan](rc10/POSTMORTEM-AND-PLAN.md) is ready for failure-first implementation preparation: 22 requirements and 42 acceptance specifications, covering existing RC9 field defects plus correct unattended recovery across every stage, localized approved write/verify and stable outcomes, precise sample/stage coverage, independent recording and job-state/report paths and semantic terminal focus/readability. The [source audit](rc10/SOURCE-AUDIT-AND-VALIDATION.md) is tied to dev e07338ccb31aec4aa1a90f657ba040c69dc20bd0; 86 existing focused methods passed on Python 3.12.16 after restoring exact missing fixtures, and eight offline witnesses established baseline mechanisms. This is planning evidence, not RC10 qualification. All W2–W10 implementation, software, package, applicable site acceptance, physical and operator gates remain open; W2 independent failing fixtures next. No runtime or published artifact modified; no new release or promotion authorized.
+
 ## RC9 field rejection — RC10 planning, 11 December 2026
 
 **RC9 is not workshop-ready. Stable promotion remains blocked.** The new [field postmortem and RC10 corrective specification](rc10/POSTMORTEM-AND-PLAN.md) records eight RC9 wizard invocations without a completed qualifying procedure, plus a separate successful doctor. Offline exact RC9 source witnesses identify cross-layer model refusal, ATA diagnostic role misclassification, ambiguous SCSI activity, missing baseline provenance and ENODATA classification. The field medium error and installer usability failures require independent corrective work. Historical G1–G10 software and public verification receipts are unchanged; they were not physical acceptance. All RC10 implementation, fresh qualification and field acceptance remain open. Preserve RC9 and prior release bytes. 

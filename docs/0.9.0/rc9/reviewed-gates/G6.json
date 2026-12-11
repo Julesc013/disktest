@@ -1,0 +1,23 @@
+{
+  "schema": 1,
+  "document_type": "disktest-release-readiness-evidence",
+  "version": "0.9.0-rc.9",
+  "runtime_tree_sha256": "2b21f4a48d8d2d7328773d2b7bcd5a95f6e985e97ccd4cf8506890b676eb6c83",
+  "gate": "R5-G6",
+  "status": "passed",
+  "summary": "Four reproducible formats independently rebuilt from exact committed source and compared with the hosted package receipt. Actual isolated administrator-owned lifecycle passed 93 checks, including immutable RC4 and RC8 upgrade, doctor, rollback, reupgrade, cleanup, repeated removal and reinstall. Ordinary user disposable rehearsal also passed.",
+  "evidence_refs": [
+    {
+      "reference": "docs/0.9.0/rc9/receipts/qualification-2f3d3e5/candidate-validation.zip",
+      "sha256": "d319aa3e362b69332ca98098592e48ac7e28a1d6c748620361014def5867cee1"
+    },
+    {
+      "reference": "docs/0.9.0/rc9/receipts/qualification-2f3d3e5/hosted-summary.json",
+      "sha256": "5adbd0f9f3bf243456dad8929a04e721f07f721bf878c1c2d68947f0d58229ca"
+    },
+    {
+      "reference": "docs/0.9.0/rc9/receipts/qualification-2f3d3e5/local-lifecycle.json",
+      "sha256": "1e88d1449fe7e163624a81a78e04aa9bc4148d866c7cb988f5dcf35b343488c1"
+    }
+  ]
+}

@@ -1,0 +1,20 @@
+{
+  "version": "0.9.0-rc.9",
+  "commands": 932,
+  "events": 4661,
+  "normal": {
+    "bytes": 0,
+    "seconds": 1.225188456000069,
+    "command_starts": 0
+  },
+  "verbose": {
+    "bytes": 132669,
+    "seconds": 1.2139835589996437,
+    "command_starts": 932
+  },
+  "debug": {
+    "bytes": 6890551,
+    "seconds": 1.2604187350007123,
+    "command_starts": 0
+  }
+}

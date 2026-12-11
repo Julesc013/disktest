@@ -1,0 +1,23 @@
+{
+  "schema": 1,
+  "document_type": "disktest-release-readiness-evidence",
+  "version": "0.9.0-rc.9",
+  "runtime_tree_sha256": "2b21f4a48d8d2d7328773d2b7bcd5a95f6e985e97ccd4cf8506890b676eb6c83",
+  "gate": "R5-G5",
+  "status": "passed",
+  "summary": "Independent exact text replay closed all 82 registered screen contracts and 414 semantic frame bindings, including explicit None and private Debug, 275 transcript invocations, 130 startup journeys, 19 controls and 138 entry routes. Physical and operator acceptance remain separate.",
+  "evidence_refs": [
+    {
+      "reference": "docs/0.9.0/rc9/receipts/qualification-2f3d3e5/candidate-validation.zip",
+      "sha256": "d319aa3e362b69332ca98098592e48ac7e28a1d6c748620361014def5867cee1"
+    },
+    {
+      "reference": "docs/0.9.0/rc9/receipts/qualification-2f3d3e5/hosted-summary.json",
+      "sha256": "5adbd0f9f3bf243456dad8929a04e721f07f721bf878c1c2d68947f0d58229ca"
+    },
+    {
+      "reference": "docs/0.9.0/rc9/receipts/qualification-2f3d3e5/local-text-acceptance.json",
+      "sha256": "43371cd012532af7186d4de83d9ae4587aa2497d6ef1ce6be10114f048942a3b"
+    }
+  ]
+}

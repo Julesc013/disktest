@@ -1,0 +1,31 @@
+{
+  "schema": 1,
+  "document_type": "disktest-release-readiness-evidence",
+  "version": "0.9.0-rc.9",
+  "runtime_tree_sha256": "2b21f4a48d8d2d7328773d2b7bcd5a95f6e985e97ccd4cf8506890b676eb6c83",
+  "gate": "R5-G1",
+  "status": "passed",
+  "summary": "Each of the eight stable Python lanes passed its 2317-method exact-source suite with zero errors, failures or skips. Actual typed ownership, terminal lifecycle, raw/compact projection, source binding and recording tests passed, with 275 scenario/level captures. The field-derived reader exit and custody regressions run actual disposable workers.",
+  "evidence_refs": [
+    {
+      "reference": "docs/0.9.0/rc9/receipts/qualification-2f3d3e5/candidate-validation.zip",
+      "sha256": "d319aa3e362b69332ca98098592e48ac7e28a1d6c748620361014def5867cee1"
+    },
+    {
+      "reference": "docs/0.9.0/rc9/receipts/qualification-2f3d3e5/hosted-summary.json",
+      "sha256": "5adbd0f9f3bf243456dad8929a04e721f07f721bf878c1c2d68947f0d58229ca"
+    },
+    {
+      "reference": "docs/0.9.0/rc9/receipts/qualification-2f3d3e5/projection-rc8.json",
+      "sha256": "2d95a27b4ead4e19a8416a12f22a0e81cd08278062a620d668670e738f365317"
+    },
+    {
+      "reference": "docs/0.9.0/rc9/receipts/qualification-2f3d3e5/projection-rc9.json",
+      "sha256": "241bb89829eb401fa92e225851c4a9304706da2e622e151c17710e112b17fc58"
+    },
+    {
+      "reference": "docs/0.9.0/rc9/receipts/qualification-2f3d3e5/event-producers.json.gz",
+      "sha256": "679af24e72256b0b70ef065291c0765ded0cc730bf1e973cd4b7e499315f31ef"
+    }
+  ]
+}

@@ -1,0 +1,19 @@
+{
+  "schema": 1,
+  "document_type": "disktest-release-readiness-evidence",
+  "version": "0.9.0-rc.9",
+  "runtime_tree_sha256": "2b21f4a48d8d2d7328773d2b7bcd5a95f6e985e97ccd4cf8506890b676eb6c83",
+  "gate": "R5-G7",
+  "status": "passed",
+  "summary": "All eight reviewed stable Python series and exact experimental preview passed the complete 2317-method suites and 51 scenario invocations. All twelve named userspace lanes passed their declared exact software scope. No actual boot-kernel, physical or operator qualification is inferred.",
+  "evidence_refs": [
+    {
+      "reference": "docs/0.9.0/rc9/receipts/qualification-2f3d3e5/candidate-validation.zip",
+      "sha256": "d319aa3e362b69332ca98098592e48ac7e28a1d6c748620361014def5867cee1"
+    },
+    {
+      "reference": "docs/0.9.0/rc9/receipts/qualification-2f3d3e5/hosted-summary.json",
+      "sha256": "5adbd0f9f3bf243456dad8929a04e721f07f721bf878c1c2d68947f0d58229ca"
+    }
+  ]
+}

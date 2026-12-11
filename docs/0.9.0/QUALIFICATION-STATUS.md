@@ -1,5 +1,9 @@
 # DiskTest 0.9.0 candidate qualification status
 
+## RC9 development-source qualification reviewed
+
+[RC9](rc9/receipts/qualification-2f3d3e5/README.md) addresses the workshop ownership-race, diagnostic-admission, recovery and recording defects. The [actual hosted development-source qualification](https://github.com/Julesc013/disktest/actions/runs/48690729664) passed on `2f3d3e52a9d8fb54a933b8aa322404643dfa964b`. Reviewed G1–G9 evidence is available for sealing; actual candidate publication and independent fresh-public-download verification remain separate. Stable and physical acceptance remain open.
+
 ## RC8 published and independently verified
 
 The [RC8 plan](rc8/PLAN.md) addresses observed progress, navigation, recording, protected-target selection, installation and distribution defects. RC7 remains the immutable published evaluation baseline. The [published RC8 prerelease](https://github.com/Julesc013/disktest/releases/tag/v0.9.0-rc.8) passed the final exact-source [candidate workflow](https://github.com/Julesc013/disktest/actions/runs/48479073828) and independent public-download checks. See the [actual publication receipts](rc8/receipts/publication-840b189/README.md). Physical and operator acceptance remain outstanding; older receipts are not RC8 qualification.

@@ -1,0 +1,676 @@
+{
+  "schema": 1,
+  "version": "0.9.0-rc.9",
+  "reviewed_commit": "2f3d3e52a9d8fb54a933b8aa322404643dfa964b",
+  "tree": "1180e637a55adf4424d04486b91f34f4bcc3ee3b",
+  "runtime_tree_sha256": "2b21f4a48d8d2d7328773d2b7bcd5a95f6e985e97ccd4cf8506890b676eb6c83",
+  "workflow_url": "https://github.com/Julesc013/disktest/actions/runs/48690729664",
+  "artifact_id": 16477194094,
+  "artifact_sha256": "d319aa3e362b69332ca98098592e48ac7e28a1d6c748620361014def5867cee1",
+  "validation_json_sha256": "5bda3a7e65a53f79719ccb197abdab20bedbdd2f871f090e0fba8ce83781b20a",
+  "review_scope": "Actual exact hosted development-source validation and independently rebuilt local package. No physical or operator acceptance.",
+  "job_results": [
+    {
+      "name": "Reviewed qualification matrix",
+      "id": 149665266638,
+      "status": "completed",
+      "conclusion": "success",
+      "url": "https://github.com/Julesc013/disktest/actions/runs/48690729664/job/149665266638"
+    },
+    {
+      "name": "Python 3.14.10",
+      "id": 149665530890,
+      "status": "completed",
+      "conclusion": "success",
+      "url": "https://github.com/Julesc013/disktest/actions/runs/48690729664/job/149665530890"
+    },
+    {
+      "name": "Linux userspace \u00b7 rocky",
+      "id": 149665530891,
+      "status": "completed",
+      "conclusion": "success",
+      "url": "https://github.com/Julesc013/disktest/actions/runs/48690729664/job/149665530891"
+    },
+    {
+      "name": "Python 3.13.18",
+      "id": 149665530904,
+      "status": "completed",
+      "conclusion": "success",
+      "url": "https://github.com/Julesc013/disktest/actions/runs/48690729664/job/149665530904"
+    },
+    {
+      "name": "Python 3.15.2",
+      "id": 149665530910,
+      "status": "completed",
+      "conclusion": "success",
+      "url": "https://github.com/Julesc013/disktest/actions/runs/48690729664/job/149665530910"
+    },
+    {
+      "name": "Linux userspace \u00b7 debian",
+      "id": 149665530933,
+      "status": "completed",
+      "conclusion": "success",
+      "url": "https://github.com/Julesc013/disktest/actions/runs/48690729664/job/149665530933"
+    },
+    {
+      "name": "Linux userspace \u00b7 ubuntu",
+      "id": 149665530935,
+      "status": "completed",
+      "conclusion": "success",
+      "url": "https://github.com/Julesc013/disktest/actions/runs/48690729664/job/149665530935"
+    },
+    {
+      "name": "Linux userspace \u00b7 debian12",
+      "id": 149665530946,
+      "status": "completed",
+      "conclusion": "success",
+      "url": "https://github.com/Julesc013/disktest/actions/runs/48690729664/job/149665530946"
+    },
+    {
+      "name": "Python 3.12.16",
+      "id": 149665530972,
+      "status": "completed",
+      "conclusion": "success",
+      "url": "https://github.com/Julesc013/disktest/actions/runs/48690729664/job/149665530972"
+    },
+    {
+      "name": "Python 3.8.20",
+      "id": 149665530986,
+      "status": "completed",
+      "conclusion": "success",
+      "url": "https://github.com/Julesc013/disktest/actions/runs/48690729664/job/149665530986"
+    },
+    {
+      "name": "Python 3.11.18",
+      "id": 149665530992,
+      "status": "completed",
+      "conclusion": "success",
+      "url": "https://github.com/Julesc013/disktest/actions/runs/48690729664/job/149665530992"
+    },
+    {
+      "name": "Linux userspace \u00b7 arch",
+      "id": 149665531020,
+      "status": "completed",
+      "conclusion": "success",
+      "url": "https://github.com/Julesc013/disktest/actions/runs/48690729664/job/149665531020"
+    },
+    {
+      "name": "Python 3.9.25",
+      "id": 149665531021,
+      "status": "completed",
+      "conclusion": "success",
+      "url": "https://github.com/Julesc013/disktest/actions/runs/48690729664/job/149665531021"
+    },
+    {
+      "name": "Python 3.10.22",
+      "id": 149665531024,
+      "status": "completed",
+      "conclusion": "success",
+      "url": "https://github.com/Julesc013/disktest/actions/runs/48690729664/job/149665531024"
+    },
+    {
+      "name": "Python 3.16.0-alpha.2",
+      "id": 149665531026,
+      "status": "completed",
+      "conclusion": "success",
+      "url": "https://github.com/Julesc013/disktest/actions/runs/48690729664/job/149665531026"
+    },
+    {
+      "name": "Linux userspace \u00b7 ubi9",
+      "id": 149665531031,
+      "status": "completed",
+      "conclusion": "success",
+      "url": "https://github.com/Julesc013/disktest/actions/runs/48690729664/job/149665531031"
+    },
+    {
+      "name": "Linux userspace \u00b7 fedora",
+      "id": 149665531037,
+      "status": "completed",
+      "conclusion": "success",
+      "url": "https://github.com/Julesc013/disktest/actions/runs/48690729664/job/149665531037"
+    },
+    {
+      "name": "Linux userspace \u00b7 rocky10",
+      "id": 149665531038,
+      "status": "completed",
+      "conclusion": "success",
+      "url": "https://github.com/Julesc013/disktest/actions/runs/48690729664/job/149665531038"
+    },
+    {
+      "name": "Linux userspace \u00b7 systemrescue",
+      "id": 149665531042,
+      "status": "completed",
+      "conclusion": "success",
+      "url": "https://github.com/Julesc013/disktest/actions/runs/48690729664/job/149665531042"
+    },
+    {
+      "name": "Linux userspace \u00b7 ubi8",
+      "id": 149665531100,
+      "status": "completed",
+      "conclusion": "success",
+      "url": "https://github.com/Julesc013/disktest/actions/runs/48690729664/job/149665531100"
+    },
+    {
+      "name": "Linux userspace \u00b7 ubi10",
+      "id": 149665531132,
+      "status": "completed",
+      "conclusion": "success",
+      "url": "https://github.com/Julesc013/disktest/actions/runs/48690729664/job/149665531132"
+    },
+    {
+      "name": "Linux userspace \u00b7 alpine",
+      "id": 149665531168,
+      "status": "completed",
+      "conclusion": "success",
+      "url": "https://github.com/Julesc013/disktest/actions/runs/48690729664/job/149665531168"
+    },
+    {
+      "name": "Complete release evidence",
+      "id": 149676513315,
+      "status": "completed",
+      "conclusion": "success",
+      "url": "https://github.com/Julesc013/disktest/actions/runs/48690729664/job/149676513315"
+    }
+  ],
+  "stable_interpreters": {
+    "3.8": {
+      "version": "3.8.20",
+      "methods": 2317,
+      "failures": 0,
+      "errors": 0,
+      "skips": 0,
+      "cli_cases": 51
+    },
+    "3.9": {
+      "version": "3.9.25",
+      "methods": 2317,
+      "failures": 0,
+      "errors": 0,
+      "skips": 0,
+      "cli_cases": 51
+    },
+    "3.10": {
+      "version": "3.10.22",
+      "methods": 2317,
+      "failures": 0,
+      "errors": 0,
+      "skips": 0,
+      "cli_cases": 51
+    },
+    "3.11": {
+      "version": "3.11.18",
+      "methods": 2317,
+      "failures": 0,
+      "errors": 0,
+      "skips": 0,
+      "cli_cases": 51
+    },
+    "3.12": {
+      "version": "3.12.16",
+      "methods": 2317,
+      "failures": 0,
+      "errors": 0,
+      "skips": 0,
+      "cli_cases": 51
+    },
+    "3.13": {
+      "version": "3.13.18",
+      "methods": 2317,
+      "failures": 0,
+      "errors": 0,
+      "skips": 0,
+      "cli_cases": 51
+    },
+    "3.14": {
+      "version": "3.14.10",
+      "methods": 2317,
+      "failures": 0,
+      "errors": 0,
+      "skips": 0,
+      "cli_cases": 51
+    },
+    "3.15": {
+      "version": "3.15.2",
+      "methods": 2317,
+      "failures": 0,
+      "errors": 0,
+      "skips": 0,
+      "cli_cases": 51
+    }
+  },
+  "preview": {
+    "commit": "2f3d3e52a9d8fb54a933b8aa322404643dfa964b",
+    "series": "3.16",
+    "requested": "3.16.0-alpha.2",
+    "experimental": true,
+    "setup_outcome": "success",
+    "binary_setup_outcome": "success",
+    "source_build_outcome": "skipped",
+    "provision_method": "hosted-binary",
+    "observed": "3.16.0a2",
+    "status": "passed"
+  },
+  "linux_userspaces": {
+    "debian": {
+      "status": "passed",
+      "native_regular_files": {
+        "ext4": {
+          "fsck_status": 0,
+          "signature": "ext4",
+          "status": "passed"
+        },
+        "fio": {
+          "bytes": 33554432,
+          "status": "passed",
+          "version": "fio-3.39"
+        },
+        "read": {
+          "bytes": 33554432,
+          "status": "passed"
+        },
+        "zero": {
+          "bytes": 33554432,
+          "status": "passed"
+        }
+      },
+      "install_preview_apply_remove": true
+    },
+    "ubuntu": {
+      "status": "passed",
+      "native_regular_files": {
+        "ext4": {
+          "fsck_status": 0,
+          "signature": "ext4",
+          "status": "passed"
+        },
+        "fio": {
+          "bytes": 33554432,
+          "status": "passed",
+          "version": "fio-3.36"
+        },
+        "read": {
+          "bytes": 33554432,
+          "status": "passed"
+        },
+        "zero": {
+          "bytes": 33554432,
+          "status": "passed"
+        }
+      },
+      "install_preview_apply_remove": true
+    },
+    "arch": {
+      "status": "passed",
+      "native_regular_files": {
+        "ext4": {
+          "fsck_status": 0,
+          "signature": "ext4",
+          "status": "passed"
+        },
+        "fio": {
+          "bytes": 33554432,
+          "status": "passed",
+          "version": "fio-3.43"
+        },
+        "read": {
+          "bytes": 33554432,
+          "status": "passed"
+        },
+        "zero": {
+          "bytes": 33554432,
+          "status": "passed"
+        }
+      },
+      "install_preview_apply_remove": true
+    },
+    "fedora": {
+      "status": "passed",
+      "native_regular_files": {
+        "ext4": {
+          "fsck_status": 0,
+          "signature": "ext4",
+          "status": "passed"
+        },
+        "fio": {
+          "bytes": 33554432,
+          "status": "passed",
+          "version": "fio-3.40"
+        },
+        "read": {
+          "bytes": 33554432,
+          "status": "passed"
+        },
+        "zero": {
+          "bytes": 33554432,
+          "status": "passed"
+        }
+      },
+      "install_preview_apply_remove": true
+    },
+    "rocky": {
+      "status": "passed",
+      "native_regular_files": {
+        "ext4": {
+          "fsck_status": 0,
+          "signature": "ext4",
+          "status": "passed"
+        },
+        "fio": {
+          "bytes": 33554432,
+          "status": "passed",
+          "version": "fio-3.35"
+        },
+        "read": {
+          "bytes": 33554432,
+          "status": "passed"
+        },
+        "zero": {
+          "bytes": 33554432,
+          "status": "passed"
+        }
+      },
+      "install_preview_apply_remove": true
+    },
+    "alpine": {
+      "status": "passed",
+      "native_regular_files": {
+        "ext4": {
+          "fsck_status": 0,
+          "signature": "ext4",
+          "status": "passed"
+        },
+        "fio": {
+          "bytes": 33554432,
+          "status": "passed",
+          "version": "fio-3.41"
+        },
+        "read": {
+          "bytes": 33554432,
+          "status": "passed"
+        },
+        "zero": {
+          "bytes": 33554432,
+          "status": "passed"
+        }
+      },
+      "install_preview_apply_remove": true
+    },
+    "systemrescue": {
+      "status": "passed",
+      "native_regular_files": {
+        "ext4": {
+          "fsck_status": 0,
+          "signature": "ext4",
+          "status": "passed"
+        },
+        "fio": {
+          "reason": "fio absent from the extracted userspace",
+          "status": "unavailable"
+        },
+        "read": {
+          "bytes": 33554432,
+          "status": "passed"
+        },
+        "zero": {
+          "bytes": 33554432,
+          "status": "passed"
+        }
+      },
+      "install_preview_apply_remove": true
+    },
+    "debian12": {
+      "status": "passed",
+      "native_regular_files": {
+        "ext4": {
+          "fsck_status": 0,
+          "signature": "ext4",
+          "status": "passed"
+        },
+        "fio": {
+          "bytes": 33554432,
+          "status": "passed",
+          "version": "fio-3.33"
+        },
+        "read": {
+          "bytes": 33554432,
+          "status": "passed"
+        },
+        "zero": {
+          "bytes": 33554432,
+          "status": "passed"
+        }
+      },
+      "install_preview_apply_remove": true
+    },
+    "rocky10": {
+      "status": "passed",
+      "native_regular_files": {
+        "ext4": {
+          "fsck_status": 0,
+          "signature": "ext4",
+          "status": "passed"
+        },
+        "fio": {
+          "bytes": 33554432,
+          "status": "passed",
+          "version": "fio-3.36"
+        },
+        "read": {
+          "bytes": 33554432,
+          "status": "passed"
+        },
+        "zero": {
+          "bytes": 33554432,
+          "status": "passed"
+        }
+      },
+      "install_preview_apply_remove": true
+    },
+    "ubi8": {
+      "status": "passed",
+      "native_regular_files": {
+        "ext4": {
+          "missing_tools": [
+            "mkfs.ext4",
+            "mke2fs",
+            "e2fsck"
+          ],
+          "reason": "Required ext4 utilities absent in prepared UBI userspace",
+          "status": "unavailable",
+          "synthetic_planner_negative": {
+            "enabled_missing_operations": [],
+            "status": "passed",
+            "target_accessed": false
+          }
+        },
+        "fio": {
+          "reason": "fio absent from the extracted userspace",
+          "status": "unavailable"
+        },
+        "read": {
+          "bytes": 33554432,
+          "status": "passed"
+        },
+        "zero": {
+          "bytes": 33554432,
+          "status": "passed"
+        }
+      },
+      "install_preview_apply_remove": true
+    },
+    "ubi9": {
+      "status": "passed",
+      "native_regular_files": {
+        "ext4": {
+          "missing_tools": [
+            "mkfs.ext4",
+            "mke2fs",
+            "e2fsck"
+          ],
+          "reason": "Required ext4 utilities absent in prepared UBI userspace",
+          "status": "unavailable",
+          "synthetic_planner_negative": {
+            "enabled_missing_operations": [],
+            "status": "passed",
+            "target_accessed": false
+          }
+        },
+        "fio": {
+          "reason": "fio absent from the extracted userspace",
+          "status": "unavailable"
+        },
+        "read": {
+          "bytes": 33554432,
+          "status": "passed"
+        },
+        "zero": {
+          "bytes": 33554432,
+          "status": "passed"
+        }
+      },
+      "install_preview_apply_remove": true
+    },
+    "ubi10": {
+      "status": "passed",
+      "native_regular_files": {
+        "ext4": {
+          "missing_tools": [
+            "mkfs.ext4",
+            "mke2fs",
+            "e2fsck"
+          ],
+          "reason": "Required ext4 utilities absent in prepared UBI userspace",
+          "status": "unavailable",
+          "synthetic_planner_negative": {
+            "enabled_missing_operations": [],
+            "status": "passed",
+            "target_accessed": false
+          }
+        },
+        "fio": {
+          "reason": "fio absent from the extracted userspace",
+          "status": "unavailable"
+        },
+        "read": {
+          "bytes": 33554432,
+          "status": "passed"
+        },
+        "zero": {
+          "bytes": 33554432,
+          "status": "passed"
+        }
+      },
+      "install_preview_apply_remove": true
+    }
+  },
+  "native_disposable_files": {
+    "status": "passed",
+    "checks": 67,
+    "unavailable": []
+  },
+  "managed_lifecycle": {
+    "status": "passed",
+    "scope": "system",
+    "checks": 93,
+    "workshop_transition": {
+      "from": "0.9.0-rc.8",
+      "to": "0.9.0-rc.9",
+      "upgrade_transaction": "20261211T015505Z-39a5c5b1307d",
+      "cleanup_transaction": "20261211T015510Z-6850b2f22536",
+      "doctor_verified": true,
+      "rollback_verified": true,
+      "reupgrade_verified": true,
+      "cleanup_verified": true,
+      "uninstall_idempotent": true,
+      "reinstall_verified": true,
+      "historical_installer_sha256": "0aea6b203178498b86513913c7375ab6879a750dad218aaa4043b961b98c5885"
+    }
+  },
+  "text_acceptance": {
+    "transcripts": {
+      "cases": 275,
+      "manifest_sha256": "1ee881544095e6aaf5a3d4a4924fcd8f9d1bcdaff10af52de12a639e0a72ea92"
+    },
+    "startup": {
+      "cases": 130,
+      "viewports": 411,
+      "prompts": 1217,
+      "manifest_sha256": "6b9c1c9dde89fadf95340cc3e7899dff1ae3cc0d4ffa4cca17faf30a8a1d8a88"
+    },
+    "control": {
+      "captured_version": "0.9.0-rc.9",
+      "current_runtime_bound": true,
+      "scope": "current 0.9.0-rc.9 control captures",
+      "sessions": 19,
+      "images": 0,
+      "text_viewports": 44,
+      "physical_hardware_qualified": false,
+      "frame_check": "exact terminal-cell replay and raw-prefix witnesses",
+      "manifest_sha256": "b1be2bdcdac7ca60857face0ae84186e34f3eedd6965d0f07dcb410ae91dbf62"
+    },
+    "route": {
+      "status": "passed",
+      "cases": 138,
+      "images": 195,
+      "physical_target_operations": 0,
+      "manifest_sha256": "d09950a7922209dab1f31dc345a30e1aa1e7748154c369ca3ca8b0891379465e"
+    },
+    "screens": {
+      "schema": 1,
+      "status": "complete",
+      "registered_screens": 82,
+      "with_representative_frames": 82,
+      "semantic_frame_bindings": 414,
+      "closed_screen_contracts": 82,
+      "remaining": [],
+      "physical_or_operator_qualification": false
+    }
+  },
+  "performance": {
+    "status": "passed",
+    "case_count": 5,
+    "measured_processes": 100,
+    "source_sha256": "1a8ae2b941e90e6ee3c0a15bcc8c76fbebb3943c7328658fea3930b21c7b2d20",
+    "baseline_commit": "840b189a5555903ac989dfbb03f5909ce1127898"
+  },
+  "package": {
+    "file": "DiskTest-0.9.0-rc.9-python.zip",
+    "bytes": 118459521,
+    "sha256": "4bb3c3fe37af520c2e3a73eeb3455cd015f07f836ef4ee2c2f5f6a8fa2fdfce4",
+    "commit": "2f3d3e52a9d8fb54a933b8aa322404643dfa964b",
+    "tree": "1180e637a55adf4424d04486b91f34f4bcc3ee3b"
+  },
+  "local_distribution_files": {
+    "DiskTest-0.9.0-rc.9-python.zip": {
+      "sha256": "4bb3c3fe37af520c2e3a73eeb3455cd015f07f836ef4ee2c2f5f6a8fa2fdfce4",
+      "bytes": 118459521
+    },
+    "DiskTest-0.9.0-rc.9.pyz": {
+      "sha256": "07b3d5196061c6d91b7922ef3825bd55448d4a8518674991be975df885660127",
+      "bytes": 1469917
+    },
+    "disktest-0.9.0rc9-py3-none-any.whl": {
+      "sha256": "e278d1b62a573c1a059ab1e40ebcdbfdd6327b5af8afbd2c817b277418779475",
+      "bytes": 1481002
+    },
+    "disktest-0.9.0rc9.tar.zst": {
+      "sha256": "65fb83318268cdd9861906e7d082c64afe86e04e74ab25e8380455b984efa7b4",
+      "bytes": 290689
+    },
+    "DELIVERY_MANIFEST.json": {
+      "sha256": "36c53e18f032a657c36591998db5aefb0fbcebc2ab5ddef715902bc8cd35c267",
+      "bytes": 7639
+    },
+    "VALIDATION.json": {
+      "sha256": "5bda3a7e65a53f79719ccb197abdab20bedbdd2f871f090e0fba8ce83781b20a",
+      "bytes": 19706349
+    },
+    "SHA256SUMS": {
+      "sha256": "67a16ade3d724aad37c1417c9fca9368c373de6ec05296f85f0e55cc1e043331",
+      "bytes": 551
+    }
+  },
+  "release_notes_sha256": "9888e92bfbbbda62edadff39e44150e7f160950e90aeb91393c07a652446db28",
+  "physical_qualification": false,
+  "operator_qualification": false
+}

@@ -1,0 +1,47 @@
+{
+  "scope": "Actual Execution.watch_target/clear_readers, native supervisor and GNU dd on temporary regular files only; synthetic proc/sys target state including synthetic process group lookup, and deterministic scheduling.",
+  "results": [
+    {
+      "late_exit": true,
+      "flags_octal": "02104000",
+      "status": 0,
+      "interrupted": false,
+      "stop_kind": "",
+      "wait_seconds": 0.05028144200150564,
+      "blocked": false,
+      "actual_exact_file": true,
+      "native_launches": 1,
+      "terminal_observations": 1,
+      "settled": true,
+      "reported_clear": true
+    },
+    {
+      "late_exit": false,
+      "flags_octal": "02104000",
+      "status": 0,
+      "interrupted": false,
+      "stop_kind": "",
+      "wait_seconds": 0.1452062879998266,
+      "blocked": false,
+      "actual_exact_file": true,
+      "native_launches": 1,
+      "terminal_observations": 1,
+      "settled": true,
+      "reported_clear": true
+    },
+    {
+      "late_exit": true,
+      "flags_octal": "02104002",
+      "status": 0,
+      "interrupted": true,
+      "stop_kind": "consumer-conflict",
+      "wait_seconds": 0.0,
+      "blocked": true,
+      "actual_exact_file": true,
+      "native_launches": 1,
+      "terminal_observations": 1,
+      "settled": true,
+      "reported_clear": false
+    }
+  ]
+}

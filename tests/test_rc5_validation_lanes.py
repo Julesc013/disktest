@@ -37,6 +37,8 @@ class ValidationLaneTests(unittest.TestCase):
         self.assertEqual([row["python"] for row in matrix if row["preview"]], ["3.16"])
         self.assertEqual(lanes.baseline_reference(self.version), "v0.9.0-rc.4")
         self.assertEqual(profile_release083.REFERENCE_BASELINES["0.9.0-rc.4"][0], lanes.RC4_COMMIT)
+        self.assertEqual(lanes.baseline_reference("0.9.0-rc.9"), "v0.9.0-rc.8")
+        self.assertEqual(profile_release083.REFERENCE_BASELINES["0.9.0-rc.8"][0], lanes.RC8_COMMIT)
 
     def test_same_minor_wrong_patch_or_preview_cannot_satisfy_rc5(self):
         lanes.require_interpreter(self.version, "3.8", "3.8.20", require)

@@ -50,6 +50,9 @@ REFERENCE_BASELINES = {
 REFERENCE_BASELINES["0.9.0-rc.7"] = ("002ef53ffe07167a6334713125ac702bafb2b03f",
     "1a8ae2b941e90e6ee3c0a15bcc8c76fbebb3943c7328658fea3930b21c7b2d20",
     "ffdc774a43df04be4bac6402dd6074a8f5f9edf084d4a78ad93e90ef4fac7a5a")
+REFERENCE_BASELINES["0.9.0-rc.8"] = ("840b189a5555903ac989dfbb03f5909ce1127898",
+    "1a8ae2b941e90e6ee3c0a15bcc8c76fbebb3943c7328658fea3930b21c7b2d20",
+    "43fd7cfe7cb863fc0cdb91f12faa448148f4d943c6c41c9f29b9ad7db3fe6b55")
 DEFAULT_BASELINE = "v0.9.0-rc.4"
 GATE_RULES = {
     "wall_seconds": {"relative_increase": 0.15, "absolute_increase": 0.025},

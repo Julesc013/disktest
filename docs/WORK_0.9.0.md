@@ -1,5 +1,9 @@
 # DiskTest 0.9.0 development and crash-recovery checkpoint
 
+## 11 December 2026 — RC9 field rejection, RC10 corrective planning
+
+Current baseline: dev ec7c3c7a49126e5eeb98851f57be6ee90781e475 before this documentation checkpoint; RC9 release 430bb4ce51f4541e8ce15bb9556d540103385b74. [Postmortem, requirements, work packages, tests, premortem and exit criteria](0.9.0/rc10/POSTMORTEM-AND-PLAN.md). Reconciled private input (8,181 events, 538 command lifecycles, 1,076 hash-verified streams); exact-source offline witnesses reproduce the observed selector, classifier, sense-state, baseline-proof and ENODATA failure mechanisms. No physical operations, runtime edits or RC10 implementation. RC9 field acceptance failed; stable and company deployment are not supported by the evidence. Next: W1 reconcile procedure/installation/acceptance requirements, then W2 write sanitized independent failing end-to-end fixtures, before W3/W4 corrective implementation. Follow dependency-ordered plan, preserve original data privately, no automatic release or promotion. 
+
 ## 11 December 2026 — RC9 published and independently verified
 
 The [RC9 prerelease](https://github.com/Julesc013/disktest/releases/tag/v0.9.0-rc.9) was published from `430bb4ce51f4541e8ce15bb9556d540103385b74` on 11 December 2026 13:20:22 AEDT. [Final candidate workflow](https://github.com/Julesc013/disktest/actions/runs/48694622458) and [retained public-delivery receipts](0.9.0/rc9/receipts/publication-430bb4c/README.md) establish G1–G9 and G10 independently for the exact public bytes. All seven assets were downloaded and checked, all 10 smoke/entry checks passed. Prior RC7 and RC8 publications, main and stable remain preserved. Keep the released tag/assets unchanged. Next is the authorized physical workshop retest and actual hardware/operator/stable evidence, not stable promotion or a claim of guaranteed completion.

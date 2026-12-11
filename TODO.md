@@ -1,5 +1,20 @@
 # DiskTest completion TODO
 
+## RC10 — field failure corrective program
+
+- [ ] W1: reconcile the actual workshop procedure, effects, operator and company acceptance with the canonical contract.
+- [ ] W2: derive sanitized actual-response red fixtures and independently reviewed expected outcomes.
+- [ ] W3: resolve cross-layer model representation and diagnostic baseline provenance.
+- [ ] W4: resolve ATA/SAT role classification and SCSI activity/eligibility; retain mixed and unknown evidence.
+- [ ] W5: fix medium/path attribution, exact recovery and durable job-state design; test reader settlement and practical ranges.
+- [ ] W6: deliver a single guided, trusted installer and correct defaults, reporting and operator workflow.
+- [ ] W7: independently run complete exact-source regression, native-file, delivery and UX qualification.
+- [ ] W8: complete controlled real workshop pilot on representative authorized hardware; review failures.
+- [ ] W9: independent candidate disposition; no automatic RC10 publication or stable merge.
+- [ ] W10: complete applicable G11 stable acceptance and qualify actual stable source.
+
+[RC9 postmortem and RC10 corrective specification](docs/0.9.0/rc10/POSTMORTEM-AND-PLAN.md). RC9 software/publication receipt remains historical; field acceptance failed. All RC10 implementation and qualification work is open. 
+
 ## RC9 — field-correctness candidate
 
 - [x] Recover the exact previously published baseline and record the bounded implementation plan.

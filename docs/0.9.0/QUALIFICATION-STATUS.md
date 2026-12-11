@@ -1,5 +1,9 @@
 # DiskTest 0.9.0 candidate qualification status
 
+## RC9 field rejection — RC10 planning, 11 December 2026
+
+**RC9 is not workshop-ready. Stable promotion remains blocked.** The new [field postmortem and RC10 corrective specification](rc10/POSTMORTEM-AND-PLAN.md) records eight RC9 wizard invocations without a completed qualifying procedure, plus a separate successful doctor. Offline exact RC9 source witnesses identify cross-layer model refusal, ATA diagnostic role misclassification, ambiguous SCSI activity, missing baseline provenance and ENODATA classification. The field medium error and installer usability failures require independent corrective work. Historical G1–G10 software and public verification receipts are unchanged; they were not physical acceptance. All RC10 implementation, fresh qualification and field acceptance remain open. Preserve RC9 and prior release bytes. 
+
 ## RC9 published and independently verified
 
 The [RC9 prerelease](https://github.com/Julesc013/disktest/releases/tag/v0.9.0-rc.9) was published from `430bb4ce51f4541e8ce15bb9556d540103385b74` on 11 December 2026 13:20:22 AEDT. [Final candidate workflow](https://github.com/Julesc013/disktest/actions/runs/48694622458) and [retained public-delivery receipts](rc9/receipts/publication-430bb4c/README.md) establish G1–G9 and G10 independently for the exact public bytes. All seven assets were downloaded and checked, all 10 smoke/entry checks passed. Prior RC7 and RC8 publications, main and stable remain preserved. Keep the released tag/assets unchanged. Next is the authorized physical workshop retest and actual hardware/operator/stable evidence, not stable promotion or a claim of guaranteed completion.

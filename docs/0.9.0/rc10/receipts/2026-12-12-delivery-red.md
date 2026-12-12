@@ -1,0 +1,8 @@
+# RC10 prospective delivery red witness
+
+Source under test `6edb40049a7cc39f1e0315c314defee09bff0595`; runtime and release tooling unchanged. Python 3.12.16. Synthetic receipts, temporary directories and actual saved-settings journal round trips only. No device access, administrator action, actual release, candidate publication or physical/operator qualification.
+
+- `python3 -B -m unittest discover -s tests -p 'test_rc10_delivery.py' -v` — 8 test methods executed, 2 passing, 6 failing; unittest counts 6 assertion failures and 4 subtest errors. All four errors are expected `CheckError` refusals from the prospective RC10 settings reader or a future stable reader of RC10. Negative controls and existing two-digit format/lane matrix passed. The other assertions reproduce missing previous-version lifecycle evidence being accepted, no prior candidate preservation calls on RC10, wrong RC7 performance baseline, RC8 screen evidence fallback, and missing `--rc9-source`.
+- `PYTHONPATH=tests python3 -B -m unittest -v test_stable_recovery_090.StableRecoveryTests.test_rc10_real_record_round_trip_keeps_only_settings` — actual journal producer/reader on synthetic targets. 1 method, 6 failing parameter combinations: three RC9→RC10 `CheckError` refusals and three RC10 producer refusals; no genuine I/O. The positive intended preserve-data, strict read, zero retries, exact log levels and fresh empty coverage/approval checks cannot yet run to completion.
+
+The test overlay adjusts the explicit historical allowlist expectation for RC10; RC11 remains an unreviewed negative case. It does not change runtime or tooling. Next correct reviewed version routing and independently bind historical RC9 source and public metadata before integrating the green tests.

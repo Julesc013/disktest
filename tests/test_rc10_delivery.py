@@ -1,0 +1,123 @@
+"""Prospective RC10 delivery/qualification regressions on synthetic receipts."""
+import copy
+import hashlib
+from pathlib import Path
+import subprocess
+import sys
+import tempfile
+import unittest
+from unittest import mock
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools"))
+import assemble_validation
+import check_screen_coverage_rc5 as screen_checker
+import delivery_formats
+import profile_release083
+import validation_lanes as lanes
+import verify_published_release as verifier
+
+from disktest_core import events, runtime_errors, saved_settings
+
+ROOT = Path(__file__).resolve().parents[1]
+RC10 = "0.9.0-rc.10"
+RC9 = "0.9.0-rc.9"
+RC9_COMMIT = "430bb4ce51f4541e8ce15bb9556d540103385b74"
+RC9_INSTALLER_SHA = "0aea6b203178498b86513913c7375ab6879a750dad218aaa4043b961b98c5885"
+RC9_LAUNCHER_SHA = "1a8ae2b941e90e6ee3c0a15bcc8c76fbebb3943c7328658fea3930b21c7b2d20"
+RC9_RUNTIME_SHA = "2b21f4a48d8d2d7328773d2b7bcd5a95f6e985e97ccd4cf8506890b676eb6c83"
+
+
+class RC10DeliveryTests(unittest.TestCase):
+    def test_reviewed_rc10_settings_compatibility_and_restrictions(self):
+        for reader in (RC10, "0.9.0", "1.0.0"):
+            for producer in (RC9, RC10):
+                with self.subTest(reader=reader, producer=producer):
+                    self.assertEqual(saved_settings.recovery_settings_semantics(producer, reader), "settings-rc3")
+        for versions in (saved_settings.RECOVERY_SELECTION_EXTENSION_VERSIONS, saved_settings.REPEAT_POLICY_VERSIONS):
+            self.assertIn(RC10, versions)
+
+    def test_older_and_unreviewed_readers_cannot_accept_future_records(self):
+        for producer, reader in ((RC10, RC9), ("0.9.0-rc.11", RC10), ("0.9.0", RC10), (RC10, "0.9.1")):
+            with self.subTest(producer=producer, reader=reader), self.assertRaises(runtime_errors.CheckError):
+                saved_settings.recovery_settings_semantics(producer, reader)
+        self.assertEqual(events.resolve_log_level(RC10, "run"), ("none", "release default"))
+        self.assertEqual(events.resolve_log_level(RC10, "run", saved_level="debug"), ("debug", "saved preference"))
+
+    def test_rc10_performance_comparison_is_pinned_to_rc9(self):
+        self.assertEqual(lanes.baseline_reference(RC10), "v" + RC9)
+        self.assertEqual(lanes.baseline_commit(RC10), RC9_COMMIT)
+        self.assertEqual(profile_release083.REFERENCE_BASELINES[RC9], (RC9_COMMIT, RC9_LAUNCHER_SHA, RC9_RUNTIME_SHA))
+
+    def test_rc10_uses_explicit_previous_lifecycle_option(self):
+        original = subprocess.run([sys.executable, "-I", "-S", "-B",
+            str(ROOT / "tools/qualify_managed_lifecycle_rc5.py"), "--help"], capture_output=True, text=True, timeout=15)
+        self.assertEqual(original.returncode, 0)
+        self.assertIn("--rc8-source", original.stdout)
+        self.assertIn("--rc9-source", original.stdout)
+
+    def test_rc10_cannot_qualify_with_only_rc4_lifecycle_evidence(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            (root / "tools").mkdir()
+            installer = root / "install.py"
+            harness = root / "tools/qualify_managed_lifecycle_rc5.py"
+            installer.write_bytes(b"fixture installer\n")
+            harness.write_bytes(b"fixture harness\n")
+            package = {"sha256": "b" * 64}
+            commit = "a" * 40
+            report = {"schema": 1, "status": "passed", "scope": "system", "effective_uid": 0,
+                      "version": RC10, "commit": commit, "physical_target_operations": 0,
+                      "actual_system_default_prefix_touched": False, "count": 52,
+                      "checks": ["fixture %d" % n for n in range(52)],
+                      "current_archive_sha256": package["sha256"],
+                      "installer_sha256": hashlib.sha256(installer.read_bytes()).hexdigest(),
+                      "harness_sha256": hashlib.sha256(harness.read_bytes()).hexdigest(),
+                      "transitions": [{"action": action, "version": version} for action, version in (
+                          ("historical-install", "0.9.0-rc.4"), ("upgrade", RC10), ("rollback", "0.9.0-rc.4"),
+                          ("selected-downgrade", "0.9.0-rc.4"), ("uninstall", None))],
+                      "entry_guards": [{"status": status} for status in (0, 125, 125, 0)]}
+            with self.assertRaisesRegex(assemble_validation.ReceiptError, "previous-version"):
+                assemble_validation.validate_managed_lifecycle(report, root, RC10, commit, package)
+            report["workshop_transition"] = {"from": RC9, "to": RC10,
+                "upgrade_transaction": "synthetic-upgrade", "cleanup_transaction": "synthetic-cleanup",
+                "historical_installer_sha256": RC9_INSTALLER_SHA,
+                "doctor_verified": True, "rollback_verified": True, "reupgrade_verified": True,
+                "cleanup_verified": True, "uninstall_idempotent": True, "reinstall_verified": True}
+            for change in ({"from": "0.9.0-rc.8"}, {"reinstall_verified": False}):
+                broken = copy.deepcopy(report)
+                broken["workshop_transition"].update(change)
+                with self.subTest(change=change), self.assertRaises(assemble_validation.ReceiptError):
+                    assemble_validation.validate_managed_lifecycle(broken, root, RC10, commit, package)
+
+    def test_rc10_screen_map_does_not_fall_back_to_rc8(self):
+        with tempfile.TemporaryDirectory() as temporary, \
+                mock.patch.object(screen_checker, "runtime_declarations", return_value={"VERSION": RC10}):
+            root = Path(temporary)
+            (root / screen_checker.REGISTER).parent.mkdir(parents=True)
+            (root / screen_checker.REGISTER).write_text("screen_id\nS01\n", encoding="utf-8")
+            with self.assertRaises(FileNotFoundError) as missing:
+                screen_checker.verify(root, require_complete=True, text_evidence=root / "capture")
+            self.assertIn("rc10/", Path(missing.exception.filename).as_posix())
+
+    def test_rc10_checks_preserved_candidate_before_even_creating_download_destination(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            client = mock.Mock()
+            with mock.patch.object(verifier, "clean_snapshot"), \
+                    mock.patch.object(verifier, "runtime_declarations", return_value={"VERSION": RC10}), \
+                    mock.patch.object(verifier, "check_metadata", return_value=[]), \
+                    mock.patch.object(verifier, "tag_commit", return_value=RC9_COMMIT), \
+                    mock.patch.object(verifier, "verify_candidate_baseline", return_value={"unchanged": True}) as prior:
+                with self.assertRaisesRegex(verifier.PublicationError, "new empty download destination"):
+                    verifier.verify_publication(root, "owner/repo", RC9_COMMIT, root, client=client)
+            self.assertEqual([call.args[-1] for call in prior.call_args_list], [
+                "docs/0.9.0/rc8/receipts/rc7-public-baseline.json", "docs/0.9.0/rc9/receipts/rc8-public-baseline.json",
+                "docs/0.9.0/rc10/receipts/rc9-public-baseline.json"])
+
+    def test_two_digit_package_format_and_lane_matrix(self):
+        self.assertEqual(delivery_formats.format_schema(RC10), 2)
+        self.assertEqual(delivery_formats.payload_names(RC10), {
+            "installable": "DiskTest-0.9.0-rc.10-python.zip", "pyz": "DiskTest-0.9.0-rc.10.pyz",
+            "wheel": "disktest-0.9.0rc10-py3-none-any.whl", "source_archive": "disktest-0.9.0rc10.tar.zst"})
+        self.assertEqual(len(lanes.python_matrix(RC10)["include"]), 9)
+        self.assertEqual(len(lanes.linux_images(RC10)), 12)

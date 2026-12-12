@@ -209,7 +209,8 @@ def run_capture(destination, text_only=False):
             return [sys.executable, "-I", "-S", "-B", tool, action, "--scope", "user",
                     "--prefix", prefix, "--interpreter", sys.executable, *tail]
         def install(tool, source, apply):
-            return manage(tool, "install", "--source", source, "--native-inventory", "--no-inventory",
+            selected = ("--expected-sha256", formats["files"][source.name]["sha256"]) if source == source_archive else ()
+            return manage(tool, "install", "--source", source, *selected, "--native-inventory", "--no-inventory",
                           "--disktest-shell", "none", *(["--apply"] if apply else []))
         installer = ROOT/"install.py"
         execute("managed-rc4-preview", install(old/"install.py", old, False))
@@ -239,7 +240,8 @@ def run_capture(destination, text_only=False):
         sentinel=b"# unrelated fixture profile line\n"
         bashrc.write_bytes(sentinel); zshrc.write_bytes(sentinel)
         shell_flags=("--bashrc",bashrc,"--zshrc",zshrc)
-        execute("managed-shell-install", manage(installer,"install","--source",source_archive,"--native-inventory","--no-inventory",
+        execute("managed-shell-install", manage(installer,"install","--source",source_archive,
+            "--expected-sha256", formats["files"][source_archive.name]["sha256"], "--native-inventory","--no-inventory",
             "--disktest-shell","both",*shell_flags,"--apply"))
         execute("managed-bash-version", ["/bin/bash","--noprofile","--norc","-c",
             '. "$1"; disktest --version',"fixture",bashrc])
@@ -293,6 +295,7 @@ def run_capture(destination, text_only=False):
             "captured_at": datetime.datetime.now(datetime.timezone.utc).isoformat(),
             "ordinary_account": True, "physical_target_operations": 0, "source_commit": formats["commit"],
             "build_runtime_tree_sha256": formats["runtime_tree_sha256"],
+            "installable_sha256": formats["files"][source_archive.name]["sha256"],
             "managed_checks":{"operator_file_preserved":True,"preview_no_prefix":True,"fresh_uninstalled_status":True,"shell_profiles_preserved":True},
             "cases": cases}
     if before != runtime_binding(ROOT) or inputs != {name: digest((ROOT/name).read_bytes()) for name in INPUTS}:

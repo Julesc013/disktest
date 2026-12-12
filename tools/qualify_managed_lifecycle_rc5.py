@@ -48,6 +48,15 @@ def candidate_version(root):
     return version
 
 
+def historical_runtime_digest(root):
+    """Bind all selected historical runtime members under isolated stdlib."""
+    paths = [root / "disktest.py"] + [p for p in sorted((root / "disktest_core").rglob("*"))
+        if p.is_file() and "__pycache__" not in p.parts and p.suffix not in (".pyc", ".pyo")]
+    files = {p.relative_to(root).as_posix(): hashlib.sha256(p.read_bytes()).hexdigest() for p in paths}
+    return hashlib.sha256(json.dumps({"schema":1,"files":files}, sort_keys=True,
+                                     separators=(",", ":")).encode()).hexdigest()
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--installer", type=Path, required=True)
@@ -56,9 +65,19 @@ def main():
     workshop = parser.add_mutually_exclusive_group()
     workshop.add_argument("--rc7-source", type=Path, help="Immutable RC7 source for the RC8 workshop transition")
     workshop.add_argument("--rc8-source", type=Path, help="Immutable RC8 source for the RC9 workshop transition")
+    workshop.add_argument("--rc9-source", type=Path, help="Immutable RC9 source for the RC10 workshop transition")
     parser.add_argument("--commit", default="")
     parser.add_argument("--system", action="store_true")
     args = parser.parse_args()
+    candidate = candidate_version(Path(__file__).resolve().parents[1])
+    # Keep the isolated administrator harness stdlib-only. The assembly gate
+    # independently checks this transition against its reviewed predecessor table.
+    supplied = [(version, path) for version, path in (("0.9.0-rc.7", args.rc7_source),
+                ("0.9.0-rc.8", args.rc8_source), ("0.9.0-rc.9", args.rc9_source)) if path is not None]
+    expected = {"0.9.0-rc.8": "0.9.0-rc.7", "0.9.0-rc.9": "0.9.0-rc.8",
+                "0.9.0-rc.10": "0.9.0-rc.9"}.get(candidate)
+    if expected is None and supplied or expected is not None and [row[0] for row in supplied] != [expected]:
+        parser.error("Candidate %s requires its reviewed previous source: %s" % (candidate, expected))
     if args.system != (os.geteuid() == 0):
         parser.error("Root qualification requires explicit --system; use an isolated guest only")
     installer, old, current = (p.resolve(strict=True) for p in
@@ -99,8 +118,11 @@ def main():
         def manage(tool, action, extra=(), selected_env=None):
             return json.loads(run([sys.executable, "-I", "-S", "-B", tool, action,
                 "--scope", scope, "--prefix", prefix, "--interpreter", sys.executable, "--json", *extra], selected_env))
+        current_digest = hashlib.sha256(current.read_bytes()).hexdigest() if current.is_file() else None
+        def selected_source(source):
+            return ("--source", source) + (("--expected-sha256", current_digest) if source == effective_current and current_digest else ())
         def install(tool, source, apply=True):
-            return manage(tool, "install", ("--source", source, "--no-inventory", "--native-inventory",
+            return manage(tool, "install", selected_source(source) + ("--no-inventory", "--native-inventory",
                 "--disktest-shell", "none") + (("--apply",) if apply else ()))
         def status(expected, schema=None):
             observation = manage(effective_installer, "status")
@@ -116,7 +138,6 @@ def main():
                     "Installed entrypoint owner/mode")
             return product
         prior = "0.9.0-rc.4"
-        candidate = candidate_version(Path(__file__).resolve().parents[1])
         require(install(effective_old / "install.py", effective_old, False)["status"] == "preview" and not prefix.exists(),
                 "Historical installation preview made no directory")
         installed = install(effective_old / "install.py", effective_old)
@@ -173,7 +194,7 @@ def main():
         result = json.loads(run([entry, "config", "template", "--no-log"]))
         # RC5 and RC6 exported schema 2; RC7 introduces schema 3 for the
         # explicit recovery-policy migration. Check the exact versioned contract.
-        expected_schema = 2 if candidate in ("0.9.0-rc.5", "0.9.0-rc.6") else 3
+        expected_schema = 4 if candidate == "0.9.0-rc.10" else 2 if candidate in ("0.9.0-rc.5", "0.9.0-rc.6") else 3
         require(set(result) == {"schema_version", "preferences"} and
                 type(result["schema_version"]) is int and result["schema_version"] == expected_schema and
                 isinstance(result["preferences"], dict),
@@ -220,9 +241,9 @@ def main():
         observation = manage(effective_installer, "status")
         require(observation["products"][0]["state"] == "not-installed", "Fresh status reports not installed")
         transitions.append({"action": "uninstall", "version": None})
-        if args.rc7_source is not None or args.rc8_source is not None:
-            previous = "0.9.0-rc.8" if args.rc8_source is not None else "0.9.0-rc.7"
-            previous_source = (args.rc8_source or args.rc7_source).resolve(strict=True)
+        if supplied:
+            previous, previous_source = supplied[0]
+            previous_source = previous_source.resolve(strict=True)
             require(previous_source.is_dir() and candidate_version(previous_source) == previous and
                     not any(p.is_symlink() for p in previous_source.rglob("*")), "Immutable workshop source selected: " + previous)
             effective_previous = previous_source
@@ -238,7 +259,7 @@ def main():
             require(preview["status"] == "preview" and preview["applied"] is False and
                     preview["writes_performed"] is False and preview["active_version"] == previous,
                     "Workshop upgrade preview retained old active version")
-            newer = manage(effective_installer, "upgrade", ("--source", effective_current, "--apply"))
+            newer = manage(effective_installer, "upgrade", selected_source(effective_current) + ("--apply",))
             require(newer["status"] == "committed" and newer["verified"] is True and newer["active_version"] == candidate,
                     "Actual verified upgrade: " + previous + " -> " + candidate)
             status(candidate, 2)
@@ -251,7 +272,7 @@ def main():
             rolled = manage(effective_installer, "rollback", ("--transaction", newer["transaction"], "--apply"))
             require(rolled["status"] == "rolled-back" and rolled["verified"] is True, "Actual verified rollback: " + candidate + " -> " + previous)
             status(previous, 2)
-            current_upgrade = manage(effective_installer, "upgrade", ("--source", effective_current, "--apply"))
+            current_upgrade = manage(effective_installer, "upgrade", selected_source(effective_current) + ("--apply",))
             require(current_upgrade["status"] == "committed" and current_upgrade["verified"] is True,
                     "Actual verified reupgrade: " + previous + " -> " + candidate)
             require(manage(effective_installer, "recover", ("--apply",))["status"] == "unchanged",
@@ -269,6 +290,45 @@ def main():
             require(install(effective_installer, effective_current)["status"] == "committed",
                     "Verified reinstall after cleanup and removal")
             status(candidate, 2)
+            maintenance = None
+            if candidate == "0.9.0-rc.10":
+                # All operations below affect only this intentionally disposable
+                # installation, with source checksum independently computed from
+                # the selected full package before it entered staging.
+                def installed_manage(action, *extra):
+                    return json.loads(run([manager, action, "--json", *extra], path_environment))
+                require(current_digest is not None, "RC10 workshop rehearsal requires the selected installable ZIP")
+                preview = installed_manage("reinstall", *selected_source(effective_current))
+                require(preview["status"] == "preview" and preview["applied"] is False,
+                        "Installed explicit reinstall preview made no changes")
+                require(installed_manage("reinstall", *selected_source(effective_current), "--apply")["verified"] is True,
+                        "Installed explicit same-version reinstall verified")
+                current_entry = entry.read_bytes()
+                entry.unlink()
+                preview = installed_manage("repair", *selected_source(effective_current))
+                require(preview["status"] == "preview" and preview["applied"] is False and not entry.exists(),
+                        "Installed repair preview did not change the missing disposable entry")
+                repaired = installed_manage("repair", *selected_source(effective_current), "--apply")
+                require(repaired["verified"] is True and entry.read_bytes() == current_entry,
+                        "Installed repair restored the exact recorded entry bytes")
+                selected = status(candidate, 2)
+                require(installed_manage("reset")["status"] == "preview" and status(candidate, 2) == selected,
+                        "Installed reset preview retained the active recorded preferences")
+                require(installed_manage("reset", "--apply")["verified"] is True,
+                        "Installed selected reset was verified")
+                reset = status(candidate, 2)
+                require(reset["core_inventory"] == "auto" and reset["provider"] is None,
+                        "Reset changed only the selected owned launcher defaults")
+                private_debug = root / "private-doctor-debug"
+                private_debug.mkdir(mode=0o700)
+                doctor = json.loads(run([entry, "--doctor-json", "--no-log", "--internal-debug-dir", private_debug], path_environment))
+                require(doctor["target_accessed"] is False and doctor["operation_authorization"] is False,
+                        "Actual installed target-free doctor returned no device/operation authorization")
+                require(all(path.read_bytes() == before for path, before in retained_operator_files.items()),
+                        "Repair, reinstall, reset and doctor retained all unrelated operator bytes")
+                maintenance = {"explicit_reinstall_verified": True, "missing_entry_repair_verified": True,
+                               "owned_reset_verified": True, "target_free_doctor_verified": True,
+                               "unrelated_operator_bytes_preserved": True}
             require(manage(effective_installer, "uninstall", ("--apply",))["status"] == "committed" and
                     all(path.read_bytes() == before for path, before in retained_operator_files.items()),
                     "Final removal retained all unrelated operator bytes")
@@ -277,12 +337,15 @@ def main():
                 "doctor_verified": True, "rollback_verified": True, "reupgrade_verified": True,
                 "cleanup_verified": True, "uninstall_idempotent": True, "reinstall_verified": True,
                 "historical_installer_sha256": hashlib.sha256((previous_source / "install.py").read_bytes()).hexdigest()}
+            if maintenance is not None:
+                workshop_transition["maintenance"] = maintenance
+                workshop_transition["historical_runtime_tree_sha256"] = historical_runtime_digest(previous_source)
         require(not list(home.iterdir()), "No real shell or home configuration changed")
     report = {"schema": 1, "commit": args.commit or None, "version": candidate, "status": "passed", "scope": scope,
         "effective_uid": os.geteuid(), "checks": checks, "count": len(checks), "transitions": transitions,
         "entry_guards": entry_guards,
         "historical_source": "v0.9.0-rc.4 (caller-supplied immutable source)",
-        "current_archive_sha256": hashlib.sha256(current.read_bytes()).hexdigest() if current.is_file() else None,
+        "current_archive_sha256": current_digest,
         "installer_sha256": hashlib.sha256(installer.read_bytes()).hexdigest(),
         "harness_sha256": hashlib.sha256(Path(__file__).read_bytes()).hexdigest(),
         "historical_launcher_sha256": hashlib.sha256((old / "tools/disktest_launcher.py").read_bytes()).hexdigest(),

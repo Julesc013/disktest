@@ -1,0 +1,25 @@
+RC10 is a corrective workshop evaluation candidate following the recorded RC9 field rejection. Its publication is conditional on the required source-bound software and delivery gates. This development draft does not claim that those gates or physical/operator qualification have passed.
+
+### Scope and evidence
+
+- [Master corrective plan](0.9.0/rc10/POSTMORTEM-AND-PLAN.md), [implementation and delivery sequence](0.9.0/rc10/IMPLEMENTATION-AND-DELIVERY.md) and [qualification status](0.9.0/QUALIFICATION-STATUS.md) record the corrected behavior, limits and outstanding gates. Historical evidence remains attached to its original source.
+- The software-only release evidence must bind the exact tag, source and delivered archive. A built-in simulation or successful host command does not demonstrate physical media, firmware behavior, controller isolation or workshop acceptance.
+- RC7, RC8, RC9 and the latest stable release remain separate preserved releases. Promotion to stable requires the independent physical, operator and company/design gates.
+
+### Intended delivery
+
+| Asset | Use |
+| --- | --- |
+| DiskTest-0.9.0-rc.10-python.zip | Complete installable source, installer and documentation |
+| DiskTest-0.9.0-rc.10.pyz | Portable Python application |
+| disktest-0.9.0rc10-py3-none-any.whl | Ordinary-user virtual environment |
+| disktest-0.9.0rc10.tar.zst | Source project for inspection and offline wheel rebuild |
+| DELIVERY_MANIFEST.json | Format, source and payload identity |
+| SHA256SUMS | Check canonical download bytes |
+| VALIDATION.json | Exact-candidate automated qualification evidence |
+
+Use a deliberately selected archive known from an independently trusted source and [the installation guide](INSTALLATION.md). Review and explicitly confirm managed effects. Run the installed version and target-free doctor, exercise the synthetic routes, and establish actual target eligibility and authorized workshop scope before a device operation. A recovered settings record supplies selections for a fresh review and does not establish old approval or coverage.
+
+### Acceptance status
+
+Replace this development-draft state with the actual reviewed G1–G9 scope, known unresolved scenarios, and measured qualification results before creating the candidate publication branch. Keep unavailable physical and operator evidence explicit. Do not infer release acceptance from a historical test, speculative work or a software-only preflight.

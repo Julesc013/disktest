@@ -24,7 +24,7 @@ import time
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from validate_cli08 import emitted_synthetic_commands
-from validation_lanes import text_transcripts, workshop_followup
+from validation_lanes import text_transcripts, workshop_followup, RC9_COMMIT, RC9_RUNTIME_SHA256
 from source_metadata import (metadata_sources, runtime_files, runtime_binding,
                              runtime_binding_from_hashes, verify_runtime_binding)
 
@@ -53,6 +53,8 @@ REFERENCE_BASELINES["0.9.0-rc.7"] = ("002ef53ffe07167a6334713125ac702bafb2b03f",
 REFERENCE_BASELINES["0.9.0-rc.8"] = ("840b189a5555903ac989dfbb03f5909ce1127898",
     "1a8ae2b941e90e6ee3c0a15bcc8c76fbebb3943c7328658fea3930b21c7b2d20",
     "43fd7cfe7cb863fc0cdb91f12faa448148f4d943c6c41c9f29b9ad7db3fe6b55")
+REFERENCE_BASELINES["0.9.0-rc.9"] = (RC9_COMMIT,
+    "1a8ae2b941e90e6ee3c0a15bcc8c76fbebb3943c7328658fea3930b21c7b2d20", RC9_RUNTIME_SHA256)
 DEFAULT_BASELINE = "v0.9.0-rc.4"
 GATE_RULES = {
     "wall_seconds": {"relative_increase": 0.15, "absolute_increase": 0.025},
@@ -514,7 +516,9 @@ def verify_report(root, report, require_applied=False):
     require(report.get("performance_gates") == gates, "Performance gate result differs from measured samples and fixed rules")
     expected_status = "passed" if report["performance_gate_applied"] else "not-configured"
     exception = accepted_rc7_performance_exception(report, gates)
-    advisory = (workshop_followup(report["version"]) and report["performance_gate_applied"] and
+    # Earlier workshop releases retained their original advisory contract.
+    # RC10's redesigned effect/evidence path requires measured passing gates.
+    advisory = (workshop_followup(report["version"]) and report["version"] != "0.9.0-rc.10" and report["performance_gate_applied"] and
                 gates["status"] == "failed" and bool(gates["failures"]) and report["status"] == "failed")
     require((gates["status"] == expected_status and report["status"] == "passed") or exception or advisory,
             "Performance budget is failed or unavailable")

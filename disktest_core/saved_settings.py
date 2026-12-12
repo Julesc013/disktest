@@ -67,6 +67,7 @@ RECOVERY_VERSION_SEMANTICS = {
     "0.9.0-rc.7": "settings-rc3",
     "0.9.0-rc.8": "settings-rc3",
     "0.9.0-rc.9": "settings-rc3",
+    "0.9.0-rc.10": "settings-rc3",
     "0.9.0": "settings-rc3",
     "1.0.0": "settings-rc3",
 }
@@ -86,15 +87,16 @@ RECOVERY_COMPATIBILITY = {
     "0.9.0-rc.7": frozenset(("0.8.5", "0.9.0-rc.1", "0.9.0-rc.2", "0.9.0-rc.3", "0.9.0-rc.4", "0.9.0-rc.5", "0.9.0-rc.6", "0.9.0-rc.7", "0.9.0-rc.8")),
     "0.9.0-rc.8": frozenset(("0.8.5", "0.9.0-rc.1", "0.9.0-rc.2", "0.9.0-rc.3", "0.9.0-rc.4", "0.9.0-rc.5", "0.9.0-rc.6", "0.9.0-rc.7", "0.9.0-rc.8")),
     "0.9.0-rc.9": frozenset(("0.8.5", "0.9.0-rc.1", "0.9.0-rc.2", "0.9.0-rc.3", "0.9.0-rc.4", "0.9.0-rc.5", "0.9.0-rc.6", "0.9.0-rc.7", "0.9.0-rc.8", "0.9.0-rc.9")),
-    "0.9.0": frozenset(("0.8.5", "0.9.0-rc.1", "0.9.0-rc.2", "0.9.0-rc.3", "0.9.0-rc.4", "0.9.0-rc.5", "0.9.0-rc.6", "0.9.0-rc.7", "0.9.0-rc.8", "0.9.0-rc.9", "0.9.0")),
-    "1.0.0": frozenset(("0.8.5", "0.9.0-rc.1", "0.9.0-rc.2", "0.9.0-rc.3", "0.9.0-rc.4", "0.9.0-rc.5", "0.9.0-rc.6", "0.9.0-rc.7", "0.9.0-rc.8", "0.9.0-rc.9", "0.9.0", "1.0.0")),
+    "0.9.0-rc.10": frozenset(("0.8.5", "0.9.0-rc.1", "0.9.0-rc.2", "0.9.0-rc.3", "0.9.0-rc.4", "0.9.0-rc.5", "0.9.0-rc.6", "0.9.0-rc.7", "0.9.0-rc.8", "0.9.0-rc.9", "0.9.0-rc.10")),
+    "0.9.0": frozenset(("0.8.5", "0.9.0-rc.1", "0.9.0-rc.2", "0.9.0-rc.3", "0.9.0-rc.4", "0.9.0-rc.5", "0.9.0-rc.6", "0.9.0-rc.7", "0.9.0-rc.8", "0.9.0-rc.9", "0.9.0-rc.10", "0.9.0")),
+    "1.0.0": frozenset(("0.8.5", "0.9.0-rc.1", "0.9.0-rc.2", "0.9.0-rc.3", "0.9.0-rc.4", "0.9.0-rc.5", "0.9.0-rc.6", "0.9.0-rc.7", "0.9.0-rc.8", "0.9.0-rc.9", "0.9.0-rc.10", "0.9.0", "1.0.0")),
 }
 
 
 # Preservation and strict-backend selections share one reviewed producer set
 # for both serialization and parsing. A new release still needs explicit review.
-RECOVERY_SELECTION_EXTENSION_VERSIONS = frozenset(("0.9.0-rc.5", "0.9.0-rc.6", "0.9.0-rc.7", "0.9.0-rc.8", "0.9.0-rc.9", "0.9.0", "1.0.0"))
-REPEAT_POLICY_VERSIONS = frozenset(("0.9.0-rc.7", "0.9.0-rc.8", "0.9.0-rc.9", "0.9.0", "1.0.0"))
+RECOVERY_SELECTION_EXTENSION_VERSIONS = frozenset(("0.9.0-rc.5", "0.9.0-rc.6", "0.9.0-rc.7", "0.9.0-rc.8", "0.9.0-rc.9", "0.9.0-rc.10", "0.9.0", "1.0.0"))
+REPEAT_POLICY_VERSIONS = frozenset(("0.9.0-rc.7", "0.9.0-rc.8", "0.9.0-rc.9", "0.9.0-rc.10", "0.9.0", "1.0.0"))
 
 
 def recovery_settings_semantics(program_version, reader_version=None):

@@ -25,6 +25,7 @@ from publish_historical import GitHubCLI, PublicationError, require, tag_commit
 from publish_release import local_release, remote_release
 from release_readiness import check_readiness
 from source_metadata import runtime_declarations
+from validation_lanes import workshop_predecessor
 
 ROOT = Path(__file__).resolve().parents[1]
 MAX_ASSET_BYTES = 128 * 1024 * 1024
@@ -178,6 +179,17 @@ def verify_rc8_baseline(client, repository, root):
     return verify_candidate_baseline(client, repository, root, "docs/0.9.0/rc9/receipts/rc8-public-baseline.json")
 
 
+def verify_rc9_baseline(client, repository, root):
+    return verify_candidate_baseline(client, repository, root, "docs/0.9.0/rc10/receipts/rc9-public-baseline.json")
+
+
+def preserved_candidates(client, repository, root, version):
+    """Recheck each already-published workshop candidate in its historical scope."""
+    required = {"0.9.0-rc.8": (7,), "0.9.0-rc.9": (7, 8), "0.9.0-rc.10": (7, 8, 9)}.get(version, ())
+    functions = {7: verify_rc7_baseline, 8: verify_rc8_baseline, 9: verify_rc9_baseline}
+    return {"preserved_rc%d" % n: functions[n](client, repository, root) for n in required}
+
+
 def smoke_entries(directory, manifest, version, root=ROOT):
     require(os.geteuid() != 0, "Public wheel verification must use an ordinary account")
     results = []
@@ -224,9 +236,12 @@ def smoke_entries(directory, manifest, version, root=ROOT):
             wheel = manifest["formats"]["wheel"]
             require((rebuilt / wheel).read_bytes() == (directory / wheel).read_bytes(), "Public source wheel rebuild differs")
             results.append({"check": "Zstandard source rebuild", "exit": 0})
-        if version in ("0.9.0-rc.8", "0.9.0-rc.9"):
-            previous_version = "0.9.0-rc.8" if version == "0.9.0-rc.9" else "0.9.0-rc.7"
-            previous_option = "--rc8-source" if version == "0.9.0-rc.9" else "--rc7-source"
+        predecessor = workshop_predecessor(version)
+        if predecessor:
+            previous_version, pinned_commit = predecessor
+            previous_option = "--rc%s-source" % previous_version.rsplit(".", 1)[-1]
+            require(git(root, "rev-parse", "v" + previous_version + "^{commit}").decode().strip() == pinned_commit,
+                    "Published transition rehearsal requires the immutable predecessor")
             # Independently rehearse the actual downloaded ZIP, not a local
             # package named like it. Only explicit immutable tracked paths
             # enter these disposable ordinary-user prefixes.
@@ -250,6 +265,15 @@ def smoke_entries(directory, manifest, version, root=ROOT):
                     lifecycle["workshop_transition"]["from"] == previous_version and
                     lifecycle["workshop_transition"]["to"] == version,
                     "Downloaded prior-version transition evidence is not bound to the actual archive")
+            if version == "0.9.0-rc.10":
+                from validation_lanes import RC9_RUNTIME_SHA256
+                transition = lifecycle["workshop_transition"]
+                flags = transition.get("maintenance", {})
+                require(transition.get("historical_runtime_tree_sha256") == RC9_RUNTIME_SHA256 and
+                        set(flags) == {"explicit_reinstall_verified", "missing_entry_repair_verified", "owned_reset_verified",
+                                       "target_free_doctor_verified", "unrelated_operator_bytes_preserved"} and
+                        all(value is True for value in flags.values()),
+                        "Downloaded RC10 maintenance and complete RC9 identity evidence is missing")
             results.append({"check": "Downloaded managed lifecycle from " + previous_version, "exit": 0,
                             "stdout_sha256": digest(process.stdout), "stderr_sha256": digest(process.stderr),
                             "workshop_transition": lifecycle["workshop_transition"], "count": lifecycle["count"]})
@@ -270,8 +294,7 @@ def verify_publication(root, repository, commit, directory, preserve_receipt=Non
     rows = check_metadata(release, repository, version, commit)
     require(tag_commit(client, repository, tag) == commit, "Published tag differs from the exact checkout")
     preserved = preserve_previous(client, repository, preserve_receipt) if preserve_receipt else None
-    rc7_preserved = verify_rc7_baseline(client, repository, root) if version in ("0.9.0-rc.8", "0.9.0-rc.9") else None
-    rc8_preserved = verify_rc8_baseline(client, repository, root) if version == "0.9.0-rc.9" else None
+    candidates = preserved_candidates(client, repository, root, version)
     require(not directory.exists(), "Use a new empty download destination")
     directory.mkdir(parents=True)
     download = download or download_public
@@ -304,11 +327,11 @@ def verify_publication(root, repository, commit, directory, preserve_receipt=Non
     require(tag_commit(client, repository, tag) == commit, "Published tag changed during verification")
     require(preserve_receipt is None or preserve_previous(client, repository, preserve_receipt) == preserved,
             "Preserved release state changed during verification")
-    if rc7_preserved is not None:
-        require(verify_rc7_baseline(client, repository, root) == rc7_preserved, "RC7 preservation changed during verification")
-    if rc8_preserved is not None:
-        require(verify_rc8_baseline(client, repository, root) == rc8_preserved, "RC8 preservation changed during verification")
-    return {"schema": 1, "status": "passed", "preserved_rc7": rc7_preserved, "preserved_rc8": rc8_preserved, "generated_at_utc": datetime.now(timezone.utc).isoformat(),
+    require(preserved_candidates(client, repository, root, version) == candidates,
+            "Prior candidate preservation changed during verification")
+    return {"schema": 1, "status": "passed", "preserved_rc7": candidates.get("preserved_rc7"),
+            "preserved_rc8": candidates.get("preserved_rc8"), "preserved_rc9": candidates.get("preserved_rc9"),
+            "generated_at_utc": datetime.now(timezone.utc).isoformat(),
             "repository": repository, "version": version, "tag": tag, "commit": commit,
             "tree": git(root, "rev-parse", "HEAD^{tree}").decode("ascii").strip(),
             "release_id": release["id"], "release_url": release["html_url"], "published_at": release["published_at"],

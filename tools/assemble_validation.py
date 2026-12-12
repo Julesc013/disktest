@@ -18,7 +18,7 @@ from validate_cli08 import EXPECTED, check_cli_result, runtime_metadata
 from build_release import build_release, git
 from qualify_software083 import test_catalog
 from source_metadata import runtime_binding, verify_runtime_binding
-from validation_lanes import required_python, preview_lane, require_interpreter, require_preview_status, linux_images, expanded, baseline_commit
+from validation_lanes import required_python, preview_lane, require_interpreter, require_preview_status, linux_images, expanded, baseline_commit, workshop_predecessor, RC9_RUNTIME_SHA256
 
 
 class ReceiptError(ValueError):
@@ -215,9 +215,9 @@ def validate_managed_lifecycle(report, root, version, commit, package):
             [row.get("status") for row in guards if isinstance(row, dict)] == [0, 125, 125, 0],
             "Managed lifecycle is missing administrator entry/trust refusal evidence")
 
-    if version in ("0.9.0-rc.8", "0.9.0-rc.9"):
-        previous = "0.9.0-rc.8" if version == "0.9.0-rc.9" else "0.9.0-rc.7"
-        pinned = "840b189a5555903ac989dfbb03f5909ce1127898" if version == "0.9.0-rc.9" else "002ef53ffe07167a6334713125ac702bafb2b03f"
+    predecessor = workshop_predecessor(version)
+    if predecessor:
+        previous, pinned = predecessor
         workshop = report.get("workshop_transition")
         require(isinstance(workshop, dict) and workshop.get("from") == previous and workshop.get("to") == version and
                 all(workshop.get(field) is True for field in ("doctor_verified", "rollback_verified", "reupgrade_verified",
@@ -228,6 +228,16 @@ def validate_managed_lifecycle(report, root, version, commit, package):
         require(git(root, "rev-parse", "v" + previous + "^{commit}").decode().strip() == pinned and
                 hashlib.sha256(git(root, "show", "v" + previous + ":install.py")).hexdigest() == workshop["historical_installer_sha256"],
                 "Workshop lifecycle did not use the immutable prior installer")
+        if version == "0.9.0-rc.10":
+            require(workshop.get("historical_runtime_tree_sha256") == RC9_RUNTIME_SHA256,
+                    "RC10 workshop transition did not bind the complete immutable RC9 runtime")
+            maintenance = workshop.get("maintenance")
+            required_maintenance = {"explicit_reinstall_verified", "missing_entry_repair_verified",
+                                    "owned_reset_verified", "target_free_doctor_verified",
+                                    "unrelated_operator_bytes_preserved"}
+            require(isinstance(maintenance, dict) and set(maintenance) == required_maintenance and
+                    all(maintenance[key] is True for key in required_maintenance),
+                    "RC10 lacks actual verified installed maintenance evidence")
 
 
 def assemble(root, evidence_root, versions, archive_path, commit, workflow_url):
@@ -298,6 +308,9 @@ def assemble(root, evidence_root, versions, archive_path, commit, workflow_url):
     if text_transcripts(version):
         from verify_rc7_text import verify_all
         receipt["text_acceptance"] = verify_all(root, evidence_root / "validation-3.12/text-acceptance")
+        if version == "0.9.0-rc.10":
+            require(receipt["text_acceptance"]["route"].get("installable_sha256") == receipt["package"]["sha256"],
+                    "Current route captures used a different delivered ZIP")
     return receipt
 
 

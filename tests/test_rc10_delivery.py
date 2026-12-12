@@ -110,6 +110,38 @@ class RC10DeliveryTests(unittest.TestCase):
                 # that an installed procedure completes or safely restarts.
                 with self.assertRaisesRegex(assemble_validation.ReceiptError, "installed job journey"):
                     assemble_validation.validate_managed_lifecycle(report, root, RC10, commit, package)
+                # Synthetic receipt checks only; actual installed CLI evidence
+                # is independently obtained by the delivered lifecycle harness.
+                runtime = "c" * 64
+                def fixture_job(scenario, exit_code, capacity, identity):
+                    return {"scenario": scenario, "exit": exit_code, "disposition": "pass" if not exit_code else "interrupted",
+                            "target_capacity_bytes": capacity, "job_id": identity * 32, "target_epoch": identity * 24,
+                            "runtime_tree_sha256": runtime, "read_intervals": [[0, capacity]] if not exit_code else [],
+                            "first_stage": "baseline", "partial_io_unknown": bool(exit_code), "all_commands_settled": True,
+                            "target_accessed_by_inspection": False, "operation_authorization": False, "accepted_runtime_coverage": False,
+                            "records_verified": 123, **{key: "d" * 64 for key in
+                                ("job_sha256", "transcript_sha256", "private_debug_sha256", "inspection_sha256")}}
+                good = {"simulation_only": True, "optional_destinations_uncreated": True,
+                        "recovered": fixture_job("read-resume", 0, 18*1024**3+512, "1"),
+                        "interrupted": fixture_job("cancel", 130, 2*1024**3+512, "2"),
+                        "restarted": dict(fixture_job("cancel", 130, 2*1024**3+512, "3"), settings_adopted=True,
+                                          fresh_start_approved=True, new_job_created=True, old_job_unchanged=True),
+                        "declined": {"exit":130, "settings_adopted":True, "fresh_start_approved":False,
+                                     "new_job_created":False, "old_job_unchanged":True,
+                                     "transcript_sha256":"e"*64, "private_debug_sha256":"f"*64}}
+                report["workshop_transition"]["installed_job_journey"] = good
+                with mock.patch.object(assemble_validation, "runtime_binding", return_value={"runtime_tree_sha256": runtime}):
+                    assemble_validation.validate_managed_lifecycle(report, root, RC10, commit, package)
+                    for part, change in (("recovered", {"read_intervals": [[0, 512]]}),
+                                         ("interrupted", {"accepted_runtime_coverage": True}),
+                                         ("restarted", {"job_id": good["interrupted"]["job_id"]}),
+                                         ("declined", {"new_job_created": True}),
+                                         ("restarted", {"fresh_start_approved": False}),
+                                         ("recovered", {"runtime_tree_sha256": "0"*64})):
+                        invalid = copy.deepcopy(report)
+                        invalid["workshop_transition"]["installed_job_journey"][part].update(change)
+                        with self.subTest(part=part, change=change), self.assertRaisesRegex(assemble_validation.ReceiptError, "installed job journey"):
+                            assemble_validation.validate_managed_lifecycle(invalid, root, RC10, commit, package)
                 broken = copy.deepcopy(report)
                 broken["workshop_transition"]["maintenance"]["target_free_doctor_verified"] = False
                 with self.assertRaisesRegex(assemble_validation.ReceiptError, "maintenance"):

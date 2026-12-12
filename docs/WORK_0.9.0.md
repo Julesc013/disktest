@@ -1,5 +1,9 @@
 # DiskTest 0.9.0 development and crash-recovery checkpoint
 
+## 12 December 2026 AEDT — exact workshop-scale read-failure admission
+
+The [red witness](0.9.0/rc10/receipts/w5b-field-read-admission-red-20261212.md) exposed extra rereads on unbound native diagnostics, despite the correct independent closure refusal. [Green receipt](0.9.0/rc10/receipts/w5b-field-read-admission-green-20261212.md): 130/130 focused methods, including exact 208 GiB accepted prefix after a fourteenth partial ENODATA command, valid 512/4Kn transient tail recovery, no recovery borrowed by a different endpoint or unstructured fio text. Preserve the strict downstream proof and separately authorized diagnostic routes. Next complete final integrated qualification from an unchanged exact remote tree; no physical device, release or stable change.
+
 ## 12 December 2026 AEDT — complete current representative software screen review
 
 Recovered the original S58/hosted failure, then extended the nine actual current route identities and eleven semantic bindings. [Independent complete text replay](0.9.0/rc10/receipts/w7-current-screen-routes-green-20261212.md) at local `8a1acbd`, remote equal tree `06b8946`: 275 transcript invocations, 131 startup sessions/418 viewports/1,239 prompts, 19 control sessions/44 viewports, 147 route cases/210 viewports, 82 registered software screen contracts/434 real bindings passed. Review closure does not claim actual human usability or physical devices. Keep final exact-source rerun after subsequent fixes; next reproduce and correct the workshop-scale ENODATA read admission mismatch. No release/main changes.

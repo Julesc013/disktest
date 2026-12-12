@@ -251,8 +251,8 @@ def pattern_discrepancy(result):
 
 def incident_read_eligible(result, logical, runner=None):
     """Only a settled direct data read/short transfer; explicit path faults hold."""
-    import json
     import errno
+    from . import command_output
     if (result is None or result.actor_state != "terminated" or result.cleanup_causes
             or result.truncated or result.interrupted or result.timed_out or result.skipped
             or result.stop_kind or result.returncode < 0):
@@ -269,21 +269,28 @@ def incident_read_eligible(result, logical, runner=None):
     if result.returncode == 0:
         return True  # Caller independently requires incomplete exact proof.
     text = command_contracts.command_failure_text(result)
-    if re.search(r"transport|connection reset|no such device|timed? ?out|permission denied|device or resource busy", text):
-        return False
-    causes = set(command_contracts.command_failure_causes(result))
-    if causes - {"path-or-media", "command", "media", "io"}:
+    # Match the independent closure contract before investing in a sequence
+    # of exact rereads. Unbound diagnostics, mixed causes, or a textual fio
+    # excerpt without its complete terminal native report cannot start this
+    # recovery route. Separate read-only investigation remains independent.
+    if (set(command_contracts.command_failure_causes(result)) != {"path-or-media"} or
+            re.search(r"\b(?:medium error|unrecovered (?:read|write)|reset|no such device|remote i/o|transport|timeout|timed out)\b", text, re.I)):
         return False
     if result.argv[0] == "dd":
-        return bool(re.search(r"(?:^|\n)dd: error reading .+: (?:input/output error|no data available)(?:\n|$)", text))
+        diagnostics = [line.strip() for line in result.stderr.splitlines() if line.startswith("dd:")]
+        return len(diagnostics) == 1 and bool(re.fullmatch(
+            r"dd: error reading ['‘]?" + re.escape(scope.endpoint) + r"['’]?: (?:Input/output error|No data available)", diagnostics[0]))
+    if result.argv[0] != "fio":
+        return False
     try:
-        data = json.loads(result.stdout)
-        jobs = data.get("jobs") if isinstance(data, dict) else None
-        err = jobs[0].get("error") if isinstance(jobs, list) and len(jobs) == 1 and isinstance(jobs[0], dict) else None
-    except (ValueError, TypeError, RecursionError):
-        err = None
-    return type(err) is int and err in (errno.EIO, errno.ENODATA) or bool(
-        re.search(r"(?:^|\n)fio: .*input/output error.*read offset=\d+", text))
+        # The terminal frame, not a prior status report, supplies the errno.
+        parser = command_output.FioJSONStream()
+        parser.feed(result.stdout)
+        jobs = parser.finish()["jobs"]
+        err = jobs[0].get("error") if len(jobs) == 1 else None
+    except (runtime_errors.CheckError, KeyError, AttributeError, TypeError, ValueError, RecursionError):
+        return False
+    return type(err) is int and err in (errno.EIO, errno.ENODATA)
 
 
 def incident_subread(original, logical, start, length):

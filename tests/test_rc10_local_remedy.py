@@ -85,8 +85,10 @@ class MediumRunner(ReadFaultRunner):
             p = self.command_started(argv)
             self.dispatch_entered(argv, p.command_id)
             amount = max(0, LOCATION - span[0] - 2 * BLOCK)
+            # GNU dd reports the actual requested endpoint, including the
+            # virtual scope maintained by the independent capture fixture.
             result = self.command_finished(models.CommandResult(list(argv), 1, stderr=(
-                "dd: error reading synthetic: Input/output error\n%d bytes copied, 1 s\n" % amount)), p)
+                "dd: error reading '%s': Input/output error\n%d bytes copied, 1 s\n" % (fields["if"], amount))), p)
         else:
             result = super()._run(argv, **kwargs)
         if span and result.returncode and span[0] <= LOCATION < sum(span) and self.fault != "ambiguous":

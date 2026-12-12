@@ -55,6 +55,7 @@ class Runner:
         self.last_result = None
         self.dispatch_reservation = None
         self.recovery_controller = None
+        self.job_history = None
         self.capture_limit = 16 * constants.MIB
         self.active = None
         self._active_observer_control = None
@@ -1443,6 +1444,9 @@ class Runner:
                                     stderr=subprocess.PIPE, env=env, shell=False,
                                     start_new_session=True, pass_fds=tuple(self.pass_fds))
             self.active = proc
+            if self.job_history is not None:
+                self.ui.event("command.launch", {"pid": proc.pid, "simulated": False}, "debug",
+                              provenance.command_id)
             if self.dispatch_reservation is not None:
                 self.dispatch_reservation.launched = True
                 self.dispatch_reservation.pid = proc.pid

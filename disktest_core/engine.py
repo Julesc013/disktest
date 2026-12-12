@@ -815,10 +815,24 @@ def _run_main(argv=None, ui=None):
                     from . import execution_flow
                 except (ImportError, SyntaxError) as exc:
                     raise runtime_errors.CheckError("Execution source is incomplete or invalid; reinstall the complete trusted package. No workload started.") from exc
-                execution_started = True
-                outcome = execution_flow.execute(device, config, runner, probe, ui)
-                finish_qualification_delivery(config, runner, ui)
-                return result_model.outcome_exit(outcome)
+                # Inventory-only diagnostics can be retained without a qualifying
+                # job or complete physical identity. Every approved qualification
+                # requires independent durable state before effects may start.
+                history = None
+                outcome = None
+                if policy.profile != "inventory":
+                    from . import job_history
+                    history = job_history.JobHistory(device, config, policy, plan, runner)
+                    runner.job_history = history
+                    ui.field("Job state", history.path + " | independent, historical evidence only", minimum="verbose")
+                try:
+                    execution_started = True
+                    outcome = execution_flow.execute(device, config, runner, probe, ui)
+                    finish_qualification_delivery(config, runner, ui)
+                    return result_model.outcome_exit(outcome)
+                finally:
+                    if history is not None:
+                        history.close(outcome)
             except runtime_errors.Back:
                 control_state._raise_if_session_stopped(runner)
                 if execution_started or runner.active is not None or runner.blocked_reason:

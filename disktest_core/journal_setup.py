@@ -216,7 +216,7 @@ def helper_log_destination(level, identity, config):
     return unused_log_name(parent / name)
 
 
-def prepare_default_log_directory(destination, identity, runner, target_free=False, *, device=None):
+def prepare_default_log_directory(destination, identity, runner, target_free=False, *, device=None, persistent=False):
     """Create only private missing parents, under the verified intended owner.
 
     Each creation follows a positive backing proof on its held parent. Existing
@@ -227,7 +227,10 @@ def prepare_default_log_directory(destination, identity, runner, target_free=Fal
     def guard(fd, status):
         if target_free:
             return log_backing.target_free_log_directory_guard(fd, status)
-        return log_backing.log_directory_guard(fd, status, device, simulated=runner.simulated)
+        observation = log_backing.log_directory_guard(fd, status, device, simulated=runner.simulated)
+        if persistent and (not isinstance(observation, dict) or observation.get("volatile")):
+            raise runtime_errors.CheckError("Job state requires proven persistent local backing")
+        return observation
     def prepare():
         if os.geteuid() == 0 and identity['uid'] != 0:
             os.setgroups([])
@@ -327,10 +330,10 @@ def artifact_name(config, device, suffix, log=None):
     return name[:-len(".log.txt")] + suffix
 
 
-def open_protected_log(log, destination, identity, runner, device=None, *, target_free=False, prepare=False):
+def open_protected_log(log, destination, identity, runner, device=None, *, target_free=False, prepare=False, persistent=False):
     """The same owner, no-follow, backing, and read-access contract for both roles."""
     if prepare:
-        prepare_default_log_directory(destination, identity, runner, target_free=target_free, device=device)
+        prepare_default_log_directory(destination, identity, runner, target_free=target_free, device=device, persistent=persistent)
     def inspect_parent():
         parent = os.stat(str(Path(destination).parent), follow_symlinks=False)
         if parent.st_uid != identity['uid']:
@@ -342,7 +345,10 @@ def open_protected_log(log, destination, identity, runner, device=None, *, targe
             raise runtime_errors.CheckError('Log parent directory changed during selection')
         if target_free:
             return log_backing.target_free_log_directory_guard(fd, opened_parent)
-        return log_backing.log_directory_guard(fd, opened_parent, device, simulated=runner.simulated)
+        observation = log_backing.log_directory_guard(fd, opened_parent, device, simulated=runner.simulated)
+        if persistent and (not isinstance(observation, dict) or observation.get("volatile")):
+            raise runtime_errors.CheckError("Job state requires proven persistent local backing")
+        return observation
     log.open(destination, directory_guard=guard, owner=(identity['uid'], identity['gid']))
     verify_log_operator_access(log, identity, runner)
 

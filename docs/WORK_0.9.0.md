@@ -1,5 +1,9 @@
 # DiskTest 0.9.0 development and crash-recovery checkpoint
 
+## 12 December 2026 AEDT — preserve work before continuing
+
+At `9685b844b6db905cc7931c7587f5e9687c5151b9` the code, installer, tools, workflows and tests match RC9. The [remote checkpoint protocol](0.9.0/rc10/CHECKPOINTS.md) now applies to RC10. Record the first red witness on a recoverable remote branch before editing the affected runtime. Check for newer remote work at every restart. W2–W10 remain open. This is a documentation checkpoint. Next finish the source and release-route investigation, then reconstruct the missing work from independent evidence.
+
 ## 12 December 2026 AEDT — interrupted RC10 implementation recovery
 
 The prior session reported RC10 runtime changes and 16 synthetic methods, but no implementation checkout, patch, object ID or test receipt was recoverable in the current accessible workspace or on inspected GitHub refs. At the pre-checkpoint `dev` head `ab915126feed8a29e200c34fb6a5c4c4705b674e`, runtime, tests, installer, tools and workflows match the published RC9 source; version remains `0.9.0-rc.9`. A fresh Python 3.12.16 focused baseline run passed 86/86 methods with no skips, failures or errors; its [transcript](0.9.0/rc10/receipts/recovery-20261212-focused-baseline.txt) is not RC10 qualification. [Recovery and next-thread handoff](0.9.0/rc10/INTERRUPTED-IMPLEMENTATION-HANDOFF-2026-12-12.md) separates the prior reported progress from verified source, records possible additional recovery routes, and maps remaining W2–W10 work. If no original bytes can be found, begin by reconstructing independent failing W2 cases; do not mark reported work complete. No runtime, physical device, RC10 tag, release or stable pointer changed in this recovery checkpoint.

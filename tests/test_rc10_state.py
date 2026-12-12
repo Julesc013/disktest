@@ -23,7 +23,8 @@ class RC10StateTests(unittest.TestCase):
         self.directory = tempfile.TemporaryDirectory()
         self.addCleanup(self.directory.cleanup)
         self.root = Path(self.directory.name)
-        self.env = dict(os.environ, XDG_STATE_HOME=str(self.root / "state"))
+        self.env = dict(os.environ, XDG_STATE_HOME=str(self.root / "state"),
+                        XDG_CONFIG_HOME=str(self.root / "configuration"))
 
     def invoke(self, *args):
         return subprocess.run([sys.executable, "-I", "-S", "-B", str(ROOT / "disktest.py"), *args],
@@ -85,6 +86,64 @@ class RC10StateTests(unittest.TestCase):
         self.assertEqual(path.read_text(), "keep")
         self.assertIn("job", (result.stdout + result.stderr).lower())
         self.assertFalse(list((self.root / "state" / "disktest" / "jobs").glob("*.job.jsonl")))
+
+    def test_target_free_job_inspection_and_corrupt_or_torn_records(self):
+        result = self.run_simulation()
+        self.assertEqual(result.returncode, 0, result.stderr)
+        job, = (self.root / "state" / "disktest" / "jobs").glob("*.job.jsonl")
+        records = job.read_bytes().splitlines(keepends=True)
+        inspected = self.invoke("job", "inspect", str(job), "--json", "--no-log")
+        self.assertEqual(inspected.returncode, 0, inspected.stderr + inspected.stdout)
+        data = json.loads(inspected.stdout)
+        self.assertEqual(data["status"], "closed")
+        self.assertEqual(data["records_verified"], len(records))
+        self.assertFalse(data["target_accessed"] or data["operation_authorization"] or data["accepted_runtime_coverage"])
+        self.assertEqual(data["outstanding_commands"], [])
+        # Distinguish a valid durable prefix interrupted during expansion
+        # from corruption of a complete record.
+        torn = self.root / "torn.job.jsonl"
+        torn.write_bytes(b"".join(records[:-1]) + records[-1][:31])
+        torn.chmod(0o600)
+        inspected = self.invoke("job", "inspect", str(torn), "--json", "--no-log")
+        self.assertEqual(inspected.returncode, 0, inspected.stderr)
+        prefix = json.loads(inspected.stdout)
+        self.assertTrue(prefix["torn_tail"])
+        self.assertEqual(prefix["status"], "incomplete")
+        self.assertFalse(prefix["operation_authorization"])
+        altered = self.root / "altered.job.jsonl"
+        row = json.loads(records[0])
+        row["payload"]["coverage_reusable"] = True
+        altered.write_bytes((json.dumps(row) + "\n").encode() + b"".join(records[1:]))
+        altered.chmod(0o600)
+        rejected = self.invoke("job", "inspect", str(altered), "--json", "--no-log")
+        self.assertEqual(rejected.returncode, 2, rejected.stderr)
+        self.assertIn("hash", rejected.stderr.lower())
+
+    def test_deliberate_profile_adoption_and_reset(self):
+        active = self.root / "configuration" / "disktest" / "preferences.json"
+        selected = self.root / "my-activity"
+        preview = self.invoke("config", "save", "--json", "--operator-log-dir", str(selected), "--no-log")
+        self.assertEqual(preview.returncode, 0, preview.stderr + preview.stdout)
+        self.assertFalse(active.exists())
+        save = self.invoke("config", "save", "--json", "--operator-log-dir", str(selected), "--apply", "--no-log")
+        self.assertEqual(save.returncode, 0, save.stderr + save.stdout)
+        self.assertEqual(active.stat().st_mode & 0o777, 0o600)
+        self.assertFalse(selected.exists())
+        loaded = self.invoke("config", "show", "--json", "--no-log")
+        self.assertEqual(loaded.returncode, 0, loaded.stderr)
+        rows = {row["name"]: row for row in json.loads(loaded.stdout)["settings"]}
+        self.assertEqual(rows["operator_log_dir"]["value"], str(selected))
+        builtin = self.invoke("config", "show", "--json", "--no-log", "--no-preferences")
+        self.assertEqual(builtin.returncode, 0, builtin.stderr)
+        rows = {row["name"]: row for row in json.loads(builtin.stdout)["settings"]}
+        self.assertEqual(rows["operator_log_dir"]["value"], "")
+        reset_preview = self.invoke("config", "reset", "--json", "--no-log")
+        self.assertEqual(reset_preview.returncode, 0, reset_preview.stderr)
+        self.assertEqual(json.loads(active.read_text())["preferences"]["operator_log_dir"], str(selected))
+        reset = self.invoke("config", "reset", "--json", "--no-log", "--apply")
+        self.assertEqual(reset.returncode, 0, reset.stderr)
+        self.assertEqual(json.loads(active.read_text())["preferences"], {})
+        self.assertFalse(selected.exists())
 
     def test_rc9_preference_and_pure_help_controls(self):
         result = self.invoke("--help")

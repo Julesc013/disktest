@@ -37,6 +37,19 @@ RC4_BASELINE = "v0.9.0-rc.4"
 RC4_COMMIT = "ab611498f3c0c3a3e660eca3ac373bc44a391170"
 RC7_COMMIT = "002ef53ffe07167a6334713125ac702bafb2b03f"
 RC8_COMMIT = "840b189a5555903ac989dfbb03f5909ce1127898"
+RC9_COMMIT = "430bb4ce51f4541e8ce15bb9556d540103385b74"
+# Reviewed exact predecessors for candidate-specific workshop installation,
+# profiling and public re-verification. A new candidate requires a new binding.
+WORKSHOP_PREDECESSORS = {
+    "0.9.0-rc.8": ("0.9.0-rc.7", RC7_COMMIT),
+    "0.9.0-rc.9": ("0.9.0-rc.8", RC8_COMMIT),
+    "0.9.0-rc.10": ("0.9.0-rc.9", RC9_COMMIT),
+}
+
+
+def workshop_predecessor(version):
+    return WORKSHOP_PREDECESSORS.get(version)
+
 
 
 def workshop_followup(version):
@@ -44,7 +57,8 @@ def workshop_followup(version):
 
 
 def baseline_commit(version):
-    return RC8_COMMIT if version == "0.9.0-rc.9" else RC7_COMMIT if workshop_followup(version) else RC4_COMMIT
+    previous = workshop_predecessor(version)
+    return previous[1] if previous else RC7_COMMIT if workshop_followup(version) else RC4_COMMIT
 
 
 def expanded(version):
@@ -92,7 +106,8 @@ def linux_images(version):
 
 
 def baseline_reference(version):
-    return "v0.9.0-rc.8" if version == "0.9.0-rc.9" else "v0.9.0-rc.7" if workshop_followup(version) else RC4_BASELINE if expanded(version) else "v0.9.0-rc.3"
+    previous = workshop_predecessor(version)
+    return "v" + previous[0] if previous else "v0.9.0-rc.7" if workshop_followup(version) else RC4_BASELINE if expanded(version) else "v0.9.0-rc.3"
 
 
 def require_interpreter(version, series, observed, require):
@@ -136,6 +151,7 @@ def main(argv=None):
     mode.add_argument("--list-linux", action="store_true")
     mode.add_argument("--image", choices=tuple(LINUX_IMAGES))
     mode.add_argument("--baseline", action="store_true")
+    mode.add_argument("--workshop-predecessor", action="store_true", help="Print the reviewed prior candidate version, if applicable")
     mode.add_argument("--expanded", action="store_true", help="Print whether complete current qualification is required")
     mode.add_argument("--text-transcripts", action="store_true", help="Require the complete text-only acceptance matrix")
     args = parser.parse_args(argv)
@@ -155,6 +171,9 @@ def main(argv=None):
         print("true" if expanded(version) else "false")
     elif args.text_transcripts:
         print("true" if text_transcripts(version) else "false")
+    elif args.workshop_predecessor:
+        previous = workshop_predecessor(version)
+        print(previous[0] if previous else "")
     else:
         print(baseline_reference(version))
     return 0

@@ -18,7 +18,7 @@ from validate_cli08 import EXPECTED, check_cli_result, runtime_metadata
 from build_release import build_release, git
 from qualify_software083 import test_catalog
 from source_metadata import runtime_binding, verify_runtime_binding
-from validation_lanes import required_python, preview_lane, require_interpreter, require_preview_status, linux_images, expanded, baseline_commit
+from validation_lanes import required_python, preview_lane, require_interpreter, require_preview_status, linux_images, expanded, baseline_commit, workshop_predecessor
 
 
 class ReceiptError(ValueError):
@@ -215,9 +215,9 @@ def validate_managed_lifecycle(report, root, version, commit, package):
             [row.get("status") for row in guards if isinstance(row, dict)] == [0, 125, 125, 0],
             "Managed lifecycle is missing administrator entry/trust refusal evidence")
 
-    if version in ("0.9.0-rc.8", "0.9.0-rc.9"):
-        previous = "0.9.0-rc.8" if version == "0.9.0-rc.9" else "0.9.0-rc.7"
-        pinned = "840b189a5555903ac989dfbb03f5909ce1127898" if version == "0.9.0-rc.9" else "002ef53ffe07167a6334713125ac702bafb2b03f"
+    predecessor = workshop_predecessor(version)
+    if predecessor:
+        previous, pinned = predecessor
         workshop = report.get("workshop_transition")
         require(isinstance(workshop, dict) and workshop.get("from") == previous and workshop.get("to") == version and
                 all(workshop.get(field) is True for field in ("doctor_verified", "rollback_verified", "reupgrade_verified",

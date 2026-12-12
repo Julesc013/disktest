@@ -56,9 +56,19 @@ def main():
     workshop = parser.add_mutually_exclusive_group()
     workshop.add_argument("--rc7-source", type=Path, help="Immutable RC7 source for the RC8 workshop transition")
     workshop.add_argument("--rc8-source", type=Path, help="Immutable RC8 source for the RC9 workshop transition")
+    workshop.add_argument("--rc9-source", type=Path, help="Immutable RC9 source for the RC10 workshop transition")
     parser.add_argument("--commit", default="")
     parser.add_argument("--system", action="store_true")
     args = parser.parse_args()
+    candidate = candidate_version(Path(__file__).resolve().parents[1])
+    # Keep the isolated administrator harness stdlib-only. The assembly gate
+    # independently checks this transition against its reviewed predecessor table.
+    supplied = [(version, path) for version, path in (("0.9.0-rc.7", args.rc7_source),
+                ("0.9.0-rc.8", args.rc8_source), ("0.9.0-rc.9", args.rc9_source)) if path is not None]
+    expected = {"0.9.0-rc.8": "0.9.0-rc.7", "0.9.0-rc.9": "0.9.0-rc.8",
+                "0.9.0-rc.10": "0.9.0-rc.9"}.get(candidate)
+    if expected is None and supplied or expected is not None and [row[0] for row in supplied] != [expected]:
+        parser.error("Candidate %s requires its reviewed previous source: %s" % (candidate, expected))
     if args.system != (os.geteuid() == 0):
         parser.error("Root qualification requires explicit --system; use an isolated guest only")
     installer, old, current = (p.resolve(strict=True) for p in
@@ -116,7 +126,6 @@ def main():
                     "Installed entrypoint owner/mode")
             return product
         prior = "0.9.0-rc.4"
-        candidate = candidate_version(Path(__file__).resolve().parents[1])
         require(install(effective_old / "install.py", effective_old, False)["status"] == "preview" and not prefix.exists(),
                 "Historical installation preview made no directory")
         installed = install(effective_old / "install.py", effective_old)
@@ -173,7 +182,7 @@ def main():
         result = json.loads(run([entry, "config", "template", "--no-log"]))
         # RC5 and RC6 exported schema 2; RC7 introduces schema 3 for the
         # explicit recovery-policy migration. Check the exact versioned contract.
-        expected_schema = 2 if candidate in ("0.9.0-rc.5", "0.9.0-rc.6") else 3
+        expected_schema = 4 if candidate == "0.9.0-rc.10" else 2 if candidate in ("0.9.0-rc.5", "0.9.0-rc.6") else 3
         require(set(result) == {"schema_version", "preferences"} and
                 type(result["schema_version"]) is int and result["schema_version"] == expected_schema and
                 isinstance(result["preferences"], dict),
@@ -220,9 +229,9 @@ def main():
         observation = manage(effective_installer, "status")
         require(observation["products"][0]["state"] == "not-installed", "Fresh status reports not installed")
         transitions.append({"action": "uninstall", "version": None})
-        if args.rc7_source is not None or args.rc8_source is not None:
-            previous = "0.9.0-rc.8" if args.rc8_source is not None else "0.9.0-rc.7"
-            previous_source = (args.rc8_source or args.rc7_source).resolve(strict=True)
+        if supplied:
+            previous, previous_source = supplied[0]
+            previous_source = previous_source.resolve(strict=True)
             require(previous_source.is_dir() and candidate_version(previous_source) == previous and
                     not any(p.is_symlink() for p in previous_source.rglob("*")), "Immutable workshop source selected: " + previous)
             effective_previous = previous_source

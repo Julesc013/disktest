@@ -2,6 +2,10 @@
 
 Published release assets and validation receipts identify the exact delivered source. Historical entries describe their own revisions, not a validation of later changes.
 
+## 0.9.0-rc.10 — development
+
+- Integrate the RC10 corrective programme in verified slices. The candidate is under development and has no current release or field-acceptance claim. See [RC10 implementation and delivery](docs/0.9.0/rc10/IMPLEMENTATION-AND-DELIVERY.md) and [active qualification status](docs/0.9.0/QUALIFICATION-STATUS.md).
+
 ## 0.9.0-rc.9
 
 - Resolve verified transient whole-disk readers at supervised boundaries without relaunching successful work. Check every consumer, preserve settled native status, confirm suspension before live resume, retain advisory stage locking, and repeat pure temporary host-flush rejections independently of payload.

@@ -1,0 +1,26 @@
+W5c settings-only restore/current limit red witness (synthetic data; no native device I/O).
+Source parent: 8166fb304eafd7f74b45ba3739daf6b42314fd98
+Command: PYTHONPATH=tests python3 -B -m unittest -v test_rc10_restore_limits
+Python 3.12.16
+test_explicit_release_default_and_other_current_selection_origins_survive (test_rc10_restore_limits.RestoreLimitTests.test_explicit_release_default_and_other_current_selection_origins_survive) ... 
+test_new_explicit_limits_and_stop_or_ask_are_not_relaxed (test_rc10_restore_limits.RestoreLimitTests.test_new_explicit_limits_and_stop_or_ask_are_not_relaxed) ... 
+test_review_displays_effective_write_round_cap (test_rc10_restore_limits.RestoreLimitTests.test_review_displays_effective_write_round_cap) ... 
+test_unselected_current_settings_and_historical_migration_still_adopt (test_rc10_restore_limits.RestoreLimitTests.test_unselected_current_settings_and_historical_migration_still_adopt) ... ok
+FAIL: test_explicit_release_default_and_other_current_selection_origins_survive (test_rc10_restore_limits.RestoreLimitTests.test_explicit_release_default_and_other_current_selection_origins_survive) (origin='invocation')
+AssertionError: 10 != 3
+FAIL: test_explicit_release_default_and_other_current_selection_origins_survive (test_rc10_restore_limits.RestoreLimitTests.test_explicit_release_default_and_other_current_selection_origins_survive) (origin='editor')
+AssertionError: 10 != 3
+FAIL: test_explicit_release_default_and_other_current_selection_origins_survive (test_rc10_restore_limits.RestoreLimitTests.test_explicit_release_default_and_other_current_selection_origins_survive) (origin='preferences')
+AssertionError: 10 != 3
+FAIL: test_new_explicit_limits_and_stop_or_ask_are_not_relaxed (test_rc10_restore_limits.RestoreLimitTests.test_new_explicit_limits_and_stop_or_ask_are_not_relaxed) (mode='stop')
+AssertionError: {'recovery': 'auto', 'retries': 5, 'fault_rounds': 10, [102 chars]4400} != {'recovery': 'stop', 'retries': 0, 'fault_rounds': 0, '[95 chars]: 60}
+FAIL: test_new_explicit_limits_and_stop_or_ask_are_not_relaxed (test_rc10_restore_limits.RestoreLimitTests.test_new_explicit_limits_and_stop_or_ask_are_not_relaxed) (mode='ask')
+AssertionError: {'recovery': 'auto', 'retries': 5, 'fault_rounds': 10, '[101 chars]4400} != {'recovery': 'ask', 'retries': 0, 'fault_rounds': 0, 'fa[93 chars]: 60}
+FAIL: test_review_displays_effective_write_round_cap (test_rc10_restore_limits.RestoreLimitTests.test_review_displays_effective_write_round_cap) (total=2, selected=8)
+AssertionError: '2 local write rounds' not found in '2 rounds, 32 region limit, 900 s per region / 7200 s total'
+FAIL: test_review_displays_effective_write_round_cap (test_rc10_restore_limits.RestoreLimitTests.test_review_displays_effective_write_round_cap) (total=0, selected=3)
+AssertionError: '0 local write rounds' not found in '0 rounds, 32 region limit, 900 s per region / 7200 s total'
+FAIL: test_review_displays_effective_write_round_cap (test_rc10_restore_limits.RestoreLimitTests.test_review_displays_effective_write_round_cap) (total=7, selected=3)
+AssertionError: '3 local write rounds' not found in '7 rounds, 32 region limit, 900 s per region / 7200 s total'
+Ran 4 tests in 0.014s
+FAILED (failures=8)

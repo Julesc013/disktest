@@ -132,30 +132,6 @@ def print_device_card(device, ui):
         ui.text(device.health["temperature_limit_note"])
 
 
-def stage_description(step, device, config):
-    config = settings_module.step_config(config, step.key)
-    scratch = text_formatting.readable_bytes(command_builders.scratch_layout(device, config.scratch_bytes)[1]) if step.key in ("prepare", "front", "filesystem") else ""
-    text = {
-        "baseline": "Record starting health and supported native diagnostics.",
-        "short": "Run a short internal drive self-test and wait for a fresh result.",
-        "prepare": "Replace the partition table with GPT; create a temporary %s partition." % scratch,
-        "front": "Write and read-verify up to %s in the temporary partition." % text_formatting.readable_bytes(config.sample_bytes),
-        "filesystem": "Create ext4 without discard; check it unmounted without repairs.",
-        "teardown": "Remove temporary filesystem signatures and partition table; verify cleanup.",
-        "zero": "Write zeroes across %s (%s bytes)." % (text_formatting.readable_bytes(device.size), format(device.size, ",")),
-        "compare": "Read the entire disk and verify that every exposed byte is zero.",
-        "tail": "Write and read-verify up to %s at the end of the drive." % text_formatting.readable_bytes(config.sample_bytes),
-        "read": "Read the entire exposed disk: %s (%s bytes)." % (text_formatting.readable_bytes(device.size), format(device.size, ",")),
-        "long": "Run an extended internal drive self-test and wait for a fresh result.",
-        "discard": "Discard the exposed SSD range after testing (contents no longer retained; not secure erase).",
-        "post": "Check final health and errors; report completed coverage and result.",
-        "remove": "Flush and detach the confirmed local SCSI target from the operating system.",
-    }.get(step.key, step.title)
-    if step.key in ("short", "long") and disk_health.selftest_skip_reason(device, config):
-        text = "Skip the %s self-test: %s." % (step.key, disk_health.selftest_skip_reason(device, config))
-    return text
-
-
 def print_layout_warning(device, ui, mutating):
     """Disclose the actual observed target layout, independently of eligibility."""
     usage, layout = admission.target_facts(device)

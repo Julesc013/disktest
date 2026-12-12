@@ -547,7 +547,8 @@ def main():
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_text(json.dumps(result, indent=2) + '\n')
     print('DiskTest %s verification passed: %d checks' % (result['release'], result['check_count']))
-    print('Runtime SHA-256:', result['runtime_sha256'])
+    print('Launcher SHA-256:', result['runtime_sha256'])
+    print('Runtime tree SHA-256:', result['runtime_tree_sha256'])
     print('Physical qualification: not performed')
     return 0
 

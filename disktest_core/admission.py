@@ -257,14 +257,6 @@ def exception_operations(finding):
     return tuple(key for key in finding.operations if key in operation_catalog.HOST_TEST_OPERATIONS) if finding.code == operation_catalog.DIAGNOSTIC_EXCEPTION else finding.operations
 
 
-def exception_risk(finding):
-    if finding.code == operation_catalog.DIAGNOSTIC_EXCEPTION:
-        return ("Required health evidence remains unavailable. The listed host tests may erase existing data and cannot establish a full PASS. "
-                "Firmware self-tests, discard and removal are not authorized by this exception. Current target, ownership and activity checks remain mandatory.")
-    return ("Existing contents or member metadata may be destroyed only by the listed operations. Live consumers must still be absent; "
-            "disk format, PI and security configuration remain protected.")
-
-
 def normalize_admission_findings(device):
     """Deduplicate observations; unclassified reasons retain their full hold."""
     device.reasons = list(dict.fromkeys(device.reasons))

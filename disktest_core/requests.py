@@ -76,6 +76,8 @@ def normalize_request(arguments):
     verb = args.pop(0) if explicit else ""
     flags = {item.split("=", 1)[0] for item in args if item.startswith("--")}
     helpers = flags.intersection(HELPER_FLAGS)
+    if "--inspect-job" in helpers and sum(item.split("=", 1)[0] == "--inspect-job" for item in args) > 1:
+        raise RequestError("Choose a single job to inspect")
     if len(helpers) > 1:
         raise RequestError("Choose one helper command per invocation")
     if explicit:

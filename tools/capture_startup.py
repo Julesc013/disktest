@@ -573,6 +573,17 @@ def cases():
     for media in ("hdd", "ssd"):
         add(media + "-success-recorded", "sata-" + media, log=True, start="yes", expected=0, rows=65,
             images=("conclusion",), required=("Required tests completed", "Log saved and synchronized", "Coverage refers to exposed logical addresses"))
+    add("rc10-read-recovered", "read-resume", interactive=False, expected=0, rows=65,
+        images=("conclusion",), required=("PASS — Recovered", "the original incident and verified recovery remain in the evidence", "Full readback: full logical read complete"))
+    add("rc10-history-id-review", "sata-ssd", history_recovery="id", start="no", rows=65,
+        script=(("Reuse these settings for a fresh run", "yes"),),
+        images=("recovery", "work-order", "start", "conclusion"),
+        required=("Previous run found", "Historical verified prefix only", "Completed stages are not carried over",
+                  "fresh procedure", "no earlier choice origin or approval is restored", "Not started"))
+    add("rc10-history-file-decline", "sata-ssd", history_recovery="file", start="no", rows=65,
+        script=(("Reuse these settings for a fresh run", "no"),),
+        images=("recovery", "work-order", "start", "conclusion"),
+        required=("Previous run found", "Historical verified prefix only", "Keeping the current settings", "Not started"))
     add("review-recovery-recorded", recovery=True, log=True, start="no", extra=("--output", "verbose"),
         script=(("Reuse these settings for a fresh run", "yes"),), images=("recovery", "start", "conclusion"),
         recovery_log_level="normal", required=("Current display / recording", "verbose / debug (retained for this invocation)",
@@ -905,6 +916,23 @@ def capture_one(case, runtime, temporary, destination):
     recovery_digest = digest(recovery_inputs[0]) if recovery_inputs else ""
     if recovery_inputs:
         extra += ["--recover", str(recovery_inputs[0])] + ([] if log_path else ["--no-log"])
+    history_path = None
+    history_digest = ""
+    if case.get("history_recovery"):
+        folder = capture.DEST / "previous-jobs"
+        # Generate actual independent job history on the exact synthetic
+        # runtime, rather than inventing a completed legacy sidecar.
+        generated = subprocess.run([sys.executable, "-B", str(ROOT / "disktest.py"), "--simulate", case["scenario"],
+            "--yes", "--job-checked", "--allow-destructive", "--no-log", "--color", "never",
+            "--retries", "3", "--recovery-state-dir", str(folder)], stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+            timeout=45, env=dict(os.environ, XDG_STATE_HOME=str(capture.DEST / "previous-state")))
+        if generated.returncode or b"SIMULATION" not in generated.stdout:
+            raise RuntimeError("Actual synthetic prior-history generation failed")
+        history_path, = folder.glob("*.job.jsonl")
+        history_digest = digest(history_path)
+        job_id = history_path.name[len("job-"):-len(".job.jsonl")]
+        selected = job_id if case["history_recovery"] == "id" else str(history_path)
+        extra += ["--recover", selected, "--recovery-state-dir", str(folder), "--no-log"]
     classification_path = None
     if case.get("classification"):
         from disktest_core import simulation, policy_rules
@@ -1031,6 +1059,18 @@ def capture_one(case, runtime, temporary, destination):
             raise RuntimeError("Recovery must precede fresh work-order and Start decisions without carrying completion credit")
         record["recovery_fixture"] = {"synthetic": True, "previous_status": "interrupted", "previous_stage": "zero",
             "previous_record_unchanged": True, "fresh_approval_order_verified": True}
+    if history_path is not None:
+        if digest(history_path) != history_digest:
+            raise RuntimeError("Review changed the exact original historical job")
+        retain(history_path, case["name"] + "-input.job.jsonl")
+        prompts = result["prompts"]
+        reuse = next(i for i, p in enumerate(prompts) if p["prompt"].startswith("Reuse these settings"))
+        order = next(i for i, p in enumerate(prompts) if p["prompt"].startswith("Are all these work-order"))
+        start = next(i for i, p in enumerate(prompts) if p["prompt"].startswith("Start this procedure"))
+        if not reuse < order < start or "Completed stages are not carried over" not in capture.old_gallery.normalize(plain):
+            raise RuntimeError("History selection failed its fresh approval sequence")
+        record["history_fixture"] = {"synthetic": True, "sha256": history_digest, "selection": case["history_recovery"],
+            "original_unchanged": True, "fresh_order_verified": True}
     frames = frame_offsets(raw, result["prompts"])
     selectors = {name: {**selector,
         **({"answer": selector["answer"].replace("__CASE_DIR__", str(capture.DEST))} if "answer" in selector else {})}

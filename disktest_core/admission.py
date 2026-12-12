@@ -59,7 +59,8 @@ def diagnostic_attempt(device, obj, result):
     native = command_output.extract_smart_native(obj) if isinstance(obj, dict) else None
     lines = (native if native is not None else result.stdout).splitlines()
     # A reported numeric counter is an observation, not a newly emitted fault.
-    lines = [line for line in lines if not re.fullmatch(r"\s*Non-medium error count\s*:\s*[0-9]+\s*", line, re.I)]
+    lines = [line for line in lines if not re.fullmatch(r"\s*Non-medium error count\s*:\s*[0-9]+\s*", line, re.I)
+             and not (native is not None and command_output.ata_zero_counter_context(obj, line))]
     classified = dataclasses.replace(result, stdout="\n".join(lines))
     diagnostics = command_output.smart_diagnostic_lines(obj, result) + result.stderr.splitlines()
     faults = r"checksum|input/output|\bI/O\b|medium error|hardware error|timed? out|timeout|permission denied|not permitted|access denied|device busy|disconnect|connection reset|bus reset|not ready|unit attention|short (?:transfer|read)|malformed|corrupt|mismatch|identity.*(?:changed|disagree)|security.*(?:locked|failed|unresolved)"
@@ -88,7 +89,8 @@ def diagnostic_attempt(device, obj, result):
             "failure_kind": command_contracts.command_failure_kind(classified), "binding_error": binding_error, "binding": binding,
             "health": copy.deepcopy(health),
             "invalid_health_fields": list(health.get("invalid", ())),
-            "health_failures": disk_health.absolute_health(health)[0], "active_test": running is True}
+            "health_failures": disk_health.absolute_health(health)[0], "active_test": running is True,
+            "selftest_activity": "active" if running is True else "idle" if running is False else "unknown"}
 
 
 def diagnostic_health_conflicts(attempts):
@@ -429,8 +431,12 @@ def target_facts(device):
 
 
 def expect_identity(device, config):
+    if config.expect_model and not disk_health.identity_model_matches(
+            device, config.expect_model, config.expect_serial, config.expect_id):
+        raise runtime_errors.IdentityConflict("Audited model expectation %r contradicts observed %r; no active testing authorized" %
+                                              (config.expect_model, device.model))
     for setting, observed in ((config.expect_serial, device.serial), (config.expect_id, device.unique_id()),
-                              (config.expect_model, device.model), (config.expect_protocol, device.protocol),
+                              (config.expect_protocol, device.protocol),
                               (config.expect_transport, device.transport), (config.expect_media, device.media),
                               (config.expect_vendor, device.vendor), (config.expect_firmware, device.firmware)) :
         if setting and setting != observed:

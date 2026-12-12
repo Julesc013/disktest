@@ -74,6 +74,7 @@ class Device:
     selftest_source: str = ""
     kernel_identity: Dict[str, str] = field(default_factory=dict)
     identity_notes: List[str] = field(default_factory=list)
+    ata_model_binding: Dict[str, str] = field(default_factory=dict)
     telemetry_limitations: List[str] = field(default_factory=list)
     selftest_estimates: Dict[str, int] = field(default_factory=dict)
     selftest_active: Optional[bool] = None

@@ -76,6 +76,9 @@ class Execution:
             if isinstance(attempt, dict) and isinstance(attempt.get("health"), dict)}
         self.outcome.thermal_fault = disk_health.thermal_warning(device.health)
         self.baseline_obj = getattr(probe, "last_smart", {})
+        # Preserve the actual discovery command, not whatever later health
+        # query happens to overwrite Probe.last_smart_result.
+        self._discovery_source = getattr(probe, "last_smart_result", None)
         self.fds = []
         self.pinned = {}
         self.partition = None
@@ -198,14 +201,38 @@ class Execution:
         return self.evidence.record_stage(step.key, proof["predicate"], unique, proof["details"], limited, started)
 
     def smart_source(self, obj):
-        result = getattr(self.probe, "last_smart_result", None)
-        identifier = (obj.get("_disktest_observation") or {}).get("command_id") if isinstance(obj, dict) else None
-        if result is not None and getattr(getattr(result, "provenance", None), "command_id", "") == identifier:
-            self.evidence.source(result, successful=False)
+        try:
+            metadata = obj.get("_disktest_observation") if isinstance(obj, dict) else None
+            identifier = metadata.get("command_id") if isinstance(metadata, dict) else None
+            result = self.runner.terminal_source(identifier)
+            discovery = obj is self.baseline_obj and result is self._discovery_source
+            if not discovery and result is not getattr(self.probe, "last_smart_result", None):
+                raise runtime_errors.CheckError("Health capture is stale for this operation")
+            record = self.runner.terminal_observation(result)
+            if (not record["complete"] or record["actor_state"] != "terminated" or record["cleanup_causes"] or
+                    Path(result.argv[0]).name != "smartctl" or "--json=o" not in result.argv or
+                    result.argv[-1] != self.device.path):
+                raise runtime_errors.CheckError("Health assessment requires complete matching native SMART evidence")
+            observed = disk_health.smart_response(result)
+            claimed = {key: value for key, value in obj.items() if not key.startswith("_disktest_")}
+            if json.dumps(observed, sort_keys=True, allow_nan=False) != json.dumps(claimed, sort_keys=True, allow_nan=False):
+                raise runtime_errors.CheckError("Health values differ from the retained SMART response")
+            disk_health.validate_smart_binding(self.device, observed)
+            try:
+                self.evidence.source(result, successful=False)
+            except runtime_errors.CheckError:
+                if not discovery:
+                    raise
+                # Discovery initially binds the Linux representation; the
+                # validated native identity can establish later attribution.
+                self.runner.confirm_discovery_observation(result, self.device)
+                self.evidence.source(result, successful=False)
             return result
-        if self.policy.profile == "inventory":
-            return None
-        raise runtime_errors.CheckError("Health completion has no matching retained command observation")
+        except (runtime_errors.CheckError, ValueError, TypeError) as exc:
+            if self.policy.profile == "inventory":
+                self._smart_source_problem = str(exc)
+                return None
+            raise runtime_errors.CheckError("Health completion has no matching retained command observation: " + str(exc)) from exc
 
     def record_thermal_health(self, health, final=False, complete=True):
         """Preserve a firmware thermal event and close only on fresh clear proof.
@@ -1249,6 +1276,10 @@ class Execution:
             with self.ui.native_purpose('Final health read'):
                 obj, issues = self.probe.smart(self.device)
         final_source = self.smart_source(obj)
+        if final_source is None:
+            # Inventory diagnostics may retain the attempted command but not
+            # attribute an unbound response to this target's health.
+            obj = {}
         if (issues or not obj) and hasattr(self.runner, "show_diagnostics"):
             self.runner.show_diagnostics()
         if not obj:
@@ -1292,7 +1323,8 @@ class Execution:
         self.investigate_health(obj)
         self.diagnostics()
         self.kernel_evidence()
-        self.operation_proof("post", "health-delta-assessed", {"health_available": bool(obj), "issues": list(issues)},
+        self.operation_proof("post", "health-delta-assessed", {"health_available": final_source is not None, "issues": list(issues),
+                             "health_source_id": final_source.provenance.command_id if final_source is not None else ""},
                              [final_source] if final_source is not None else [])
 
     def capture_kernel_context(self):
@@ -1509,6 +1541,10 @@ class Execution:
         self.capture_kernel_context()
         profile = self.policy.profile
         if profile == "inventory":
+            self._baseline_source = self.smart_source(self.baseline_obj)
+            if self._baseline_source is None:
+                self.baseline_obj = {}
+                self.baseline = {}
             return
         if self.config.job_check != "yes":
             raise runtime_errors.JobNotReady("Work-order and intended-system checks are unconfirmed. Review the displayed procedure; interactive confirmation or --job-checked is required before any test.")
@@ -1680,7 +1716,11 @@ class Execution:
         self.diagnostics()
         key = "baseline"
         source = getattr(self, "_baseline_source", None)
-        self.operation_proof(key, "diagnostics-retained", {"health_available": bool(self.baseline_obj)},
+        if source is None:
+            self.outcome.limitations.append("Initial health telemetry unavailable or unbound; no health assessment attributed: " +
+                getattr(self, "_smart_source_problem", "no retained discovery source"))
+        self.operation_proof(key, "diagnostics-retained", {"health_available": source is not None,
+                             "health_source_id": source.provenance.command_id if source is not None else ""},
                              [source] if source is not None else [])
 
     def front_sample(self):

@@ -79,9 +79,19 @@ def validate_stage_completion(key, sources, details, target):
     if key not in ("baseline", "post", "short", "long") and any(item.returncode != 0 for item in sources):
         raise runtime_errors.CheckError("An unsuccessful native command cannot complete this stage")
     if key in ("baseline", "post"):
-        if type(details.get("health_available")) is not bool or details["health_available"] and not any(
-                Path(argv[0]).name == "smartctl" and "--json=o" in argv for argv in commands):
+        available, identifier = details.get("health_available"), details.get("health_source_id", "")
+        if type(available) is not bool or not isinstance(identifier, str) or available != bool(identifier):
             raise runtime_errors.CheckError("Health assessment has no captured SMART observation")
+        if available:
+            selected = [item for item in sources if getattr(item.provenance, "command_id", "") == identifier]
+            if (len(selected) != 1 or Path(selected[0].argv[0]).name != "smartctl" or
+                    "--json=o" not in selected[0].argv or selected[0].argv[-1] != target.path):
+                raise runtime_errors.CheckError("Health assessment has no matching decoded SMART observation")
+            serial, model, wwn = target.identity[:3]
+            scoped_device = models.Device(target.path, model=model, serial=serial, wwn=wwn,
+                protocol=target.protocol, size=target.size, logical=target.logical, physical=target.physical,
+                controller=target.controller, nsid=target.nsid)
+            disk_health.validate_smart_binding(scoped_device, disk_health.smart_response(selected[0]))
     elif key in ("short", "long"):
         wanted = 1 if key == "short" else 2
         queries = [item for item in sources if Path(item.argv[0]).name == "smartctl" and "--json=o" in item.argv]

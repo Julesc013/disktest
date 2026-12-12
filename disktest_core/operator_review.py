@@ -1105,9 +1105,13 @@ def select_target(config, runner, ui):
 def check_target_selection(device, selected):
     if not selected:
         return
-    for key in ("model", "serial", "wwn", "size", "major_minor", "diskseq"):
+    for key in ("model", "serial", "wwn", "size", "major_minor", "diskseq", "logical", "physical", "controller", "nsid"):
         expected = selected.get(key)
-        if expected and getattr(device, key) != expected:
+        if not expected:
+            continue
+        matches = (disk_health.identity_model_matches(device, expected, selected.get("serial", ""), selected.get("wwn", ""))
+                   if key == "model" else getattr(device, key) == expected)
+        if not matches:
             raise runtime_errors.IdentityConflict("Selected inventory row changed (%s). No work approved; refresh and select the physical drive again." % key)
 
 

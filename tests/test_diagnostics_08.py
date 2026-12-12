@@ -144,6 +144,7 @@ class SmartSupplementary08(unittest.TestCase):
                 probe = linux_discovery.Probe(runner)
                 obj, issues = probe.smart(synthetic_device())
                 self.assertFalse(issues)
+                self.assertFalse(probe.last_smart_findings)
                 self.assertTrue(probe.last_smart_recovered)
                 self.assertEqual(len(runner.history), 2)
                 self.assertEqual(runner.history[1], command_builders.smart_command(synthetic_device(), core=True))
@@ -164,12 +165,18 @@ class SmartSupplementary08(unittest.TestCase):
         self.assertFalse(disk_health.supplementary_smart_cause(obj, result(obj)))
 
     def test_incomplete_core_keeps_original_error(self):
-        core = evidence()
-        core.pop("serial_number")
-        runner = QueueRunner([result(evidence(4, [self.CAUSES[0]])), result(core)])
-        obj, issues = linux_discovery.Probe(runner).smart(synthetic_device())
-        self.assertTrue(issues)
-        self.assertIn("a command failed", issues)
+        for status in (0, 4):
+            with self.subTest(status=status):
+                core = evidence()
+                core.pop("serial_number")
+                runner = QueueRunner([result(evidence(status, [self.CAUSES[0]])), result(core)])
+                probe = linux_discovery.Probe(runner)
+                obj, issues = probe.smart(synthetic_device())
+                self.assertTrue(issues)
+                self.assertIn("H-DIAGNOSTIC-COMMAND", [finding.code for finding in probe.last_smart_findings])
+                self.assertEqual(obj["smartctl"]["exit_status"], status)
+                if status == 4:
+                    self.assertIn("a command failed", issues)
 
     def test_historical_native_test_table_is_not_query_failure(self):
         obj = evidence(0)

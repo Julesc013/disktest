@@ -49,10 +49,12 @@ def project_case(row):
     return dev, cfg, policy, plan_model.build_plan(dev, cfg, policy)
 
 
-def replay_capture(row):
+def replay_capture(row, recovery="auto"):
     """Run the actual Probe parser, replacing every Linux endpoint by fixtures."""
     source = json.loads(row["smart_raw_json"])
+    missing_observations = []
     with LinuxFixture() as fixture:
+        fixture.probe.recovery.configure(models.Config(recovery=recovery))
         node = copy.deepcopy(row["selected_lsblk"])
         node.update(name="/dev/sdz", kname="/dev/sdz", **{"maj:min": "240:0"})
         fixture.nodes = [node]
@@ -67,6 +69,21 @@ def replay_capture(row):
                 captured = source.get("smartctl", {}).get("argv")
                 if (not isinstance(captured, list) or list(argv[:-1]) != captured[:-1]
                         or argv[-1] != "/dev/sdz"):
+                    # FIELD08-022 recorded an optional SCT Feature Control
+                    # command failure even though smartctl exited zero. RC10
+                    # requests an independently bound core observation. The
+                    # historical corpus has no bytes for that narrower query.
+                    # Simulate the absence of the observation, never its health
+                    # values or a successful native response. All unrelated
+                    # unexpected queries remain hard fixture errors.
+                    if (row["serial"] == "FIELD08-022" and list(argv) == [
+                            "smartctl", "--json=o", "-i", "-H", "-c", "-A", "-g", "security",
+                            "-l", "xerror,error", "-l", "xselftest,selftest", "/dev/sdz"]):
+                        fixture.runner.history.append(list(argv))
+                        missing_observations.append({"argv": list(argv),
+                            "scope": "synthetic unavailable response; no corresponding captured bytes"})
+                        return models.CommandResult(list(argv), 2, "",
+                            "SYNTHETIC fixture: no historical SMART response captured for this query")
                     raise AssertionError("No captured response for the requested SMART query; a synthetic alternate must be labeled separately: %r" % (argv,))
             if argv[0] == "sg_requests":
                 if row["serial"] != "FIELD08-007":
@@ -82,9 +99,13 @@ def replay_capture(row):
         steps = plan_model.build_plan(device, cfg, policy)
         return {"serial": device.serial, "model": device.model,
                 "profile": policy.profile, "reasons": policy.reasons,
+                "blocked": policy.blocked, "acceptance_gaps": policy.acceptance_gaps,
+                "admission_findings": [finding.code for finding in device.admission_findings],
                 "steps": [step.key for step in steps],
                 "required": sorted(plan_model.plan_requirements(device, cfg, policy)),
-                "commands": fixture.runner.history, "protection": device.protection}
+                "commands": fixture.runner.history, "protection": device.protection,
+                "captured_smart_sha256": hashlib.sha256(row["smart_raw_json"].encode()).hexdigest(),
+                "missing_observations": missing_observations}
 
 
 class Field08Tests(unittest.TestCase):
@@ -109,11 +130,49 @@ class Field08Tests(unittest.TestCase):
             with self.subTest(serial=row["serial"]):
                 result = replay_capture(row)
                 self.assertEqual(result["serial"], row["serial"])
-                self.assertEqual(result["reasons"], [])
-                self.assertIn(result["profile"], ("hdd", "ssd"))
-                self.assertTrue({"read", "zero"}.intersection(result["steps"]))
+                if row["serial"] == "FIELD08-022":
+                    # An honest evidence limitation is useful: preserve
+                    # identity and diagnose rather than invent an approved
+                    # destructive plan from an unresolved optional query.
+                    self.assertTrue(result["missing_observations"])
+                    self.assertTrue(result["reasons"])
+                    self.assertFalse({"prepare", "front", "tail", "read", "zero", "discard"}.intersection(result["steps"]))
+                else:
+                    self.assertEqual(result["missing_observations"], [])
+                    self.assertEqual(result["reasons"], [])
+                    self.assertIn(result["profile"], ("hdd", "ssd"))
+                    self.assertTrue({"read", "zero"}.intersection(result["steps"]))
                 self.assertFalse(any(command_contracts.command_effect(argv) in ("payload-write", "deallocate", "metadata")
                                      for argv in result["commands"]))
+
+    def test_missing_narrower_smart_response_does_not_fabricate_field_evidence(self):
+        row = next(row for row in REPLAY["raw_discovery_replays"]
+                   if row["serial"] == "FIELD08-022")
+        result = replay_capture(row)
+        self.assertEqual(result["serial"], row["serial"])
+        self.assertEqual(result["captured_smart_sha256"], row["smart_raw_sha256"])
+        self.assertEqual(result["missing_observations"], [{
+            "argv": ["smartctl", "--json=o", "-i", "-H", "-c", "-A", "-g", "security",
+                     "-l", "xerror,error", "-l", "xselftest,selftest", "/dev/sdz"],
+            "scope": "synthetic unavailable response; no corresponding captured bytes",
+        }])
+        self.assertTrue(result["reasons"])
+        self.assertIn("H-DIAGNOSTIC-COMMAND", result["admission_findings"])
+        self.assertTrue(result["acceptance_gaps"])
+        self.assertFalse({"prepare", "front", "tail", "read", "zero", "discard"}.intersection(result["steps"]))
+        self.assertFalse(any(command_contracts.command_effect(argv) in ("payload-write", "deallocate", "metadata")
+                             for argv in result["commands"]))
+
+    def test_declining_the_missing_narrower_query_does_not_clear_extended_failure(self):
+        row = next(row for row in REPLAY["raw_discovery_replays"]
+                   if row["serial"] == "FIELD08-022")
+        result = replay_capture(row, recovery="stop")
+        self.assertEqual(result["captured_smart_sha256"], row["smart_raw_sha256"])
+        self.assertEqual(result["missing_observations"], [])  # alternate not dispatched
+        self.assertEqual(len([argv for argv in result["commands"] if argv[0] == "smartctl"]), 1)
+        self.assertTrue(result["acceptance_gaps"])
+        self.assertTrue({"zero", "front", "prepare"} <= set(result["blocked"]))
+        self.assertFalse({"prepare", "front", "tail", "zero", "discard"}.intersection(result["steps"]))
 
     def test_all_22_conditional_plans_keep_oem_and_geometry_constraints(self):
         for row in CATALOG["cases"]:

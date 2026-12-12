@@ -233,6 +233,7 @@ class ControlInput:
         self.decision_id = ui._new_dialogue_id() if trace_owner else ""
         self.decision_attempt = 0
         self.decision_open = False
+        self.control_schema = 1
         self.saved_termios = None
         self.closed = False
         self.rows = 0
@@ -275,6 +276,8 @@ class ControlInput:
         self.line_buffer = b''
         self.text, self.cursor = '', 0
         keys = [action.key for action in self.panel.actions]
+        if self.trace_owner == 'runner-control' and 'details' in keys:
+            self.control_schema = 2
         self.focus = keys.index(default) if default in keys else 0
         self.notice = ''
         self.ui._input_generation += 1
@@ -292,7 +295,8 @@ class ControlInput:
                 'actions': [dataclasses.asdict(action) for action in self.panel.actions],
                 'hint': '', 'help': '', 'requires_quit_confirmation': label == 'Resume this run',
                 'quit_confirmation': label == 'Quit this run?',
-                'scope': 'Control of already owned or approved work; no new approval or coverage'}, 'debug')
+                'scope': 'Control of already owned or approved work; no new approval or coverage',
+                **({'control_schema': 2} if self.control_schema == 2 else {})}, 'debug')
         self.render()
 
     def resolve_decision(self, submitted, canonical, disposition='accepted', reason=''):
@@ -303,7 +307,8 @@ class ControlInput:
         self.ui.event('dialogue.resolved', {'decision_id': self.decision_id, 'attempt': self.decision_attempt,
             'input_generation': self.generation, 'owner': self.trace_owner, 'disposition': disposition,
             'submitted': None if submitted is None else text_formatting.safe_text(str(submitted)),
-            'canonical': canonical, 'reason': text_formatting.safe_text(str(reason))}, 'debug')
+            'canonical': canonical, 'reason': text_formatting.safe_text(str(reason)),
+            **({'control_schema': 2} if self.control_schema == 2 else {})}, 'debug')
 
     def end_region(self):
         if self.rows:
@@ -645,6 +650,29 @@ class UI:
         self._clear_progress_row()
         role = metadata.get('role') or 'normal'
         layout = metadata.get('layout', 'text')
+        if layout == 'control-panel':
+            rows = metadata.get('rows', ())
+            # Fit complete rows before framing. A long identifier, narrow
+            # terminal/viewport or unavailable glyph set gets the ordinary
+            # cell-aware text rows; no token is clipped to make a box fit.
+            logical = [(self._terminal_text(row.rstrip('\n')), style) for row, style in rows]
+            inner = max((text_formatting.display_cells(row) for row, _style in logical), default=0)
+            if (logical and self.unicode_cells and inner + 4 <= self.width
+                    and len(logical) + 2 < self.height):
+                top = '╭' + '─' * (inner + 2) + '╮\n'
+                bottom = '╰' + '─' * (inner + 2) + '╯\n'
+                self._emit(top)
+                for line, row_style in logical:
+                    label = '  ' + row_style.get('label', '') + ' '
+                    painted = (self._role(label, 'section') +
+                               self._role(line[len(label):], row_style['role'])) if line.startswith(label) else line
+                    padding = ' ' * (inner - text_formatting.display_cells(line))
+                    self._emit('│ ' + painted + padding + ' │\n')
+                self._emit(bottom)
+            else:
+                for row, style in rows:
+                    self._render_human(row, style)
+            return
         def style(text):
             if layout == 'field' and metadata.get('label'):
                 prefix = '  ' + metadata['label'] + ' '

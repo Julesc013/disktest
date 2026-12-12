@@ -1,12 +1,20 @@
 """RC10 T10-34/35/42 operator controls; synthetic-only PTY and events."""
+import fcntl
 import io
+import json
+import pathlib
+import struct
+import tempfile
+import termios
 import re
 import unittest
 from unittest import mock
 
-from disktest_core import events, terminal_ui, text_formatting, transcript
+from disktest_core import events, journal, terminal_ui, text_formatting, transcript
 from runner_fixtures import fixture_runner
 from test_ui_09 import QuestionPTY
+from test_runner_07 import PtySession
+from generate_previews_06 import replay
 
 
 class RC10TerminalTests(unittest.TestCase):
@@ -118,3 +126,128 @@ class RC10TerminalTests(unittest.TestCase):
         self.assertEqual(text_formatting.display_cells('A界e\u0301'), 4)
         self.assertEqual(text_formatting.clip_cells('A界e\u0301', 4), 'A界e\u0301')
         self.assertEqual(text_formatting.clip_cells('A界e\u0301', 2), 'A')
+
+
+
+    def test_focus_sgr_visible_cells_follow_resize_and_keep_wide_combining_label(self):
+        script = ('ui.color_mode="always"\n'
+                  'from disktest_core.terminal_ui import UIAction\n'
+                  'actions=(UIAction("yes","Confirm 界e\\u0301", "y"),UIAction("no","Keep checking", "n"))\n'
+                  'print("CHOSEN",ui.question("Review","no",("yes","no"),actions=actions),flush=True)')
+        for width in (40, 60, 80, 100, 120, 160, 200):
+            with self.subTest(width=width):
+                child = self.session(script, width=width)
+                child.wait('> Keep checking [n] <')
+                screen = replay(child.buffer, width, 24)
+                row = next(row for row in screen.lines if "> Keep checking [n] <" in "".join(c[0] for c in row))
+                text = "".join(c[0] for c in row)
+                # Independent cell oracle: focus text must be bold; adjacent
+                # unselected label and separator must remain ordinary.
+                first = text.index('> Keep checking')
+                last = first + len('> Keep checking [n] <')
+                # A wide glyph has an empty filler cell and combining
+                # characters share their base cell. Count textual offsets
+                # independently before checking cell style.
+                offset = 0
+                for cell in row:
+                    if not cell[0]:
+                        continue
+                    if first <= offset < last:
+                        self.assertTrue(cell[3], cell)
+                    elif offset < first:
+                        self.assertFalse(cell[3], cell)
+                    offset += len(cell[0])
+                # On resize history can remain, but the new focus strip must
+                # be re-rendered before Enter commits the decision.
+                updated = 60 if width != 60 else 100
+                fcntl.ioctl(child.fd, termios.TIOCSWINSZ, struct.pack('HHHH', 24, updated, 0, 0))
+                child.send('\t')
+                child.wait('> Confirm')
+                self.assertNotIn('CHOSEN', child.text)
+                child.send('\r')
+                child.wait('CHOSEN yes')
+
+    def test_real_autonomous_pause_details_preserve_default_and_custody(self):
+        child = PtySession(self, point=True, color='never', columns=100, rows=40,
+            setup=("r.ui.output='normal'\n"
+                   "r.status_context=lambda: dict(reason='Checking firmware activity',"
+                   "incident_id='I-synthetic',round=2,round_limit=10,"
+                   "next_action='Review fresh activity at current boundary',"
+                   "confirmed_bytes=4096,total_bytes=8192,holes_bytes=4096)"))
+        self.addCleanup(child.close)
+        child.wait("Resume this run [No]:")
+        self.assertIn('╭', child.text)
+        self.assertIn('Checking firmware activity', child.text)
+        self.assertIn('Firmware activity continues.', child.text)
+        self.assertNotIn('Attempt: none', child.text)
+        child.answer('details')
+        child.wait('Resume this run [No]:', after='Control details')
+        self.assertIn('Attempt: none at this control boundary', child.text)
+        self.assertNotIn('POINT_RESULT', child.text)
+        child.interrupt()
+        child.wait('Resume this run [No]:', after='Control remains open; refreshing observed status.')
+        self.assertNotIn('POINT_RESULT', child.text)
+        child.answer('yes')
+        child.wait('POINT_RESULT')
+
+    def test_control_panel_ascii_and_narrow_viewport_fallback_keep_facts(self):
+        for term, encoding, width, framed in (
+                ('xterm-256color', 'utf-8', 100, True),
+                ('xterm-256color', 'ascii', 100, False),
+                ('xterm-256color', 'utf-8', 40, False),
+                ('dumb', 'utf-8', 100, False)):
+            with self.subTest(term=term, encoding=encoding, width=width):
+                child = self.session(
+                    'sys.stdout.reconfigure(encoding=%r)\n'
+                    'from disktest_core.command_runner import Runner\n'
+                    'r=Runner(ui);r.status_context=lambda: dict(reason="Investigating a synthetic region fault",next_action="Review pending evidence",confirmed_bytes=4096,total_bytes=8192,holes_bytes=4096)\n'
+                    'r._pause_display("kernel-blocked",controls=False)' % encoding, term=term, width=width)
+                child.wait('RESTORED True')
+                self.assertEqual('╭' in child.text, framed)
+                self.assertIn('kernel-blocked', child.text)
+                self.assertIn('synthetic region fault', ' '.join(child.text.split()))
+                self.assertIn('4 KiB / 8 KiB confirmed', ' '.join(child.text.split()))
+                self.assertNotIn('Procedure paused', child.text)
+
+    def test_all_twenty_five_sink_pairs_both_histories_with_incident_and_raw_debug(self):
+        for history in events.LOG_HISTORY_MODES:
+            for display in events.DISPLAY_LEVELS:
+                for file_level in events.LOG_LEVELS:
+                    with self.subTest(history=history, display=display, file_level=file_level), tempfile.TemporaryDirectory() as tmp:
+                        log = journal.EvidenceLog(level=file_level, isolated=False, history=history)
+                        path = pathlib.Path(tmp) / 'operator.log'
+                        ui = terminal_ui.UI('never', io.StringIO(), output=display, log=log, progress='plain')
+                        captured = []
+                        ui.events.add_sink(captured.append)
+                        if file_level != 'none':
+                            log.open(path, lambda _fd, _info: True)
+                        ui.event('incident.transition', {'id':'I-one','state':'diagnosing','reason':'Read failed',
+                            'range_start':0,'range_bytes':4096,'causes':['medium error', 'path unknown']})
+                        ui.event('incident.transition', {'id':'I-two','state':'diagnosing','reason':'Read failed',
+                            'range_start':4096,'range_bytes':4096})
+                        runner = fixture_runner(ui)
+                        runner.status_context = lambda: dict(reason='Checking incident', next_action='Resume only under same authority',
+                            confirmed_bytes=4096, total_bytes=8192, holes_bytes=4096)
+                        runner._pause_display('kernel-blocked', controls=False)
+                        ui.events.start_command('fixture', ['probe','synthetic'], simulated=True, normal_visibility='report')
+                        ui.events.native_bytes('fixture', 'stderr', b'Escaped native \x1b[31m\n')
+                        ui.events.finish_command('fixture', {'status':1,'actor_state':'terminated','simulated':True})
+                        ui.result('HOLD - incomplete coverage','Unresolved range','Review evidence',verdict='HOLD')
+                        log.close()
+                        records = [e.as_dict() for e in captured]
+                        self.assertEqual(ui.stream.getvalue(), ''.join(events.project_events(records, display)))
+                        if file_level == 'none':
+                            self.assertFalse(path.exists())
+                        else:
+                            contents = path.read_text()
+                            self.assertEqual(contents, ''.join(events.project_events(records, file_level, history)))
+                            self.assertNotIn('\x1b', contents)
+                            if file_level == 'debug':
+                                import base64
+                                native = [json.loads(row)['payload'] for row in contents.splitlines()
+                                        if json.loads(row)['kind'] == 'command.output']
+                                self.assertEqual(b''.join(base64.b64decode(row['data']) for row in native), b'Escaped native \x1b[31m\n')
+                            else:
+                                for fact in ('I-one','I-two','HOLD - incomplete coverage','4 KiB / 8 KiB confirmed'):
+                                    self.assertIn(fact, contents)
+                                self.assertEqual(contents.count('Result\n'), 1)

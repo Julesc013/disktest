@@ -226,7 +226,7 @@ def confirmed_transfer(confirmed, total, reported, elapsed, width, label, blocks
     """Render stage proof and provisional bytes separately; finality is elsewhere."""
     if confirmed >= total:
         candidates = (
-            "%s · verifying %s; confirmed %s" % (label, readable_bytes(total), readable_bytes(confirmed)),
+            "%s: verifying %s; confirmed %s" % (label, readable_bytes(total), readable_bytes(confirmed)),
             "%s: full coverage; verifying" % label,
             "Full coverage; verifying",
         )

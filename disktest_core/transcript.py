@@ -749,7 +749,7 @@ class SurfaceView:
         scope = dict(done=confirmed, total=self.total, reported=observed,
                      elapsed=elapsed, label=self.label, confirmed=True)
         row = text_formatting.confirmed_transfer(confirmed, self.total, observed, elapsed, 100, self.label)
-        return Block(row + "\n", role="activity", layout="task_progress", live_transfer=scope)
+        return Block(row + "\n", role="activity", layout="task_progress", live_transfer=tuple(scope.items()))
 
     def terminal_block(self, payload):
         status = payload["status"]
@@ -941,6 +941,7 @@ INCIDENT_ROLES = {
 def incident_rows(payload):
     """One heading per observed material transition, no prose deduplication."""
     state = payload.get('state')
+    state = state if isinstance(state, str) else ''
     label, role = INCIDENT_ROLES.get(state, ("Incident " + text_formatting.safe_text(state or "updated"), "warning"))
     identifier = payload.get('id', payload.get('incident_id', '?'))
     rows = [(label + ' · ' + text_formatting.safe_text(identifier), role)]

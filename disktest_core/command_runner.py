@@ -712,7 +712,7 @@ class Runner:
         if snapshot is not None:
             self.ui.event('command.status', snapshot, 'debug', snapshot['command_id'])
         board = status_board.pause_snapshot(self, snapshot, command=command, show_details=not compact)
-        self.ui.event('pause.snapshot', board, 'display')
+        self.ui.event('activity.snapshot', board, 'display')
         if command:
             # The exact copyable shell row remains available in Verbose or
             # when Details is deliberately selected; no parsing of its words.

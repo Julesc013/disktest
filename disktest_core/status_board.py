@@ -92,6 +92,7 @@ def pause_snapshot(runner, native=None, *, command="", show_details=False):
     """
     board = snapshot(runner, native, primary_present=True)
     board['control_required'] = True
+    board['pause_control'] = True
     board['show_details'] = bool(show_details)
     board['command'] = str(command)
     context = getattr(runner, 'status_context', None)
@@ -109,6 +110,10 @@ def pause_snapshot(runner, native=None, *, command="", show_details=False):
             if type(remaining) in (int, float) and math.isfinite(remaining) and remaining >= 0:
                 fields['remaining_seconds'] = remaining
             board['procedure'] = fields
+    # A low-level standalone supervisor may have no procedure provider. In
+    # that case technical custody is the useful status; do not hide it.
+    if not board.get('procedure'):
+        board['show_details'] = True
     return board
 
 
@@ -137,11 +142,13 @@ def pause_lines(board, detailed=False):
         if procedure.get('next_action'):
             yield 'Next', procedure['next_action'], 'strong'
     # A raw transfer count is a distinct observation even when proof is absent.
-    if not detailed and native and native.get('reported_bytes') is not None:
+    if native and type(native.get('reported_bytes')) is int and native['reported_bytes'] >= 0:
         value = '%s reported' % text_formatting.readable_bytes(native['reported_bytes'])
         if type(native.get('expected_bytes')) is int:
             value += ' / %s' % text_formatting.readable_bytes(native['expected_bytes'])
         yield 'In flight', value + '; not accepted coverage', 'activity'
+    elif native:
+        yield 'In flight', 'No completed byte count reported; ETA unknown.', 'activity'
     if detailed:
         if native is None:
             yield 'Attempt', 'none at this control boundary', 'normal'
@@ -182,6 +189,14 @@ def pause_lines(board, detailed=False):
                 log['last_written_sequence'], log['last_synchronized_sequence'])
         yield 'Recording', recording_text, 'warning' if log['failed'] else 'normal'
         yield 'Log destination', destination, 'normal'
+        for extra in board.get('additional_recordings', ()):
+            if extra['discarded'] or extra['level'] == 'none':
+                continue
+            label = 'Private Debug' if extra.get('role') == 'internal-debug' else 'Additional recording'
+            value = '%s; %s; acknowledged %s, synchronized %s' % (
+                extra['level'], extra['path'] or 'destination unknown',
+                extra['last_written_sequence'], extra['last_synchronized_sequence'])
+            yield label, value, 'warning' if extra['failed'] else 'normal'
     elif log['failed']:
         yield 'Recording', 'failed; evidence delivery is incomplete', 'warning'
     for label, value in additional_lines(board):

@@ -17,7 +17,7 @@ The `.pyz` is the single-file distribution. The full source ZIP uses the same au
 
 Running a portable copy retains a private Debug journal. Use `--no-log` in the synthetic examples to disable the optional human file; `--help` and `--version` never create activity files. Installation and runtime recording are independent choices.
 
-For a workshop installation, verify the release checksums, extract the source into an administrator-controlled directory and preview the system install with `sudo /usr/bin/python3 -I -S install.py --scope system`. Repeat with `--apply` to activate it. Ordinary users default to their user scope. Root must supply a scope or explicit prefix.
+For a workshop installation, use the [verified ZIP entry](#first-workshop-system-installation) below. It identifies the installable asset from its exact digest and stages the selected installer and archive for a single preview/confirmation. Ordinary users default to their user scope. Root must supply a scope or explicit prefix.
 
 The names above contain placeholders; use the exact filenames from the release you choose. For a single asset, compare its SHA-256 with its exact entry in the downloaded release checksum list. To verify the entire release, put every listed file and the checksum list in one directory and use `sha256sum -c SHA256SUMS`. Linux with Python 3.8 or newer is required; use a maintained interpreter when available. Native .deb/.rpm packages and package repository hosting are not promised by the GitHub distributions.
 
@@ -47,25 +47,71 @@ Review the selected drive's physical identity, current use, work order and plann
 
 Use this route to turn a downloaded source ZIP into an administrator-owned `/usr/local/bin/disktest` command. First obtain the full source ZIP and `SHA256SUMS` from the selected release, verify the ZIP's exact published SHA-256, and establish that you trust that release source. Do not elevate `install.py` from a user-writable Downloads folder.
 
-Set `disktest_archive` to the full path of that verified ZIP. Create a new administrator-owned staging directory under `/opt`, then extract using the isolated system Python interpreter:
+Set the first two variables to your actual ZIP path and independently reviewed exact SHA-256, then copy the complete command below. It uses the system Python standard library to verify the selected archive bytes before reading the package's installer, stages only those selected bytes in a private temporary directory, and runs the installer with the verified archive. No internal archive path or retained extraction directory is required. System use assumes an administrator trusts the reviewed command below, the installed interpreter and the selected release source. The digest establishes byte identity, not publisher authentication by itself.
 
 ```sh
 disktest_archive="$HOME/Downloads/YOUR_SOURCE.zip"
-disktest_stage=$(sudo mktemp -d /opt/disktest-install.XXXXXX) &&
-sudo /usr/bin/python3 -I -S -m zipfile -e "$disktest_archive" "$disktest_stage" &&
-sudo ls -- "$disktest_stage"
-```
+disktest_sha256="REVIEWED_EXACT_ZIP_SHA256"
+sudo /usr/bin/python3 -I -S -B -c '# DiskTest verified ZIP entry
+import hashlib, io, json, os, re, stat, subprocess, sys, tempfile, zipfile
+from pathlib import Path, PurePosixPath
 
-Replace `EXTRACTED_DISKTEST_FOLDER` below with the single DiskTest source-folder name just listed. The release notes provide the exact versioned filename and folder. Preview the managed system installation, review its destinations and changes, then apply:
+def require(condition, message):
+    if not condition:
+        raise ValueError(message)
 
-```sh
-disktest_source="$disktest_stage/EXTRACTED_DISKTEST_FOLDER"
-sudo /usr/bin/python3 -I -S "$disktest_source/install.py" --scope system
-sudo /usr/bin/python3 -I -S "$disktest_source/install.py" --scope system --apply
+def run():
+    archive, expected = Path(sys.argv[1]), sys.argv[2]
+    require(re.fullmatch("[0-9a-f]{64}", expected), "Select the exact reviewed ZIP SHA-256 first")
+    bound = 128 * 1024 * 1024
+    with os.fdopen(os.open(str(archive), os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK), "rb") as source:
+        info = os.fstat(source.fileno())
+        require(stat.S_ISREG(info.st_mode) and info.st_size <= bound, "Expected a bounded regular ZIP file")
+        raw = source.read(bound + 1)
+    require(len(raw) <= bound and hashlib.sha256(raw).hexdigest() == expected, "ZIP differs from the reviewed SHA-256")
+    with zipfile.ZipFile(io.BytesIO(raw)) as bundle:
+        entries, seen, total, roots = bundle.infolist(), set(), 0, set()
+        require(len(entries) <= 4096, "Too many archive members")
+        for item in entries:
+            name, path = item.filename, PurePosixPath(item.filename)
+            mode = (item.external_attr >> 16) & 0xffff
+            require(name and not path.is_absolute() and ".." not in path.parts and str(path) == name.rstrip("/") and "\\" not in name and "\0" not in name and name not in seen and not item.flag_bits & 1, "Invalid or duplicate package member")
+            require(stat.S_IFMT(mode) in (0, stat.S_IFREG, stat.S_IFDIR) and (item.is_dir() or stat.S_IFMT(mode) != stat.S_IFDIR), "Unsupported package member type")
+            seen.add(name)
+            roots.add(path.parts[0])
+            total += item.file_size
+            require(total <= bound and item.file_size <= 64 * 1024 * 1024, "Package expansion exceeds bounds")
+        require(len(roots) == 1, "Expected one package root")
+        root = next(iter(roots))
+        identity = bundle.getinfo(root + "/RELEASE_MANIFEST.json")
+        require(identity.file_size <= 8 * 1024 * 1024, "Release manifest exceeds bounds")
+        manifest = json.loads(bundle.read(identity))
+        version = manifest["version"]
+        require(type(manifest["schema"]) is int and manifest["schema"] == 1 and re.fullmatch("[0-9]+\\.[0-9]+\\.[0-9]+(?:-rc\\.[0-9]+)?", version) and root == "DiskTest-" + version + "-python", "Release root and version disagree")
+        selected = [row for row in manifest["files"] if row["path"] == "install.py"]
+        require(len(selected) == 1 and selected[0]["mode"] in ("100644", "100755"), "Missing unique selected installer")
+        program = bundle.read(root + "/install.py")
+        require(selected[0]["sha256"] == hashlib.sha256(program).hexdigest() and selected[0]["bytes"] == len(program), "Installer differs from the selected manifest")
+    options = sys.argv[3:]
+    require(not any(arg.split("=", 1)[0] in ("--source", "--download-tag", "--expected-sha256") for arg in options), "Use the verified archive selection above")
+    with tempfile.TemporaryDirectory(prefix="disktest-verified-", dir="/tmp") as directory:
+        stage = Path(directory)
+        (stage / "install.py").write_bytes(program)
+        (stage / "selected.zip").write_bytes(raw)
+        return subprocess.run([sys.executable, "-I", "-S", "-B", str(stage / "install.py"), *options, "--source", str(stage / "selected.zip"), "--expected-sha256", expected]).returncode
+
+try:
+    sys.exit(run())
+except (OSError, ValueError, KeyError, IndexError, TypeError, zipfile.BadZipFile) as error:
+    print("DiskTest verified ZIP entry: " + str(error), file=sys.stderr)
+    sys.exit(2)
+' \
+  "$disktest_archive" "$disktest_sha256" setup --scope system
+
 /usr/local/bin/disktest --version
 ```
 
-The unique staging directory remains under `/opt`; it is not automatically removed. Record its path if you want to retain that exact installer for later status, recovery or removal. Applying the preview writes the managed system installation and its transaction records; it does not test a drive, download a Python interpreter, install native storage packages or install the optional Adaptive LSBLK companion. Run `/usr/local/bin/disktest --doctor --no-log` to inspect available native tools before a real procedure. The downloaded ZIP remains where you obtained it.
+The temporary staging directory is removed when the loader and installer return normally, including cancellation and ordinary error exit. An abruptly lost process may leave a private staging directory; it is not an active installation. A terminal offers `APPLY` confirmation after preview. Noninteractive input remains preview-only unless the invocation includes explicit `--apply`. For ordinary-user installation, omit `sudo` and choose `setup --scope user` (or `--scope custom --prefix /chosen/owned/prefix`); use the same trusted exact release checksum. For a system upgrade or repair, select that exact asset and replace `setup` with `upgrade` or `repair`. Applying the preview writes the managed system installation and its transaction records; it does not test a drive, download a Python interpreter, install native storage packages or install the optional Adaptive LSBLK companion. Run `/usr/local/bin/disktest --doctor --no-log` to inspect available native tools before a real procedure. The downloaded ZIP remains where you obtained it.
 
 ## Local installation
 
@@ -136,8 +182,8 @@ The installed `disktest-manage` command uses the same installer and its own pref
 disktest-manage status --json
 disktest-manage doctor
 disktest-manage doctor --smoke --json
-disktest-manage upgrade --source ./DiskTest-RELEASE-python.zip
-disktest-manage upgrade --source ./DiskTest-RELEASE-python.zip --apply
+disktest-manage upgrade --source ./DiskTest-RELEASE-python.zip --expected-sha256 "$disktest_sha256"
+disktest-manage upgrade --source ./DiskTest-RELEASE-python.zip --expected-sha256 "$disktest_sha256" --apply
 disktest-manage cleanup
 disktest-manage cleanup --apply
 ```
@@ -184,6 +230,17 @@ python3 -I -S install.py uninstall --product disktest --prefix /chosen/disktools
 The apply result prints its transaction identifier. A recovery preview reads the actual pending or explicitly named journal and reports its identifier, recorded state and conflict record without writing or creating a lock. If there is no pending transaction, it reports that no recovery apply is needed. The preview is not a locked authorization; apply rechecks the named record and destinations. Recovery finalizes a completed journal or restores an interrupted change. Explicit rollback restores only files whose current bytes and permissions still match that transaction's installed result. Later edits become recorded conflicts and remain intact, with backups/journal retained for review. Resolve the named conflict before retrying recovery. An old rollback cannot clear a different pending transaction or undo the independently installed other product.
 
 Cleanup previews removal of obsolete recorded versions, keeping the active version and its most recently staged predecessor; the transaction retains before-images. Uninstall refuses when observed managed process use is unresolved and removes only the selected product's unchanged owned files and unchanged managed shell blocks. It depends on recorded ownership, not reacquiring the source package or re-running the selected installation interpreter; the currently running manager still requires Python. Other startup text, external providers/config and unrelated files remain. Empty directories and small transaction/lock records may remain; the installer performs no blanket directory deletion. An active recovery record must be resolved before another installation.
+
+### Explicit history purge
+
+Preserve rollback history by default. If a named installation transaction has already been completely rolled back, `purge` can irreversibly remove just its verified history images. Use the actual transaction ID printed by the manager. The selected product(s) must match the journal, all expected images must still match their recorded hashes and modes, and the installer must have no active transaction. Unknown material, a committed rollback record, unresolved state or modified images are preserved and refused.
+
+```sh
+disktest-manage purge --transaction RECORDED-ID
+disktest-manage purge --transaction RECORDED-ID --confirm-purge RECORDED-ID --apply
+```
+
+The preview lists exact file paths, hashes and byte sizes in `--json`. Purge withdraws the rolled-back history from the recoverable namespace, then removes only its direct named images. An interrupted purge can leave a `purge-pending-...` directory which status reports for review. It does not affect installed versions, other committed transaction journals, operator logs, Debug logs, preferences or qualification evidence. There is no blanket purge of runtime or workshop data.
 
 ## Exact optional download
 

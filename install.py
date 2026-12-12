@@ -469,6 +469,72 @@ class Transaction:
             return {"status": "rolled-back", "transaction": transaction_id, "conflicts": []}
         return self.restore(directory, journal)
 
+    def purge_history(self, transaction_id, products, *, apply=False, confirmation=None):
+        """Explicit purge of a fully rolled-back, verified installation journal."""
+        if not transaction_id:
+            raise InstallError("Purge requires an explicit --transaction identifier")
+        if read_file(checked_path(self.control / "active.json"), missing=True) is not None:
+            raise InstallError("Resolve the active installation transaction before purging history")
+        directory, journal = self.recovery_record(transaction_id)
+        if journal["status"] != "rolled-back":
+            raise InstallError("Only fully rolled-back installation history is eligible for purge; committed rollback records are retained")
+        if (any(product not in PRODUCTS for product in journal["products"]) or
+                sorted(journal["products"]) != sorted(products) or journal.get("conflicts")):
+            raise InstallError("Purge product selection or transaction state differs from the recorded complete rollback")
+        if len(journal["entries"]) > 8192:
+            raise InstallError("Purge exceeds the bounded installation transaction size")
+        journal_bytes, journal_mode = read_file_snapshot(directory / "journal.json", limit=MAX_RECORD)
+        if load_record(journal_bytes) != journal or journal_mode != 0o600:
+            raise InstallError("Installation transaction changed during purge planning")
+        images = {"journal.json": (digest(journal_bytes), journal_mode)}
+        for index, entry in enumerate(journal["entries"]):
+            if not isinstance(entry, dict) or type(entry.get("index")) is not int or entry["index"] != index:
+                raise InstallError("Installation transaction image inventory is unavailable")
+            for image, field in (("before", "before_sha256"), ("after", "after_sha256")):
+                expected = entry.get(field)
+                if expected is None:
+                    continue
+                if not isinstance(expected, str) or not re.fullmatch(r"[a-f0-9]{64}", expected):
+                    raise InstallError("Invalid recorded installation image hash")
+                mode = 0o600 if image == "before" else int(entry["mode"], 8)
+                images[str(index) + "." + image] = (expected, mode)
+
+        def verify(path, name):
+            data, mode = read_file_snapshot(checked_path(path / name))
+            if (digest(data), mode) != images[name]:
+                raise InstallError("Recorded history image changed; preserved: " + str(path / name))
+            return len(data)
+
+        with os.scandir(directory) as children:
+            for count, child in enumerate(children):
+                if count >= len(images) or child.name not in images or not child.is_file(follow_symlinks=False):
+                    raise InstallError("Unrecorded material in installation history; preserved: " + child.path)
+        rows = [{"path": str(directory / name), "sha256": images[name][0], "bytes": verify(directory, name)}
+                for name in sorted(images)]
+        result = {"action": "purge", "status": "preview", "transaction": transaction_id, "products": products,
+                  "paths": rows, "writes_performed": False, "irreversible": True,
+                  "scope": "Only selected completely rolled-back installation history images; no installed files, preferences or runtime evidence"}
+        if not apply:
+            return result
+        if self.lock is None or confirmation != transaction_id:
+            raise InstallError("Purge needs the installation lock and exact --confirm-purge transaction identifier")
+        pending = directory.with_name("purge-pending-" + transaction_id + "-" + uuid.uuid4().hex[:12])
+        checked_path(pending)
+        try:
+            # Withdraw the fully rolled-back journal from the recoverable
+            # namespace; an interrupted purge remains visibly separate.
+            os.rename(directory, pending)
+            sync_directory(directory.parent)
+            for name in sorted(images, key=lambda name: (name == "journal.json", name)):
+                verify(pending, name)
+                durable_unlink(pending / name)
+            pending.rmdir()
+            sync_directory(directory.parent)
+        except (OSError, InstallError) as error:
+            raise InstallError("History purge incomplete; inspect " + str(pending) + "; " + str(error)) from error
+        result.update(status="purged", writes_performed=True)
+        return result
+
 
 def safe_members(raw):
     """Inspect every member before returning bytes; never extract paths blindly."""
@@ -1156,18 +1222,21 @@ def unpack_disktest(raw, destination, expected_version=None):
     files = {name[len(prefix):]: data for name, data in members.items() if name.startswith(prefix)}
     if "RELEASE_MANIFEST.json" not in files or "SHA256SUMS" not in files:
         raise InstallError("DiskTest package has no release identity manifest")
-    manifest = json.loads(files["RELEASE_MANIFEST.json"])
-    if manifest.get("schema") != 1 or not isinstance(manifest.get("files"), list):
+    manifest = load_record(files["RELEASE_MANIFEST.json"])
+    if (not isinstance(manifest, dict) or type(manifest.get("schema")) is not int or manifest["schema"] != 1 or
+            not isinstance(manifest.get("files"), list) or "disktest.py" not in files or "install.py" not in files):
         raise InstallError("Unsupported DiskTest release manifest")
     version = runtime_version(files.get("disktest_core/version.py", files.get("disktest.py", b"")))
     if (manifest.get("version") != version or top != "DiskTest-" + version + "-python" or
             expected_version is not None and version != expected_version):
         raise InstallError("Package and selected runtime versions disagree")
+    if any(not isinstance(item, dict) or not isinstance(item.get("path"), str) for item in manifest["files"]):
+        raise InstallError("Invalid release manifest member inventory")
     records = {item["path"]: item for item in manifest["files"]}
     if len(records) != len(manifest["files"]) or set(files) != set(records) | {"RELEASE_MANIFEST.json", "SHA256SUMS"}:
         raise InstallError("Package members do not exactly match its manifest")
     for name, record in records.items():
-        if (record.get("sha256") != digest(files[name]) or record.get("bytes") != len(files[name]) or
+        if (record.get("sha256") != digest(files[name]) or type(record.get("bytes")) is not int or record.get("bytes") != len(files[name]) or
                 record.get("mode") not in ("100644", "100755")):
             raise InstallError("Package member identity differs: " + name)
     if manifest.get("runtime_sha256") != digest(files["disktest.py"]):
@@ -1207,11 +1276,27 @@ def observe_status(prefix, scope, products):
             pending.update(state="active-record-observed", transaction=record["id"])
     except (OSError, InstallError, ValueError, TypeError) as exc:
         pending.update(state="unavailable", reason=str(exc))
+    # Inspect history names independently from recoverable journals. No
+    # implicit recovery or deletion follows an incomplete explicit purge.
+    pending_purges = []
+    history_gap = None
+    try:
+        with os.scandir(checked_path(prefix / "share/disktools/transactions")) as entries:
+            for count, entry in enumerate(entries):
+                if count >= 8192:
+                    raise InstallError("Retained history observation reached its bound")
+                if entry.name.startswith("purge-pending-"):
+                    pending_purges.append(entry.path)
+    except FileNotFoundError:
+        pass
+    except (OSError, InstallError) as error:
+        history_gap = str(error)
     observations = [planner.status(product) for product in products]
-    attention = (pending["state"] != "none-observed" or any(row["state"] not in ("record-matches", "not-installed")
+    attention = (pending["state"] != "none-observed" or pending_purges or history_gap or any(row["state"] not in ("record-matches", "not-installed")
                                                            for row in observations))
     return {"schema": SCHEMA, "action": "status", "status": "attention" if attention else "observed",
             "prefix": str(prefix), "scope": scope, "products": observations, "active_transaction": pending,
+            "pending_history_purges": sorted(pending_purges), "history_observation_gap": history_gap,
             "writes_performed": False, "executables_launched": False, "physical_target_accessed": False,
             "observation_scope": "Read-only unlocked snapshot of recorded installation; not a trust, custody or mutation decision"}
 
@@ -1219,7 +1304,7 @@ def observe_status(prefix, scope, products):
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("action", nargs="?", default="setup" if argv is None and len(sys.argv) == 1 and sys.stdin.isatty() else "install",
-                        choices=("setup", "install", "upgrade", "reinstall", "repair", "reset", "status", "doctor", "cleanup", "uninstall", "remove", "recover", "rollback"))
+                        choices=("setup", "install", "upgrade", "reinstall", "repair", "reset", "status", "doctor", "cleanup", "uninstall", "remove", "recover", "rollback", "purge"))
     parser.add_argument("--product", choices=PRODUCTS + ("both",), default="disktest")
     parser.add_argument("--scope", choices=("user", "system", "portable", "custom"),
                         help="Default: user for ordinary accounts; root must choose a scope or prefix")
@@ -1243,6 +1328,7 @@ def main(argv=None):
     parser.add_argument("--expected-sha256", help="Selected archive identity; corruption check, not signature authentication")
     parser.add_argument("--allow-prerelease", action="store_true", help="Permit an explicitly selected prerelease tag")
     parser.add_argument("--transaction", help="Recorded identifier for explicit rollback")
+    parser.add_argument("--confirm-purge", help="Exact selected rolled-back transaction ID; required together with --apply for purge")
     parser.add_argument("--apply", action="store_true", help="Apply the displayed changes; default is a read-only preview")
     parser.add_argument("--allow-downgrade", action="store_true", help="Explicitly permit selecting an older version in upgrade/setup")
     parser.add_argument("--details", action="store_true", help="Show the full file/action list")
@@ -1252,6 +1338,8 @@ def main(argv=None):
     try:
         if args.action == "remove":
             args.action = "uninstall"
+        if args.confirm_purge and args.action != "purge":
+            raise InstallError("--confirm-purge is reserved for explicit history purge")
         if args.smoke and args.action != "doctor":
             raise InstallError("--smoke applies only to doctor")
         if args.scope is None:
@@ -1341,8 +1429,32 @@ def main(argv=None):
                     print("Shell aliases/functions outside this process require an operator check. No drive commands executed.")
                 pending = result["active_transaction"]
                 print("Transaction: " + pending["state"] + (" " + json.dumps(pending["transaction"]) if "transaction" in pending else ""))
+                for path in result["pending_history_purges"]:
+                    print("Incomplete explicit history purge; inspect: " + json.dumps(path))
+                if result["history_observation_gap"]:
+                    print("History observation incomplete: " + json.dumps(result["history_observation_gap"]))
                 print("No changes. Use --json for recorded configuration, paths and file observations.")
             return 2 if result["status"] == "attention" else 0
+        if args.action == "purge":
+            if args.download_tag or args.provider or args.native_inventory or args.no_inventory or args.inventory_mode or args.disktest_shell or args.lsblk_auto_shell:
+                raise InstallError("Purge uses selected rolled-back history only; omit installation selections")
+            if args.apply:
+                if not args.transaction or args.confirm_purge != args.transaction:
+                    raise InstallError("Purge needs an exact --transaction and matching --confirm-purge with --apply")
+                with Transaction(prefix) as transaction:
+                    result = transaction.purge_history(args.transaction, products, apply=True, confirmation=args.confirm_purge)
+            else:
+                result = Transaction(prefix).purge_history(args.transaction, products)
+            if args.json:
+                print(json.dumps(result, indent=2, sort_keys=True))
+            else:
+                print("Installation history purge: " + result["status"])
+                print("Transaction: " + result["transaction"])
+                print("Verified history images: %d (%d bytes)" % (len(result["paths"]), sum(row["bytes"] for row in result["paths"])))
+                print(result["scope"])
+                if not args.apply:
+                    print("Irreversible apply requires the matching --confirm-purge ID and --apply. No history removed.")
+            return 0
         if args.action in ("recover", "rollback"):
             if args.action == "rollback" and not args.transaction:
                 raise InstallError("Rollback requires an explicit --transaction identifier")
@@ -1390,10 +1502,14 @@ def main(argv=None):
                     package = Path(temporary) / "lsblk-auto-2.0.zip"
                     package.write_bytes(raw)
             elif installing and source.is_file():
+                if not isinstance(args.expected_sha256, str) or not re.fullmatch(r"[a-f0-9]{64}", args.expected_sha256):
+                    raise InstallError("Local source ZIP requires the independently selected --expected-sha256 digest")
                 raw = read_file(source, limit=MAX_SOURCE_ARCHIVE)
-                if args.expected_sha256 and digest(raw) != args.expected_sha256:
+                if digest(raw) != args.expected_sha256:
                     raise InstallError("Local archive differs from expected SHA-256")
                 source = unpack_disktest(raw, Path(temporary))
+            elif installing and args.expected_sha256:
+                raise InstallError("An archive SHA-256 cannot establish the identity of a loose source directory")
             planner = Planner(prefix)
             # Removing recorded bytes and shell blocks does not depend on the
             # interpreter that was selected when the product was installed.

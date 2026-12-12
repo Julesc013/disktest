@@ -7,11 +7,13 @@ import hashlib
 import json
 import os
 from pathlib import Path
+import re
 import shutil
 import subprocess
 import sys
 import tempfile
 import unittest
+import zipfile
 
 from test_install_090 import installer, ROOT
 
@@ -50,6 +52,27 @@ class RC10InstallerTests(unittest.TestCase):
 
     def manifest(self):
         return json.loads((self.prefix / "share/disktools/disktest.json").read_bytes())
+
+    def archive(self):
+        # Independent small package writer, using the documented member/hash
+        # contract rather than the production builder or unpack helper.
+        version = "0.9.0-rc.10"
+        top = "DiskTest-" + version + "-python/"
+        files = {path.relative_to(self.source).as_posix(): path.read_bytes()
+                 for path in self.source.rglob("*") if path.is_file()}
+        def sha(data):
+            return hashlib.sha256(data).hexdigest()
+        manifest = {"schema": 1, "version": version,
+                    "runtime_sha256": sha(files["disktest.py"]),
+                    "files": [{"path": name, "sha256": sha(data), "bytes": len(data), "mode": "100644"}
+                              for name, data in sorted(files.items())]}
+        files["RELEASE_MANIFEST.json"] = json.dumps(manifest).encode("utf-8")
+        files["SHA256SUMS"] = "".join(sha(files[name]) + "  " + name + "\n" for name in sorted(files)).encode("utf-8")
+        path = self.root / "archive with spaces.zip"
+        with zipfile.ZipFile(path, "w") as archive:
+            for name, data in files.items():
+                archive.writestr(top + name, data)
+        return path, sha(path.read_bytes())
 
     def test_selected_installer_bytes_are_staged(self):
         selected = self.source / "install.py"
@@ -131,3 +154,51 @@ class RC10InstallerTests(unittest.TestCase):
         self.assertTrue(upgraded["verified"])
         self.assertNotEqual(initial["active_version"], upgraded["active_version"])
         self.assertTrue((self.prefix / prior / "disktest.py").is_file())
+
+    def test_direct_zip_requires_independently_selected_digest(self):
+        archive, sha = self.archive()
+        self.command("install", "--source", str(archive), expected=2)
+        self.assertFalse(self.prefix.exists())
+        self.command("install", "--source", str(archive), "--expected-sha256", "0" * 64, expected=2)
+        self.assertFalse(self.prefix.exists())
+        result = self.command("install", "--source", str(archive), "--expected-sha256", sha, "--apply")
+        self.assertTrue(result["verified"])
+
+    def test_documented_zip_entry_verifies_before_staging_and_installs(self):
+        archive, sha = self.archive()
+        guide = (ROOT / "docs/INSTALLATION.md").read_text()
+        loader = re.search(r"-c '(# DiskTest verified ZIP entry\n.*?)' \\", guide, re.DOTALL)
+        self.assertIsNotNone(loader, "The installation guide needs the exact tested, bounded ZIP entry")
+        args = [sys.executable, "-I", "-S", "-B", "-c", loader.group(1), str(archive)]
+        destination = ["setup", "--scope", "custom", "--prefix", str(self.prefix), "--json"]
+        for digest, flags, expected in (("0" * 64, [], 2), (sha, [], 0), (sha, ["--apply"], 0)):
+            result = subprocess.run(args + [digest] + destination + flags, text=True, capture_output=True, timeout=25)
+            self.assertEqual(result.returncode, expected, result.stderr + result.stdout[-1500:])
+            self.assertEqual(self.prefix.exists(), bool(flags))
+        self.assertTrue(self.command("doctor", "--smoke", managed=True)["executables_launched"])
+
+    def test_purge_only_explicit_rolled_back_history_and_preserves_unrelated(self):
+        installed = self.install()
+        tx = installed["transaction"]
+        self.command("rollback", "--transaction", tx, "--apply")
+        directory = self.prefix / "share/disktools/transactions" / tx
+        self.assertTrue(directory.is_dir())
+        preview = self.command("purge", "--transaction", tx)
+        self.assertEqual(preview["status"], "preview")
+        self.assertTrue(directory.is_dir())
+        self.command("purge", "--transaction", tx, "--apply", expected=2)
+        self.assertTrue(directory.is_dir())
+        result = self.command("purge", "--transaction", tx, "--confirm-purge", tx, "--apply")
+        self.assertEqual(result["status"], "purged")
+        self.assertFalse(directory.exists())
+
+    def test_purge_never_removes_current_complete_rollback_or_unknown_material(self):
+        tx = self.install()["transaction"]
+        directory = self.prefix / "share/disktools/transactions" / tx
+        self.command("purge", "--transaction", tx, "--confirm-purge", tx, "--apply", expected=2)
+        self.assertTrue(directory.is_dir())
+        self.command("rollback", "--transaction", tx, "--apply")
+        unknown = directory / "operator.txt"
+        unknown.write_bytes(b"retained note")
+        self.command("purge", "--transaction", tx, "--confirm-purge", tx, "--apply", expected=2)
+        self.assertEqual(unknown.read_bytes(), b"retained note")

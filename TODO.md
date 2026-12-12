@@ -1,19 +1,19 @@
 # DiskTest completion TODO
 
-## RC10 — corrective engineering program (planning complete; implementation open)
+## RC10 — corrective engineering program (integrated development; qualification open)
 
 Use the [implementation sequence and first executable block](docs/0.9.0/rc10/IMPLEMENTATION-AND-DELIVERY.md) and [push protocol](docs/0.9.0/rc10/CHECKPOINTS.md). The W numbers group scope. Integrate storage and durable intent before enabling unattended recovery writes.
 
-- [ ] W2 / W7 release controls — pin the RC9 predecessor, add RC10 migration and own-version checks, require the RC9 managed transition, new screen map, package size and prior-publication preservation. Reject stale fallback paths before claiming the RC10 version.
+- [ ] W2 / W7 release controls — RC9 predecessor and RC10 route/migration implemented; final actual RC10 managed transition, reviewed screen map, measured package and prior-publication preservation still require exact-source qualification.
 
 - [ ] Recover and validate the interrupted RC10 checkout if its original bytes become available; otherwise reconstruct W2 onward. The prior 16 passing methods and prototype are unverified reports, not source or test receipts on the inspected branch. See the [recovery handoff](docs/0.9.0/rc10/INTERRUPTED-IMPLEMENTATION-HANDOFF-2026-12-12.md).
 - [x] W1 planning: preserve R10-01–12; add R10-13–22, reconcile adaptive profile/effect/acceptance, in-run incident and every stage, finite budgets, terminal focus and readability, independent recording/state/report paths and installer lifecycle.
-- [ ] W2 — **next**: build independent sanitized red fixtures and negative controls from T10-01–42; establish actual baseline outcomes before changing runtime. The 86 passing old focused tests are not RC10 qualification.
-- [ ] W3: canonical model representation and exact diagnostic baseline provenance.
-- [ ] W4: ATA/SAT diagnostic roles and SCSI current operation-specific activity; retain mixed/unknown evidence.
-- [ ] W5a: typed command/kernel/health attribution, incident lifecycle, cause-specific assessment, exact sample/whole-stage and content-generation interval proof (including holes).
-- [ ] W5b: approved conditional localized write/readback (HP/HPE read-dominant included), repeated stability, per-region and run-wide budgets, stage-specific safe continuation and custody/reader/cleanup controls.
-- [ ] W5c: independent durable off-target run state, intent/settled/proof and settings-only legacy recovery; separately qualify any persistent continuation, never blindly resume ambiguous writes.
+- [ ] W2 — independent sanitized red/green fixtures and negative controls now exist for major identity, diagnostic, interval, read-recovery, state, installer and presentation contracts. Complete additional all-stage, actual native, field and acceptance tests from T10-01–42. The prior 86 methods are historical, not RC10 qualification.
+- [x] W3: canonical model representation and exact diagnostic baseline provenance integrated; final independent exact-source qualification remains W7.
+- [ ] W4: ATA/SAT diagnostic roles and SCSI current operation-specific activity integrated. Replay and physical positive/negative activity controls remain open.
+- [ ] W5a: typed cause and interval/provenance model integrated. Complete independent review of remaining stage-specific closure and mixed-source controls.
+- [ ] W5b: bounded transient read/compare recovery, exact independent confirmations and disjoint read with explicit holes integrated. Approved conditional local write/readback and stage-specific safe continuation remain under development; no unproven mutation authorization.
+- [ ] W5c: durable off-target state, intent/settled/proof and settings-only historical recovery integrated; crash/failure/parallel/performance qualification remains open. No cross-process automatic continuation.
 - [ ] W6a: guided trusted installer and one schema/path resolver, persistent per-operator preferences and all independent output directory options, migration/rollback/reset.
 - [ ] W6b: styled keyboard focus, concise meaningful incident/status/result projection, all display and recording modes, real PTY captures, update shipped documentation after implementation.
 - [ ] W7: independently run complete exact-source regression, native-file, fault fixture, actual interpreter/Linux userspace, delivery and UX/performance qualification; source-bound gates and negative controls.
@@ -21,7 +21,7 @@ Use the [implementation sequence and first executable block](docs/0.9.0/rc10/IMP
 - [ ] W9: independent candidate disposition; no automatic RC10 publication or stable merge.
 - [ ] W10: complete applicable G11 stable acceptance and qualify actual stable source.
 
-[RC10 master plan](docs/0.9.0/rc10/POSTMORTEM-AND-PLAN.md) · [Recovery and verdicts](docs/0.9.0/rc10/RECOVERY-AND-VERDICTS.md) · [Presentation and paths](docs/0.9.0/rc10/PRESENTATION-AND-PATHS.md) · [Audit and T10-15–42](docs/0.9.0/rc10/SOURCE-AUDIT-AND-VALIDATION.md). Published RC9 failed field acceptance; its software/publication receipt stays historical. No runtime, package version or release changed in this planning increment.
+[RC10 master plan](docs/0.9.0/rc10/POSTMORTEM-AND-PLAN.md) · [Recovery and verdicts](docs/0.9.0/rc10/RECOVERY-AND-VERDICTS.md) · [Presentation and paths](docs/0.9.0/rc10/PRESENTATION-AND-PATHS.md) · [Audit and T10-15–42](docs/0.9.0/rc10/SOURCE-AUDIT-AND-VALIDATION.md). Published RC9 failed field acceptance; its software/publication receipt stays historical. See the [current integrated development checkpoint](docs/0.9.0/rc10/IMPLEMENTATION-STATUS-2026-12-12.md). Runtime version now identifies development RC10; no release or promotion yet.
 
 ## RC9 — field-correctness candidate
 

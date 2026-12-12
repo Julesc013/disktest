@@ -636,9 +636,10 @@ class Planner:
         result = {"product": product, "manifest": str(manifest_path),
                   "entrypoints": [{"path": str(self.prefix / "bin" / name),
                                    "path_resolution": shutil.which(name)} for name in entries],
-                  "files": [], "shell_blocks": [], "state": "not-installed"}
+                  "files": [], "shell_blocks": [], "state": "not-installed", "versions": []}
         try:
             if file_mode(checked_path(manifest_path)) is None:
+                result.update(observe_versions(self.prefix, product, None))
                 if any(os.path.lexists(item["path"]) for item in result["entrypoints"]) or (
                     product == "disktest" and os.path.lexists(self.prefix / "bin/disktest-manage")):
                     result["state"] = "unmanaged-entrypoints"
@@ -659,6 +660,7 @@ class Planner:
                     if result["launcher_schema"] in (1, 2) else None)
             if len(value["files"]) > 8192 or len(value["shell_blocks"]) > 64:
                 raise InstallError("Managed status exceeds the bounded observation size")
+            result.update(observe_versions(self.prefix, product, value))
             for name, expected in sorted(value["files"].items()):
                 row = {"path": str(self.prefix / name), "expected_sha256": expected["sha256"],
                        "expected_mode": oct(expected["mode"])}
@@ -691,21 +693,30 @@ class Planner:
             result.update(state="manifest-unavailable", reason=str(exc))
         return result
 
-    def verify_owned(self, product):
+    def verify_owned(self, product, repair=False):
+        drift = set()
         for name, record in self.load(product)["files"].items():
             path = checked_path(self.prefix / name)
-            if file_hash(path) != record["sha256"]:
+            observed, mode = read_file_snapshot(path, missing=True)
+            actual = None if observed is None else digest(observed)
+            if repair and (actual is None or (actual == record["sha256"] and mode != record["mode"])):
+                drift.add(name)
+                continue
+            if actual != record["sha256"]:
                 raise InstallError("Owned file is missing or locally modified; preserved: " + str(path))
-            if stat.S_IMODE(path.stat().st_mode) != record["mode"]:
+            if mode != record["mode"]:
                 raise InstallError("Owned file permissions changed; preserved: " + str(path))
+        return drift
 
-    def add(self, product, name, data, mode, purpose, files):
+    def add(self, product, name, data, mode, purpose, files, repair=False):
         path = checked_path(self.prefix / name)
         before = file_hash(path)
         previous = self.load(product)["files"].get(name)
+        if repair and (previous is None or digest(data) != previous["sha256"] or mode != previous["mode"]):
+            raise InstallError("Repair requires the exact originally recorded file bytes and mode: " + str(path))
         if before is not None and previous is None:
             raise InstallError("Existing file is externally owned; choose another prefix: " + str(path))
-        if previous is not None and before != previous["sha256"]:
+        if previous is not None and before != previous["sha256"] and not (repair and before is None):
             raise InstallError("Locally changed managed file is preserved: " + str(path))
         self.actions.append(Action(path, data, mode, before, product, purpose))
         files[name] = {"sha256": digest(data), "mode": mode, "purpose": purpose}
@@ -716,9 +727,10 @@ class Planner:
         path = checked_path(self.manifest_path(product))
         self.actions.append(Action(path, json_bytes(value), 0o600, file_hash(path), product, "ownership manifest"))
 
-    def install_disktest(self, source, interpreter, provider=None, inventory=None, shell_files=(), core_inventory=None):
+    def install_disktest(self, source, interpreter, provider=None, inventory=None, shell_files=(), core_inventory=None,
+                         repair=False):
         product = "disktest"
-        self.verify_owned(product)
+        drift = self.verify_owned(product, repair=repair)
         source = Path(source)
         if os.geteuid() == 0:
             checked_path(source)
@@ -730,7 +742,14 @@ class Planner:
             checked_path(launcher_path)
         runtime = read_file(source / "disktest.py")
         launcher = read_file(launcher_path)
-        installer = read_file(Path(__file__))
+        # Stage the installer belonging to the selected source. An older
+        # running manager must not silently create a new-version manager
+        # containing the old release's installer. Small legacy loose-source
+        # deliveries without an installer retain the verified running one.
+        installer_path = source / "install.py"
+        if not installer_path.is_file():
+            installer_path = Path(__file__)
+        installer = read_file(checked_path(installer_path))
         modules = {}
         package = source / "disktest_core"
         if (package / "engine.py").is_file():
@@ -754,9 +773,11 @@ class Planner:
         # A standalone source delivery may explicitly supply the same
         # sidecar; retain its exact bytes with this version, not another
         # installed version's implementation.
-        custody_sidecar = (read_file(source / "tools/inventory_custody.py")
-                           if "disktest_core/inventory_custody.py" not in modules and
-                           (source / "tools/inventory_custody.py").is_file() else b"")
+        sidecar = source / "tools/inventory_custody.py"
+        if not sidecar.is_file():
+            sidecar = source / "inventory_custody.py"  # Already managed version.
+        custody_sidecar = (read_file(checked_path(sidecar))
+                           if "disktest_core/inventory_custody.py" not in modules and sidecar.is_file() else b"")
         selected = None
         previous = self.load(product)
         # The old legacy-listing boolean did not distinguish default-off
@@ -789,21 +810,25 @@ class Planner:
         module_hashes = {name: digest(data) for name, data in sorted(modules.items())}
         identity = digest(runtime + launcher + installer + config + custody_sidecar + json_bytes(module_hashes))[:16]
         base = "share/disktest/versions/" + version + "-" + identity
+        if repair and base != previous.get("active_version_directory"):
+            raise InstallError("Repair source or launcher selections differ from the recorded active version; choose its exact verified source")
         files = dict(self.load(product)["files"])
         for name, data, mode in (("disktest.py", runtime, 0o644), ("launcher.py", launcher, 0o644),
                                  ("launcher.json", config, 0o644), ("install.py", installer, 0o644)):
-            self.add(product, base + "/" + name, data, mode, "staged complete version", files)
+            self.add(product, base + "/" + name, data, mode, "staged complete version", files, repair)
         for name, data in sorted(modules.items()):
-            self.add(product, base + "/" + name, data, 0o644, "staged application module/resource", files)
+            self.add(product, base + "/" + name, data, 0o644, "staged application module/resource", files, repair)
         if custody_sidecar:
             self.add(product, base + "/inventory_custody.py", custody_sidecar, 0o644,
-                     "staged standalone inventory custody", files)
+                     "staged standalone inventory custody", files, repair)
         blocks = self.plan_shell(product, shell_files, base, interpreter, inventory=bool(inventory))
         for entry, listing in (("disktest", False), ("disktest-inventory", True)):
             self.add(product, "bin/" + entry, executable_wrapper(base + "/launcher.py", interpreter,
-                     base + "/launcher.json", listing), 0o755, "activate complete version", files)
+                     base + "/launcher.json", listing), 0o755, "activate complete version", files, repair)
         self.add(product, "bin/disktest-manage", management_wrapper(base + "/install.py", interpreter),
-                 0o755, "managed installation control", files)
+                 0o755, "managed installation control", files, repair)
+        if repair and any(self.prefix / name not in {action.path for action in self.actions} for name in drift):
+            raise InstallError("Repair cannot reconstruct a missing/permission-changed retained version from the active source; preserved")
         self.finish_manifest(product, version, files, blocks,
                              {"active_version_directory": base, "interpreter": interpreter,
                               "provider": selected, "configuration_sources": [base + "/launcher.json"],
@@ -915,6 +940,38 @@ def visible_version_users(prefix, names):
     except OSError:
         users.append("process inventory unavailable")
     return users
+
+
+def owned_version_directories(manifest, product):
+    return {"/".join(PurePosixPath(name).parts[:4]) for name in manifest.get("files", {})
+            if len(PurePosixPath(name).parts) >= 5 and
+            PurePosixPath(name).parts[:3] == ("share", product, "versions")}
+
+
+def observe_versions(prefix, product, manifest):
+    """Inspect bounded direct version children without adopting unknown material."""
+    directory = checked_path(prefix / "share" / product / "versions")
+    recorded = owned_version_directories(manifest or {}, product)
+    active = (manifest or {}).get("active_version_directory")
+    rows = {name: {"directory": str(prefix / name), "state": "active" if name == active else "retained",
+                   "present": False} for name in recorded}
+    reason = None
+    try:
+        with os.scandir(directory) as children:
+            for count, child in enumerate(children):
+                if count >= 8192:
+                    raise InstallError("Version directory observation reached its bound")
+                name = str(Path(child.path).relative_to(prefix))
+                row = rows.setdefault(name, {"directory": child.path, "state": "unrecorded"})
+                row["present"] = True
+                row["directory_observed"] = child.is_dir(follow_symlinks=False)
+    except FileNotFoundError:
+        pass
+    except (OSError, InstallError, ValueError) as error:
+        reason = str(error)
+    return {"versions": [rows[key] for key in sorted(rows)], "version_observation_gap": reason,
+            "managed_process_observation": visible_version_users(prefix, recorded),
+            "process_observation_scope": "Visible command-line references only; absence is not proof of exclusive use"}
 
 
 def cleanup_plan(planner, product):
@@ -1162,14 +1219,14 @@ def observe_status(prefix, scope, products):
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("action", nargs="?", default="setup" if argv is None and len(sys.argv) == 1 and sys.stdin.isatty() else "install",
-                        choices=("setup", "install", "upgrade", "status", "doctor", "cleanup", "uninstall", "remove", "recover", "rollback"))
+                        choices=("setup", "install", "upgrade", "reinstall", "repair", "reset", "status", "doctor", "cleanup", "uninstall", "remove", "recover", "rollback"))
     parser.add_argument("--product", choices=PRODUCTS + ("both",), default="disktest")
     parser.add_argument("--scope", choices=("user", "system", "portable", "custom"),
                         help="Default: user for ordinary accounts; root must choose a scope or prefix")
     parser.add_argument("--prefix", type=Path, help="Explicit destination; custom Scripts directories are supported")
     parser.add_argument("--source", type=Path, default=Path(__file__).resolve().parent, help="Local DiskTest source directory or verified release ZIP")
     parser.add_argument("--lsblk-package", type=Path, help="Original unchanged lsblk-auto-2.0.zip")
-    parser.add_argument("--interpreter", default=sys.executable, help="Explicit available Python 3.8+ interpreter")
+    parser.add_argument("--interpreter", help="Explicit available Python 3.8+ interpreter (otherwise current Python, or recorded Python for repair/reinstall/reset)")
     providers = parser.add_mutually_exclusive_group()
     providers.add_argument("--provider", help="Reference an externally owned executable; never replace it")
     providers.add_argument("--native-inventory", action="store_true", help="Use native fallback instead of a configured provider")
@@ -1262,6 +1319,15 @@ def main(argv=None):
                         print("  Recorded provider: native inventory (no external/managed reference)")
                     for item in row["entrypoints"]:
                         print("  Entry: %s | PATH: %s" % (json.dumps(item["path"]), json.dumps(item["path_resolution"])))
+                        resolved = item.get("path_resolution")
+                        if not resolved or Path(resolved).resolve() != Path(item["path"]).resolve():
+                            print("    Use the explicit entry path or check command precedence in the invoking shell.")
+                    for version in row.get("versions", []):
+                        print("  Version: %s%s | %s" % (version["state"], " (missing)" if not version["present"] else "", json.dumps(version["directory"])))
+                    if row.get("version_observation_gap"):
+                        print("  Version inspection incomplete: " + json.dumps(row["version_observation_gap"]))
+                    for message in row.get("managed_process_observation", []):
+                        print("  Process: " + json.dumps(message))
                     for block in row["shell_blocks"]:
                         print("  Shell: %s | %s | %s" % (block["shell"], block["state"], json.dumps(block["path"])))
                     for item in row["files"] + row["shell_blocks"]:
@@ -1301,7 +1367,13 @@ def main(argv=None):
             return 0 if result.get("status") not in ("rollback-pending", "committed-with-edits", "verification-attention") else 2
         if args.download_tag and len(products) != 1:
             raise InstallError("Acquire each exact product release separately")
-        installing = args.action in ("install", "upgrade", "setup")
+        maintaining = args.action in ("repair", "reinstall", "reset")
+        installing = args.action in ("install", "upgrade", "setup") or maintaining
+        if maintaining and products != ["disktest"]:
+            raise InstallError("Repair/reinstall/reset select the independently managed DiskTest product only")
+        if args.action in ("repair", "reset") and (args.provider or args.native_inventory or args.no_inventory or
+                                                  args.inventory_mode or args.disktest_shell or args.lsblk_auto_shell):
+            raise InstallError("Repair/reset uses recorded activation and its own explicit settings scope; omit other launcher selections")
         if not installing and args.download_tag:
             raise InstallError("Removal/cleanup uses recorded ownership only; omit --download-tag")
         if installing and os.geteuid() == 0:
@@ -1325,7 +1397,9 @@ def main(argv=None):
             planner = Planner(prefix)
             # Removing recorded bytes and shell blocks does not depend on the
             # interpreter that was selected when the product was installed.
-            interpreter = interpreter_path(args.interpreter) if installing else None
+            interpreter = (interpreter_path(args.interpreter or
+                (planner.load("disktest").get("interpreter") if maintaining else None) or sys.executable)
+                if installing else None)
             selected_products = []
             # Installing both explicitly creates the independent companion first.
             for product in reversed(products):
@@ -1336,8 +1410,7 @@ def main(argv=None):
                     continue
                 if args.action == "uninstall":
                     manifest = planner.load(product)
-                    active_dirs = {"/".join(PurePosixPath(name).parts[:4]) for name in manifest["files"]
-                                   if name.startswith("share/" + product + "/versions/")}
+                    active_dirs = owned_version_directories(manifest, product)
                     if visible_version_users(prefix, active_dirs):
                         raise InstallError("Managed runtime may still be in use; finish work before removal")
                     planner.uninstall(product)
@@ -1345,15 +1418,24 @@ def main(argv=None):
                     continue
                 if args.action == "upgrade" and not previous_version:
                     raise InstallError("No managed version to upgrade; use setup or install")
+                if maintaining and not previous_version:
+                    raise InstallError("No managed DiskTest version; use setup or install")
+                if maintaining and visible_version_users(prefix, owned_version_directories(planner.load(product), product)):
+                    raise InstallError("Managed runtime may still be in use; finish work before " + args.action)
                 shells = requested_shells(getattr(args, product.replace("-", "_") + "_shell"), product,
                                           planner, args.bashrc, args.zshrc)
                 if product == "lsblk-auto":
                     planner.install_companion(package or source / "companions/lsblk-auto-2.0.zip", interpreter, shells)
                 else:
-                    planner.install_disktest(source, interpreter, "" if args.native_inventory else args.provider,
-                                             False if args.no_inventory else None, shells, args.inventory_mode)
+                    resetting = args.action == "reset"
+                    planner.install_disktest(source, interpreter, "" if args.native_inventory or resetting else args.provider,
+                                             False if args.no_inventory or resetting else None, shells,
+                                             "auto" if resetting else args.inventory_mode, repair=args.action == "repair")
                 planned = next(action for action in planner.actions if action.path == planner.manifest_path(product))
                 selected_version = load_record(planned.data)["version"]
+                if maintaining and selected_version != previous_version:
+                    raise InstallError(args.action.capitalize() + " requires the recorded version " + previous_version +
+                                       "; use upgrade or select the exact matching release")
                 if args.action in ("setup", "upgrade") and previous_version and not args.allow_downgrade:
                     def order(value):
                         numbers, _, rc = value.partition("-rc.")

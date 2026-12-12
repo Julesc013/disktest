@@ -74,9 +74,10 @@ class HistoryFile(journal.EvidenceLog):
         pass
 
     def append(self, records, *, synchronize=True):
-        self._write_bytes(records)
         if synchronize:
-            self.checkpoint()
+            self._write_bytes_and_sync(records)
+        else:
+            self._write_bytes(records)
 
 
 class JobHistory:

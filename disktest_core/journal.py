@@ -190,8 +190,15 @@ class EvidenceLog:
                     request = json.loads(receive(length).decode("utf-8"))
                     operation = request.get("operation")
                     try:
-                        if operation == "write":
+                        if operation in ("write", "write-sync"):
                             self._write_bytes_direct(request["text"].encode("utf-8"))
+                            if operation == "write-sync":
+                                # Both actual operations and their checks are
+                                # required before one acknowledged durability
+                                # result. A failed sync retains only the byte
+                                # count; the controller may not credit it.
+                                self._verify_file_direct()
+                                os.fsync(self.fd)
                         elif operation == "verify":
                             self._verify_file_direct()
                         elif operation in ("sync", "directory-sync"):
@@ -242,6 +249,11 @@ class EvidenceLog:
             os.kill(self._worker_pid, signal.SIGTERM)
         except OSError:
             pass
+        # A normal writer often exits within one scheduler turn. Start with
+        # a short bounded poll rather than imposing 50ms on every clean close;
+        # back off to the same old interval for a genuinely blocked process.
+        # Only waitpid establishes settlement, never a timeout or signal.
+        delay = 0.002
         while not self._worker_exited():
             now = time.monotonic()
             if not sent_kill and now - started >= 2.0:
@@ -253,7 +265,8 @@ class EvidenceLog:
             if now - last_notice >= self.io_heartbeat:
                 self._io_notice("Waiting for the audit writer to exit; a kernel-blocked write cannot be assumed cancelled. No later test step may start.")
                 last_notice = now
-            time.sleep(0.05)
+            time.sleep(delay)
+            delay = min(0.05, delay * 2)
 
     def _worker_request(self, operation, text=None):
         """Acknowledged bounded IPC; main thread observes time and interrupts."""
@@ -363,6 +376,25 @@ class EvidenceLog:
             self._worker_request("write", data.decode("utf-8"))
         else:
             self._write_bytes_direct(data)
+
+    def _write_bytes_and_sync(self, data):
+        """One acknowledged append and durability boundary, on the held file.
+
+        The isolated writer verifies, writes, verifies again and performs the
+        same fsync as checkpoint. A failed write/sync or interrupted
+        acknowledgement leaves completion unconfirmed and blocks further I/O.
+        Direct fixtures retain precisely the same verified operation sequence.
+        """
+        try:
+            if self._worker_socket is not None and not self._worker_child:
+                self._worker_request("write-sync", data.decode("utf-8"))
+            else:
+                self._write_bytes_direct(data)
+                self._verify_file_direct()
+                os.fsync(self.fd)
+            self.last_synchronized_sequence = self.last_written_sequence
+        except (OSError, ValueError) as exc:
+            self._fail(str(exc), exc)
 
     @property
     def active(self):

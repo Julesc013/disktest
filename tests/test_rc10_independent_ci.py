@@ -27,4 +27,4 @@ class IndependentDevelopmentEvidence(unittest.TestCase):
                 for dependency in prerequisites:
                     self.assertIn("steps." + dependency + ".outcome == 'success'", condition.group(1))
                 self.assertNotIn("continue-on-error", step)
-        self.assertIn("needs: [offline, linux]", workflow)  # final assembly is still dependent
+        self.assertIn("needs: [offline, linux-userspace]", workflow)  # final assembly is still dependent

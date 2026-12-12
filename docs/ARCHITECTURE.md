@@ -128,7 +128,9 @@ At each relevant boundary, `Execution.gate()` checks the approved plan, fresh de
 
 `reconcile_native_identity()` and `reconcile_native_geometry()` separate native observations from the discovery I/O loop. They perform no native or sysfs reads themselves. Shared exact-integer validation keeps malformed, Boolean or out-of-range quantities from becoming usable geometry while retaining explicit conflicts between sources.
 
-Completion validators then inspect the actual result. `fio_coverage()`, `parse_fio_result()`, `dd_completion_text()`, range checks, and the operation handler determine what can be credited. `merge_ranges()` unions verified byte intervals, so repeated or overlapping work does not inflate coverage. Device-scoped persistence barriers are recorded separately from bytes accepted by a writer. No global `sync` substitutes for a target-specific persistence result.
+The completion validators use `dd_transfer_count()` for the transfer count. `dd_completion_text()` only selects lines for display. For fio, `validate_fio_job()` matches the reported name and options against the command. `fio_job_counts()` checks completed bytes, whole KiB, operation counts and errors. Both the initial engine fallback and subsequent reads use these checks. A failed read may have issued a request without returning any data. A pre-transfer fallback must show no issued I/O.
+
+`fio_coverage()` checks the exact read and write obligations for the selected mode. The ledger verifies the range and command against the stage. `merge_ranges()` unions verified intervals, so overlapping work cannot inflate coverage. Device-specific persistence barriers remain separate from bytes accepted by a writer.
 
 ## 6. Concurrency, interruption, and evidence
 

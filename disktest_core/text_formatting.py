@@ -256,6 +256,13 @@ def confirmed_transfer(confirmed, total, reported, elapsed, width, label, blocks
     return next((row for row in candidates if display_cells(row) <= width),
                 clip_cells(candidates[-1], width))
 
+def exact_parent_range(start, length):
+    """Describe a recorded logical interval without rounding or granting authority."""
+    if type(start) is not int or type(length) is not int or start < 0 or length <= 0:
+        return None
+    return "parent bytes %d through %d inclusive (%d bytes)" % (start, start + length - 1, length)
+
+
 def readable_bytes(value):
     for unit, divisor in (("TiB", 1024 ** 4), ("GiB", constants.GIB), ("MiB", constants.MIB), ("KiB", 1024)):
         if value >= divisor:

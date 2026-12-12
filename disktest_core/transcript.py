@@ -929,6 +929,7 @@ INCIDENT_ROLES = {
     "localized": ("Location", "recovery"),
     "rechecking": ("Checking region", "recovery"),
     "remediating": ("Write + verify", "recovery"),
+    "correcting": ("Write + verify", "recovery"),
     "verifying": ("Verifying", "activity"),
     "recovered": ("Recovered — continuing", "success"),
     "remediated": ("Remediated — continuing", "success"),
@@ -950,8 +951,21 @@ def incident_rows(payload):
         if isinstance(value, str) and value:
             rows.append(('  ' + title + ': ' + text_formatting.safe_text(value), "normal"))
     start, length = payload.get('range_start'), payload.get('range_bytes')
-    if type(start) is int and type(length) is int and start >= 0 and length > 0:
-        rows.append(("  Range: %s–%s bytes (length %s)" % (start, start + length - 1, length), "normal"))
+    corrective = state in ('correcting', 'remediating', 'remediated')
+    known_range = type(start) is int and type(length) is int and start >= 0 and length > 0
+    if known_range:
+        title = "Investigation range (not write authority)" if corrective else "Range"
+        rows.append(("  %s: %s–%s bytes (length %s)" % (title, start, start + length - 1, length), "normal"))
+    if corrective:
+        correction_start, correction_bytes = payload.get('correction_start'), payload.get('correction_bytes')
+        detail = text_formatting.exact_parent_range(correction_start, correction_bytes)
+        if known_range and detail and start <= correction_start < correction_start + correction_bytes <= start + length:
+            if state == 'remediated':
+                rows.append(("  Verified correction range: " + detail + "; original incident retained", "success"))
+            else:
+                rows.append(("  Authorized zero-write range: " + detail + "; write not yet verified", "danger"))
+        else:
+            rows.append(("  Correction range unavailable or inconsistent; inspect retained evidence", "warning"))
     causes = payload.get('causes')
     if isinstance(causes, (list, tuple)) and causes:
         rows.append(("  Causes: " + ", ".join(text_formatting.safe_text(item) for item in causes), "warning"))

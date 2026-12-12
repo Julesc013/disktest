@@ -379,7 +379,8 @@ def try_remedy(engine, item, route, original, finding, failed, target, pre_healt
     for row in chosen:
         engine.resolve_finding(row, "Authorized local logical overwrite, both barriers, independent zero comparison, three distinct stable reads and complete original read coverage verified; no remapping claim", proof)
     engine.outcome.final_state = "unpartitioned; authorized local zero correction verified at byte %d (%d bytes); not sanitized" % (start, length)
-    engine.incident_notice(item, "remediated", "Localized correction and complete read coverage verified; original incident preserved")
+    engine.incident_notice(item, "remediated", "Localized correction and complete read coverage verified; original incident preserved",
+                           correction_start=start, correction_bytes=length)
     history.checkpoint()
     return True
 

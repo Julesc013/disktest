@@ -1,6 +1,6 @@
 # DiskTest architecture and maintenance guide
 
-**RC10 planning note:** [Current corrective plan](0.9.0/rc10/POSTMORTEM-AND-PLAN.md) · [source audit](0.9.0/rc10/SOURCE-AUDIT-AND-VALIDATION.md). The architecture below describes the shipped runtime, not planned incident-scoped in-run recovery, validated stage/content generations, independent durable job state, path resolver or terminal semantic spans. Implement once through the existing authority owners; no parallel decision system.
+**RC10 development scope:** [Current corrective plan](0.9.0/rc10/POSTMORTEM-AND-PLAN.md) · [source audit](0.9.0/rc10/SOURCE-AUDIT-AND-VALIDATION.md) · [qualification status](0.9.0/QUALIFICATION-STATUS.md). The integrated development owners now include incident budgets, exact stage/content generation proof, independent durable job state, path resolution and semantic presentation. The plan is broader than the implemented/qualified scope; RC10 is not yet released. Preserve the existing authority owners; do not add a parallel decision system.
 
 This guide describes the authored [disktest_core package](../disktest_core), with [engine.py](../disktest_core/engine.py) as the workflow composition root. It uses searchable class and function names rather than line numbers, so ordinary edits do not invalidate navigation. The [diagnostics guide](DIAGNOSTICS_AND_LIMITS.md) explains what the evidence can establish; this document explains where those decisions happen and how to change them safely.
 

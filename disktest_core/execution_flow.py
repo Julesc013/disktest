@@ -1214,6 +1214,12 @@ class Execution:
 
     def incident_notice(self, item, state, reason, **extra):
         item.state, item.reason = state, reason
+        if state == "correcting":
+            start, length = extra.get("correction_start"), extra.get("correction_bytes")
+            # Presentation copies the recorded precise intent only. The
+            # independent dispatch/closure validators still own all authority.
+            item.correction_range = ((start, length) if type(start) is int and type(length) is int
+                                     and item.start <= start < start + length <= item.end else ())
         info = {"id": item.identifier, "state": state, "reason": reason,
                 "range_start": item.start, "range_bytes": item.end - item.start,
                 "round": item.rounds, "round_limit": self.fault_budget.limits["fault_rounds"],
@@ -1239,6 +1245,8 @@ class Execution:
                        round_limit=self.fault_budget.limits["fault_rounds"],
                        remaining_seconds=self.fault_budget.remaining(item),
                        next_action="Complete bounded verification before continuing")
+            if item.state == "correcting" and item.correction_range:
+                row.update(correction_start=item.correction_range[0], correction_bytes=item.correction_range[1])
         return row
 
     def fault_read_result(self, result, target, *, start=None, length=None):

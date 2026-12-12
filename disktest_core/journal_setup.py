@@ -1,6 +1,5 @@
 """Protected invocation log setup and explicit recording changes."""
 import os
-import pwd
 import re
 import stat
 from pathlib import Path
@@ -144,38 +143,8 @@ def unused_log_name(path):
 
 
 def log_operator_identity(environ=None, euid=None, pwd_lookup=None):
-    """Resolve a caller from account data; malformed claimed sudo identity fails."""
-    environ = os.environ if environ is None else environ
-    euid = os.geteuid() if euid is None else euid
-    lookup = pwd.getpwuid if pwd_lookup is None else pwd_lookup
-    claims = [environ.get(name, '') for name in ('SUDO_UID', 'SUDO_GID', 'SUDO_USER')]
-    if euid == 0 and any(claims):
-        uid_text, gid_text, name = claims
-        if (not isinstance(uid_text, str) or not isinstance(gid_text, str) or
-                not re.fullmatch(r'[0-9]{1,10}', uid_text) or
-                not re.fullmatch(r'[0-9]{1,10}', gid_text) or not isinstance(name, str) or not name):
-            raise runtime_errors.CheckError('Claimed sudo operator identity is malformed; correct SUDO_UID/GID/USER or use an explicit verified invocation')
-        uid, gid = int(uid_text), int(gid_text)
-        if not 0 < uid < 2 ** 32 - 1 or not 0 < gid < 2 ** 32 - 1:
-            raise runtime_errors.CheckError('Claimed sudo operator identity is outside the supported account range')
-        try:
-            account = lookup(uid)
-        except (KeyError, OSError, ValueError, OverflowError) as exc:
-            raise runtime_errors.CheckError('Claimed sudo operator has no verified account') from exc
-        if (account.pw_uid, account.pw_gid, account.pw_name) != (uid, gid, name):
-            raise runtime_errors.CheckError('Claimed sudo operator does not match the account database')
-        route = 'verified-sudo-operator'
-    else:
-        try:
-            account = lookup(euid)
-        except (KeyError, OSError, ValueError, OverflowError) as exc:
-            raise runtime_errors.CheckError('Current account has no verified state-storage identity') from exc
-        uid, gid = account.pw_uid, account.pw_gid
-        route = 'direct-root' if euid == 0 else 'ordinary-user'
-    home = account.pw_dir
-    if not isinstance(home, str) or not os.path.isabs(home) or any(not char.isprintable() for char in home):
-        raise runtime_errors.CheckError('Verified account home is not a valid absolute path')
-    return {'uid': uid, 'gid': gid, 'home': home, 'route': route}
+    """Compatibility entry; the shared destination resolver owns account data."""
+    return destinations.verified_account(environ, euid, pwd_lookup)
 
 
 def default_log_destination(level, identity, session_id, environ=None):

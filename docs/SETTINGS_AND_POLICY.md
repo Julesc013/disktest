@@ -121,7 +121,7 @@ Automatic discovery runs only for an interactive invocation without `--yes`, in 
 
 Use `--recover PATH` to select a specific record, including an older record; an interactive terminal is required. Stable identity, complete geometry, protection/security observations and the current independently loaded policy digest must match. The old policy path is never loaded from the record, and current full-write/full-read/full-compare requirements are not weakened. Fresh discovery, ownership, health, work-order checks and procedure approval still apply. A physical-label check already performed against the fresh target in this invocation can be retained; the record cannot supply it.
 
-With the operator file off, no recovery record is created and there is no automatic saved-run search. Same-process pause/resume can continue an owned operation; saved-run recovery starts a new procedure from its first selected stage. It never resumes a write offset or treats partial writes as completed. See [the run recovery guide](RUN_RECOVERY.md) for examples and file-validation boundaries. The `--recovery auto|ask|stop` selection controls optional investigation and safe settled-range recovery, not saved-session discovery. Distinct useful actions are selected per unresolved question and target epoch. `--retries N` (0–5) limits justified repeats of the same command or interrupted extent; zero allows distinct alternatives, not repeats. Stop disables optional recovery. A deadline, lack of useful alternatives, restricted effects or unresolved actor ends the affected route.
+With the operator file off, no legacy recovery sidecar is created. Independent job history remains required for an executed qualification and is available for settings-only review. Same-process pause/resume can continue an owned operation; saved-run recovery starts a new procedure from its first selected stage. It never resumes a write offset or treats partial writes as completed. See [the run recovery guide](RUN_RECOVERY.md) for examples and file-validation boundaries. The `--recovery auto|ask|stop` selection controls optional investigation and safe settled-range recovery, not saved-session discovery. Distinct useful actions are selected per unresolved question and target epoch. `--retries N` (0–5) limits justified repeats of the same command or interrupted extent; zero allows distinct alternatives, not repeats. Stop disables optional recovery. A deadline, lack of useful alternatives, restricted effects or unresolved actor ends the affected route.
 
 ## Individual steps
 
@@ -149,7 +149,20 @@ python3 -I disktest.py --simulate sata-ssd --plan-only --step-param read.read_de
 
 ## Preferences are convenience, never authority
 
-`preferences.example.json` uses schema 3 and is opt-in through `--preferences-file PATH`. Explicit CLI values override preferences. The allowed keys cover display/log detail, color, progress, recovery, timing, temperature safeguards, retries and read engine/depth. Use `"max_temperature": "off"`, `"auto"`, or a positive Celsius number. JSON null/Booleans are invalid. They cannot store a target, erasure permission, job approval, exception, step skip or identity override.
+`preferences.example.json` uses schema 4; schemas 1–3 remain readable with their original allowed fields. An explicit `--preferences-file PATH` overrides the verified account's adopted private profile; `--no-preferences` bypasses the adopted profile. Explicit CLI values override preferences. The allowed keys cover display/log detail, color, progress, recovery, timing, temperature safeguards, retries and read engine/depth. Use `"max_temperature": "off"`, `"auto"`, or a positive Celsius number. JSON null/Booleans are invalid. They cannot store a target, erasure permission, job approval, exception, step skip or identity override.
+
+The independent schema-4 directory preferences are:
+
+| Preference | CLI flag | Default |
+| --- | --- | --- |
+| `operator_log_dir` | `--operator-log-dir DIR` | Verified operator home (isolated synthetic output location for teaching runs) |
+| `internal_debug_dir` | `--internal-debug-dir DIR` | Verified account state logs; direct root `/var/log/disktest` |
+| `recovery_state_dir` | `--recovery-state-dir DIR` | Verified account state jobs; direct root `/var/lib/disktest/jobs` |
+| `qualification_report_dir` | `--qualification-report-dir DIR` | Verified account home |
+
+An empty preference selects the built-in default. Explicit destinations must be absolute literal paths or begin with `~/` (verified operator home). These are directory proposals, not authority for target access or file writes. Actual output custody checks prove owner, path, mode and off-target persistent backing where mandatory. The four locations are independent; selecting an optional activity directory does not enable activity recording.
+
+Use `disktest config show --json` to view effective values, and `disktest config validate --json` for target-free validation. `disktest config save --operator-log-dir ~/DiskTest/Logs` previews adoption; repeat with `--apply` to write the account's private `preferences.json` under `$XDG_CONFIG_HOME/disktest` or `~/.config/disktest`. Under sudo the verified operator's home is used, not an untrusted privileged XDG environment. `disktest config reset` previews a reset; `--apply` restores built-in selections without deleting historical output. Restart commands and profile updates never supply approval. Config validation is not a guarantee of backing or permissions during later actual qualification.
 
 Unknown fields, invalid ranges, duplicate JSON keys, non-finite values and unsupported schemas are rejected before device work. This is intentional; a typo must not silently select a different policy. Preference files are bounded regular files and checked for changes during reading.
 

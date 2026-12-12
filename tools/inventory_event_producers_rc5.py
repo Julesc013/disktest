@@ -46,6 +46,8 @@ DYNAMIC_SOURCE_OWNERS = {
     "settings.selection": "settings.selection_metadata spread plus explicit operation_authorization",
     "doctor.report": "host doctor report builder",
     "config.report": "engine configuration report builder",
+    "config.profile": "profiles.change_profile target-free explicit adoption/reset report",
+    "job.inspection": "job_history.inspect_job historical verification projection",
     "finding.created": "evidence_ledger finding record owner",
     "finding.transition": "evidence_ledger finding transition owner; nested mutable transition record",
     "coverage.accepted": "evidence_ledger coverage record owner",
@@ -66,6 +68,8 @@ RETURN_OWNERS = {
     ("disktest_core/command_runner.py", "Runner._run.status_snapshot"): ("command.status",),
     ("disktest_core/host.py", "collect_host_capabilities"): ("doctor.report",),
     ("disktest_core/settings.py", "preference_report"): ("config.report",),
+    ("disktest_core/profiles.py", "change_profile"): ("config.profile",),
+    ("disktest_core/job_history.py", "inspect_job"): ("job.inspection",),
     ("disktest_core/settings.py", "selection_metadata"): ("settings.selection",),
     ("disktest_core/scsi_capacity.py", "compare"): ("capacity.readcap16",),
     ("disktest_core/startup_inventory.py", "kernel_snapshot"): ("inventory.kernel",),
@@ -333,7 +337,7 @@ class Inventory(ast.NodeVisitor):
                 ("disktest_core/command_runner.py", "Runner._run.emergency_notice"): "emergency",
             }.get(site)
             if route is None and self.path in ("disktest_core/inventory_custody.py",
-                                               "disktest_core/saved_settings.py", "disktest_core/execution_flow.py"):
+                                               "disktest_core/saved_settings.py", "disktest_core/execution_flow.py", "disktest_core/profiles.py"):
                 route = "non-event-io"
             self.record(node, api, receiver, route or "unknown")
         elif api == "append" and receiver.endswith(("observation_events", "recovery_events", ".events")):

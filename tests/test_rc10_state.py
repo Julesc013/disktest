@@ -6,6 +6,8 @@ describe the public contract independently of the runtime's implementation.
 import hashlib
 import json
 import os
+import io
+from unittest import mock
 from pathlib import Path
 import subprocess
 import sys
@@ -165,6 +167,27 @@ class RC10StateTests(unittest.TestCase):
         from disktest_core import runtime_errors
         with self.assertRaises(runtime_errors.IdentityConflict):
             saved_settings.restore_recovery_settings(current, wrong, selection)
+
+        # Exercise the real suggestion and explicit ID routes through the
+        # engine, with a deliberately torn final record and no activity file.
+        from disktest_core import engine, terminal_ui
+        original = job.read_bytes().splitlines(keepends=True)
+        job.write_bytes(b"".join(original[:-1]) + original[-1][:14])
+        stream = io.StringIO()
+        ui = terminal_ui.UI("never", stream)
+        runner = simulation.SimRunner("sata-ssd", ui)
+        current.recovery_state_dir = str(job.parent)
+        current.interactive, current.yes, current.log_level = True, False, "none"
+        with mock.patch.object(ui, "question", return_value="yes"):
+            found = engine.offer_session_recovery(current, device, runner, ui)
+        self.assertEqual(found.retries, 3)
+        self.assertFalse(found.approved_plan_digest or found.allow_destructive)
+        self.assertEqual(found.job_check, "unknown")
+        with mock.patch.object(ui, "question", return_value="yes"):
+            by_id = engine.offer_session_recovery(current, device, runner, ui, explicit_path=report["job_id"])
+        self.assertEqual(by_id.retries, 3)
+        self.assertFalse(by_id.approved_plan_digest or by_id.allow_destructive)
+        self.assertIn("Earlier changes may be partial", stream.getvalue())
 
     def test_rc9_preference_and_pure_help_controls(self):
         result = self.invoke("--help")

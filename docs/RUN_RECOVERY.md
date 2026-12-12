@@ -1,6 +1,6 @@
 # Interruption and run recovery — 0.9.0 candidate
 
-**RC10 planning note:** This describes the RC9 runtime, including current settings-only restart and terminal fault investigation limitations. [The expanded RC10 recovery plan](0.9.0/rc10/RECOVERY-AND-VERDICTS.md) proposes incident-scoped unattended continuation and durable off-target job state independent of optional logging; [planned paths](0.9.0/rc10/PRESENTATION-AND-PATHS.md) are not shipped flags.
+The RC10 job-history route records supervised intent, actor settlement and exact accepted/invalidation evidence in a private persistent off-target file independent of optional activity logging. Restart remains deliberately settings-only. [The broader incident recovery specification](0.9.0/rc10/RECOVERY-AND-VERDICTS.md) and the current qualification receipts remain the authority on the completeness of individual remediation routes.
 
 DiskTest distinguishes a paused owned worker, a recoverable native interruption within an approved invocation, and a new process restoring old settings. Each has a different evidence and authority boundary.
 
@@ -8,8 +8,8 @@ DiskTest distinguishes a paused owned worker, a recoverable native interruption 
 | --- | --- | --- |
 | The same process still owns a paused operation | Review the status and choose Yes at **Resume this run** | The existing approved plan and that process's recorded progress, subject to current execution checks |
 | A settled native surface command is interrupted for a recognized recoverable cause | Auto/Ask can repeat its bounded read, compare, zero-write or exact sample | Exact completed checkpoints in the same invocation; no credit for unproved in-flight bytes |
-| A logged run was interrupted or stopped and has a matching recovery record | Reuse its settings, review the new plan and approve a fresh procedure | Validated selections and historical context only; every selected stage starts afresh |
-| Only a text log exists, or logging was off | Review the old evidence manually and start a fresh audited invocation | No automatic settings restoration or completed-stage credit |
+| An executed run was interrupted or stopped and has matching historical job state or a legacy recovery record | Reuse its settings, review the new plan and approve a fresh procedure | Validated selections and historical context only; every selected stage starts afresh |
+| Only a historical text log exists; no valid job state or settings record exists | Review the old evidence manually and start a fresh audited invocation | No automatic settings restoration or completed-stage credit |
 | The target, required observations or loaded policy no longer matches the record | Select and review settings afresh | The rejected record grants no permission or coverage |
 
 Startup inventory preferences are invocation-only. The reviewed saved-run recovery field schema does not serialize or reapply them, and older recordings retain their original selection meanings.
@@ -96,7 +96,7 @@ Automatic discovery examines at most 4,096 directory entries and considers at mo
 
 If the auxiliary snapshot cannot be saved, DiskTest reports recovery unavailable without reclassifying that filesystem failure as a failed drive. An existing primary-log failure, lost worker containment or failed command supervision still blocks affected progression. After a crash, the latest complete record may predate the last operation; this cannot become completion credit.
 
-With logging off, no recovery sidecar is created and no automatic saved-run search occurs. The display explicitly says saved recovery is off. Save the terminal buffer if it is needed for later review.
+With optional activity logging off, no legacy sidecar is created; executed qualification still has independent job history. Target-free inspection and settings-only review remain available. Inventory-only and plan-only runs do not open a qualification job.
 
 The separate `--recovery auto/ask/stop` setting controls bounded diagnostic investigation after an operation fails. It is not the saved-run `--recover PATH` option. See [settings and policy](SETTINGS_AND_POLICY.md) and [diagnostics and limits](DIAGNOSTICS_AND_LIMITS.md) for those execution rules.
 
@@ -107,3 +107,18 @@ Current RC5 accepts validated schema 1 recovery records from 0.8.5 and the revie
 The RC 1 to RC 2 migration uses the same strict settings schema. It preserves validated selections, input mode, Auto/Ask/Stop and retry limits. The review explicitly states that approval, coverage and used recovery allowance start fresh. It does not resume earlier work, import completion or grant authority; the target and current policy must still match before fresh procedure approval. This reviewed compatibility path does not implicitly admit another candidate.
 
 The original 0.8.5 allowlist remains required. Its input mode starts at Auto. Previously zero retries disabled all optional recovery; RC7 migrates that selection to Stop. The numerical repeat limit is preserved, but distinct useful alternatives are no longer counted against it. Preferences schema 3 and saved recovery-semantics revision 2 explicitly express these choices. Legacy schema 1 also requires a new explicit logging choice where enablement is ambiguous. No prior authority, coverage or result is imported.
+
+## Independent RC10 job history and profile-selected locations
+
+Before approved qualification begins, DiskTest establishes a new single-link private (0600) job record on a verified persistent filesystem independent of the target. The default is the verified account's state directory (direct root: `/var/lib/disktest/jobs`); `--recovery-state-dir DIR` or schema-4 `recovery_state_dir` selects another destination. A missing, volatile, unreadable, unsafe or newly failed mandatory state destination prevents further admitted work; it is not a drive fault. Simulation explicitly identifies synthetic backing and creates no physical-drive test result.
+
+```sh
+disktest job inspect /off-target/jobs/job-REPLACE_WITH_ACTUAL_ID.job.jsonl --json
+disktest job inspect REPLACE_WITH_ACTUAL_32_HEX_ID --json
+```
+
+Inspection is target-free. It verifies sequence ordering, record hashes, owner, permissions and observed actor-intent/settlement relationships. A torn final line yields an incomplete valid prefix; a corrupt complete record is refused. The historical coverage count and bounded sample describe the old execution only; the original file retains the underlying records. Hash continuity detects corruption, not malicious rewriting by a trusted file owner.
+
+An interactive invocation also offers a bounded check for recent matching incomplete jobs in the selected state directory even with activity logging off. Use `--recover ID` or `--recover PATH` to explicitly choose a job. Legacy `.recovery.json` remains readable through its old bounded route. Current identity, protection/security, geometry, policy and typed selections must match. No old authorization, accepted intervals, worker custody, bytes, write position or result is imported. Current stricter requirements are preserved. A proposed record is never permission to start operations, and declining it retains current selections.
+
+The job-directory scan is capped at 4,096 entries, 16 candidates and 128 MiB total candidate contents; each history is capped at 100,000 records and 128 MiB. The reader reports truncated lookup or sample detail and never interprets a missing record as successful I/O. Job intent and settlement are synchronized near their custody boundaries; noncritical observation records may be batched without crediting unproved effects. This implementation does not claim reboot continuation.

@@ -45,7 +45,7 @@ def argument_parser():
     preference_group = parser.add_mutually_exclusive_group()
     preference_group.add_argument("--preferences-file", default="", help="Explicit versioned defaults override the adopted operator profile; never saves target approval or skipped tests")
     preference_group.add_argument("--no-preferences", action="store_true", help="Use built-in settings without loading the adopted operator profile")
-    parser.add_argument("--recover", dest="recover_path", default="", metavar="PATH", help="Review a matching saved .recovery.json record and reuse settings in a newly approved run; no old write/coverage credit")
+    parser.add_argument("--recover", dest="recover_path", default="", metavar="ID|PATH", help="Review matching historical job state or a legacy .recovery.json record; settings only, fresh approval, no old coverage credit")
     parser.add_argument("--list-systems", action="store_true", help="Show known required test systems without touching a device; not a procedure selector")
     parser.add_argument("--check-policy", action="store_true", help="Validate the selected policy file and print its digest; no device access")
     for name in ("serial", "id", "model", "vendor", "firmware", "protocol", "transport", "media"):

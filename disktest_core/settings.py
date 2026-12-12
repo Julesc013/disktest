@@ -208,7 +208,7 @@ def selection_metadata(config, name):
             "origin": selection_origin(config, name), "kind": spec.kind if spec else "boolean",
             "unit": setting_unit(spec) if spec else "", "material_plan_parameter": material,
             "scope": "advisory" if name.startswith("inventory_") else
-                     "procedure" if material else "presentation/status",
+                     "procedure" if material else "evidence destination" if spec and spec.kind == "directory" else "presentation/status",
             "default_strategy": "release version" if name == "log_level" else "declared setting",
             "choices": list(spec.choices) if spec else [False, True],
             "help": spec.help_text if spec else ""}
@@ -357,8 +357,8 @@ def read_preferences_file(filename, *, adopted=False):
     Preferences are intentionally not site policy. Even a changed preference
     cannot persist a device, approval, skip, brand exception or destructive flag.
     """
-    from . import destinations, journal_setup
-    identity = journal_setup.log_operator_identity()
+    from . import destinations
+    identity = destinations.verified_account()
     path, fd = destinations.read_prefs_descriptor(filename, identity, adopted=adopted)
     try:
         before = os.fstat(fd)
@@ -419,8 +419,8 @@ def apply_preferences(config, parser, supplied, allowed=None):
         return preferences
     adopted = not config.preferences_file
     if adopted:
-        from . import destinations, journal_setup
-        candidate = str(destinations.profile_path(journal_setup.log_operator_identity()))
+        from . import destinations
+        candidate = str(destinations.profile_path(destinations.verified_account()))
         if not os.path.lexists(candidate):
             return preferences
         config.preferences_file = candidate
@@ -475,8 +475,8 @@ def resolve_inventory_preference(config, supplied, preferences, environ=None):
 def preference_report(config, action):
     """Data-only resolved values and origins; never a target or authority."""
     rows = [selection_metadata(config, spec.name) for spec in SETTING_SPECS if spec.persistent]
-    from . import destinations, journal_setup
-    identity = journal_setup.log_operator_identity()
+    from . import destinations
+    identity = destinations.verified_account()
     for row in rows:
         if row["kind"] == "directory":
             row.update(effective_directory=str(destinations.resolve_directory(row["name"], config, identity)),

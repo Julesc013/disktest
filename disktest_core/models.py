@@ -247,6 +247,7 @@ class Config(ProcedureContext):
     report_path: Optional[str] = None
     advanced: bool = False
     preferences_file: str = ""
+    no_preferences: bool = False
     preferences_digest: str = ""
     _report_preflight: Optional[Dict[str, Any]] = field(default=None, repr=False)
     # Descriptive provenance for the current selection only. Copy on write;

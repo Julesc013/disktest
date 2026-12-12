@@ -199,7 +199,8 @@ def target_log_destination(level, identity, session_id, config, device, simulate
                                            order_ref=config.order_ref)
     # Synthetic fixtures retain the test/state-directory isolation; physical
     # target records use the verified invoking account's home.
-    parent = destinations.resolve_directory('operator_log_dir', config, identity, simulated=simulated)
+    parent = (destinations.resolve_directory('operator_log_dir', config, identity, simulated=simulated)
+              if config.operator_log_dir else operator_state_directory(identity) if simulated else Path(identity['home']))
     return unused_log_name(parent / name)
 
 

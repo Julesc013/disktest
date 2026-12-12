@@ -28,7 +28,7 @@ def parse_exception_request(text):
 
 
 def argument_parser():
-    parser = argparse.ArgumentParser(usage="%(prog)s [wizard|inspect|plan|run|doctor|catalog|config] [options] [device]", description="One automatic Linux disk-testing procedure with integrated workshop rules. Python 3.8+; independent activity logging.", allow_abbrev=False,
+    parser = argparse.ArgumentParser(usage="%(prog)s [wizard|inspect|plan|run|doctor|catalog|config|job] [options] [device]", description="One automatic Linux disk-testing procedure with integrated workshop rules. Python 3.8+; independent activity logging.", allow_abbrev=False,
                                      epilog="No arguments starts the audited wizard. Operational logging defaults to " + events_module.default_log_level(version_module.VERSION) + "; use --log-level none to disable the operator file only. Private Debug remains on. Saved recovery restores selections for a fresh review. --simulate uses no hardware commands.")
     parser.add_argument("device_ref", nargs="?", help="Exact /dev reference or kernel name, e.g. sda or nvme0n1; never guessed")
     parser.add_argument("--device", default="", help="Same as positional device; do not provide both")
@@ -42,7 +42,9 @@ def argument_parser():
     for setting in ("order-reviewed", "part-match", "system-match", "full-write-required"):
         parser.add_argument("--" + setting, choices=("unknown", "yes", "no"), default="unknown", help="Operator attestation; not automatically measured or inferred")
     parser.add_argument("--policy-file", default="", help="Explicit trusted JSON restrictions/manual routes and exact site-reviewed part evidence; no executable actions or hard-safety bypass")
-    parser.add_argument("--preferences-file", default="", help="Opt-in versioned display/performance/recovery/temperature defaults; CLI overrides them; never saves device approval or skipped tests")
+    preference_group = parser.add_mutually_exclusive_group()
+    preference_group.add_argument("--preferences-file", default="", help="Explicit versioned defaults override the adopted operator profile; never saves target approval or skipped tests")
+    preference_group.add_argument("--no-preferences", action="store_true", help="Use built-in settings without loading the adopted operator profile")
     parser.add_argument("--recover", dest="recover_path", default="", metavar="PATH", help="Review a matching saved .recovery.json record and reuse settings in a newly approved run; no old write/coverage credit")
     parser.add_argument("--list-systems", action="store_true", help="Show known required test systems without touching a device; not a procedure selector")
     parser.add_argument("--check-policy", action="store_true", help="Validate the selected policy file and print its digest; no device access")
@@ -112,6 +114,14 @@ def argument_parser():
     config_group.add_argument("--config-show", action="store_true", help=argparse.SUPPRESS)
     config_group.add_argument("--config-validate", action="store_true", help=argparse.SUPPRESS)
     config_group.add_argument("--config-template", action="store_true", help=argparse.SUPPRESS)
+    config_group.add_argument("--config-save", action="store_true", help=argparse.SUPPRESS)
+    config_group.add_argument("--config-reset", action="store_true", help=argparse.SUPPRESS)
+    parser.add_argument("--apply", dest="config_apply", action="store_true",
+                        help="For config save/reset only: deliberately apply the previewed profile change")
+    parser.add_argument("--inspect-job", default="", metavar="ID|PATH",
+                        help="Inspect one historical job record (device-free; no replay)")
+    parser.add_argument("--job-json", action="store_true", help=argparse.SUPPRESS)
+
     parser.add_argument("--config-json", action="store_true", help=argparse.SUPPRESS)
     parser.add_argument("--exception", dest="exception_requests", action="append", type=parse_exception_request, default=[], metavar="JSON",
                         help="Explicit scoped exception object: code, reference, reason, acknowledge:true, confirmation:'SERIAL REFERENCE'. Never overrides hard safety or format/security restrictions.")

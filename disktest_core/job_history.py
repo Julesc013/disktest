@@ -15,7 +15,7 @@ import stat
 import time
 
 from . import destinations, journal, journal_setup, log_backing, provenance
-from . import runtime_errors, version
+from . import runtime_errors, status_board, version
 
 
 SCHEMA = 1
@@ -87,8 +87,7 @@ class JobHistory:
         try:
             journal_setup.open_protected_log(self.file, self.path, self.identity, runner,
                                              device, prepare=True, persistent=True)
-            self.file.status_observer = lambda: __import__(
-                "disktest_core.status_board", fromlist=["snapshot"]).snapshot(runner)
+            self.file.status_observer = lambda: status_board.snapshot(runner)
             self.enabled = True
             # No authority can be recovered from this document; it identifies
             # the source and exact review that bounded the original work.

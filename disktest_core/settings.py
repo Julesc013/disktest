@@ -351,14 +351,15 @@ class PreferenceSelections(dict):
     migration_notice = ''
 
 
-def read_preferences_file(filename):
+def read_preferences_file(filename, *, adopted=False):
     """Read opt-in presentation/performance defaults; never authority or identity.
 
     Preferences are intentionally not site policy. Even a changed preference
     cannot persist a device, approval, skip, brand exception or destructive flag.
     """
-    path = os.path.abspath(os.path.expanduser(filename))
-    fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_CLOEXEC | os.O_NONBLOCK)
+    from . import destinations, journal_setup
+    identity = journal_setup.log_operator_identity()
+    path, fd = destinations.read_prefs_descriptor(filename, identity, adopted=adopted)
     try:
         before = os.fstat(fd)
         if not stat.S_ISREG(before.st_mode) or before.st_size > 65536:
@@ -380,6 +381,8 @@ def read_preferences_file(filename):
         raise runtime_errors.CheckError("Preferences are not valid UTF-8: " + str(exc))
     if not isinstance(document, dict) or set(document) != {"schema_version", "preferences"} or type(document["schema_version"]) is not int or document["schema_version"] not in (1, 2, 3, 4):
         raise runtime_errors.CheckError("Preferences require schema_version 1, 2, 3 or 4 and a preferences object")
+    if adopted and document["schema_version"] != 4:
+        raise runtime_errors.CheckError("An adopted profile must use schema 4; use an explicit --preferences-file or config save/reset")
     values = document["preferences"]
     allowed = {spec.name for spec in SETTING_SPECS if spec.persistent}
     if not isinstance(values, dict) or set(values) - allowed:
@@ -412,9 +415,16 @@ def read_preferences_file(filename):
 def apply_preferences(config, parser, supplied, allowed=None):
     """Resolve a verified preference file once; explicit flags always win."""
     preferences = PreferenceSelections()
-    if not config.preferences_file:
+    if config.no_preferences:
         return preferences
-    preferences, config.preferences_digest, config.preferences_file = read_preferences_file(config.preferences_file)
+    adopted = not config.preferences_file
+    if adopted:
+        from . import destinations, journal_setup
+        candidate = str(destinations.profile_path(journal_setup.log_operator_identity()))
+        if not os.path.lexists(candidate):
+            return preferences
+        config.preferences_file = candidate
+    preferences, config.preferences_digest, config.preferences_file = read_preferences_file(config.preferences_file, adopted=adopted)
     explicit = {action.dest for action in parser._actions if supplied.intersection(action.option_strings)}
     for name, value in preferences.items():
         if name not in explicit and (allowed is None or name in allowed):

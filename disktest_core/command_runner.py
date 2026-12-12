@@ -451,9 +451,21 @@ class Runner:
         self.internal_actor = {"kind": "Local I/O", "activity_id": activity_id, "label": str(label),
             "state": "synthetic callback" if self.simulated else "launch pending",
             "began_monotonic": began, "observed_monotonic": began, "pid": None}
-        self.ui.event("internal_io.start", {"activity_id": activity_id, "label": str(label),
-            "timeout_seconds": timeout, "descriptor_count": descriptor_count,
-            "active_observation": bool(owner), "simulated": bool(self.simulated)}, "debug")
+        try:
+            self.ui.event("internal_io.start", {"activity_id": activity_id, "label": str(label),
+                "timeout_seconds": timeout, "descriptor_count": descriptor_count,
+                "active_observation": bool(owner), "simulated": bool(self.simulated)}, "debug")
+        except BaseException:
+            # No callback or helper was launched. Surviving evidence sinks
+            # should retain an explicit not-launched actor boundary.
+            self.internal_actor = None
+            try:
+                self.ui.event("internal_io.terminal", {"activity_id": activity_id, "label": str(label),
+                    "status": "not-launched", "elapsed_seconds": time.monotonic() - began,
+                    "simulated": bool(self.simulated)}, "debug")
+            except BaseException:
+                pass
+            raise
 
         def observed(fields):
             self.internal_actor.update(fields)

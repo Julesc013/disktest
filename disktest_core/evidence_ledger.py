@@ -920,4 +920,15 @@ class EvidenceLedger:
             verdict, disposition = "STOP — LOCAL CHECKS COMPLETED", "stop-local"
         else:
             verdict, disposition = "PASS — PROCEDURE COMPLETED", "pass"
-        return result_model.OutcomeAssessment(verdict, missing, findings, notices, disposition, result_model.DISPOSITION_EXITS[disposition])
+        category = ""
+        if disposition == "pass":
+            remedies = {event.get("evidence", {}).get("remedy") for row in self._findings
+                        if row["state"] == "resolved" for event in row.get("events", [])}
+            if "incident-local-remedy" in remedies:
+                category = "remediated"
+            elif remedies.intersection(("incident-read-recovery", "settled-surface-resume", "persistence-repeat")):
+                category = "recovered"
+            else:
+                category = "clean"
+        return result_model.OutcomeAssessment(verdict, missing, findings, notices, disposition,
+            result_model.DISPOSITION_EXITS[disposition], category, bool(out.media_failed), bool(out.stopped_unsafe))

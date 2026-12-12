@@ -96,7 +96,15 @@ class RecoveryWorkflowTests(unittest.TestCase):
         self.assertFalse(out.media_failed)
         self.assertFalse(any("if=/dev/zero" in a for a in runner.history))
         self.assertLessEqual(len(runner.read_attempts), 65)
-        self.assertLess(out.read_bytes, workflow.device.size)
+        # Historical samples can cover the affected bytes. Only this stage's
+        # current read interval union can establish its principal obligation.
+        accepted = sum(hi - lo for lo, hi in workflow.evidence.stage_current_ranges("read", "read"))
+        self.assertLess(accepted, workflow.device.size)
+        self.assertGreater(accepted, workflow.device.size - 16 * 1024 * 1024)
+        from disktest_core import reporting
+        self.assertNotIn("full logical read complete", reporting.readback_description(out, workflow.device, workflow.required_steps))
+        self.assertIn("post", out.completed)
+        self.assertIn("read:limited", out.completed)
 
     def test_stop_and_noninteractive_ask_do_not_launch_replacement(self):
         for mode in ("stop", "ask"):

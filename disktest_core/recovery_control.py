@@ -203,6 +203,18 @@ class RecoveryController:
                     or not surface_recovery.incident_read_eligible(original, target.logical, self.runner)):
                 raise runtime_errors.CheckError("Incident observation needs its settled original read and fresh gate")
             self.runner.terminal_observation(original, target)
+            if original.returncode == 0:
+                from . import completion_checks
+                scope = surface_recovery.extent(original.argv, target.logical)
+                try:
+                    completion_checks.validate_range_completion(
+                        "compare" if scope.mode == "compare" else "read", scope.offset, scope.length,
+                        [original], {"endpoint": scope.endpoint, "parent_endpoint": scope.endpoint,
+                                     "base_offset": 0, "extent": target.size}, target)
+                except runtime_errors.CheckError:
+                    pass
+                else:
+                    raise runtime_errors.CheckError("An already exact successful command cannot open a fault observation")
             requested = surface_recovery.extent(argv, target.logical)
             if (list(argv) != surface_recovery.incident_subread(original.argv, target.logical, requested.offset, requested.length)
                     or route.deadline_monotonic is None or route.attempts >= 64):

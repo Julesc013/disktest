@@ -106,6 +106,25 @@ class RC10InstallerTests(unittest.TestCase):
         self.assertIn("preserved", refused)
         self.assertEqual(entry.read_bytes(), changed)
 
+    def test_explicit_modified_repair_retains_exact_before_image(self):
+        self.install()
+        entry = self.prefix / "bin/disktest"
+        original = entry.read_bytes()
+        changed = original + b"\n# intentional operator annotation\n"
+        entry.write_bytes(changed)
+        preview = self.command("repair", "--source", str(self.source), "--replace-modified")
+        self.assertFalse(preview["applied"])
+        row = next(row for row in preview["actions"] if row["path"] == str(entry))
+        self.assertEqual(row["before_sha256"], hashlib.sha256(changed).hexdigest())
+        self.assertEqual(row["after_sha256"], hashlib.sha256(original).hexdigest())
+        self.assertEqual(entry.read_bytes(), changed)
+        repaired = self.command("repair", "--source", str(self.source), "--replace-modified", "--apply")
+        self.assertEqual(entry.read_bytes(), original)
+        history = self.prefix / "share/disktools/transactions" / repaired["transaction"]
+        journal = json.loads((history / "journal.json").read_bytes())
+        row = next(row for row in journal["entries"] if row["path"] == str(entry))
+        self.assertEqual((history / (str(row["index"]) + ".before")).read_bytes(), changed)
+
     def test_reinstall_requires_existing_matching_version(self):
         self.install()
         old = self.manifest()

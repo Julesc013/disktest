@@ -121,7 +121,14 @@ def result_guidance(device, config, policy, outcome, command_result=None):
             name = Path(command_result.argv[0]).name if command_result.argv else "native command"
             reason = excerpt[0] if excerpt else "%s failed with status %s" % (name, command_result.returncode)
     if disposition == "pass":
-        return ("PASS — Required tests completed", "Every required check in this procedure completed successfully.",
+        kind = assessment.pass_category
+        if kind == "recovered":
+            return ("PASS — Recovered", "All required checks completed; the original incident and verified recovery remain in the evidence.",
+                    "Return to stock once the work-order acceptance checks are complete.")
+        if kind == "remediated":
+            return ("PASS — Remediated", "All required checks and authorized local write, persistence and stability evidence completed.",
+                    "Return to stock once the work-order acceptance checks are complete.")
+        return ("PASS — Required tests completed", "Every required check in this procedure completed successfully (clean).",
                 "Return to stock once the work-order acceptance checks are complete.")
     if disposition == "fail-drive":
         return ("FAIL — Drive failed required checks", reason,
@@ -141,7 +148,7 @@ def result_guidance(device, config, policy, outcome, command_result=None):
         destination = "; ".join(stations) if stations else (
             "Use a test system with a validated native %s-byte logical-sector backend" % device.logical)
         if disposition == "stop-local":
-            full_read = type(outcome.read_bytes) is int and outcome.read_bytes == device.size and device.size > 0
+            full_read = "read" in outcome.completed and type(outcome.read_bytes) is int and outcome.read_bytes == device.size and device.size > 0
             title = "STOP — Full logical read completed; specialist acceptance remains" if full_read else "STOP — Local checks completed; specialist acceptance remains"
             return (title, "The permitted local checks completed without host writes. This does not qualify the drive for its intended system.",
                     destination + ". Retain the read evidence and preserve the current format, protection and security configuration.")
@@ -195,7 +202,7 @@ def readback_description(outcome, device, required_steps):
     """Describe the credited read and comparison facts without changing them."""
     if outcome.full_compared_bytes == device.size and device.size > 0:
         return "COMPLETE — independent zero comparison"
-    if outcome.read_bytes == device.size and device.size > 0:
+    if "read" in outcome.completed and outcome.read_bytes == device.size and device.size > 0:
         return "full logical read complete; original byte values were not compared"
     if not any((outcome.read_bytes, outcome.written_bytes, outcome.compared_bytes, outcome.persisted_bytes)):
         return "not established; no host coverage credited"

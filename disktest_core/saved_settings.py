@@ -96,6 +96,8 @@ RECOVERY_COMPATIBILITY = {
 # Preservation and strict-backend selections share one reviewed producer set
 # for both serialization and parsing. A new release still needs explicit review.
 RECOVERY_SELECTION_EXTENSION_VERSIONS = frozenset(("0.9.0-rc.5", "0.9.0-rc.6", "0.9.0-rc.7", "0.9.0-rc.8", "0.9.0-rc.9", "0.9.0-rc.10", "0.9.0", "1.0.0"))
+FAULT_LIMIT_VERSIONS = frozenset(("0.9.0-rc.10", "0.9.0", "1.0.0"))
+FAULT_LIMIT_FIELDS = ("fault_rounds", "fault_write_rounds", "fault_incident_seconds", "fault_regions", "fault_total_seconds")
 REPEAT_POLICY_VERSIONS = frozenset(("0.9.0-rc.7", "0.9.0-rc.8", "0.9.0-rc.9", "0.9.0-rc.10", "0.9.0", "1.0.0"))
 
 
@@ -137,6 +139,11 @@ def recovery_settings(config):
         extensions["preserve_data"] = True
     if config.read_engine_policy == "strict":
         extensions["read_engine_policy"] = "strict"
+    if version_module.VERSION in FAULT_LIMIT_VERSIONS:
+        defaults = models.Config()
+        selected_limits = {name: getattr(config, name) for name in FAULT_LIMIT_FIELDS}
+        if any(value != getattr(defaults, name) for name, value in selected_limits.items()):
+            result["fault_limits"] = selected_limits
     if extensions and version_module.VERSION in RECOVERY_SELECTION_EXTENSION_VERSIONS:
         result["selection_extensions"] = extensions
     return result
@@ -146,7 +153,7 @@ def _validated_recovery_settings(settings, program_version=None):
     program_version = version_module.VERSION if program_version is None else program_version
     semantics = recovery_settings_semantics(program_version)
     required = {"values", "step_overrides", "step_parameters"}
-    if not isinstance(settings, dict) or not required <= set(settings) or set(settings) - required - {"log_semantics_revision", "selection_extensions", "recovery_semantics_revision"}:
+    if not isinstance(settings, dict) or not required <= set(settings) or set(settings) - required - {"log_semantics_revision", "selection_extensions", "recovery_semantics_revision", "fault_limits"}:
         raise runtime_errors.CheckError("Recovery settings have an unsupported shape")
     extension = settings.get("selection_extensions", {})
     if "selection_extensions" in settings and (program_version not in RECOVERY_SELECTION_EXTENSION_VERSIONS
@@ -182,6 +189,12 @@ def _validated_recovery_settings(settings, program_version=None):
             (repeat_revision == 1 or program_version not in REPEAT_POLICY_VERSIONS) and parsed['retries'] == 0):
         parsed['recovery'] = 'stop'
     parsed.update(extension)
+    if "fault_limits" in settings:
+        limits = settings["fault_limits"]
+        if (program_version not in FAULT_LIMIT_VERSIONS or not isinstance(limits, dict)
+                or set(limits) != set(FAULT_LIMIT_FIELDS) or any(type(v) is not int for v in limits.values())):
+            raise runtime_errors.CheckError("Recovery fault-limit selection is malformed or unsupported")
+        parsed.update({name: settings_module.setting_value(name, value) for name, value in limits.items()})
     if not isinstance(overrides, dict) or not isinstance(parameters, dict):
         raise runtime_errors.CheckError("Recovery step selections must be mappings")
     selected, local = {}, {}

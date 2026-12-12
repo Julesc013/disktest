@@ -611,8 +611,6 @@ class UI:
         if self.output_failed:
             return
         try:
-            data = event.as_dict()
-            payload = data['payload']
             if self.output == 'debug':
                 self._write_stream(self.machine_stream, event.json_line)
                 if self.control_stream is None:
@@ -620,19 +618,22 @@ class UI:
                 # Interactive controls belong to the terminal, not JSONL.
                 level = 'normal'
             elif self.output == 'none':
-                if (self.control_stream is None and self.silent_control_stream is None) or not (payload.get('control_required') or payload.get('result_guidance')):
+                if self.control_stream is None and self.silent_control_stream is None:
+                    return
+                payload = event.as_dict()['payload']
+                if not (payload.get('control_required') or payload.get('result_guidance')):
                     return
                 level = 'concise'
             else:
                 level = self.output
-            if data['kind'] in ('progress.boundary', 'journal.close'):
+            if event.kind in ('progress.boundary', 'journal.close'):
                 self._commit_progress()
             for body, style in events_module.render_records(event, level):
                 if not body:
                     continue
                 if style.get('layout') in ('progress', 'task_progress'):
                     self._progress_last_record = body, style
-                durable, transient = self._progress_retention.observe((body, style), data.get('terminal_coalescing', False))
+                durable, transient = self._progress_retention.observe((body, style), event.terminal_coalescing)
                 for row, metadata in durable:
                     self._render_human(row, metadata)
                 if transient is not None:

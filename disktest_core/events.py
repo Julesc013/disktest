@@ -31,6 +31,30 @@ class Event:
     # Derived presentation is not part of the immutable Debug envelope.
     # The same projection reconstructs it when replaying recorded events.
     blocks: object = field(default=None, compare=False, repr=False)
+    # Only the code-owned sequencer/replay builder supplies this immutable
+    # header from the same canonical record. This is not an alternate
+    # payload or execution authority; direct Event construction still
+    # derives metadata from the encoded bytes.
+    _header: object = field(default=None, init=False, compare=False, repr=False)
+
+    @classmethod
+    def _from_record(cls, encoded, blocks, record):
+        event = cls(encoded, blocks)
+        object.__setattr__(event, "_header", (record["kind"], record["sequence"],
+                                              bool(record.get("terminal_coalescing", False))))
+        return event
+
+    @property
+    def kind(self):
+        return self._header[0] if self._header is not None else self.as_dict()["kind"]
+
+    @property
+    def sequence(self):
+        return self._header[1] if self._header is not None else self.as_dict()["sequence"]
+
+    @property
+    def terminal_coalescing(self):
+        return self._header[2] if self._header is not None else bool(self.as_dict().get("terminal_coalescing", False))
 
     def as_dict(self):
         return json.loads(self.encoded)
@@ -95,7 +119,7 @@ class EventStream:
             projected['terminal_coalescing'] = bool(self.terminal_coalescing(layout or 'native_history')) if callable(self.terminal_coalescing) else False
         if 'terminal_coalescing' in projected or projected['payload'].get('human_capture_failed') and not data['payload'].get('human_capture_failed'):
             encoded = json.dumps(projected, ensure_ascii=True, sort_keys=True, separators=(',', ':'), allow_nan=False)
-        event = Event(encoded, blocks)
+        event = Event._from_record(encoded, blocks, projected)
         # A rejected serialization is not a published event. Surviving sinks
         # still receive a contiguous sequence when another sink fails.
         self.sequence = sequence
@@ -300,10 +324,9 @@ def retained_records(event, level, retention, history='append'):
         return records
     if history != 'display':
         raise ValueError('Unknown activity history mode')
-    data = event.as_dict()
-    output = list(retention.flush()) if data['kind'] in ('progress.boundary', 'journal.close') else []
+    output = list(retention.flush()) if event.kind in ('progress.boundary', 'journal.close') else []
     for record in records:
-        durable, _transient = retention.observe(record, data.get('terminal_coalescing', False))
+        durable, _transient = retention.observe(record, event.terminal_coalescing)
         output.extend(durable)
     return tuple(output)
 
@@ -314,7 +337,7 @@ def project_events(rows, level, history='append'):
     retention = transcript.ProgressRetention()
     for row in rows:
         encoded = json.dumps(row, ensure_ascii=True, sort_keys=True, separators=(',', ':'), allow_nan=False)
-        event = Event(encoded, projector.feed(row))
+        event = Event._from_record(encoded, projector.feed(row), row)
         yield from (body for body, _style in retained_records(event, level, retention, history))
 
 

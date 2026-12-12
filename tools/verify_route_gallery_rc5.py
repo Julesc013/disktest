@@ -113,6 +113,35 @@ def route_rules(version):
     from delivery_formats import format_schema
     if format_schema(version) == 1:
         rules.pop("review-change-target", None)
+    if version == "0.9.0-rc.10":
+        rules.update({
+            "rc10-correction-witness": ("synthetic-correction", 0, "stdout", (
+                "SYNTHETIC LOCAL CORRECTION FIXTURE", "Proposed procedure (not yet approved)",
+                "Conditional write domain", "parent bytes 0 through 2147484159 inclusive (2147484160 bytes)",
+                "final 512 bytes excluded", "131072 bytes of attempted local writes", "Investigation range (not write authority)",
+                "Authorized zero-write range: parent bytes 1610612736 through 1610616831 inclusive (4096 bytes)",
+                "write not yet verified", "Verified correction range: parent bytes 1610612736 through 1610616831 inclusive (4096 bytes)",
+                "original incident retained")),
+            "managed-rc10-reinstall-preview": ("disposable-installation", 0, "stdout", (
+                "DiskTest reinstall preview", "Status: preview", "Preview only — no installation changes", version)),
+            "managed-rc10-reinstall": ("disposable-installation", 0, "stdout", (
+                "DiskTest reinstall apply", "Status: unchanged", "Managed files and selected active version verified", version)),
+            "managed-rc10-repair-preview": ("disposable-installation", 0, "stdout", (
+                "DiskTest repair preview", "Files: create 1", "Preview only — no installation changes", version)),
+            "managed-rc10-repair": ("disposable-installation", 0, "stdout", (
+                "DiskTest repair apply", "Files: create 1", "Status: committed", "Managed files and selected active version verified", version)),
+            "managed-rc10-reset-preview": ("disposable-installation", 0, "stdout", (
+                "DiskTest reset preview", "User data and external products retained", "Preview only — no installation changes", version)),
+            "managed-rc10-reset": ("disposable-installation", 0, "stdout", (
+                "DiskTest reset apply", "Status: committed", "User data and external products retained", version)),
+            "managed-rc10-job-cancel": ("synthetic-installed-workload", 130, "stdout", (
+                "SIMULATION - no real device access", "Job history:", "historical evidence; settings only; fresh procedure approval required",
+                "HOLD — Testing interrupted; coverage is incomplete", "Full readback: not established")),
+            "managed-rc10-job-inspect": ("historical-inspection", 0, "stdout", (
+                "Historical job — no target accessed", "State: closed", "Outstanding native intents: 0", "Outstanding local intents: 0",
+                "read / read: 0 earlier accepted; 0 last-recorded not invalidated; 2147484160 without historical proof (bytes)",
+                "Inspecting grants no permission or runtime credit.")),
+        })
     if format_schema(version) == 2:
         rules["managed-status"] = ("disposable-installation", 0, "stdout", ("DiskTest status", "record-matches", version, "No changes"))
         rules["inventory-selector"] = ("fixture-provider", 0, "stdout", ("Page:", "1/2", "2/2", "Choose a row number actually shown",
@@ -130,6 +159,8 @@ INPUTS = ("tools/capture_routes_rc5.py", "tools/verify_route_gallery_rc5.py",
           "install.py", "tools/disktest_launcher.py", "tests/generate_previews_07.py",
           "tests/generate_previews_06.py", "tests/generate_mock_buffers.py", "tools/source_metadata.py",
           "tools/validation_lanes.py")
+if VERSION == "0.9.0-rc.10":
+    INPUTS += ("tools/capture_rc10_correction.py", "tests/test_rc10_local_remedy.py", "tests/test_rc10_recovery.py", "tests/test_evidence_07.py")
 
 
 def digest(raw):
@@ -266,7 +297,8 @@ def verify_route_gallery(root, version, directory=None):
         require(row["scope"] == rules[name][0] and bool(row["command"]) and
                 all(isinstance(x, str) for x in row["command"]), "Missing actual route identity: " + name)
         if name in ("managed-upgrade","managed-repeat","managed-reinstall","managed-shell-install",
-                    "managed-custom-install","managed-portable-install","managed-companion-reference","managed-external-reference"):
+                    "managed-custom-install","managed-portable-install","managed-companion-reference","managed-external-reference",
+                    "managed-rc10-reinstall-preview","managed-rc10-reinstall","managed-rc10-repair-preview","managed-rc10-repair"):
             command = row["command"]
             require("--source" in command and command.index("--source")+1 < len(command)
                     and command[command.index("--source")+1].endswith(".zip"),
@@ -277,6 +309,20 @@ def verify_route_gallery(root, version, directory=None):
                         "--expected-sha256" in command and command.index("--expected-sha256") + 1 < len(command) and
                         command[command.index("--expected-sha256") + 1] == selected,
                         "Current managed ZIP route lacked the bound selected archive digest")
+        if name.startswith("managed-rc10-"):
+            command = row["command"]
+            if name == "managed-rc10-job-cancel":
+                require(Path(command[0]).name == "disktest" and command[1:3] == ["--simulate", "cancel"] and
+                        "--no-log" in command and "--no-preferences" in command,
+                        "Installed cancellation screen lacks exact explicit simulated scope")
+            elif name == "managed-rc10-job-inspect":
+                require(Path(command[0]).name == "disktest" and command[1:3] == ["job", "inspect"] and
+                        len(command) > 3 and Path(command[3]).name.endswith(".job.jsonl"),
+                        "Installed inspection screen lacks the actual job target-free route")
+            else:
+                require(Path(command[0]).name == "disktest-manage" and
+                        ("--apply" in command) is (not name.endswith("-preview")),
+                        "Managed maintenance screen lacks deliberate preview/apply distinction")
         by_file = {}
         for record in row["files"]:
             filename = record["file"]
@@ -321,6 +367,17 @@ def verify_route_gallery(root, version, directory=None):
                         and int.from_bytes(png[16:20], "big") == frame["pixel_width"]
                         and int.from_bytes(png[20:24], "big") == frame["pixel_height"],
                         "Route PNG dimensions changed: " + filename)
+    if version == "0.9.0-rc.10":
+        cancel = next(row for row in cases if row["name"] == "managed-rc10-job-cancel")
+        inspection = next(row for row in cases if row["name"] == "managed-rc10-job-inspect")
+        history_path = inspection["command"][3]
+        cancelled_output = (directory / "managed-rc10-job-cancel.stdout").read_text(encoding="utf-8")
+        require(cases.index(cancel) < cases.index(inspection) and
+                cancel["command"][0] == inspection["command"][0] and
+                "--recovery-state-dir" in cancel["command"] and
+                Path(history_path).parent == Path(cancel["command"][cancel["command"].index("--recovery-state-dir")+1]) and
+                "".join(history_path.split()) in "".join(cancelled_output.split()),
+                "Installed historical inspection is not bound to the actual preceding cancelled job")
     require({p.name for p in directory.iterdir()} == files, "Unbound route gallery member")
     require(manifest["ordinary_account"] is True and manifest["managed_checks"]["operator_file_preserved"] is True
             and manifest["managed_checks"]["preview_no_prefix"] is True

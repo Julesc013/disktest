@@ -1,5 +1,9 @@
 # DiskTest 0.9.0 development and crash-recovery checkpoint
 
+## 12 December 2026 AEDT — complete current representative software screen review
+
+Recovered the original S58/hosted failure, then extended the nine actual current route identities and eleven semantic bindings. [Independent complete text replay](0.9.0/rc10/receipts/w7-current-screen-routes-green-20261212.md) at local `8a1acbd`, remote equal tree `06b8946`: 275 transcript invocations, 131 startup sessions/418 viewports/1,239 prompts, 19 control sessions/44 viewports, 147 route cases/210 viewports, 82 registered software screen contracts/434 real bindings passed. Review closure does not claim actual human usability or physical devices. Keep final exact-source rerun after subsequent fixes; next reproduce and correct the workshop-scale ENODATA read admission mismatch. No release/main changes.
+
 ## 12 December 2026 AEDT — actual installed synthetic qualification and independent restart
 
 Starting remote `3aa88d479944505c8848582007f8ab1a176fa8db`; [red witness](0.9.0/rc10/receipts/w7-installed-job-journey-red-20261212.md). Exact local package/direct installed entry at `4b1a0b9` (remote equal tree `737cd912`): [145/145 ordinary-account installer/lifecycle and actual synthetic job/review checks](0.9.0/rc10/receipts/w7-installed-job-journey-green-20261212.md), four formats/checksums, 38 passing focused methods including eight concurrent job records. The installed procedure completed a synthetic recovered read, correctly retained a cancelled job, declined fresh work after saved-setting adoption and performed a newly approved run with independent job/epoch. Zero physical target operations. Administrator, actual hardware, final exact-source hosted and screen evidence remain open. Next complete current terminal mapping and integrated qualification; no release or main changes.

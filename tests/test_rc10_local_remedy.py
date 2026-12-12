@@ -155,7 +155,7 @@ class CapturedKernelExecution(execution_flow.Execution):
                 self.runner.simulated = True
 
 
-def run_medium(root, fault="medium", ledger=True, **kwargs):
+def run_medium(root, fault="medium", ledger=True, show_plan=False, **kwargs):
     buf = io.StringIO()
     with contextlib.redirect_stdout(buf):
         ui = terminal_ui.UI(color="never")
@@ -167,6 +167,9 @@ def run_medium(root, fault="medium", ledger=True, **kwargs):
         capabilities.snapshot_tool_availability(cfg, device, runner)
         cfg.command_backends["kernel"] = "journalctl"
         policy = plan_model.derive_policy(device, cfg)
+        if show_plan:
+            from disktest_core import operator_review
+            operator_review.print_plan(device, cfg, policy, plan_model.build_plan(device, cfg, policy), ui, proposal=True)
         plan_model.approve_plan(device, cfg, policy)
         engine = CapturedKernelExecution(device, cfg, runner, probe, ui)
         if ledger:

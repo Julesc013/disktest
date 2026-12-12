@@ -49,7 +49,11 @@ WORKSHOP_PREDECESSORS = {
 
 
 def workshop_predecessor(version):
-    return WORKSHOP_PREDECESSORS.get(version)
+    previous = WORKSHOP_PREDECESSORS.get(version)
+    numbered = re.fullmatch(r"0\.9\.0-rc\.(\d+)", version)
+    if numbered and int(numbered.group(1)) >= 8 and previous is None:
+        raise ValueError("Candidate %s has no reviewed previous-version source" % version)
+    return previous
 
 
 

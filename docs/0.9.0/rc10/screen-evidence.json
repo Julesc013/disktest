@@ -312,8 +312,12 @@
           "case": "config-template",
           "frame": "config-template-result.png",
           "tokens": [
-            "\"schema_version\": 3",
-            "\"preferences\""
+            "\"schema_version\": 4",
+            "\"preferences\"",
+            "\"operator_log_dir\"",
+            "\"internal_debug_dir\"",
+            "\"recovery_state_dir\"",
+            "\"qualification_report_dir\""
           ]
         }
       ],
@@ -343,7 +347,8 @@
             "Log level [None]",
             "None | Concise | Normal | Verbose | Debug",
             "internal Debug remains on",
-            "None disables the optional operator file and its recovery companion only"
+            "None disables the optional operator file and its legacy settings companion only",
+            "Qualifying jobs keep independent state"
           ]
         },
         {
@@ -362,7 +367,8 @@
             "Log level [None]",
             "None | Concise | Normal | Verbose | Debug",
             "internal Debug remains on",
-            "None disables the optional operator file and its recovery companion only"
+            "None disables the optional operator file and its legacy settings companion only",
+            "Qualifying jobs keep independent state"
           ]
         },
         {
@@ -383,7 +389,8 @@
             "Log level [None]",
             "None | Concise | Normal | Verbose | Debug",
             "internal Debug remains on",
-            "None disables the optional operator file and its recovery companion only"
+            "None disables the optional operator file and its legacy settings companion only",
+            "Qualifying jobs keep independent state"
           ]
         },
         {
@@ -404,7 +411,8 @@
             "Log level [None]",
             "None | Concise | Normal | Verbose | Debug",
             "internal Debug remains on",
-            "None disables the optional operator file and its recovery companion only"
+            "None disables the optional operator file and its legacy settings companion only",
+            "Qualifying jobs keep independent state"
           ]
         },
         {
@@ -425,7 +433,8 @@
             "Log level [None]",
             "None | Concise | Normal | Verbose | Debug",
             "internal Debug remains on",
-            "None disables the optional operator file and its recovery companion only"
+            "None disables the optional operator file and its legacy settings companion only",
+            "Qualifying jobs keep independent state"
           ]
         },
         {
@@ -446,7 +455,8 @@
             "Log level [None]",
             "None | Concise | Normal | Verbose | Debug",
             "internal Debug remains on",
-            "None disables the optional operator file and its recovery companion only"
+            "None disables the optional operator file and its legacy settings companion only",
+            "Qualifying jobs keep independent state"
           ]
         },
         {
@@ -1618,7 +1628,7 @@
         {
           "catalog": "startup",
           "case": "settings-strict-read-unavailable",
-          "frame": "settings-strict-read-unavailable-effective-coverage.png",
+          "frame": "settings-strict-read-unavailable-plan.png",
           "tokens": [
             "Required read: UNSUPPORTED",
             "Strict fio engine unavailable: io_uring",
@@ -1628,7 +1638,7 @@
         {
           "catalog": "startup",
           "case": "settings-preserved-ssd-coverage",
-          "frame": "settings-preserved-ssd-coverage-effective-coverage.png",
+          "frame": "settings-preserved-ssd-coverage-plan.png",
           "tokens": [
             "BLOCKED: Selected data preservation",
             "Missing required evidence prevents PASS"
@@ -2239,8 +2249,7 @@
           "case": "settings-strict-read-unavailable",
           "frame": "settings-strict-read-unavailable-effective-coverage.png",
           "tokens": [
-            "read unsupported; Strict fio engine unavailable: io_uring",
-            "Completion cannot PASS"
+            "read unsupported; Strict fio engine unavailable: io_uring"
           ]
         },
         {
@@ -2250,6 +2259,15 @@
           "tokens": [
             "No qualified direct-read backend available",
             "Required read: UNSUPPORTED"
+          ]
+        },
+        {
+          "catalog": "startup",
+          "case": "settings-strict-read-unavailable",
+          "frame": "settings-strict-read-unavailable-plan.png",
+          "tokens": [
+            "Required read: UNSUPPORTED",
+            "Completion cannot PASS"
           ]
         }
       ],

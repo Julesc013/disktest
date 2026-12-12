@@ -2,7 +2,51 @@
 
 12 December 2026 AEDT. This is an intermediate development record, not a completed release. It distinguishes code present on GitHub from work in progress and physical acceptance.
 
-## Updated integrated checkpoint — 18:38 AEDT
+## Current review — after performance correction
+
+The previous checkpoint has advanced to verified GitHub dev `2442c5ee2e928ecab471bfdeae5c36d7b9bc9d9f`, exact local `1e2fcad7e0385a9ad2aa4c76397c68933418aa39` tree `52a9456f39ffe4fb27230add53b5b85d3fa0e0f8`. The working integration subsequently retains the passing performance receipt. [Raw exact-input offline receipts](receipts/software-checkpoints/README.md), [current package audit](receipts/installer-package-6365372.md), [performance receipts including failed and passed runs](receipts/w7-local-profiles/README.md) and [stage-level review](STAGE-RECOVERY-AUDIT.md) provide the detailed evidence. Only the earlier intermediate package, software and capture sources are credited for their exact scope.
+
+- Corrected full local suite at `764425b`: 2,455 methods, **2,441 passed, 14 skipped, 0 failed, 0 errors**, source/test/fixtures unchanged. Missing native fio is not a pass.
+- Current synthetic CLI at `6365372`: **51/51**, source unchanged under version-aware independent recovered-result checks.
+- Four actual formats at `6365372`: twice built bit-identically; 12,210 extracted verifier checks, 10 entry-point / public-delivery smoke checks (local assets, not a public release), 114 managed lifecycle checks. ZIP 121,860,790 B; 12,356,938 B below 128 MiB cap. System write scope refused without elevation; administrator scope unavailable here.
+- Exact paired gate `e317223`: **pass**, 100 measured fresh processes. HDD median wall +10.1%, SSD +13.7%, restricted -14.3%, encrypted +8.5%, plan -12.1%; no failing RSS gate. Previous failures retained. Possible brief focused integration overlap recorded; no sample removed. It is not a physical throughput measurement.
+- Serialization equivalent-byte/fault/supervision controls followed by 55 integrated focused methods all passed; a new full suite on exact `e317223` is running. Version-scoped capture and package qualification run is separate. Native disposable-file harness failed at unavailable fio executable; ext4 tools and administrator scope also missing.
+- Hosted [nonpublishing preflight](https://github.com/Julesc013/disktest/actions/runs/48948691494) succeeded at dev `2442c5e`; [Verify](https://github.com/Julesc013/disktest/actions/runs/48948691438) queued when inspected. Earlier runs may cancel on dev updates; final frozen inputs must finish. Readiness register remains open.
+
+### Corrective requirement disposition
+
+Every row below is a *development implementation disposition*, not acceptance of the full T10 matrix. Positive synthetic and negative fixture evidence is distinguished from operator, company and physical work.
+
+| ID | Implemented / investigated | Outstanding evidence or implementation boundary |
+| --- | --- | --- |
+| R10-01 | Shared ATA representation/selection binding; exact geometry, identity and target check; field-derived and mismatch controls. | Representative real bridge/controller/target selection. |
+| R10-02 | Typed SMART roles, optional capability alternatives, zero vs nonzero counters, required narrower observation fails closed. | Actual narrower observation during physical HPE procedures; historic missing responses cannot be invented. |
+| R10-03 | SCSI current readiness, explicit activity and restriction separately; bounded attempts and unresolved response controls. | Known-active/idle physical controls; original Samsung zero progress/descriptor status still unresolved. |
+| R10-04 | Diagnostic-only baseline retained owned SMART source and independent completeness validator. | Physical replay, final exact candidate qualification. |
+| R10-05 | ENODATA/fio errno semantics; grouped CDB/sense/request/sector and clocks; exact bounded diagnostic and conditional correction. | Real same drive/controller/path isolation and conflicting clock relation unresolved. |
+| R10-06 | Prior ownership/worker exit guards remain; exact temporary host-buffer barrier retry and new state/transport tests, no lost custody. | Local native fio skip; actual long overnight reader/HBA/parallel workload. |
+| R10-07 | Mandatory independent job ledger and durable intent/settled proof; historical current/invalidated ranges and bounded inspection. | Native crash/reboot, multi-hour history and true persistent reauthorization; only settings-only restart implemented. |
+| R10-08 | Verified archive, managed lifecycle, repair/reset/rollback/purge, exact ZIP and guide tests. | Actual final integrated administrator and unassisted operator route, complete managed launch race proof. |
+| R10-09 | Current defaults and canonical result/why/next; separate private Debug/job/output directory and exact evidence. | Remaining Normal word target and actual operator comprehension. |
+| R10-10 | Failure-first red/green remote fixtures, historical replay no fabricated source, version-pinned RC9 comparator and open readiness. | Actual complete interpreter/userspace/native and all requirement dispositions, physical pilot. |
+| R10-11 | Exact ranges, comparison and persistence separated; historical versus stage proof/invalidation, no inferred endpoint coverage. | Native backend/physical cache, optional discard geometries and specialist validation. |
+| R10-12 | Protocol-specific cause attribution and guard, preserve unknown/mixed cause. | Actual HBA/controller/path cross-testing, firmware/geometry/support envelope. |
+| R10-13 | In-run read/compare recovery and safe independent intervals with holes; recovery matrix audited all 14 stages. | Generalized mutation remedies at sample/metadata/filesystem/zero/teardown/firmware are not all implemented; unknown effects remain restricted. |
+| R10-14 | Correlated CDB and block position with precise independent fresh read, no guess from dd progress. | Archived HPE clocks conflict; fresh physical evidence. |
+| R10-15 | Reviewed scoped ATA/SCSI ordinary read-only-*principal* procedure can have one approved exact physical-sized write remedy; no default full overwrite HP/HPE. | Broader sample/compare/write-stage remedial routes, repeat cycles and actual media repair evidence. Preserve-data forbids any mutation. |
+| R10-16 | Clean/recovered/remediated PASS with complete independent proof; preserve original fault, genuine FAIL/HOLD/STOP. | Explicit company policy for newly proven defect growth; no waiver or assumed remap. |
+| R10-17 | Defaults 10 rounds, 3 write cap, 3 stable, 900 s/32 regions/7,200 s; overlap budget, zero and Stop controls; actual one local attempt today. | Multi-cycle write policy needs separate effect proofs; multi-hour budget and sustained resource tests. |
+| R10-18 | Exact owned proof per kind and stage, expected data and generation invalidation, accepted vs historic coverage. | Complete native workload/fault-injection and physical verification limits. |
+| R10-19 | Explicit failure dependencies, all-stage audit, safe compare and temporary exact barrier routes; obsolete unproved direct zero retest removed. | No automatic ambiguous GPT, sample, filesystem, discard, firmware or detach replay. T10-25–31 remain partial. |
+| R10-20 | Bold focus, Unicode/ASCII/capability fallback, Ctrl+C custody/details, summary comparison and actual captures. | 25% broad word target not established; all 82 exact screen rows and observed operator acceptance outstanding until final review. |
+| R10-21 | Four paths, schema-4 adoption/save/reset, editor, exact file overrides and backing checks. | Real sudo/root/ordinary launch and physical off-target storage qualification. |
+| R10-22 | Independent mandatory job history, off-target destination/ownership, bounded inspection, mandatory close before optional report, fail-closed controls. | Native crash/power-loss and long parallel runs; exact final installer/admin lifecycle. |
+
+### Release decision
+
+The appropriate target remains an RC10 *prerelease*, never automatic stable promotion. All R5-G1–G9 must be source-bound, reviewed and sealed before the candidate branch is created. G10 public byte verification follows actual publication; G11 physical/operator/company and distinct stable source are separate. An offline clean suite, successful ordinary-user install or current paired pass cannot establish all these gates. No tag or publication has been attempted, and physical devices were not accessed. The user authorized release only when the applicable gates genuinely pass.
+
+## Earlier updated integrated checkpoint — 18:38 AEDT
 
 The runtime/installer/testing slices have advanced through verified remote dev `449a7376121cb54fac24b521a6768351d326f165` (local `764425b95b2f446a22dfdd837ef042b8a0a39734`, tree `07881adb1a99765413d1bd536da9b5504df5e9dd`). Later capture/verification corrections must still be integrated and tested. No candidate tag was made.
 

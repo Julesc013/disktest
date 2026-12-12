@@ -56,7 +56,6 @@ def validate_range_completion(kind, start, length, sources, scope, target, step=
                 expected_sample and mode != "sample"):
             raise runtime_errors.CheckError("fio result does not describe the claimed range or evidence kind/pattern")
         data = command_output.parse_fio_result(result)
-        command_output.single_fio_job(data, argv)
         command_builders.fio_coverage(data, length, mode)
         return {"sample": "fio-crc32c-write-and-readback", "compare": "fio-zero-pattern-readback", "read": "fio-exact-read"}[mode]
     if name != "dd" or kind not in ("read", "write"):

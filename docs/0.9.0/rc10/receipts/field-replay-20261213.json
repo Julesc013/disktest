@@ -1,0 +1,264 @@
+{
+  "runtime": "3988ba2889f93c0f52aa0c82ad8a535443694b390cfbbbb5130ddf66bcd29347",
+  "source": "private derived fixtures, no raw archive recovery or hardware access",
+  "files_indexed": 170,
+  "archive_members_rechecked": 0,
+  "derivative_files_hashed": 11,
+  "groups": 91,
+  "classes": {
+    "inventory sighting only": 8,
+    "direct disk observation": 68,
+    "controller member observation": 10,
+    "possible shortened ID": 4,
+    "logical volume sighting": 1
+  },
+  "historical_projections": {
+    "insufficient inputs": 25,
+    "ssd": 24,
+    "inventory": 3,
+    "hdd": 39
+  },
+  "counts": {
+    "observations": 750,
+    "indirect": 551,
+    "unique_complete_observations": 78,
+    "preserve_controls": 78,
+    "forced_528_controls": 78,
+    "duplicates_within_group": 108,
+    "missing_fields_or_zero_capacity": 13,
+    "nonstandard_format_restricted": 3
+  },
+  "groups_by_route": {
+    "insufficient inputs": 25,
+    "ssd": 24,
+    "inventory": 3,
+    "hdd": 39
+  },
+  "observations_by_route": {
+    "ssd": 32,
+    "inventory": 3,
+    "hdd": 43
+  },
+  "changes": {
+    "required_steps": 3
+  },
+  "shape_counts": [
+    [
+      "ata",
+      512,
+      512,
+      "hdd",
+      "hdd",
+      1
+    ],
+    [
+      "ata",
+      512,
+      512,
+      "ssd",
+      "ssd",
+      11
+    ],
+    [
+      "ata",
+      512,
+      4096,
+      "hdd",
+      "hdd",
+      7
+    ],
+    [
+      "ata",
+      512,
+      4096,
+      "ssd",
+      "ssd",
+      3
+    ],
+    [
+      "ata",
+      512,
+      8192,
+      "ssd",
+      "ssd",
+      2
+    ],
+    [
+      "nvme",
+      512,
+      0,
+      "ssd",
+      "ssd",
+      6
+    ],
+    [
+      "nvme",
+      512,
+      512,
+      "ssd",
+      "ssd",
+      1
+    ],
+    [
+      "scsi",
+      512,
+      0,
+      "hdd",
+      "hdd",
+      21
+    ],
+    [
+      "scsi",
+      512,
+      4096,
+      "hdd",
+      "hdd",
+      8
+    ],
+    [
+      "scsi",
+      512,
+      4096,
+      "ssd",
+      "ssd",
+      9
+    ],
+    [
+      "scsi",
+      520,
+      4160,
+      "hdd",
+      "inventory",
+      2
+    ],
+    [
+      "scsi",
+      528,
+      0,
+      "hdd",
+      "inventory",
+      1
+    ],
+    [
+      "scsi",
+      4096,
+      0,
+      "hdd",
+      "hdd",
+      5
+    ],
+    [
+      "scsi",
+      4096,
+      4096,
+      "hdd",
+      "hdd",
+      1
+    ]
+  ],
+  "same_hour_history": {
+    "rows": [
+      6,
+      7
+    ],
+    "advanced": "accepted",
+    "unchanged": "no credit",
+    "reversed": "no credit"
+  },
+  "rc9_index": {
+    "sessions": 9,
+    "commands": 538,
+    "streams": 1076,
+    "sequence_inversions": 0,
+    "stream_issues": 0,
+    "nonzero_by_tool": {
+      "smartctl": 54,
+      "fuser": 1,
+      "dd": 1
+    },
+    "actors": {
+      "terminated": 538
+    }
+  },
+  "reviewed_work_commit": "02e4551a707731ff89022ba8f8178465b7fb2b21",
+  "dd_regular_files": {
+    "dd": "dd (coreutils) 9.7",
+    "rows": [
+      [
+        512,
+        512,
+        "exact"
+      ],
+      [
+        512,
+        4608,
+        "short"
+      ],
+      [
+        512,
+        512,
+        "zero checked independently"
+      ],
+      [
+        4096,
+        4096,
+        "exact"
+      ],
+      [
+        4096,
+        8192,
+        "short"
+      ],
+      [
+        4096,
+        4096,
+        "zero checked independently"
+      ],
+      [
+        4194816,
+        4194816,
+        "exact"
+      ],
+      [
+        4194816,
+        4198912,
+        "short"
+      ],
+      [
+        4194816,
+        4194816,
+        "zero checked independently"
+      ],
+      [
+        8392704,
+        8392704,
+        "exact"
+      ],
+      [
+        8392704,
+        8396800,
+        "short"
+      ],
+      [
+        8392704,
+        8392704,
+        "zero checked independently"
+      ]
+    ]
+  },
+  "physical_qualification": false,
+  "shape_columns": [
+    "protocol",
+    "logical_bytes",
+    "physical_bytes_or_zero_if_unknown",
+    "media",
+    "policy_profile",
+    "unique_observations"
+  ],
+  "changed_requirements": "Three SCSI 520/528-byte observations now require baseline instead of the historical inventory stage. All three remain restricted to diagnostics.",
+  "dd_columns": [
+    "disposable_file_size",
+    "requested_bytes",
+    "observed_result"
+  ]
+}

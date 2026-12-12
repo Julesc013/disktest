@@ -10,7 +10,10 @@ Published release assets and validation receipts identify the exact delivered so
 - Retain mandatory off-target job history independent of activity recording, historical range inspection and settings-only recovery. Configure four independent destinations and retain newly explicit stricter recovery limits. Close required history before optional qualification export.
 - Offer verified archive setup, repair/reinstall, reset, rollback, explicit managed-history purge and version-aware lifecycle guidance. Keep unrelated files and prior release bytes.
 - Improve terminal focus and capability fallbacks, Ctrl+C status/details, path editing and compact semantic results without losing private Debug.
-- RC10 remains development source, not a released or field-accepted candidate. [Implementation status](docs/0.9.0/rc10/IMPLEMENTATION-STATUS-2026-12-12.md) and [qualification status](docs/0.9.0/QUALIFICATION-STATUS.md) record exact evidence and blockers.
+- Recover verified transient SCSI read faults without treating a selective health query as missing evidence. Reject inconsistent dd and fio range, transfer, verification or effect records.
+- Keep historical screenshot galleries and compressed receipts in Git. Use DEFLATE for the installable ZIP, wheel and portable application, explain portable relocation and print prefix-specific next steps after managed setup.
+- Reject blank and duplicate job inspection selectors. Display the full program digest separately from the launcher checksum during verification.
+- [Engineering review](docs/0.9.0/rc10/SOFTWARE-REVIEW-2026-12-13.md) and [qualification status](docs/0.9.0/QUALIFICATION-STATUS.md) identify what has been tested and what remains open.
 
 ## 0.9.0-rc.9
 

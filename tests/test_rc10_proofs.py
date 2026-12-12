@@ -145,7 +145,7 @@ class ObligationWitnesses(unittest.TestCase):
         with self.assertRaises(runtime_errors.CheckError):
             self.ledger.record_range("read", 0, 8192, result, step="read", scope=self.scope)
 
-    def incident_chain(self, short=False):
+    def incident_chain(self, short=False, intervening=False):
         self.runner.device = self.device
         argv = command_builders.read_command(self.device.path, 8192)
         original = self.runner.command_finished(models.CommandResult(argv, 0 if short else 1,
@@ -159,25 +159,28 @@ class ObligationWitnesses(unittest.TestCase):
         pre = self.source(smart, json.dumps(self.runner.telemetry(False)))
         with mock.patch.dict(dispatch.RECOVERY_ROUTES, {"fault-observation": 900.0}):
             route = controller.route("fault-observation", original, self.target.epoch)
-        stable = []
+        stable, intervening_sources = [], []
         # Distinct admitted argv still perform exactly the same byte interval;
         # no second runtime dispatch interpretation is used by the oracle.
         for bs in ("4M", "4096", "512"):
             check = command_builders.read_range_command(self.device, self.device.path, 0, 4096)
             check = ["bs=" + bs if arg.startswith("bs=") else arg for arg in check]
-            recovered = controller.dispatch(route, check, lambda: self.source(check, stderr="4096 bytes copied\n"),
+            recovered = controller.dispatch(route, check, lambda: self.runner.run(check),
                                             before_launch=lambda: None)
             stable.append(recovered)
+            if intervening and len(stable) == 1:
+                # Exact status-zero short receipt is still a failed proof.
+                intervening_sources.append(self.source(check, stderr="512 bytes copied\n"))
         last = stable[-1]
         self.ledger.record_range("read", 0, 4096, last, step="read", scope=self.scope)
         check = command_builders.read_range_command(self.device, self.device.path, 4096, 4096)
-        remainder = controller.dispatch(route, check, lambda: self.source(check, stderr="4096 bytes copied\n"),
+        remainder = controller.dispatch(route, check, lambda: self.runner.run(check),
                                         before_launch=lambda: None)
         self.ledger.record_range("read", 4096, 4096, remainder, step="read", scope=self.scope)
         post = self.source(smart, json.dumps(self.runner.telemetry(False)))
         # The production recovery coordinator retains these owned objects
         # through validation. Runner's native-result cache is weakly held.
-        self.incident_sources = [original, pre, post, remainder] + stable
+        self.incident_sources = [original, pre, post, remainder] + stable + intervening_sources
         return finding, {"remedy":"incident-read-recovery", "incident_id":"synthetic-incident",
             "stable_ids":[x.provenance.command_id for x in stable],
             "accepted_ids":[last.provenance.command_id, remainder.provenance.command_id],
@@ -209,6 +212,25 @@ class ObligationWitnesses(unittest.TestCase):
         with self.assertRaises(runtime_errors.CheckError):
             self.ledger.resolve(finding, "Separate medium evidence remains", evidence)
         self.assertEqual(finding["state"], "unresolved")
+
+    def test_incident_closure_refuses_intervening_short_read(self):
+        finding, evidence = self.incident_chain(intervening=True)
+        with self.assertRaises(runtime_errors.CheckError):
+            self.ledger.resolve(finding, "Short read interrupted stability", evidence)
+        self.assertEqual(finding["state"], "unresolved")
+
+    def test_incident_closure_refuses_new_effect_after_stable_checks(self):
+        finding, evidence = self.incident_chain()
+        effect = command_builders.zero_range_command(self.device, self.device.path, 0, 4096)
+        self.ledger.note_effect("read", 0, 4096, self.scope, effect)
+        with self.assertRaises(runtime_errors.CheckError):
+            self.ledger.resolve(finding, "A read no longer proves this generation", evidence)
+
+    def test_incident_simulated_receipts_cannot_be_used_as_live_proof(self):
+        finding, evidence = self.incident_chain()
+        self.runner.simulated = False
+        with self.assertRaises(runtime_errors.CheckError):
+            self.ledger.resolve(finding, "No live kernel or native proof", evidence)
 
 
 class FaultWitnesses(unittest.TestCase):

@@ -88,6 +88,7 @@ class Execution:
         self.kernel_epoch = self.device.identity()
         self.kernel_seen = set()
         self._kernel_observation = None
+        self._kernel_boundary_observation = None
         self.optional_unavailable = {}
         self.recovery = recovery_control.recovery_controller(runner, config)
         self.outcome.recovery_events = self.recovery.events
@@ -1316,6 +1317,7 @@ class Execution:
                     cursor = command_output.journal_cursor(result.stdout)
                     if cursor:
                         self.kernel_context["cursor"] = cursor
+                        self._kernel_boundary_observation = result
             if not self.kernel_context.get("cursor"):
                 self.outcome.optional_gaps.append("Kernel cursor unavailable; the bounded time-window fallback may omit events after wall-clock changes")
         except runtime_errors.Cancelled:

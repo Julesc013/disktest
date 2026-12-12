@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Capture actual non-workload commands and ordinary disposable installations.
+"""Capture actual entry/control commands and disposable managed/synthetic jobs.
 
 No disk target, elevated install, network package acquisition, default prefix
 or real profile is used. The exact candidate runtime is captured; final
@@ -228,6 +228,39 @@ def run_capture(destination, text_only=False):
         execute("managed-rollback", manage(installer, "rollback", "--transaction", txn, "--apply"))
         execute("managed-old-version", [entry, "--version"])
         execute("managed-reinstall", install(installer, source_archive, True))
+        if VERSION == "0.9.0-rc.10":
+            # Actual independently encoded synthetic correction, not a mock
+            # screenshot; keep specific material transitions as true prefixes.
+            execute("rc10-correction-witness", base[:-1]+[ROOT/"tools/capture_rc10_correction.py"],
+                    frame_anchors=(("review", b"three exact reads are required."),
+                                   ("correcting", b"write not yet verified"),
+                                   ("verified", b"original incident retained")))
+            manager = prefix / "bin/disktest-manage"
+            selected = ["--source", source_archive, "--expected-sha256", formats["files"][source_archive.name]["sha256"]]
+            exact_entry = entry.read_bytes()
+            execute("managed-rc10-reinstall-preview", [manager, "reinstall", *selected])
+            execute("managed-rc10-reinstall", [manager, "reinstall", *selected, "--apply"])
+            require(entry.read_bytes() == exact_entry, "Explicit reinstall did not retain the selected entry")
+            # The missing entry is created only inside this isolated disposable
+            # installation. Neither real default prefix nor user data is touched.
+            entry.unlink()
+            execute("managed-rc10-repair-preview", [manager, "repair", *selected])
+            require(not entry.exists(), "Repair preview materialized the entry")
+            execute("managed-rc10-repair", [manager, "repair", *selected, "--apply"])
+            require(entry.read_bytes() == exact_entry, "Repair did not restore the exact owned entry")
+            execute("managed-rc10-reset-preview", [manager, "reset"])
+            execute("managed-rc10-reset", [manager, "reset", "--apply"])
+            state = root / "current-job-state"; debug = root / "current-job-debug"
+            state.mkdir(mode=0o700); debug.mkdir(mode=0o700)
+            execute("managed-rc10-job-cancel", [entry, "--simulate", "cancel", "--yes", "--job-checked", "--allow-destructive",
+                    "--no-preferences", "--no-log", "--inventory", "none", "--color", "never", "--progress", "plain",
+                    "--internal-debug-dir", debug, "--recovery-state-dir", state])
+            job, = state.glob("*.job.jsonl")
+            before_job = digest(job.read_bytes())
+            execute("managed-rc10-job-inspect", [entry, "job", "inspect", job, "--no-log", "--no-preferences",
+                                                  "--internal-debug-dir", debug, "--color", "never"])
+            require(digest(job.read_bytes()) == before_job and marker.read_bytes() == b"operator data stays\n",
+                    "Inspection or maintenance changed a retained job or unrelated data")
         execute("managed-recovery-preview", manage(installer, "recover"))
         execute("managed-uninstall-preview", manage(installer, "uninstall"))
         if not entry.is_file(): raise RuntimeError("Uninstall preview changed entrypoint")
@@ -301,7 +334,7 @@ def run_capture(destination, text_only=False):
     if before != runtime_binding(ROOT) or inputs != {name: digest((ROOT/name).read_bytes()) for name in INPUTS}:
         raise RuntimeError("Source/generator changed during capture")
     (destination/"route-manifest.json").write_text(json.dumps(manifest, indent=2)+"\n")
-    print("Captured %d actual non-workload/install routes" % len(cases))
+    print("Captured %d actual entry, control, install and synthetic routes" % len(cases))
 
 
 if __name__ == "__main__":

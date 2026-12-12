@@ -1536,6 +1536,18 @@
             "Log saved and synchronized",
             "Not started"
           ]
+        },
+        {
+          "catalog": "route",
+          "case": "managed-rc10-job-inspect",
+          "frame": "managed-rc10-job-inspect-result.png",
+          "tokens": [
+            "Historical job — no target accessed",
+            "Outstanding native intents: 0",
+            "read / read: 0 earlier accepted",
+            "2147484160 without historical proof",
+            "Inspecting grants no permission or runtime credit."
+          ]
         }
       ],
       "remaining": "Revalidate all declared current frame bindings on the exact integrated RC10 source, including new job/configuration and installer flows."
@@ -1642,6 +1654,18 @@
           "tokens": [
             "BLOCKED: Selected data preservation",
             "Missing required evidence prevents PASS"
+          ]
+        },
+        {
+          "catalog": "route",
+          "case": "rc10-correction-witness",
+          "frame": "rc10-correction-witness-review.png",
+          "tokens": [
+            "Conditional write domain",
+            "parent bytes 0 through 2147484159 inclusive",
+            "final 512 bytes excluded",
+            "131072 bytes of attempted local writes",
+            "exact block is unknown until diagnosis"
           ]
         }
       ],
@@ -3097,6 +3121,17 @@
             "Unchanged at zero",
             "PASS — Required tests completed"
           ]
+        },
+        {
+          "catalog": "route",
+          "case": "rc10-correction-witness",
+          "frame": "rc10-correction-witness-correcting.png",
+          "tokens": [
+            "Investigation range (not write authority)",
+            "Authorized zero-write range",
+            "1610612736 through 1610616831 inclusive (4096 bytes)",
+            "write not yet verified"
+          ]
         }
       ],
       "remaining": "Revalidate all declared current frame bindings on the exact integrated RC10 source, including new job/configuration and installer flows."
@@ -3413,6 +3448,17 @@
             "same read-only range",
             "Try this recovery route [No]"
           ]
+        },
+        {
+          "catalog": "route",
+          "case": "rc10-correction-witness",
+          "frame": "rc10-correction-witness-verified.png",
+          "tokens": [
+            "Remediated — continuing",
+            "Verified correction range",
+            "1610612736 through 1610616831 inclusive (4096 bytes)",
+            "original incident retained"
+          ]
         }
       ],
       "remaining": "Revalidate all declared current frame bindings on the exact integrated RC10 source, including new job/configuration and installer flows."
@@ -3611,6 +3657,16 @@
           "tokens": [
             "Result",
             "Next:"
+          ]
+        },
+        {
+          "catalog": "route",
+          "case": "managed-rc10-job-cancel",
+          "frame": "managed-rc10-job-cancel-result.png",
+          "tokens": [
+            "HOLD — Testing interrupted; coverage is incomplete",
+            "Full readback: not established",
+            "Still required"
           ]
         }
       ],
@@ -3933,6 +3989,16 @@
             "not-installed",
             "No changes"
           ]
+        },
+        {
+          "catalog": "route",
+          "case": "managed-rc10-reinstall-preview",
+          "frame": "managed-rc10-reinstall-preview-result.png",
+          "tokens": [
+            "DiskTest reinstall preview",
+            "Status: preview",
+            "Preview only — no installation changes"
+          ]
         }
       ],
       "remaining": "Revalidate all declared current frame bindings on the exact integrated RC10 source, including new job/configuration and installer flows."
@@ -4009,6 +4075,17 @@
           "tokens": [
             "disktest @CURRENT_VERSION@"
           ]
+        },
+        {
+          "catalog": "route",
+          "case": "managed-rc10-repair",
+          "frame": "managed-rc10-repair-result.png",
+          "tokens": [
+            "DiskTest repair apply",
+            "Files: create 1",
+            "Status: committed",
+            "Managed files and selected active version verified"
+          ]
         }
       ],
       "remaining": "Revalidate all declared current frame bindings on the exact integrated RC10 source, including new job/configuration and installer flows."
@@ -4049,6 +4126,16 @@
           "tokens": [
             "record-matches",
             "@CURRENT_VERSION@"
+          ]
+        },
+        {
+          "catalog": "route",
+          "case": "managed-rc10-reinstall",
+          "frame": "managed-rc10-reinstall-result.png",
+          "tokens": [
+            "DiskTest reinstall apply",
+            "Status: unchanged",
+            "Managed files and selected active version verified"
           ]
         }
       ],
@@ -4138,6 +4225,27 @@
             "\"journal_status\": \"rollback-pending\"",
             "\"recorded_conflicts\":",
             "\"writes_performed\": false"
+          ]
+        },
+        {
+          "catalog": "route",
+          "case": "managed-rc10-reset-preview",
+          "frame": "managed-rc10-reset-preview-result.png",
+          "tokens": [
+            "DiskTest reset preview",
+            "User data and external products retained",
+            "Preview only — no installation changes"
+          ]
+        },
+        {
+          "catalog": "route",
+          "case": "managed-rc10-reset",
+          "frame": "managed-rc10-reset-result.png",
+          "tokens": [
+            "DiskTest reset apply",
+            "User data and external products retained",
+            "Status: committed",
+            "Recovery/rollback transaction"
           ]
         }
       ],
@@ -4244,6 +4352,16 @@
           "frame": "installer-system-refusal-result.png",
           "tokens": [
             "System installation requires an explicitly elevated invocation"
+          ]
+        },
+        {
+          "catalog": "route",
+          "case": "managed-rc10-repair-preview",
+          "frame": "managed-rc10-repair-preview-result.png",
+          "tokens": [
+            "DiskTest repair preview",
+            "Files: create 1",
+            "Preview only — no installation changes"
           ]
         }
       ],

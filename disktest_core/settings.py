@@ -663,8 +663,6 @@ def validate_config(config, device=None):
             validate_setting_canonical(spec.name, getattr(config, spec.name))
         except argparse.ArgumentTypeError as exc:
             raise runtime_errors.CheckError(spec.name + ": " + str(exc)) from exc
-    if config.fault_write_rounds > config.fault_rounds:
-        raise runtime_errors.CheckError("Fault write rounds cannot exceed all fault rounds")
     if invocation:
         if config.log_level == 'none' and config.log_path is not None:
             raise runtime_errors.CheckError("An explicit log path conflicts with log level none")

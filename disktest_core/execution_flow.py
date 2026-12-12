@@ -92,6 +92,7 @@ class Execution:
         self.kernel_epoch = self.device.identity()
         self.kernel_seen = set()
         self._kernel_observation = None
+        self._kernel_boundary_observation = None
         self.optional_unavailable = {}
         self.recovery = recovery_control.recovery_controller(runner, config)
         self.fault_budget = incidents.Budget(config)
@@ -1236,12 +1237,54 @@ class Execution:
         item.sources.append(result.provenance.command_id)
         if not surface_recovery.incident_read_eligible(result, self.device.logical, self.runner):
             if result.returncode != 0 or result.interrupted or result.timed_out or result.skipped:
+                self.finding(command_contracts.command_failure_kind(result),
+                             "Replacement read has unresolved or different custody/cause",
+                             evidence=command_contracts.command_evidence(result))
+                if "path-or-media" in command_contracts.command_failure_causes(result):
+                    self.outcome.path_fault = True
                 raise runtime_errors.CheckError("Replacement read has unresolved or different custody/cause")
         try:
             self.fault_read_result(result, self.target(), start=start, length=length)
         except runtime_errors.CheckError:
             return result, False
         return result, True
+
+    def continue_read_holes(self, item, route, original, scope, start, length, target):
+        """Preserve an unresolved range and prove only independent read spans.
+
+        Ambiguous or explicit path/custody issues still terminate. A separate
+        settled read of a disjoint range confers only its own coverage.
+        """
+        if scope.mode != "read" or self.outcome.path_fault or self.outcome.media_failed or self.outcome.stopped_unsafe:
+            return False
+        if not self.runner.simulated and getattr(self, "_kernel_observation", None) is None:
+            return False
+        accepted = 0
+        for offset, count in ((scope.offset, start - scope.offset),
+                              (start + length, scope.offset + scope.length - start - length)):
+            if count <= 0:
+                continue
+            if not self.fault_budget.available(item):
+                break
+            result, valid = self.fault_read_attempt(item, route, original, offset, count)
+            if not valid:
+                # A new unresolved span is not proof of isolated damage.
+                self.incident_notice(item, "unresolved", "A separate read extent also failed; stop affected workload")
+                return False
+            self.record_range("read", offset, count, result, target)
+            self._stage_sources.append(result)
+            accepted += count
+        if not accepted:
+            return False
+        self.gate()
+        self.kernel_evidence()
+        if (self.outcome.path_fault or self.outcome.media_failed or self.outcome.stopped_unsafe
+                or not self.runner.simulated and getattr(self, "_kernel_observation", None) is None):
+            return False
+        message = "Read extent remains unverified: bytes %d through %d; safe disjoint spans tested" % (start, start + length - 1)
+        self.outcome.limitations.append(message)
+        self.incident_notice(item, "unresolved", message, next_action="Continue independent approved reads")
+        return True
 
     def recover_read_incident(self, original, finding, target):
         """Re-prove a settled read failure without inferring a media defect."""
@@ -1299,7 +1342,7 @@ class Execution:
                     stable.append(result)
             if len(stable) < 2:
                 self.incident_notice(item, "unresolved", "Repeated exact recheck did not establish stability")
-                return False
+                return self.continue_read_holes(item, route, original, scope, start, length, target)
             # Re-prove every remaining byte of the failed native request.
             # Independently settled work intervenes before the final recheck.
             for s, n in ((scope.offset, start - scope.offset),
@@ -1360,7 +1403,15 @@ class Execution:
         for checkpoint, count in ranges:
             for argv, length in command_builders.read_commands(self.device, self.config, target, count, checkpoint):
                 self.read_extent(argv, length, target, count_full)
-        self.ui.say("Exact direct-read coverage: %s bytes" % size, "PASS")
+        if self.active_step is not None and self.active_step.key == "read" and count_full:
+            accepted = result_model.coverage_bytes(self.evidence.stage_current_ranges("read", "read"))
+            if accepted == size:
+                self.ui.say("Exact direct-read coverage: %s bytes" % size, "PASS")
+            else:
+                self.ui.say("Exact direct-read coverage: %s / %s bytes; %s bytes unverified" %
+                            (accepted, size, size - accepted), "WARN")
+        else:
+            self.ui.say("Exact direct-read coverage: %s bytes" % size, "PASS")
 
     def read_extent(self, argv, length, target, count_full):
         recovered_finding = None
@@ -1406,7 +1457,7 @@ class Execution:
         try:
             scope = self.fault_read_result(result, target)
         except runtime_errors.CheckError:
-            finding = self.finding("range-incomplete", "Native status did not establish exact read coverage",
+            finding = self.finding("surface-count", "Native status did not establish exact read coverage",
                                    evidence=command_contracts.command_evidence(result))
             if count_full and self.recover_read_incident(result, finding, target):
                 return
@@ -1530,6 +1581,7 @@ class Execution:
                     cursor = command_output.journal_cursor(result.stdout)
                     if cursor:
                         self.kernel_context["cursor"] = cursor
+                        self._kernel_boundary_observation = result
             if not self.kernel_context.get("cursor"):
                 self.outcome.optional_gaps.append("Kernel cursor unavailable; the bounded time-window fallback may omit events after wall-clock changes")
         except runtime_errors.Cancelled:

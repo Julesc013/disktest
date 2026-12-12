@@ -94,6 +94,9 @@ class OutcomeAssessment:
     open_notices: Tuple[str, ...]
     disposition: str = "incomplete"
     exit_code: int = 130
+    pass_category: str = ""
+    drive_fault_confirmed: bool = False
+    execution_stopped_unsafe: bool = False
 
     @property
     def public_verdict(self):

@@ -155,7 +155,8 @@ def normalize_request(arguments):
             allowed = allowed | {"--config-json", "--inventory", "--inventory-timeout", "--inventory-command",
                                  "--apply", "--read-engine", "--read-engine-policy", "--read-depth", "--heartbeat",
                                  "--watch-seconds", "--stall-seconds", "--cooldown-seconds", "--max-temperature",
-                                 "--recovery", "--retries"}
+                                 "--recovery", "--retries", "--fault-rounds", "--fault-write-rounds",
+                                 "--fault-incident-seconds", "--fault-regions", "--fault-total-seconds"}
             if "--apply" in flags and not flags.intersection(("--config-save", "--config-reset")):
                 raise RequestError("--apply requires config save or config reset")
             if "--config-reset" in flags and ("--preferences-file" in flags or flags.intersection({"--operator-log-dir", "--internal-debug-dir", "--recovery-state-dir", "--qualification-report-dir"})):

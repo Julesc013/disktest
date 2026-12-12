@@ -1,0 +1,42 @@
+RC10 W5b independent closure baseline
+Evidence ledger source: ebb29541740582392c1282b9c2e5f399f450da4a
+Python 3.12.16
+Command: PYTHONPATH=tests python3 -B -m unittest -v test_rc10_proofs.ObligationWitnesses.test_complete_incident_chain_closes_generic_read_finding test_rc10_proofs.ObligationWitnesses.test_complete_incident_chain_closes_exact_short_transfer_finding test_rc10_proofs.ObligationWitnesses.test_incident_closure_refuses_missing_stale_or_wrong_scope_proof
+Closed synthetic runner, independently constructed receipt chains. Expected baseline refusals.
+
+test_complete_incident_chain_closes_generic_read_finding (test_rc10_proofs.ObligationWitnesses.test_complete_incident_chain_closes_generic_read_finding) ... ERROR
+test_complete_incident_chain_closes_exact_short_transfer_finding (test_rc10_proofs.ObligationWitnesses.test_complete_incident_chain_closes_exact_short_transfer_finding) ... ERROR
+test_incident_closure_refuses_missing_stale_or_wrong_scope_proof (test_rc10_proofs.ObligationWitnesses.test_incident_closure_refuses_missing_stale_or_wrong_scope_proof) ... ok
+
+======================================================================
+ERROR: test_complete_incident_chain_closes_generic_read_finding (test_rc10_proofs.ObligationWitnesses.test_complete_incident_chain_closes_generic_read_finding)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests/test_rc10_proofs.py", line 189, in test_complete_incident_chain_closes_generic_read_finding
+    self.ledger.resolve(finding, "All independently accepted read proofs and stability succeeded", evidence)
+  File "disktest_core/evidence_ledger.py", line 294, in resolve
+    return self.transition(finding, state, resolution, evidence)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "disktest_core/evidence_ledger.py", line 309, in transition
+    raise runtime_errors.CheckError("A later successful command cannot close a recorded path/media fault")
+disktest_core.runtime_errors.CheckError: A later successful command cannot close a recorded path/media fault
+
+======================================================================
+ERROR: test_complete_incident_chain_closes_exact_short_transfer_finding (test_rc10_proofs.ObligationWitnesses.test_complete_incident_chain_closes_exact_short_transfer_finding)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests/test_rc10_proofs.py", line 196, in test_complete_incident_chain_closes_exact_short_transfer_finding
+    self.ledger.resolve(finding, "Complete exact replacement verified", evidence)
+  File "disktest_core/evidence_ledger.py", line 294, in resolve
+    return self.transition(finding, state, resolution, evidence)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "disktest_core/evidence_ledger.py", line 311, in transition
+    self.validate_closure(record, state, evidence or {})
+  File "disktest_core/evidence_ledger.py", line 431, in validate_closure
+    raise runtime_errors.CheckError("Command finding closure has no supported cause-specific proof")
+disktest_core.runtime_errors.CheckError: Command finding closure has no supported cause-specific proof
+
+----------------------------------------------------------------------
+Ran 3 tests in 0.018s
+
+FAILED (errors=2)

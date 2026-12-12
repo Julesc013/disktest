@@ -60,6 +60,11 @@ def public_path(name):
             any(part in (".", "..") for part in parts) or
             any(ord(character) < 32 or ord(character) == 127 for character in name)):
         raise PackageError("Nonportable or unsafe tracked path: " + repr(name))
+    # Keep historical review bundles in the exact source tree. Never filter
+    # by extension outside the documentation receipt directories.
+    if (parts[0] == "docs" and "receipts" in parts[1:-1]
+            and name.endswith((".zip", ".gz", ".xz", ".zst"))):
+        return False
     return (not name.startswith(ARCHIVED_GALLERIES) and not EXCLUDED_PARTS.intersection(parts) and not name.endswith((".pyc", ".pyo")) and
             (name in ROOT_FILES or parts[0] in PUBLIC_DIRS))
 

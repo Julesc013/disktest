@@ -475,7 +475,7 @@ producers/readers, explicit/default logging, offline wheel/sdist lifecycle and
 ordinary-user managed upgrade/rollback/downgrade/uninstall. The intentional
 later-shell-edit conflict remains rollback-pending and preserves that edit.
 Independent review rehashed all twelve artifacts and 512 command streams.
-The [retained bundle](0.9.0/rc5/receipts/stable-rehearsal-20261207.zip) preserves
+The [retained bundle](https://github.com/Julesc013/disktest/blob/7404865745692b8fdfa843cf026d56844852dd09/docs/0.9.0/rc5/receipts/stable-rehearsal-20261207.zip) preserves
 all three attempts: two harness-fixture failures remain failed. No runtime
 source was changed, no real device was accessed and no release was published.
 This does not establish system installation, every shell, final gallery or full
@@ -523,7 +523,7 @@ integrated source/CLI/package checks. Stable rehearsal remains nonpublishing.
 The explicit-request correction is committed at `a3b40ca`. Hosted Verify on
 `c8c48ea` executed 2,018 methods: 2,013 passed and five methods failed through
 seven assertion/subtest entries; no errors or skips. The original downloaded
-3.12 [artifact](0.9.0/rc5/receipts/integration-c8c48ea-failed.zip) is preserved
+3.12 [artifact](https://github.com/Julesc013/disktest/blob/7404865745692b8fdfa843cf026d56844852dd09/docs/0.9.0/rc5/receipts/integration-c8c48ea-failed.zip) is preserved
 with its GitHub-reported SHA256. The 3.14 log showed the same failures. They
 asserted superseded blanket EMC/Sun inventory-only treatment and the earlier
 heartbeat phrase, rather than the corrected preservation/read/status contract.
@@ -1037,7 +1037,7 @@ full event/operation/screen acceptance remain open.
 The full detached `a8ba653` run passed 2,102 of 2,116 executed methods,
 with 14 specifically native-fio prerequisite skips, zero failures/errors,
 and unchanged source, tests and fixtures. Preserve the complete
-[suite receipt](0.9.0/rc5/receipts/suite-a8ba653.json.gz) and
+[suite receipt](https://github.com/Julesc013/disktest/blob/7404865745692b8fdfa843cf026d56844852dd09/docs/0.9.0/rc5/receipts/suite-a8ba653.json.gz) and
 [summary / subsequent correction](0.9.0/rc5/receipts/m4-recording-ui-20261207.json).
 The actual synthetic PTY collision journey exposed the inappropriate generic
 "Change drive" action during log setup. Replace it with explicit destination,

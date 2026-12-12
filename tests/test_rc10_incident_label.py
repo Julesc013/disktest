@@ -17,5 +17,6 @@ class IncidentLabelTests(unittest.TestCase):
         for fields in ({}, {"correction_start": 0, "correction_bytes": False},
                        {"correction_start": 4194304, "correction_bytes": 4096}):
             with self.subTest(fields=fields):
-                text = "\n".join(row[0] for row in incident_rows({**original, **fields}))
-                self.assertNotIn("Authorized correction:", text)
+                for state in ("checking", "correcting"):
+                    text = "\n".join(row[0] for row in incident_rows({**original, **fields, "state": state}))
+                    self.assertNotIn("Authorized correction:", text)

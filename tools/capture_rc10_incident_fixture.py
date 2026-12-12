@@ -188,6 +188,12 @@ def verify(directory):
         require(frame['source_sha256'] == digest(raw) and frame['viewport_sha256'] == digest(viewport) and
                 viewport == replay_viewport(ROOT, raw, COLUMNS, ROWS, frame['source_end_byte']), 'Frame not actual PTY replay')
         tokens = (FRAMES[frame['role']], 'Range:', 'Recovery:') if frame['role'] in FRAMES else ('PASS — Remediated', 'authorized local write', 'persistence and stability evidence', '4096 bytes', 'Next:')
+        if frame['role'] == 'correcting':
+            correcting, = [row for row in transitions if row['state'] == 'correcting']
+            suspect_start, suspect_length = correcting['range_start'], correcting['range_bytes']
+            tokens = (FRAMES['correcting'], 'Recovery:',
+                      'Suspect range: %s–%s bytes (length %s)' % (suspect_start, suspect_start + suspect_length - 1, suspect_length),
+                      'Authorized correction: %s–%s bytes (length %s)' % (start, start + length - 1, length))
         normalized = ''.join(viewport.decode().split())
         require(all(''.join(token.split()) in normalized for token in tokens), 'Missing real semantic incident viewport: ' + frame['role'])
     return {'runtime_tree_sha256': manifest['runtime_tree_sha256'], 'states': states, 'records': len(records),

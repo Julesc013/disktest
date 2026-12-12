@@ -951,7 +951,17 @@ def incident_rows(payload):
             rows.append(('  ' + title + ': ' + text_formatting.safe_text(value), "normal"))
     start, length = payload.get('range_start'), payload.get('range_bytes')
     if type(start) is int and type(length) is int and start >= 0 and length > 0:
-        rows.append(("  Range: %s–%s bytes (length %s)" % (start, start + length - 1, length), "normal"))
+        title = "Suspect range" if state == "correcting" else "Range"
+        rows.append(("  %s: %s–%s bytes (length %s)" % (title, start, start + length - 1, length), "normal"))
+        if state == "correcting":
+            correction_start, correction_length = payload.get('correction_start'), payload.get('correction_bytes')
+            if (type(correction_start) is int and type(correction_length) is int and
+                    correction_length > 0 and start <= correction_start and
+                    correction_start + correction_length <= start + length):
+                rows.append(("  Authorized correction: %s–%s bytes (length %s)" %
+                             (correction_start, correction_start + correction_length - 1, correction_length), "strong"))
+            else:
+                rows.append(("  Exact correction range not established in this observation", "warning"))
     causes = payload.get('causes')
     if isinstance(causes, (list, tuple)) and causes:
         rows.append(("  Causes: " + ", ".join(text_formatting.safe_text(item) for item in causes), "warning"))

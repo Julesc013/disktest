@@ -188,6 +188,18 @@ class RC10DeliveryTests(unittest.TestCase):
                 "docs/0.9.0/rc8/receipts/rc7-public-baseline.json", "docs/0.9.0/rc9/receipts/rc8-public-baseline.json",
                 "docs/0.9.0/rc10/receipts/rc9-public-baseline.json"])
 
+    def test_rc10_routes_include_precise_correction_and_actual_current_maintenance_and_history(self):
+        expected = {"rc10-correction-witness", "managed-rc10-reinstall-preview", "managed-rc10-reinstall",
+                    "managed-rc10-repair-preview", "managed-rc10-repair", "managed-rc10-reset-preview",
+                    "managed-rc10-reset", "managed-rc10-job-cancel", "managed-rc10-job-inspect"}
+        current = route_verifier.route_rules(RC10)
+        previous = route_verifier.route_rules(RC9)
+        self.assertTrue(expected <= set(current), sorted(expected - set(current)))
+        self.assertFalse(expected & set(previous))
+        self.assertTrue(any("Authorized zero-write range" in token for token in current["rc10-correction-witness"][3]))
+        self.assertTrue(any("no permission or runtime credit" in token for token in current["managed-rc10-job-inspect"][3]))
+        self.assertEqual(current["managed-rc10-job-cancel"][1], 130)
+
     def test_rc10_route_requires_schema4_and_rejects_stale_templates(self):
         current = json.dumps({"schema_version": 4, "preferences": {}}, indent=2) + "\n"
         self.assertEqual(route_verifier.verify_observation("config-template", 0, current.encode(), b"", version=RC10), current.encode())

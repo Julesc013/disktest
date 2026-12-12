@@ -8,9 +8,10 @@ from . import command_output
 from . import disk_health
 from . import models
 from . import runtime_errors
+from . import surface_recovery
 
 
-def validate_range_completion(kind, start, length, sources, scope, target):
+def validate_range_completion(kind, start, length, sources, scope, target, step=""):
     """Check native meaning separately from status, range arithmetic and ownership."""
     if any(not isinstance(item, models.CommandResult) for item in sources):
         raise runtime_errors.CheckError("Range evidence needs retained native command results")
@@ -41,21 +42,28 @@ def validate_range_completion(kind, start, length, sources, scope, target):
     argv, name = result.argv, Path(result.argv[0]).name
     options = {item.split("=", 1)[0].lstrip("-"): item.split("=", 1)[1] for item in argv[1:] if "=" in item}
     if name == "fio":
-        mode = "sample" if options.get("rw") == "write" else "compare" if options.get("verify") == "pattern" else "read"
+        extent = surface_recovery.checked_extent(argv, target.logical)
+        mode = extent.mode if extent is not None else ""
+        expected_sample = step in ("front", "tail")
         if (options.get("filename") != endpoint or options.get("size") != str(length) or
                 options.get("offset") != str(start - scope["base_offset"]) or
-                kind == "compare" and mode == "read" or kind == "write" and mode != "sample"):
-            raise runtime_errors.CheckError("fio result does not describe the claimed range or evidence kind")
+                mode not in ("sample", "compare", "read") or
+                mode == "sample" and not expected_sample and step not in ("", "direct-operation") or
+                step == "read" and kind == "read" and mode != "read" or
+                kind == "compare" and mode != ("sample" if expected_sample else "compare") and not (
+                    step == "direct-operation" and mode == "sample") or
+                kind == "write" and mode != "sample" or
+                step == "compare" and mode != "compare" or step == "zero" and mode != "compare" or
+                expected_sample and mode != "sample"):
+            raise runtime_errors.CheckError("fio result does not describe the claimed range or evidence kind/pattern")
         command_builders.fio_coverage(command_output.parse_fio_result(result), length, mode)
         return {"sample": "fio-crc32c-write-and-readback", "compare": "fio-zero-pattern-readback", "read": "fio-exact-read"}[mode]
     if name != "dd" or kind not in ("read", "write"):
         raise runtime_errors.CheckError("No data completion predicate for this command or range")
-    offset_key = "skip" if kind == "read" else "seek"
-    if (options.get(offset_key, "0") != str(start - scope["base_offset"]) or
-            ("skip" if kind == "write" else "seek") in options or
-            options.get("count") != str(length) or "count_bytes" not in options.get("iflag", "").split(",") or
-            kind == "read" and (options.get("if") != endpoint or options.get("of") != "/dev/null") or
-            kind == "write" and (options.get("if") != "/dev/zero" or options.get("of") != endpoint)):
+    extent = surface_recovery.checked_extent(argv, target.logical)
+    if (extent is None or extent.mode != ("read" if kind == "read" else "zero") or
+            extent.endpoint != endpoint or extent.offset != start - scope["base_offset"] or
+            extent.length != length or step in ("front", "tail", "compare")):
         raise runtime_errors.CheckError("dd result does not describe the claimed target, effect or exact byte count")
     matches = re.findall(r"(?:^|[\r\n])(\d+) bytes[^\r\n]*copied", result.stderr + result.stdout)
     if not matches or int(matches[-1]) != length or any(int(value) > length for value in matches):
@@ -71,9 +79,19 @@ def validate_stage_completion(key, sources, details, target):
     if key not in ("baseline", "post", "short", "long") and any(item.returncode != 0 for item in sources):
         raise runtime_errors.CheckError("An unsuccessful native command cannot complete this stage")
     if key in ("baseline", "post"):
-        if type(details.get("health_available")) is not bool or details["health_available"] and not any(
-                Path(argv[0]).name == "smartctl" and "--json=o" in argv for argv in commands):
+        available, identifier = details.get("health_available"), details.get("health_source_id", "")
+        if type(available) is not bool or not isinstance(identifier, str) or available != bool(identifier):
             raise runtime_errors.CheckError("Health assessment has no captured SMART observation")
+        if available:
+            selected = [item for item in sources if getattr(item.provenance, "command_id", "") == identifier]
+            if (len(selected) != 1 or Path(selected[0].argv[0]).name != "smartctl" or
+                    "--json=o" not in selected[0].argv or selected[0].argv[-1] != target.path):
+                raise runtime_errors.CheckError("Health assessment has no matching decoded SMART observation")
+            serial, model, wwn = target.identity[:3]
+            scoped_device = models.Device(target.path, model=model, serial=serial, wwn=wwn,
+                protocol=target.protocol, size=target.size, logical=target.logical, physical=target.physical,
+                controller=target.controller, nsid=target.nsid)
+            disk_health.validate_smart_binding(scoped_device, disk_health.smart_response(selected[0]))
     elif key in ("short", "long"):
         wanted = 1 if key == "short" else 2
         queries = [item for item in sources if Path(item.argv[0]).name == "smartctl" and "--json=o" in item.argv]

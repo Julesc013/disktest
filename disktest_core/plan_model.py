@@ -576,6 +576,7 @@ def plan_fingerprint(device, config, policy=None, steps=None):
     material = {
         "version": version_module.VERSION, "identity": device.identity(), "scope": device.lock_key(),
         "geometry": device.block_geometry, "native_capacity": device.native_capacity,
+        "ata_model_binding": device.ata_model_binding,
         "reviewed_layout": usage_module.layout_binding(device) if any(step.mutation for step in steps) else None,
         "diagnostic_gap": device.diagnostic_gap,
         "policy": config.policy_digest, "profile": policy.profile,

@@ -33,6 +33,7 @@ class Block:
     maximum: str = 'verbose'
     role: str = 'normal'
     layout: str = 'text'
+    live_transfer: object = None
 
     def visible(self, level):
         return level in HUMAN_LEVELS and HUMAN_LEVELS.index(self.minimum) <= HUMAN_LEVELS.index(level) <= HUMAN_LEVELS.index(self.maximum)
@@ -192,7 +193,13 @@ def smart_summary(obj, purpose):
     threshold, spare = health.get('available_spare_threshold'), health.get('available_spare')
     if type(threshold) is int and type(spare) is int and spare < threshold:
         parts.append('available spare %d%% below reported %d%% threshold' % (spare, threshold))
-    rows = [(purpose or 'SMART health') + ': ' + '; '.join(parts)]
+    # Keep the overall result and measured temperature together, but
+    # separate material counters so a long diagnostic does not hide them.
+    health_parts = [state]
+    if 'temperature' in health:
+        health_parts.append('%g C' % health['temperature'])
+    rows = [(purpose or 'SMART health') + ': ' + ' · '.join(health_parts)]
+    rows.extend(parts[len(health_parts):])
     rows.extend(health.get('invalid', ()))
     if health.get('temperature_note'):
         rows.append(health['temperature_note'])
@@ -680,6 +687,26 @@ class SurfaceView:
         if type(start) is int and type(length) is int and 0 <= start < start + length <= self.total:
             self.ranges = self.union(self.ranges, start, start + length)
 
+    def invalidate(self, payload):
+        """Forget only current overlapping proof; history stays in Debug."""
+        if payload.get("step") != self.key or payload.get("kind") != self.kind:
+            return
+        start, length = payload.get("range_start"), payload.get("range_bytes")
+        if type(start) is not int or type(length) is not int or not 0 <= start < start + length <= self.total:
+            return
+        end = start + length
+        keep = []
+        for lo, hi in self.ranges:
+            if hi <= start or lo >= end:
+                keep.append((lo, hi))
+            else:
+                if lo < start:
+                    keep.append((lo, start))
+                if hi > end:
+                    keep.append((end, hi))
+        self.ranges = keep
+        self.rate_samples.clear()
+
     def scope(self, view):
         from . import surface_recovery
         extent = surface_recovery.checked_extent(view.argv, self.logical)
@@ -715,30 +742,26 @@ class SurfaceView:
                         speed = (observed - confirmed) / elapsed
                 if done == scope.length:
                     phase = " · verifying"
-        if observed >= self.total:
-            # Even a final native sample is not a successful stage terminal.
-            observed = self.total
-            row = "%s · verifying %s; confirmed %s" % (self.label, text_formatting.readable_bytes(self.total),
-                                                       text_formatting.readable_bytes(confirmed))
-        else:
-            # Avoid rounding an almost-complete transfer to a premature 100.0%.
-            shown = min(observed, max(0, self.total - max(1, self.total // 2000 + 1)))
-            rate_time = shown / speed if speed and shown else None
-            row = text_formatting.compact_transfer(shown, self.total, rate_time, 100, self.label)
-            if observed != confirmed:
-                row += " · confirmed " + text_formatting.readable_bytes(confirmed)
-            row += phase
-        return Block(row + "\n", role="activity", layout="task_progress")
+        # Unverified native bytes never increase the stage bar. They may
+        # be shown separately as reported/in-flight, including while a
+        # persistence or comparison obligation is still unproved.
+        elapsed = confirmed / speed if speed and confirmed else None
+        scope = dict(done=confirmed, total=self.total, reported=observed,
+                     elapsed=elapsed, label=self.label, confirmed=True)
+        row = text_formatting.confirmed_transfer(confirmed, self.total, observed, elapsed, 100, self.label)
+        return Block(row + "\n", role="activity", layout="task_progress", live_transfer=tuple(scope.items()))
 
     def terminal_block(self, payload):
         status = payload["status"]
         confirmed = self.confirmed
         percent = 100.0 * confirmed / self.total
         # Completion is the stage owner's fact. A mismatch stays conspicuous.
-        body = "  %s  %s — %s / %s confirmed (%.2f%%)\n" % (
-            "OK" if status == "COMPLETE" and confirmed == self.total else
+        total_verified = status == "COMPLETE" and confirmed == self.total
+        suffix = " (%.2f%%)" % min(percent, 100.0 if total_verified else 99.99) if confirmed < self.total or total_verified else "; stage incomplete"
+        body = "  %s  %s — %s / %s confirmed%s\n" % (
+            "OK" if total_verified else
             "Coverage evidence incomplete" if status == "COMPLETE" else status, self.label,
-            text_formatting.readable_bytes(confirmed), text_formatting.readable_bytes(self.total), percent)
+            text_formatting.readable_bytes(confirmed), text_formatting.readable_bytes(self.total), suffix)
         if status != "COMPLETE":
             reason = payload.get("reason")
             if reason:
@@ -836,6 +859,8 @@ class NativeProjection:
         if surface:
             if kind == "coverage.accepted":
                 surface.accept(payload)
+            elif kind == "coverage.invalidated":
+                surface.invalidate(payload)
             if kind == "stage.terminal" and payload.get("key") == surface.key:
                 self.surface = None
                 return (surface.terminal_block(payload),)
@@ -896,6 +921,50 @@ class NativeProjection:
                     blocks.insert(0, Block(command_text(view.start), "normal", "normal", "native_command", "command"))
         return tuple(blocks)
 
+
+
+INCIDENT_ROLES = {
+    "detected": ("Issue", "warning"),
+    "diagnosing": ("Checking region", "recovery"),
+    "localized": ("Location", "recovery"),
+    "rechecking": ("Checking region", "recovery"),
+    "remediating": ("Write + verify", "recovery"),
+    "verifying": ("Verifying", "activity"),
+    "recovered": ("Recovered — continuing", "success"),
+    "remediated": ("Remediated — continuing", "success"),
+    "unresolved": ("Unresolved range", "warning"),
+    "failed": ("Confirmed failure", "danger"),
+    "unsafe": ("STOP — unsafe", "danger"),
+}
+
+
+def incident_rows(payload):
+    """One heading per observed material transition, no prose deduplication."""
+    state = payload.get('state')
+    state = state if isinstance(state, str) else ''
+    label, role = INCIDENT_ROLES.get(state, ("Incident " + text_formatting.safe_text(state or "updated"), "warning"))
+    identifier = payload.get('id', payload.get('incident_id', '?'))
+    rows = [(label + ' · ' + text_formatting.safe_text(identifier), role)]
+    for key, title in (('reason', 'Reason'), ('confidence', 'Location'), ('evidence', 'Evidence')):
+        value = payload.get(key)
+        if isinstance(value, str) and value:
+            rows.append(('  ' + title + ': ' + text_formatting.safe_text(value), "normal"))
+    start, length = payload.get('range_start'), payload.get('range_bytes')
+    if type(start) is int and type(length) is int and start >= 0 and length > 0:
+        rows.append(("  Range: %s–%s bytes (length %s)" % (start, start + length - 1, length), "normal"))
+    causes = payload.get('causes')
+    if isinstance(causes, (list, tuple)) and causes:
+        rows.append(("  Causes: " + ", ".join(text_formatting.safe_text(item) for item in causes), "warning"))
+    round_number, limit = payload.get('round'), payload.get('round_limit')
+    if type(round_number) is int and type(limit) is int:
+        budget = "  Recovery: %s/%s rounds" % (round_number, limit)
+        remaining = payload.get('remaining_seconds')
+        if type(remaining) in (int, float) and remaining >= 0:
+            budget += " · %.0fs left" % remaining
+        rows.append((budget, "normal"))
+    if isinstance(payload.get('next_action'), str) and payload['next_action']:
+        rows.append(("  Next: " + text_formatting.safe_text(payload['next_action']), "strong"))
+    return rows
 
 # Selected causal facts complement the ordinary procedure messages. Internal
 # process, selector, repeated target-context, stream/hash, observation and

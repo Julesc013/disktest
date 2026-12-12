@@ -122,7 +122,10 @@ def _tree(prefix):
 
 
 def managed_variants(execute, run, root, installer, archive, old, fixture, companion):
+    archive_digest = hashlib.sha256(Path(archive).read_bytes()).hexdigest()
     def manage(action, prefix, *tail, scope="custom"):
+        if action == "install" and "--source" in tail and tail[tail.index("--source") + 1] == archive:
+            tail += ("--expected-sha256", archive_digest)
         return [sys.executable, "-I", "-S", "-B", installer, action, "--scope", scope, "--prefix", prefix,
                 *tail]
     def install(prefix, scope="custom", apply=False, *tail):

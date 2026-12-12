@@ -19,7 +19,7 @@ from test_recovery_085 import encode_record
 
 
 REVIEWED_HISTORY = ("0.8.5", "0.9.0-rc.1", "0.9.0-rc.2", "0.9.0-rc.3",
-                    "0.9.0-rc.4", "0.9.0-rc.5", "0.9.0-rc.6", "0.9.0-rc.7", "0.9.0-rc.8", "0.9.0-rc.9", "0.9.0")
+                    "0.9.0-rc.4", "0.9.0-rc.5", "0.9.0-rc.6", "0.9.0-rc.7", "0.9.0-rc.8", "0.9.0-rc.9", "0.9.0-rc.10", "0.9.0")
 
 
 class StableRecoveryTests(unittest.TestCase):
@@ -112,7 +112,7 @@ class StableRecoveryTests(unittest.TestCase):
     def test_unknown_producers_and_readers_are_not_inferred_compatible(self):
         _raw, base = self.produced_record("0.9.0-rc.5")
         for reader in ("0.9.0", "1.0.0"):
-            for producer in ("0.8.4", "0.9.0-rc.10", "0.9.0-custom", "0.9.1", "1.0.0-rc.1", "1.0.1", "1.1.0"):
+            for producer in ("0.8.4", "0.9.0-rc.11", "0.9.0-custom", "0.9.1", "1.0.0-rc.1", "1.0.1", "1.1.0"):
                 record = copy.deepcopy(base)
                 record["program_version"] = producer
                 with self.subTest(reader=reader, producer=producer), \
@@ -179,6 +179,26 @@ class StableRecoveryTests(unittest.TestCase):
                 restored = saved_settings.restore_recovery_settings(self.config, self.device, record)
                 self.assertTrue(restored.preserve_data)
                 self.assertEqual(restored.read_engine_policy, "strict")
+
+    def test_rc10_real_record_round_trip_keeps_only_settings(self):
+        for producer in ("0.9.0-rc.9", "0.9.0-rc.10"):
+            for level in ("none", "verbose", "debug"):
+                with self.subTest(producer=producer, level=level):
+                    raw, _record = self.produced_record(producer, level,
+                        preserve_data=True, read_engine_policy="strict", retries=0)
+                    original = dataclasses.replace(self.config, yes=True, audited=True,
+                        allow_destructive=True, job_check="yes", approved_plan_digest="old")
+                    with mock.patch.object(version_module, "VERSION", "0.9.0-rc.10"):
+                        record = saved_settings.parse_recovery_record(raw, self.device, now=120)
+                        restored = saved_settings.restore_recovery_settings(original, self.device, record)
+                    self.assert_selections(restored, level)
+                    self.assertTrue(restored.preserve_data)
+                    self.assertEqual(restored.read_engine_policy, "strict")
+                    self.assertEqual(restored.retries, 0)
+                    self.assertFalse(restored.yes or restored.audited or restored.allow_destructive)
+                    self.assertEqual((restored.job_check, restored.approved_plan_digest), ("unknown", ""))
+                    fresh = execution_flow.Execution(self.device, restored, self.runner, self.probe, self.ui)
+                    self.assertEqual((fresh.outcome.completed, fresh.outcome.coverage), ([], {}))
 
     def test_stable_restoration_discards_authority_backends_and_completion_credit(self):
         for version in ("0.9.0", "1.0.0"):

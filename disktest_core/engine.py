@@ -75,8 +75,7 @@ def finish_qualification_delivery(config, runner, ui):
                 if ui.question("Save another report copy", "no", ("yes", "no"),
                     help_text="No retains the existing export without writing another file.") != "yes":
                     continue
-            suggested = journal_setup.unused_log_name(journal_setup.operator_export_path(
-                journal_setup.artifact_name(config, execution.device, ".qualification.json", ui.log)))
+            suggested = reporting.report_suggestion(config, execution.device, ui.log, runner)
             destination = ui.question("Report destination", suggested, hint="A new private file outside this drive is required. Back returns to the completed result.")
             previous = config._report_preflight
             config._report_preflight = None  # This explicit late destination receives a fresh guard.
@@ -294,9 +293,9 @@ def _run_main(argv=None, ui=None):
     ui.input_mode = args.input_mode
     if control_state.CONTROL_ACTIVE and ui.debug:
         control_state.CONTROL_MAILBOX.pause_allowed = False
-    machine_document = args.doctor_json or args.config_json or args.config_template
-    if args.config_json and not (args.config_show or args.config_validate or args.config_template):
-        parser.error("--config-json requires config show, validate or template")
+    machine_document = args.doctor_json or args.config_json or args.config_template or args.job_json
+    if args.config_json and not (args.config_show or args.config_validate or args.config_template or args.config_save or args.config_reset):
+        parser.error("--config-json requires a config helper")
     if machine_document:
         if ui.debug:
             parser.error("--json emits one document; --output debug selects JSONL events. Choose one.")
@@ -311,16 +310,24 @@ def _run_main(argv=None, ui=None):
             "display": ui.output, "representation": "document" if machine_document else "jsonl" if ui.debug else "human",
             "platform": sys.platform, "python": sys.version.split()[0]}, "debug")
     if (args.doctor or args.doctor_json or args.list_steps or args.list_scenarios or
-            args.config_show or args.config_validate or args.config_template):
+            args.config_show or args.config_validate or args.config_template or args.config_save or
+            args.config_reset or args.inspect_job):
         helper_ui = ui
         helper_config = models.Config(command=request.verb, log_path=args.log_path,
             log_level=args.log_level, audit_output=args.audit_output, color=args.color,
             progress=args.progress, input_mode=args.input_mode, log_explicit=True, log_history=args.log_history,
             inventory_mode=args.inventory_mode, inventory_timeout=args.inventory_timeout, inventory_argv=args.inventory_argv,
-            preferences_file=args.preferences_file)
+            preferences_file=args.preferences_file, operator_log_dir=args.operator_log_dir,
+            internal_debug_dir=args.internal_debug_dir, recovery_state_dir=args.recovery_state_dir,
+            qualification_report_dir=args.qualification_report_dir,
+            no_preferences=args.no_preferences or args.config_reset)
+        if request.verb == "config":
+            for spec in settings_module.SETTING_SPECS:
+                if spec.persistent:
+                    setattr(helper_config, spec.name, getattr(args, spec.name))
         explicit = settings_module.explicit_selection_origins(helper_config, parser, supplied)
         preferences = settings_module.apply_preferences(helper_config, parser, supplied,
-            None if request.verb == 'config' else {"audit_output", "log_level", "log_history", "color", "progress", "input_mode"})
+            None if request.verb == 'config' else {"audit_output", "log_level", "log_history", "color", "progress", "input_mode", "operator_log_dir", "internal_debug_dir", "recovery_state_dir", "qualification_report_dir"})
         if request.verb == 'config':
             settings_module.resolve_inventory_preference(helper_config, supplied, preferences)
         helper_ui.output, helper_ui.color_mode, helper_ui.progress_mode = (
@@ -341,11 +348,58 @@ def _run_main(argv=None, ui=None):
             settings_module.validate_config(helper_config)
         if helper_ui.log is None:
             helper_ui.log = journal_store.EvidenceLog(level=helper_config.log_level, history=helper_config.log_history)
-        journal_setup.configure_logging(helper_config, None, helper_ui, command_runner.Runner(helper_ui), target_free=True)
+        helper_runner = command_runner.Runner(helper_ui)
+        path_proposals = {}
+        if args.config_validate:
+            from . import destinations
+            identity = journal_setup.log_operator_identity()
+            for role in destinations.DIRECTORIES:
+                if getattr(helper_config, role):
+                    directory = destinations.resolve_directory(role, helper_config, identity)
+                    path_proposals[role] = helper_runner.local_io("Check proposed " + role,
+                        lambda directory=directory, role=role: destinations.inspect_directory(
+                            directory, identity, durable=(role == "recovery_state_dir")))
+        journal_setup.configure_logging(helper_config, None, helper_ui, helper_runner, target_free=True)
+        if args.inspect_job:
+            from . import destinations, job_history
+            identity = journal_setup.log_operator_identity()
+            if len(args.inspect_job) == 32 and all(c in "0123456789abcdef" for c in args.inspect_job):
+                selected = destinations.resolve_directory("recovery_state_dir", helper_config, identity) / (
+                    "job-" + args.inspect_job + ".job.jsonl")
+            else:
+                if ".." in Path(args.inspect_job).parts:
+                    raise runtime_errors.CheckError("Job history traversal is not accepted")
+                selected = Path(journal_setup.normalize_log_destination(args.inspect_job, identity))
+            report = helper_runner.local_io("Inspect historical job state", lambda: job_history.inspect_job(selected, identity))
+            helper_ui.event("job.inspection", report, "debug")
+            if args.job_json:
+                helper_ui.write_document(report)
+            elif not helper_ui.debug:
+                helper_ui.section("Historical job — no target accessed")
+                helper_ui.field("Job", report["job_id"])
+                helper_ui.field("State", report["status"])
+                helper_ui.field("Verified records", report["records_verified"])
+                helper_ui.field("Outstanding native intents", len(report["outstanding_commands"]))
+                helper_ui.field("Outstanding local intents", len(report["outstanding_local_io"]))
+                helper_ui.field("Historical coverage records", report["historical_coverage_records"])
+                helper_ui.text("Inspecting a history grants no permission or accepted coverage. A new run requires fresh review.")
+            return 0
         if args.doctor or args.doctor_json:
             from . import host as host_module
             return host_module.doctor_report(helper_ui, machine=args.doctor_json)
         if request.verb == 'config':
+            if args.config_save or args.config_reset:
+                from . import profiles
+                report = profiles.change_profile(helper_config, preferences, explicit, helper_runner,
+                    reset=args.config_reset, apply=args.config_apply)
+                helper_ui.event("config.profile", report, "debug")
+                if args.config_json:
+                    helper_ui.write_document(report)
+                elif not helper_ui.debug:
+                    helper_ui.field("Profile", report["path"])
+                    helper_ui.field("Status", report["status"])
+                    helper_ui.text("Apply only with --apply. Profile settings never grant procedure approval.")
+                return 0
             if args.config_template:
                 document = settings_module.preference_template(helper_config, preferences, explicit)
                 helper_ui.event("config.template", {"document": document, "target_accessed": False,
@@ -354,7 +408,8 @@ def _run_main(argv=None, ui=None):
                 return 0
             report = settings_module.preference_report(helper_config,
                 "validate" if args.config_validate else "show")
-            report.update(version=version_module.VERSION, entry=__file__, interpreter=sys.executable)
+            report.update(version=version_module.VERSION, entry=__file__, interpreter=sys.executable,
+                          directory_validation=path_proposals)
             helper_ui.event("config.report", report)
             if args.config_json:
                 helper_ui.write_document(report)
@@ -388,6 +443,11 @@ def _run_main(argv=None, ui=None):
     values.pop("config_validate")
     values.pop("config_template")
     values.pop("config_json")
+    values.pop("config_save")
+    values.pop("config_reset")
+    values.pop("config_apply")
+    values.pop("job_json")
+    values.pop("inspect_job")
     exception_requests = values.pop("exception_requests")
     recover_path = values.pop("recover_path")
     selections, parameters = values.pop("set_step"), values.pop("step_param")
@@ -405,16 +465,16 @@ def _run_main(argv=None, ui=None):
     if config.step_overrides.get("discard") == "on" and "--discard" not in supplied:
         settings_module.record_origin(config, "discard", "derived-invocation")
     preferences = settings_module.PreferenceSelections()
-    if config.preferences_file:
-        try:
-            preferences = settings_module.apply_preferences(config, parser, supplied)
-        except (runtime_errors.CheckError, OSError, ValueError, argparse.ArgumentTypeError) as exc:
-            record_request()
-            ui.result("HOLD — Not started — saved preferences need attention", str(exc),
-                "Correct the preferences file or omit --preferences-file, then run DiskTest again. No device command was issued.",
-                verdict="PREFERENCES HOLD", role="danger")
-            return 2
+    try:
+        preferences = settings_module.apply_preferences(config, parser, supplied)
+    except (runtime_errors.CheckError, OSError, ValueError, argparse.ArgumentTypeError) as exc:
+        record_request()
+        ui.result("HOLD — Not started — saved preferences need attention", str(exc),
+            "Correct the preferences file or use --no-preferences, then review a fresh run. No device command was issued.",
+            verdict="PREFERENCES HOLD", role="danger")
+        return 2
     settings_module.resolve_inventory_preference(config, supplied, preferences)
+    ui._destination_config = config
     ui.output = config.audit_output
     record_request()
     config.interactive = config.interactive or request.verb == "wizard" or bool(recover_path) or config.advanced or not arguments or (not config.device and not config.simulate) or (sys.stdin.isatty() and not config.yes and not config.plan_only)
@@ -518,6 +578,7 @@ def _run_main(argv=None, ui=None):
             if config.log_explicit:
                 journal_setup.configure_logging(config, None, ui, runner, target_free=True)
             else:
+                ui._destination_config = config
                 journal_setup.configure_internal_logging(ui, runner, target_free=True)
             ui.result("Administrator access required to start", "The live qualification needs a trusted administrator-owned invocation. No disk command was run.",
                       "Use inspect or plan for available read-only diagnostics, or deliberately start the trusted installed command with appropriate privileges.",
@@ -812,10 +873,24 @@ def _run_main(argv=None, ui=None):
                     from . import execution_flow
                 except (ImportError, SyntaxError) as exc:
                     raise runtime_errors.CheckError("Execution source is incomplete or invalid; reinstall the complete trusted package. No workload started.") from exc
-                execution_started = True
-                outcome = execution_flow.execute(device, config, runner, probe, ui)
-                finish_qualification_delivery(config, runner, ui)
-                return result_model.outcome_exit(outcome)
+                # Inventory-only diagnostics can be retained without a qualifying
+                # job or complete physical identity. Every approved qualification
+                # requires independent durable state before effects may start.
+                history = None
+                outcome = None
+                try:
+                    if policy.profile != "inventory":
+                        from . import job_history
+                        history = job_history.JobHistory(device, config, policy, plan, runner)
+                        runner.job_history = history
+                        ui.field("Job state", history.path + " | independent, historical evidence only", minimum="verbose")
+                    execution_started = True
+                    outcome = execution_flow.execute(device, config, runner, probe, ui)
+                    finish_qualification_delivery(config, runner, ui)
+                    return result_model.outcome_exit(outcome)
+                finally:
+                    if history is not None:
+                        history.close(outcome)
             except runtime_errors.Back:
                 control_state._raise_if_session_stopped(runner)
                 if execution_started or runner.active is not None or runner.blocked_reason:

@@ -45,6 +45,13 @@ class EvidenceLedger:
         self._finding_by_view = {}
         self._ranges = {}
         self._stage_ranges = {}
+        self._current_stage_ranges = {}
+        self._current_ranges = {}
+        self._current_fragments = {}
+        self._obligations = {}
+        self._effects = []
+        self._effect_by_command = {}
+        self._source_steps = {}
         self._completions = []
         self._completion_by_id = {}
         self._range_sources = set()
@@ -81,6 +88,7 @@ class EvidenceLedger:
         self.outcome.completion_records[:] = copy.deepcopy(self._completions)
         if self.strict:
             self.outcome.coverage = copy.deepcopy(self._ranges)
+            self.outcome.current_coverage = copy.deepcopy(self._current_ranges)
             for kind, counter in self.COVERAGE_FIELDS.items():
                 if counter is not None:
                     setattr(self.outcome, counter, result_model.coverage_bytes(self._ranges.get(kind, [])))
@@ -89,8 +97,140 @@ class EvidenceLedger:
             self.outcome.full_compared_bytes = self.capacity if self._stage_full("compare", ("compare",)) else 0
 
     def verified_prefix(self, step, kind):
-        ranges = self._stage_ranges.get((step, kind), ())
+        ranges = self.stage_current_ranges(step, kind)
         return ranges[0][1] if ranges and ranges[0][0] == 0 else 0
+
+    def stage_current_ranges(self, step, kind):
+        """Current accepted intervals as an immutable copy, separate from phase history."""
+        return tuple(self._current_stage_ranges.get((step, kind), ()))
+
+    def _validated_scope(self, start, length, scope):
+        logical = self.target.logical if self.target is not None else 0
+        if (type(logical) is not int or logical <= 0 or type(start) is not int or type(length) is not int
+                or start % logical or length <= 0 or length % logical):
+            raise runtime_errors.CheckError("Completion range is not aligned to the observed logical geometry")
+        if not isinstance(scope, dict) or set(scope) != {"endpoint", "parent_endpoint", "base_offset", "extent"}:
+            raise runtime_errors.CheckError("Completion requires an explicit parent or child endpoint scope")
+        base, extent = scope["base_offset"], scope["extent"]
+        if (any(not isinstance(scope[name], str) or not scope[name] for name in ("endpoint", "parent_endpoint")) or
+                type(base) is not int or type(extent) is not int or base < 0 or extent <= 0 or
+                base % logical or extent % logical or base + extent > self.capacity or
+                not base <= start < start + length <= base + extent):
+            raise runtime_errors.CheckError("Completion exceeds the validated endpoint scope")
+
+    def begin_obligation(self, step, scope, start, length):
+        """Bind this phase's exact reviewed interval before accepting its native results.
+
+        This is evidence validation, not a dispatch permit. Actual authority is
+        separately checked by Execution and the target supervisor.
+        """
+        self._validated_scope(start, length, scope)
+        if step in self._obligations or step in self._stages:
+            raise runtime_errors.CheckError("Stage obligation is already bound")
+        if step not in ("front", "tail", "zero", "read", "compare", "discard"):
+            raise runtime_errors.CheckError("Unknown range obligation")
+        if step == "front":
+            if scope["endpoint"] == scope["parent_endpoint"] or start != scope["base_offset"]:
+                raise runtime_errors.CheckError("Front sample needs the beginning of the verified scratch child")
+        elif (scope["endpoint"] != scope["parent_endpoint"] or scope["base_offset"] != 0 or scope["extent"] != self.capacity
+              or step == "tail" and start + length != self.capacity
+              or step != "tail" and (start != 0 or length != self.capacity)):
+            raise runtime_errors.CheckError("Parent surface obligation differs from its required device interval")
+        self._obligations[step] = (copy.deepcopy(scope), start, length)
+
+    def _obligation_ranges(self, step, kind):
+        return self._stage_ranges.get((step, kind), ())
+
+    def _rebuild_current(self):
+        self._current_ranges = {}
+        self._current_stage_ranges = {}
+        for identifier, fragments in self._current_fragments.items():
+            row = self._completion_by_id[identifier]
+            stage_key = (row["step"], row["kind"])
+            for lo, hi in fragments:
+                for mapping, key in ((self._current_ranges, row["kind"]),
+                                     (self._current_stage_ranges, stage_key)):
+                    mapping[key] = result_model.merge_ranges(mapping.get(key, []), lo, hi - lo, self.capacity)
+        # Completed phases retain proof of the state at their defined boundary.
+        # Later planned effects (e.g. cleanup after a scratch sample) supersede
+        # current byte contents without rewriting that historical fact.
+        self._stage_ranges = {key: value for key, value in self._stage_ranges.items() if key[0] in self._stages}
+        for key, value in self._current_stage_ranges.items():
+            if key[0] not in self._stages:
+                self._stage_ranges[key] = list(value)
+        self.outcome.current_coverage = copy.deepcopy(self._current_ranges)
+
+    @staticmethod
+    def _overlap(start, length, effect):
+        return start < effect["end"] and start + length > effect["start"]
+
+    def note_effect(self, step, start, length, scope, argv, when=None):
+        """Invalidate old proof before an admitted mutation may launch.
+
+        The interval is conservative for metadata whose exact modified bytes
+        cannot be established. No failure or ambiguous effect restores credit.
+        """
+        self._validated_scope(start, length, scope)
+        if step in self._obligations:
+            expected, lo, count = self._obligations[step]
+            if scope != expected or not lo <= start < start + length <= lo + count:
+                raise runtime_errors.CheckError("Mutation exceeds the independently bound stage obligation")
+        if step in self._stages:
+            raise runtime_errors.CheckError("A completed stage cannot acquire a new effect")
+        generation = len(self._effects) + 1
+        event = {"generation": generation, "step": step, "start": start,
+                 "end": start + length, "scope": copy.deepcopy(scope),
+                 "argv": tuple(argv), "started": time.monotonic() if when is None else when,
+                 "command_id": ""}
+        self._effects.append(event)
+        notifications = []
+        for identifier, fragments in self._current_fragments.items():
+            row = self._completion_by_id[identifier]
+            for lo, hi in fragments:
+                overlap_lo, overlap_hi = max(start, lo), min(start + length, hi)
+                if overlap_hi > overlap_lo:
+                    notifications.append({"kind": row["kind"], "step": row["step"],
+                        "range_start": overlap_lo, "range_bytes": overlap_hi - overlap_lo,
+                        "target_epoch": self.target.epoch, "generation": generation,
+                        "previous_proof_id": identifier})
+            self._current_fragments[identifier] = result_model.subtract_range(fragments, start, length)
+        self._rebuild_current()
+        if self.runner is not None:
+            for event in notifications:
+                self.runner.ui.event("coverage.invalidated", event, "debug")
+        return generation
+
+    def bind_effect(self, generation, source):
+        """Associate an already recorded intent with its immutable terminal result."""
+        record = self.source(source, successful=False, since=self.not_before)
+        effect = self._effects[generation - 1]
+        identifier = record["command_id"]
+        if (effect["generation"] != generation or effect["command_id"] or identifier in self._effect_by_command
+                or tuple(record["argv"]) != effect["argv"] or
+                record["provenance"]["started_monotonic"] < effect["started"]):
+            raise runtime_errors.CheckError("Effect intent differs from captured mutation")
+        effect["command_id"] = identifier
+        self._effect_by_command[identifier] = effect
+
+    def _content_generations(self, start, length):
+        """Piecewise last-effect generations for exact disjoint byte segments."""
+        regions = [(start, start + length, 0)]
+        for effect in self._effects:
+            if not self._overlap(start, length, effect):
+                continue
+            replaced = []
+            for lo, hi, generation in regions:
+                a, b = max(lo, effect["start"]), min(hi, effect["end"])
+                if a >= b:
+                    replaced.append((lo, hi, generation))
+                    continue
+                if lo < a:
+                    replaced.append((lo, a, generation))
+                replaced.append((a, b, effect["generation"]))
+                if b < hi:
+                    replaced.append((b, hi, generation))
+            regions = replaced
+        return regions
 
     def _stage_full(self, step, kinds):
         if type(self.capacity) is not int or self.capacity <= 0:
@@ -327,17 +467,14 @@ class EvidenceLedger:
             raise runtime_errors.CheckError("Unknown coverage kind: " + str(kind))
         ranges = result_model.merge_ranges(self._ranges.get(kind, []), start, length, self.capacity)
         if self.strict:
-            logical = self.target.logical if self.target is not None else 0
-            if type(logical) is not int or logical <= 0 or start % logical or length % logical:
-                raise runtime_errors.CheckError("Completion range is not aligned to the observed logical geometry")
-            if not isinstance(scope, dict) or set(scope) != {"endpoint", "parent_endpoint", "base_offset", "extent"}:
-                raise runtime_errors.CheckError("Completion requires an explicit parent or child endpoint scope")
-            base, extent = scope["base_offset"], scope["extent"]
-            if (any(not isinstance(scope[name], str) or not scope[name] for name in ("endpoint", "parent_endpoint")) or
-                    type(base) is not int or type(extent) is not int or base < 0 or extent <= 0 or
-                    base % logical or extent % logical or base + extent > self.capacity or
-                    not base <= start < start + length <= base + extent):
-                raise runtime_errors.CheckError("Completion exceeds the validated endpoint scope")
+            self._validated_scope(start, length, scope)
+            logical = self.target.logical
+            if step in self._obligations:
+                expected, lo, count = self._obligations[step]
+                if scope != expected or not lo <= start < start + length <= lo + count:
+                    raise runtime_errors.CheckError("Completion differs from the bound stage interval or endpoint")
+            if step in self._stages:
+                raise runtime_errors.CheckError("A completed stage cannot acquire new proof")
             sources = list(source) if isinstance(source, (list, tuple)) else [source]
             records = [self.source(item, since=self.not_before) for item in sources]
             ids = [item["command_id"] for item in records]
@@ -349,11 +486,34 @@ class EvidenceLedger:
             source_key = (kind, tuple(ids))
             if source_key in self._range_sources:
                 raise runtime_errors.CheckError("This command already supplied that completion kind")
-            predicate = completion_checks.validate_range_completion(kind, start, length, sources, scope, self.target)
+            predicate = completion_checks.validate_range_completion(kind, start, length, sources, scope, self.target, step)
+            if any(identifier in self._source_steps and self._source_steps[identifier] != step for identifier in ids):
+                raise runtime_errors.CheckError("A native observation cannot supply evidence to another stage")
+            observed_at = records[0]["provenance"]["started_monotonic"]
+            # A delayed proof cannot be applied to content already changed by
+            # another admitted effect. A combined sample's own generation
+            # legitimately proves its write, read and CRC comparison together.
+            if any(self._overlap(start, length, effect) and effect["started"] > observed_at for effect in self._effects):
+                raise runtime_errors.CheckError("Completion source predates a newer overlapping effect generation")
+            mutation = (predicate in ("fio-crc32c-write-and-readback", "dd-exact-zero-write",
+                                     "explicit-deallocation-and-device-barriers"))
+            if mutation and ids[0] not in self._effect_by_command:
+                # Strict ledger fixtures can present captured mutations
+                # directly. Live Execution registers all effect intents first.
+                generation = self.note_effect(step, start, length, scope, records[0]["argv"], observed_at)
+                self.bind_effect(generation, sources[0])
+            if mutation:
+                effect = self._effect_by_command[ids[0]]
+                if (effect["step"] != step or effect["scope"] != scope or
+                        (effect["start"], effect["end"]) != (start, start + length)):
+                    raise runtime_errors.CheckError("Captured effect differs from stage or range proof")
             dependency_ids = []
             for dependency in dependencies:
                 match = self._completion_by_id.get(dependency)
-                if match is None or match["kind"] != "write" or match["range_start"] != start or match["range_bytes"] != length:
+                if (match is None or match["kind"] != "write" or match["range_start"] != start or
+                        match["range_bytes"] != length or match["step"] != step or match["scope"] != scope or
+                        self._current_fragments.get(dependency) != [(start, start + length)] or
+                        match["content_generations"] != self._content_generations(start, length)):
                     raise runtime_errors.CheckError("Persistence must reference the accepted write of this exact range")
                 if match["completed_monotonic"] > records[0]["provenance"]["started_monotonic"]:
                     raise runtime_errors.CheckError("Persistence barrier predates its write completion")
@@ -365,13 +525,20 @@ class EvidenceLedger:
                 "logical": logical, "capacity": self.capacity, "target_epoch": self.target.epoch,
                 "scope": copy.deepcopy(scope), "source_observation_ids": ids,
                 "dependencies": dependency_ids, "completed_monotonic": records[-1]["provenance"]["finished_monotonic"],
+                "content_generations": self._content_generations(start, length),
                 "time": self.timestamp()}
-            stage_key = (step, kind)
-            stage_ranges = result_model.merge_ranges(self._stage_ranges.get(stage_key, []), start, length, self.capacity)
-            self._stage_ranges[stage_key] = stage_ranges
             self._range_sources.add(source_key)
+            for identifier in ids:
+                self._source_steps[identifier] = step
             self._completion_by_id[record["id"]] = record
             self._completions.append(record)
+            self._current_fragments[record["id"]] = [(start, start + length)]
+            key = (step, kind)
+            for mapping, map_key in ((self._current_ranges, kind),
+                                     (self._current_stage_ranges, key),
+                                     (self._stage_ranges, key)):
+                mapping[map_key] = result_model.merge_ranges(mapping.get(map_key, []), start, length, self.capacity)
+            self.outcome.current_coverage = copy.deepcopy(self._current_ranges)
         else:
             record = None
         self._ranges[kind] = ranges
@@ -409,9 +576,17 @@ class EvidenceLedger:
             if needed and not self._stage_full(key, needed):
                 raise runtime_errors.CheckError("Stage completion lacks its exact independently recorded full range")
             if key in ("front", "tail"):
-                kinds = {kind for step, kind in self._stage_ranges if step == key}
-                if not {"write", "read", "compare", "persist"} <= kinds:
-                    raise runtime_errors.CheckError("Sample completion lacks separate write, readback, comparison or persistence evidence")
+                if key not in self._obligations:
+                    raise runtime_errors.CheckError("Sample completion lacks a bound planned interval")
+                _scope, start, length = self._obligations[key]
+                if any(self._obligation_ranges(key, kind) != [(start, start + length)]
+                       for kind in ("write", "read", "compare", "persist")):
+                    raise runtime_errors.CheckError("Sample completion lacks exact current write, readback, comparison or persistence evidence")
+            proof_ids = {identifier for row in self._completions if row["kind"] != "stage" and row["step"] == key
+                         and self._current_fragments.get(row["id"])
+                         for identifier in row["source_observation_ids"]}
+            if not proof_ids.issubset(identifiers):
+                raise runtime_errors.CheckError("Stage completion omits its accepted native range proof")
             if key not in ("baseline", "post", "remove") and not observations:
                 raise runtime_errors.CheckError("Stage completion has no owned command observations")
             completion_checks.validate_stage_completion(key, sources, details, self.target)

@@ -92,7 +92,8 @@ def route_rules(version):
     rules.update(REVIEW_RULES)
     rules.update(delivery_rules(version))
     if text_transcripts(version):
-        rules["config-template"] = ("target-free", 0, "stdout", ('"schema_version": 3', '"preferences"'))
+        schema = 4 if version == "0.9.0-rc.10" else 3
+        rules["config-template"] = ("target-free", 0, "stdout", ('"schema_version": %d' % schema, '"preferences"'))
         rules["inventory-native-auto"] = ("fixture-provider", 0, "stdout",
             ("stock (release default)", "Native lsblk", "FIXTURE STOCK TABLE"))
         rules["inventory-stock"] = ("fixture-provider", 0, "stdout", ("Native lsblk", "FIXTURE STOCK TABLE"))
@@ -166,7 +167,10 @@ def verify_observation(name, status, stdout, stderr, version=None):
                     "Controlled doctor states did not match actual probe results")
     if name == "config-template":
         doc = json.loads(stdout)
-        require(doc["schema_version"] == (3 if text_transcripts(version or VERSION) else 2) and isinstance(doc["preferences"], dict), "Invalid preference template")
+        version = version or VERSION
+        schema = 4 if version == "0.9.0-rc.10" else 3 if text_transcripts(version) else 2
+        require(type(doc["schema_version"]) is int and doc["schema_version"] == schema
+                and isinstance(doc["preferences"], dict), "Invalid preference template")
     if scope == "synthetic-observation":
         require(b"Stage 1/" not in stdout, "Inspect/plan started a qualification workload")
     return raw
@@ -267,6 +271,12 @@ def verify_route_gallery(root, version, directory=None):
             require("--source" in command and command.index("--source")+1 < len(command)
                     and command[command.index("--source")+1].endswith(".zip"),
                     "Current managed lifecycle was not exercised on delivered source ZIP")
+            if version == "0.9.0-rc.10":
+                selected = manifest.get("installable_sha256")
+                require(isinstance(selected, str) and re.fullmatch(r"[0-9a-f]{64}", selected) is not None and
+                        "--expected-sha256" in command and command.index("--expected-sha256") + 1 < len(command) and
+                        command[command.index("--expected-sha256") + 1] == selected,
+                        "Current managed ZIP route lacked the bound selected archive digest")
         by_file = {}
         for record in row["files"]:
             filename = record["file"]
@@ -317,5 +327,8 @@ def verify_route_gallery(root, version, directory=None):
             and manifest["managed_checks"]["fresh_uninstalled_status"] is True
             and manifest["managed_checks"]["shell_profiles_preserved"] is True,
             "Disposable lifecycle isolation assertions absent")
-    return {"status": "passed", "cases": len(cases),
-            "images": sum(len(row["images"]) for row in cases), "physical_target_operations": 0}
+    report = {"status": "passed", "cases": len(cases),
+              "images": sum(len(row["images"]) for row in cases), "physical_target_operations": 0}
+    if version == "0.9.0-rc.10":
+        report["installable_sha256"] = manifest["installable_sha256"]
+    return report

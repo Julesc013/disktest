@@ -27,6 +27,7 @@ class Outcome:
     full_compared_bytes: int = 0
     persisted_bytes: int = 0
     coverage: Dict[str, List[Tuple[int, int]]] = field(default_factory=dict)
+    current_coverage: Dict[str, List[Tuple[int, int]]] = field(default_factory=dict)
     findings: List[Dict[str, Any]] = field(default_factory=list)
     required_missing: List[str] = field(default_factory=list)
     skipped: List[str] = field(default_factory=list)
@@ -63,6 +64,21 @@ def merge_ranges(ranges, start, length, capacity):
         else:
             merged.append((a, b))
     return merged
+
+
+def subtract_range(ranges, start, length):
+    """Remove only the overlapping half-open bytes; input intervals stay intact."""
+    end = start + length
+    result = []
+    for lo, hi in ranges:
+        if hi <= start or lo >= end:
+            result.append((lo, hi))
+        else:
+            if lo < start:
+                result.append((lo, start))
+            if hi > end:
+                result.append((end, hi))
+    return result
 
 
 def coverage_bytes(ranges):

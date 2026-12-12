@@ -74,6 +74,7 @@ class Device:
     selftest_source: str = ""
     kernel_identity: Dict[str, str] = field(default_factory=dict)
     identity_notes: List[str] = field(default_factory=list)
+    ata_model_binding: Dict[str, str] = field(default_factory=dict)
     telemetry_limitations: List[str] = field(default_factory=list)
     selftest_estimates: Dict[str, int] = field(default_factory=dict)
     selftest_active: Optional[bool] = None
@@ -238,6 +239,10 @@ class Config(ProcedureContext):
     audit_output: str = "normal"
     progress: str = "auto"
     log_path: Optional[str] = None
+    operator_log_dir: str = ""
+    internal_debug_dir: str = ""
+    recovery_state_dir: str = ""
+    qualification_report_dir: str = ""
     log_level: str = field(default_factory=lambda: events.default_log_level(version.VERSION))
     log_history: str = 'append'
     log_setup_done: bool = False
@@ -248,6 +253,7 @@ class Config(ProcedureContext):
     report_path: Optional[str] = None
     advanced: bool = False
     preferences_file: str = ""
+    no_preferences: bool = False
     preferences_digest: str = ""
     _report_preflight: Optional[Dict[str, Any]] = field(default=None, repr=False)
     # Descriptive provenance for the current selection only. Copy on write;

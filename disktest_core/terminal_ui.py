@@ -233,6 +233,7 @@ class ControlInput:
         self.decision_id = ui._new_dialogue_id() if trace_owner else ""
         self.decision_attempt = 0
         self.decision_open = False
+        self.control_schema = 1
         self.saved_termios = None
         self.closed = False
         self.rows = 0
@@ -275,6 +276,8 @@ class ControlInput:
         self.line_buffer = b''
         self.text, self.cursor = '', 0
         keys = [action.key for action in self.panel.actions]
+        if self.trace_owner == 'runner-control' and 'details' in keys:
+            self.control_schema = 2
         self.focus = keys.index(default) if default in keys else 0
         self.notice = ''
         self.ui._input_generation += 1
@@ -292,7 +295,8 @@ class ControlInput:
                 'actions': [dataclasses.asdict(action) for action in self.panel.actions],
                 'hint': '', 'help': '', 'requires_quit_confirmation': label == 'Resume this run',
                 'quit_confirmation': label == 'Quit this run?',
-                'scope': 'Control of already owned or approved work; no new approval or coverage'}, 'debug')
+                'scope': 'Control of already owned or approved work; no new approval or coverage',
+                **({'control_schema': 2} if self.control_schema == 2 else {})}, 'debug')
         self.render()
 
     def resolve_decision(self, submitted, canonical, disposition='accepted', reason=''):
@@ -303,7 +307,8 @@ class ControlInput:
         self.ui.event('dialogue.resolved', {'decision_id': self.decision_id, 'attempt': self.decision_attempt,
             'input_generation': self.generation, 'owner': self.trace_owner, 'disposition': disposition,
             'submitted': None if submitted is None else text_formatting.safe_text(str(submitted)),
-            'canonical': canonical, 'reason': text_formatting.safe_text(str(reason))}, 'debug')
+            'canonical': canonical, 'reason': text_formatting.safe_text(str(reason)),
+            **({'control_schema': 2} if self.control_schema == 2 else {})}, 'debug')
 
     def end_region(self):
         if self.rows:
@@ -331,6 +336,7 @@ class ControlInput:
             return
         width = self.ui.width
         rows = []
+        styled_rows = {}
         escape = ('stay here' if self.panel.escape == 'stay' else
                   'No' if self.panel.escape == 'no' else 'Back')
         if self.notice:
@@ -340,7 +346,10 @@ class ControlInput:
             if self.show_navigation:
                 rows.extend(text_formatting.wrap_cells(help_line, width))
             if self.panel.show_choices:
-                rows.extend(text_formatting.wrap_cells(text_formatting.safe_text(self.ui.choice_text(self.panel, self.focus)), width))
+                wrapped = text_formatting.wrap_role_spans(self.ui.choice_spans(self.panel, self.focus), width)
+                for runs in wrapped:
+                    styled_rows[len(rows)] = "".join(self.ui._role(text, role) for text, role in runs)
+                    rows.append("".join(text for text, _role in runs))
             selected = self.panel.actions[self.focus].key
         else:
             if self.show_navigation:
@@ -363,7 +372,7 @@ class ControlInput:
         total = max(old_rows, len(rows))
         for index in range(total):
             row = rows[index] if index < len(rows) else ''
-            self.ui._emit('\r\x1b[2K' + (self.ui._role(row, 'section') if index >= prompt_start else row) + ('\n' if index + 1 < total else ''))
+            self.ui._emit('\r\x1b[2K' + (self.ui._role(row, 'section') if index >= prompt_start else styled_rows.get(index, row)) + ('\n' if index + 1 < total else ''))
         if total > len(rows):
             self.ui._emit('\x1b[1A' * (total - len(rows)))
         self.rows, self.size = len(rows), size
@@ -641,6 +650,29 @@ class UI:
         self._clear_progress_row()
         role = metadata.get('role') or 'normal'
         layout = metadata.get('layout', 'text')
+        if layout == 'control-panel':
+            rows = metadata.get('rows', ())
+            # Fit complete rows before framing. A long identifier, narrow
+            # terminal/viewport or unavailable glyph set gets the ordinary
+            # cell-aware text rows; no token is clipped to make a box fit.
+            logical = [(self._terminal_text(row.rstrip('\n')), style) for row, style in rows]
+            inner = max((text_formatting.display_cells(row) for row, _style in logical), default=0)
+            if (logical and self.unicode_cells and inner + 4 <= self.width
+                    and len(logical) + 2 < self.height):
+                top = '╭' + '─' * (inner + 2) + '╮\n'
+                bottom = '╰' + '─' * (inner + 2) + '╯\n'
+                self._emit(top)
+                for line, row_style in logical:
+                    label = '  ' + row_style.get('label', '') + ' '
+                    painted = (self._role(label, 'section') +
+                               self._role(line[len(label):], row_style['role'])) if line.startswith(label) else line
+                    padding = ' ' * (inner - text_formatting.display_cells(line))
+                    self._emit('│ ' + painted + padding + ' │\n')
+                self._emit(bottom)
+            else:
+                for row, style in rows:
+                    self._render_human(row, style)
+            return
         def style(text):
             if layout == 'field' and metadata.get('label'):
                 prefix = '  ' + metadata['label'] + ' '
@@ -759,7 +791,8 @@ class UI:
         return self.output in ("verbose", "debug")
 
     def _refresh_terminal(self):
-        stream = self.silent_control_stream if self.output == 'none' and self.silent_control_stream is not None else self.stream
+        stream = (self.control_stream if self.output == 'debug' and self.control_stream is not None else
+                  self.silent_control_stream if self.output == 'none' and self.silent_control_stream is not None else self.stream)
         try:
             tty = bool(stream.isatty())
         except (AttributeError, OSError, ValueError):
@@ -777,9 +810,19 @@ class UI:
         auto_color = tty and known_ansi and not term.startswith(("vt100", "vt102", "vt220")) and "NO_COLOR" not in os.environ
         self.color = self.color_mode == "always" or (self.color_mode == "auto" and auto_color)
         self.live = tty and known_ansi and self.progress_mode != "plain" and self.width >= 32 and self.height >= 3
+        self.unicode_cells = False
+        if tty and known_ansi and not term.startswith(("vt100", "vt102", "vt220")):
+            try:
+                "█░─│╭╮╰╯".encode(getattr(stream, 'encoding', None) or 'ascii')
+            except (UnicodeError, LookupError):
+                pass
+            else:
+                self.unicode_cells = True
 
     def _terminal_text(self, text):
-        encoding = getattr(self.stream, "encoding", None) or "utf-8"
+        stream = (self.control_stream if self.output == 'debug' and self.control_stream is not None else
+                  self.silent_control_stream if self.output == 'none' and self.silent_control_stream is not None else self.stream)
+        encoding = getattr(stream, "encoding", None) or "utf-8"
         try:
             return str(text).encode(encoding, "backslashreplace").decode(encoding)
         except LookupError:
@@ -904,7 +947,19 @@ class UI:
                 self._control.end_region()
             if self._progress_active and self._progress_width != self.width:
                 self._clear_progress_row()
-            row = text_formatting.clip_cells(self._terminal_text(metadata.get('progress_row', body.splitlines()[0])), self.width - 1)
+            transfer = metadata.get('transfer')
+            if isinstance(transfer, dict):
+                label = text_formatting.safe_text(transfer.get('label', 'Transfer'))
+                if transfer.get('confirmed') is True:
+                    row = text_formatting.confirmed_transfer(
+                        transfer['done'], transfer['total'], transfer['reported'], transfer.get('elapsed'),
+                        self.width - 1, label, self.unicode_cells)
+                else:
+                    row = text_formatting.compact_transfer(transfer['done'], transfer['total'],
+                        transfer.get('elapsed'), self.width - 1, label, self.unicode_cells)
+            else:
+                row = metadata.get('progress_row', body.splitlines()[0])
+            row = text_formatting.clip_cells(self._terminal_text(row), self.width - 1)
             self._emit('\r\033[K' + self._role(row, 'activity'))
             self._progress_active, self._progress_width = True, self.width
             self._progress_last_shown = now
@@ -1102,14 +1157,21 @@ class UI:
         return panel.label + (" [" + str(label) + "]" if label != "" else "") + ": "
 
     @staticmethod
-    def choice_text(panel, focus=None):
-        """One complete visible action strip, separate from the input line."""
-        choices = []
+    def choice_spans(panel, focus=None):
+        """Code-owned focus role spans; original labels and keys are unchanged."""
+        spans = []
         for index, action in enumerate(panel.actions):
             shortcut = action.mnemonic or (action.key if action.key.lower() != action.label.lower() else "")
-            label = action.label + (" [" + shortcut + "]" if shortcut else "")
-            choices.append("> " + label + " <" if index == focus else label)
-        return " | ".join(choices)
+            label = text_formatting.safe_text(action.label + (" [" + shortcut + "]" if shortcut else ""))
+            if index:
+                spans.append((" | ", "normal"))
+            spans.append(("> " + label + " <", "strong") if index == focus else (label, "normal"))
+        return spans
+
+    @staticmethod
+    def choice_text(panel, focus=None):
+        """One complete visible action strip, separate from the input line."""
+        return "".join(text for text, _role in UI.choice_spans(panel, focus))
 
     def _new_dialogue_id(self):
         self._decision_sequence += 1

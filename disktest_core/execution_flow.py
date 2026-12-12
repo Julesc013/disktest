@@ -77,6 +77,9 @@ class Execution:
             if isinstance(attempt, dict) and isinstance(attempt.get("health"), dict)}
         self.outcome.thermal_fault = disk_health.thermal_warning(device.health)
         self.baseline_obj = getattr(probe, "last_smart", {})
+        # Preserve the actual discovery command, not whatever later health
+        # query happens to overwrite Probe.last_smart_result.
+        self._discovery_source = getattr(probe, "last_smart_result", None)
         self.fds = []
         self.pinned = {}
         self.partition = None
@@ -88,6 +91,7 @@ class Execution:
         self.kernel_context = {}
         self.kernel_epoch = self.device.identity()
         self.kernel_seen = set()
+        self._kernel_observation = None
         self.optional_unavailable = {}
         self.recovery = recovery_control.recovery_controller(runner, config)
         self.fault_budget = incidents.Budget(config)
@@ -167,10 +171,18 @@ class Execution:
     def open_findings(self):
         return self.evidence.open_findings()
 
+    def range_scope(self, endpoint=None):
+        parent = self.target()
+        endpoint = endpoint or parent
+        if endpoint == parent or self.runner.simulated and endpoint == self.device.path:
+            return {"endpoint": endpoint, "parent_endpoint": parent, "base_offset": 0, "extent": self.device.size}
+        if self.partition is None or endpoint != self.part_target():
+            raise runtime_errors.CheckError("Completion endpoint has no current verified parent or child binding")
+        return {"endpoint": endpoint, "parent_endpoint": parent,
+                "base_offset": self.partition.start, "extent": self.partition.size}
+
     def record_range(self, kind, start, length, source, target=None, dependencies=()):
-        endpoint = target or self.target()
-        base, extent = (self.partition.start, self.partition.size) if self.partition is not None and endpoint == self.part_target() else (0, self.device.size)
-        scope = {"endpoint": endpoint, "parent_endpoint": self.target(), "base_offset": base, "extent": extent}
+        scope = self.range_scope(target)
         step = self.active_step.key if self.active_step else "direct-operation"
         progress_kind = {"read": "read", "zero": "persist", "compare": "compare"}.get(step)
         prior = self.evidence.verified_prefix(step, kind) if progress_kind == kind else None
@@ -195,14 +207,38 @@ class Execution:
         return self.evidence.record_stage(step.key, proof["predicate"], unique, proof["details"], limited, started)
 
     def smart_source(self, obj):
-        result = getattr(self.probe, "last_smart_result", None)
-        identifier = (obj.get("_disktest_observation") or {}).get("command_id") if isinstance(obj, dict) else None
-        if result is not None and getattr(getattr(result, "provenance", None), "command_id", "") == identifier:
-            self.evidence.source(result, successful=False)
+        try:
+            metadata = obj.get("_disktest_observation") if isinstance(obj, dict) else None
+            identifier = metadata.get("command_id") if isinstance(metadata, dict) else None
+            result = self.runner.terminal_source(identifier)
+            discovery = obj is self.baseline_obj and result is self._discovery_source
+            if not discovery and result is not getattr(self.probe, "last_smart_result", None):
+                raise runtime_errors.CheckError("Health capture is stale for this operation")
+            record = self.runner.terminal_observation(result)
+            if (not record["complete"] or record["actor_state"] != "terminated" or record["cleanup_causes"] or
+                    Path(result.argv[0]).name != "smartctl" or "--json=o" not in result.argv or
+                    result.argv[-1] != self.device.path):
+                raise runtime_errors.CheckError("Health assessment requires complete matching native SMART evidence")
+            observed = disk_health.smart_response(result)
+            claimed = {key: value for key, value in obj.items() if not key.startswith("_disktest_")}
+            if json.dumps(observed, sort_keys=True, allow_nan=False) != json.dumps(claimed, sort_keys=True, allow_nan=False):
+                raise runtime_errors.CheckError("Health values differ from the retained SMART response")
+            disk_health.validate_smart_binding(self.device, observed)
+            try:
+                self.evidence.source(result, successful=False)
+            except runtime_errors.CheckError:
+                if not discovery:
+                    raise
+                # Discovery initially binds the Linux representation; the
+                # validated native identity can establish later attribution.
+                self.runner.confirm_discovery_observation(result, self.device)
+                self.evidence.source(result, successful=False)
             return result
-        if self.policy.profile == "inventory":
-            return None
-        raise runtime_errors.CheckError("Health completion has no matching retained command observation")
+        except (runtime_errors.CheckError, ValueError, TypeError) as exc:
+            if self.policy.profile == "inventory":
+                self._smart_source_problem = str(exc)
+                return None
+            raise runtime_errors.CheckError("Health completion has no matching retained command observation: " + str(exc)) from exc
 
     def record_thermal_health(self, health, final=False, complete=True):
         """Preserve a firmware thermal event and close only on fresh clear proof.
@@ -611,6 +647,20 @@ class Execution:
             scope = surface_recovery.checked_extent(argv, self.device.logical) if workload else None
             transfer_size = scope.length if scope is not None else self.device.size
             timeout = self.config.timeout or (max(600.0, min(604800.0, transfer_size / float(constants.MIB) + 600.0)) if workload else 120.0)
+        generation = None
+        if mutates:
+            step = self.active_step.key if self.active_step is not None else "direct-operation"
+            if effect == "payload-write":
+                native = surface_recovery.extent(argv, self.device.logical)
+                scope = self.range_scope(native.endpoint)
+                generation = self.evidence.note_effect(step, scope["base_offset"] + native.offset,
+                                                       native.length, scope, argv)
+            else:
+                # Metadata locations are not fully declared by these tools;
+                # preserve earlier stage history but invalidate current contents
+                # conservatively. Ordinary discard is the exact full extent.
+                scope = self.range_scope()
+                generation = self.evidence.note_effect(step, 0, self.device.size, scope, argv)
         try:
             result = self.runner.run(argv, timeout=timeout, display=display)
         except BaseException as exc:
@@ -622,6 +672,10 @@ class Execution:
                 self.last_result = terminal
             raise
         self.last_result = result
+        if (generation is not None and result.returncode == 0 and not result.skipped
+                and not result.interrupted and not result.timed_out and not result.truncated
+                and getattr(result, "provenance", None) is not None):
+            self.evidence.bind_effect(generation, result)
         if (self.active_step is not None and self.active_step.key in ("read", "zero", "compare", "front", "tail")
                 and surface_recovery.retryable(result, self.device.logical, self.runner)):
             finding = self.finding("surface-interruption", "Settled native data worker interrupted before exact completion",
@@ -1404,6 +1458,10 @@ class Execution:
             with self.ui.native_purpose('Final health read'):
                 obj, issues = self.probe.smart(self.device)
         final_source = self.smart_source(obj)
+        if final_source is None:
+            # Inventory diagnostics may retain the attempted command but not
+            # attribute an unbound response to this target's health.
+            obj = {}
         if (issues or not obj) and hasattr(self.runner, "show_diagnostics"):
             self.runner.show_diagnostics()
         if not obj:
@@ -1447,7 +1505,8 @@ class Execution:
         self.investigate_health(obj)
         self.diagnostics()
         self.kernel_evidence()
-        self.operation_proof("post", "health-delta-assessed", {"health_available": bool(obj), "issues": list(issues)},
+        self.operation_proof("post", "health-delta-assessed", {"health_available": final_source is not None, "issues": list(issues),
+                             "health_source_id": final_source.provenance.command_id if final_source is not None else ""},
                              [final_source] if final_source is not None else [])
 
     def capture_kernel_context(self):
@@ -1479,6 +1538,7 @@ class Execution:
             self.outcome.optional_gaps.append("Kernel interval boundary unavailable: " + str(exc))
 
     def kernel_evidence(self):
+        self._kernel_observation = None
         backend = self.config.command_backends.get("kernel", "journalctl")
         if self.runner.simulated:
             return
@@ -1517,6 +1577,16 @@ class Execution:
             return
         records, gaps = storage_state.kernel_records(result.stdout, context.get("boot_id", ""), context.get("start_us"), structured)
         self.outcome.optional_gaps += gaps
+        if (structured and list(result.argv) == argv and not gaps and not result.stderr.strip() and not result.truncated
+                and not result.interrupted and not result.timed_out and not result.skipped
+                and context.get("boot_id") and context.get("cursor")
+                and getattr(result, "provenance", None) is not None):
+            try:
+                self.evidence.source(result, successful=True)
+            except runtime_errors.CheckError:
+                pass  # An unowned or incomplete observation cannot support incident closure.
+            else:
+                self._kernel_observation = result
         if not records:
             self.outcome.optional_gaps.append("No attributable retained kernel entries in this interval; absence is not proof no transport event occurred")
         count_other = 0
@@ -1524,13 +1594,37 @@ class Execution:
             getattr(self.runner, "observations", ()), context.get("boot_id", "")) if structured and not gaps else ()
         paired = {pair.first: pair for pair in pairs}
         companion = {pair.last for pair in pairs if pair.last != pair.first}
+        media = storage_state.scsi_media_incidents(records, self.device,
+            getattr(self.runner, "observations", ()), context.get("boot_id", ""),
+            getattr(self.evidence.target, "epoch", None), self.pinned.get(self.device.path)) if structured else ()
+        media_first = {group.indices[0]: group for group in media}
+        media_companion = {index for group in media for index in group.indices[1:]}
         for index, record in enumerate(records):
-            if index in companion:
+            if index in companion or index in media_companion:
+                continue
+            group = media_first.get(index)
+            if group is not None:
+                native = [records[position] for position in group.indices]
+                keys = [item["cursor"] if item["cursor"] and not item.get("cursor_conflict")
+                        else hashlib.sha256(json.dumps(item, sort_keys=True, ensure_ascii=False).encode("utf-8", "replace")).hexdigest()
+                        for item in native]
+                if all(key in self.kernel_seen for key in keys):
+                    continue
+                self.kernel_seen.update(keys)
+                evidence = dict(dataclasses.asdict(group), records=native, scope="target")
+                message = "Kernel reports a medium error for a bounded target request; physical cause remains unresolved"
+                self.finding("media", message, "open-required", evidence=evidence)
+                if "connection" in group.causes:
+                    self.outcome.path_fault = True
+                    self.finding("connection", "Medium-error request also reports a host/driver path cause",
+                                 "open-required", evidence=evidence)
+                self.ui.say(message, "WARN")
                 continue
             pair = paired.get(index)
             if pair is not None:
                 detail = records[pair.last]
-                pair_key = record["cursor"] or hashlib.sha256(record["message"].encode("utf-8", "replace")).hexdigest()
+                pair_key = record["cursor"] if record["cursor"] and not record.get("cursor_conflict") else hashlib.sha256(
+                    json.dumps(record, sort_keys=True, ensure_ascii=False).encode("utf-8", "replace")).hexdigest()
                 if pair_key in self.kernel_seen:
                     continue
                 self.kernel_seen.add(pair_key)
@@ -1546,7 +1640,8 @@ class Execution:
             faults = [line for line in record["message"].splitlines() if storage_state.kernel_fault_line(line)]
             if not faults:
                 continue
-            key = record["cursor"] or hashlib.sha256(record["message"].encode("utf-8", "replace")).hexdigest()
+            key = record["cursor"] if record["cursor"] and not record.get("cursor_conflict") else hashlib.sha256(
+                json.dumps(record, sort_keys=True, ensure_ascii=False).encode("utf-8", "replace")).hexdigest()
             if key in self.kernel_seen:
                 continue
             self.kernel_seen.add(key)
@@ -1563,6 +1658,18 @@ class Execution:
                 self.finding("kernel-attribution", message, "open-required", evidence=record)
                 self.ui.say(message, "WARN")
                 continue
+            if scope == "target" and any(re.search(r"Sense Key\s*:\s*Medium Error\s*\[current\]|Add\. Sense:\s*Unrecovered (?:read|write) error|(?:critical )?medium error, dev ", line, re.I)
+                                         for line in faults):
+                message = "Kernel reports a target medium error; exact request and cause remain unresolved"
+                self.finding("media", message, "open-required", evidence=dict(record, scope=scope,
+                    tag=None, request_start=None, request_bytes=None, reported_byte=None,
+                    command_id="", attribution="command-unresolved", causes=["media"]))
+                self.ui.say(message, "WARN")
+                # A mixed explicit host/controller indication still requires a
+                # separate connection concern, even without grouped evidence.
+                if not any(re.search(r"\b(?:DID_(?:ERROR|RESET|TIME_OUT)|reset|timeout|timed out)\b", line, re.I)
+                           for line in faults):
+                    continue
             if scope in ("target", "shared"):
                 self.outcome.path_fault = True
                 message = "Target/path kernel fault requires investigation" if scope == "target" else "Shared-controller kernel fault requires investigation"
@@ -1616,6 +1723,10 @@ class Execution:
         self.capture_kernel_context()
         profile = self.policy.profile
         if profile == "inventory":
+            self._baseline_source = self.smart_source(self.baseline_obj)
+            if self._baseline_source is None:
+                self.baseline_obj = {}
+                self.baseline = {}
             return
         if self.config.job_check != "yes":
             raise runtime_errors.JobNotReady("Work-order and intended-system checks are unconfirmed. Review the displayed procedure; interactive confirmation or --job-checked is required before any test.")
@@ -1787,7 +1898,11 @@ class Execution:
         self.diagnostics()
         key = "baseline"
         source = getattr(self, "_baseline_source", None)
-        self.operation_proof(key, "diagnostics-retained", {"health_available": bool(self.baseline_obj)},
+        if source is None:
+            self.outcome.limitations.append("Initial health telemetry unavailable or unbound; no health assessment attributed: " +
+                getattr(self, "_smart_source_problem", "no retained discovery source"))
+        self.operation_proof(key, "diagnostics-retained", {"health_available": source is not None,
+                             "health_source_id": source.provenance.command_id if source is not None else ""},
                              [source] if source is not None else [])
 
     def front_sample(self):
@@ -1995,6 +2110,13 @@ class Execution:
         if step.key in self._stage_attempts or step.key in self._stage_terminals:
             raise runtime_errors.SupervisionError("Stage lifecycle is already owned: " + step.key)
         self._stage_attempts.add(step.key)
+        if step.key in ("front", "tail", "read", "zero", "compare", "discard"):
+            scope = self.range_scope(self.part_target() if step.key == "front" else None)
+            extent = scope["extent"]
+            sample = min(self.config.sample_bytes, extent) // self.device.logical * self.device.logical
+            length = sample if step.key in ("front", "tail") else extent
+            start = scope["base_offset"] + (extent - length if step.key == "tail" else 0)
+            self.evidence.begin_obligation(step.key, scope, start, length)
         self.ui.event("stage.start", {"key": step.key, "title": step.title,
             "index": self.plan.index(step) + 1, "total": len(self.plan),
             "required": step.required, "effect": step.effect, "mutation": step.mutation,

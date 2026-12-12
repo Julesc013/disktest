@@ -55,6 +55,7 @@ class Runner:
         self.last_result = None
         self.dispatch_reservation = None
         self.recovery_controller = None
+        self.job_history = None
         self.capture_limit = 16 * constants.MIB
         self.active = None
         self._active_observer_control = None
@@ -215,6 +216,21 @@ class Runner:
                 not record["complete"] or record["actor_state"] != "terminated" or record["cleanup_causes"]):
             raise runtime_errors.CheckError("Completion needs successful, complete evidence after established termination")
         return copy.deepcopy(record)
+
+    def terminal_source(self, identifier):
+        """Resolve an actual owned result by its ID, including content checks.
+
+        Result handles are weakly retained by the runner. A stage that needs
+        old evidence must keep the original handle alive; a public record is
+        never a replacement for an expired command result.
+        """
+        if not isinstance(identifier, str) or not identifier:
+            raise runtime_errors.CheckError("Completion has no captured command identity")
+        result = self._terminal_sources.get(identifier)
+        if result is None:
+            raise runtime_errors.CheckError("Completion source is unavailable or belongs to another invocation")
+        self.terminal_observation(result)
+        return result
 
     def confirm_discovery_observation(self, source, device):
         """Retain later verified attribution without rewriting the captured context.
@@ -450,9 +466,21 @@ class Runner:
         self.internal_actor = {"kind": "Local I/O", "activity_id": activity_id, "label": str(label),
             "state": "synthetic callback" if self.simulated else "launch pending",
             "began_monotonic": began, "observed_monotonic": began, "pid": None}
-        self.ui.event("internal_io.start", {"activity_id": activity_id, "label": str(label),
-            "timeout_seconds": timeout, "descriptor_count": descriptor_count,
-            "active_observation": bool(owner), "simulated": bool(self.simulated)}, "debug")
+        try:
+            self.ui.event("internal_io.start", {"activity_id": activity_id, "label": str(label),
+                "timeout_seconds": timeout, "descriptor_count": descriptor_count,
+                "active_observation": bool(owner), "simulated": bool(self.simulated)}, "debug")
+        except BaseException:
+            # No callback or helper was launched. Surviving evidence sinks
+            # should retain an explicit not-launched actor boundary.
+            self.internal_actor = None
+            try:
+                self.ui.event("internal_io.terminal", {"activity_id": activity_id, "label": str(label),
+                    "status": "not-launched", "elapsed_seconds": time.monotonic() - began,
+                    "simulated": bool(self.simulated)}, "debug")
+            except BaseException:
+                pass
+            raise
 
         def observed(fields):
             self.internal_actor.update(fields)
@@ -707,51 +735,16 @@ class Runner:
         board = status_board.snapshot(self, native, primary_present)
         self.ui.event("activity.snapshot", board, "display")
 
-    def _pause_status(self, snapshot=None):
-        """Present already observed custody; no new process or device probe."""
-        if snapshot is None:
-            self.ui.field('Attempt', 'none at this control boundary')
-            self.ui.field('Native worker', 'none at this control boundary')
-        else:
+    def _pause_status(self, snapshot=None, *, compact=False, command=''):
+        """Publish one cached control snapshot for all display and file levels."""
+        if snapshot is not None:
             self.ui.event('command.status', snapshot, 'debug', snapshot['command_id'])
-            self.ui.field('Attempt', snapshot['command_id'])
-            self.ui.field('Native worker', 'PID %s / group %s; %s' % (
-                snapshot['pid'], snapshot['pgid'], snapshot['process_model']))
-            states = snapshot['observed_task_states']
-            observed = ('not yet observed; suspension is unconfirmed' if states is None else
-                        ', '.join('%s=%s' % (state, count) for state, count in sorted(states.items()))
-                        if states else 'no live tasks observed; output/result may still be settling')
-            self.ui.field('Task states', observed)
-            age = snapshot['no_increase_active_seconds']
-            output = ('last native output %.1fs ago' % snapshot['output_age_seconds']
-                      if snapshot['output_observed'] else 'no native output yet')
-            progress = ('byte progress not yet reported' if snapshot['reported_bytes'] is None else
-                        'no increase observed; byte watchdog not started' if age is None else
-                        'no byte increase for %.1fs active time' % age)
-            self.ui.field('Freshness', output + '; ' + progress)
-            remaining = snapshot['deadline_remaining_seconds']
-            self.ui.field('Deadline', 'none for this command' if remaining is None else
-                          '%.1fs active time remaining; confirmed pauses excluded' % remaining)
-        log = recording.primary(self.ui)
-        destination = getattr(log, 'path', '') or 'not established'
-        if log is None or getattr(log, 'discarded', False) or getattr(log, 'level', 'none') == 'none':
-            recording_text = 'none'
-            destination = 'none'
-        elif getattr(log, 'failed', False):
-            recording_text = 'failed; evidence delivery is incomplete'
-        elif getattr(log, 'closed', False):
-            recording_text = 'closed; final synchronization %s' % ('confirmed' if getattr(log, 'closed_cleanly', False) else 'unconfirmed')
-        elif not getattr(log, 'active', False):
-            recording_text = '%s; buffered before destination; no file open' % getattr(log, 'level', 'unknown')
-            destination = 'not selected; no file open'
-        else:
-            writer = getattr(log, '_worker_pid', None)
-            recording_text = '%s; %s; acknowledged event %s, synchronized event %s' % (
-                getattr(log, 'level', 'unknown'), 'writer PID %s' % writer if writer is not None else 'no isolated writer',
-                getattr(log, 'last_written_sequence', 0), getattr(log, 'last_synchronized_sequence', 0))
-        self.ui.field('Recording', recording_text)
-        self.ui.field('Log destination', destination)
-        self.show_additional_actors(snapshot, primary_present=True)
+        board = status_board.pause_snapshot(self, snapshot, command=command, show_details=not compact)
+        self.ui.event('activity.snapshot', board, 'display')
+        if command:
+            # The exact copyable shell row remains available in Verbose or
+            # when Details is deliberately selected; no parsing of its words.
+            self.ui.say('$ ' + command, minimum='verbose' if compact else 'concise')
 
     def _pause_display(self, state, command='', progress='', elapsed=0.0, autonomous=False, controls=True, snapshot=None):
         self.ui.finish_progress()
@@ -760,12 +753,10 @@ class Runner:
             self.ui.field('Target', self.target_label)
         self.ui.field('Activity', self.operation_label or 'Current command')
         self.ui.field('State', state)
-        self._pause_status(snapshot)
-        if command:
-            self.ui.say('$ ' + command)
+        self._pause_status(snapshot, compact=True, command=command)
         self.ui.field('Elapsed', '%.1fs wall time; ownership retained' % elapsed)
-        if progress:
-            self.ui.text(progress)
+        if progress and snapshot is None:
+            self.ui.text("Worker report (not accepted coverage): " + progress)
         if autonomous:
             self.ui.text('Firmware activity continues. Only progression to the next operation is paused.')
         elif state in ('paused', 'pause requested', 'kernel-blocked'):
@@ -781,7 +772,7 @@ class Runner:
         else:
             self.ui.text('Ctrl+C keeps these controls open.', role='secondary')
         panel = self.ui.panel('Quit this run?' if quitting else 'Resume this run',
-                              ('yes', 'no') if quitting else ('yes', 'no', 'skip'), 'no', 'no')
+                              ('yes', 'no') if quitting else ('yes', 'no', 'skip', 'details') if control is not None else ('yes', 'no', 'skip'), 'no', 'no')
         if control is not None:
             control.reset(panel.label, panel.actions, panel.default, panel.escape)
         else:
@@ -802,6 +793,8 @@ class Runner:
             return 'resume'
         if choice in ('', 'n', 'no', 'c', 'cancel', 'q', 'quit', 'stop', 'exit'):
             return 'confirm'
+        if choice in ('d', 'details'):
+            return 'details'
         return 'skip' if choice in ('s', 'skip') else 'invalid'
 
     def pause_point(self, label='', autonomous=False):
@@ -836,7 +829,7 @@ class Runner:
             selector.register(fd, selectors.EVENT_READ)
             self.state = 'waiting' if autonomous else 'paused'
             self._pause_display(self.state, autonomous=autonomous, controls=False)
-            control = self.ui.control_input('Resume this run', ('yes', 'no', 'skip'), default='no', escape='no', fd=fd, trace_owner='runner-control')
+            control = self.ui.control_input('Resume this run', ('yes', 'no', 'skip', 'details'), default='no', escape='no', fd=fd, trace_owner='runner-control')
             quitting = False
             while True:
                 now = time.monotonic()
@@ -904,6 +897,9 @@ class Runner:
                         raise runtime_errors.OperatorQuit('Operator confirmed quit at a safe boundary')
                     if action in ('confirm', 'review'):
                         quitting = action == 'confirm'
+                    elif action == 'details':
+                        self.ui.subheading('Control details')
+                        self._pause_status()
                     else:
                         self.ui.text('Choose a displayed action.', role='warning')
                     self._pause_controls(quitting, control)
@@ -1257,6 +1253,10 @@ class Runner:
                                          'invalid-choice' if action == 'invalid' else 'accepted')
                 if action in ('confirm', 'review'):
                     quitting = action == 'confirm'
+                elif action == 'details':
+                    self.ui.subheading('Control details')
+                    self._pause_status(status_snapshot(time.monotonic(), group_states, group_observed),
+                                       command=shlex.join(argv))
                 else:
                     self.ui.text('Choose a displayed action.', role='warning')
                 self._pause_controls(quitting, control)
@@ -1443,6 +1443,9 @@ class Runner:
                                     stderr=subprocess.PIPE, env=env, shell=False,
                                     start_new_session=True, pass_fds=tuple(self.pass_fds))
             self.active = proc
+            if self.job_history is not None:
+                self.ui.event("command.launch", {"pid": proc.pid, "simulated": False}, "debug",
+                              provenance.command_id)
             if self.dispatch_reservation is not None:
                 self.dispatch_reservation.launched = True
                 self.dispatch_reservation.pid = proc.pid
@@ -1495,7 +1498,7 @@ class Runner:
                             progress = text_formatting.progress_text(progress_measurement[0], progress_total) if progress_measurement else 'No completed byte count reported; ETA unknown.'
                             self._pause_display(self.state, shlex.join(argv), progress, now - started, controls=False,
                                                 snapshot=status_snapshot(now, group_states, group_observed))
-                            control = self.ui.control_input('Resume this run', ('yes', 'no', 'skip'), default='no', escape='no', fd=stdin_fd, trace_owner='runner-control')
+                            control = self.ui.control_input('Resume this run', ('yes', 'no', 'skip', 'details'), default='no', escape='no', fd=stdin_fd, trace_owner='runner-control')
                         else:
                             self.ui.text('Still paused.' if self.state == 'paused' else
                                          'Control remains open; refreshing observed status.')
@@ -1509,7 +1512,7 @@ class Runner:
                     if self.state != last_pause_state:
                         last_pause_state = self.state
                         self.ui.say('Worker state: %s. %s' % (self.state, 'Userspace suspended; queued I/O may still complete.' if self.state == 'paused' else 'Native worker exit observed; output/result settlement may still be pending.' if self.state == 'completed' else 'Ownership retained; hardware quiescence is not established.'))
-                        self._pause_status(status_snapshot(now, group_states, group_observed))
+                        self._pause_status(status_snapshot(now, group_states, group_observed), compact=True)
                 active_elapsed = now - started - pause_seconds - (now - paused_at if paused_at is not None else 0)
                 if timeout and active_elapsed >= timeout and stopping is None and group_running:
                     timed_out = True

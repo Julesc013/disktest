@@ -32,6 +32,10 @@ BOUNDARIES = {
     "retries": tuple(str(n) for n in range(6)),
     "inventory_argv": ('[]', '["fixture", "with spaces", "", "日本語"]'),
     "inventory_timeout": ("0.1", "5", "30"),
+    "operator_log_dir": ("", "~/Private folder", "/var/lib/disktest/private"),
+    "internal_debug_dir": ("", "~/Private folder", "/var/lib/disktest/private"),
+    "recovery_state_dir": ("", "~/Private folder", "/var/lib/disktest/private"),
+    "qualification_report_dir": ("", "~/Private folder", "/var/lib/disktest/private"),
 }
 INVALID = {
     "sample_bytes": ("0", "1.5MiB", str(2**63)),
@@ -48,6 +52,10 @@ INVALID = {
     "retries": ("-1", "6", "1.0"),
     "inventory_argv": ('{}', '[""]', '["fixture", 1]', '["fixture", "\\ud800"]'),
     "inventory_timeout": ("0.099", "30.01", "nan"),
+    "operator_log_dir": ("relative", "~other", "/path/../outside", "~/bad*", "/"),
+    "internal_debug_dir": ("relative", "~other", "/path/../outside", "~/bad*", "/"),
+    "recovery_state_dir": ("relative", "~other", "/path/../outside", "~/bad*", "/"),
+    "qualification_report_dir": ("relative", "~other", "/path/../outside", "~/bad*", "/"),
 }
 
 
@@ -97,7 +105,7 @@ class RegisteredMatrix(unittest.TestCase):
                         document = text
                     elif spec.kind == 'argv':
                         document = list(value)
-                    path.write_text(json.dumps({'schema_version': 2, 'preferences': {spec.name: document}}))
+                    path.write_text(json.dumps({'schema_version': 4 if spec.kind == 'directory' else 2, 'preferences': {spec.name: document}}))
                     with self.subTest(setting=spec.name, text=text):
                         restored, _, _ = settings.read_preferences_file(str(path))
                         self.assertEqual(restored[spec.name], value)
@@ -108,7 +116,7 @@ class RegisteredMatrix(unittest.TestCase):
                         path.write_text(json.dumps(template))
                         roundtripped, _, _ = settings.read_preferences_file(str(path))
                         self.assertEqual(roundtripped[spec.name], value)
-                        path.write_text(json.dumps({'schema_version': 2, 'preferences': {spec.name: document}}))
+                        path.write_text(json.dumps({'schema_version': 4 if spec.kind == 'directory' else 2, 'preferences': {spec.name: document}}))
                         config = models.Config(preferences_file=str(path))
                         settings.apply_preferences(config, parser, {flag})
                         self.assertEqual(getattr(config, spec.name), getattr(models.Config(), spec.name))

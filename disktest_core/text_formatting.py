@@ -162,7 +162,35 @@ def wrap_cells(value, width, initial_indent="", subsequent_indent="", preserve_t
     return result
 
 
-def compact_transfer(done, total, elapsed, width, label="Transfer"):
+def wrap_role_spans(spans, width):
+    """Wrap code-owned words before styling; each row contains (text, role).
+
+    Spans are complete token groups separated by whitespace. Retain the
+    current role across word spaces, never carry SGR across rows.
+    """
+    words = [(word, role) for text, role in spans for word in str(text).split()]
+    plain = " ".join(word for word, _role in words)
+    roles = []
+    for index, (word, role) in enumerate(words):
+        if index:
+            roles.append(role if role == words[index - 1][1] else "normal")
+        roles.extend([role] * len(word))
+    result, offset = [], 0
+    for row in wrap_cells(plain, width):
+        while offset < len(plain) and plain[offset] == " ":
+            offset += 1
+        runs = []
+        for char, role in zip(row, roles[offset:offset + len(row)]):
+            if runs and runs[-1][1] == role:
+                runs[-1] = (runs[-1][0] + char, role)
+            else:
+                runs.append((char, role))
+        offset += len(row)
+        result.append(runs)
+    return result
+
+
+def compact_transfer(done, total, elapsed, width, label="Transfer", blocks=False):
     def amount(value):
         for unit, divisor in (("TiB", 1024 ** 4), ("GiB", 1024 ** 3), ("MiB", 1024 ** 2), ("KiB", 1024)):
             if value >= divisor:
@@ -182,7 +210,7 @@ def compact_transfer(done, total, elapsed, width, label="Transfer"):
     rate = amount(int(done / elapsed)) + "/s" if valid_time and done > 0 else "rate ?"
     bar_size = 16 if width >= 100 else 10
     filled = int(fraction * bar_size)
-    bar = "[" + "#" * filled + "-" * (bar_size - filled) + "]"
+    bar = "[" + ("█" if blocks else "#") * filled + ("░" if blocks else "-") * (bar_size - filled) + "]"
     candidates = (
         "%s %s %s %s %s ETA %s | %s elapsed" % (label, bar, percent, sizes, rate, eta, duration(elapsed) if valid_time else "?"),
         "%s %s %s %s %s ETA %s" % (label, bar, percent, sizes, rate, eta),
@@ -192,6 +220,41 @@ def compact_transfer(done, total, elapsed, width, label="Transfer"):
     )
     return next((item for item in candidates if display_cells(item) <= width), clip_cells(candidates[-1], width))
 
+
+
+def confirmed_transfer(confirmed, total, reported, elapsed, width, label, blocks=False):
+    """Render stage proof and provisional bytes separately; finality is elsewhere."""
+    if confirmed >= total:
+        candidates = (
+            "%s: verifying %s; confirmed %s" % (label, readable_bytes(total), readable_bytes(confirmed)),
+            "%s: full coverage; verifying" % label,
+            "Full coverage; verifying",
+        )
+    else:
+        fraction = confirmed / total
+        # Avoid rounding a partial current obligation to 100%.
+        percent = min(99.9, fraction * 100.0)
+        size = 16 if width >= 100 else 10
+        filled = int(fraction * size)
+        bar = "[" + ("█" if blocks else "#") * filled + ("░" if blocks else "-") * (size - filled) + "]"
+        quantities = "%s / %s confirmed" % (readable_bytes(confirmed), readable_bytes(total))
+        pending = max(0, reported - confirmed)
+        extra = "; +%s reported" % readable_bytes(pending) if pending else ""
+        rate = ""
+        if (type(elapsed) in (float, int) and math.isfinite(elapsed)
+                and elapsed > 0 and confirmed > 0):
+            # ETA applies only to confirmed progress at the observed rate.
+            seconds = int((total - confirmed) * elapsed / confirmed)
+            rate = " ETA ~%dm%02ds" % divmod(max(0, seconds), 60)
+        candidates = (
+            "%s %s %.1f%% %s%s%s" % (label, bar, percent, quantities, extra, rate),
+            "%s %s %.1f%% %s%s" % (label, bar, percent, quantities, extra),
+            "%s %.1f%% %s%s" % (label, percent, quantities, extra),
+            "%.1f%% confirmed%s" % (percent, extra),
+            "%.1f%% confirmed" % percent,
+        )
+    return next((row for row in candidates if display_cells(row) <= width),
+                clip_cells(candidates[-1], width))
 
 def readable_bytes(value):
     for unit, divisor in (("TiB", 1024 ** 4), ("GiB", constants.GIB), ("MiB", constants.MIB), ("KiB", 1024)):

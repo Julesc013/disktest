@@ -86,12 +86,21 @@ class ScsiActivityObservation:
     ascq: Optional[int] = None
     sksv: bool = False
     progress_value: Optional[int] = None
+    # The self-test running projection is distinct from other exclusive work
+    # and from readiness. REQUEST SENSE NO SENSE alone does not establish TUR.
+    operation: str = "unknown"
+    exclusive: Optional[bool] = None
+    ready: Optional[bool] = None
+    descriptor_types: Tuple[int, ...] = ()
+    source_observation_id: str = ""
 
 
 def scsi_activity_observation(result):
     """Decode current fixed/descriptor sense, not a readiness or test result."""
     source = tuple(result.argv)
-    unknown = ScsiActivityObservation(None, "REQUEST SENSE did not establish a complete, clean current state", source)
+    identifier = getattr(getattr(result, "provenance", None), "command_id", "")
+    unknown = ScsiActivityObservation(None, "REQUEST SENSE did not establish a complete, clean current state",
+                                      source, source_observation_id=identifier)
     if (type(result.returncode) is not int or result.returncode != 0 or
             result.interrupted or result.timed_out or result.truncated or
             not isinstance(result.stdout, str) or not isinstance(result.stderr, str) or
@@ -125,7 +134,8 @@ def scsi_activity_observation(result):
     code = data[0] & 0x7f
     if code in (0x71, 0x73):
         return ScsiActivityObservation(None, "REQUEST SENSE returned deferred rather than current sense",
-                                       source, "fixed" if code == 0x71 else "descriptor", False)
+                                       source, "fixed" if code == 0x71 else "descriptor", False,
+                                       source_observation_id=identifier)
     if code not in (0x70, 0x72):
         return unknown
     extent = 8 + data[7]
@@ -150,6 +160,8 @@ def scsi_activity_observation(result):
             if pos + 2 > extent or pos + 2 + data[pos + 1] > extent:
                 return unknown
             kind, length = data[pos], data[pos + 1]
+            if kind in (0x02, 0x0a) and kind in descriptors:
+                return unknown
             descriptors.append(kind)
             # SPC sense-key-specific and progress indication descriptors each
             # have six additional bytes. Incomplete/reserved evidence is not idle.
@@ -171,11 +183,19 @@ def scsi_activity_observation(result):
                 detail += "; progress field=%d/65536" % progress
     values = dict(source=source, format="fixed" if code == 0x70 else "descriptor",
                   current=True, complete=True, key=key, asc=asc, ascq=ascq,
-                  sksv=sksv, progress_value=progress)
-    if (asc, ascq) == (0x04, 0x09):
-        return ScsiActivityObservation(True, "REQUEST SENSE reports a self-test in progress (ASC/ASCQ 04/09)" + detail, **values)
+                  sksv=sksv, progress_value=progress, ready=False if key == 2 else None,
+                  descriptor_types=tuple(descriptors), source_observation_id=identifier)
+    # T10 ASC/ASCQ assignments explicitly distinguish these not-ready reasons.
+    # Other exclusive operations cannot be treated as a firmware self-test.
+    exclusive = {0x04: "format", 0x07: "other-exclusive", 0x09: "self-test", 0x1b: "sanitize"}
+    if key == 2 and asc == 4 and ascq in exclusive:
+        operation = exclusive[ascq]
+        return ScsiActivityObservation(True if operation == "self-test" else None,
+            "REQUEST SENSE reports %s in progress (not ready; ASC/ASCQ 04/%02x)" % (operation, ascq) + detail,
+            operation=operation, exclusive=True, **values)
     if (key, asc, ascq) == (0, 0, 0) and not sksv and progress is None and not descriptors:
-        return ScsiActivityObservation(False, "REQUEST SENSE reports NO SENSE, ASC/ASCQ 00/00; no completion result inferred", **values)
+        return ScsiActivityObservation(False, "REQUEST SENSE reports NO SENSE, ASC/ASCQ 00/00; no completion result inferred",
+                                       operation="none-observed", exclusive=False, **values)
     return ScsiActivityObservation(None, "REQUEST SENSE requires review: key=%02x ASC/ASCQ=%02x/%02x" % (key, asc, ascq) + detail, **values)
 
 
@@ -245,7 +265,25 @@ def optional_smart_cause(obj, result):
         return ""
     lines = command_output.smart_diagnostic_lines(obj, result)
     cause = re.compile(r"(?:Read SCT Status|Write SCT Data Table|Read SCT Data Table|Write SCT \(Get\) Error Recovery Control Command) failed: scsi error (?:unsupported scsi opcode|unsupported field in scsi command)$")
-    primary = [line for line in lines if cause.fullmatch(line) or line == "SCT Data Table command not supported"]
+    erc = "SCT Error Recovery Control command not supported"
+    sct = obj.get("ata_sct_capabilities")
+    # smartmontools 7.4 ataprint.cpp sets FAILSMART (bit 2) for exactly
+    # this unsupported optional getter. Require both its native message
+    # and the structured capability fact; do not waive other status bits.
+    metadata = obj.get("smartctl", {})
+    erc_known = (isinstance(sct, dict) and sct.get("error_recovery_control_supported") is False and
+                 type(sct.get("value")) is int and 0 <= sct["value"] <= 65535 and not sct["value"] & 0x08 and
+                 isinstance(metadata, dict) and isinstance(metadata.get("output"), list) and
+                 erc in metadata["output"] and not result.stderr.strip())
+    if erc_known:
+        health = health_observation.decode_health(obj)
+        # A mixed, nonzero ICRC observation must remain visible even if its
+        # native text row is absent. The narrow getter cannot reclassify it.
+        icrc = health.get("ata_sata_phy_counters", {}).get("1", {}).get("value")
+        if health.get("invalid") or type(icrc) is int and icrc > 0:
+            erc_known = False
+    primary = [line for line in lines if cause.fullmatch(line) or line == "SCT Data Table command not supported"
+               or line == erc and erc_known]
     companions = {"Read SCT Temperature History failed", "SCT (Get) Error Recovery Control command failed"}
     if not primary or any(line not in primary and line not in companions for line in lines):
         return ""
@@ -579,6 +617,8 @@ def absolute_health(health):
     if health.get("scsi_background_status") in (3, 4, 5, 6, 7) or (
             "scsi_background_status" in health and health["scsi_background_status"] > 8):
         reviews.append("SCSI background scan reports a halted or unknown scan status; investigate the reported status")
+    if health.get("ata_sata_phy_counters", {}).get("1", {}).get("value", 0) > 0:
+        reviews.append("Existing SATA PHY ICRC error history; inspect connection evidence, not assumed current media failure")
     if any(value > 0 for phy in (health.get("scsi_sas_phy_counters") or {}).values() for value in phy.values()):
         reviews.append("Existing SAS PHY link error history; inspect the observed port counters and connection acceptance criteria")
     pending = health.get("scsi_pending_defects")
@@ -615,8 +655,19 @@ def compare_health(before, after):
                 failures.append("New %s: %s -> %s" % (key, before.get(key, 0), after[key]))
             elif after[key] < before[key]:
                 warnings.append("Counter decreased/reset; historical continuity uncertain: " + key)
+    if "ata_sata_phy_counters" in before and "ata_sata_phy_counters" in after:
+        old_phy, new_phy = before["ata_sata_phy_counters"], after["ata_sata_phy_counters"]
+        if set(old_phy) != set(new_phy):
+            warnings.append("SATA PHY counter inventory changed; optional link evidence is not comparable")
+        for key in sorted(set(old_phy) & set(new_phy)):
+            old, new = old_phy[key], new_phy[key]
+            if (old["name"], old["size"]) != (new["name"], new["size"]):
+                warnings.append("SATA PHY event counter identity/width changed: " + key)
+            elif old["value"] != new["value"]:
+                warnings.append("SATA PHY event counter %s changed: %s -> %s; inspect path/reset evidence" %
+                                (key, old["value"], new["value"]))
     a, b = before.get("attributes", {}), after.get("attributes", {})
-    for key in ("5", "187", "197", "198", "199"):
+    for key in ("5", "187", "188", "197", "198", "199"):
         if key in a and key in b and a[key] != b[key] and (not health_observation.ata_counter_known(before, key) or not health_observation.ata_counter_known(after, key)):
             warnings.append("Vendor-specific ATA attribute %s changed: %s -> %s; its raw meaning is not a verified sector/path counter" % (key, a[key], b[key]))
             continue
@@ -626,8 +677,8 @@ def compare_health(before, after):
             warnings.append("ATA counter has no baseline: " + key)
         elif key in b and b[key] > a[key]:
             msg = "ATA attribute %s increased: %s -> %s" % (key, a.get(key, 0), b[key])
-            (warnings if key == "199" else failures).append(msg)
-        elif key in b and b[key] < a[key] and key in ("5", "187", "199"):
+            (warnings if key in ("188", "199") else failures).append(msg)
+        elif key in b and b[key] < a[key] and key in ("5", "187", "188", "199"):
             # Pending/offline-uncorrectable attributes (197/198) may legitimately
             # change after rewriting/reassessment; do not call their fall a reset.
             warnings.append("ATA cumulative counter decreased/reset; historical continuity uncertain: " + key)
@@ -740,6 +791,32 @@ def ata_inquiry_model(kernel_model, full_model, protocol):
             and kernel_model == full_model[:16])
 
 
+def identity_model_matches(device, expected, serial="", unique_id=""):
+    """Resolve only the independently reconciled ATA inquiry representation.
+
+    A truncated model alone cannot establish the selected or expected target.
+    The caller still checks every supplied identity and instance fact. This
+    relation never normalizes the stable lock identity or grants authority.
+    """
+    if expected == device.model:
+        return True
+    proof = device.ata_model_binding
+    kernel = device.kernel_identity
+    if (not isinstance(proof, dict) or not isinstance(kernel, dict) or
+            proof.get("kernel_model") != expected or kernel.get("model") != expected or
+            proof.get("native_model") != device.model or
+            not ata_inquiry_model(expected, device.model, device.protocol)):
+        return False
+    serial_bound = bool(proof.get("serial") and proof["serial"] == device.serial == kernel.get("serial"))
+    wwn_bound = bool(proof.get("wwn") and proof["wwn"] == normalized_wwn(device.wwn) == normalized_wwn(kernel.get("wwn")))
+    # The selected row or explicit audited expectation supplies corroboration,
+    # independently of the model representation relation established by SMART.
+    corroborated = bool(serial and serial == device.serial or
+                        unique_id and (unique_id == device.unique_id() or
+                                       normalized_wwn(unique_id) == normalized_wwn(device.wwn) != ""))
+    return (serial_bound or wwn_bound) and corroborated
+
+
 def independent_block_geometry(path, expected_major_minor):
     """Read-only Linux ioctl fallback, called inside a supervised local worker.
 
@@ -769,6 +846,7 @@ def independent_block_geometry(path, expected_major_minor):
 
 def reconcile_native_identity(dev, obj):
     """Reconcile supplied kernel/native identities without further device I/O."""
+    dev.ata_model_binding = {}
     dtype = obj.get("device", {}).get("type", "")
     protocol = str(obj.get("device", {}).get("protocol", "")).lower()
     if protocol == "ata":
@@ -779,11 +857,13 @@ def reconcile_native_identity(dev, obj):
     elif protocol == "nvme":
         dev.protocol = "nvme" if dev.controller else "nvme-bridge"
         dev.smart_type = dtype
+    valid_reported_wwn = True
     try:
         reported_wwn = smart_wwn(obj)
     except runtime_errors.CheckError as exc:
         dev.reasons.append(str(exc))
         reported_wwn = ""
+        valid_reported_wwn = False
     kernel_wwn = "" if absent_wwn(dev.wwn) else normalized_wwn(dev.wwn) or dev.wwn
     if reported_wwn and kernel_wwn and reported_wwn != kernel_wwn:
         dev.reasons.append("Kernel and device WWN disagree: %s / %s" % (dev.wwn, reported_wwn))
@@ -791,6 +871,9 @@ def reconcile_native_identity(dev, obj):
     serial_agrees = bool(isinstance(reported_serial, str) and dev.serial
                          and dev.serial == reported_serial.strip())
     wwn_agrees = bool(normalized_wwn(kernel_wwn) and reported_wwn == kernel_wwn)
+    serial_conflict = reported_serial not in (None, "") and (
+        not isinstance(reported_serial, str) or bool(dev.serial and not serial_agrees))
+    wwn_conflict = bool(reported_wwn and kernel_wwn and not wwn_agrees) or not valid_reported_wwn
     # Compare normalized IDs, but retain valid source spelling in the bound
     # identity/lock key so existing participating versions share the anchor.
     unit_id = obj.get("logical_unit_id")
@@ -808,7 +891,10 @@ def reconcile_native_identity(dev, obj):
         # Whitespace differences in fixed-width inquiry fields are harmless;
         # identity disagreements are not overrides of the kernel observation.
         if previous and " ".join(previous.split()) != " ".join(observed.split()):
-            if attribute == "model" and (serial_agrees or wwn_agrees) and ata_inquiry_model(previous, observed, dev.protocol):
+            if attribute == "model" and (serial_agrees or wwn_agrees) and not (serial_conflict or wwn_conflict) and ata_inquiry_model(previous, observed, dev.protocol):
+                dev.ata_model_binding = {"kernel_model": previous, "native_model": observed,
+                    "serial": reported_serial.strip() if serial_agrees else "",
+                    "wwn": reported_wwn if wwn_agrees else ""}
                 dev.identity_notes.append("Model display reconciled: Linux reports the 16-character prefix %s; ATA reports %s. The %s also matches. Confirm the full model and serial below." %
                                           (previous, observed, "serial" if serial_agrees else "WWN"))
             else:
@@ -855,11 +941,39 @@ def native_capacity_error(obj):
     return ""
 
 
+def native_nvme_namespace_error(device, obj):
+    """Validate source-known namespace identity separately from controller health.
+
+    smartmontools 7.4 emits nvme_namespaces[0] for the selected NSID. Its
+    SMART log query uses broadcast NSID, so none of those counters alone
+    identifies which namespace supplied an error.
+    """
+    if device.protocol != "nvme" or "nvme_namespaces" not in obj:
+        return ""
+    entries = obj["nvme_namespaces"]
+    if (not isinstance(entries, list) or len(entries) != 1 or not isinstance(entries[0], dict) or
+            type(entries[0].get("id")) is not int or not device.nsid or entries[0]["id"] != device.nsid):
+        return "Native NVMe namespace identification disagrees with the selected Linux NSID"
+    entry = entries[0]
+    if "formatted_lba_size" in entry and (type(entry["formatted_lba_size"]) is not int or
+            entry["formatted_lba_size"] <= 0 or device.logical and entry["formatted_lba_size"] != device.logical):
+        return "Native NVMe namespace formatted LBA size disagrees with selected geometry"
+    if "size" in entry:
+        size = entry["size"]
+        if (not isinstance(size, dict) or type(size.get("bytes")) is not int or size["bytes"] <= 0 or
+                device.size and size["bytes"] != device.size):
+            return "Native NVMe namespace size disagrees with selected geometry"
+    return ""
+
+
 def reconcile_native_geometry(dev, obj):
     """Retain exact native geometry/media observations and contradictions."""
     capacity_error = native_capacity_error(obj)
     if capacity_error:
         dev.reasons.append(capacity_error)
+    namespace_error = native_nvme_namespace_error(dev, obj)
+    if namespace_error:
+        dev.reasons.append(namespace_error)
     for attr, key in (("logical", "logical_block_size"), ("physical", "physical_block_size")):
         value = value_parsing.exact_int(obj.get(key))
         if key in obj and (value is None or value <= 0):
@@ -1262,9 +1376,20 @@ def validate_smart_binding(device, obj):
                           ("product", device.model), ("vendor", device.vendor),
                           ("firmware_version", device.firmware), ("revision", device.firmware)):
         if key in obj and expected and (not isinstance(obj[key], str) or obj[key].strip() != expected):
-            raise runtime_errors.CheckError("Fresh SMART query reports a changed " + key)
+            # Discovery has not yet promoted the ATA inquiry representation.
+            # The same predicate and independent serial/WWN check apply here;
+            # a later full-model binding never accepts a shortened response.
+            inquiry = (key in ("model_name", "product") and isinstance(obj[key], str) and
+                       device.kernel_identity.get("model") == expected and
+                       ata_inquiry_model(expected, obj[key].strip(), device.protocol) and
+                       (serial_match or wwn_match))
+            if not inquiry:
+                raise runtime_errors.CheckError("Fresh SMART query reports a changed " + key)
     if wwn and device.wwn and wwn != (normalized_wwn(device.wwn) or device.wwn):
         raise runtime_errors.CheckError("Fresh SMART query reports a changed WWN")
+    namespace_error = native_nvme_namespace_error(device, obj)
+    if namespace_error:
+        raise runtime_errors.CheckError(namespace_error)
     capacity = obj.get("user_capacity", {})
     if not isinstance(capacity, dict):
         raise runtime_errors.CheckError("Fresh SMART capacity is malformed")

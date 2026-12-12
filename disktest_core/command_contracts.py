@@ -296,6 +296,53 @@ def command_failure_text(result):
     return "\n".join(line for line in lines if not command_output.diagnostic_context_line(line)).lower()
 
 
+def surface_errno_causes(result):
+    """Typed errno observations from a failed bounded data command.
+
+    ENODATA can be Linux block MEDIUM status, but neither the errno nor
+    the string identifies damaged media. Request/target correlation is a
+    separate evidence boundary.
+    """
+    if not result.argv:
+        return ()
+    name = Path(result.argv[0]).name
+    if name not in ("dd", "fio") or type(result.returncode) is not int:
+        return ()
+    try:
+        validate_command_contract(result.argv)
+    except runtime_errors.CheckError:
+        return ()
+    if any(arg in ("--help", "--version", "--enghelp", "--cmdhelp=thread") for arg in result.argv):
+        return ()
+    if name == "dd":
+        if result.returncode <= 0:
+            return ()
+        opts = dict(arg.split("=", 1) for arg in result.argv[1:])
+        endpoint = opts.get("if") if opts.get("of") == "/dev/null" else opts.get("of")
+        operation = "reading" if opts.get("of") == "/dev/null" else "writing"
+        if endpoint and any(re.fullmatch(r"dd: error " + operation + r" (?:['‘]?" +
+                    re.escape(endpoint) + r"['’]?): No data available", line.strip())
+                    for line in result.stderr.splitlines()):
+            return ("path-or-media",)
+        return ()
+    try:
+        # Classify an error-bearing terminal document without using the
+        # success-only parser. An incomplete result never grants completion.
+        parser = command_output.FioJSONStream()
+        parser.feed(result.stdout)
+        jobs = parser.finish().get("jobs")
+        if not isinstance(jobs, list) or len(jobs) != 1 or not isinstance(jobs[0], dict):
+            return ()
+        number = value_parsing.exact_int(jobs[0].get("error"))
+    except (runtime_errors.CheckError, ValueError, TypeError, AttributeError):
+        return ()
+    if number in {errno.EIO, errno.ENODATA, errno.ENODEV, errno.ENXIO, errno.EREMOTEIO, errno.ETIMEDOUT}:
+        return ("path-or-media",)
+    if number in (errno.EACCES, errno.EPERM, errno.EBUSY):
+        return ("access",)
+    return ()
+
+
 def command_failure_causes(result):
     """Retain every material command cause; transport EIO is not media proof.
 
@@ -315,9 +362,10 @@ def command_failure_causes(result):
         causes.append("timeout")
     if result.truncated:
         causes.append("evidence")
-    if re.search(r"input/output error|i/o error|remote i/o|transport error|connection reset|no such device|timed? ?out|medium error|unrecovered read", text):
+    errno_causes = surface_errno_causes(result)
+    if "path-or-media" in errno_causes or re.search(r"input/output error|i/o error|remote i/o|transport error|connection reset|no such device|timed? ?out|medium error|unrecovered read", text):
         causes.append("path-or-media")
-    if re.search(r"permission denied|operation not permitted|device or resource busy|resource temporarily unavailable", text):
+    if "access" in errno_causes or re.search(r"permission denied|operation not permitted|device or resource busy|resource temporarily unavailable", text):
         causes.append("access")
     if re.search(r"unrecognized option|unknown option|invalid option|illegal option|unsupported option|not supported|not implemented|invalid argument|(?:unknown|unrecognized|invalid) (?:sub)?command|\bdeprecated\b", text):
         causes.append("capability")

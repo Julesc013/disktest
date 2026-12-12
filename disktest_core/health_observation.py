@@ -183,6 +183,29 @@ def _sas_phy_health(data, out):
     out["scsi_sas_phy_counters"] = counters
 
 
+def _sata_phy_health(data, out):
+    """Retain optional SATA PHY event values with their widths and reset state."""
+    if "sata_phy_event_counters" not in data:
+        return
+    counters = {}
+    try:
+        log = data["sata_phy_event_counters"]
+        table = log["table"]
+        if log.get("reset") is not False or not isinstance(table, list) or len(table) > 512:
+            raise ValueError("reset or incomplete SATA PHY event log")
+        for row in table:
+            ident, size, value, overflow, name = (row["id"], row["size"], row["value"], row["overflow"], row["name"])
+            if (type(ident) is not int or not 0 <= ident <= 65535 or type(size) is not int or not 1 <= size <= 8 or
+                    type(value) is not int or not 0 <= value < 2**(size * 8) or overflow is not False or
+                    not isinstance(name, str) or not name or str(ident) in counters):
+                raise ValueError("malformed, duplicate or overflowed SATA PHY counter")
+            counters[str(ident)] = {"name": name, "size": size, "value": value}
+    except (AttributeError, KeyError, TypeError, ValueError) as exc:
+        out["invalid"].append("SATA PHY telemetry: " + str(exc))
+        return
+    out["ata_sata_phy_counters"] = counters
+
+
 def decode_health(data):
     out = {"passed": None, "attributes": {}, "attribute_details": {}, "invalid": []}
     def mapping(value, label):
@@ -225,6 +248,7 @@ def decode_health(data):
     native = command_output.extract_smart_native(data) or ""
     _background_scan(data, native, out)
     _sas_phy_health(data, out)
+    _sata_phy_health(data, out)
     if data.get("_disktest_grown_defect_unavailable") is True:
         out["scsi_grown_defect_unknown"] = True
     if type(data.get("_disktest_grown_defect_unknown")) is int:
@@ -288,6 +312,8 @@ def decode_health(data):
         if value is not None:
             out["scsi_uncorrected_" + kind] = value
     nv = mapping(data.get("nvme_smart_health_information_log", {}), "nvme_smart_health_information_log")
+    if nv:
+        out["nvme_smart_scope"] = "controller-wide"
     for name in ("critical_warning", "media_errors", "num_err_log_entries", "percentage_used", "available_spare", "available_spare_threshold"):
         if name in nv:
             value = number(nv[name], name)
@@ -396,7 +422,7 @@ def ata_counter_known(health, key):
     if "attribute_details" not in health:
         return True  # Legacy compact observations explicitly supply conventional counters.
     name = str(health.get("attribute_details", {}).get(key, {}).get("name", "")).lower()
-    terms = {"5": "realloc", "187": "uncorrect", "197": "pending", "198": "uncorrect", "199": "crc"}
+    terms = {"5": "realloc", "187": "uncorrect", "188": "command_timeout", "197": "pending", "198": "uncorrect", "199": "crc"}
     return bool(name and terms.get(key, "\x00") in name and not any(term in name for term in ("vendor", "unknown", "_rate")))
 
 def health_lines(health):
@@ -418,6 +444,8 @@ def health_lines(health):
     for key, title, suffix in labels:
         if key in health:
             lines.append("%s: %s%s" % (title, health[key], suffix))
+    if health.get("nvme_smart_scope") == "controller-wide":
+        lines.append("NVMe SMART counters describe the controller; namespace attribution requires separate command evidence")
     attrs = health.get("attributes", {})
     for key, title in (("5", "Reallocated sectors"), ("197", "Pending sectors"),
                        ("198", "Offline uncorrectable"), ("199", "Interface CRC errors")):
@@ -432,6 +460,10 @@ def health_lines(health):
         recovered = sum(row["reassign_status"] in BMS_RECOVERED_STATES for row in rows)
         lines.append("Background scan history: %d result record(s); %d recovered/reassigned, %d unresolved or unknown (not unique current defects)" %
                      (len(rows), recovered, len(rows) - recovered))
+    if "ata_sata_phy_counters" in health:
+        counters = health["ata_sata_phy_counters"]
+        lines.append("SATA PHY event counters: %d observed; %d nonzero (historical counters)" %
+                     (len(counters), sum(row["value"] != 0 for row in counters.values())))
     if "scsi_sas_phy_counters" in health:
         count = sum(value != 0 for phy in health["scsi_sas_phy_counters"].values() for value in phy.values())
         lines.append("SAS PHY link counters: %d observed PHY(s); %d nonzero counters" %

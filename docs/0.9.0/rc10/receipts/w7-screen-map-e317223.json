@@ -1,0 +1,43 @@
+{
+  "schema": 1,
+  "status": "mapped-with-open-contracts",
+  "registered_screens": 82,
+  "with_representative_frames": 82,
+  "semantic_frame_bindings": 422,
+  "closed_screen_contracts": 74,
+  "remaining": [
+    {
+      "screen_id": "S06",
+      "remaining": "Declared current catalog/config show/template/validate frames verified. Add mapped actual profile save/adopt/reset and durable job inspection helper states; present lifecycle/CLI evidence is not a viewport."
+    },
+    {
+      "screen_id": "S26",
+      "remaining": "Declared current fresh legacy settings recovery frames verified. Add mapped actual durable history job-ID/file selection, corruption/refusal and settings-only recovery choice states."
+    },
+    {
+      "screen_id": "S60",
+      "remaining": "Declared current worker/boundary controls and Details frames verified. Add an actual pause during in-progress regional incident/remediation with operation, range, current coverage and budget visible in the retained frame."
+    },
+    {
+      "screen_id": "S63",
+      "remaining": "Declared current utility/fallback/recovery frames verified. Add actual typed incident progression, authorized local remediation, stability/exhaustion and unresolved-hole views."
+    },
+    {
+      "screen_id": "S64",
+      "remaining": "Declared current successful ordinary qualification result frames verified. Add actual distinct PASS Recovered/Remediated result viewports (separate transcript/test witnesses do not substitute)."
+    },
+    {
+      "screen_id": "S74",
+      "remaining": "Declared current format/install route frames verified. Add mapped actual single-entry verified-ZIP selected-hash setup preview and apply states."
+    },
+    {
+      "screen_id": "S76",
+      "remaining": "Declared current upgrade/repeat/status frames verified. Add mapped actual RC10 explicit repair, reinstall and launcher reset status flows."
+    },
+    {
+      "screen_id": "S77",
+      "remaining": "Declared current rollback/recovery frames verified. Add mapped actual separately approved scoped rollback-history purge and interrupted maintenance recovery states."
+    }
+  ],
+  "physical_or_operator_qualification": false
+}

@@ -216,6 +216,21 @@ class Runner:
             raise runtime_errors.CheckError("Completion needs successful, complete evidence after established termination")
         return copy.deepcopy(record)
 
+    def terminal_source(self, identifier):
+        """Resolve an actual owned result by its ID, including content checks.
+
+        Result handles are weakly retained by the runner. A stage that needs
+        old evidence must keep the original handle alive; a public record is
+        never a replacement for an expired command result.
+        """
+        if not isinstance(identifier, str) or not identifier:
+            raise runtime_errors.CheckError("Completion has no captured command identity")
+        result = self._terminal_sources.get(identifier)
+        if result is None:
+            raise runtime_errors.CheckError("Completion source is unavailable or belongs to another invocation")
+        self.terminal_observation(result)
+        return result
+
     def confirm_discovery_observation(self, source, device):
         """Retain later verified attribution without rewriting the captured context.
 

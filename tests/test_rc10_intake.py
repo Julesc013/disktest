@@ -1,10 +1,11 @@
 """Fabricated RC10 field-shape and workflow regressions; no native device I/O."""
 import copy
 import io
+import json
 import unittest
 from unittest import mock
 
-from disktest_core import admission, command_contracts, command_output, disk_health
+from disktest_core import admission, command_contracts, command_output, completion_checks, disk_health
 from disktest_core import execution_flow, linux_discovery, models, operator_review
 from disktest_core import runtime_errors, simulation, terminal_ui
 from test_identity_051 import ata_translation
@@ -116,6 +117,44 @@ class IntakeHealth(unittest.TestCase):
         altered = copy.deepcopy(old)
         altered["_disktest_observation"]["command_id"] = "not-owned"
         self.assertIsNone(workflow.smart_source(altered))
+        altered = copy.deepcopy(probe.last_smart)
+        altered["smart_status"]["passed"] = False
+        self.assertIsNone(workflow.smart_source(altered))
+
+    def test_native_discovery_epoch_is_attributed_without_a_second_query(self):
+        with LinuxFixture() as fixture:
+            ata_translation(fixture, MODEL)
+            current = fixture.probe.discover("sdz", verbose=False)
+            old = fixture.probe.last_smart_result
+            captured = old.provenance.target_context
+            workflow = execution_flow.Execution(current, models.Config(profile="inventory",
+                simulate="independent-fixture", log_level="none"), fixture.runner, fixture.probe)
+            self.assertNotEqual(captured.epoch, fixture.runner.target_context.epoch)
+            before = list(fixture.runner.history)
+            self.assertIs(workflow.smart_source(workflow.baseline_obj), old)
+            self.assertEqual(fixture.runner.history, before)
+            self.assertEqual(old.provenance.target_context, captured)
+
+    def test_missing_capture_is_limited_and_post_still_runs(self):
+        dev, config, runner, probe, ui = environment("sata-hdd", profile="inventory")
+        probe.last_smart_result = None
+        # A stale decoded object alone cannot be credited when the actual
+        # command handle is absent.
+        outcome = execution_flow.Execution(dev, config, runner, probe, ui).execute()
+        self.assertEqual([(s["key"], s["status"]) for s in outcome.stage_results],
+                         [("baseline", "LIMITED"), ("post", "COMPLETE")])
+        self.assertFalse(outcome.verdict.startswith("PASS"))
+
+    def test_independent_health_predicate_rejects_foreign_document(self):
+        dev, config, runner, probe, ui = environment("sata-hdd", profile="inventory")
+        source = probe.last_smart_result
+        obj = json.loads(source.stdout)
+        obj["serial_number"] = "unrelated-fixture"
+        provenance = runner.command_started(source.argv)
+        foreign = runner.command_finished(models.CommandResult(source.argv, 0, json.dumps(obj)), provenance)
+        with self.assertRaises(runtime_errors.CheckError):
+            completion_checks.validate_stage_completion("baseline", [foreign],
+                {"health_available": True, "health_source_id": foreign.provenance.command_id}, runner.target_context)
 
 
 class AtaOptionalRole(unittest.TestCase):

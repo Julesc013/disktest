@@ -9,7 +9,7 @@ The installer offers independent DiskTest and Adaptive LSBLK actions. Its defaul
 | Download | How to use it | Benefits and local changes |
 | --- | --- | --- |
 | Portable pyz | Run `python3 -I -S DiskTest-RELEASE.pyz --version` directly from its download folder or by its quoted full path. | The compact all-in-one Python application; no extraction, installation or PATH edit. It still requires Linux, Python and the appropriate native storage tools. |
-| Source ZIP | Extract the whole directory and run `python3 -I -S disktest.py --version` inside it. | Includes the installer, operator guides, test fixtures and complete retained validation material. Its size reflects that complete record. Keep `disktest.py` beside `disktest_core/`; copying the launcher alone does not copy the application. |
+| Source ZIP | Extract the whole directory and run `python3 -I -S disktest.py --version` inside it. | Includes the installer, operator guides, test fixtures, verification tools and review records. Historical screen galleries and compressed qualification bundles stay in Git. To follow an archival reference, open its original path in the repository at the commit recorded in `RELEASE_MANIFEST.json`. Keep `disktest.py` beside `disktest_core/`; copying the launcher alone does not copy the application. |
 | Wheel | In an ordinary user virtual environment run `python -m pip install --no-index --no-deps disktest-VERSION-py3-none-any.whl`. | Installs only into that Python environment, with pip owning upgrade/removal. The console refuses elevated use. It does not use the managed installer's transaction history. |
 | Source distribution | Rebuild a wheel offline with a local packaging frontend and the included dependency-free PEP 517 backend. | Compact application/build source, without the full source ZIP's guides, installer and retained test evidence. Building creates a wheel; it does not install the application. |
 
@@ -113,7 +113,9 @@ The temporary staging directory is removed when the loader and installer return 
 
 ## Local installation
 
-From an extracted DiskTest release or source checkout:
+For an ordinary account, extract the verified `-python.zip` and run `python3 -I -S install.py setup --scope user` from the extracted folder. Review the plan and type `APPLY` to confirm or press Enter to cancel. The installer prints the exact commands to check and manage the installation. ZIP, wheel and portable Python archive compression requires Python with zlib support.
+
+For separate preview and apply steps from the extracted ZIP or a source checkout:
 
 ```sh
 python3 -I -S install.py --scope user
@@ -126,7 +128,14 @@ The user prefix defaults to `~/.local`. Add its `bin` directory to your chosen s
 python3 -I -S install.py --scope custom --prefix "$HOME/Scripts/disktools"
 ```
 
-Portable installation uses `--scope portable --prefix /chosen/disktools`. Executable entry points derive their product files relative to `bin`, so the complete prefix can move on the same host. The selected absolute Python interpreter must remain available; choose a new interpreter by reinstalling on another host. Optional startup hooks use the selected absolute prefix, so explicitly reactivate them after relocation. Portable use with no shell hooks needs no startup-file edit.
+Portable installation uses `--scope portable --prefix /chosen/disktools`. Executable entry points derive their product files relative to `bin`, so the complete prefix can move on the same host. The selected absolute Python interpreter must remain available; choose a new interpreter by reinstalling on another host. Optional startup hooks use the selected absolute prefix, so explicitly reactivate them after relocation. Portable use with no shell hooks needs no startup-file edit. Finish active jobs and resolve pending installer transactions before moving the folder. Rollback records contain the original absolute paths and cannot be applied at the new location. Verify both commands after moving:
+
+```sh
+"$HOME/Tools/disktools/bin/disktest" --version
+"$HOME/Tools/disktools/bin/disktest-manage" status
+```
+
+Substitute your new folder for `$HOME/Tools/disktools`. Previously saved evidence and external settings may live outside that folder.
 
 System installation uses an explicitly elevated invocation and defaults to `/usr/local`. The installer verifies administrator-controlled destination/interpreter paths. It adds no setuid helper, sudoers entry, package manager or startup updater. An elevated launcher does not run a user provider with root authority. The common engine can use the identified ordinary sudo account for a separately supervised advisory provider; direct root without such an account falls back to trusted stock/kernel inventory. Use a trusted administrator-managed installation for elevated launch.
 

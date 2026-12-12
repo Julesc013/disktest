@@ -78,6 +78,34 @@ class RC10InstallerTests(unittest.TestCase):
                 archive.writestr(top + name, data)
         return path, sha(path.read_bytes())
 
+    def test_portable_preview_and_installed_commands_survive_a_move(self):
+        import shlex
+        self.prefix = self.root / "bench's portable copy"
+        args = [sys.executable, "-I", "-S", "-B", str(self.source / "install.py"),
+                "install", "--scope", "portable", "--prefix", str(self.prefix)]
+        def invoke(command):
+            run = subprocess.run(command, cwd=self.root, capture_output=True, text=True, timeout=25)
+            self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
+            return run.stdout
+
+        preview = invoke(args)
+        self.assertFalse(self.prefix.exists())
+        self.assertIn("Preview only", preview)
+        self.assertNotIn("Check installation:", preview)
+        applied = invoke(args + ["--apply"])
+        for label, suffix, command in (("Check installation", "disktest", ["--version"]),
+                                       ("Manage installation", "disktest-manage", ["status"])):
+            line = next((line for line in applied.splitlines() if line.startswith(label + ": ")), "")
+            self.assertEqual(shlex.split(line.partition(": ")[2]), [str(self.prefix / "bin" / suffix)] + command)
+            invoke(shlex.split(line.partition(": ")[2]))
+        moved = self.root / "moved prefix"
+        self.prefix.rename(moved)
+        self.assertIn("0.9.0-rc.10", invoke([str(moved / "bin/disktest"), "--version"]))
+        status = json.loads(invoke([str(moved / "bin/disktest-manage"), "status", "--json"]))
+        self.assertEqual(status["prefix"], str(moved))
+        self.assertEqual(status["products"][0]["state"], "record-matches")
+        self.assertFalse(self.prefix.exists())
+
     def test_selected_installer_bytes_are_staged(self):
         selected = self.source / "install.py"
         selected.write_bytes(selected.read_bytes() + b"\n# independently selected package marker\n")

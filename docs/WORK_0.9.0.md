@@ -1,5 +1,11 @@
 # DiskTest 0.9.0 development and crash-recovery checkpoint
 
+## 13 December 2026 AEDT — delivery and operator review
+
+From dev `3f17745`, work [af97acf](https://github.com/Julesc013/disktest/commit/af97acf794a5a209ea855ec9ae9269f5d0e82ee1), tested tree `a272fb9f95cd0c5c9ff2512224f9bd3f3ce7c1ef`, runtime `11034a65feff7c629aa2b277063506c22c9b807e85baeae45aaaabce92d02983`. Removed historical gallery trees and nested receipt archives from the distribution only. All source evidence remains in Git. Two local builds were byte-identical. From 7404865 to this tree the installable ZIP fell from 126,570,205 to 4,990,393 bytes, portable from 1,725,556 to 469,604, wheel from 1,737,736 to 474,469 and build source from 336,466 to 334,751. Path-safe instructions and actual movable command/status checks passed. 99 installer and distribution methods, 79 policy/interrupt methods (overlapping sets), 3,410 extracted checks without suite binding and 145 ordinary-account lifecycle checks with RC4 and RC9 passed. No administrator or physical trial locally. Exact publication bytes will vary with commit identity.
+
+The owner requested proportionate performance goals. The [version-bound policy](PERFORMANCE.md) keeps startup, interruption, memory and restricted routes strict and discloses prior crossings for three complete synthetic workflows. Local applied 100-process receipt SHA-256 `7b72bf9749feac19542ccd26a86d2b20e391a511a634ae3c1face4e5220efc07`, independently verified against RC9. Median HDD 517.729→532.654 ms, SSD 538.978→559.629 ms, restricted 350.985→293.525 ms, encrypted 443.419→426.696 ms, startup 273.519→232.617 ms. Zero observations or failures even at the old budget. Local receipts use local commit metadata with equal Git trees and cannot replace final hosted evidence. Next broaden injected fault and concurrency tests, inspect current full CI and reconcile exact source before any candidate branch. G1–G9 still open.
+
 ## 13 December 2026 AEDT — reject contradictory recovery evidence
 
 Resumed at dev `7404865745692b8fdfa843cf026d56844852dd09`. [Verify 48984647912](https://github.com/Julesc013/disktest/actions/runs/48984647912) passed 21 jobs. Python 3.12 passed 2,484 methods, 51 CLI scenarios, terminal evidence and 67 native file checks, then failed the SSD time budget (0.829849 to 0.989841 s). Its later installer checks and final assembly were skipped. Preflight passed. Owner prioritizes real responsiveness, correctness and a simpler distribution. Keep this failed measurement visible.
@@ -475,7 +481,7 @@ producers/readers, explicit/default logging, offline wheel/sdist lifecycle and
 ordinary-user managed upgrade/rollback/downgrade/uninstall. The intentional
 later-shell-edit conflict remains rollback-pending and preserves that edit.
 Independent review rehashed all twelve artifacts and 512 command streams.
-The [retained bundle](0.9.0/rc5/receipts/stable-rehearsal-20261207.zip) preserves
+The [retained bundle](https://github.com/Julesc013/disktest/blob/7404865745692b8fdfa843cf026d56844852dd09/docs/0.9.0/rc5/receipts/stable-rehearsal-20261207.zip) preserves
 all three attempts: two harness-fixture failures remain failed. No runtime
 source was changed, no real device was accessed and no release was published.
 This does not establish system installation, every shell, final gallery or full
@@ -523,7 +529,7 @@ integrated source/CLI/package checks. Stable rehearsal remains nonpublishing.
 The explicit-request correction is committed at `a3b40ca`. Hosted Verify on
 `c8c48ea` executed 2,018 methods: 2,013 passed and five methods failed through
 seven assertion/subtest entries; no errors or skips. The original downloaded
-3.12 [artifact](0.9.0/rc5/receipts/integration-c8c48ea-failed.zip) is preserved
+3.12 [artifact](https://github.com/Julesc013/disktest/blob/7404865745692b8fdfa843cf026d56844852dd09/docs/0.9.0/rc5/receipts/integration-c8c48ea-failed.zip) is preserved
 with its GitHub-reported SHA256. The 3.14 log showed the same failures. They
 asserted superseded blanket EMC/Sun inventory-only treatment and the earlier
 heartbeat phrase, rather than the corrected preservation/read/status contract.
@@ -1037,7 +1043,7 @@ full event/operation/screen acceptance remain open.
 The full detached `a8ba653` run passed 2,102 of 2,116 executed methods,
 with 14 specifically native-fio prerequisite skips, zero failures/errors,
 and unchanged source, tests and fixtures. Preserve the complete
-[suite receipt](0.9.0/rc5/receipts/suite-a8ba653.json.gz) and
+[suite receipt](https://github.com/Julesc013/disktest/blob/7404865745692b8fdfa843cf026d56844852dd09/docs/0.9.0/rc5/receipts/suite-a8ba653.json.gz) and
 [summary / subsequent correction](0.9.0/rc5/receipts/m4-recording-ui-20261207.json).
 The actual synthetic PTY collision journey exposed the inappropriate generic
 "Change drive" action during log setup. Replace it with explicit destination,

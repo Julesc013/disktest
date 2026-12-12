@@ -1,16 +1,17 @@
 # Software performance measurements
 
-The profiler compares **software process overhead** with the reviewed immutable previous runtime; the RC5 qualification uses RC4. Earlier releases retain their own historical receipts and comparison baselines. It measures fresh Python processes that use the built-in synthetic backend. It does not measure a drive, controller, native storage utility, read/write throughput or the duration of a workshop qualification.
+The profiler compares **software process overhead** with the reviewed immutable previous runtime; the current baseline comes from the qualification matrix. Earlier releases retain their own historical receipts and comparison baselines. It measures fresh Python processes that use the built-in synthetic backend. It does not measure a drive, controller, native storage utility, read/write throughput or the duration of a workshop qualification.
 
 ## Run and verify
 
 Use a Linux checkout with the published baseline tag available:
 
 ```bash
-git fetch origin refs/tags/v0.9.0-rc.4:refs/tags/v0.9.0-rc.4
+baseline=$(python3 -B tools/validation_lanes.py --baseline)
+git fetch origin "refs/tags/$baseline:refs/tags/$baseline"
 python3 -B tools/profile_release083.py \
   --output evidence/performance.json \
-  --baseline-ref v0.9.0-rc.4 \
+  --baseline-ref "$baseline" \
   --repeats 10 --apply-gates
 python3 -B tools/profile_release083.py --verify evidence/performance.json
 ```
@@ -45,7 +46,17 @@ The report identifies the actual interpreter, host platform, logical CPU count, 
 
 Linux child resource accounting includes memory inherited before `exec`. Parsing the runtime in the main profiler can therefore create an artificial common RSS floor for every measured child. The fresh collector avoids inheriting that large parent allocation when it launches DiskTest. A regression test deliberately allocates 64 MiB in the main process and verifies that a trivial measured child does not report that allocation. The measured maximum still includes the small collector footprint present before the DiskTest child executes; it is an operating-system process measurement, not Python heap or allocation attribution.
 
-The `status: passed` field means the source bindings and expected software outcomes held. With `--apply-gates` (required for candidate publication), the median wall time cannot increase by both more than 15% and 25 ms, and peak RSS cannot increase by both more than 10% and 8 MiB. The gate does not discard or retry samples automatically. A passed gate does not mean every path became faster. An exploratory run without the flag makes no performance-budget claim. Added validation and provenance can legitimately consume more CPU or memory. Meaningful optimization requires a repeatable cause and unchanged qualification behavior.
+## What blocks a candidate
+
+The applied profile requires at least ten paired measurements per case, correct software outcomes and independently recomputed summaries. Every sample is retained. An exploratory run without `--apply-gates` makes no budget claim.
+
+| Median increase over the baseline | RC10 decision |
+| --- | --- |
+| Plan-only startup, restricted OEM or an unrecognized case | Fail above both 15% and 25 ms. |
+| Complete HDD, SSD or encrypted read workflow | Record every crossing of 15% and 25 ms. Fail above both 15% and 250 ms. |
+| Peak RSS for any case | Fail above both 10% and 8 MiB. |
+
+These are engineering thresholds. A simulated procedure compresses an entire job, including durable journal and state writes, into one short process. The quarter-second allowance is for that whole job. It does not describe time to first response or permit slower controls. The interrupt suite separately checks the quarter-second control wait, and worker, cancellation and shutdown deadlines are unchanged. The profiler rechecks the selected rules and observations against the exact runtime and samples. Earlier measurements retain their original disposition. The [7404865 SSD result](https://github.com/Julesc013/disktest/actions/runs/48984647912/job/150665311986) failed the prior rule and is an example of the distinction, not a passing receipt for later code.
 
 ## Limits
 

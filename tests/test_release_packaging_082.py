@@ -71,6 +71,35 @@ class ReleasePackagingTests(unittest.TestCase):
                 self.build()
             self.assertFalse(self.output.exists())
 
+    def test_installer_omits_only_archived_galleries_and_deflates_text(self):
+        for directory in ("docs/images", "docs/0.9.0/rc5/control-gallery", "docs/0.9.0/rc5/route-gallery"):
+            self.write(directory + "/legacy.png", "historical capture")
+        kept = ("docs/images-guide/diagram.png", "docs/0.9.0/rc5/receipts/review.json",
+                "tests/fixtures/images/case.txt", "tools/capture_startup.py")
+        for path in kept:
+            self.write(path, "fixture line\n" * 1024)
+        self.commit()
+        path, manifest = self.build()
+        members = {row["path"] for row in manifest["files"]}
+        self.assertFalse(any(name.endswith("/legacy.png") for name in members))
+        self.assertTrue(set(kept) <= members)
+        with zipfile.ZipFile(path) as archive:
+            self.assertIsNone(archive.testzip())
+            self.assertLess(path.stat().st_size, sum(item.file_size for item in archive.infolist()) // 2)
+
+    def test_historical_bundles_stay_in_git_without_filtering_test_inputs(self):
+        for ext in ("zip", "json.gz", "tar.xz", "tar.zst"):
+            self.write("docs/0.9.0/rc5/receipts/old/trial." + ext, "retained evidence")
+        kept = ("tests/fixtures/receipts/prior.zip", "tools/fixture.gz", "docs/guide.zip",
+                "docs/0.9.0/rc5/receipts/old/readme.md", "docs/0.9.0/rc10/receipts/new/profile.json")
+        for name in kept:
+            self.write(name, "keep this")
+        self.commit()
+        _, manifest = self.build()
+        members = {row["path"] for row in manifest["files"]}
+        self.assertTrue(set(kept) <= members)
+        self.assertFalse(any("/old/trial." in name for name in members))
+
     def test_reproducible_despite_mtimes_enumeration_and_untracked_files(self):
         first, _ = self.build()
         expected = first.read_bytes()
@@ -118,7 +147,7 @@ class ReleasePackagingTests(unittest.TestCase):
                                                      datetime.timezone.utc)
             expected_time = (moment.year, moment.month, moment.day, moment.hour, moment.minute, moment.second // 2 * 2)
             self.assertEqual({entry.date_time for entry in archive.infolist()}, {expected_time})
-            self.assertTrue(all(entry.compress_type == zipfile.ZIP_STORED for entry in archive.infolist()))
+            self.assertTrue(all(entry.compress_type == zipfile.ZIP_DEFLATED for entry in archive.infolist()))
         self.assertEqual((self.output / "SHA256SUMS").read_text(),
                          hashlib.sha256(path.read_bytes()).hexdigest() + "  " + path.name + "\n")
 

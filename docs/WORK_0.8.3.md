@@ -97,7 +97,7 @@ read. The final rendered plan/work-order and performance views were rechecked.
 Old development capture copies were removed.
 
 **584 integrity checks** validate the
-[capture manifest](images/startup-manifest.json), including source/generator
+[capture manifest](https://github.com/Julesc013/disktest/blob/7404865745692b8fdfa843cf026d56844852dd09/docs/images/startup-manifest.json), including source/generator
 hashes, individual buffer bytes, frame offsets, viewport hashes, PNG dimensions
 and gallery binding. The historical baseline uses the authentic 0.8.1 source
 from its pinned recovery commit and is not credited as current-source coverage.

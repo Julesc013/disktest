@@ -22,7 +22,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 from disktest_core import events, transcript
 from source_metadata import runtime_binding, verify_runtime_binding
-from validate_cli08 import EXPECTED, RESULT_LABELS, check_cli_result, runtime_metadata
+from validate_cli08 import EXPECTED, RECOVERED_SCENARIOS, scenario_result_label, check_cli_result, runtime_metadata
 
 LEVELS = events.LOG_LEVELS
 REPRESENTATIVE = 'sas-short-same-hour'
@@ -45,7 +45,87 @@ def project(rows, level):
     return ''.join(events.project_events(rows, level))
 
 
-def validate_case(name, display, log, code, console, journal, stderr, internal_debug):
+def validate_recovery_witness(rows, name, version):
+    """Bind the retained interrupted attempt to actual settled replacement proof.
+
+    The two RC10 resume scenarios each deliberately contain one interrupted
+    data operation followed by an admitted equivalent-range replacement.
+    Do not infer this subtype from headline wording, a generic exit zero,
+    or a resolved finding concerning an unrelated command.
+    """
+    if version != "0.9.0-rc.10" or name not in RECOVERED_SCENARIOS:
+        return True
+    step = 'read' if name == 'read-resume' else 'zero'
+    expected_kind = 'read' if step == 'read' else 'write'
+    try:
+        indexed = [(i, row['kind'], row['payload']) for i, row in enumerate(rows)]
+        created = [(i, p) for i, kind, p in indexed if kind == 'finding.created' and p.get('category') == 'surface-interruption']
+        if len(created) != 1:
+            return False
+        origin_i, origin = created[0]
+        origin_ids = origin['source_observation_ids']
+        if (origin['step'] != step or origin['state'] != 'unresolved' or len(origin_ids) != 1 or
+                not isinstance(origin_ids[0], str) or not origin_ids[0] or
+                origin['evidence']['actor_state'] != 'terminated' or origin['evidence']['complete'] is not False):
+            return False
+        closed = [(i, p['transition']) for i, kind, p in indexed
+                  if kind == 'finding.transition' and p.get('finding_id') == origin['id']]
+        if len(closed) != 1:
+            return False
+        close_i, closure = closed[0]
+        evidence = closure['evidence']
+        replacement = evidence['provenance']['command_id']
+        if (closure['state'] != 'resolved' or not closure['resolution'] or evidence['complete'] is not True or
+                evidence['actor_state'] != 'terminated' or not isinstance(replacement, str) or not replacement or
+                replacement in origin_ids):
+            return False
+        original_terminal = [(i, row['payload']) for i, row in enumerate(rows)
+                             if row['kind'] == 'command.terminal' and row.get('command_id') == origin_ids[0]]
+        replacement_terminal = [(i, row['payload']) for i, row in enumerate(rows)
+                                if row['kind'] == 'command.terminal' and row.get('command_id') == replacement]
+        if len(original_terminal) != 1 or len(replacement_terminal) != 1:
+            return False
+        old_i, old = original_terminal[0]
+        new_i, new = replacement_terminal[0]
+        if (not old_i < origin_i < new_i < close_i or old['actor_state'] != 'terminated' or
+                not (old.get('interrupted') or old.get('timed_out')) or new['actor_state'] != 'terminated' or
+                type(new['status']) is not int or new['status'] != 0 or
+                any(new.get(key) for key in ('interrupted', 'timed_out', 'skipped', 'capture_truncated'))):
+            return False
+        proofs = [(i, p) for i, kind, p in indexed if kind == 'coverage.accepted' and p.get('step') == step and
+                  p.get('kind') == expected_kind and replacement in p.get('source_observation_ids', [])]
+        if len(proofs) != 1:
+            return False
+        proof_i, proof = proofs[0]
+        if (not new_i < proof_i < close_i or type(proof['range_start']) is not int or proof['range_start'] < 0 or
+                type(proof['range_bytes']) is not int or proof['range_bytes'] <= 0):
+            return False
+        proof_ids = {proof['id']}
+        if expected_kind == 'write':
+            persisted = [(i, p) for i, kind, p in indexed if kind == 'coverage.accepted' and p.get('kind') == 'persist' and
+                         p.get('step') == step and proof['id'] in p.get('dependencies', []) and
+                         (p.get('range_start'), p.get('range_bytes')) == (proof['range_start'], proof['range_bytes'])]
+            if len(persisted) != 1 or not proof_i < persisted[0][0] < close_i:
+                return False
+            proof_ids.add(persisted[0][1]['id'])
+        if any(i > proof_i and kind == 'coverage.invalidated' and p.get('previous_proof_id') in proof_ids
+               for i, kind, p in indexed):
+            return False
+        stages = [(i, p) for i, kind, p in indexed if kind == 'stage.terminal' and p.get('key') == step]
+        results = [(i, p['result_guidance']) for i, kind, p in indexed if 'result_guidance' in p]
+        if len(stages) != 1 or len(results) != 1:
+            return False
+        stage_i, status = stages[0]
+        result_i, result = results[0]
+        return (close_i < stage_i < result_i and status['status'] == 'COMPLETE' and
+                status['attempted'] is True and status['required'] is True and
+                result['result'] == 'PASS — Recovered' and result['verdict'] == 'PASS' and
+                'the original incident and verified recovery remain in the evidence' in result['why'])
+    except (KeyError, TypeError, ValueError, AttributeError, IndexError):
+        return False
+
+
+def validate_case(name, display, log, code, console, journal, stderr, internal_debug, *, version=None):
     expected_code, expected_disposition = EXPECTED[name]
     if code != expected_code:
         raise ValueError('Expected exit %s, got %s' % (expected_code, code))
@@ -80,8 +160,10 @@ def validate_case(name, display, log, code, console, journal, stderr, internal_d
         # Evaluate commands and result in a human projection of the actual
         # Debug stream, rather than require technical dumps in Normal.
         verbose = project(rows, 'verbose')
-        if not check_cli_result(name, code, verbose):
+        if not check_cli_result(name, code, verbose, version=version):
             raise ValueError('Debug command/coverage data contradicts expected outcome')
+        if not validate_recovery_witness(rows, name, version):
+            raise ValueError('Recovered outcome lacks its original, settled replacement or accepted range/persistence witness')
         actual = Counter(line.strip() for line in verbose.splitlines() if line.startswith('  $ '))
         starts = [row['payload'] for row in rows if row['kind'] == 'command.start']
         expected = Counter(transcript.command_text(item).strip() for item in starts)
@@ -129,7 +211,7 @@ def validate_case(name, display, log, code, console, journal, stderr, internal_d
         if level not in ('concise', 'normal', 'verbose') or body is None:
             continue
         cards = re.findall(r'\nResult\n-+\n', body)
-        expected = RESULT_LABELS[expected_disposition]
+        expected = scenario_result_label(name, version)
         card = re.split(r'\nResult\n-+\n', body)[-1]
         if len(cards) != 1 or expected not in ' '.join(card.split()) or 'Why:' not in card or 'Next:' not in card:
             raise ValueError('Missing, duplicate or incorrect result card (%s)' % level)
@@ -139,7 +221,7 @@ def validate_case(name, display, log, code, console, journal, stderr, internal_d
             raise ValueError('Raw machine event/native body leaked into ' + level)
         if '[SYNTHETIC]' in body or re.search(r'^\s*stdout:', body, re.M):
             raise ValueError('Redundant output/provenance labels in ' + level)
-        if level == 'verbose' and not check_cli_result(name, code, body):
+        if level == 'verbose' and not check_cli_result(name, code, body, version=version):
             raise ValueError('Verbose commands/coverage contradict expected outcome')
     guidance = None
     if rows:
@@ -181,7 +263,7 @@ def verify(directory, root=ROOT):
             require(path.is_file() and not path.is_symlink() and path.stat().st_size == artifact['bytes'] and sha(path) == artifact['sha256'],
                     'Changed/missing transcript ' + str(relative))
             contents[kind] = path.read_text(encoding='utf-8')
-        actual = validate_case(row['scenario'], row['display'], row['log'], row['exit'], contents['console'], contents.get('journal'), contents['control'], contents['internal_debug'])
+        actual = validate_case(row['scenario'], row['display'], row['log'], row['exit'], contents['console'], contents.get('journal'), contents['control'], contents['internal_debug'], version=version)
         require(actual == row['assessment'], 'Transcript assessment differs from actual bytes: ' + str(keys))
     require(not any(p.suffix.lower() in ('.png', '.jpg', '.jpeg') for p in directory.rglob('*')), 'Text evidence contains an image')
     return report
@@ -228,7 +310,7 @@ def capture(directory, selected, workers=8, cross=True):
             if len(internal) != 1:
                 raise ValueError('Expected exactly one private Debug journal')
             result = validate_case(name, display, log, proc.returncode, proc.stdout.decode('utf-8'),
-                log_path.read_text() if log_path.is_file() else None, proc.stderr.decode('utf-8'), paths['internal_debug'].read_text())
+                log_path.read_text() if log_path.is_file() else None, proc.stderr.decode('utf-8'), paths['internal_debug'].read_text(), version=version)
         except (UnicodeError, ValueError, KeyError) as exc:
             result = {'status': 'failed', 'reason': str(exc)}
         row = {'scenario': name, 'display': display, 'log': log, 'exit': proc.returncode,

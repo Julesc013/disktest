@@ -152,8 +152,12 @@ class JobHistory:
             raise runtime_errors.CheckError("Required job state is unavailable")
         body = {"schema": SCHEMA, "sequence": self.sequence + 1, "kind": kind,
                 "previous_sha256": self.digest, "payload": payload}
-        digest = hashlib.sha256(canonical(body)).hexdigest()
-        raw = canonical(dict(body, sha256=digest)) + b"\n"
+        encoded = canonical(body)
+        digest = hashlib.sha256(encoded).hexdigest()
+        # The fixed sorted envelope ends in sequence; sha256 sorts last.
+        # Reuse the exact canonical body rather than serializing every nested
+        # payload twice. This produces the same canonical JSON and digest.
+        raw = encoded[:-1] + b',"sha256":"' + digest.encode("ascii") + b'"}\n'
         if (len(raw) > RECORD_LIMIT or self.file.bytes_written + len(self._pending) + len(raw) > FILE_LIMIT or
                 self.sequence >= RECORD_COUNT_LIMIT):
             raise runtime_errors.CheckError("Job state exceeds its bounded record budget")

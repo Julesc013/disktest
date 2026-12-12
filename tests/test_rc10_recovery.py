@@ -330,6 +330,29 @@ class ReadAttributionTests(unittest.TestCase):
                     self.assertIn("read", out.required_missing)
                     self.assertFalse(workflow.evidence.stage_current_ranges("read", "read"))
 
+    def test_explicit_fio_verification_options_must_match_the_claimed_stage(self):
+        from disktest_core import command_builders, command_output, runtime_errors
+        target = models.Device(path="/synthetic", size=8192, logical=512, physical=4096)
+        for mode in ("sample", "compare", "read"):
+            argv, length = command_builders.fio_commands(target, target.path, 4096, 4096, mode)[0]
+            actual = dict(a[2:].split("=", 1) for a in argv[1:] if a.startswith("--") and "=" in a)
+            fields = ("filename", "offset", "size", "rw", "verify", "verify_pattern", "do_verify", "end_fsync")
+            options = {key: actual[key] for key in fields if key in actual}
+            job = {"job options": options, "error": 0, "trim": {"io_bytes": 0},
+                   "read": {"io_bytes": length}, "write": {"io_bytes": length if mode == "sample" else 0}}
+            result = models.CommandResult(argv, 0, stdout=json.dumps({"jobs": [job]}))
+            data = command_output.parse_fio_result(result)
+            self.assertEqual(command_builders.fio_coverage(data, length, mode)[0], length)
+            for field in ("verify", "verify_pattern", "do_verify", "end_fsync"):
+                if field not in options:
+                    continue
+                with self.subTest(mode=mode, field=field):
+                    bad = dict(options, **{field: "0xFF" if field == "verify_pattern" else
+                                          "pattern" if mode == "read" else "0"})
+                    result.stdout = json.dumps({"jobs": [dict(job, **{"job options": bad})]})
+                    with self.assertRaises(runtime_errors.CheckError):
+                        command_output.parse_fio_result(result)
+
     def test_smart_health_query_matches_only_reviewed_complete_read_profiles(self):
         from disktest_core.command_builders import recovery_health_query
         prefix = ["smartctl", "--json=o"]

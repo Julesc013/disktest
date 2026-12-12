@@ -1,5 +1,9 @@
 # DiskTest 0.9.0 candidate qualification status
 
+## RC10 corrected integrated development — 12 December 2026 AEDT
+
+[Resumed engineering and acceptance report](rc10/RESUMED-ENGINEERING-REPORT-2026-12-12.md). Corrected remote work source `0538a01`, runtime `6fb33538dd4d9f36d0af8f180e4c8bfd330b5f9695f7d39296ac2d35f3421296`: 2,474 local methods, 2,460 passes, 14 native-fio skips, zero failures/errors; 51/51 CLI, 82/434 representative terminal review, 145/145 actual isolated ordinary-user lifecycle, reproducible delivery and 35/12,312 source/extracted checks. Applied corrected paired profile passed all five cases/100 processes. Preserve actual first integrated hosted [Verify 48961675275](https://github.com/Julesc013/disktest/actions/runs/48961675275): nine suite/CLI lanes, 12 userspaces, 82/434 and 67 disposable native checks passed, applied profile HDD/SSD failed, later admin/assembly skipped; all 21 downloaded artifact digests independently checked. New corrected dev must complete exact hosted qualification and reviewed seal. No physical, unassisted operator, site policy or public RC10 acceptance; readiness open, no release or main/stable promotion.
+
 ## RC10 implementation in progress — 12 December 2026 AEDT
 
 The [integrated development checkpoint](rc10/IMPLEMENTATION-STATUS-2026-12-12.md) records actual committed code and focused results. The local tree at integration `8166fb3` was published to GitHub dev at `20ac3f6` and passed 127 focused methods. These are not final qualification. The RC10 readiness register is open; the actual release candidate, physical pilot, unassisted operator acceptance and stable promotion are outstanding.

@@ -2,7 +2,7 @@
 
 **RC9 failed field acceptance. Stable promotion blocked. Expanded RC10 planning, 11 December 2026 AEDT; implementation and release qualification remain open.**
 
-**12 December execution order.** Start with the [implementation and delivery sequence](IMPLEMENTATION-AND-DELIVERY.md) and [remote checkpoints](CHECKPOINTS.md). The sequence advances W5c and W6a host-state prerequisites before W5b can enable remedial writes. It adds explicit controls to the existing 42 families. See the [field cross-check](receipts/2026-12-12-field-crosscheck.md) and [offline counterexamples](receipts/2026-12-12-offline-probes.md). W2 is next.
+**12 December execution order.** Start with the [implementation and delivery sequence](IMPLEMENTATION-AND-DELIVERY.md) and [remote checkpoints](CHECKPOINTS.md). The sequence advances W5c and W6a host-state prerequisites before W5b can enable remedial writes. It adds explicit controls to the existing 42 families. See the [field cross-check](receipts/2026-12-12-field-crosscheck.md) and [offline counterexamples](receipts/2026-12-12-offline-probes.md). This was the 12 December implementation-entry order. See the [resumed engineering and acceptance report](RESUMED-ENGINEERING-REPORT-2026-12-12.md) for actual later implemented slices, evidence, and current open gates.
 
 ### RC10 implementation-entry documents
 

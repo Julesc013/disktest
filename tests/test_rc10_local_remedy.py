@@ -127,6 +127,10 @@ class CapturedKernelExecution(execution_flow.Execution):
     native commands. Runtime does not treat invented simulation data as native.
     """
     def required(self, argv, **kwargs):
+        if kwargs.get("local_authority"):
+            # Record the production status provider at the actual simulated
+            # corrective dispatch boundary, not a hand-authored pause row.
+            self.correction_status = self.status_context()
         if self.runner.fault == "authority-mismatch" and kwargs.get("local_authority"):
             argv = [("count=%d" % (2 * BLOCK)) if x.startswith("count=") else x for x in argv]
         return super().required(argv, **kwargs)
@@ -211,6 +215,22 @@ class LocalRemedyTests(unittest.TestCase):
                             and f["reported_byte"] == LOCATION + 512 for f in media))
         self.assertTrue(any(f["request_start"] == LOCATION and f["request_bytes"] == BLOCK
                             and f["reported_byte"] == LOCATION + 512 for f in media))
+        # The broad failed CDB and diagnosis window are not the authorized
+        # mutation. A real procedure must display the exact isolated block
+        # in the correcting and independently verified transitions.
+        prose = " ".join(text.split())
+        exact = "parent bytes %d through %d inclusive (%d bytes)" % (LOCATION, LOCATION + BLOCK - 1, BLOCK)
+        self.assertIn("Investigation range (not write authority)", prose)
+        self.assertIn("Authorized zero-write range: " + exact, prose)
+        self.assertIn("write not yet verified", prose)
+        self.assertIn("Verified correction range: " + exact, prose)
+        corrective = [row["payload"] for row in records if row["kind"] == "incident.transition"
+                      and row["payload"]["state"] in ("correcting", "remediated")]
+        self.assertEqual([row["state"] for row in corrective], ["correcting", "remediated"])
+        self.assertTrue(all((row["correction_start"], row["correction_bytes"]) == (LOCATION, BLOCK)
+                            for row in corrective))
+        self.assertEqual((engine.correction_status["correction_start"], engine.correction_status["correction_bytes"]),
+                         (LOCATION, BLOCK))
 
     def test_ambiguous_wrong_range_mixed_and_missing_ledger_do_not_write(self):
         for fault, ledger in (("ambiguous", True), ("wrong-range", True), ("mixed", True), ("telemetry", True), ("medium", False),
@@ -246,3 +266,34 @@ class LocalRemedyTests(unittest.TestCase):
         self.assertIn("local", descriptions)
         self.assertIn("write", descriptions)
         self.assertIn("zero", descriptions)
+
+        import io
+        from disktest_core import operator_review
+        target, cfg = engine.device, engine.base_config
+        buf = io.StringIO()
+        ui = terminal_ui.UI("never", buf, output="concise")
+        operator_review.print_plan(target, cfg, engine.policy, engine.plan, ui)
+        review = " ".join(buf.getvalue().split())
+        scope = "parent bytes 0 through %d inclusive (%d bytes)" % (target.size - 1, target.size)
+        ceiling = str(cfg.fault_regions * BLOCK) + " bytes of attempted local writes"
+        self.assertIn(scope, review)
+        self.assertIn(scope, descriptions)
+        self.assertIn(ceiling, review)
+        self.assertIn(ceiling, descriptions)
+        self.assertIn("exact block is unknown until diagnosis", review.lower())
+        aligned = target.size - target.size % BLOCK
+        if aligned != target.size:
+            subset = "parent bytes 0 through %d inclusive (%d bytes); final %d bytes excluded" % (
+                aligned - 1, aligned, target.size - aligned)
+            self.assertIn(subset, review)
+            self.assertIn(subset, descriptions)
+        import copy
+        for limit in ("fault_rounds", "fault_write_rounds", "fault_regions", "fault_total_seconds", "fault_incident_seconds"):
+            with self.subTest(zero_limit=limit):
+                config = copy.deepcopy(cfg)
+                setattr(config, limit, 0)
+                self.assertIsNone(plan_model.local_remedy_envelope(target, config, engine.policy, engine.plan))
+                buf = io.StringIO()
+                ui = terminal_ui.UI("never", buf, output="concise")
+                operator_review.print_plan(target, config, engine.policy, engine.plan, ui)
+                self.assertNotIn("Conditional recovery", buf.getvalue())

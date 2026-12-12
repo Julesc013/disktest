@@ -63,13 +63,15 @@ class RC10TerminalTests(unittest.TestCase):
             'stage': 'Full read', 'reason': 'Investigating a reported medium error',
             'next_action': 'Check suspect window', 'confirmed_bytes': 4096,
             'total_bytes': 8192, 'holes_bytes': 4096, 'incident_id': 'I-example',
-            'round': 2, 'round_limit': 10, 'remaining_seconds': 450}
+            'round': 2, 'round_limit': 10, 'remaining_seconds': 450,
+            'correction_start': 4096, 'correction_bytes': 4096}
         runner._pause_display('kernel-blocked', elapsed=5.0, controls=False)
         output = out.getvalue()
         for fact in ('Synthetic test disk', 'Full read', 'kernel-blocked',
                      'Investigating a reported medium error', '4 KiB', '8 KiB',
                      'I-example', '2/10', 'Check suspect window'):
             self.assertIn(fact, output)
+        self.assertIn('Recorded correction scope: parent bytes 4096 through 8191 inclusive', ' '.join(output.split()))
         self.assertNotIn('Native worker: none', output)
         self.assertIn('ownership retained', output)
         self.assertNotIn('Procedure paused', output)
@@ -94,6 +96,22 @@ class RC10TerminalTests(unittest.TestCase):
         self.assertNotIn('\x1b', replay)
         debug = ''.join(events.render_event(event, 'debug') for event in rows)
         self.assertEqual(debug.count('incident.transition'), 3)
+
+    def test_exact_correction_scope_is_not_the_investigation_window_in_any_human_projection(self):
+        payload = {'id': 'I-one', 'state': 'correcting', 'reason': 'Exact verified nomination',
+                   'range_start': 0, 'range_bytes': 16384, 'correction_start': 4096, 'correction_bytes': 4096}
+        stream = events.EventStream(session_id='rc10-corrective-range')
+        event = stream.emit('incident.transition', payload)
+        for level in ('concise', 'normal', 'verbose'):
+            with self.subTest(level=level):
+                rendered = events.render_event(event, level)
+                self.assertIn('Investigation range (not write authority): 0', rendered)
+                self.assertIn('Authorized zero-write range: parent bytes 4096 through 8191 inclusive (4096 bytes)', rendered)
+                self.assertIn('write not yet verified', rendered)
+                self.assertNotIn('\x1b', rendered)
+        malformed = stream.emit('incident.transition', dict(payload, correction_start=16384))
+        self.assertNotIn('Authorized zero-write range', events.render_event(malformed, 'normal'))
+        self.assertIn('Correction range unavailable or inconsistent', events.render_event(malformed, 'normal'))
 
     def test_range_invalidation_removes_current_progress_credit(self):
         stream = events.EventStream(session_id='rc10-progress')

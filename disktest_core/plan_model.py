@@ -12,6 +12,7 @@ from . import models
 from . import operation_catalog
 from . import policy_rules
 from . import runtime_errors
+from . import text_formatting
 from . import settings as settings_module
 from . import usage as usage_module
 from . import value_parsing
@@ -367,11 +368,14 @@ def local_remedy_envelope(device, config, policy, steps):
     physical = device.physical
     if (policy.profile not in ("hdd", "ssd") or policy.allowed_operations or policy.reasons
             or policy.transfer_required or policy.acceptance_gaps or config.preserve_data
-            or active.recovery != "auto" or config.fault_write_rounds <= 0
+            or active.recovery != "auto" or any(limit <= 0 for limit in (
+                config.fault_rounds, config.fault_write_rounds, config.fault_regions,
+                config.fault_incident_seconds, config.fault_total_seconds))
             or not required <= keys or "zero" in keys or "compare" in keys
             or device.readonly or device.protocol not in ("ata", "scsi")
             or disk_health.block_geometry_reason(device) or device.telemetry_limitations
             or type(physical) is not int or not 512 <= physical <= 65536 or physical % device.logical
+            or device.size < physical
             or not config.tool_snapshot or device.block_geometry.get("ioctl_verified") is not True or
             device.block_geometry.get("physical") != physical or device.block_geometry.get("alignment_offset") != 0):
         return None
@@ -391,6 +395,25 @@ def local_remedy_envelope(device, config, policy, steps):
             "required_tools": sorted(tools), "required_evidence": "current owned medium request + repeated same-block read failure + fresh health, custody and persistent job-state"}
 
 
+def local_remedy_disclosure(envelope):
+    """Use the material review envelope for human disclosure, not execution permission."""
+    physical, capacity, regions = (envelope[key] for key in ("physical_bytes", "capacity", "regions"))
+    eligible = capacity - capacity % physical
+    domain = "Reviewed " + text_formatting.exact_parent_range(0, capacity) + "."
+    if eligible != capacity:
+        domain += " Eligible aligned full-block subset: %s; final %d bytes excluded." % (
+            text_formatting.exact_parent_range(0, eligible), capacity - eligible)
+    else:
+        domain += " Only complete aligned blocks inside this domain are eligible."
+    domain += " The exact block is unknown until diagnosis."
+    # Each region is charged by the shared run budget; the correction path
+    # allows one attempt per incident, less than the generic write-round cap.
+    # This is a conservative ceiling over attempts, not completed/unique bytes.
+    ceiling = "At most %d investigated regions and %d bytes of attempted local writes per run; one %d-byte aligned logical block attempt per incident, not a full-drive zeroing procedure." % (
+        regions, regions * physical, physical)
+    return domain, ceiling
+
+
 def command_plan(device, config, policy, steps=None):
     # Command rows share one detached base during this single synchronous projection.
     config = settings_module.step_config(config, None)
@@ -401,7 +424,8 @@ def command_plan(device, config, policy, steps=None):
     for step in steps:
         rows = step_command_rows(device, config, step.key, policy)
         if step.key == "read" and envelope:
-            rows.append(command_builders.CommandRow(None, "Conditional local zero write, both persistence barriers, read-only zero-pattern comparison and three distinct exact reads (one %d-byte logical region, not a full overwrite)." % envelope["physical_bytes"], "Only after current attributed medium read error, same-block reproduction, unchanged health, verified cleanup, fresh reviewed authority and required durable history"))
+            domain, ceiling = local_remedy_disclosure(envelope)
+            rows.append(command_builders.CommandRow(None, "Conditional local zero write, both persistence barriers, read-only zero-pattern comparison and three distinct exact reads. " + domain + " " + ceiling, "Only after current attributed medium read error, same-block reproduction, unchanged health, verified cleanup, fresh reviewed authority and required durable history"))
         if step.condition == "host-coverage-incomplete":
             for row in rows:
                 row.condition = "Only if no complete host read, persisted full write or comparison was recorded" + (

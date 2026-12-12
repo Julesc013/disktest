@@ -103,7 +103,8 @@ def pause_snapshot(runner, native=None, *, command="", show_details=False):
             for key in ('stage', 'reason', 'next_action', 'incident_id'):
                 if isinstance(values.get(key), str) and values[key]:
                     fields[key] = values[key]
-            for key in ('confirmed_bytes', 'total_bytes', 'holes_bytes', 'round', 'round_limit'):
+            for key in ('confirmed_bytes', 'total_bytes', 'holes_bytes', 'round', 'round_limit',
+                        'correction_start', 'correction_bytes'):
                 if type(values.get(key)) is int and values[key] >= 0:
                     fields[key] = values[key]
             remaining = values.get('remaining_seconds')
@@ -127,6 +128,9 @@ def pause_lines(board, detailed=False):
             yield 'Reason', procedure['reason'], 'strong'
         if procedure.get('incident_id'):
             yield 'Incident', procedure['incident_id'], 'activity'
+        correction = text_formatting.exact_parent_range(procedure.get('correction_start'), procedure.get('correction_bytes'))
+        if correction:
+            yield 'Recorded correction scope', correction + '; verification pending', 'danger'
         confirmed, total = procedure.get('confirmed_bytes'), procedure.get('total_bytes')
         if type(confirmed) is int and type(total) is int and 0 <= confirmed <= total and total > 0:
             value = '%s / %s confirmed' % (text_formatting.readable_bytes(confirmed), text_formatting.readable_bytes(total))

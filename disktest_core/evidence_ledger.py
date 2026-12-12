@@ -475,7 +475,8 @@ class EvidenceLedger:
             if not condition:
                 raise runtime_errors.CheckError("Incident read recovery: " + reason)
 
-        need(state == "resolved" and finding["step"] == "read"
+        step = finding["step"]
+        need(state == "resolved" and step in ("read", "compare")
              and finding["category"] in ("path-or-media", "command", "verification", "surface-proof", "surface-count")
              and isinstance(evidence.get("incident_id"), str) and bool(evidence["incident_id"]),
              "only a generic owned read incident can close through this route")
@@ -489,19 +490,29 @@ class EvidenceLedger:
              and not original_record["cleanup_causes"] and not (original.interrupted or original.timed_out
                 or original.skipped or original.truncated or original.stop_kind),
              "original worker/effect has not settled cleanly")
-        scope, planned_start, planned_length = self._obligations.get("read", ({}, -1, 0))
+        scope, planned_start, planned_length = self._obligations.get(step, ({}, -1, 0))
         native = surface_recovery.checked_extent(original.argv, self.target.logical)
-        need(native is not None and native.mode == "read" and native.endpoint == scope.get("endpoint")
+        need(native is not None and native.mode == step and native.endpoint == scope.get("endpoint")
              and scope.get("base_offset") == 0 and planned_start == 0 and planned_length == self.capacity,
              "original read does not match the bound full-read obligation")
         start, length = native.offset, native.length
         need(0 <= start < start + length <= self.capacity, "original extent is invalid")
+        if step == "compare":
+            # An expected-zero comparison is not interchangeable with an
+            # ordinary read or historical CRC sample. The persisted original
+            # zero-write obligation must still cover these exact current bytes.
+            for kind in ("write", "persist"):
+                need(any(lo <= start and start + length <= hi
+                         for lo, hi in self.stage_current_ranges("zero", kind)),
+                     "comparison lacks current persisted zero-pattern proof")
         window, window_bytes = evidence.get("range_start"), evidence.get("range_bytes")
         need(type(window) is int and type(window_bytes) is int and window_bytes > 0
              and window % self.target.logical == 0 and window_bytes % self.target.logical == 0
              and start <= window < window + window_bytes <= start + length,
              "stable verification window exceeds original reviewed bytes")
         text = command_contracts.command_failure_text(original)
+        need(step != "compare" or not surface_recovery.pattern_discrepancy(original),
+             "original comparison reported a data-integrity discrepancy")
         # A generic EIO/ENODATA candidate and an exact short count are the
         # only initial questions. Explicit reset/path/medium evidence is not
         # reclassified merely because a later read happens to complete.
@@ -571,7 +582,7 @@ class EvidenceLedger:
         def recovered_read(identifier):
             source, record = terminal(identifier)
             native = surface_recovery.checked_extent(source.argv, self.target.logical)
-            need(native is not None and native.mode == "read" and native.endpoint == scope["endpoint"]
+            need(native is not None and native.mode == step and native.endpoint == scope["endpoint"]
                  and start <= native.offset < native.offset + native.length <= start + length,
                  "read receipt changed the original reviewed extent")
             route = next((row for row in controller.routes.values()
@@ -588,8 +599,11 @@ class EvidenceLedger:
                       receipt.simulated is False and receipt.spawn_attempted is True and receipt.launched is True)
                  and controller.dispatch_receipts.get(receipt.reservation_id) == receipt,
                  "read receipt was not a settled admitted route of this incident")
-            completion_checks.validate_range_completion("read", native.offset, native.length, [source],
-                                                         scope, self.target, "read")
+            completion_checks.validate_range_completion(step, native.offset, native.length, [source],
+                                                         scope, self.target, step)
+            if step == "compare":
+                completion_checks.validate_range_completion("read", native.offset, native.length, [source],
+                                                             scope, self.target, step)
             need(not command_output.native_warning_lines(source), "read receipt contains a fresh warning")
             return native, record
 
@@ -619,24 +633,27 @@ class EvidenceLedger:
                      and type(row.get("status")) is int and row["status"] == 0 and not row.get("cleanup_causes"),
                      "a failed intervening read invalidates consecutive stability")
                 source = self.runner._terminal_sources.get(row["command_id"])
-                need(source is not None and extent.mode == "read" and not command_output.native_warning_lines(source),
+                need(source is not None and extent.mode == step and not command_output.native_warning_lines(source),
                      "an unverified intervening overlap cannot supply consecutive stability")
                 self.source(source, successful=True)
-                completion_checks.validate_range_completion("read", extent.offset, extent.length, [source],
-                                                             scope, self.target, "read")
+                completion_checks.validate_range_completion(step, extent.offset, extent.length, [source],
+                                                             scope, self.target, step)
         union, accepted_records = [], []
         for identifier in accepted_ids:
             observed, terminal_record = recovered_read(identifier)
             accepted_records.append(terminal_record)
-            rows = [row for row in self._completions if row["kind"] == "read" and row["step"] == "read"
+            rows = [row for row in self._completions if row["kind"] in (("read", "compare") if step == "compare" else ("read",))
+                    and row["step"] == step
                     and row["source_observation_ids"] == [identifier] and row["scope"] == scope
                     and (row["range_start"], row["range_bytes"]) == (observed.offset, observed.length)
                     and self._current_fragments.get(row["id"]) == [(observed.offset, observed.offset + observed.length)]
                     and row["content_generations"] == self._content_generations(observed.offset, observed.length)]
-            need(len(rows) == 1, "receipt has no exact current accepted read proof")
+            need(len(rows) == (2 if step == "compare" else 1)
+                 and {row["kind"] for row in rows} == ({"read", "compare"} if step == "compare" else {"read"}),
+                 "receipt has no exact current accepted mode-specific proof")
             union = result_model.merge_ranges(union, observed.offset, observed.length, self.capacity)
         need(union == [(start, start + length)] and any(lo <= start < start + length <= hi
-                  for lo, hi in self.stage_current_ranges("read", "read")),
+                  for lo, hi in self.stage_current_ranges(step, step)),
              "accepted read proofs do not cover the entire original failed range")
 
         # The immutable target context retains the independently selected

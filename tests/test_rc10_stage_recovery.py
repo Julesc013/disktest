@@ -53,7 +53,7 @@ class StageRecoveryTests(unittest.TestCase):
         compares = self.ranges(exe, runner, "compare")
         self.assertGreaterEqual(len(compares), 4)
         self.assertTrue(any(row["state"] == "resolved" and
-            row["resolution_evidence"].get("remedy") == "incident-read-recovery" for row in out.findings))
+            row["events"][-1].get("evidence", {}).get("remedy") == "incident-read-recovery" for row in out.findings))
 
     def test_status_zero_short_compare_repeats_same_expected_pattern(self):
         class Short(StageFaultRunner):
@@ -95,7 +95,7 @@ class StageRecoveryTests(unittest.TestCase):
         self.assertEqual(len(self.ranges(exe, runner, "zero")), 1)
         self.assertTrue(any(row["step"] == "zero" and row["category"] == "surface-count"
                             and row["state"] not in exe.evidence.CLOSED_STATES for row in out.findings))
-        self.assertEqual(exe.evidence.stage_current_ranges("zero", "write"), [])
+        self.assertEqual(exe.evidence.stage_current_ranges("zero", "write"), ())
 
     def test_failed_sample_retains_original_no_speculative_second_write(self):
         class Failed(StageFaultRunner):
@@ -130,6 +130,56 @@ class StageRecoveryTests(unittest.TestCase):
         self.assertEqual(sum(argv[0] in ("mkfs.ext4","mke2fs") for argv in runner.history), 1)
         self.assertTrue(any(row.get("route") == "persistence-repeat" and row["state"] == "attempted"
                             for row in out.recovery_events))
+
+
+    def test_failed_metadata_is_reaudited_but_never_blindly_recreated(self):
+        class FailedMetadata(simulation.SimRunner):
+            failed = False
+
+            def _run(inner, argv, **kwargs):
+                if argv[0] in ("mkfs.ext4", "mke2fs"):
+                    inner.failed = True
+                    inner.history.append(list(argv))
+                    provenance = inner.command_started(argv)
+                    inner.dispatch_entered(argv, provenance.command_id)
+                    return inner.command_finished(models.CommandResult(argv, 1,
+                        stderr="mkfs.ext4: Input/output error while writing filesystem metadata",
+                        actor_state="terminated"), provenance)
+                return super()._run(argv, **kwargs)
+        out, runner, ui, exe = session("sata-ssd", runner_class=FailedMetadata)
+        self.assertTrue(runner.failed, ui[-3000:])
+        self.assertTrue(any("Observed current target layout" in note for note in out.diagnostic_notes))
+        self.assertIn("filesystem", out.required_missing)
+        self.assertIn("teardown", out.required_missing)
+        self.assertFalse(self.ranges(exe, runner, "zero"))
+        self.assertEqual(sum(argv[0] in ("mkfs.ext4", "mke2fs") for argv in runner.history), 1)
+        self.assertNotEqual(out.disposition, "pass")
+        # A successful read-only investigation may not fabricate cleanup.
+        self.assertNotIn("teardown", out.completed)
+
+    def test_discard_mixed_capability_media_failure_blocks_later_mutation(self):
+        class MixedDiscard(simulation.SimRunner):
+            failed = False
+
+            def _run(inner, argv, **kwargs):
+                if argv[0] == "blkdiscard":
+                    inner.failed = True
+                    inner.history.append(list(argv))
+                    provenance = inner.command_started(argv)
+                    inner.dispatch_entered(argv, provenance.command_id)
+                    return inner.command_finished(models.CommandResult(argv, 1,
+                        stderr="blkdiscard: operation not supported\nblkdiscard: Input/output error\n",
+                        actor_state="terminated"), provenance)
+                return super()._run(argv, **kwargs)
+        out, runner, ui, exe = session("sata-ssd", runner_class=MixedDiscard, discard=True)
+        self.assertTrue(runner.failed, ui[-3000:])
+        fault_index = next(i for i, argv in enumerate(runner.history) if argv[0] == "blkdiscard")
+        self.assertTrue(all(command_contracts.command_effect(argv) == "observe"
+                            for argv in runner.history[fault_index + 1:]))
+        self.assertTrue(out.path_fault)
+        self.assertIn("discard", out.required_missing)
+        self.assertFalse(any("unsupported or incomplete on this path" in note for note in out.limitations))
+        self.assertNotEqual(out.disposition, "pass")
 
 
 if __name__ == "__main__":

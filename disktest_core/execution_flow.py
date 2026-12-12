@@ -637,11 +637,6 @@ class Execution:
         if surface and (workload or command in ("blockdev", "sg_sync", "hdparm", "nvme")):
             self.watch_target(force=True)
             log_backing.checkpoint_log(self.ui, self.device, self.runner)
-        if mutates:
-            self.outcome.mutation_attempted = True
-            self.outcome.final_state = "mutation attempted; previous contents may have changed; completion/cleanup not yet established"
-        if workload or mutates:
-            self._stage_host_io_attempted = True
         self.runner.pause_mode = "worker" if workload else "boundary"
         self.runner.operation_label = self.active_step.title if self.active_step else "Preflight / diagnostic command"
         if timeout is None:
@@ -662,6 +657,11 @@ class Execution:
                 # conservatively. Ordinary discard is the exact full extent.
                 scope = self.range_scope()
                 generation = self.evidence.note_effect(step, 0, self.device.size, scope, argv)
+        if mutates:
+            self.outcome.mutation_attempted = True
+            self.outcome.final_state = "mutation attempted; previous contents may have changed; completion/cleanup not yet established"
+        if workload or mutates:
+            self._stage_host_io_attempted = True
         try:
             result = self.runner.run(argv, timeout=timeout, display=display)
         except BaseException as exc:
@@ -996,7 +996,8 @@ class Execution:
             return self.required(argv, timeout=120)
         except runtime_errors.CheckError as error:
             original = getattr(error, "command_result", None)
-            if (self.active_step is None or self.active_step.key not in ("zero", "front", "tail")
+            if (self.active_step is None or self.active_step.key not in ("zero", "front", "tail", "prepare", "filesystem",
+                                                                 "teardown", "discard", "remove")
                     or self._topology_pending or not command_contracts.persistence_barrier_retryable(original)):
                 raise
             failures = [error]
@@ -1117,11 +1118,26 @@ class Execution:
         total_read = total_write = 0
         for argv, length in command_builders.fio_commands(self.device, target, offset, size, mode, self.config):
             self.gate()
-            result, recoveries = self.surface_run(argv)
+            try:
+                result, recoveries = self.surface_run(argv)
+            except runtime_errors.CheckError as error:
+                original = getattr(error, "command_result", None)
+                finding = next((f for f in self.outcome.findings if f["id"] == getattr(error, "finding_id", None)), None)
+                if mode == "compare" and finding is not None and self.recover_read_incident(original, finding, target):
+                    total_read += length
+                    continue
+                raise
             scope = surface_recovery.extent(result.argv, self.device.logical)
             length = scope.length
-            data = command_output.parse_fio_result(result)
-            read_bytes, write_bytes = command_builders.fio_coverage(data, length, mode)
+            try:
+                data = command_output.parse_fio_result(result)
+                read_bytes, write_bytes = command_builders.fio_coverage(data, length, mode)
+            except runtime_errors.CheckError as error:
+                finding = self.surface_count_gap(result, error)
+                if mode == "compare" and self.recover_read_incident(result, finding, target):
+                    total_read += length
+                    continue
+                raise
             for line in command_output.fio_result_lines(data):
                 self.ui.text(line, minimum='verbose')
             total_read += read_bytes
@@ -1135,6 +1151,14 @@ class Execution:
                 self.record_range("persist", absolute, write_bytes, barriers, target, dependencies=(write["id"],))
             self.close_surface_recovery(result, recoveries)
         self.ui.say("Sample verified (%s bytes compared)" % format(total_read, ','), "PASS", minimum='concise')
+
+    def surface_count_gap(self, source, error):
+        """Preserve status-zero but unproved workload results as owned gaps."""
+        finding = self.finding("surface-count", "Native result does not establish the exact workload predicate",
+                               evidence=command_contracts.command_evidence(source))
+        self._stage_sources = [item for item in self._stage_sources if item is not source]
+        error.command_result, error.finding_id = source, finding["id"]
+        return finding
 
     def filesystem(self):
         self.gate()
@@ -1254,7 +1278,12 @@ class Execution:
             return False
         self.evidence.source(original, successful=False)
         scope = surface_recovery.extent(original.argv, self.device.logical)
-        if scope.endpoint != target or scope.offset + scope.length > self.device.size:
+        if (scope.endpoint != target or scope.offset + scope.length > self.device.size
+                or scope.mode != self.active_step.key):
+            return False
+        if scope.mode == "compare" and not all(any(lo <= scope.offset and scope.offset + scope.length <= hi
+                    for lo, hi in self.evidence.stage_current_ranges("zero", kind)) for kind in ("write", "persist")):
+            self.outcome.diagnostic_notes.append("Expected zero data is no longer backed by current persisted write evidence; comparison held")
             return False
         if original.returncode == 0:
             try:
@@ -1438,7 +1467,9 @@ class Execution:
             scope = surface_recovery.extent(result.argv, self.device.logical)
             matches = re.findall(r"(?:^|[\r\n])(\d+) bytes[^\r\n]*copied", result.stderr + result.stdout)
             if not matches or int(matches[-1]) != scope.length:
-                raise runtime_errors.CheckError("Zero write did not prove exact requested checkpoint coverage")
+                error = runtime_errors.CheckError("Zero write did not prove exact requested checkpoint coverage")
+                self.surface_count_gap(result, error)
+                raise error
             write = self.record_range("write", scope.offset, scope.length, result)
             barriers = self.flush()
             self.record_range("persist", scope.offset, scope.length, barriers, dependencies=(write["id"],))
@@ -1936,7 +1967,9 @@ class Execution:
             result = self.required(command_builders.discard_command(self.target(), self.device), timeout=self.config.timeout or 600)
         except runtime_errors.CheckError:
             result = getattr(self, "last_result", None)
-            if (result is None or result.interrupted or result.timed_out or getattr(result, "skipped", False)
+            if (result is None or result.actor_state != "terminated" or result.cleanup_causes
+                    or result.returncode <= 0
+                    or command_contracts.compatibility_rejection(result, result.argv, runner=self.runner)
                     or not re.search(r"(?:operation |discard.*)not supported|does not support discard", result.stdout + result.stderr, re.I)):
                 raise
             self.outcome.limitations.append("Selected final discard is unsupported or incomplete on this path; no alternate mutation was attempted")
@@ -2379,6 +2412,15 @@ class Execution:
                 self.record_thermal_health(self.outcome.final_health, final=True,
                     complete=not any(issue not in disk_health.runtime_smart_issues_allowed(self.outcome.final_health, self.config)
                                      or issue == "current health failure" for issue in getattr(self.probe, "last_smart_issues", [])))
+            if self.active_step is not None and self.active_step.key in ("prepare", "filesystem", "teardown"):
+                layout = {"stage": self.active_step.key,
+                          "pending_topology": self._topology_pending,
+                          "children": [dataclasses.asdict(child) for child in current.children],
+                          "recognized_signatures": copy.deepcopy(current.storage_signatures),
+                          "expected_scratch": dataclasses.asdict(self.partition) if self.partition is not None else None,
+                          "qualification_credit": False}
+                self.ui.event("stage.topology-investigation", layout, "debug")
+                self.outcome.diagnostic_notes.append("Observed current target layout after incomplete metadata operation; no cleanup or filesystem completion inferred")
             self.investigate_health(obj)
             for argv in command_builders.diagnostic_commands(self.device):
                 self.recovery.authorize(route)
@@ -2507,8 +2549,14 @@ class Execution:
             return False
         if (not self.active_step or self.active_step.key not in ("read", "compare", "zero", "front", "tail")
                 or result is None or result.interrupted or result.timed_out or result.truncated or result.skipped
-                or result.actor_state != "terminated" or result.cleanup_causes or result.returncode == 0
-                or "path-or-media" not in command_contracts.command_failure_causes(result)):
+                or result.actor_state != "terminated" or result.cleanup_causes):
+            return False
+        if result.returncode == 0:
+            identifier = getattr(getattr(result, "provenance", None), "command_id", "")
+            if not identifier or not any(f["category"] == "surface-count" and identifier in f.get("source_observation_ids", ())
+                                         for f in self.open_findings()):
+                return False
+        elif "path-or-media" not in command_contracts.command_failure_causes(result):
             return False
         scope = surface_recovery.checked_extent(result.argv, self.device.logical)
         window = surface_recovery.fault_window(result, self.device.logical)
@@ -2530,29 +2578,13 @@ class Execution:
         if not self.runner.available("dd"):
             return False
         try:
-            write_retest = (scope.mode == "zero" and self.active_step.key == "zero" and self.active_step.mutation
-                            and not self.outcome.media_failed and not self.policy.allowed_operations
-                            and result.provenance is not None and not result.recovery_route_id)
-            route = self.recovery.route("surface-retest" if write_retest else "diagnostic-range", result,
-                repr(self.device.identity()),
-                "Retest the bounded affected zero-write window within the approved extent; retain the error."
-                if write_retest else "Repeat the bounded read-only error window; retain original evidence.")
+            route = self.recovery.route("diagnostic-range", result, repr(self.device.identity()),
+                "Repeat the bounded read-only error window; retain original evidence. An ambiguous write is not permission for another write.")
             self.recovery.authorize(route)
-            # Read-only diagnosis is still useful after a growing media
-            # counter; a decisive media fault prohibits diagnostic writes.
-            if write_retest:
-                with self.recovery.safety():
-                    self.diagnostic_gate()
-            if write_retest and not self.outcome.media_failed:
-                self.retest_zero_window(route, result, scope, window)
-            else:
-                if write_retest or route.kind == "surface-resume":
-                    # The earlier write/replay route cannot authorize this
-                    # different diagnostic effect. Both consume the shared budget.
-                    route = self.recovery.route("diagnostic-range",
-                        target_epoch=repr(self.device.identity()),
-                        reason="Read the affected window after the fresh health assessment; no writes.")
-                self.diagnostic_reads(route, [(start, length, origin)])
+            if route.kind != "diagnostic-range":
+                self.outcome.diagnostic_notes.append("Original route does not authorize a new diagnostic read; incomplete effect retained")
+                return True
+            self.diagnostic_reads(route, [(start, length, origin)])
             return True
         except (runtime_errors.IdentityConflict, runtime_errors.TargetStateStop, runtime_errors.AuthorityConflict) as exc:
             self.outcome.stopped_unsafe = True
@@ -2565,71 +2597,6 @@ class Execution:
         except (runtime_errors.CheckError, OSError) as exc:
             self.outcome.diagnostic_notes.append("Bounded error-range investigation stopped: " + str(exc))
             return True
-
-    def retest_zero_window(self, route, original, scope, window):
-        start, length, origin = window
-        argv = surface_recovery.resize(original.argv, scope, start, length)
-        self.ui.say("Diagnostic zero retest inside the approved write: %s bytes from byte %s (%s)." %
-                    (length, start, origin), "RECOVERY")
-        for attempt in range(min(1, self.config.retries)):
-            if self.outcome.media_failed:
-                return
-            self.recovery.authorize(route)
-            result = self.recovery.dispatch(route, argv, lambda: self.runner.run(argv, timeout=120),
-                                            before_launch=self.gate)
-            exact = (result.returncode == 0 and result.actor_state == "terminated" and not result.truncated
-                     and not result.interrupted and not result.timed_out and not result.skipped and not result.cleanup_causes)
-            if exact:
-                from . import completion_checks
-                self.evidence.source(result)
-                try:
-                    completion_checks.validate_range_completion("write", start, length, [result],
-                        {"endpoint": self.target(), "parent_endpoint": self.target(), "base_offset": 0,
-                         "extent": self.device.size}, self.evidence.target)
-                except runtime_errors.CheckError:
-                    exact = False
-            if exact:
-                self.flush()
-            self.finding("diagnostic", "Targeted zero retest %s: %s" %
-                         (attempt + 1, "completed with persistence barriers" if exact else "did not complete"),
-                         "observed" if exact else "unresolved", "Original write fault remains recorded",
-                         dict(command_contracts.command_evidence(result), offset=start, length=length,
-                              address_source=origin, qualification_credit=False))
-            with self.recovery.safety():
-                self.diagnostic_gate()
-            if exact and not self.outcome.media_failed:
-                self.verify_zero_window(start, length)
-            if not exact and (result.timed_out or result.interrupted or result.skipped):
-                return
-
-    def verify_zero_window(self, start, length):
-        route = self.recovery.route("diagnostic-range", target_epoch=repr(self.device.identity()),
-            reason="Verify the affected zero window using a bounded read-only comparison.")
-        if not self.config.tool_snapshot or not self.config.tool_snapshot.get("fio", False):
-            self.diagnostic_reads(route, [(start, length, "zero retest; direct readability only")], repeats=1)
-            return
-        try:
-            for argv, count in command_builders.fio_commands(self.device, self.target(), start, length, "compare", self.config):
-                self.recovery.authorize(route)
-                with self.recovery.safety():
-                    self.diagnostic_gate()
-                result = self.recovery.run(route, argv, timeout=120)
-                exact = result.returncode == 0
-                if exact:
-                    try:
-                        self.evidence.source(result)
-                        command_builders.fio_coverage(command_output.parse_fio_result(result), count, "compare")
-                    except runtime_errors.CheckError:
-                        exact = False
-                self.finding("diagnostic", "Affected zero-window comparison: " + ("matched" if exact else "not established"),
-                    "observed" if exact else "unresolved", "Original write fault remains recorded",
-                    dict(command_contracts.command_evidence(result), qualification_credit=False))
-                with self.recovery.safety():
-                    self.diagnostic_gate()
-                if not exact:
-                    return
-        except dispatch.RecoveryDenied as exc:
-            self.outcome.diagnostic_notes.append(str(exc))
 
     def summary(self, details=False):
         out = self.outcome

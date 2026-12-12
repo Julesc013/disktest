@@ -72,12 +72,15 @@ class ExactReplayTests(unittest.TestCase):
                 self.assertFalse(any(e["state"] == "attempted" and e["route"] == "surface-resume"
                                      for e in out.recovery_events))
 
-    def test_local_write_fault_retests_only_affected_range_retaining_uncertainty(self):
+    def test_local_write_fault_is_read_only_diagnosed_retaining_uncertainty(self):
         out, runner, _, workflow = session("write-local-fault")
         self.assertEqual(out.disposition, "hold-connection")
         ranges = self.extents(runner, workflow, "zero")
-        self.assertEqual(len(ranges), 2)  # One successful scoped retest; no second mutation.
-        self.assertEqual((ranges[1].offset, ranges[1].length), (GIB, 4 * MIB))
+        self.assertEqual(len(ranges), 1)  # No unqualified terminal-only mutation retry.
+        reads = self.extents(runner, workflow, "read")
+        self.assertEqual(len(reads), 2)
+        self.assertTrue(all(x.offset == GIB and x.length == 4 * MIB for x in reads))
+        self.assertFalse(any(e["route"] == "surface-retest" for e in out.recovery_events))
         self.assertEqual(out.full_written_bytes, 0)
         self.assertTrue(any(f["category"] == "path-or-media" and f["state"] == "unresolved" for f in out.findings))
         self.assertEqual(sum(f["category"] == "diagnostic" for f in out.findings), 2)
@@ -165,7 +168,10 @@ class ExactReplayTests(unittest.TestCase):
         self.assertIsNone(surface_recovery.fault_window(dataclasses.replace(failed, stderr="no address"), device.logical))
         disallowed = [a.replace("of="+device.path, "of=/SYNTHETIC-other") for a in original]
         self.assertFalse(surface_recovery.allowed_resume(original, disallowed, device))
-        self.assertFalse(surface_recovery.allowed_zero_retest(failed, disallowed, device))
+        # No recovery route can admit the former terminal-only mutation.
+        from disktest_core import dispatch
+        self.assertNotIn("surface-retest", dispatch.RECOVERY_ROUTES)
+        self.assertNotIn("surface-retest", dispatch.PAYLOAD_ROUTES)
 
     def test_fresh_native_error_log_requires_a_target_address(self):
         device = simulation.simulated_device("sata-hdd")

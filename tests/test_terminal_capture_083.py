@@ -4,6 +4,8 @@ Tiny synthetic file records exercise the verifier, not the program renderer.
 Actual terminal visuals are generated separately by tools/capture_startup.py.
 """
 import base64
+import contextlib
+import io
 import copy
 import hashlib
 import importlib.util
@@ -43,6 +45,22 @@ NAMES = ("hdd-80x50", "ssd-80x50", "startup-80x24", "startup-40x24", "hdd-40x25"
          "keyboard-light-80x24", "prompt-retries-line", "prompt-retries-keyboard",
          "output-concise", "output-concise-persistence", "output-normal", "output-normal-persistence",
          "output-verbose", "output-verbose-persistence", "output-debug", "output-debug-persistence")
+
+
+class VerificationIdentityTests(unittest.TestCase):
+    def test_verifier_distinguishes_launcher_from_runtime_tree(self):
+        receipt = {"release": "fixture", "check_count": 1,
+                   "runtime_sha256": "a" * 64, "runtime_tree_sha256": "b" * 64}
+        output = io.StringIO()
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "receipt.json"
+            with mock.patch.object(verifier, "verify", return_value=receipt), \
+                    mock.patch.object(sys, "argv", ["verify", "--output", str(path)]), \
+                    contextlib.redirect_stdout(output):
+                self.assertEqual(verifier.main(), 0)
+            self.assertEqual(json.loads(path.read_text()), receipt)
+        self.assertIn("Launcher SHA-256: " + "a" * 64, output.getvalue())
+        self.assertIn("Runtime tree SHA-256: " + "b" * 64, output.getvalue())
 
 
 class TerminalPromptFramingTests(unittest.TestCase):

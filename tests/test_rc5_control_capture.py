@@ -102,6 +102,18 @@ class ControlCaptureEvidenceTests(unittest.TestCase):
             self.assertGreaterEqual(calls, 2)
             self.assertFalse(result['interrupted'])
 
+    def test_boundary_fixture_release_deadline_cannot_claim_success(self):
+        session = capture.PtySession(self, mode='boundary', duration=.3,
+                                     timeout=capture.COMMAND_TIMEOUT, release_on_resume=True)
+        try:
+            result = capture.wait_for_result(session)
+            self.assertEqual(result['returncode'], 2)
+            self.assertEqual(result['actor_state'], 'terminated')
+            self.assertNotIn('WORKER_DONE', result['stdout'])
+            self.assertFalse(result['timed_out'])
+        finally:
+            session.close()
+
     def test_missing_final_result_fails_at_the_bounded_capture_deadline(self):
         session = mock.Mock()
         session.wait.side_effect = AssertionError('Missing FINAL_RESULT')

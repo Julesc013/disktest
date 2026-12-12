@@ -161,8 +161,11 @@ def capture_case(case, destination):
             setup += 'r.ui.progress_mode="plain"\n'
         session = PtySession(check, native='' if kind == 'boundary' else kind,
                              mode='boundary' if kind == 'boundary' else 'worker',
-                             duration=1.6, timeout=COMMAND_TIMEOUT, setup=setup, lock=True,
-                             color='always', columns=columns, rows=rows)
+                             # The continuing fixture has an explicit bounded
+                             # release, not a guessed 1.6-second scheduling window.
+                             duration=20 if kind == 'boundary' else 1.6, timeout=COMMAND_TIMEOUT,
+                             setup=setup, lock=True, color='always', columns=columns, rows=rows,
+                             release_on_resume=kind == 'boundary')
         frames = []
         try:
             # Normal display releases a native stdout excerpt after completion.
@@ -183,6 +186,10 @@ def capture_case(case, destination):
                 session.drain(.15)
                 frames.append(('refreshed', len(session.buffer), 'Repeated Ctrl+C; observed state refreshed'))
                 session.answer('yes')
+                # Release only after an actual accepted Resume of the still
+                # running attempt, not merely typed input or fabricated status.
+                session.wait('Continuing the same attempt; reported progress is retained.')
+                session.release_marker.touch(mode=0o600, exist_ok=False)
             else:
                 wait_for_status(session, log_path, lambda item: type(item.get('reported_bytes')) is int
                                 and 0 < item['reported_bytes'] < CAPACITY)

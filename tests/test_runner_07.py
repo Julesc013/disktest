@@ -41,12 +41,18 @@ WORKER_READY = re.compile(r'\r\n(?:  \| | {2}| {6})?WORKER_READY (\d+)')
 
 
 class PtySession:
-    def __init__(self, testcase, mode='worker', duration=1.1, timeout=0, setup='', worker_setup='', lock=False, point=False, native='', color='never', cli_yes=False, columns=80, rows=50):
+    def __init__(self, testcase, mode='worker', duration=1.1, timeout=0, setup='', worker_setup='', lock=False, point=False, native='', color='never', cli_yes=False, columns=80, rows=50, release_on_resume=False):
         self.test = testcase
         self.temp = tempfile.TemporaryDirectory()
         self.path = Path(self.temp.name)
         self.worker = self.path / 'worker.py'
         self.counter = self.path / 'counter'
+        self.release_marker = self.path / 'released' if release_on_resume else None
+        if release_on_resume and (native or point or mode != 'boundary'):
+            raise ValueError('Explicit fixture release is only for the continuing Python boundary worker')
+        release_setup = "release=pathlib.Path(%r)\n" % str(self.release_marker) if release_on_resume else ""
+        condition = "time.monotonic()<end and not release.exists()" if release_on_resume else "time.monotonic()<end"
+        release_check = "if not release.exists(): raise SystemExit(2)\n" if release_on_resume else ""
         self.worker.write_text("import os,signal,time,pathlib\n" + worker_setup + "\n" +
             "counter=pathlib.Path(%r)\n" % str(self.counter) +
             "pending=counter.with_name('counter.pending')\n"
@@ -55,8 +61,8 @@ class PtySession:
             # snapshot, including when SIGSTOP lands during publication.
             "publish_count(0)\n" +
             "print('WORKER_READY %s' % os.getpid(),flush=True)\n" +
-            "end=time.monotonic()+%r\n" % duration +
-            "count=0\nwhile time.monotonic()<end:\n count+=1\n publish_count(count)\n time.sleep(.025)\n" +
+            "end=time.monotonic()+%r\n" % duration + release_setup +
+            "count=0\nwhile %s:\n count+=1\n publish_count(count)\n time.sleep(.025)\n" % condition + release_check +
             "print('WORKER_DONE %s' % os.getpid(),flush=True)\n")
         runner_argv = [sys.executable,str(self.worker)]
         self.target = self.path / 'native.img'

@@ -355,13 +355,52 @@ def step_command_rows(device, config, key, policy=None):
     return rows
 
 
+def local_remedy_envelope(device, config, policy, steps):
+    """Review the bounded additional effect, not just the main read stage.
+
+    The envelope describes eligibility, not permission to pick a byte range.
+    Execution must independently reproduce an exact current medium request.
+    """
+    keys = {step.key for step in steps}
+    active = settings_module.step_config(config, "read")
+    required = {"prepare", "front", "filesystem", "teardown", "tail", "read"}
+    physical = device.physical
+    if (policy.profile not in ("hdd", "ssd") or policy.allowed_operations or policy.reasons
+            or policy.transfer_required or policy.acceptance_gaps or config.preserve_data
+            or active.recovery != "auto" or config.fault_write_rounds <= 0
+            or not required <= keys or "zero" in keys or "compare" in keys
+            or device.readonly or device.protocol not in ("ata", "scsi")
+            or disk_health.block_geometry_reason(device) or device.telemetry_limitations
+            or type(physical) is not int or not 512 <= physical <= 65536 or physical % device.logical
+            or not config.tool_snapshot):
+        return None
+    tools = {"dd", "fio", "blockdev", "journalctl",
+             "sg_sync" if device.sg or device.protocol == "scsi" else "hdparm"}
+    if not all(config.tool_snapshot.get(tool) for tool in tools):
+        return None
+    if config.command_backends.get("kernel", "journalctl") != "journalctl":
+        return None
+    return {"stage": "read", "effect": "one exact physical-sized exposed logical block, zero pattern",
+            "scope": "whole reviewed expendable parent, after verified scratch cleanup",
+            "physical_bytes": physical, "capacity": device.size, "logical_bytes": device.logical,
+            "pattern": "zero", "write_attempts_per_incident": 1,
+            "round_budget": config.fault_rounds, "write_budget": config.fault_write_rounds,
+            "incident_seconds": config.fault_incident_seconds, "regions": config.fault_regions,
+            "total_seconds": config.fault_total_seconds, "stable_exact_reads": 3,
+            "required_tools": sorted(tools), "required_evidence": "current owned medium request + repeated same-block read failure + fresh health, custody and persistent job-state"}
+
+
 def command_plan(device, config, policy, steps=None):
     # Command rows share one detached base during this single synchronous projection.
     config = settings_module.step_config(config, None)
     stages = [command_builders.PlanStage("preflight", "Final safety and tool checks", False,
                         step_command_rows(device, config, "preflight", policy))]
-    for step in steps if steps is not None else build_plan(device, config, policy):
+    steps = steps if steps is not None else build_plan(device, config, policy)
+    envelope = local_remedy_envelope(device, config, policy, steps)
+    for step in steps:
         rows = step_command_rows(device, config, step.key, policy)
+        if step.key == "read" and envelope:
+            rows.append(command_builders.CommandRow(None, "Conditional local zero write, both persistence barriers, read-only zero-pattern comparison and three distinct exact reads (one %d-byte logical region, not a full overwrite)." % envelope["physical_bytes"], "Only after current attributed medium read error, same-block reproduction, unchanged health, verified cleanup, fresh reviewed authority and required durable history"))
         if step.condition == "host-coverage-incomplete":
             for row in rows:
                 row.condition = "Only if no complete host read, persisted full write or comparison was recorded" + (
@@ -586,6 +625,7 @@ def plan_fingerprint(device, config, policy=None, steps=None):
         "acceptance_gaps": policy.acceptance_gaps, "intended_system_gaps": policy.intended_system_gaps,
         "requirements": sorted(plan_requirements(device, config, policy)),
         "steps": [dataclasses.asdict(step) for step in steps],
+        "local_remedy_envelope": local_remedy_envelope(device, config, policy, steps),
         "parameters": models.material_parameters(config),
         "overrides": config.step_overrides, "step_parameters": config.step_parameters,
         "backends": config.command_backends, "tool_features": config.tool_features,

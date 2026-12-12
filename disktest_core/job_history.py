@@ -98,6 +98,7 @@ class JobHistory:
         self.target_epoch = runner.target_context.epoch
         self.conditional_envelope = plan_model.local_remedy_envelope(device, config, policy, plan)
         self.local_authorities = {}
+        self.closed_cleanly = False
         self.file = HistoryFile()
         directory = state_directory(config, self.identity, runner.simulated)
         self.path = str(directory / ("job-" + self.job_id + ".job.jsonl"))
@@ -265,8 +266,9 @@ class JobHistory:
 
     def close(self, outcome=None):
         if self.closed:
-            return
+            return self.closed_cleanly
         self.ui.events.remove_sink(self.accept_event)
+        closure_written = False
         try:
             if self.enabled:
                 self._append("job.close", {
@@ -283,6 +285,7 @@ class JobHistory:
                     "authority_reusable": False,
                     "coverage_reusable": False,
                 })
+                closure_written = True
         except BaseException as exc:
             self._failed(exc)
             raise
@@ -290,10 +293,13 @@ class JobHistory:
             self.enabled = False
             self.closed = True
             try:
-                self.file.close()
+                self.closed_cleanly = bool(self.file.close() and closure_written)
             except BaseException as exc:
                 self._failed(exc)
                 raise
+        if not self.closed_cleanly and not self.ui.log_failed:
+            self._failed(runtime_errors.CheckError("Mandatory job history closure was not synchronized"))
+        return self.closed_cleanly
 
 
 def _boot_id(simulated):

@@ -56,3 +56,38 @@ verified. The intermediate control gallery was incomplete because the
 disposable continuing-worker fixture exited before a delayed Ctrl+C; the UI
 owner is correcting that fixture. No screen contract or release gate was sealed
 by these interim results. No physical devices were used.
+
+### Actual post-serialization applied gate (`e317223`)
+
+The second code correction preserves the exact canonical history record and
+hash chain while avoiding a duplicate nested payload encoding; the private
+writer socket carries a bounded operation byte plus the same verified UTF-8
+bytes, with existing actual write/verify/fsync and acknowledgment semantics.
+The final paired local measurement on exact commit
+`e317223324dd842e88b3600c8127aa95881e1432`, runtime tree SHA-256
+`a39114c0cac1f14863d1b7f078953533b0d2d7e2c5044d9371fae5eecb99c9b1`,
+**passed all applied performance gates**. The unmodified receipt
+`e317223-passed.json` has SHA-256
+`2701446f00665efa66dc085c1e45a524bfd2f604942fc8fe798b7b73b2004ec7`.
+
+| Synthetic workflow | RC9 / RC10 median wall | Relative change |
+| --- | ---: | ---: |
+| HDD default | 0.524 / 0.577 s | +10.1% |
+| SSD default | 0.553 / 0.629 s | +13.7% |
+| Restricted OEM | 0.366 / 0.313 s | -14.3% |
+| Encrypted read | 0.432 / 0.469 s | +8.5% |
+| Plan startup | 0.295 / 0.259 s | -12.1% |
+
+Exactly 100 fresh measured processes and all warm-ups completed. Source,
+temporary source copies and harness were unchanged. No failing gate or RSS
+failure, no excluded sample, no threshold change. The installer tests had
+finished; a short root focused integration suite could overlap the beginning
+of the measurement, and later capture/package jobs began only after it ended.
+The recorded host had nine logical CPUs and one-minute average load 0.307 at
+start and 0.917 at finish. CPU time remains higher on several active scenarios
+(as expected with the additional durable proof and history work); a passed
+wall/RSS gate is not a claim of no overhead or real hardware throughput.
+
+The earlier failed receipts remain unchanged. This is real local synthetic
+performance evidence only, not the G8 reviewed release seal, full hosted
+interpreter/Linux matrix, actual device qualification or workshop approval.

@@ -198,6 +198,66 @@ def result_guidance(device, config, policy, outcome, command_result=None):
     return title, reason, action
 
 
+def summary_health(ui, baseline, final, *, details=False):
+    """Group only known unchanged integer-zero counters; never group unknown/nonzero."""
+    ui.section("Health: before → after")
+    rows = disk_health.health_comparison_rows(baseline, final, True)
+    important = set(disk_health.health_comparison_rows(baseline, final))
+    unchanged_zero = []
+    for label, before, after in rows:
+        row = (label, before, after)
+        core = label in ("Overall health", "Temperature C")
+        group = (not details and not core and row in important and
+                 type(before) is int and type(after) is int and before == after == 0)
+        if group:
+            unchanged_zero.append(label)
+        # Normal retains all known nonzero important values (including history),
+        # all changes and missing values. The exact individual rows remain in
+        # Verbose and explicit Details, alongside the original machine evidence.
+        minimum = ('verbose' if group else 'concise' if details or core or before != after
+                   else 'normal' if row in important else 'verbose')
+        ui.field(label, '%s → %s' % (before, after), minimum=minimum)
+    if unchanged_zero:
+        ui.field("Unchanged at zero", ", ".join(unchanged_zero), minimum='normal')
+
+
+def summary_stages(ui, plan, stages, *, details=False):
+    """Keep material incomplete states visible without replaying the completed timeline."""
+    rows = {item['key']: item for item in stages}
+    entries = [(step.title, rows.get(step.key, {})) for step in plan]
+    states = {row.get('status', 'NOT RUN') for _, row in entries}
+    noteworthy = states - {'COMPLETE', 'NOT RUN', 'NOT NEEDED'}
+    ui.section('Stage results', minimum='concise' if details or noteworthy else
+               'normal' if states - {'COMPLETE'} else 'verbose')
+    grouped = {'NOT RUN': [], 'NOT NEEDED': []}
+    for title, row in entries:
+        state = row.get('status', 'NOT RUN')
+        compact = state == 'COMPLETE' or state in grouped
+        if not details and state in grouped:
+            grouped[state].append(title)
+        ui.text('  %s — %s (%.1fs)' % (state, title, row.get('elapsed', 0.0)),
+                role='success' if state == 'COMPLETE' else 'warning' if state in ('LIMITED', 'SKIPPED', 'INTERRUPTED', 'STOPPED') else 'secondary',
+                minimum='verbose' if compact and not details else 'concise')
+    if not details:
+        for state, titles in grouped.items():
+            if titles:
+                ui.field(state.capitalize(), '; '.join(titles),
+                         role='secondary' if state == 'NOT NEEDED' else 'warning', minimum='normal')
+
+
+def summary_causes(ui, outcome, primary, *, details=False):
+    """Normal gives the final Why once and leaves all distinct competing causes."""
+    seen = {primary}
+    # Same literal observation in multiple categories is not another cause.
+    # Retain the highest-severity label in Normal and each original category
+    # in the full detail/event projection; never infer equivalence by wording.
+    for category, items in (("Failure", outcome.failures), ("Review", outcome.warnings), ("Limitation", outcome.limitations)):
+        for item in dict.fromkeys(items):
+            repeated = item in seen
+            seen.add(item)
+            ui.say(category + ": " + item, "WARN", minimum='verbose' if repeated and not details else 'concise')
+
+
 def readback_description(outcome, device, required_steps):
     """Describe the credited read and comparison facts without changing them."""
     if outcome.full_compared_bytes == device.size and device.size > 0:

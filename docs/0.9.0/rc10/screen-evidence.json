@@ -2662,6 +2662,78 @@
             "Qualification report",
             "Startup inventory"
           ]
+        },
+        {
+          "catalog": "startup",
+          "case": "settings-destinations",
+          "frame": "settings-destinations-display-group.png",
+          "tokens": [
+            "Activity log: none",
+            "Evidence destinations: four independent paths"
+          ]
+        },
+        {
+          "catalog": "startup",
+          "case": "settings-destinations",
+          "frame": "settings-destinations-directory-group.png",
+          "tokens": [
+            "Operator activity directory",
+            "Private Debug directory",
+            "Durable job-state directory",
+            "Qualification report directory",
+            "next invocation only"
+          ]
+        },
+        {
+          "catalog": "startup",
+          "case": "settings-destinations",
+          "frame": "settings-destinations-operator-invalid.png",
+          "tokens": [
+            "Operator activity directory",
+            "requires a literal absolute path",
+            "without traversal"
+          ]
+        },
+        {
+          "catalog": "startup",
+          "case": "settings-destinations",
+          "frame": "settings-destinations-debug-locked.png",
+          "tokens": [
+            "Private Debug is established for this invocation",
+            "--internal-debug-dir",
+            "next invocation only"
+          ]
+        },
+        {
+          "catalog": "startup",
+          "case": "settings-destinations",
+          "frame": "settings-destinations-job-directory.png",
+          "tokens": [
+            "Durable job-state directory",
+            "Selected / default"
+          ]
+        },
+        {
+          "catalog": "startup",
+          "case": "settings-destinations",
+          "frame": "settings-destinations-report-directory.png",
+          "tokens": [
+            "Qualification report directory",
+            "Selected / default"
+          ]
+        },
+        {
+          "catalog": "startup",
+          "case": "settings-destinations",
+          "frame": "settings-destinations-review-destinations.png",
+          "tokens": [
+            "Recording destinations",
+            "Activity: off; suggested directory: /SYNTHETIC/activity",
+            "Private Debug: active",
+            "Recovery state: required for this job; directory: /SYNTHETIC/jobs",
+            "Report: off; suggested directory: /SYNTHETIC/reports",
+            "preferences never authorize target writes"
+          ]
         }
       ],
       "remaining": "Revalidate all declared current frame bindings on the exact integrated RC10 source, including new job/configuration and installer flows."
@@ -2957,7 +3029,8 @@
           "tokens": [
             "B reported",
             "ETA unknown",
-            "reported; result pending"
+            "reported; result pending",
+            "Unchanged at zero"
           ]
         },
         {
@@ -3389,7 +3462,8 @@
           "frame": "path-error-conclusion.png",
           "tokens": [
             "Result",
-            "Next:"
+            "Next:",
+            "ATA 199 raw: 0 → 1"
           ]
         },
         {

@@ -237,7 +237,9 @@ class SemanticPTYTests(unittest.TestCase):
         self.assertIn('Required tests completed', text)
         self.assertIn('Why:', text)
         self.assertIn('Next:', text)
-        self.assertIn('Every required check in this procedure completed successfully.', text)
+        self.assertIn('\x1b[1;32mPASS — Required tests completed', text)
+        self.assertIn('Every required check in this procedure completed successfully (clean).', text)
+        self.assertIn('Full readback: not selected; a zero write does not prove readback', text)
         self.assertNotIn('Traceback', text)
 
 

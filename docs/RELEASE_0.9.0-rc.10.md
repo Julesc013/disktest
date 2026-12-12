@@ -6,6 +6,14 @@ RC10 is a corrective workshop evaluation candidate following the recorded RC9 fi
 - The software-only release evidence must bind the exact tag, source and delivered archive. A built-in simulation or successful host command does not demonstrate physical media, firmware behavior, controller isolation or workshop acceptance.
 - RC7, RC8, RC9 and the latest stable release remain separate preserved releases. Promotion to stable requires the independent physical, operator and company/design gates.
 
+### Implemented development behavior
+
+- Retain canonical identity and required fresh health evidence, including context-specific ATA/SAT and SCSI reporting; unresolved current activity or true diagnostic gaps still restrict the procedure.
+- Bound in-run read and expected-data comparison recovery by verified target, exact range, time and attempts. Preserve original faults and unverified intervals; do not replace comparison with mere readability.
+- For an eligible, deliberately reviewed ordinary ATA/SCSI read plan, one corroborated aligned local correction can be admitted with independent durable intent, barriers, expected-value comparison, stability reads and restored coverage. Read-only/specialist rules and strict health policy remain unchanged. Ambiguous prior effects do not auto-repeat.
+- Configure separate activity, private Debug, job history and qualification directories. Job inspection reports historical intervals and explicit gaps; a new run still requires fresh review and cannot inherit old effects.
+- Improve the verified installation journey and maintenance transactions, semantic focus, interrupt status and result layout. Actual device/operator acceptance and final performance/capture matrix remain outstanding.
+
 ### Intended delivery
 
 | Asset | Use |

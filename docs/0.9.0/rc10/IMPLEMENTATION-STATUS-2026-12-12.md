@@ -2,7 +2,27 @@
 
 12 December 2026 AEDT. This is an intermediate development record, not a completed release. It distinguishes code present on GitHub from work in progress and physical acceptance.
 
-## Exact source and persistence
+## Updated integrated checkpoint — 18:38 AEDT
+
+The runtime/installer/testing slices have advanced through verified remote dev `449a7376121cb54fac24b521a6768351d326f165` (local `764425b95b2f446a22dfdd837ef042b8a0a39734`, tree `07881adb1a99765413d1bd536da9b5504df5e9dd`). Later capture/verification corrections must still be integrated and tested. No candidate tag was made.
+
+| Correction | Verified work ref commit | Actual evidence and remaining limit |
+| --- | --- | --- |
+| Narrowed SMART admission | `f09be0cbf4ccd2c70eed67484200b03a0463c66b` | 244 focused methods; failed/declined mandatory alternate remains restrictive even if extended query exits zero. Exact field replay retained, missing alternate explicitly synthetic. |
+| Stage review | `5ff1f5edef328f19b494eeace0b7b515b8b80eeb` | 138 focused; [all fourteen registry operations audited](STAGE-RECOVERY-AUDIT.md). Comparison and pure temporary barrier recovery; retire unproved direct zero retry. Uncertain metadata/sample write effects remain HOLD. |
+| Local read correction | `904961adfa4a6dd6af6ad816e35c1b6a8258aa51` | Two positive synthetic HPE procedures, including broad CDB containing reported sector and separate exact reproduced block. Negative clock/address/effect/custody/barrier/compare and late-read controls. One conditional correction per incident, ATA/SCSI ordinary read stage only. No hardware remap or acceptance inferred. |
+| Historical settings caps | `0cbb6953756993748ac2029badeb74c3238f860c` | 93 focused; explicit current stricter caps and recovery modes remain selected, plan shows effective write limit. |
+| Historical interval inspection | `c99c60955c3daff52e5cb108c1e9ff6c38beebf4` | 34 focused plus 2 inspector methods; reconcile settlement/coverage/invalidation and unknown ranges, cap display without inventing coverage. |
+| Compact result | `0f0a540c58e32fe19a155686c8dc80b48495c425` | 137 focused; [13-scenario measurement and actual PTY review](receipts/w6-summary-compaction-20261212.md). 19.5% shorter final summary, 3.4% shorter overall Normal, three redundant classes eliminated; 25% goal and all 82 screen states not accepted. |
+| Actual installer journey | `e1a5f37bdaa0299aaff620ac20847fb7a08eba33` | [114/114 actual managed lifecycle and 14/14 guide steps](receipts/installer-integrated-local.md), exact earlier RC10 source ZIP, ordinary user disposable root; final exact source/admin remain open. |
+| Durable transport | `2f91fc1711e3f81b4973fa4a0b1b05be5cfb4107` | 160 focused, combine write + sync acknowledged only on actual completion; adaptive waitpid polling retains custody. Fresh applied paired performance gate required. |
+| Job close/report order | `54af8516bb672a42cc0ffb73c160c49921da1670` | 31 focused; failure injection demonstrates HOLD exit 2 without optional PASS report; mandatory clean close required first. |
+
+The [first full integrated run](receipts/2026-12-12-integrated-8166fb3.md) executed 2,423 methods, 5 failure entries across 4 distinct methods, 14 unavailable-native skips, no errors, inputs unchanged. Later actual corrections cover those entries; do not rerate that earlier run. The subsequent combined `907f35e` (remote `c745e8876d2928f43ee0c843c06b18756e436105`) passed 225/225 focused methods in 43.762 s; `764425b` then passed 32/32 closure/transport/history/proof methods in 23.444 s. A fresh full suite is running on the latter tree.
+
+Applied paired performance on the earlier `8166fb3` tree failed (HDD wall median +30.7%, SSD +29.8%, encrypted +42.8%; no RSS failure; 100 fresh measured processes). Preserve the failed measurements. Profile identifies supervised journal/worker IPC as a principal cost. Re-measure after the transport correction; do not waive the budget.
+
+## Earlier exact source and persistence (historical checkpoint)
 
 - Start of this execution: remote dev `6edb40049a7cc39f1e0315c314defee09bff0595`.
 - Integrated checkpoint: verified remote dev `20ac3f6f4dee5503d192fb7d6f2ce4c5140d9192`, tree `78376584ec448524614227bd9c6c9242fb17e71b`; the local commit `8166fb304eafd7f74b45ba3739daf6b42314fd98` has the same tree. GitHub commit creation preserved parent topology and exact tree bytes; local and remote commit metadata differ.

@@ -4,7 +4,13 @@ Published release assets and validation receipts identify the exact delivered so
 
 ## 0.9.0-rc.10 — development
 
-- Integrate the RC10 corrective programme in verified slices. The candidate is under development and has no current release or field-acceptance claim. See [RC10 implementation and delivery](docs/0.9.0/rc10/IMPLEMENTATION-AND-DELIVERY.md) and [active qualification status](docs/0.9.0/QUALIFICATION-STATUS.md).
+- Preserve both ATA model representations under one canonical selected identity, bind diagnostic-only baseline provenance, decode current versus historical SMART errors and SCSI activity separately, and refuse unresolved mandatory diagnostics.
+- Attribute current medium and path failures separately. Preserve exact accepted ranges, content generations and original observations; bounded same-mode read/compare investigation can reprove lost coverage or retain explicit holes. Distinguish clean, recovered and remediated PASS from incomplete HOLD, confirmed adverse FAIL and unsafe STOP.
+- Review a narrow conditional local correction in eligible ordinary ATA/SCSI read plans, including read-dominant HP/HPE procedures. Requires independently corroborated precise aligned block, fresh target/custody/health and durable intent, one exact write, persistence, independent expected-value comparison, three stable confirmations and restored read coverage. No added full-drive overwrite or assumed remap; unproven metadata/firmware effects remain blocked.
+- Retain mandatory off-target job history independent of activity recording, historical range inspection and settings-only recovery. Configure four independent destinations and retain newly explicit stricter recovery limits. Close required history before optional qualification export.
+- Offer verified archive setup, repair/reinstall, reset, rollback, explicit managed-history purge and version-aware lifecycle guidance. Keep unrelated files and prior release bytes.
+- Improve terminal focus and capability fallbacks, Ctrl+C status/details, path editing and compact semantic results without losing private Debug.
+- RC10 remains development source, not a released or field-accepted candidate. [Implementation status](docs/0.9.0/rc10/IMPLEMENTATION-STATUS-2026-12-12.md) and [qualification status](docs/0.9.0/QUALIFICATION-STATUS.md) record exact evidence and blockers.
 
 ## 0.9.0-rc.9
 

@@ -33,6 +33,10 @@ INPUTS = {
     'progress': ('plain', 'unknown'), 'color': ('never', 'unknown'),
     'input_mode': ('line', 'unknown'), 'inventory_mode': ('kernel', 'unknown'),
     'inventory_timeout': ('0.1', '31'), 'inventory_argv': ('["fixture", "two words", ""]', '{}'),
+    'operator_log_dir': ('~/Private folder', '../unsafe'),
+    'internal_debug_dir': ('~/Private folder', '../unsafe'),
+    'recovery_state_dir': ('~/Private folder', '../unsafe'),
+    'qualification_report_dir': ('~/Private folder', '../unsafe'),
 }
 
 

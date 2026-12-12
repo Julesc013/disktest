@@ -447,6 +447,13 @@ def save_qualification_report(execution, destination, late=False):
                 writer.close()
                 raise
         try:
+            from . import destinations, journal_setup
+            identity = journal_setup.log_operator_identity()
+            configured = destinations.resolve_directory("qualification_report_dir", config, identity,
+                                                         simulated=runner.simulated)
+            if (config.qualification_report_dir and Path(destination).parent == configured
+                    and not configured.is_dir()):
+                journal_setup.prepare_default_log_directory(destination, identity, runner, device=execution.device)
             delivery = process_supervision.supervised_io("Save qualification report", write_document, timeout=30.0, heartbeat=5.0, notice=process_supervision.audit_notice)
         except (runtime_errors.CheckError, OSError, ValueError, TypeError, KeyboardInterrupt) as exc:
             delivery["reason"] = text_formatting.safe_text(str(exc) or "report save interrupted")

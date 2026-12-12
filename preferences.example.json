@@ -1,5 +1,5 @@
 {
-  "schema_version": 3,
+  "schema_version": 4,
   "preferences": {
     "audit_output": "normal",
     "log_level": "verbose",
@@ -14,6 +14,10 @@
     "retries": 2,
     "read_engine": "auto",
     "read_depth": 0,
-    "log_history": "append"
+    "log_history": "append",
+    "operator_log_dir": "",
+    "internal_debug_dir": "",
+    "recovery_state_dir": "",
+    "qualification_report_dir": ""
   }
 }

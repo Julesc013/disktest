@@ -1,8 +1,46 @@
 """Independent evidence destinations. Selection is never permission to write."""
 import os
+import pwd
+import re
 from pathlib import Path
 
 from . import runtime_errors
+
+
+def verified_account(environ=None, euid=None, pwd_lookup=None):
+    """Resolve a caller from account data; malformed claimed sudo identity fails."""
+    environ = os.environ if environ is None else environ
+    euid = os.geteuid() if euid is None else euid
+    lookup = pwd.getpwuid if pwd_lookup is None else pwd_lookup
+    claims = [environ.get(name, '') for name in ('SUDO_UID', 'SUDO_GID', 'SUDO_USER')]
+    if euid == 0 and any(claims):
+        uid_text, gid_text, name = claims
+        if (not isinstance(uid_text, str) or not isinstance(gid_text, str) or
+                not re.fullmatch(r'[0-9]{1,10}', uid_text) or
+                not re.fullmatch(r'[0-9]{1,10}', gid_text) or not isinstance(name, str) or not name):
+            raise runtime_errors.CheckError('Claimed sudo operator identity is malformed; correct SUDO_UID/GID/USER or use an explicit verified invocation')
+        uid, gid = int(uid_text), int(gid_text)
+        if not 0 < uid < 2 ** 32 - 1 or not 0 < gid < 2 ** 32 - 1:
+            raise runtime_errors.CheckError('Claimed sudo operator identity is outside the supported account range')
+        try:
+            account = lookup(uid)
+        except (KeyError, OSError, ValueError, OverflowError) as exc:
+            raise runtime_errors.CheckError('Claimed sudo operator has no verified account') from exc
+        if (account.pw_uid, account.pw_gid, account.pw_name) != (uid, gid, name):
+            raise runtime_errors.CheckError('Claimed sudo operator does not match the account database')
+        route = 'verified-sudo-operator'
+    else:
+        try:
+            account = lookup(euid)
+        except (KeyError, OSError, ValueError, OverflowError) as exc:
+            raise runtime_errors.CheckError('Current account has no verified state-storage identity') from exc
+        uid, gid = account.pw_uid, account.pw_gid
+        route = 'direct-root' if euid == 0 else 'ordinary-user'
+    home = account.pw_dir
+    if not isinstance(home, str) or not os.path.isabs(home) or any(not char.isprintable() for char in home):
+        raise runtime_errors.CheckError('Verified account home is not a valid absolute path')
+    return {'uid': uid, 'gid': gid, 'home': home, 'route': route}
+
 
 
 DIRECTORIES = ("operator_log_dir", "internal_debug_dir", "recovery_state_dir", "qualification_report_dir")
@@ -45,8 +83,10 @@ def resolve_directory(role, config, identity, *, simulated=False, environ=None):
         return Path("/var/log/disktest") if direct_root else state / "logs"
     if role == "recovery_state_dir":
         return Path("/var/lib/disktest/jobs") if direct_root else state / "jobs"
-    if simulated:
-        return (Path("/var/lib/disktest") if direct_root else state) / ("operator-logs" if role == "operator_log_dir" else "reports")
+    if simulated and role == "operator_log_dir":
+        return (Path("/var/lib/disktest") if direct_root else state) / "operator-logs"
+    # Reports are opt-in; the existing verified home default applies to an
+    # explicit Save report decision even on a simulated teaching run.
     return home
 
 
@@ -70,7 +110,7 @@ def _trusted_component(status, identity):
         status.st_uid == 0 and bool(status.st_mode & stat.S_ISVTX))
 
 
-def open_verified_parent(path, identity):
+def open_verified_parent(path, identity, *, strict=True):
     """Return an actual held no-follow parent; reject untrusted ancestors."""
     import stat
     if not path.is_absolute() or ".." in path.parts or path == Path("/"):
@@ -81,7 +121,7 @@ def open_verified_parent(path, identity):
             new = os.open(component, os.O_RDONLY | os.O_DIRECTORY | os.O_CLOEXEC | os.O_NOFOLLOW, dir_fd=fd)
             os.close(fd)
             fd = new
-            if not _trusted_component(os.fstat(fd), identity):
+            if strict and not _trusted_component(os.fstat(fd), identity):
                 raise runtime_errors.CheckError("Profile directory chain has untrusted ownership or write permissions")
         if os.readlink("/proc/self/fd/" + str(fd)) != str(path.parent):
             raise runtime_errors.CheckError("Profile directory changed during selection")
@@ -103,7 +143,10 @@ def read_prefs_descriptor(filename, identity, *, adopted=False):
     if ".." in Path(filename).parts:
         raise runtime_errors.CheckError("Preference traversal is not accepted")
     path = Path(os.path.abspath(filename))
-    parent = open_verified_parent(path, identity)
+    # Ordinary explicit files are data-only under the same account; the
+    # final regular file still needs trusted ownership and no foreign writes.
+    # Adopted and elevated preferences require trusted ancestors too.
+    parent = open_verified_parent(path, identity, strict=adopted or os.geteuid() == 0)
     try:
         fd = os.open(path.name, os.O_RDONLY | os.O_NOFOLLOW | os.O_CLOEXEC | os.O_NONBLOCK, dir_fd=parent)
         try:

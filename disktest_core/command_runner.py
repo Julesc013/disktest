@@ -1436,6 +1436,10 @@ class Runner:
                 if cancel_pending:
                     raise runtime_errors.SessionStopped(self.stop_reason or 'Stopped before command launch')
             self.state = 'preparing'
+            if self.job_history is not None:
+                # Intent was retained before the pause. Recheck destination
+                # after waiting and immediately before the possible effect.
+                self.job_history.checkpoint()
             if self.dispatch_reservation is not None:
                 self.dispatch_reservation.spawn_attempted = True
             spawn_attempted = True

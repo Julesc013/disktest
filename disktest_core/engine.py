@@ -98,18 +98,42 @@ def finish_qualification_delivery(config, runner, ui):
 def offer_session_recovery(config, device, runner, ui, explicit_path=""):
     """Offer only validated settings from a matching session; start a new ledger."""
     log = getattr(ui, "log", None)
-    if not explicit_path and (config.yes or not config.interactive or config.log_level == "none"):
+    if not explicit_path and (config.yes or not config.interactive):
         return config
-    from . import saved_settings  # Optional recovery machinery, after the route guard.
-    if log is not None and log.active:
-        directory = str(Path(log.path).parent)
-    else:
-        identity = journal_setup.log_operator_identity()
-        directory = str(journal_setup.operator_state_directory(identity) if runner.simulated else identity["home"])
-        if not Path(directory).is_dir() and not explicit_path:
-            return config
+    from . import destinations, job_history, saved_settings
+    identity = journal_setup.log_operator_identity()
+    state_directory = job_history.state_directory(config, identity, runner.simulated)
+    directory = (Path(log.path).parent if log is not None and log.active else
+                 destinations.resolve_directory("operator_log_dir", config, identity, simulated=runner.simulated))
     try:
-        found = saved_settings.discover_recovery_records(directory, device, runner, explicit_path=explicit_path)
+        if explicit_path and (explicit_path.endswith(".job.jsonl") or job_history.is_job_id(explicit_path)):
+            if job_history.is_job_id(explicit_path):
+                selected = state_directory / ("job-" + explicit_path + ".job.jsonl")
+            else:
+                if ".." in Path(explicit_path).parts:
+                    raise runtime_errors.CheckError("Historical job path must not traverse parent directories")
+                selected = Path(journal_setup.normalize_log_destination(explicit_path, identity))
+            found = {"records": [job_history.recover_history(selected, device, runner, identity)]}
+        elif explicit_path:
+            found = saved_settings.discover_recovery_records(str(directory), device, runner, explicit_path=explicit_path)
+        else:
+            found = {"records": [], "warnings": [], "truncated": False}
+            for available, discover in (
+                (state_directory.is_dir(), lambda: job_history.discover_history(state_directory, device, runner, identity)),
+                (config.log_level != "none" and directory.is_dir(), lambda: saved_settings.discover_recovery_records(str(directory), device, runner)),
+            ):
+                if available:
+                    try:
+                        suggestions = discover()
+                    except (runtime_errors.CheckError, OSError, ValueError) as exc:
+                        if getattr(runner, "blocked_reason", "") or ui.output_failed or ui.log_failed:
+                            raise
+                        found["warnings"].append(str(exc))
+                        continue
+                    found["records"].extend(suggestions.get("records", []))
+                    found["warnings"].extend(suggestions.get("warnings", []))
+                    found["truncated"] |= bool(suggestions.get("truncated"))
+            found["records"].sort(key=lambda item: item["record"]["updated_unix"], reverse=True)
     except runtime_errors.Cancelled:
         raise
     except (runtime_errors.CheckError, OSError, ValueError) as exc:

@@ -2782,8 +2782,11 @@ class Execution:
             self.ui.field("Evidence", "Operator activity file off; private Debug retained")
         else:
             self.ui.field("Evidence", "File logging off; retained structured evidence can be saved explicitly")
+        history = getattr(self.runner, "job_history", None)
         journal = getattr(self, "recovery_journal", None)
-        if journal is not None and journal.enabled:
+        if history is not None and history.enabled:
+            self.ui.field("Job history", history.path + " | historical evidence; settings only; fresh procedure approval required")
+        elif journal is not None and journal.enabled:
             self.ui.field("Recovery", "%s | settings only; fresh procedure approval required" % journal.path)
         elif (journal is not None and journal.failure_reason
               and journal.failure_reason != "Recovery unavailable: file logging is off"):

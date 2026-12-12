@@ -87,6 +87,35 @@ def progress_log_chunk(text, after_cr=False):
     return value.replace("\r\n", "\n").replace("\r", "\n"), ends_cr
 
 
+def dd_transfer_count(result, length):
+    """Bound every progress report before using the final native byte count."""
+    counts = re.findall(r"(?:^|[\r\n])([0-9]+) bytes[^\r\n]*copied", result.stderr + result.stdout)
+    # Reviewed commands address at most 2**63 - 1 bytes. Never feed an
+    # unbounded native integer into int(), even on pre-3.11 interpreters.
+    if not counts or any(len(value) > 19 or int(value) > length for value in counts):
+        return None
+    return int(counts[-1])
+
+
+def valid_short_read(result, length):
+    """Status zero with positive evidence of a short transfer, including EOF."""
+    if result.returncode != 0 or native_warning_lines(result):
+        return False
+    if result.argv[0] == "dd":
+        count = dd_transfer_count(result, length)
+        return count is not None and count < length
+    if result.argv[0] != "fio":
+        return False
+    try:
+        jobs = parse_fio_result(result)["jobs"]
+        job = jobs[0] if isinstance(jobs, list) and len(jobs) == 1 else {}
+        read = value_parsing.exact_int(job.get("read", {}).get("io_bytes"))
+        return (read is not None and read < length and value_parsing.exact_int(job.get("error")) == 0
+                and value_parsing.exact_int(job.get("write", {}).get("io_bytes")) == 0)
+    except (runtime_errors.CheckError, KeyError, AttributeError, TypeError, ValueError, RecursionError):
+        return False
+
+
 def dd_completion_text(text):
     """Select native final record/byte lines without inventing completion."""
     lines = str(text).replace("\r", "\n").splitlines()

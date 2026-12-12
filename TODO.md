@@ -2,11 +2,11 @@
 
 ## RC10 — corrective engineering program (integrated development; qualification open)
 
-Use the [implementation sequence and first executable block](docs/0.9.0/rc10/IMPLEMENTATION-AND-DELIVERY.md) and [push protocol](docs/0.9.0/rc10/CHECKPOINTS.md). The W numbers group scope. Integrate storage and durable intent before enabling unattended recovery writes.
+See the [current recovery checkpoint](docs/WORK_0.9.0.md) for actual qualification results and remaining publication work. Use the [implementation sequence and first executable block](docs/0.9.0/rc10/IMPLEMENTATION-AND-DELIVERY.md) and [push protocol](docs/0.9.0/rc10/CHECKPOINTS.md). The W numbers group scope. Integrate storage and durable intent before enabling unattended recovery writes.
 
 - [ ] W2 / W7 release controls — RC9 predecessor and RC10 route/migration implemented; exact fetched corrected local actual 145-check lifecycle, 82/434 screen review, two reproducible builds and prior RC9 public metadata preservation passed. Exact c0adea1 hosted administrator/native/assembly passed; reviewed release input and actual workshop acceptance remain open.
 
-- [ ] Recover and validate the interrupted RC10 checkout if its original bytes become available; otherwise reconstruct W2 onward. The prior 16 passing methods and prototype are unverified reports, not source or test receipts on the inspected branch. See the [recovery handoff](docs/0.9.0/rc10/INTERRUPTED-IMPLEMENTATION-HANDOFF-2026-12-12.md).
+- [x] Reconstructed the interrupted work on dev. The earlier unverified prototype and its claimed 16 methods remain excluded from evidence. See the [recovery handoff](docs/0.9.0/rc10/INTERRUPTED-IMPLEMENTATION-HANDOFF-2026-12-12.md).
 - [x] W1 planning: preserve R10-01–12; add R10-13–22, reconcile adaptive profile/effect/acceptance, in-run incident and every stage, finite budgets, terminal focus and readability, independent recording/state/report paths and installer lifecycle.
 - [ ] W2 — independent sanitized red/green fixtures and negative controls now exist for major identity, diagnostic, interval, read-recovery, state, installer and presentation contracts. Complete additional all-stage, actual native, field and acceptance tests from T10-01–42. The prior 86 methods are historical, not RC10 qualification.
 - [x] W3: canonical model representation and exact diagnostic baseline provenance integrated; final independent exact-source qualification remains W7.

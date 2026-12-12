@@ -1272,19 +1272,23 @@ class Execution:
             before_launch=self.gate, repeat_reason="Independent exact range confirmation")
         self.watch_target(force=True)
         item.sources.append(result.provenance.command_id)
-        if not surface_recovery.incident_read_eligible(result, self.device.logical, self.runner):
-            if result.returncode != 0 or result.interrupted or result.timed_out or result.skipped:
-                self.finding(command_contracts.command_failure_kind(result),
-                             "Replacement read has unresolved or different custody/cause",
-                             evidence=command_contracts.command_evidence(result))
-                if "path-or-media" in command_contracts.command_failure_causes(result):
-                    self.outcome.path_fault = True
-                raise runtime_errors.CheckError("Replacement read has unresolved or different custody/cause")
-        try:
-            self.fault_read_result(result, self.target(), start=start, length=length)
-        except runtime_errors.CheckError:
+        # Exact success, a provable short transfer, and malformed evidence
+        # are distinct. Never let a later successful retry erase the last.
+        if result.returncode == 0 and not command_output.native_warning_lines(result):
+            try:
+                self.fault_read_result(result, self.target(), start=start, length=length)
+            except runtime_errors.CheckError:
+                pass
+            else:
+                return result, True
+        if surface_recovery.incident_read_eligible(result, self.device.logical, self.runner):
             return result, False
-        return result, True
+        reason = "Replacement read has unverified transfer evidence or an unresolved cause"
+        self.finding("surface-count" if result.returncode == 0 else command_contracts.command_failure_kind(result),
+                     reason, evidence=command_contracts.command_evidence(result))
+        if "path-or-media" in command_contracts.command_failure_causes(result):
+            self.outcome.path_fault = True
+        raise runtime_errors.CheckError(reason)
 
     def continue_read_holes(self, item, route, original, scope, start, length, target):
         """Preserve an unresolved range and prove only independent read spans.
@@ -1340,13 +1344,6 @@ class Execution:
                     for lo, hi in self.evidence.stage_current_ranges("zero", kind)) for kind in ("write", "persist")):
             self.outcome.diagnostic_notes.append("Expected zero data is no longer backed by current persisted write evidence; comparison held")
             return False
-        if original.returncode == 0:
-            try:
-                self.fault_read_result(original, target)
-            except runtime_errors.CheckError:
-                pass
-            else:
-                return False
         start, length, _ = surface_recovery.fault_window(original, self.device.logical) or (
             scope.offset, scope.length, "original failed extent; no localized address")
         item = self.fault_budget.incident(self.evidence.target.epoch, start, length, self.device.size)
@@ -1533,8 +1530,7 @@ class Execution:
             self.gate()
             result, recoveries = self.surface_run(command_builders.zero_range_command(self.device, self.target(), offset, length))
             scope = surface_recovery.extent(result.argv, self.device.logical)
-            matches = re.findall(r"(?:^|[\r\n])(\d+) bytes[^\r\n]*copied", result.stderr + result.stdout)
-            if not matches or int(matches[-1]) != scope.length:
+            if command_output.dd_transfer_count(result, scope.length) != scope.length:
                 error = runtime_errors.CheckError("Zero write did not prove exact requested checkpoint coverage")
                 self.surface_count_gap(result, error)
                 raise error
@@ -2628,7 +2624,9 @@ class Execution:
             return False
         scope = surface_recovery.checked_extent(result.argv, self.device.logical)
         window = surface_recovery.fault_window(result, self.device.logical)
-        if scope is None or window is None:
+        if (scope is None or window is None or
+                result.returncode == 0 and scope.mode in ("read", "compare")
+                and not command_output.valid_short_read(result, scope.length)):
             self.outcome.diagnostic_notes.append("No trustworthy error address or request boundary; no speculative range was selected.")
             return False
         # Require owned evidence in live work. Synthetic unit fixtures can

@@ -32,6 +32,43 @@ from . import process_supervision
 LOG_CATEGORIES = events_module.EVENT_CATEGORIES
 
 
+# Private writer socket only. The outer four-byte length and acknowledgement
+# remain unchanged. The operation byte avoids nesting already serialized
+# UTF-8 evidence in another JSON string (and then decoding/re-encoding it).
+_WRITER_LIMIT = 8 * constants.MIB
+_WRITER_CODES = {"write": b"W", "write-sync": b"P", "verify": b"V",
+                 "sync": b"S", "directory-sync": b"D", "close": b"C"}
+_WRITER_OPERATIONS = {code: operation for operation, code in _WRITER_CODES.items()}
+
+
+def _writer_payload(operation, data=None):
+    if operation not in _WRITER_CODES:
+        raise ValueError("Invalid local audit operation")
+    if operation in ("write", "write-sync"):
+        if not isinstance(data, bytes):
+            raise ValueError("Audit writer requires byte-exact UTF-8 evidence")
+        if len(data) >= _WRITER_LIMIT:
+            raise ValueError("one audit record exceeds the bounded writer message size")
+        data.decode("utf-8")  # Preserve the existing encoding validation.
+    elif data is not None:
+        raise ValueError("Unexpected data for local audit control operation")
+    else:
+        data = b""
+    return _WRITER_CODES[operation] + data
+
+
+def _writer_decode(payload):
+    if not isinstance(payload, bytes) or not 0 < len(payload) <= _WRITER_LIMIT:
+        raise ValueError("Invalid audit writer message length")
+    operation = _WRITER_OPERATIONS.get(payload[:1])
+    data = payload[1:]
+    if operation is None or operation not in ("write", "write-sync") and data:
+        raise ValueError("Invalid local audit operation")
+    if operation in ("write", "write-sync"):
+        data.decode("utf-8")
+    return operation, data
+
+
 def suggested_log_name(brand, model, serial, level=None, *, order_ref=None):
     """Portable identity-derived filename; its components never become paths."""
     import unicodedata
@@ -185,13 +222,12 @@ class EvidenceLog:
                     return bytes(data)
                 while True:
                     length = struct.unpack("!I", receive(4))[0]
-                    if not 0 < length <= 8 * constants.MIB:
+                    if not 0 < length <= _WRITER_LIMIT:
                         break
-                    request = json.loads(receive(length).decode("utf-8"))
-                    operation = request.get("operation")
+                    operation, data = _writer_decode(receive(length))
                     try:
                         if operation in ("write", "write-sync"):
-                            self._write_bytes_direct(request["text"].encode("utf-8"))
+                            self._write_bytes_direct(data)
                             if operation == "write-sync":
                                 # Both actual operations and their checks are
                                 # required before one acknowledged durability
@@ -268,16 +304,14 @@ class EvidenceLog:
             time.sleep(delay)
             delay = min(0.05, delay * 2)
 
-    def _worker_request(self, operation, text=None):
+    def _worker_request(self, operation, data=None):
         """Acknowledged bounded IPC; main thread observes time and interrupts."""
         if self._worker_socket is None:
             raise runtime_errors.CheckError("Audit worker is unavailable")
-        request = {"operation": operation}
-        if text is not None:
-            request["text"] = text
-        payload = json.dumps(request, ensure_ascii=True).encode("ascii")
-        if len(payload) > 8 * constants.MIB:
-            self._fail("one audit record exceeds the bounded writer message size")
+        try:
+            payload = _writer_payload(operation, data)
+        except (ValueError, TypeError) as exc:
+            self._fail(str(exc), exc)
         pending = [None]
         old_handlers = {sig: signal.getsignal(sig) for sig in (signal.SIGINT, signal.SIGTERM, signal.SIGHUP)}
         def requested(signum, _frame):
@@ -373,7 +407,7 @@ class EvidenceLog:
 
     def _write_bytes(self, data):
         if self._worker_socket is not None and not self._worker_child:
-            self._worker_request("write", data.decode("utf-8"))
+            self._worker_request("write", data)
         else:
             self._write_bytes_direct(data)
 
@@ -387,7 +421,7 @@ class EvidenceLog:
         """
         try:
             if self._worker_socket is not None and not self._worker_child:
-                self._worker_request("write-sync", data.decode("utf-8"))
+                self._worker_request("write-sync", data)
             else:
                 self._write_bytes_direct(data)
                 self._verify_file_direct()

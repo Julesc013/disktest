@@ -2,7 +2,7 @@
 
 ## RC10 current qualification — 13 December 2026 AEDT
 
-The successful 12 December snapshot below applies only to its recorded commit. Later [hosted verification](https://github.com/Julesc013/disktest/actions/runs/48984647912) failed the previous SSD timing limit. [Transfer evidence corrections](https://github.com/Julesc013/disktest/commit/3f17745016a52775341dd3a02faefdfc184e7bb9) and subsequent delivery changes require fresh qualification. Follow the [work log](../WORK_0.9.0.md) for the current source, limitations and next checks. Physical workshop evaluation follows candidate delivery and remains required before stable.
+Use the [current software review](rc10/SOFTWARE-REVIEW-2026-12-13.md) and [development checkpoint](../WORK_0.9.0.md) to identify the runtime being qualified. [7404865](https://github.com/Julesc013/disktest/actions/runs/48984647912) failed an SSD timing threshold. [330db15](https://github.com/Julesc013/disktest/actions/runs/48998885393) passed all 23 jobs. Later changes to transfer evidence, SCSI health and request handling require fresh verification. Prior successes apply only to the named inputs. Independent review and publication remain separate from software verification. Physical workshop evaluation follows candidate delivery and remains required before stable.
 
 ## RC10 exact integrated software qualification passed — 12 December 2026 AEDT
 

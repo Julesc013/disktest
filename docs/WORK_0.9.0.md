@@ -1,5 +1,13 @@
 # DiskTest 0.9.0 development and crash-recovery checkpoint
 
+## 13 December 2026 AEDT — complete terminal report checks and historical replay
+
+See the [software review](0.9.0/rc10/SOFTWARE-REVIEW-2026-12-13.md) and [aggregate historical results](0.9.0/rc10/receipts/field-replay-20261213.json). From dev [1df012c](https://github.com/Julesc013/disktest/actions/runs/49000989379), 16 of 27 additional fio probes incorrectly reached PASS. A separate six incompatible verification options and six malformed dd summaries also bypassed their respective checks. Corrected work [02e4551](https://github.com/Julesc013/disktest/commit/02e4551a707731ff89022ba8f8178465b7fb2b21), tree `bb38d5a13ce303ba02056ed2f69dad291597e790`, runtime `3988ba2889f93c0f52aa0c82ad8a535443694b390cfbbbb5130ddf66bcd29347`. Verified the actual fetched work tree. All 27 inconsistent read reports now withhold credit, nine with a connection hold and 18 with incomplete evidence. The 298-method selection had ten unavailable native fio cases. All 225 subsequent dd and recovery checks passed. The two selections overlap. The release readiness register remains open.
+
+On the same fetched tree all 11 stress cases passed, including 100,000 observations at 280,088 KiB peak RSS. Receipt SHA-256 `e19b976c687894cef6292e4223597bac8c0925d4c767c766289e336452106886`. Independent specimen files reproduced all 12 actual dd checks. The 91 historical groups retained their routes. Tests now cover four fault modes across all 14 derived geometry classes, with fabricated drive identities and aligned capacities. No original private command or customer material was committed.
+
+Next fetch the dev merge, run the full suite, package and lifecycle checks, review actual hosted results, independently reconstruct validation, and record a G1–G9 disposition. No manual tag, candidate branch, stable change or physical acceptance in this checkpoint.
+
 ## 13 December 2026 AEDT — verified recovery, fault injection and command routing
 
 Remote work [4c12f0e](https://github.com/Julesc013/disktest/commit/4c12f0e872512cc86c5392e110de46ebf04e999a) fetched independently, tree `eab775639979c4fadf6ee0bb70d55ac4c66a3987`, runtime `eb894554a62dcc603adbdc95f198c0251e975973c5f47d86719ba551189245d0`. Prior integrated [330db15](https://github.com/Julesc013/disktest/actions/runs/48998885393) is a different program. The next integration needs its own Verify and publication preflight.

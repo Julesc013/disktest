@@ -88,13 +88,24 @@ def progress_log_chunk(text, after_cr=False):
 
 
 def dd_transfer_count(result, length):
-    """Bound every progress report before using the final native byte count."""
-    counts = re.findall(r"(?:^|[\r\n])([0-9]+) bytes[^\r\n]*copied", result.stderr + result.stdout)
-    # Reviewed commands address at most 2**63 - 1 bytes. Never feed an
-    # unbounded native integer into int(), even on pre-3.11 interpreters.
-    if not counts or any(len(value) > 19 or int(value) > length for value in counts):
+    """Use only monotonically advancing GNU dd statistics from stderr."""
+    # Every owned transfer uses an explicit output path. Never join streams
+    # to construct a statistic that the worker did not emit.
+    if result.stdout.strip():
         return None
-    return int(counts[-1])
+    previous = None
+    for line in result.stderr.splitlines():
+        if not re.match(r"[0-9]+ bytes?\b", line):
+            continue
+        # Limit decimal input before int() on every supported interpreter.
+        row = re.fullmatch(r"([0-9]{1,19}) bytes?(?: \([^()]*\))? copied(?:,.*)?", line.strip())
+        if not row:
+            return None
+        count = int(row[1])
+        if count > length or (previous is not None and count < previous):
+            return None
+        previous = count
+    return previous
 
 
 def valid_short_read(result, length):

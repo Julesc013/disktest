@@ -79,6 +79,35 @@ def verify_startup(root, directory):
             require(item["file"] not in files, "Duplicate startup evidence member")
             files.add(item["file"])
             actual[item["file"]] = read_artifact(directory, item)
+        if case.get("history_recovery"):
+            history = actual[name + "-input.job.jsonl"]
+            digest = hashlib.sha256(history).hexdigest()
+            require(row.get("history_fixture") == {"synthetic": True, "sha256": digest,
+                "selection": case["history_recovery"], "original_unchanged": True, "fresh_order_verified": True},
+                "Historical fixture is not the exact generated job")
+            previous = "0" * 64
+            records = [json.loads(line) for line in history.splitlines()]
+            header = records[0]["payload"]
+            require(records[0]["kind"] == "job.open" and records[-1]["kind"] == "job.close" and
+                    header["simulated"] is True and header["authority_reusable"] is False and header["coverage_reusable"] is False,
+                    "Expected a settled, non-reusable actual synthetic historical job")
+            selected = row["command"][row["command"].index("--recover")+1]
+            require((selected == header["job_id"] if case["history_recovery"] == "id" else
+                     Path(selected).name == "job-" + header["job_id"] + ".job.jsonl") and
+                    "--recovery-state-dir" in row["command"], "Historical capture does not bind its selected job ID/path")
+            for index, member in enumerate(records, 1):
+                member = dict(member)
+                claimed = member.pop("sha256")
+                encoded = json.dumps(member, ensure_ascii=True, sort_keys=True, separators=(",", ":"), allow_nan=False).encode("ascii")
+                require(member["sequence"] == index and member["previous_sha256"] == previous and
+                        claimed == hashlib.sha256(encoded).hexdigest(), "Historical fixture hash chain changed")
+                previous = claimed
+            prompts = row["prompts"]
+            reuse = next(i for i,p in enumerate(prompts) if p["prompt"].startswith("Reuse these settings"))
+            order = next(i for i,p in enumerate(prompts) if p["prompt"].startswith("Are all these work-order"))
+            start = next(i for i,p in enumerate(prompts) if p["prompt"].startswith("Start this procedure"))
+            require(reuse < order < start and prompts[reuse]["answer"] == ("yes" if case["history_recovery"] == "id" else "no")
+                    and prompts[start]["answer"] == "no", "Historical settings reused approval or missed fresh review")
         raw = actual[name + ".ansi.txt"]
         plain = capture.old_gallery.printable_terminal(raw.decode("utf-8"))
         require(actual[name + ".txt"] == plain.encode("utf-8") and

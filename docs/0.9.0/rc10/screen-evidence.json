@@ -1630,9 +1630,87 @@
             "Job history record hash mismatch",
             "review a fresh run"
           ]
+        },
+        {
+          "catalog": "startup",
+          "case": "rc10-history-id-review",
+          "frame": "rc10-history-id-review-recovery.png",
+          "tokens": [
+            "Previous run found",
+            "Historical verified prefix only",
+            "old effects, coverage and authority are not resumed",
+            "Completed stages are not carried over",
+            "Reuse these settings for a fresh run [No]"
+          ]
+        },
+        {
+          "catalog": "startup",
+          "case": "rc10-history-id-review",
+          "frame": "rc10-history-id-review-work-order.png",
+          "tokens": [
+            "Reuse these settings for a fresh run [No]: yes",
+            "Work-order check"
+          ]
+        },
+        {
+          "catalog": "startup",
+          "case": "rc10-history-id-review",
+          "frame": "rc10-history-id-review-start.png",
+          "tokens": [
+            "Start this procedure [No]",
+            "Work-order check"
+          ]
+        },
+        {
+          "catalog": "startup",
+          "case": "rc10-history-id-review",
+          "frame": "rc10-history-id-review-conclusion.png",
+          "tokens": [
+            "HOLD — Not started",
+            "no qualification stage executed"
+          ]
+        },
+        {
+          "catalog": "startup",
+          "case": "rc10-history-file-decline",
+          "frame": "rc10-history-file-decline-recovery.png",
+          "tokens": [
+            "Previous run found",
+            "Historical verified prefix only",
+            "old effects, coverage and authority are not resumed",
+            "Completed stages are not carried over",
+            "Reuse these settings for a fresh run [No]"
+          ]
+        },
+        {
+          "catalog": "startup",
+          "case": "rc10-history-file-decline",
+          "frame": "rc10-history-file-decline-work-order.png",
+          "tokens": [
+            "Reuse these settings for a fresh run [No]: no",
+            "Work-order check"
+          ]
+        },
+        {
+          "catalog": "startup",
+          "case": "rc10-history-file-decline",
+          "frame": "rc10-history-file-decline-start.png",
+          "tokens": [
+            "Start this procedure [No]",
+            "Keeping the current settings for a new procedure"
+          ]
+        },
+        {
+          "catalog": "startup",
+          "case": "rc10-history-file-decline",
+          "frame": "rc10-history-file-decline-conclusion.png",
+          "tokens": [
+            "HOLD — Not started",
+            "no qualification stage executed"
+          ]
         }
       ],
-      "remaining": "Declared current fresh legacy settings recovery frames verified. Add mapped actual durable history job-ID/file selection, corruption/refusal and settings-only recovery choice states."
+      "remaining": ""
     },
     {
       "screen_id": "S27",
@@ -3552,9 +3630,20 @@
             "Log saved and synchronized",
             "Next:"
           ]
+        },
+        {
+          "catalog": "startup",
+          "case": "rc10-read-recovered",
+          "frame": "rc10-read-recovered-conclusion.png",
+          "tokens": [
+            "PASS — Recovered",
+            "the original incident and verified recovery remain in the evidence",
+            "Full readback: full logical read complete",
+            "Return to stock once the work-order acceptance checks are complete"
+          ]
         }
       ],
-      "remaining": "Declared current successful ordinary qualification result frames verified. Add actual distinct PASS Recovered/Remediated result viewports (separate transcript/test witnesses do not substitute)."
+      "remaining": "Current ordinary clean and actual distinct PASS Recovered result viewports verified. Add mapped actual PASS Remediated result viewport using the independent local-remedy synthetic hardware fixture; model assertion alone is not a viewport."
     },
     {
       "screen_id": "S65",

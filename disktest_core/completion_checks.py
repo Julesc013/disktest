@@ -48,6 +48,8 @@ def validate_range_completion(kind, start, length, sources, scope, target, step=
         if (options.get("filename") != endpoint or options.get("size") != str(length) or
                 options.get("offset") != str(start - scope["base_offset"]) or
                 mode not in ("sample", "compare", "read") or
+                mode == "sample" and not expected_sample and step not in ("", "direct-operation") or
+                step == "read" and kind == "read" and mode != "read" or
                 kind == "compare" and mode != ("sample" if expected_sample else "compare") and not (
                     step == "direct-operation" and mode == "sample") or
                 kind == "write" and mode != "sample" or

@@ -63,6 +63,7 @@ def kernel_records(text, boot_id="", start_us=None, structured=False):
     live replacement detection invalidates that epoch in the executor.
     """
     records, gaps = [], []
+    cursors = {}
     for line in text.splitlines():
         if not line.strip() or line.startswith("-- No entries --") or line.startswith("-- cursor:"):
             continue
@@ -98,6 +99,16 @@ def kernel_records(text, boot_id="", start_us=None, structured=False):
                         gaps.append("Kernel source clock field is malformed: " + source)
                     else:
                         record[key] = int(raw)
+            if not cursor:
+                record["cursor_conflict"] = True
+                gaps.append("Structured kernel evidence has no journal cursor")
+            elif cursor in cursors:
+                if record == cursors[cursor]:
+                    continue  # One repeated byte-identical record is not new evidence.
+                record["cursor_conflict"] = True
+                gaps.append("One kernel cursor refers to conflicting journal records")
+            else:
+                cursors[cursor] = record
             records.append(record)
         except (ValueError, TypeError, runtime_errors.CheckError, RecursionError) as exc:
             gaps.append("Kernel event could not be attributed: " + str(exc))
@@ -224,7 +235,7 @@ def _clock_conflict(records, start=None, end=None):
     # Never translate it by a guessed offset. Both monotonic values must
     # independently fit the same candidate interval to make that association.
     for record in records:
-        if record.get("clock_fields_invalid"):
+        if record.get("clock_fields_invalid") or record.get("cursor_conflict"):
             return True
         source = record.get("source_monotonic_us")
         if source is not None:
@@ -304,11 +315,12 @@ def scsi_media_incidents(records, device, command_observations, boot_id, target_
     # Untagged sectors are in Linux's fixed 512-byte units. They cannot confer
     # an exact physical location even when uniquely consistent with a CDB.
     for index, stamp, reported, direction in untagged:
-        matches = [group for group in media if group["start"] is not None
+        matches = [group for group in groups if group["start"] is not None
                    and group["direction"] == direction
                    and group["start"] <= reported < group["start"] + group["length"]
                    and 0 <= stamp - group["last"] <= 250000]
-        if len(matches) == 1 and matches[0]["reported"] is None:
+        if (len(matches) == 1 and matches[0] in media
+                and matches[0]["reported"] is None):
             group = matches[0]
             group["reported"] = reported
             group["indices"].append(index)
@@ -323,6 +335,7 @@ def scsi_media_incidents(records, device, command_observations, boot_id, target_
                 or tuple(context.get("identity") or ()) != tuple(device.identity())
                 or target_epoch is None or context.get("epoch") != target_epoch
                 or item.get("complete") is not True or item.get("actor_state") != "terminated"
+                or type(item.get("status")) is not int or item["status"] == 0
                 or item.get("cleanup_causes")):
             continue
         argv = item.get("argv")

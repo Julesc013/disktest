@@ -1363,7 +1363,7 @@ class Execution:
             return
         records, gaps = storage_state.kernel_records(result.stdout, context.get("boot_id", ""), context.get("start_us"), structured)
         self.outcome.optional_gaps += gaps
-        if (structured and not gaps and not result.stderr.strip() and not result.truncated
+        if (structured and list(result.argv) == argv and not gaps and not result.stderr.strip() and not result.truncated
                 and not result.interrupted and not result.timed_out and not result.skipped
                 and context.get("boot_id") and context.get("cursor")
                 and getattr(result, "provenance", None) is not None):
@@ -1391,7 +1391,8 @@ class Execution:
             group = media_first.get(index)
             if group is not None:
                 native = [records[position] for position in group.indices]
-                keys = [item["cursor"] or hashlib.sha256(item["message"].encode("utf-8", "replace")).hexdigest()
+                keys = [item["cursor"] if item["cursor"] and not item.get("cursor_conflict")
+                        else hashlib.sha256(json.dumps(item, sort_keys=True, ensure_ascii=False).encode("utf-8", "replace")).hexdigest()
                         for item in native]
                 if all(key in self.kernel_seen for key in keys):
                     continue
@@ -1408,7 +1409,8 @@ class Execution:
             pair = paired.get(index)
             if pair is not None:
                 detail = records[pair.last]
-                pair_key = record["cursor"] or hashlib.sha256(record["message"].encode("utf-8", "replace")).hexdigest()
+                pair_key = record["cursor"] if record["cursor"] and not record.get("cursor_conflict") else hashlib.sha256(
+                    json.dumps(record, sort_keys=True, ensure_ascii=False).encode("utf-8", "replace")).hexdigest()
                 if pair_key in self.kernel_seen:
                     continue
                 self.kernel_seen.add(pair_key)
@@ -1424,7 +1426,8 @@ class Execution:
             faults = [line for line in record["message"].splitlines() if storage_state.kernel_fault_line(line)]
             if not faults:
                 continue
-            key = record["cursor"] or hashlib.sha256(record["message"].encode("utf-8", "replace")).hexdigest()
+            key = record["cursor"] if record["cursor"] and not record.get("cursor_conflict") else hashlib.sha256(
+                json.dumps(record, sort_keys=True, ensure_ascii=False).encode("utf-8", "replace")).hexdigest()
             if key in self.kernel_seen:
                 continue
             self.kernel_seen.add(key)

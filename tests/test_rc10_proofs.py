@@ -135,6 +135,15 @@ class ObligationWitnesses(unittest.TestCase):
         self.assertEqual(workflow.evidence.stage_current_ranges("front", "compare"), ())
         self.assertEqual(outcome.disposition, "pass")
 
+    def test_full_read_obligation_neither_crc_nor_pattern_substitutes(self):
+        sample = self.sample(0, 8192)
+        with self.assertRaises(runtime_errors.CheckError):
+            self.ledger.record_range("read", 0, 8192, sample, step="read", scope=self.scope)
+        argv = command_builders.fio_commands(self.device, self.device.path, 0, 8192, "compare")[0][0]
+        result = self.source(argv, json.dumps({"jobs": [{"read": {"io_bytes": 8192}, "write": {"io_bytes": 0}, "error": 0}]}))
+        with self.assertRaises(runtime_errors.CheckError):
+            self.ledger.record_range("read", 0, 8192, result, step="read", scope=self.scope)
+
 
 class FaultWitnesses(unittest.TestCase):
     def test_enodata_read_is_a_candidate_fault(self):
@@ -276,6 +285,32 @@ class FaultWitnesses(unittest.TestCase):
                     "monotonic_us": 1100005, "boot_id": boot}]
         group, = storage_state.scsi_media_incidents(records, dev, [], boot)
         self.assertEqual(set(group.causes), {"media", "connection"})
+
+    def test_duplicate_cursor_conflict_preserves_both_and_reports_gap(self):
+        a = {"MESSAGE": "sdz: reset", "_BOOT_ID": "f"*32, "__MONOTONIC_TIMESTAMP": "101", "__CURSOR": "same"}
+        b = dict(a, MESSAGE="critical medium error, dev sdz, sector 0")
+        records, gaps = storage_state.kernel_records("\n".join(map(json.dumps, [a,a,b])), "f"*32, 100, True)
+        self.assertEqual(len(records), 2)
+        self.assertTrue(records[-1]["cursor_conflict"])
+        self.assertTrue(gaps)
+
+    def test_competing_request_same_range_does_not_assign_untagged_sector(self):
+        dev = models.Device("/dev/sdz", kname="sdz", size=8192, logical=512, protocol="scsi",
+            sys_path="/sys/devices/host8/target8:0:1/8:0:1:0/block/sdz")
+        boot = "f"*32
+        prefix = "sd 8:0:1:0: [sdz] tag#42 "
+        cdb = bytes([0x88, 0]) + (0).to_bytes(8, "big") + (8).to_bytes(4, "big") + bytes(2)
+        lines = [prefix + "FAILED Result: hostbyte=DID_OK driverbyte=DRIVER_OK",
+                 prefix + "Sense Key : Medium Error [current]",
+                 prefix + "CDB: Read(16) " + cdb.hex(" "),
+                 prefix + "FAILED Result: hostbyte=DID_OK driverbyte=DRIVER_OK", # reused tag, unknown second sense
+                 prefix + "CDB: Read(16) " + cdb.hex(" "),
+                 "critical medium error, dev sdz, sector 1 op 0x0:(READ)"]
+        records = [{"message": line, "cursor": "c%d" % i, "monotonic_us": 1100000+i,
+                    "source_monotonic_us":1100000+i,"boot_id":boot} for i,line in enumerate(lines)]
+        group, = storage_state.scsi_media_incidents(records, dev, [], boot)
+        self.assertIsNone(group.reported_byte)
+        self.assertEqual(group.indices, (0,1,2))
 
 
 if __name__ == "__main__":

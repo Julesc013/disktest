@@ -290,6 +290,46 @@ class ReadAttributionTests(unittest.TestCase):
                 self.assertFalse(workflow.evidence.stage_current_ranges("read", "read"))
                 self.assertEqual(len(runner.read_attempts), 1)
 
+    def test_inconsistent_fio_extent_or_effect_cannot_be_laundered_by_a_retry(self):
+        # Exercise a nonzero terminal errno, a status-zero short read and
+        # apparent full success. Keep every later command entirely healthy.
+        for factory in (ReadFaultRunner, ShortRead, simulation.SimRunner):
+            for defect in ("offset", "size", "overrun", "write", "trim", "boolean", "missing", "negative", "drop"):
+                with self.subTest(source=factory.__name__, defect=defect):
+                    class Inconsistent(factory):
+                        probes = 0
+
+                        def command_finished(self, result, provenance, *args, **kwargs):
+                            span = read_span(result.argv)
+                            if span and result.argv[0] == "fio":
+                                self.probes += 1
+                                if self.probes == 1:
+                                    document = json.loads(result.stdout)
+                                    job = document["jobs"][0]
+                                    offset, length = span
+                                    if defect in ("offset", "size"):
+                                        value = offset + 512 if defect == "offset" else length // 2
+                                        job["job options"] = {defect: str(value)}
+                                    elif defect in ("overrun", "boolean"):
+                                        job["read"]["io_bytes"] = True if defect == "boolean" else length + 512
+                                    elif defect in ("write", "negative"):
+                                        job["write"]["io_bytes"] = -1 if defect == "negative" else 512
+                                    elif defect == "trim":
+                                        job["trim"] = {"io_bytes": 512}
+                                    elif defect == "missing":
+                                        del job["read"]
+                                    else:
+                                        job["read"]["drop_ios"] = 3
+                                    result.stdout = json.dumps(document)
+                            return super().command_finished(result, provenance, *args, **kwargs)
+
+                    out, runner, _, workflow = session("sata-ssd", runner_class=Inconsistent)
+                    self.assertNotEqual(out.disposition, "pass")
+                    self.assertFalse(out.media_failed)
+                    self.assertEqual(runner.probes, 1)
+                    self.assertIn("read", out.required_missing)
+                    self.assertFalse(workflow.evidence.stage_current_ranges("read", "read"))
+
     def test_smart_health_query_matches_only_reviewed_complete_read_profiles(self):
         from disktest_core.command_builders import recovery_health_query
         prefix = ["smartctl", "--json=o"]

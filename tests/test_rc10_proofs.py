@@ -160,13 +160,12 @@ class ObligationWitnesses(unittest.TestCase):
         with mock.patch.dict(dispatch.RECOVERY_ROUTES, {"fault-observation": 900.0}):
             route = controller.route("fault-observation", original, self.target.epoch)
         stable, intervening_sources = [], []
-        # Distinct admitted argv still perform exactly the same byte interval;
-        # no second runtime dispatch interpretation is used by the oracle.
-        for bs in ("4M", "4096", "512"):
+        # Fresh admitted commands may be byte-for-byte identical; the distinct
+        # dispatch receipts and repeated reason establish three observations.
+        for index in range(3):
             check = command_builders.read_range_command(self.device, self.device.path, 0, 4096)
-            check = ["bs=" + bs if arg.startswith("bs=") else arg for arg in check]
             recovered = controller.dispatch(route, check, lambda: self.runner.run(check),
-                                            before_launch=lambda: None)
+                       before_launch=lambda: None, repeat_reason="Independent stability confirmation")
             stable.append(recovered)
             if intervening and len(stable) == 1:
                 # Exact status-zero short receipt is still a failed proof.

@@ -1407,7 +1407,7 @@ class Execution:
         try:
             scope = self.fault_read_result(result, target)
         except runtime_errors.CheckError:
-            finding = self.finding("range-incomplete", "Native status did not establish exact read coverage",
+            finding = self.finding("surface-count", "Native status did not establish exact read coverage",
                                    evidence=command_contracts.command_evidence(result))
             if count_full and self.recover_read_incident(result, finding, target):
                 return

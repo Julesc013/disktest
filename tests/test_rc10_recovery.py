@@ -44,7 +44,7 @@ class ReadFaultRunner(simulation.SimRunner):
                 if self.short:
                     error = ""
                 else:
-                    error = ("dd: error reading synthetic: Input/output error\n" if argv[0] == "dd"
+                    error = ("dd: error reading '%s': Input/output error\n" % next(x[3:] for x in argv if x.startswith("if=")) if argv[0] == "dd"
                              else "fio: io_u error on file synthetic: Input/output error: read offset=%d\n" % LOCATION)
                 if self.mixed:
                     error += "transport error: connection reset\n"
@@ -117,3 +117,50 @@ class RecoveryWorkflowTests(unittest.TestCase):
         self.assertFalse(any("if=/dev/zero" in a or a[0] == "fio" and "--rw=write" in a for a in runner.history))
         self.assertIn("read", out.completed)
         self.assertNotEqual(out.disposition, "pass")
+
+
+class BudgetOracleTests(unittest.TestCase):
+    def test_round_and_time_limits_charge_overlapping_regions_and_write_cap(self):
+        from disktest_core import incidents, runtime_errors
+        now = [100.0]
+        cfg = models.Config(fault_rounds=3, fault_write_rounds=8, fault_incident_seconds=15,
+                            fault_regions=2, fault_total_seconds=12)
+        budget = incidents.Budget(cfg, clock=lambda: now[0])
+        first = budget.incident("epoch", 4096, 8192, 65536)
+        with budget.investigation(first):
+            for _ in range(3):
+                budget.charge(first, write=True)
+                budget.request(first, 60)
+                now[0] += 1
+            self.assertFalse(budget.available(first))
+        again = budget.incident("epoch", 8192, 8192, 65536)
+        self.assertIs(again, first)
+        self.assertEqual(again.rounds, 3)
+        self.assertEqual(again.writes, 3)
+        self.assertFalse(budget.available(again))
+        second = budget.incident("epoch", 32768, 4096, 65536)
+        with budget.investigation(second):
+            budget.charge(second)
+            now[0] += 9
+            self.assertEqual(budget.remaining(second), 0)
+            with self.assertRaises(runtime_errors.CheckError):
+                budget.request(second, 1)
+
+    def test_zero_optional_rounds_is_restrictive(self):
+        from disktest_core import incidents
+        b = incidents.Budget(models.Config(fault_rounds=0))
+        i = b.incident("epoch", 0, 4096, 8192)
+        self.assertFalse(b.available(i))
+
+    def test_recovery_settings_keep_explicit_new_limits_as_selections_only(self):
+        from disktest_core import saved_settings, runtime_errors
+        cfg = models.Config(fault_rounds=0, fault_write_rounds=0)
+        settings = saved_settings.recovery_settings(cfg)
+        restored, _, _ = saved_settings._validated_recovery_settings(settings, "0.9.0-rc.10")
+        self.assertEqual(restored["fault_rounds"], 0)
+        self.assertNotIn("allow_destructive", restored)
+        with self.assertRaises(runtime_errors.CheckError):
+            saved_settings._validated_recovery_settings(settings, "0.9.0-rc.9")
+        settings["fault_limits"]["fault_rounds"] = 11
+        with self.assertRaises(runtime_errors.CheckError):
+            saved_settings._validated_recovery_settings(settings, "0.9.0-rc.10")

@@ -33,8 +33,7 @@ class Budget:
         self.limits = {k: getattr(config, k) for k in LIMITS}
         if any(type(v) is not int or not 0 <= v <= LIMITS[k] for k,v in self.limits.items()):
             raise runtime_errors.CheckError("Fault-recovery limits exceed their bounded contract")
-        if self.limits["fault_write_rounds"] > self.limits["fault_rounds"]:
-            raise runtime_errors.CheckError("Fault write rounds cannot exceed all fault rounds")
+        self.limits["fault_write_rounds"] = min(self.limits["fault_write_rounds"], self.limits["fault_rounds"])
         self.clock, self.regions, self.total, self.entered, self.opened = clock, [], 0.0, None, 0
 
     def incident(self, epoch, start, length, capacity):
@@ -91,7 +90,8 @@ class Budget:
         item.writes += int(write)
 
     def request(self, item, max_seconds):
-        if self.remaining(item) <= 0 or item.subrequests >= MAX_SUBREQUESTS:
+        remaining = self.remaining(item)
+        if remaining <= 0 or item.subrequests >= MAX_SUBREQUESTS:
             raise runtime_errors.CheckError("Fault-recovery request or elapsed allowance exhausted")
         item.subrequests += 1
-        return min(float(max_seconds), self.remaining(item))
+        return min(float(max_seconds), remaining)

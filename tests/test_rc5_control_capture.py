@@ -4,6 +4,7 @@ import importlib.util
 import json
 from pathlib import Path
 import tempfile
+import time
 import unittest
 from unittest import mock
 
@@ -72,6 +73,44 @@ class ControlCaptureEvidenceTests(unittest.TestCase):
             self.assertFalse(result['timed_out'])
             self.assertFalse(result['cleanup_causes'])
             self.assertGreaterEqual(result['elapsed'], 9)
+        finally:
+            session.close()
+
+    def test_actual_boundary_capture_survives_delayed_harness_after_live_status(self):
+        # Reproduce a busy qualification host: the actual live status was
+        # observed, but this observer was not scheduled for >1.6 seconds.
+        # This must not turn into a false or missing continuing-worker frame.
+        real_wait = capture.wait_for_status
+        calls = 0
+        def delayed(*args, **kwargs):
+            nonlocal calls
+            observed = real_wait(*args, **kwargs)
+            calls += 1
+            if calls == 1:
+                time.sleep(2.0)
+            return observed
+        with tempfile.TemporaryDirectory() as temporary, mock.patch.object(capture, 'wait_for_status', side_effect=delayed):
+            prior = capture.renderer.TEXT_ONLY
+            capture.renderer.TEXT_ONLY = True
+            try:
+                result = capture.capture_case(('continuing-boundary-100x40', 'boundary', 100, 40), Path(temporary))
+            finally:
+                capture.renderer.TEXT_ONLY = prior
+            self.assertEqual(result['returncode'], 0)
+            self.assertEqual(result['actor_state'], 'terminated')
+            self.assertEqual(len(result['images']), 2)
+            self.assertGreaterEqual(calls, 2)
+            self.assertFalse(result['interrupted'])
+
+    def test_boundary_fixture_release_deadline_cannot_claim_success(self):
+        session = capture.PtySession(self, mode='boundary', duration=.3,
+                                     timeout=capture.COMMAND_TIMEOUT, release_on_resume=True)
+        try:
+            result = capture.wait_for_result(session)
+            self.assertEqual(result['returncode'], 2)
+            self.assertEqual(result['actor_state'], 'terminated')
+            self.assertNotIn('WORKER_DONE', result['stdout'])
+            self.assertFalse(result['timed_out'])
         finally:
             session.close()
 

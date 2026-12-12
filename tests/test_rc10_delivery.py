@@ -91,6 +91,27 @@ class RC10DeliveryTests(unittest.TestCase):
                 broken["workshop_transition"].update(change)
                 with self.subTest(change=change), self.assertRaises(assemble_validation.ReceiptError):
                     assemble_validation.validate_managed_lifecycle(broken, root, RC10, commit, package)
+            # Independent expected source and maintenance checks. Synthetic
+            # bytes avoid requiring a Git working directory in package tests.
+            fixture_old_installer = b"immutable fixture installer"
+            report["workshop_transition"]["historical_installer_sha256"] = hashlib.sha256(fixture_old_installer).hexdigest()
+            with mock.patch.object(assemble_validation, "git", side_effect=lambda _root, command, *_args:
+                                   RC9_COMMIT.encode() if command == "rev-parse" else fixture_old_installer):
+                with self.assertRaisesRegex(assemble_validation.ReceiptError, "complete immutable RC9 runtime"):
+                    assemble_validation.validate_managed_lifecycle(report, root, RC10, commit, package)
+                report["workshop_transition"]["historical_runtime_tree_sha256"] = RC9_RUNTIME_SHA
+                with self.assertRaisesRegex(assemble_validation.ReceiptError, "maintenance"):
+                    assemble_validation.validate_managed_lifecycle(report, root, RC10, commit, package)
+                report["workshop_transition"]["maintenance"] = {
+                    "explicit_reinstall_verified": True, "missing_entry_repair_verified": True,
+                    "owned_reset_verified": True, "target_free_doctor_verified": True,
+                    "unrelated_operator_bytes_preserved": True}
+                assemble_validation.validate_managed_lifecycle(report, root, RC10, commit, package)
+                broken = copy.deepcopy(report)
+                broken["workshop_transition"]["maintenance"]["target_free_doctor_verified"] = False
+                with self.assertRaisesRegex(assemble_validation.ReceiptError, "maintenance"):
+                    assemble_validation.validate_managed_lifecycle(broken, root, RC10, commit, package)
+
 
     def test_rc10_screen_map_does_not_fall_back_to_rc8(self):
         with tempfile.TemporaryDirectory() as temporary, \

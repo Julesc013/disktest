@@ -265,6 +265,15 @@ def smoke_entries(directory, manifest, version, root=ROOT):
                     lifecycle["workshop_transition"]["from"] == previous_version and
                     lifecycle["workshop_transition"]["to"] == version,
                     "Downloaded prior-version transition evidence is not bound to the actual archive")
+            if version == "0.9.0-rc.10":
+                from validation_lanes import RC9_RUNTIME_SHA256
+                transition = lifecycle["workshop_transition"]
+                flags = transition.get("maintenance", {})
+                require(transition.get("historical_runtime_tree_sha256") == RC9_RUNTIME_SHA256 and
+                        set(flags) == {"explicit_reinstall_verified", "missing_entry_repair_verified", "owned_reset_verified",
+                                       "target_free_doctor_verified", "unrelated_operator_bytes_preserved"} and
+                        all(value is True for value in flags.values()),
+                        "Downloaded RC10 maintenance and complete RC9 identity evidence is missing")
             results.append({"check": "Downloaded managed lifecycle from " + previous_version, "exit": 0,
                             "stdout_sha256": digest(process.stdout), "stderr_sha256": digest(process.stderr),
                             "workshop_transition": lifecycle["workshop_transition"], "count": lifecycle["count"]})

@@ -38,6 +38,7 @@ RC4_COMMIT = "ab611498f3c0c3a3e660eca3ac373bc44a391170"
 RC7_COMMIT = "002ef53ffe07167a6334713125ac702bafb2b03f"
 RC8_COMMIT = "840b189a5555903ac989dfbb03f5909ce1127898"
 RC9_COMMIT = "430bb4ce51f4541e8ce15bb9556d540103385b74"
+RC9_RUNTIME_SHA256 = "2b21f4a48d8d2d7328773d2b7bcd5a95f6e985e97ccd4cf8506890b676eb6c83"
 # Reviewed exact predecessors for candidate-specific workshop installation,
 # profiling and public re-verification. A new candidate requires a new binding.
 WORKSHOP_PREDECESSORS = {

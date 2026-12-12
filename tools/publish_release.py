@@ -118,6 +118,9 @@ in this attachment; publication does not pretend to recover those raw buffers.
     if text_transcripts(version):
         from verify_rc7_text import verify_summary
         verify_summary(root, version, record.get("text_acceptance"), require)
+        if version == "0.9.0-rc.10":
+            require(record["text_acceptance"]["route"].get("installable_sha256") == package["sha256"],
+                    "Current route captures used a different delivered ZIP")
 
 
 def file_info(path, label=None):
@@ -297,6 +300,18 @@ def publish_preflighted(repository, local, source_branch, publish=False, client=
     latest = latest_release(client, repository)
     state = remote_release(client, repository, local)
     original_state = state["state"]
+    # Check prior publication identities before any new RC10 tag/draft, again
+    # before exposing the complete draft, and after final publication.  The
+    # independent public-download verifier repeats this after fresh downloads.
+    preserved = None
+    if publish and local.get("product", "disktest") == "disktest" and local["version"] == "0.9.0-rc.10":
+        from verify_published_release import preserved_candidates
+        preserved = preserved_candidates(client, repository, Path(local["root"]), local["version"])
+
+    def check_prior_candidates():
+        if preserved is not None:
+            require(preserved_candidates(client, repository, Path(local["root"]), local["version"]) == preserved,
+                    "Prior candidate preservation changed after publication preflight")
 
     def ready():
         unchanged_local(local)
@@ -344,6 +359,7 @@ def publish_preflighted(repository, local, source_branch, publish=False, client=
         state = remote_release(client, repository, local)
         require(state["state"] == "draft" and not state["missing_assets"],
                 "Only a complete verified draft can be published")
+        check_prior_candidates()
         client.command(["release", "edit", local["tag"], "--repo", repository,
                         "--draft=false", "--latest=" + ("true" if local.get("make_latest", True) else "false")])
         state = remote_release(client, repository, local)
@@ -358,6 +374,7 @@ def publish_preflighted(repository, local, source_branch, publish=False, client=
         current_branch(client, repository, commit, source_branch)
         state = remote_release(client, repository, local)
         require(state["state"] == "published", "Published release changed during verification")
+    check_prior_candidates()
     return {"schema_version": 1, "repository": repository, "version": local["version"],
             "tag": local["tag"], "commit": commit, "mode": "publish" if publish else "dry_run",
             "status": "passed" if publish else "dry_run", "action": action,

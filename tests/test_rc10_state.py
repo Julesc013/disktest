@@ -145,6 +145,27 @@ class RC10StateTests(unittest.TestCase):
         self.assertEqual(json.loads(active.read_text())["preferences"], {})
         self.assertFalse(selected.exists())
 
+    def test_history_can_only_restore_fresh_settings_after_exact_identity_and_policy(self):
+        from disktest_core import job_history, journal_setup, models, saved_settings, simulation
+        result = self.run_simulation("--retries", "3")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        job, = (self.root / "state" / "disktest" / "jobs").glob("*.job.jsonl")
+        device = simulation.simulated_device("sata-ssd")
+        report = job_history.inspect_job(job, journal_setup.log_operator_identity())
+        selection = job_history.settings_record(report, now=None)
+        current = models.Config(allow_destructive=True, job_check="yes", approved_plan_digest="old",
+                                yes=True, audited=True, full_read_required=True, preserve_data=True)
+        recovered = saved_settings.restore_recovery_settings(current, device, selection)
+        self.assertEqual(recovered.retries, 3)
+        self.assertFalse(recovered.allow_destructive or recovered.yes or recovered.approved_plan_digest)
+        self.assertEqual(recovered.job_check, "unknown")
+        self.assertTrue(recovered.full_read_required and recovered.preserve_data)
+        wrong = simulation.simulated_device("sata-ssd")
+        wrong.serial = "DIFFERENT-SYNTHETIC"
+        from disktest_core import runtime_errors
+        with self.assertRaises(runtime_errors.IdentityConflict):
+            saved_settings.restore_recovery_settings(current, wrong, selection)
+
     def test_rc9_preference_and_pure_help_controls(self):
         result = self.invoke("--help")
         self.assertEqual(result.returncode, 0)

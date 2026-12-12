@@ -56,6 +56,21 @@ class CompletionContractTests(unittest.TestCase):
         self.assertEqual(self.outcome.completion_records, [])
         self.assertEqual(self.outcome.read_bytes, 0)
 
+    def test_dd_credit_cannot_be_joined_across_channels_or_regress(self):
+        for err, out in (("819", "2 bytes copied\n"), ("", "8192 bytes copied\n"),
+                         ("8192 bytes not copied\n", ""), ("8192 bytes copied incorrectly\n", ""),
+                         ("8192 bytes copied\r4096 bytes copied\n8192 bytes copied\n", ""),
+                         ("4096 bytes copied\n", "8192 bytes copied\n")):
+            with self.subTest(stderr=err, stdout=out), self.assertRaises(runtime_errors.CheckError):
+                self.record(self.source(stderr=err, stdout=out))
+        self.assertEqual(self.outcome.read_bytes, 0)
+
+    def test_dd_repeated_progress_and_exact_final_count_are_valid(self):
+        self.record(self.source(stderr=(
+            "\r4096 bytes (4.1 kB, 4.0 KiB) copied, 1 s\r4096 bytes copied, 2 s\n"
+            "1+0 records in\n1+0 records out\n8192 bytes (8.2 kB, 8.0 KiB) copied, 3 s, 2.7 kB/s\n")))
+        self.assertEqual(self.outcome.read_bytes, 8192)
+
     def test_misaligned_outside_malformed_and_wrong_endpoint_ranges_are_rejected(self):
         result = self.source()
         for start, length in ((1, 512), (0, 8193), (8192, 512), (0, True), (0, 8192.0)):

@@ -86,3 +86,27 @@ No release readiness gate was sealed. Final exact-source software and physical
 claims require their own applicable evidence and review; absent dependencies,
 remaining screen states and hosted lanes are explicit blockers, not implied
 successes.
+
+### Exact suite-bound independent follow-up
+
+After the separate exact `e317223` offline suite completed (2,463 methods,
+2,449 passed, 14 unavailable fio-dependent methods skipped, zero failures or
+errors, unchanged source/test/fixture inputs), the same source and extracted
+package were independently checked with that full suite receipt supplied.
+The local software traceability qualifier mapped all 190 physical checklist
+items to 65 actually executed passing software methods; **physical checks
+executed: zero**. This is software traceability, not a physical qualification
+result. Strict release aggregation still forbids skipped methods, so this
+successful local suite/traceability reading does not satisfy the hosted gate.
+
+| Exact follow-up receipt (generated after archive creation) | Observed result | SHA-256 |
+| --- | --- | --- |
+| Full offline suite | 2,449 passed / 14 skips, 2,463 unique methods | `89310f2b401d4391bfd23c29686a643906644ddee540c714cd16b4b1e142fadf` |
+| `qualify_software083.py --suite-report` | 190 mapped checks, 65 passing methods, physical checks 0 | `33d41ce386278b46ccab56582bd932a1206f44126cfd9d72a58e65fe65fe5b99` |
+| `verify_release08.py --root . --suite-report` | 35 checks passed | `995282264f0ae00c812b1662f42646b447d0abef81e8a06abaabaa6b8c863b34` |
+| `verify_release08.py --root <extracted exact ZIP> --suite-report` | 12,232 checks passed | `2021736445315f2ab4ae83b573e75977c4282466585e3495e5e64b8fad5fb77f` |
+| `release_readiness.py --check` | Rejected missing/stale review fingerprint as required | Not a review receipt |
+
+No gate was sealed and no source/runtime or delivered bytes changed during
+these verifications. The independently retained archive predates this
+follow-up, so its original members and digest remain unchanged.

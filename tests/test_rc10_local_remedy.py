@@ -34,6 +34,14 @@ class MediumRunner(ReadFaultRunner):
         self.after_write_reads = []
         self.marker = False
 
+    def telemetry(self, *args, **kwargs):
+        obj = super().telemetry(*args, **kwargs)
+        if getattr(self, "fault", "") == "telemetry" and getattr(self, "failures", 0):
+            for row in obj.get("ata_smart_attributes", {}).get("table", ()):
+                if row.get("id") == 199:
+                    row["raw"]["value"] = 1
+        return obj
+
     def _run(self, argv, **kwargs):
         if argv[0] == "journalctl" and any(x.startswith("--after-cursor=") for x in argv):
             p = self.command_started(argv)
@@ -155,7 +163,7 @@ class LocalRemedyTests(unittest.TestCase):
         self.assertTrue(any(r["kind"] == "incident.transition" and r["payload"].get("state") == "remediated" for r in records))
 
     def test_ambiguous_wrong_range_mixed_and_missing_ledger_do_not_write(self):
-        for fault, ledger in (("ambiguous", True), ("wrong-range", True), ("mixed", True), ("medium", False)):
+        for fault, ledger in (("ambiguous", True), ("wrong-range", True), ("mixed", True), ("telemetry", True), ("medium", False)):
             with self.subTest(fault=fault, ledger=ledger):
                 out, runner, _, _, _ = self.run_case(fault=fault, ledger=ledger)
                 self.assertEqual(runner.local_writes, [])
@@ -177,3 +185,13 @@ class LocalRemedyTests(unittest.TestCase):
                 self.assertNotEqual(out.disposition, "pass")
                 self.assertFalse(any(f["state"] == "resolved" and f["events"][-1].get("evidence", {}).get("remedy")
                                     == "incident-local-remediation" for f in out.findings))
+
+    def test_conditional_effect_is_visible_in_ordinary_review(self):
+        out, runner, text, engine, records = self.run_case(ledger=False)
+        rows = [row for stage in plan_model.command_plan(engine.device, engine.base_config, engine.policy, engine.plan)
+                if stage.key == "read" for row in stage.rows]
+        descriptions = " ".join(row.description.lower() for row in rows)
+        self.assertIn("conditional", descriptions)
+        self.assertIn("local", descriptions)
+        self.assertIn("write", descriptions)
+        self.assertIn("zero", descriptions)

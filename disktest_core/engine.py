@@ -917,6 +917,12 @@ def _run_main(argv=None, ui=None):
                         ui.field("Job state", history.path + " | independent, historical evidence only", minimum="verbose")
                     execution_started = True
                     outcome = execution_flow.execute(device, config, runner, probe, ui)
+                    # The required state file is not an optional report. A
+                    # qualification export must not precede its closure receipt.
+                    # Report-delivery events still belong to invocation Debug
+                    # and any operator log, not the now-closed job history.
+                    if history is not None and not history.close(outcome):
+                        raise runtime_errors.CheckError("Mandatory job history did not synchronize; qualification report not exported")
                     finish_qualification_delivery(config, runner, ui)
                     return result_model.outcome_exit(outcome)
                 finally:

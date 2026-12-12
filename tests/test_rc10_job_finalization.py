@@ -1,4 +1,5 @@
 """A required job close must succeed before optional report delivery."""
+import json
 import subprocess
 import sys
 import unittest
@@ -39,3 +40,11 @@ with patch.object(job_history.JobHistory, '_append', inject):
         complete = self.invoke(*args)
         self.assertEqual(complete.returncode, 0, complete.stderr + complete.stdout[-1000:])
         self.assertTrue(report_path.is_file())
+        histories = list((self.root / "state" / "disktest" / "jobs").glob("*.job.jsonl"))
+        self.assertEqual(len(histories), 2)
+        complete_history = [rows for path in histories
+                            if (rows := path.read_text().splitlines()) and json.loads(rows[-1])["kind"] == "job.close"]
+        self.assertEqual(len(complete_history), 1)
+        self.assertEqual(json.loads(complete_history[0][-1])["payload"]["disposition"], "pass")
+        debug = "".join(path.read_text() for path in (self.root / "state" / "disktest" / "logs").glob("*.jsonl"))
+        self.assertIn("Report saved", debug, "Later invocation Debug must still retain report delivery")

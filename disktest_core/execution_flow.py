@@ -2784,7 +2784,7 @@ class Execution:
             self.ui.field("Evidence", "File logging off; retained structured evidence can be saved explicitly")
         history = getattr(self.runner, "job_history", None)
         journal = getattr(self, "recovery_journal", None)
-        if history is not None and history.enabled:
+        if history is not None and (history.enabled or history.closed_cleanly):
             self.ui.field("Job history", history.path + " | historical evidence; settings only; fresh procedure approval required")
         elif journal is not None and journal.enabled:
             self.ui.field("Recovery", "%s | settings only; fresh procedure approval required" % journal.path)

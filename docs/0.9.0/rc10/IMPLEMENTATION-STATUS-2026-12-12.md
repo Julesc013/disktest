@@ -2,6 +2,10 @@
 
 12 December 2026 AEDT. This is an intermediate development record, not a completed release. It distinguishes code present on GitHub from work in progress and physical acceptance.
 
+## Exact integrated automated qualification — 21:54 AEDT
+
+The [source-bound final validation supplement](FINAL-LOCAL-QUALIFICATION-c0adea1.md) records actual c0adea1 hosted Verify **23/23 successful jobs**, all nine 2,474-method/51-CLI lanes without skips, 12 userspaces, 67 native regular-file checks, 149 actual isolated administrator checks, complete 82/434 representative screen and unchanged passing applied paired profile. Actual official assembled VALIDATION.json independently reconstructed byte-for-byte from all 21 verified lane artifacts and the exact rebuilt ZIP. Physical, operator, owner/site and gate-specific independent review/fingerprint seal/final publication remain open. This is exact development-source software qualification, not release or stable approval.
+
 ## Resumed corrected integration — 21:31 AEDT
 
 [Comprehensive current report](RESUMED-ENGINEERING-REPORT-2026-12-12.md) supersedes earlier open capture descriptions, without changing historical receipts. Five resumed integrated dev merges to `e5c2b9b`, then independent performance mechanism and applied profile correction on remote work `0538a01`. Complete corrected local suite 2,474 methods (14 native skips), 51 CLI, representative 82/434 screen, 145 actual ordinary-account lifecycle checks, reproducible four-format build, source/extracted checks and new applied paired profile all passed within local scope. Prior exact-hosted performance failures retained; new exact corrected hosted and administrator qualification, physical and operator/site acceptance, G1–G9 seal and publication remain open. See work checkpoint for next action.

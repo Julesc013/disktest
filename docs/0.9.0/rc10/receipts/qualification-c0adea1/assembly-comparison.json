@@ -1,0 +1,10 @@
+{
+  "commit": "c0adea1386c3f53f4e4842ea15e864b6b9d86fe1",
+  "differences": [],
+  "hosted_artifact_id": 16612314925,
+  "hosted_artifact_sha256": "5a15250a1247a97e61b6db6aceace57286c4e12ea08fffacd2cadd40ed6cef0d",
+  "hosted_validation_sha256": "5539a07b51b42680ad2a4a4e1cd9f55e8905bce76e463d247d5c4a167be86dbf",
+  "independent_validation_sha256": "5539a07b51b42680ad2a4a4e1cd9f55e8905bce76e463d247d5c4a167be86dbf",
+  "schema": 1,
+  "source_bound_reassembly": "passed"
+}

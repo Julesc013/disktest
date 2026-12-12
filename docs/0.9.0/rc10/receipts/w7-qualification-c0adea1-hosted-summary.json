@@ -1,0 +1,403 @@
+{
+  "assembly": "passed",
+  "candidate_validation": {
+    "artifact_id": 16612314925,
+    "independent_byte_comparison": "identical",
+    "json_bytes": 20555530,
+    "json_sha256": "5539a07b51b42680ad2a4a4e1cd9f55e8905bce76e463d247d5c4a167be86dbf",
+    "zip_bytes": 1694058,
+    "zip_sha256": "5a15250a1247a97e61b6db6aceace57286c4e12ea08fffacd2cadd40ed6cef0d"
+  },
+  "commit": "c0adea1386c3f53f4e4842ea15e864b6b9d86fe1",
+  "complete_workflow": "success",
+  "linux": [
+    {
+      "artifact": {
+        "digest": "sha256:ac2b6d9b36365fc709f77e88384071577270f70df3d217f864ff2fb4506d7d74",
+        "id": 16612078509,
+        "size": 3485
+      },
+      "image": "alpine:3.23",
+      "lane": "alpine",
+      "scope": "Linux userspace under the runner kernel; no physical device or boot qualification",
+      "status": "passed"
+    },
+    {
+      "artifact": {
+        "digest": "sha256:22de599c0c1352a9857433d20833464dce2d1a077fb56bfe31cd567beb2495d6",
+        "id": 16612840088,
+        "size": 3646
+      },
+      "image": "archlinux:base",
+      "lane": "arch",
+      "scope": "Linux userspace under the runner kernel; no physical device or boot qualification",
+      "status": "passed"
+    },
+    {
+      "artifact": {
+        "digest": "sha256:bc10c2e0257096ad3de88f0179ead04788fbd27b55fb6c30a9028f941d5e80c8",
+        "id": 16612267399,
+        "size": 3325
+      },
+      "image": "debian:13-slim",
+      "lane": "debian",
+      "scope": "Linux userspace under the runner kernel; no physical device or boot qualification",
+      "status": "passed"
+    },
+    {
+      "artifact": {
+        "digest": "sha256:29a5988eee3764dd1b0df215e8ca3cf1bac90d4f9dfb9e9ff3dd3c22f2167681",
+        "id": 16612137865,
+        "size": 3279
+      },
+      "image": "debian:12-slim",
+      "lane": "debian12",
+      "scope": "Linux userspace under the runner kernel; no physical device or boot qualification",
+      "status": "passed"
+    },
+    {
+      "artifact": {
+        "digest": "sha256:914d3a2a2e52fd188aa5eeb428b0f9280439e7e3e5541b4a1c751d49196873e4",
+        "id": 16611964904,
+        "size": 3695
+      },
+      "image": "registry.fedoraproject.org/fedora:44",
+      "lane": "fedora",
+      "scope": "Linux userspace under the runner kernel; no physical device or boot qualification",
+      "status": "passed"
+    },
+    {
+      "artifact": {
+        "digest": "sha256:284bcef2a0f4102b5c5be9076d6bdcb9b9312d0eda16ed2e3c878a2491faa944",
+        "id": 16612880393,
+        "size": 3584
+      },
+      "image": "rockylinux/rockylinux:9",
+      "lane": "rocky",
+      "scope": "Linux userspace under the runner kernel; no physical device or boot qualification",
+      "status": "passed"
+    },
+    {
+      "artifact": {
+        "digest": "sha256:c72730cd6f90414d8ebf968e24ab8feeeffa48206ace6bdbc23f62aa7b9c952f",
+        "id": 16612740281,
+        "size": 3571
+      },
+      "image": "rockylinux/rockylinux:10",
+      "lane": "rocky10",
+      "scope": "Linux userspace under the runner kernel; no physical device or boot qualification",
+      "status": "passed"
+    },
+    {
+      "artifact": {
+        "digest": "sha256:9a1430b6cc3d7ccfb116cfd31e07fa97f4fd6721d30af9357d79dde4d2a677ff",
+        "id": 16612227754,
+        "size": 4473
+      },
+      "image": "systemrescue-13.03-amd64.iso",
+      "lane": "systemrescue",
+      "scope": "Linux userspace under the runner kernel; no physical device or boot qualification",
+      "status": "passed"
+    },
+    {
+      "artifact": {
+        "digest": "sha256:59afcb7ba7b48d53da6e810f8da86cc614a69f1ca4f71db9aba620a2ccc63738",
+        "id": 16612675383,
+        "size": 3512
+      },
+      "image": "registry.access.redhat.com/ubi10/ubi:latest",
+      "lane": "ubi10",
+      "scope": "Linux userspace under the runner kernel; no physical device or boot qualification",
+      "status": "passed"
+    },
+    {
+      "artifact": {
+        "digest": "sha256:7602bcc74b2025cdb050a70000768ebf8b91a74b571740e1e0609b238dc15efa",
+        "id": 16612083447,
+        "size": 3365
+      },
+      "image": "registry.access.redhat.com/ubi8/ubi:8.10",
+      "lane": "ubi8",
+      "scope": "Linux userspace under the runner kernel; no physical device or boot qualification",
+      "status": "passed"
+    },
+    {
+      "artifact": {
+        "digest": "sha256:73d12865a0d3651ee807894625078e13ee8fe0fe1ea932a41d99e109e7767604",
+        "id": 16612570584,
+        "size": 3480
+      },
+      "image": "registry.access.redhat.com/ubi9/ubi:latest",
+      "lane": "ubi9",
+      "scope": "Linux userspace under the runner kernel; no physical device or boot qualification",
+      "status": "passed"
+    },
+    {
+      "artifact": {
+        "digest": "sha256:3d71079328a359c9b0009f86977b35214d7c0016388a4a7a08d50faf58b31758",
+        "id": 16612098252,
+        "size": 3415
+      },
+      "image": "ubuntu:24.04",
+      "lane": "ubuntu",
+      "scope": "Linux userspace under the runner kernel; no physical device or boot qualification",
+      "status": "passed"
+    }
+  ],
+  "python": [
+    {
+      "artifact": {
+        "digest": "sha256:7f5f4600a6f61be7882ccc4f763944edf235d22b2e8f1dc1a5fcdd9d67e58f57",
+        "id": 16612253572,
+        "size": 448146
+      },
+      "cli_cases": 51,
+      "errors": 0,
+      "experimental": false,
+      "failures": 0,
+      "interpreter": "3.10.22",
+      "methods": 2474,
+      "provision_method": "hosted-binary",
+      "series": "3.10",
+      "skips": 0,
+      "status": "passed"
+    },
+    {
+      "artifact": {
+        "digest": "sha256:d209926d809bc4e9c61d2480e1ad9fdcb2704f08322c1e9cd74dd538c01de6ab",
+        "id": 16612890928,
+        "size": 448016
+      },
+      "cli_cases": 51,
+      "errors": 0,
+      "experimental": false,
+      "failures": 0,
+      "interpreter": "3.11.18",
+      "methods": 2474,
+      "provision_method": "hosted-binary",
+      "series": "3.11",
+      "skips": 0,
+      "status": "passed"
+    },
+    {
+      "artifact": {
+        "digest": "sha256:ff805f6fda2b76902c28f97e3a7bdca3682d9314afdeaad3f033a0a40a1800e4",
+        "id": 16613161116,
+        "size": 448080
+      },
+      "cli_cases": 51,
+      "errors": 0,
+      "experimental": false,
+      "failures": 0,
+      "interpreter": "3.14.10",
+      "methods": 2474,
+      "provision_method": "hosted-binary",
+      "series": "3.14",
+      "skips": 0,
+      "status": "passed"
+    },
+    {
+      "artifact": {
+        "digest": "sha256:74793f1e42507c15b1df02f5844f7aa6b281758f82bd5922105ef888930b1e8d",
+        "id": 16612481805,
+        "size": 448076
+      },
+      "cli_cases": 51,
+      "errors": 0,
+      "experimental": false,
+      "failures": 0,
+      "interpreter": "3.15.2",
+      "methods": 2474,
+      "provision_method": "hosted-binary",
+      "series": "3.15",
+      "skips": 0,
+      "status": "passed"
+    },
+    {
+      "artifact": {
+        "digest": "sha256:d65c35107b297004fd36a483b28e8001ec1a54d93930973e252979ba7a8c01ec",
+        "id": 16612213838,
+        "size": 448359
+      },
+      "cli_cases": 51,
+      "errors": 0,
+      "experimental": true,
+      "failures": 0,
+      "interpreter": "3.16.0a2",
+      "methods": 2474,
+      "provision_method": "hosted-binary",
+      "series": "3.16",
+      "skips": 0,
+      "status": "passed"
+    },
+    {
+      "artifact": {
+        "digest": "sha256:29d4ddcbc05382303edcb70c1a0a7260a6798863d83119cd3fcd72d0664280eb",
+        "id": 16613206189,
+        "size": 448219
+      },
+      "cli_cases": 51,
+      "errors": 0,
+      "experimental": false,
+      "failures": 0,
+      "interpreter": "3.9.25",
+      "methods": 2474,
+      "provision_method": "hosted-binary",
+      "series": "3.9",
+      "skips": 0,
+      "status": "passed"
+    },
+    {
+      "artifact": {
+        "digest": "sha256:99ca6fd013bfe0cef1f756fd3adfd3fc9c2132c756630033fb8f69c1f1d6a1b2",
+        "id": 16612502864,
+        "size": 448612
+      },
+      "cli_cases": 51,
+      "errors": 0,
+      "experimental": false,
+      "failures": 0,
+      "interpreter": "3.13.18",
+      "methods": 2474,
+      "provision_method": "hosted-binary",
+      "series": "3.13",
+      "skips": 0,
+      "status": "passed"
+    },
+    {
+      "artifact": {
+        "digest": "sha256:dd8e102536c5e7474983f5319bfdc16a5619132215055efdd55e58779943be31",
+        "id": 16613360240,
+        "size": 448706
+      },
+      "cli_cases": 51,
+      "errors": 0,
+      "experimental": false,
+      "failures": 0,
+      "interpreter": "3.8.20",
+      "methods": 2474,
+      "provision_method": "verified-source",
+      "series": "3.8",
+      "skips": 0,
+      "status": "passed"
+    },
+    {
+      "admin_check_count": 149,
+      "admin_scope": "system",
+      "admin_uid": 0,
+      "artifact": {
+        "digest": "sha256:64530c48ccf61291aab3f1ee7a42483320f7499c23f7e2ebcbdb492be12e7652",
+        "id": 16612683761,
+        "size": 39759204
+      },
+      "cli_cases": 51,
+      "errors": 0,
+      "failures": 0,
+      "interpreter": "3.12.16",
+      "methods": 2474,
+      "native_checks": 67,
+      "native_commands": 68,
+      "native_status": "passed",
+      "package_verification_count": 12328,
+      "profile_cases": [
+        {
+          "case": "hdd-default",
+          "comparison": {
+            "cpu_seconds": {
+              "current_to_baseline_median_ratio": 1.1621568993132503,
+              "median_difference": 0.11825000000000008
+            },
+            "peak_rss_kib": {
+              "current_to_baseline_median_ratio": 1.0837254123915878,
+              "median_difference": 2954.0
+            },
+            "wall_seconds": {
+              "current_to_baseline_median_ratio": 1.1097410130194238,
+              "median_difference": 0.08451562249996414
+            }
+          }
+        },
+        {
+          "case": "ssd-default",
+          "comparison": {
+            "cpu_seconds": {
+              "current_to_baseline_median_ratio": 1.1480893027306043,
+              "median_difference": 0.11632200000000004
+            },
+            "peak_rss_kib": {
+              "current_to_baseline_median_ratio": 1.0805175726070742,
+              "median_difference": 2850.0
+            },
+            "wall_seconds": {
+              "current_to_baseline_median_ratio": 1.0967357027690814,
+              "median_difference": 0.08027310149998357
+            }
+          }
+        },
+        {
+          "case": "restricted-oem",
+          "comparison": {
+            "cpu_seconds": {
+              "current_to_baseline_median_ratio": 1.0166661294731802,
+              "median_difference": 0.006980500000000001
+            },
+            "peak_rss_kib": {
+              "current_to_baseline_median_ratio": 1.0486237488626025,
+              "median_difference": 1710.0
+            },
+            "wall_seconds": {
+              "current_to_baseline_median_ratio": 0.9124652448754157,
+              "median_difference": -0.04073276249994251
+            }
+          }
+        },
+        {
+          "case": "encrypted-read",
+          "comparison": {
+            "cpu_seconds": {
+              "current_to_baseline_median_ratio": 1.1598135810402037,
+              "median_difference": 0.08505950000000007
+            },
+            "peak_rss_kib": {
+              "current_to_baseline_median_ratio": 1.081035166204202,
+              "median_difference": 2862.0
+            },
+            "wall_seconds": {
+              "current_to_baseline_median_ratio": 1.0765482742224959,
+              "median_difference": 0.04415119749995711
+            }
+          }
+        },
+        {
+          "case": "plan-only-startup",
+          "comparison": {
+            "cpu_seconds": {
+              "current_to_baseline_median_ratio": 1.0513685306962504,
+              "median_difference": 0.016373000000000026
+            },
+            "peak_rss_kib": {
+              "current_to_baseline_median_ratio": 1.0115843042721306,
+              "median_difference": 346.0
+            },
+            "wall_seconds": {
+              "current_to_baseline_median_ratio": 0.9195682298751773,
+              "median_difference": -0.02948383400007515
+            }
+          }
+        }
+      ],
+      "profile_status": "passed",
+      "screen_contracts": 82,
+      "semantic_frame_bindings": 434,
+      "series": "3.12",
+      "skips": 0,
+      "source_verification_count": 35,
+      "status": "passed"
+    }
+  ],
+  "run_id": 48963863405,
+  "runtime_tree_sha256": "6fb33538dd4d9f36d0af8f180e4c8bfd330b5f9695f7d39296ac2d35f3421296",
+  "schema": 1,
+  "scope": "All 21 actual current lane artifacts plus official assembled validation artifact SHA-256 verified; independent assembly at the exact fetched c0adea1 source and actual deterministic ZIP produced byte-identical VALIDATION.json. Qualified automated software/representative userspace/isolated admin, not physical, boot, workshop operator or company acceptance.",
+  "successful_jobs": 23
+}

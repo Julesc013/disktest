@@ -4,7 +4,7 @@ DiskTest is a Linux workshop drive-testing and qualification tool. It identifies
 
 [Downloads](https://github.com/Julesc013/disktest/releases) · [Quick start](docs/QUICKSTART.md) · [Installation](docs/INSTALLATION.md) · [Support matrix](docs/SUPPORT_MATRIX.md)
 
-**Development status:** RC9 failed workshop field acceptance; its automated/public-delivery verification was not physical acceptance. The development branch contains [RC10 corrective implementations](docs/0.9.0/rc10/IMPLEMENTATION-STATUS-2026-12-12.md), but RC10 is not yet released or workshop-qualified. Consult the [current qualification record](docs/0.9.0/QUALIFICATION-STATUS.md) and use the version-specific documentation packaged with an existing published release.
+**Development status:** RC9 failed workshop field acceptance; its automated/public-delivery verification was not physical acceptance. The development branch contains [RC10 corrective implementations](docs/0.9.0/rc10/IMPLEMENTATION-STATUS-2026-12-12.md), but RC10 is not yet released or workshop-qualified. Consult the [resumed engineering report](docs/0.9.0/rc10/RESUMED-ENGINEERING-REPORT-2026-12-12.md), [final exact-source evidence](docs/0.9.0/rc10/FINAL-LOCAL-QUALIFICATION-c0adea1.md) and the [current qualification record](docs/0.9.0/QUALIFICATION-STATUS.md) and use the version-specific documentation packaged with an existing published release.
 
 ## Try it without a disk
 

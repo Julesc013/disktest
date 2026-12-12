@@ -115,6 +115,22 @@ class Field08Tests(unittest.TestCase):
                 self.assertFalse(any(command_contracts.command_effect(argv) in ("payload-write", "deallocate", "metadata")
                                      for argv in result["commands"]))
 
+    def test_missing_narrower_smart_response_does_not_fabricate_field_evidence(self):
+        row = next(row for row in REPLAY["raw_discovery_replays"]
+                   if row["serial"] == "FIELD08-022")
+        result = replay_capture(row)
+        self.assertEqual(result["serial"], row["serial"])
+        self.assertEqual(result["captured_smart_sha256"], row["smart_raw_sha256"])
+        self.assertEqual(result["missing_observations"], [{
+            "argv": ["smartctl", "--json=o", "-i", "-H", "-c", "-A", "-g", "security",
+                     "-l", "xerror,error", "-l", "xselftest,selftest", "/dev/sdz"],
+            "scope": "synthetic unavailable response; no corresponding captured bytes",
+        }])
+        self.assertTrue(result["reasons"])
+        self.assertFalse({"prepare", "front", "tail", "read", "zero", "discard"}.intersection(result["steps"]))
+        self.assertFalse(any(command_contracts.command_effect(argv) in ("payload-write", "deallocate", "metadata")
+                             for argv in result["commands"]))
+
     def test_all_22_conditional_plans_keep_oem_and_geometry_constraints(self):
         for row in CATALOG["cases"]:
             with self.subTest(serial=row["serial"]):

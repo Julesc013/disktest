@@ -1,0 +1,63 @@
+Synthetic PTY/event baseline; no device I/O.
+Source 6edb40049a7cc39f1e0315c314defee09bff0595
+Command: python3 -B -m unittest discover -s tests -p 'test_rc10_ui.py' -v
+Python 3.12.16; expected focus, fallback, compact pause, incident projection and coverage invalidation controls.
+
+test_canonical_projection_keeps_every_incident_transition_and_no_ansi (test_rc10_ui.RC10TerminalTests.test_canonical_projection_keeps_every_incident_transition_and_no_ansi) ... FAIL
+test_keyboard_focus_has_individual_sgr_span_and_deliberate_enter (test_rc10_ui.RC10TerminalTests.test_keyboard_focus_has_individual_sgr_span_and_deliberate_enter) ... FAIL
+test_live_progress_uses_cells_only_when_terminal_supports_them (test_rc10_ui.RC10TerminalTests.test_live_progress_uses_cells_only_when_terminal_supports_them) ...
+  test_live_progress_uses_cells_only_when_terminal_supports_them (test_rc10_ui.RC10TerminalTests.test_live_progress_uses_cells_only_when_terminal_supports_them) (term='xterm-256color', encoding='utf-8') ... FAIL
+test_pause_normal_contains_compact_coverage_and_reason_from_cached_state (test_rc10_ui.RC10TerminalTests.test_pause_normal_contains_compact_coverage_and_reason_from_cached_state) ... FAIL
+test_plain_keyboard_focus_remains_visible (test_rc10_ui.RC10TerminalTests.test_plain_keyboard_focus_remains_visible) ... ok
+test_range_invalidation_removes_current_progress_credit (test_rc10_ui.RC10TerminalTests.test_range_invalidation_removes_current_progress_credit) ... FAIL
+test_wide_combining_cell_count_controls (test_rc10_ui.RC10TerminalTests.test_wide_combining_cell_count_controls) ... ok
+
+======================================================================
+FAIL: test_canonical_projection_keeps_every_incident_transition_and_no_ansi (test_rc10_ui.RC10TerminalTests.test_canonical_projection_keeps_every_incident_transition_and_no_ansi)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests/test_rc10_ui.py", line 83, in test_canonical_projection_keeps_every_incident_transition_and_no_ansi
+    self.assertIn('I-one', live)
+AssertionError: 'I-one' not found in ''
+
+======================================================================
+FAIL: test_keyboard_focus_has_individual_sgr_span_and_deliberate_enter (test_rc10_ui.RC10TerminalTests.test_keyboard_focus_has_individual_sgr_span_and_deliberate_enter)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests/test_rc10_ui.py", line 23, in test_keyboard_focus_has_individual_sgr_span_and_deliberate_enter
+    self.assertIn('\x1b[1m> No [n] <\x1b[0m', child.text)
+AssertionError: '\x1b[1m> No [n] <\x1b[0m' not found in '\x1b[?2004h\r\x1b[2KArrows/Tab: focus | Enter: select | Esc: Back\r\n\r\x1b[2KYes [y] | > No [n] <\r\n\r\x1b[2K\x1b[1;36mPick fixture [No]: \x1b[0m'
+
+======================================================================
+FAIL: test_live_progress_uses_cells_only_when_terminal_supports_them (test_rc10_ui.RC10TerminalTests.test_live_progress_uses_cells_only_when_terminal_supports_them) (term='xterm-256color', encoding='utf-8')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests/test_rc10_ui.py", line 43, in test_live_progress_uses_cells_only_when_terminal_supports_them
+    self.assertEqual(bool(re.search('[█░]', child.text)), expected, child.text)
+AssertionError: False != True :
+[KTransfer [#####-----]  50.0% 2KiB/4KiB 2KiB/s ETA ~0m01s | 0m01s elapsed
+[K[18:00:11] Transfer [#####-----] 50.0% 2KiB/4KiB 2KiB/s ETA ~0m01s | 0m01s
+  elapsed
+RESTORED True
+
+
+======================================================================
+FAIL: test_pause_normal_contains_compact_coverage_and_reason_from_cached_state (test_rc10_ui.RC10TerminalTests.test_pause_normal_contains_compact_coverage_and_reason_from_cached_state)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests/test_rc10_ui.py", line 64, in test_pause_normal_contains_compact_coverage_and_reason_from_cached_state
+    self.assertIn(fact, output)
+AssertionError: 'Investigating a reported medium error' not found in '\nPause requested\n---------------\n  Target: Synthetic test disk\n  Activity: Full read\n  State: kernel-blocked\n  Attempt: none at this control boundary\n  Native worker: none at this control boundary\n  Recording: none\n  Log destination: none\n  Elapsed: 5.0s wall time; ownership retained\nSuspending userspace does not cancel queued I/O or prove persistence.\n'
+
+======================================================================
+FAIL: test_range_invalidation_removes_current_progress_credit (test_rc10_ui.RC10TerminalTests.test_range_invalidation_removes_current_progress_credit)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests/test_rc10_ui.py", line 102, in test_range_invalidation_removes_current_progress_credit
+    self.assertIn('4 KiB / 8 KiB confirmed (50.00%)', body)
+AssertionError: '4 KiB / 8 KiB confirmed (50.00%)' not found in '  HOLD  Full read — 8 KiB / 8 KiB confirmed (100.00%)\n'
+
+----------------------------------------------------------------------
+Ran 7 tests in 1.162s
+
+FAILED (failures=5)

@@ -558,13 +558,18 @@ def verify_extra_events(raw, kind):
                 'Direct control generations or decision identity were reused')
         for index, (shown, chosen) in enumerate(zip(presented, resolved), 1):
             quit_prompt = shown.get('label') == 'Quit this run?'
-            require(shown.get('default') == shown.get('escape') == 'no' and
+            schema = shown.get('control_schema', 1)
+            actions = ['yes', 'no'] if quit_prompt else ['yes', 'no', 'skip'] + (['details'] if schema == 2 else [])
+            meanings = ('quit','review') if quit_prompt else ('confirm','resume','skip') + (('details',) if schema == 2 else ())
+            require(type(schema) is int and schema in (1, 2) and
+                    type(chosen.get('control_schema', 1)) is int and chosen.get('control_schema', 1) == schema and
+                    schema == presented[0].get('control_schema', 1) and shown.get('default') == shown.get('escape') == 'no' and
                     shown.get('attempt') == chosen.get('attempt') == index and
                     shown.get('decision_id') == chosen.get('decision_id') and
                     shown.get('input_generation') == chosen.get('input_generation') and
                     shown.get('quit_confirmation') is quit_prompt and
-                    [a.get('key') for a in shown.get('actions', [])] == (['yes','no'] if quit_prompt else ['yes','no','skip']) and
-                    (chosen.get('canonical') in (('quit','review') if quit_prompt else ('confirm','resume','skip'))
+                    [a.get('key') for a in shown.get('actions', [])] == actions and
+                    (chosen.get('canonical') in meanings
                      if chosen.get('disposition') == 'accepted' else chosen.get('canonical') is None),
                     'Direct control action escaped its exact safe-default input generation')
         accepted = [p.get('canonical') for p in resolved if p.get('disposition') == 'accepted']

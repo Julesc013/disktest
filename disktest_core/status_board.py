@@ -4,16 +4,19 @@ No method in this module probes a device, pid or filesystem. A reported native
 worker, outstanding callback, external advisory subtree, firmware activity
 and journal writer are different custody/evidence classes.
 """
+import math
 import time
 
 from . import recording as recording_set
+from . import text_formatting
 
 
 def recording_snapshot(log, now):
     observed = {"path": getattr(log, "path", "") or "", "role": getattr(log, 'role', 'operator'),
                 "level": getattr(log, "level", "none"), "writer_pid": getattr(log, "_worker_pid", None),
                 "active": bool(getattr(log, "active", False)), "failed": bool(getattr(log, "failed", False)),
-                "closed": bool(getattr(log, "closed", False)), "discarded": bool(getattr(log, "discarded", False)),
+                "closed": bool(getattr(log, "closed", False)),
+                "closed_cleanly": bool(getattr(log, "closed_cleanly", False)), "discarded": bool(getattr(log, "discarded", False)),
                 "last_written_sequence": getattr(log, "last_written_sequence", 0),
                 "last_synchronized_sequence": getattr(log, "last_synchronized_sequence", 0)}
     pending = getattr(log, 'pending_io', None)
@@ -78,3 +81,108 @@ def additional_lines(board):
         if actor.get("summary"):
             summary += "; " + actor["summary"]
         yield actor["kind"], summary
+
+
+
+def pause_snapshot(runner, native=None, *, command="", show_details=False):
+    """Collect only cached procedure, worker and recording facts for controls.
+
+    The execution owner supplies current accepted coverage via a pure callback.
+    This presentation layer neither probes nor treats the snapshot as authority.
+    """
+    board = snapshot(runner, native, primary_present=True)
+    board['control_required'] = True
+    board['show_details'] = bool(show_details)
+    board['command'] = str(command)
+    context = getattr(runner, 'status_context', None)
+    if callable(context):
+        values = context()
+        if isinstance(values, dict):
+            fields = {}
+            for key in ('stage', 'reason', 'next_action', 'incident_id'):
+                if isinstance(values.get(key), str) and values[key]:
+                    fields[key] = values[key]
+            for key in ('confirmed_bytes', 'total_bytes', 'holes_bytes', 'round', 'round_limit'):
+                if type(values.get(key)) is int and values[key] >= 0:
+                    fields[key] = values[key]
+            remaining = values.get('remaining_seconds')
+            if type(remaining) in (int, float) and math.isfinite(remaining) and remaining >= 0:
+                fields['remaining_seconds'] = remaining
+            board['procedure'] = fields
+    return board
+
+
+def pause_lines(board, detailed=False):
+    """Canonical summary with optional technical details (also available in Debug)."""
+    procedure = board.get('procedure', {})
+    native = board.get('native')
+    log = board['recording']
+    if procedure:
+        if procedure.get('reason'):
+            yield 'Reason', procedure['reason'], 'strong'
+        if procedure.get('incident_id'):
+            yield 'Incident', procedure['incident_id'], 'activity'
+        confirmed, total = procedure.get('confirmed_bytes'), procedure.get('total_bytes')
+        if type(confirmed) is int and type(total) is int and 0 <= confirmed <= total and total > 0:
+            value = '%s / %s confirmed' % (text_formatting.readable_bytes(confirmed), text_formatting.readable_bytes(total))
+            holes = procedure.get('holes_bytes')
+            if type(holes) is int and 0 <= holes <= total:
+                value += '; %s unproved' % text_formatting.readable_bytes(holes)
+            yield 'Progress', value, 'strong'
+        if 'round' in procedure and 'round_limit' in procedure:
+            value = '%s/%s rounds' % (procedure['round'], procedure['round_limit'])
+            if 'remaining_seconds' in procedure:
+                value += ' · %.0fs left' % procedure['remaining_seconds']
+            yield 'Recovery', value, 'recovery'
+        if procedure.get('next_action'):
+            yield 'Next', procedure['next_action'], 'strong'
+    # A raw transfer count is a distinct observation even when proof is absent.
+    if not detailed and native and native.get('reported_bytes') is not None:
+        value = '%s reported' % text_formatting.readable_bytes(native['reported_bytes'])
+        if type(native.get('expected_bytes')) is int:
+            value += ' / %s' % text_formatting.readable_bytes(native['expected_bytes'])
+        yield 'In flight', value + '; not accepted coverage', 'activity'
+    if detailed:
+        if native is None:
+            yield 'Attempt', 'none at this control boundary', 'normal'
+            yield 'Native worker', 'none at this control boundary', 'normal'
+        else:
+            yield 'Attempt', native.get('command_id', 'unknown'), 'normal'
+            yield 'Native worker', 'PID %s / group %s; %s' % (
+                native.get('pid', 'unknown'), native.get('pgid', 'unknown'), native.get('process_model', 'unknown')), 'normal'
+            states = native.get('observed_task_states')
+            observed = ('not yet observed; suspension is unconfirmed' if states is None else
+                        ', '.join('%s=%s' % (state, count) for state, count in sorted(states.items()))
+                        if states else 'no live tasks observed; output/result may still be settling')
+            yield 'Task states', observed, 'normal'
+            age = native.get('no_increase_active_seconds')
+            output = ('last native output %.1fs ago' % native['output_age_seconds']
+                      if native.get('output_observed') else 'no native output yet')
+            progress = ('byte progress not yet reported' if native.get('reported_bytes') is None else
+                        'no increase observed; byte watchdog not started' if age is None else
+                        'no byte increase for %.1fs active time' % age)
+            yield 'Freshness', output + '; ' + progress, 'normal'
+            remaining = native.get('deadline_remaining_seconds')
+            yield 'Deadline', 'none for this command' if remaining is None else (
+                '%.1fs active time remaining; confirmed pauses excluded' % remaining), 'normal'
+        destination = log['path'] or 'not established'
+        if log['discarded'] or log['level'] == 'none':
+            recording_text, destination = 'none', 'none'
+        elif log['failed']:
+            recording_text = 'failed; evidence delivery is incomplete'
+        elif log['closed']:
+            recording_text = 'closed; final synchronization %s' % ('confirmed' if log['closed_cleanly'] else 'unconfirmed')
+        elif not log['active']:
+            recording_text = '%s; buffered before destination; no file open' % log['level']
+            destination = 'not selected; no file open'
+        else:
+            writer = log['writer_pid']
+            recording_text = '%s; %s; acknowledged event %s, synchronized event %s' % (
+                log['level'], 'writer PID %s' % writer if writer is not None else 'no isolated writer',
+                log['last_written_sequence'], log['last_synchronized_sequence'])
+        yield 'Recording', recording_text, 'warning' if log['failed'] else 'normal'
+        yield 'Log destination', destination, 'normal'
+    elif log['failed']:
+        yield 'Recording', 'failed; evidence delivery is incomplete', 'warning'
+    for label, value in additional_lines(board):
+        yield label, value, 'activity'

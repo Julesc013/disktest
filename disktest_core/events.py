@@ -222,7 +222,8 @@ def render_records(event, level):
     if level == 'debug':
         return ((event.json_line, {'layout': 'raw'}),)
     if event.blocks is not None:
-        return tuple((block.text, {'role': block.role, 'layout': block.layout})
+        return tuple((block.text, {'role': block.role, 'layout': block.layout,
+                                  **({'transfer': block.live_transfer} if block.live_transfer is not None else {})})
                      for block in event.blocks if block.visible(level))
     data = event.as_dict()
     category, kind, payload = data['category'], data['kind'], data['payload']
@@ -259,6 +260,13 @@ def render_records(event, level):
         return human(body, {'role': 'success' if payload['status'] == 'COMPLETE' else 'warning'})
     if kind == 'stage.terminal':
         return ()
+    if kind == 'incident.transition':
+        return tuple((body + '\n', {'role': role, 'layout': 'text'})
+                     for body, role in transcript.incident_rows(payload))
+    if kind == 'pause.snapshot':
+        return tuple(('  %s: %s\n' % (label, text_formatting.safe_text(value)),
+                      {'role': role, 'layout': 'field', 'label': label + ':'})
+                     for label, value, role in status_board.pause_lines(payload, level == 'verbose' or payload.get('show_details')))
     if kind == 'activity.snapshot':
         lines = ''.join('  %s: %s\n' % (label, text_formatting.safe_output(value))
                         for label, value in status_board.additional_lines(payload))

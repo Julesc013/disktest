@@ -331,6 +331,7 @@ class ControlInput:
             return
         width = self.ui.width
         rows = []
+        styled_rows = {}
         escape = ('stay here' if self.panel.escape == 'stay' else
                   'No' if self.panel.escape == 'no' else 'Back')
         if self.notice:
@@ -340,7 +341,10 @@ class ControlInput:
             if self.show_navigation:
                 rows.extend(text_formatting.wrap_cells(help_line, width))
             if self.panel.show_choices:
-                rows.extend(text_formatting.wrap_cells(text_formatting.safe_text(self.ui.choice_text(self.panel, self.focus)), width))
+                wrapped = text_formatting.wrap_role_spans(self.ui.choice_spans(self.panel, self.focus), width)
+                for runs in wrapped:
+                    styled_rows[len(rows)] = "".join(self.ui._role(text, role) for text, role in runs)
+                    rows.append("".join(text for text, _role in runs))
             selected = self.panel.actions[self.focus].key
         else:
             if self.show_navigation:
@@ -363,7 +367,7 @@ class ControlInput:
         total = max(old_rows, len(rows))
         for index in range(total):
             row = rows[index] if index < len(rows) else ''
-            self.ui._emit('\r\x1b[2K' + (self.ui._role(row, 'section') if index >= prompt_start else row) + ('\n' if index + 1 < total else ''))
+            self.ui._emit('\r\x1b[2K' + (self.ui._role(row, 'section') if index >= prompt_start else styled_rows.get(index, row)) + ('\n' if index + 1 < total else ''))
         if total > len(rows):
             self.ui._emit('\x1b[1A' * (total - len(rows)))
         self.rows, self.size = len(rows), size
@@ -759,7 +763,8 @@ class UI:
         return self.output in ("verbose", "debug")
 
     def _refresh_terminal(self):
-        stream = self.silent_control_stream if self.output == 'none' and self.silent_control_stream is not None else self.stream
+        stream = (self.control_stream if self.output == 'debug' and self.control_stream is not None else
+                  self.silent_control_stream if self.output == 'none' and self.silent_control_stream is not None else self.stream)
         try:
             tty = bool(stream.isatty())
         except (AttributeError, OSError, ValueError):
@@ -777,9 +782,19 @@ class UI:
         auto_color = tty and known_ansi and not term.startswith(("vt100", "vt102", "vt220")) and "NO_COLOR" not in os.environ
         self.color = self.color_mode == "always" or (self.color_mode == "auto" and auto_color)
         self.live = tty and known_ansi and self.progress_mode != "plain" and self.width >= 32 and self.height >= 3
+        self.unicode_cells = False
+        if tty and known_ansi and not term.startswith(("vt100", "vt102", "vt220")):
+            try:
+                "█░─│╭╮╰╯".encode(getattr(stream, 'encoding', None) or 'ascii')
+            except (UnicodeError, LookupError):
+                pass
+            else:
+                self.unicode_cells = True
 
     def _terminal_text(self, text):
-        encoding = getattr(self.stream, "encoding", None) or "utf-8"
+        stream = (self.control_stream if self.output == 'debug' and self.control_stream is not None else
+                  self.silent_control_stream if self.output == 'none' and self.silent_control_stream is not None else self.stream)
+        encoding = getattr(stream, "encoding", None) or "utf-8"
         try:
             return str(text).encode(encoding, "backslashreplace").decode(encoding)
         except LookupError:
@@ -904,7 +919,19 @@ class UI:
                 self._control.end_region()
             if self._progress_active and self._progress_width != self.width:
                 self._clear_progress_row()
-            row = text_formatting.clip_cells(self._terminal_text(metadata.get('progress_row', body.splitlines()[0])), self.width - 1)
+            transfer = metadata.get('transfer')
+            if isinstance(transfer, dict):
+                label = text_formatting.safe_text(transfer.get('label', 'Transfer'))
+                if transfer.get('confirmed') is True:
+                    row = text_formatting.confirmed_transfer(
+                        transfer['done'], transfer['total'], transfer['reported'], transfer.get('elapsed'),
+                        self.width - 1, label, self.unicode_cells)
+                else:
+                    row = text_formatting.compact_transfer(transfer['done'], transfer['total'],
+                        transfer.get('elapsed'), self.width - 1, label, self.unicode_cells)
+            else:
+                row = metadata.get('progress_row', body.splitlines()[0])
+            row = text_formatting.clip_cells(self._terminal_text(row), self.width - 1)
             self._emit('\r\033[K' + self._role(row, 'activity'))
             self._progress_active, self._progress_width = True, self.width
             self._progress_last_shown = now
@@ -1102,14 +1129,21 @@ class UI:
         return panel.label + (" [" + str(label) + "]" if label != "" else "") + ": "
 
     @staticmethod
-    def choice_text(panel, focus=None):
-        """One complete visible action strip, separate from the input line."""
-        choices = []
+    def choice_spans(panel, focus=None):
+        """Code-owned focus role spans; original labels and keys are unchanged."""
+        spans = []
         for index, action in enumerate(panel.actions):
             shortcut = action.mnemonic or (action.key if action.key.lower() != action.label.lower() else "")
-            label = action.label + (" [" + shortcut + "]" if shortcut else "")
-            choices.append("> " + label + " <" if index == focus else label)
-        return " | ".join(choices)
+            label = text_formatting.safe_text(action.label + (" [" + shortcut + "]" if shortcut else ""))
+            if index:
+                spans.append((" | ", "normal"))
+            spans.append(("> " + label + " <", "strong") if index == focus else (label, "normal"))
+        return spans
+
+    @staticmethod
+    def choice_text(panel, focus=None):
+        """One complete visible action strip, separate from the input line."""
+        return "".join(text for text, _role in UI.choice_spans(panel, focus))
 
     def _new_dialogue_id(self):
         self._decision_sequence += 1

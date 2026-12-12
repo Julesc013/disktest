@@ -661,7 +661,10 @@ def cases():
             required=("DEVELOPMENT FIXTURE: " + fault, message,
                       "no automatic recovery companion"))
         bind(name, **{"refusal": select("Logging setup"), "opt-out": select("Device")})
-    add("journal-fault-volatile-backing", scenario="sata-ssd", script=(
+    # The independent destination review now follows the volatile warning.
+    # Use a real taller terminal so the original warning remains on-screen at
+    # the first work-order decision, rather than substituting historical bytes.
+    add("journal-fault-volatile-backing", scenario="sata-ssd", rows=90, script=(
         ("Log level", "debug"), ("Log destination", "__CASE_DIR__/activity.jsonl")),
         images=("conclusion",), journal_fault="volatile-backing", retained_logs=("activity.jsonl",),
         required=("DEVELOPMENT FIXTURE: volatile-backing", "volatile memory storage",

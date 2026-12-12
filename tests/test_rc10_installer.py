@@ -7,12 +7,16 @@ import hashlib
 import json
 import os
 from pathlib import Path
+import pty
 import re
+import select
 import shutil
 import subprocess
 import sys
 import tempfile
+import time
 import unittest
+from unittest import mock
 import zipfile
 
 from test_install_090 import installer, ROOT
@@ -96,6 +100,19 @@ class RC10InstallerTests(unittest.TestCase):
         self.assertEqual(missing.read_bytes(), original)
         self.assertEqual(self.command("doctor", "--smoke", managed=True)["status"], "observed")
 
+    def test_repair_exact_mode_drift(self):
+        self.install()
+        entry = self.prefix / "bin/disktest"
+        original = entry.read_bytes()
+        entry.chmod(0o644)
+        preview = self.command("repair", "--source", str(self.source))
+        row = next(row for row in preview["actions"] if row["path"] == str(entry))
+        self.assertEqual(row["action"], "replace")
+        self.assertEqual(entry.stat().st_mode & 0o777, 0o644)
+        self.assertTrue(self.command("repair", "--source", str(self.source), "--apply")["verified"])
+        self.assertEqual(entry.stat().st_mode & 0o777, 0o755)
+        self.assertEqual(entry.read_bytes(), original)
+
     def test_repair_does_not_silently_replace_changed_bytes(self):
         self.install()
         entry = self.prefix / "bin/disktest"
@@ -104,6 +121,25 @@ class RC10InstallerTests(unittest.TestCase):
         refused = self.command("repair", "--source", str(self.source), "--apply", expected=2)
         self.assertIn("preserved", refused)
         self.assertEqual(entry.read_bytes(), changed)
+
+    def test_explicit_modified_repair_retains_exact_before_image(self):
+        self.install()
+        entry = self.prefix / "bin/disktest"
+        original = entry.read_bytes()
+        changed = original + b"\n# intentional operator annotation\n"
+        entry.write_bytes(changed)
+        preview = self.command("repair", "--source", str(self.source), "--replace-modified")
+        self.assertFalse(preview["applied"])
+        row = next(row for row in preview["actions"] if row["path"] == str(entry))
+        self.assertEqual(row["before_sha256"], hashlib.sha256(changed).hexdigest())
+        self.assertEqual(row["after_sha256"], hashlib.sha256(original).hexdigest())
+        self.assertEqual(entry.read_bytes(), changed)
+        repaired = self.command("repair", "--source", str(self.source), "--replace-modified", "--apply")
+        self.assertEqual(entry.read_bytes(), original)
+        history = self.prefix / "share/disktools/transactions" / repaired["transaction"]
+        journal = json.loads((history / "journal.json").read_bytes())
+        row = next(row for row in journal["entries"] if row["path"] == str(entry))
+        self.assertEqual((history / (str(row["index"]) + ".before")).read_bytes(), changed)
 
     def test_reinstall_requires_existing_matching_version(self):
         self.install()
@@ -177,6 +213,45 @@ class RC10InstallerTests(unittest.TestCase):
             self.assertEqual(self.prefix.exists(), bool(flags))
         self.assertTrue(self.command("doctor", "--smoke", managed=True)["executables_launched"])
 
+    def test_documented_zip_entry_interactive_confirmation_default_cancel(self):
+        archive, sha = self.archive()
+        guide = (ROOT / "docs/INSTALLATION.md").read_text()
+        loader = re.search(r"-c '(# DiskTest verified ZIP entry\n.*?)' \\", guide, re.DOTALL).group(1)
+        args = [sys.executable, "-I", "-S", "-B", "-c", loader, str(archive), sha,
+                "setup", "--scope", "custom", "--prefix", str(self.prefix)]
+        for answer, installed in ((b"\n", False), (b"APPLY\n", True)):
+            master, slave = pty.openpty()
+            process = subprocess.Popen(args, stdin=slave, stdout=slave, stderr=slave)
+            try:
+                os.close(slave)
+                raw, answered = bytearray(), False
+                deadline = time.monotonic() + 20
+                while time.monotonic() < deadline:
+                    if not select.select([master], [], [], 0.1)[0]:
+                        if process.poll() is not None:
+                            break
+                        continue
+                    try:
+                        chunk = os.read(master, 4096)
+                    except OSError:
+                        break  # PTY closed on Linux.
+                    if not chunk:
+                        break
+                    raw.extend(chunk)
+                    if not answered and b"Type APPLY to commit this plan [cancel]" in raw:
+                        self.assertFalse(self.prefix.exists())
+                        os.write(master, answer)
+                        answered = True
+                self.assertTrue(answered, raw[-1000:])
+                self.assertEqual(process.wait(timeout=5), 0, raw[-1000:])
+                self.assertEqual(self.prefix.exists(), installed)
+                self.assertIn(b"Status: committed" if installed else b"Preview only", raw)
+            finally:
+                os.close(master)
+                if process.poll() is None:
+                    process.terminate()
+                    process.wait(timeout=5)
+
     def test_purge_only_explicit_rolled_back_history_and_preserves_unrelated(self):
         installed = self.install()
         tx = installed["transaction"]
@@ -202,3 +277,39 @@ class RC10InstallerTests(unittest.TestCase):
         unknown.write_bytes(b"retained note")
         self.command("purge", "--transaction", tx, "--confirm-purge", tx, "--apply", expected=2)
         self.assertEqual(unknown.read_bytes(), b"retained note")
+
+    def test_interrupted_purge_remains_visible_and_never_claims_complete(self):
+        tx = self.install()["transaction"]
+        self.command("rollback", "--transaction", tx, "--apply")
+        with installer.Transaction(self.prefix) as transaction:
+            with mock.patch.object(installer, "durable_unlink", side_effect=OSError("fixture interruption")):
+                with self.assertRaisesRegex(installer.InstallError, "purge incomplete"):
+                    transaction.purge_history(tx, ["disktest"], apply=True, confirmation=tx)
+        status = self.command("status", expected=2)
+        self.assertEqual(status["status"], "attention")
+        pending = status["pending_history_purges"]
+        self.assertEqual(len(pending), 1)
+        self.assertTrue((Path(pending[0]) / "journal.json").is_file())
+
+    def test_managed_waiting_process_is_observed_and_maintenance_deferred(self):
+        (self.source / "disktest.py").write_text(
+            "VERSION='0.9.0-rc.10'\nimport sys,time\n"
+            "if '--fixture-wait' in sys.argv:\n    print('ready',flush=True)\n    time.sleep(20)\n"
+            "else:\n    print('disktest '+VERSION)\n")
+        installed = self.install()
+        process = subprocess.Popen([str(self.prefix / "bin/disktest"), "--fixture-wait"],
+                                   stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+        try:
+            self.assertTrue(select.select([process.stdout], [], [], 5)[0], "Managed fixture failed to start")
+            self.assertEqual(process.stdout.readline().strip(), "ready")
+            self.assertIsNone(process.poll())
+            status = self.command("status")
+            self.assertIn("active managed process " + str(process.pid), status["products"][0]["managed_process_observation"])
+            self.command("reinstall", "--source", str(self.source), "--apply", expected=2)
+            self.command("uninstall", "--apply", expected=2)
+            self.command("rollback", "--transaction", installed["transaction"], "--apply", expected=2)
+            self.assertIsNone(process.poll())
+        finally:
+            if process.poll() is None:
+                process.terminate()
+            process.communicate(timeout=5)

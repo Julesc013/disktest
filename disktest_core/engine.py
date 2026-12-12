@@ -406,7 +406,14 @@ def _run_main(argv=None, ui=None):
                 helper_ui.field("Outstanding native intents", len(report["outstanding_commands"]))
                 helper_ui.field("Outstanding local intents", len(report["outstanding_local_io"]))
                 helper_ui.field("Historical coverage records", report["historical_coverage_records"])
-                helper_ui.text("Inspecting a history grants no permission or accepted coverage. A new run requires fresh review.")
+                for row in report["historical_coverage"]:
+                    helper_ui.field("%s / %s" % (row["step"], row["kind"]),
+                        "%d earlier accepted; %d last-recorded not invalidated; %d without historical proof (bytes)" %
+                        (row["historical_accepted_bytes"], row["last_recorded_current_bytes"], row["unverified_historical_bytes"]))
+                helper_ui.text("Complements refer to the exposed capacity, not necessarily the selected sample size. "
+                    "Last-recorded intervals do not establish current media contents; inspect --json lists bounded exact intervals. "
+                    "Inspecting grants no permission or runtime credit.")
+
             return 0
         if args.doctor or args.doctor_json:
             from . import host as host_module

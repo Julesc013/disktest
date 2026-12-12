@@ -290,6 +290,196 @@ def _pairs(pairs):
     return data
 
 
+# Known whole-device obligations and sample evidence kinds. The complement of
+# each group below is against exposed capacity, not an inferred requirement
+# for sample stages (whose exact reviewed interval can be smaller).
+HISTORICAL_KINDS = {
+    "front": ("read", "write", "compare", "persist"),
+    "tail": ("read", "write", "compare", "persist"),
+    "zero": ("write", "persist"),
+    "read": ("read",),
+    "compare": ("read", "compare"),
+    "discard": ("deallocate",),
+}
+HISTORICAL_INTERVAL_OUTPUT_LIMIT = 4096
+
+
+def _merge_intervals(intervals):
+    merged = []
+    for lo, hi in sorted(intervals):
+        if merged and lo <= merged[-1][1]:
+            merged[-1][1] = max(merged[-1][1], hi)
+        else:
+            merged.append([lo, hi])
+    return merged
+
+
+def _complement(intervals, start, end):
+    missing = []
+    cursor = start
+    for lo, hi in intervals:
+        if cursor < lo:
+            missing.append([cursor, lo])
+        cursor = max(cursor, hi)
+    if cursor < end:
+        missing.append([cursor, end])
+    return missing
+
+
+class HistoricalCoverage:
+    """Reconcile historical receipt references without trusting old effects.
+
+    Inputs remain bounded by the job reader's byte/record limits. Collect
+    invalidations and process sorted once per proof; no quadratic repeated
+    interval reconstruction. The public summary has its own interval budget.
+    """
+    def __init__(self, header):
+        target = header.get("target")
+        plan = header.get("plan")
+        if not isinstance(target, dict) or not isinstance(plan, list) or len(plan) > 32:
+            raise runtime_errors.CheckError("Job historical coverage geometry or plan is malformed")
+        self.capacity, self.logical = target.get("size"), target.get("logical")
+        if (type(self.capacity) is not int or type(self.logical) is not int
+                or not 0 < self.logical <= self.capacity <= 2**63 - 1 or self.capacity % self.logical):
+            raise runtime_errors.CheckError("Job historical coverage geometry is malformed")
+        keys = []
+        for step in plan:
+            if not isinstance(step, dict) or not isinstance(step.get("key"), str):
+                raise runtime_errors.CheckError("Job historical coverage plan is malformed")
+            keys.append(step["key"])
+        if len(set(keys)) != len(keys):
+            raise runtime_errors.CheckError("Job historical plan repeats a stage")
+        epoch = target.get("epoch")
+        if not isinstance(epoch, str) or not epoch or len(epoch) > 128:
+            raise runtime_errors.CheckError("Job historical target epoch is malformed")
+        self.stages = set(keys)
+        self.epochs = {epoch}
+        self.groups = {(step, kind, epoch) for step in keys for kind in HISTORICAL_KINDS.get(step, ())}
+        self.scopes = {}
+        self.proofs = {}
+        self.observations = {}
+        self.successful = set()
+
+    def target(self, payload):
+        epoch = payload.get("epoch")
+        if (isinstance(epoch, str) and 0 < len(epoch) <= 128
+                and payload.get("size") == self.capacity and payload.get("logical") == self.logical):
+            self.epochs.add(epoch)
+
+    def observation(self, payload, commands):
+        key = payload.get("command_id")
+        if (not isinstance(key, str) or key not in commands or key in self.observations
+                or payload.get("id") != key):
+            raise runtime_errors.CheckError("Historical observation lacks its unique outstanding command intent")
+        self.observations[key] = (
+            type(payload.get("status")) is int and payload["status"] == 0
+            and payload.get("complete") is True and payload.get("actor_state") == "terminated"
+            and not payload.get("cleanup_causes"),
+            payload.get("target_epoch"),
+        )
+
+    def settle(self, payload):
+        key = payload.get("command_id")
+        if (payload.get("actor_state") == "terminated" and type(payload.get("status")) is int
+                and payload["status"] == 0 and not payload.get("cleanup_causes")
+                and not any(payload.get(flag) for flag in ("interrupted", "timed_out", "skipped", "capture_truncated", "stalled"))
+                and self.observations.get(key, (False,))[0]):
+            self.successful.add(key)
+
+    def range(self, payload):
+        start, length = payload.get("range_start"), payload.get("range_bytes")
+        if (type(start) is not int or type(length) is not int or start < 0 or length <= 0
+                or start + length > self.capacity or start % self.logical or length % self.logical):
+            raise runtime_errors.CheckError("Job historical coverage interval is invalid")
+        group = (payload.get("step"), payload.get("kind"), payload.get("target_epoch"))
+        if (any(not isinstance(part, str) for part in group) or group[0] not in self.stages
+                or group[1] not in ("read", "write", "compare", "persist", "deallocate") or group[2] not in self.epochs):
+            raise runtime_errors.CheckError("Job historical coverage has no reviewed operation, kind or target epoch")
+        return group, start, start + length
+
+    def accept(self, payload):
+        group, lo, hi = self.range(payload)
+        scope = payload.get("scope")
+        if not isinstance(scope, dict) or set(scope) != {"endpoint", "parent_endpoint", "base_offset", "extent"}:
+            raise runtime_errors.CheckError("Historical coverage lacks an explicit endpoint scope")
+        endpoint, parent, base, extent = (scope[name] for name in ("endpoint", "parent_endpoint", "base_offset", "extent"))
+        if (any(not isinstance(value, str) or not value or len(value) > 4096 for value in (endpoint, parent))
+                or type(base) is not int or type(extent) is not int or base < 0 or extent <= 0
+                or base % self.logical or extent % self.logical or not base <= lo < hi <= base + extent <= self.capacity):
+            raise runtime_errors.CheckError("Historical coverage exceeds its recorded endpoint scope")
+        self.groups.add(group)
+        if len(self.groups) > 160:
+            raise runtime_errors.CheckError("Historical coverage stage/epoch grouping exceeds inspection bound")
+        scope_key = (endpoint, parent, base, extent)
+        scopes = self.scopes.setdefault(group, set())
+        if not scope_key in scopes and len(scopes) >= 32:
+            raise runtime_errors.CheckError("Historical coverage endpoint scopes exceed inspection bound")
+        scopes.add(scope_key)
+        identifier, sources = payload.get("id"), payload.get("source_observation_ids")
+        if (not isinstance(identifier, str) or not identifier or identifier in self.proofs
+                or payload.get("capacity") != self.capacity or payload.get("logical") != self.logical):
+            raise runtime_errors.CheckError("Job historical coverage proof identity or geometry is invalid")
+        if (not isinstance(sources, list) or not sources or len(sources) > RECORD_COUNT_LIMIT
+                or any(not isinstance(key, str) for key in sources) or len(sources) != len(set(sources))
+                or any(key not in self.successful or self.observations[key][1] != payload.get("target_epoch")
+                       for key in sources)):
+            raise runtime_errors.CheckError("Historical coverage references missing, unsuccessful or different-epoch settled observations")
+        dependencies = payload.get("dependencies")
+        if (not isinstance(dependencies, list) or any(not isinstance(key, str) or key not in self.proofs
+                                                    for key in dependencies)):
+            raise runtime_errors.CheckError("Historical coverage has missing prerequisite proof")
+        if any(self.proofs[key][0] != (group[0], "write", group[2])
+               or self.proofs[key][1:3] != (lo, hi) for key in dependencies):
+            raise runtime_errors.CheckError("Historical coverage prerequisite has a different range or stage")
+        self.proofs[identifier] = (group, lo, hi, [])
+
+    def invalidate(self, payload):
+        group, lo, hi = self.range(payload)
+        identifier = payload.get("previous_proof_id")
+        if not isinstance(identifier, str) or identifier not in self.proofs:
+            raise runtime_errors.CheckError("Historical invalidation references a nonexistent coverage proof")
+        previous = self.proofs[identifier]
+        if group != previous[0] or not previous[1] <= lo < hi <= previous[2]:
+            raise runtime_errors.CheckError("Historical coverage invalidation exceeds its source proof")
+        previous[3].append((lo, hi))
+
+    def summarize(self, *, include_intervals=True):
+        historic = {group: [] for group in self.groups}
+        current = {group: [] for group in self.groups}
+        for group, lo, hi, removed in self.proofs.values():
+            historic[group].append((lo, hi))
+            ordered = sorted(removed)
+            if any(left[1] > right[0] for left, right in zip(ordered, ordered[1:])):
+                raise runtime_errors.CheckError("Historical coverage invalidations overlap an already removed proof")
+            current[group].extend(_complement(ordered, lo, hi))
+        output, interval_count = [], 0
+        for group in sorted(self.groups):
+            old, remaining = _merge_intervals(historic[group]), _merge_intervals(current[group])
+            unverified = _complement(old, 0, self.capacity)
+            scope_set = self.scopes.get(group, set())
+            row = {"step": group[0], "kind": group[1], "target_epoch": group[2], "exposed_capacity_bytes": self.capacity,
+                   "endpoint_scope_count": len(scope_set),
+                   "endpoint_scope_sample": [{name: value for name, value in zip(
+                       ("endpoint", "parent_endpoint", "base_offset", "extent"), scope)}
+                       for scope in sorted(scope_set)[:2] if include_intervals and
+                       sum(len(name) for name in scope[:2]) <= 256],
+                   "historical_accepted_bytes": sum(hi - lo for lo, hi in old),
+                   "last_recorded_current_bytes": sum(hi - lo for lo, hi in remaining),
+                   "unverified_historical_bytes": sum(hi - lo for lo, hi in unverified)}
+            intervals = {"historical_intervals": old, "last_recorded_current_intervals": remaining,
+                         "unverified_historical_intervals": unverified}
+            needed = sum(len(v) for v in intervals.values())
+            detail_available = include_intervals and interval_count + needed <= HISTORICAL_INTERVAL_OUTPUT_LIMIT
+            for key, value in intervals.items():
+                row[key] = value if detail_available else None
+                row[key + "_count"] = len(value)
+            if detail_available:
+                interval_count += needed
+            row["complete_interval_detail"] = detail_available
+            output.append(row)
+        return output
+
+
 def inspect_job(path, identity, *, device=None, simulated=False, include_sample=True):
     """Check a single private record using held no-follow descriptors.
 
@@ -317,7 +507,7 @@ def inspect_job(path, identity, *, device=None, simulated=False, include_sample=
                     or before.st_size > FILE_LIMIT):
                 raise runtime_errors.CheckError("Job record is not the intended account's bounded private regular file")
             sequence, digest, torn = 0, INITIAL_HASH, False
-            header, closure = None, None
+            header, closure, historical = None, None, None
             commands, local = set(), set()
             seen_commands, seen_local, launched = set(), set(), set()
             accepted, verified_bytes = 0, 0
@@ -364,6 +554,7 @@ def inspect_job(path, identity, *, device=None, simulated=False, include_sample=
                         if type(updated_unix) not in (int, float):
                             raise runtime_errors.CheckError("Job creation clock is malformed")
                         header = payload
+                        historical = HistoricalCoverage(header)
                     elif kind == "job.open":
                         raise runtime_errors.CheckError("Job history has duplicate opening record")
                     if kind == "command.intent":
@@ -377,10 +568,15 @@ def inspect_job(path, identity, *, device=None, simulated=False, include_sample=
                         if key not in commands or key in launched:
                             raise runtime_errors.CheckError("Job launch lacks a unique intent")
                         launched.add(key)
+                    elif kind == "target.context":
+                        historical.target(payload)
+                    elif kind == "observation.terminal":
+                        historical.observation(payload, commands)
                     elif kind == "command.settled":
                         key = payload.get("command_id")
                         if key not in commands:
                             raise runtime_errors.CheckError("Job settlement lacks an outstanding intent")
+                        historical.settle(payload)
                         if payload.get("actor_state") in ("terminated", "not-launched"):
                             commands.remove(key)
                     elif kind == "local.intent":
@@ -402,7 +598,13 @@ def inspect_job(path, identity, *, device=None, simulated=False, include_sample=
                         if active_stage == payload.get("key"):
                             active_stage = ""
                     elif kind.startswith("coverage."):
-                        accepted += kind == "coverage.accepted"
+                        if kind == "coverage.accepted":
+                            historical.accept(payload)
+                            accepted += 1
+                        elif kind == "coverage.invalidated":
+                            historical.invalidate(payload)
+                        else:
+                            raise runtime_errors.CheckError("Unsupported historical coverage record")
                         if include_sample and len(coverage_events) < 32 and len(raw) <= 4096:
                             coverage_events.append({"kind": kind, "sequence": sequence, "payload": payload})
                     elif kind == "job.close":
@@ -433,6 +635,7 @@ def inspect_job(path, identity, *, device=None, simulated=False, include_sample=
                 raise runtime_errors.CheckError("Selected job filename disagrees with the historical ID")
             clean = bool(closure and not torn and not commands and not local
                          and closure.get("execution_returned") and not closure.get("worker_observed_active"))
+            reviewed_coverage = historical.summarize(include_intervals=include_sample)
             return {"schema_version": SCHEMA, "report_type": "historical_job_inspection",
                     "job_id": header["job_id"], "path": str(path),
                     "status": "closed" if clean else "incomplete",
@@ -443,7 +646,8 @@ def inspect_job(path, identity, *, device=None, simulated=False, include_sample=
                     "mutation_may_have_been_attempted": mutation_attempted,
                     "outstanding_commands": sorted(commands), "outstanding_local_io": sorted(local),
                     "historical_coverage_records": accepted, "historical_coverage_event_sample": coverage_events,
-                    "coverage_detail": "Sample only; exact historical records remain in the original job file",
+                    "historical_coverage": reviewed_coverage,
+                    "coverage_detail": "Half-open byte intervals. Unverified complement refers to exposed capacity, not necessarily required sample scope. Last recorded current means after recorded invalidations only, not current physical contents. Omitted interval detail remains in the original job file; never runtime credit.",
                     "operation_authorization": False,
                     "accepted_runtime_coverage": False, "target_accessed": False}
         except (OSError, ValueError, TypeError, RecursionError) as exc:

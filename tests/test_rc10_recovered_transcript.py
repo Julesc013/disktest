@@ -24,18 +24,23 @@ def record(kind, payload):
 def recovered_rows(name):
     step = 'read' if name == 'read-resume' else 'zero'
     kind = 'read' if step == 'read' else 'write'
-    rows = [record('finding.created', {'id': 'F001', 'category': 'surface-interruption', 'state': 'unresolved',
+    original = {'kind': 'command.terminal', 'command_id': 'original', 'payload': {
+        'actor_state': 'terminated', 'status': -2, 'interrupted': True, 'timed_out': True}}
+    replacement = {'kind': 'command.terminal', 'command_id': 'replacement', 'payload': {
+        'actor_state': 'terminated', 'status': 0, 'interrupted': False, 'timed_out': False}}
+    rows = [original, record('finding.created', {'id': 'F001', 'category': 'surface-interruption', 'state': 'unresolved',
                     'step': step, 'source_observation_ids': ['original'], 'evidence': {'actor_state': 'terminated', 'complete': False}}),
-            record('finding.transition', {'finding_id': 'F001', 'transition': {'state': 'resolved', 'resolution': 'verified',
-                    'evidence': {'actor_state': 'terminated', 'complete': True, 'provenance': {'command_id': 'replacement'}}}}),
+            replacement,
             record('coverage.accepted', {'id': 'E001', 'step': step, 'kind': kind, 'range_start': 0, 'range_bytes': 512,
-                    'source_observation_ids': ['replacement']}),
+                    'source_observation_ids': ['replacement']})]
+    if kind == 'write':
+        rows.append(record('coverage.accepted', {'id':'E002', 'step': step, 'kind': 'persist', 'range_start': 0,
+                        'range_bytes': 512, 'dependencies': ['E001'], 'source_observation_ids': ['barrier']}))
+    rows.extend([record('finding.transition', {'finding_id': 'F001', 'transition': {'state': 'resolved', 'resolution': 'verified',
+                    'evidence': {'actor_state': 'terminated', 'complete': True, 'provenance': {'command_id': 'replacement'}}}}),
             record('stage.terminal', {'key': step, 'status': 'COMPLETE', 'attempted': True, 'required': True}),
             record('message', {'result_guidance': {'result': 'PASS — Recovered', 'verdict': 'PASS',
-                    'why': 'All required checks completed; the original incident and verified recovery remain in the evidence.'}})]
-    if kind == 'write':
-        rows.insert(3, record('coverage.accepted', {'id':'E002', 'step': step, 'kind': 'persist', 'range_start': 0,
-                        'range_bytes': 512, 'dependencies': ['E001'], 'source_observation_ids': ['barrier']}))
+                    'why': 'All required checks completed; the original incident and verified recovery remain in the evidence.'}})])
     return rows
 
 
@@ -63,17 +68,21 @@ class RecoveredTranscriptTests(unittest.TestCase):
         for name in ('read-resume', 'write-resume'):
             rows = recovered_rows(name)
             self.assertTrue(validate_recovery_witness(rows, name, RC10))
-            for change in ('different-finding', 'incomplete-replacement', 'different-command', 'no-stage', 'clean-result'):
+            for change in ('different-finding', 'incomplete-replacement', 'different-command', 'no-stage', 'clean-result', 'lost-terminal', 'failed-replacement', 'invalidated-proof'):
                 damaged = copy.deepcopy(rows)
-                if change == 'different-finding': damaged[1]['payload']['finding_id'] = 'F002'
-                if change == 'incomplete-replacement': damaged[1]['payload']['transition']['evidence']['complete'] = False
-                if change == 'different-command': damaged[2]['payload']['source_observation_ids'] = ['original']
+                closure = next(r['payload'] for r in damaged if r['kind'] == 'finding.transition')
+                if change == 'different-finding': closure['finding_id'] = 'F002'
+                if change == 'incomplete-replacement': closure['transition']['evidence']['complete'] = False
+                if change == 'different-command': damaged[3]['payload']['source_observation_ids'] = ['original']
                 if change == 'no-stage': damaged = [r for r in damaged if r['kind'] != 'stage.terminal']
                 if change == 'clean-result': damaged[-1]['payload']['result_guidance']['result'] = 'PASS — Clean'
+                if change == 'lost-terminal': del damaged[2]
+                if change == 'failed-replacement': damaged[2]['payload']['status'] = 1
+                if change == 'invalidated-proof': damaged.insert(-1, record('coverage.invalidated', {'previous_proof_id': 'E001'}))
                 with self.subTest(name=name, change=change):
                     self.assertFalse(validate_recovery_witness(damaged, name, RC10))
         write = recovered_rows('write-resume')
-        write[3]['payload']['dependencies'] = ['OTHER']
+        write[4]['payload']['dependencies'] = ['OTHER']
         self.assertFalse(validate_recovery_witness(write, 'write-resume', RC10))
 
 

@@ -64,6 +64,15 @@ RESULT_LABELS = {
 }
 
 
+RECOVERED_SCENARIOS = frozenset(("read-resume", "write-resume"))
+
+
+def scenario_result_label(name, version=None):
+    if version == "0.9.0-rc.10" and name in RECOVERED_SCENARIOS:
+        return "PASS — Recovered"
+    return RESULT_LABELS[EXPECTED[name][1]]
+
+
 def emitted_synthetic_commands(buffer):
     """Rejoin wrapped command continuations before checking forbidden effects."""
     commands, current = [], None
@@ -105,7 +114,7 @@ def runtime_metadata(script):
     return version, tuple(scenarios)
 
 
-def check_cli_result(name, returncode, buffer):
+def check_cli_result(name, returncode, buffer, *, version=None):
     """Evaluate recorded bytes against code-owned expected outcomes.
 
     Shared by execution and release assembly so receipt-owned labels cannot
@@ -117,8 +126,17 @@ def check_cli_result(name, returncode, buffer):
     card = re.split(r'\nResult\n-+\n', buffer)[-1]
     compact_card = re.sub(r'\s+', ' ', card)
     ok = (returncode == expected_code and card != buffer
-          and RESULT_LABELS[expected_text] in compact_card and 'Why:' in card and 'Next:' in card
+          and scenario_result_label(name, version) in compact_card and 'Why:' in card and 'Next:' in card
           and 'Traceback' not in buffer and 'SYNTHETIC' in buffer)
+    if version == "0.9.0-rc.10" and name in RECOVERED_SCENARIOS:
+        compact = re.sub(r'\s+', ' ', buffer)
+        ok = (ok and card.lstrip().startswith("PASS — Recovered\n") and
+              "the original incident and verified recovery remain in the evidence" in compact_card and
+              "Finding (resolved):" in compact)
+        if name == "read-resume":
+            ok = ok and "Full readback: full logical read complete" in compact
+        else:
+            ok = ok and "Full zero write: COMPLETE" in compact and "persistence barriers completed" in compact
     if name in ('sun-disk', 'unknown-media', 'encrypted-layout', 'inactive-member', 'diagnostic-gap',
                 'diagnostic-command-gap'):
         emitted = emitted_synthetic_commands(buffer)
@@ -184,7 +202,7 @@ def main():
         path = destination / (name + '.txt')
         path.write_text(buffer)
         expected_code, expected_text = EXPECTED[name]
-        ok = check_cli_result(name, completed.returncode, buffer)
+        ok = check_cli_result(name, completed.returncode, buffer, version=version)
         return {'scenario': name, 'argv': argv, 'expected_exit': expected_code,
                 'expected_disposition': expected_text, 'actual_exit': completed.returncode,
                 'status': 'passed' if ok else 'failed', 'buffer': path.name,

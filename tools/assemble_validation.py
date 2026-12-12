@@ -125,7 +125,7 @@ def validate_cli(report, directory, root, source_hash, python_version):
         buffer = contained(directory, row["buffer"])
         require(buffer.stat().st_size == row["bytes"] and digest(buffer) == row["buffer_sha256"],
                 "CLI captured output was changed or omitted: " + row["scenario"])
-        require(check_cli_result(row["scenario"], row["actual_exit"], buffer.read_text(encoding="utf-8")),
+        require(check_cli_result(row["scenario"], row["actual_exit"], buffer.read_text(encoding="utf-8"), version=version),
                 "Retained CLI output contradicts the expected outcome: " + row["scenario"])
 
 

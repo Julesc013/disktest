@@ -143,6 +143,43 @@ def run_capture(destination, text_only=False):
         invalid = root/"invalid.json"; invalid.write_text('{"schema_version":2,"preferences":{"read_depth":-1}}\n')
         execute("config-invalid", base+["config", "validate", "--preferences-file", invalid]+no)
         execute("catalog", base+["catalog"]+no)
+        if VERSION == "0.9.0-rc.10":
+            # Explicit isolated profile and synthetic history only; no real user
+            # profile, device selection, or target operation enters these routes.
+            profile_env = {"XDG_CONFIG_HOME": str(root/"profile-config")}
+            active_profile = root/"profile-config/disktest/preferences.json"
+            selected = root/"profile-activity"
+            profile_args = base+["config", "save", "--json", "--operator-log-dir", selected, "--no-log"]
+            execute("rc10-profile-save-preview", profile_args, extra_env=profile_env)
+            require(not active_profile.exists(), "Profile preview changed the disposable profile")
+            execute("rc10-profile-save", profile_args+["--apply"], extra_env=profile_env)
+            require(json.loads(active_profile.read_text()) == {"schema_version": 4, "preferences": {"operator_log_dir": str(selected)}} and
+                    active_profile.stat().st_mode & 0o777 == 0o600 and not selected.exists(), "Profile save changed optional recording or wrong file")
+            execute("rc10-profile-adopted", base+["config", "show"]+no, extra_env=profile_env,
+                    frame_anchors=(("activity-directory", b"Operator activity directory"),))
+            before_profile = active_profile.read_bytes()
+            reset_args = base+["config", "reset", "--json", "--no-log"]
+            execute("rc10-profile-reset-preview", reset_args, extra_env=profile_env)
+            require(active_profile.read_bytes() == before_profile, "Profile reset preview changed the profile")
+            execute("rc10-profile-reset", reset_args+["--apply"], extra_env=profile_env)
+            require(json.loads(active_profile.read_text()) == {"schema_version": 4, "preferences": {}} and not selected.exists(),
+                    "Profile reset affected unrelated data or recording")
+            history_directory = root/"synthetic-history"
+            generated = run(base+["--simulate", "sata-ssd", "--yes", "--job-checked", "--allow-destructive",
+                                  "--recovery-state-dir", history_directory]+no)
+            require(generated.returncode == 0 and b"SIMULATION" in generated.stdout, "Synthetic history prerequisite failed")
+            job, = history_directory.glob("*.job.jsonl")
+            original = job.read_bytes()
+            records = original.splitlines(keepends=True)
+            inspect_args = base+["job", "inspect"]
+            execute("rc10-job-inspect", inspect_args+[job]+no)
+            torn = root/"torn.job.jsonl"; torn.write_bytes(b"".join(records[:-1])+records[-1][:31]); torn.chmod(0o600)
+            execute("rc10-job-torn", inspect_args+[torn, "--json", "--no-log"],
+                    frame_anchors=(("no-runtime-credit", b'"accepted_runtime_coverage"'),))
+            altered = root/"altered.job.jsonl"; first = json.loads(records[0]); first["payload"]["coverage_reusable"] = True
+            altered.write_bytes((json.dumps(first)+"\n").encode()+b"".join(records[1:])); altered.chmod(0o600)
+            execute("rc10-job-corrupt", inspect_args+[altered, "--json", "--no-log"])
+            require(job.read_bytes() == original, "Historical inspection changed the retained source job")
         for name in ("inspect", "plan"):
             execute(name, base+[name, "--simulate", "sata-ssd"]+no)
         for mode in ("adaptive","native-auto","custom","stock","kernel","fallback","timeout","none","selector","mounted-hold"):
@@ -227,6 +264,33 @@ def run_capture(destination, text_only=False):
         execute("managed-rollback-preview", manage(installer, "rollback", "--transaction", txn))
         execute("managed-rollback", manage(installer, "rollback", "--transaction", txn, "--apply"))
         execute("managed-old-version", [entry, "--version"])
+        if VERSION == "0.9.0-rc.10":
+            # Purge only the exact fully rolled-back transaction from this
+            # disposable prefix, with an explicit wrong-confirmation control.
+            purge = manage(installer, "purge", "--transaction", txn)
+            execute("rc10-purge-preview", purge)
+            execute("rc10-purge-refusal", purge+["--confirm-purge", "not-the-selected-transaction", "--apply"])
+            execute("rc10-purge-apply", purge+["--confirm-purge", txn, "--apply"])
+            require(marker.read_bytes() == b"operator data stays\n", "History purge changed unrelated bytes")
+            setup_prefix = root/"rc10-setup-only"
+            setup_entry = setup_prefix/"bin/disktest"
+            setup_hash = formats["files"][source_archive.name]["sha256"]
+            def maintenance(action, *tail):
+                return [sys.executable, "-I", "-S", "-B", installer, action, "--scope", "user",
+                        "--prefix", setup_prefix, "--interpreter", sys.executable, "--source", source_archive,
+                        "--expected-sha256", setup_hash, *tail]
+            setup_args = maintenance("setup", "--native-inventory", "--no-inventory", "--disktest-shell", "none")
+            execute("rc10-setup-preview", setup_args)
+            require(not setup_prefix.exists(), "Verified ZIP setup preview created the prefix")
+            execute("rc10-setup-apply", setup_args+["--apply"])
+            require(setup_entry.is_file(), "Verified ZIP setup did not install an entry")
+            unrelated = setup_prefix/"operator-data.txt"; unrelated.write_text("keep\n")
+            execute("rc10-reinstall", maintenance("reinstall", "--apply"))
+            setup_entry.unlink()  # Deliberate missing managed entry in this fixture only.
+            execute("rc10-repair", maintenance("repair", "--apply"))
+            require(setup_entry.is_file(), "Repair failed to restore its selected managed entry")
+            execute("rc10-reset-launcher", maintenance("reset", "--apply"))
+            require(unrelated.read_text() == "keep\n", "Selected maintenance changed unrelated bytes")
         execute("managed-reinstall", install(installer, source_archive, True))
         execute("managed-recovery-preview", manage(installer, "recover"))
         execute("managed-uninstall-preview", manage(installer, "uninstall"))

@@ -319,9 +319,74 @@
             "\"recovery_state_dir\"",
             "\"qualification_report_dir\""
           ]
+        },
+        {
+          "catalog": "route",
+          "case": "rc10-profile-save-preview",
+          "frame": "rc10-profile-save-preview-result.png",
+          "tokens": [
+            "\"action\": \"save\"",
+            "\"status\": \"preview\"",
+            "\"operation_authorization\": false",
+            "\"target_accessed\": false"
+          ]
+        },
+        {
+          "catalog": "route",
+          "case": "rc10-profile-save",
+          "frame": "rc10-profile-save-result.png",
+          "tokens": [
+            "\"action\": \"save\"",
+            "\"status\": \"saved\"",
+            "\"operation_authorization\": false",
+            "\"target_accessed\": false"
+          ]
+        },
+        {
+          "catalog": "route",
+          "case": "rc10-profile-reset-preview",
+          "frame": "rc10-profile-reset-preview-result.png",
+          "tokens": [
+            "\"action\": \"reset\"",
+            "\"status\": \"preview\"",
+            "\"operation_authorization\": false",
+            "\"target_accessed\": false"
+          ]
+        },
+        {
+          "catalog": "route",
+          "case": "rc10-profile-reset",
+          "frame": "rc10-profile-reset-result.png",
+          "tokens": [
+            "\"action\": \"reset\"",
+            "\"status\": \"reset\"",
+            "\"operation_authorization\": false",
+            "\"target_accessed\": false"
+          ]
+        },
+        {
+          "catalog": "route",
+          "case": "rc10-profile-adopted",
+          "frame": "rc10-profile-adopted-activity-directory.png",
+          "tokens": [
+            "Operator activity directory",
+            "profile-activity",
+            "preference file"
+          ]
+        },
+        {
+          "catalog": "route",
+          "case": "rc10-job-inspect",
+          "frame": "rc10-job-inspect-result.png",
+          "tokens": [
+            "Historical job — no target accessed",
+            "State: closed",
+            "Verified records",
+            "Inspecting grants no permission or runtime credit"
+          ]
         }
       ],
-      "remaining": "Declared current catalog/config show/template/validate frames verified. Add mapped actual profile save/adopt/reset and durable job inspection helper states; present lifecycle/CLI evidence is not a viewport."
+      "remaining": ""
     },
     {
       "screen_id": "S07",
@@ -1535,6 +1600,35 @@
           "tokens": [
             "Log saved and synchronized",
             "Not started"
+          ]
+        },
+        {
+          "catalog": "route",
+          "case": "rc10-job-torn",
+          "frame": "rc10-job-torn-no-runtime-credit.png",
+          "tokens": [
+            "\"accepted_runtime_coverage\": false"
+          ]
+        },
+        {
+          "catalog": "route",
+          "case": "rc10-job-torn",
+          "frame": "rc10-job-torn-result.png",
+          "tokens": [
+            "\"operation_authorization\": false",
+            "\"status\": \"incomplete\"",
+            "\"target_accessed\": false",
+            "\"torn_tail\": true"
+          ]
+        },
+        {
+          "catalog": "route",
+          "case": "rc10-job-corrupt",
+          "frame": "rc10-job-corrupt-result.png",
+          "tokens": [
+            "Unable to continue",
+            "Job history record hash mismatch",
+            "review a fresh run"
           ]
         }
       ],
@@ -3924,9 +4018,29 @@
             "not-installed",
             "No changes"
           ]
+        },
+        {
+          "catalog": "route",
+          "case": "rc10-setup-preview",
+          "frame": "rc10-setup-preview-result.png",
+          "tokens": [
+            "Status: preview",
+            "Active version: none",
+            "No installation changes"
+          ]
+        },
+        {
+          "catalog": "route",
+          "case": "rc10-setup-apply",
+          "frame": "rc10-setup-apply-result.png",
+          "tokens": [
+            "Status: committed",
+            "Active version: 0.9.0-rc.10",
+            "Managed files and selected active version verified"
+          ]
         }
       ],
-      "remaining": "Declared current format/install route frames verified. Add mapped actual single-entry verified-ZIP selected-hash setup preview and apply states."
+      "remaining": ""
     },
     {
       "screen_id": "S75",
@@ -4041,9 +4155,39 @@
             "record-matches",
             "@CURRENT_VERSION@"
           ]
+        },
+        {
+          "catalog": "route",
+          "case": "rc10-reinstall",
+          "frame": "rc10-reinstall-result.png",
+          "tokens": [
+            "Status: unchanged",
+            "Active version: 0.9.0-rc.10",
+            "Managed files and selected active version verified"
+          ]
+        },
+        {
+          "catalog": "route",
+          "case": "rc10-repair",
+          "frame": "rc10-repair-result.png",
+          "tokens": [
+            "Status: committed",
+            "Active version: 0.9.0-rc.10",
+            "Managed files and selected active version verified"
+          ]
+        },
+        {
+          "catalog": "route",
+          "case": "rc10-reset-launcher",
+          "frame": "rc10-reset-launcher-result.png",
+          "tokens": [
+            "Status: committed",
+            "Active version: 0.9.0-rc.10",
+            "Managed files and selected active version verified"
+          ]
         }
       ],
-      "remaining": "Declared current upgrade/repeat/status frames verified. Add mapped actual RC10 explicit repair, reinstall and launcher reset status flows."
+      "remaining": ""
     },
     {
       "screen_id": "S77",
@@ -4130,9 +4274,38 @@
             "\"recorded_conflicts\":",
             "\"writes_performed\": false"
           ]
+        },
+        {
+          "catalog": "route",
+          "case": "rc10-purge-preview",
+          "frame": "rc10-purge-preview-result.png",
+          "tokens": [
+            "Installation history purge: preview",
+            "Verified history images",
+            "--confirm-purge",
+            "No history removed"
+          ]
+        },
+        {
+          "catalog": "route",
+          "case": "rc10-purge-refusal",
+          "frame": "rc10-purge-refusal-result.png",
+          "tokens": [
+            "Purge needs an exact --transaction",
+            "matching --confirm-purge"
+          ]
+        },
+        {
+          "catalog": "route",
+          "case": "rc10-purge-apply",
+          "frame": "rc10-purge-apply-result.png",
+          "tokens": [
+            "Installation history purge: purged",
+            "Verified history images"
+          ]
         }
       ],
-      "remaining": "Declared current rollback/recovery frames verified. Add mapped actual separately approved scoped rollback-history purge and interrupted maintenance recovery states."
+      "remaining": "Current actual rollback and scoped history purge preview/refusal/apply verified. Add mapped interrupted maintenance recovery/partially retained history state."
     },
     {
       "screen_id": "S78",

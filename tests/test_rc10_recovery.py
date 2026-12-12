@@ -45,7 +45,8 @@ class ReadFaultRunner(simulation.SimRunner):
                     error = ""
                 else:
                     error = ("dd: error reading '%s': Input/output error\n" % next(x[3:] for x in argv if x.startswith("if=")) if argv[0] == "dd"
-                             else "fio: io_u error on file synthetic: Input/output error: read offset=%d\n" % LOCATION)
+                             else "fio: io_u error on file %s: Input/output error: read offset=%d\n" %
+                             (next(x.split("=", 1)[1] for x in argv if x.startswith("--filename=")), LOCATION))
                 if self.mixed:
                     error += "transport error: connection reset\n"
                 amount = LOCATION - start
@@ -223,3 +224,65 @@ class ReadAdmissionTests(unittest.TestCase):
                 self.assertIn("compare", out.required_missing)
                 self.assertFalse(workflow.evidence.stage_current_ranges("compare", "compare"))
                 self.assertEqual(sum("if=/dev/zero" in a for a in runner.history), 1)
+
+
+class ReadAttributionTests(unittest.TestCase):
+    def test_field_ssd_geometries_recover_without_omitting_selective_health(self):
+        from test_field_08 import CATALOG
+        # Derive only geometry/protocol from the anonymized field catalogue.
+        # Healthy simulated endpoints and the transient EIO are test inputs.
+        cases = {(r["protocol"], r["logical_bytes"], r["physical_bytes"])
+                 for r in CATALOG["cases"] if r["conditional_current_plan"]["profile"] == "ssd"}
+        self.assertEqual(cases, {("ata", 512, 512), ("ata", 512, 4096), ("ata", 512, 8192),
+                                ("nvme", 512, 512), ("scsi", 512, 4096)})
+        for protocol, logical, physical in sorted(cases | {("nvme", 4096, 4096), ("scsi", 512, 512)}):
+            scenario = {"ata": "sata-ssd", "scsi": "hpe-ssd",
+                        "nvme": "nvme-4kn" if logical == 4096 else "nvme-ssd"}[protocol]
+            for runner_type in (ReadFaultRunner, ShortRead):
+                with self.subTest(shape=(protocol, logical, physical), fault=runner_type.__name__):
+                    class FieldShape(runner_type):
+                        def __init__(self, *args):
+                            super().__init__(*args)
+                            self.device.physical = physical
+                            self.device.block_geometry.update(physical=physical)
+
+                    out, runner, text, workflow = session(scenario, runner_class=FieldShape)
+                    self.assertEqual((workflow.device.protocol, workflow.device.logical), (protocol, logical))
+                    self.assertEqual(runner.failures, 1)
+                    self.assertEqual(out.disposition, "pass", text[-1100:])
+                    self.assertEqual(workflow.evidence.stage_current_ranges("read", "read"),
+                                     ((0, workflow.device.size),))
+                    self.assertFalse(out.media_failed)
+                    self.assertFalse(any("if=/dev/zero" in argv for argv in runner.history))
+                    resolved = [row["events"][-1]["evidence"] for row in out.findings
+                                if row["state"] == "resolved" and
+                                row["events"][-1].get("evidence", {}).get("remedy") == "incident-read-recovery"]
+                    self.assertEqual(len(resolved), 1)
+                    self.assertEqual(len(set(resolved[0]["health_ids"])), 2)
+                    self.assertEqual(len(set(resolved[0]["stable_ids"])), 3)
+
+    def test_wrong_file_direction_offset_or_job_never_recovers_via_structured_errno(self):
+        for defect in ("endpoint", "mixed-file", "direction", "outside", "job-file"):
+            with self.subTest(defect=defect):
+                class Foreign(ReadFaultRunner):
+                    def command_finished(self, result, provenance, *args, **kwargs):
+                        if read_span(result.argv) and result.returncode:
+                            assert result.argv[0] == "fio"
+                            wrong = result.stderr.replace(self.device.path, "/dev/OTHER-SYNTHETIC")
+                            if defect == "job-file":
+                                doc = json.loads(result.stdout)
+                                doc["jobs"][0]["job options"] = {"filename": "/dev/OTHER-SYNTHETIC"}
+                                result.stdout = json.dumps(doc)
+                            else:
+                                result.stderr = {"endpoint": wrong, "mixed-file": result.stderr + wrong,
+                                    "direction": result.stderr.replace("read offset", "write offset"),
+                                    "outside": result.stderr.replace(str(LOCATION), str(self.device.size))}[defect]
+                        return super().command_finished(result, provenance, *args, **kwargs)
+
+                out, runner, _, workflow = session("sata-ssd", runner_class=Foreign)
+                self.assertEqual(runner.failures, 1)
+                self.assertNotEqual(out.disposition, "pass")
+                self.assertFalse(out.media_failed)
+                self.assertIn("read", out.required_missing)
+                self.assertFalse(workflow.evidence.stage_current_ranges("read", "read"))
+                self.assertEqual(len(runner.read_attempts), 1)

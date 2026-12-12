@@ -1,9 +1,12 @@
 """Observed status stays visible without claiming coverage or suspension."""
 import io
 import json
+import os
 from pathlib import Path
 import sys
+import termios
 import tempfile
+import time
 import unittest
 from unittest import mock
 
@@ -155,12 +158,44 @@ class NativeStatusTests(unittest.TestCase):
                  ' try: return run_with_status(argv,**kwargs)\n'
                  ' finally: status_log.close()\n'
                  'r.run=run_and_close\n')
-        session = PtySession(self, mode='boundary', duration=.35, setup=setup, lock=True)
+        # The worker remains live until the test releases it, with a
+        # finite failure deadline rather than a guessed scheduling window.
+        session = PtySession(self, mode='boundary', duration=20, setup=setup, lock=True,
+                             release_on_resume=True)
         self.addCleanup(session.close)
-        session.ready()
-        session.interrupt()
-        session.wait('Worker state: completed')
+        pid = session.ready()
+        # Consume actual native output while emulating a finite scheduling
+        # delay in the PTY observer. Readiness must describe a live command
+        # at the subsequent Ctrl+C, not merely a historical output marker.
+        session.drain(.55)
+        self.assertNotIn('WORKER_DONE', session.text,
+                         'Worker marker was already stale before the input-delivery boundary')
         self.assertNotIn('FINAL_RESULT ', session.text)
+        self.assertEqual(os.getpgid(pid), pid)
+        self.assertEqual(os.tcgetpgrp(session.fd), session.pid)
+        tty = termios.tcgetattr(session.fd)
+        self.assertTrue(tty[3] & termios.ISIG)
+        self.assertIn(tty[6][termios.VINTR], (3, b'\x03'))
+        session.interrupt()
+        session.wait('Resume this run')
+        self.assertIn('This command finishes at its safe boundary', session.text)
+        self.assertNotIn('WORKER_DONE', session.text)
+        before = int(session.counter.read_text())
+        deadline = time.monotonic() + 5
+        while int(session.counter.read_text()) <= before and time.monotonic() < deadline:
+            session.drain(.05)
+        self.assertGreater(int(session.counter.read_text()), before)
+        # Permit actual native leader exit only after the real foreground
+        # Ctrl+C opened active boundary controls; no artificial exit state.
+        session.release_marker.touch(mode=0o600, exist_ok=False)
+        session.wait('Worker state: completed')
+        # The leader's exit can be observed before its final stdout buffer
+        # drains; wait for both independent observations with the menu open.
+        session.wait('WORKER_DONE %s' % pid)
+        self.assertNotIn('FINAL_RESULT ', session.text)
+        # The leader is waitable but unreaped until the control decision.
+        leader_state = (Path('/proc') / str(pid) / 'stat').read_text().rsplit(') ', 1)[1].split()[0]
+        self.assertIn(leader_state, ('Z', 'X'))
         with self.assertRaises(runtime_errors.CheckError):
             ownership_locks.Ownership('fixture', str(session.path / 'locks'), require_root=False).acquire()
         plain = ' '.join(session.text.split())
@@ -172,6 +207,7 @@ class NativeStatusTests(unittest.TestCase):
         result = session.result()
         self.assertEqual(result['returncode'], 0)
         self.assertEqual(result['actor_state'], 'terminated')
+        self.assertTrue(result['pause_requested'])
         self.assertEqual(result['pause_seconds'], 0)
         self.assertFalse(result['interrupted'])
         self.assertFalse(result['cleanup_causes'])

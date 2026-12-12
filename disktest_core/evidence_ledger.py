@@ -308,7 +308,10 @@ class EvidenceLedger:
                 raise runtime_errors.CheckError("Compatibility evidence cannot close another material cause")
             if causes & {"path-or-media", "media", "connection"} and not (
                     self.strict and evidence and evidence.get("remedy") == "incident-read-recovery"
-                    and record.get("category") == "path-or-media"):
+                    and record.get("category") == "path-or-media") and not (
+                    self.strict and evidence and evidence.get("remedy") == "incident-local-remedy"
+                    and record.get("category") in ("path-or-media", "media")
+                    and causes <= {"path-or-media", "media"}):
                 raise runtime_errors.CheckError("A later successful command cannot close a recorded path/media fault")
             if self.strict:
                 self.validate_closure(record, state, evidence or {})
@@ -324,6 +327,10 @@ class EvidenceLedger:
 
     def validate_closure(self, finding, state, evidence):
         category, remedy = finding["category"], evidence.get("remedy")
+        if remedy == "incident-local-remedy":
+            from . import local_remedy
+            local_remedy.validate_closure(self, finding, state, evidence)
+            return
         if remedy == "incident-read-recovery":
             self.validate_incident_read_recovery(finding, state, evidence)
             return

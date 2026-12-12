@@ -625,13 +625,18 @@ class Execution:
             if any(item not in existing for item in warnings):
                 raise runtime_errors.ReviewRequired("New or uncomparable health/counter evidence requires review before progression")
 
-    def required(self, argv, timeout=None, display=True):
+    def required(self, argv, timeout=None, display=True, local_authority=None):
         command, effect = Path(argv[0]).name, command_contracts.command_effect(argv)
         mutates = effect in ("metadata", "payload-write", "deallocate")
         if self.policy.allowed_operations and mutates:
             raise runtime_errors.AuthorityConflict("Specialist preservation forbids this command effect: " + effect)
         if mutates and self.active_step is not None and not self.active_step.mutation:
-            raise runtime_errors.AuthorityConflict("Backend effects exceed the approved operation: " + self.active_step.key)
+            if local_authority is None or effect != "payload-write":
+                raise runtime_errors.AuthorityConflict("Backend effects exceed the approved operation: " + self.active_step.key)
+            from . import local_remedy
+            local_remedy.validate_effect(self, argv, local_authority)
+        elif local_authority is not None:
+            raise runtime_errors.AuthorityConflict("Conditional effect token outside its owned read stage")
         workload = command in ("dd", "fio") and not any(x in argv for x in ("--version", "--help", "--enghelp"))
         surface = self.active_step is not None and self.active_step.key in ("read", "zero", "compare", "front", "tail")
         if surface and (workload or command in ("blockdev", "sg_sync", "hdparm", "nvme")):
@@ -1332,16 +1337,21 @@ class Execution:
             if pre_health is None:
                 return False
             accepted, stable, failures = [], [], 0
+            failed = []
             while len(stable) < 2 and self.fault_budget.available(item):
                 result, valid = self.fault_read_attempt(item, route, original, start, length)
                 if not valid:
+                    failed.append(result)
                     stable, failures = [], failures + 1
                     if failures >= 2:
                         break
                 else:
                     stable.append(result)
             if len(stable) < 2:
-                self.incident_notice(item, "unresolved", "Repeated exact recheck did not establish stability")
+                from . import local_remedy
+                if local_remedy.try_remedy(self, item, route, original, finding, failed, target, pre_health):
+                    return True
+                self.incident_notice(item, "unresolved", "Repeated exact recheck did not establish stability; no further identical read or unproven write would add independent evidence")
                 return self.continue_read_holes(item, route, original, scope, start, length, target)
             # Re-prove every remaining byte of the failed native request.
             # Independently settled work intervenes before the final recheck.

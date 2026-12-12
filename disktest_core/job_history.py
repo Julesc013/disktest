@@ -78,6 +78,11 @@ class JobHistory:
         self.local_actors = set()
         self.enabled = False
         self.closed = False
+        from . import plan_model
+        self.approved_plan_digest = config.approved_plan_digest
+        self.target_epoch = runner.target_context.epoch
+        self.conditional_envelope = plan_model.local_remedy_envelope(device, config, policy, plan)
+        self.local_authorities = {}
         self.file = HistoryFile()
         self.path = str(destinations.resolve_directory(
             "recovery_state_dir", config, self.identity, simulated=runner.simulated)
@@ -100,6 +105,7 @@ class JobHistory:
                 "identity": saved_settings.recovery_identity(device),
                 "settings": saved_settings.recovery_settings(config),
                 "reviewed_plan_sha256": config.approved_plan_digest,
+                "conditional_local_effect": self.conditional_envelope,
                 "policy_sha256": config.policy_digest,
                 "plan": [dataclasses.asdict(step) for step in plan],
                 "profile": policy.profile,
@@ -157,6 +163,19 @@ class JobHistory:
         except BaseException as exc:
             self._failed(exc)
             raise
+
+    def record_local_authority(self, authority):
+        """Durably retain one reviewed, conditional effect before dispatch."""
+        if (not isinstance(authority, dict) or not authority.get("incident_id") or
+                authority["incident_id"] in self.local_authorities or not self.conditional_envelope or
+                authority.get("job_id") != self.job_id or
+                authority.get("target_epoch") != self.target_epoch or
+                authority.get("plan_digest") != self.approved_plan_digest):
+            raise runtime_errors.CheckError("Conditional local authority differs from this reviewed job")
+        self.checkpoint()
+        self._append("incident.local-authority", authority)
+        import copy
+        self.local_authorities[authority["incident_id"]] = copy.deepcopy(authority)
 
     def accept_event(self, event):
         data = event.as_dict()

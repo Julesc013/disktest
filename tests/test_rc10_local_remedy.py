@@ -9,6 +9,7 @@ import io
 import json
 import math
 import tempfile
+import time
 import unittest
 from pathlib import Path
 from unittest import mock
@@ -65,8 +66,12 @@ class MediumRunner(ReadFaultRunner):
             self.dispatch_entered(argv, p.command_id)
             self.history.append(list(argv))
             return self.command_finished(models.CommandResult(list(argv), 1, stderr="Synthetic command failed"), p)
-        result = super()._run(argv, **kwargs)
         span = read_span(argv)
+        # A distinct request-local medium event must not compete with another
+        # same-location tagless report in the parser's 250ms association window.
+        if self.kernel_rows and span and span[0] <= LOCATION < sum(span) and self.persistent:
+            time.sleep(0.26)
+        result = super()._run(argv, **kwargs)
         if span and result.returncode and span[0] <= LOCATION < sum(span) and self.fault != "ambiguous":
             # A virtual request of exactly one physical block. A wrong endpoint or
             # oversized CDB is not a permitted correction even if a read failed.
@@ -159,7 +164,7 @@ class LocalRemedyTests(unittest.TestCase):
         self.assertIn((LOCATION, LOCATION+BLOCK), engine.evidence.stage_current_ranges("read", "persist"))
         self.assertIn((LOCATION, LOCATION+BLOCK), engine.evidence.stage_current_ranges("read", "compare"))
         self.assertTrue(any(f["state"] == "resolved" and f["events"][-1].get("evidence", {}).get("remedy")
-                            == "incident-local-remediation" for f in out.findings))
+                            == "incident-local-remedy" for f in out.findings))
         self.assertTrue(any(r["kind"] == "incident.transition" and r["payload"].get("state") == "remediated" for r in records))
 
     def test_ambiguous_wrong_range_mixed_and_missing_ledger_do_not_write(self):
@@ -184,7 +189,7 @@ class LocalRemedyTests(unittest.TestCase):
                 self.assertEqual(runner.local_writes, [(LOCATION, BLOCK)])
                 self.assertNotEqual(out.disposition, "pass")
                 self.assertFalse(any(f["state"] == "resolved" and f["events"][-1].get("evidence", {}).get("remedy")
-                                    == "incident-local-remediation" for f in out.findings))
+                                    == "incident-local-remedy" for f in out.findings))
 
     def test_conditional_effect_is_visible_in_ordinary_review(self):
         out, runner, text, engine, records = self.run_case(ledger=False)

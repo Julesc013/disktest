@@ -316,7 +316,10 @@ class SimRunner(command_runner.Runner):
                 self.surface_faulted = True
                 result.returncode, result.timed_out, result.interrupted, result.stop_kind = -2, True, True, "timeout"
                 length = length // (4 * self.device.logical) * self.device.logical
-            data = {"fio version": "fio-3.38", "jobs": [{"jobname": "disktest", "error": 5 if result.returncode else 0,
+            # Model a pure worker interruption separately from a native I/O
+            # errno; an EIO job result would be a mixed, non-replayable fault.
+            error = 4 if result.returncode < 0 and (result.interrupted or result.timed_out) else 5 if result.returncode else 0
+            data = {"fio version": "fio-3.38", "jobs": [{"jobname": "disktest", "error": error,
                     "read": {"io_bytes": length, "total_ios": length // int(opts["bs"])},
                     "write": {"io_bytes": length if sample else 0}, "synthetic": True}]}
             result.stdout = json.dumps(data, indent=2) + "\n"

@@ -323,7 +323,8 @@ def qualification_report(execution, exported_source, late=False):
     if any(type(value) is not int or value < 0 for value in counts.values()):
         raise runtime_errors.CheckError("Qualification coverage must contain exact nonnegative integer bytes")
     ranges = copy.deepcopy(out.coverage)
-    for intervals in ranges.values():
+    current_ranges = copy.deepcopy(out.current_coverage)
+    for intervals in list(ranges.values()) + list(current_ranges.values()):
         if any(not isinstance(interval, (tuple, list)) or len(interval) != 2 or
                any(type(value) is not int for value in interval) or not 0 <= interval[0] < interval[1] <= device.size
                for interval in intervals):
@@ -373,7 +374,9 @@ def qualification_report(execution, exported_source, late=False):
                       "work_order_reference": config.order_ref,
                       "operation_states": copy.deepcopy(getattr(out, "operation_states", []))},
         "assessment": dict(dataclasses.asdict(assessment), public_verdict=assessment.public_verdict.value),
-        "coverage": {"counts": counts, "intervals": ranges, "address_space": "exposed logical bytes"},
+        "coverage": {"counts": counts, "intervals": ranges, "current_intervals": current_ranges,
+                     "interval_semantics": "accepted historical phase coverage; current_intervals exclude superseded bytes",
+                     "address_space": "exposed logical bytes"},
         "stages": copy.deepcopy(out.stage_results),
         "completion_records": copy.deepcopy(getattr(out, "completion_records", [])),
         "causes": {"findings": copy.deepcopy(out.findings), "failures": list(out.failures),

@@ -44,7 +44,7 @@ def build_formats(root, output, expected_version=None):
     prefix = "DiskTest-" + source["version"] + "-python/"
     required = {"disktest.py", "disktest_build.py", "pyproject.toml", "README.md"}
     with zipfile.ZipFile(archive) as bundle:
-        # Full source retains guides, captures, tests and historical receipts.
+        # Installable source retains guides, tests, harnesses and review receipts.
         # Runtime formats need only authored modules and their build inputs;
         # avoid reading the entire evidence archive back into another dict.
         payload = {name[len(prefix):]: bundle.read(name) for name in bundle.namelist()

@@ -17,7 +17,7 @@ This guide describes the software accompanying the selected download. The [relea
 
 Python 3.8+ and Linux are required for the current application. Prefer a security-maintained Python. No third-party Python package installation is needed for the source/pyz/managed runtime; real tests need appropriate installed storage utilities. The exact [OS and tool support](SUPPORT_MATRIX.md) and [qualification status](0.9.0/QUALIFICATION-STATUS.md) distinguish exercised combinations from unverified hosts.
 
-The `.pyz` is the complete single-file Python application. The much larger source ZIP also carries the complete guides, terminal captures, fixtures and retained validation records. Use either runtime route according to how much of that accompanying material you want locally. The lone `disktest.py` inside the source ZIP is a launcher and requires its adjacent package directory.
+The `.pyz` is the complete single-file Python application. The installable ZIP also carries the installer, guides, fixtures, validation tools and review records. Historical image galleries remain in Git. The ZIP, wheel and portable archive use standard DEFLATE compression and require Python with zlib support. Use either runtime route according to how much of that accompanying material you want locally. The lone `disktest.py` inside the source ZIP is a launcher and requires its adjacent package directory.
 
 ### Download the actual release
 
@@ -52,21 +52,17 @@ For real bench work from the single file, follow [portable file for real work](I
 
 ### Walk through the interactive demo
 
-1. Read the simulation banner and recording choice. For this example choose **None** (already selected by `--no-log`). The five display and file choices are both None, Concise, Normal, Verbose and Debug. RC9 device sessions default to no optional operator file (RC7/RC8 defaulted to Verbose); choose the resolved log level in configuration or at the recording prompt. None disables that file only; the private Debug journal remains. The screen level is independent and uses the same permanent renderer. The default target file uses the work-order reference, reviewed brand, model and serial or WWN, with a collision-safe suffix; explicitly rejected paths are not silently replaced.
+1. Read the simulation banner and recording choice. For this example choose **None** (already selected by `--no-log`). The five display and file choices are both None, Concise, Normal, Verbose and Debug. Device sessions default to no optional operator file; choose the resolved log level in configuration or at the recording prompt. None disables that file only; the private Debug journal remains. The screen level is independent and uses the same permanent renderer. The default target file uses the work-order reference, reviewed brand, model and serial or WWN, with a collision-safe suffix; explicitly rejected paths are not silently replaced.
 2. Choose the synthetic row 1. Compare the displayed model and serial with the synthetic drive shown. In real use you must compare the actual physical label; the simulator is not a real work order.
 3. Confirm the simulated identity and review the steps and work-order conditions. Pay attention to required steps and the data-erasure warning, even in simulation.
 4. At **Start this procedure [No]**, select Options to see coverage, run behavior, display/recording and advanced per-step settings. Back (0) returns from a menu. Details exposes evidence and exact planned commands; Help explains the decision. Escape returns or keeps the current review; Enter does not automatically approve destructive work.
 5. Return to Review. In the simulated session only, deliberately choose Yes to run it, or choose Quit and confirm to leave without a simulated workload. Read Result / Why / Next at the end. For real tests do not approve unless the effects and target are authorized.
 
-![Actual synthetic review on an 80-column terminal](images/keyboard-80x24-start.png)
-
-![Actual synthetic options menu](images/keyboard-80x24-options.png)
-
-[See the actual terminal gallery](TERMINAL_GALLERY.md) for identity, layout, work-order, fault, settings, log destination, interrupt and result frames. [Full synthetic HDD transcript](images/hdd-80x50.txt). [Verbose persistence-failure transcript](images/output-verbose-persistence.txt) and [machine-readable debug stream](images/output-debug-persistence.txt) illustrate the scope of screen modes. These are recorded demonstrations, not benchmark or physical-device results.
+[Reproduce the terminal tour](TERMINAL_GALLERY.md) for identity, layout, work order, faults, settings, log destinations, interruption and results. The [archived image gallery](https://github.com/Julesc013/disktest/tree/7404865745692b8fdfa843cf026d56844852dd09/docs/images) shows earlier software and may differ from your download.
 
 ## 3. Install the command (optional)
 
-The installer is always available in the extracted full source distribution. Preview is the default. On a normal non-root user account:
+The managed installer is in the extracted `-python.zip`, not the Python build archive. Run `python3 -I -S install.py setup --scope user` in a terminal to preview and confirm interactively. For separate preview and apply commands on an ordinary account:
 
 ```sh
 python3 -I -S install.py --scope user

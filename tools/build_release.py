@@ -26,6 +26,9 @@ ROOT_FILES = frozenset(("disktest.py", "install.py", "README.md", "CONTRIBUTING.
                         "AGENTS.md", "pyproject.toml", "disktest_build.py",
                         "policy.example.json", "preferences.example.json"))
 PUBLIC_DIRS = frozenset(("docs", "tests", "tools", "disktest_core"))
+# Historical image evidence remains accessible at its original Git revision.
+# Current releases qualify actual text independently of these three galleries.
+ARCHIVED_GALLERIES = ("docs/images/", "docs/0.9.0/rc5/control-gallery/", "docs/0.9.0/rc5/route-gallery/")
 EXCLUDED_PARTS = frozenset(("__pycache__", "evidence", "private", "raw_private",
                             "raw-logs", "raw_logs", ".git"))
 
@@ -57,7 +60,7 @@ def public_path(name):
             any(part in (".", "..") for part in parts) or
             any(ord(character) < 32 or ord(character) == 127 for character in name)):
         raise PackageError("Nonportable or unsafe tracked path: " + repr(name))
-    return (not EXCLUDED_PARTS.intersection(parts) and not name.endswith((".pyc", ".pyo")) and
+    return (not name.startswith(ARCHIVED_GALLERIES) and not EXCLUDED_PARTS.intersection(parts) and not name.endswith((".pyc", ".pyo")) and
             (name in ROOT_FILES or parts[0] in PUBLIC_DIRS))
 
 
@@ -218,13 +221,12 @@ def build_release(root, output_dir, expected_version=None):
                  datetime.datetime(2107, 12, 31, 23, 59, 58, tzinfo=datetime.timezone.utc))
     date_time = (moment.year, moment.month, moment.day, moment.hour, moment.minute, moment.second // 2 * 2)
     buffer = io.BytesIO()
-    with zipfile.ZipFile(buffer, "w", compression=zipfile.ZIP_STORED) as archive:
+    with zipfile.ZipFile(buffer, "w") as archive:
         for name in sorted(payload):
             info = zipfile.ZipInfo(package_name + "/" + name, date_time=date_time)
             info.create_system = 3
             info.external_attr = int(modes.get(name, "100644"), 8) << 16
-            info.compress_type = zipfile.ZIP_STORED
-            archive.writestr(info, payload[name])
+            archive.writestr(info, payload[name], compress_type=zipfile.ZIP_DEFLATED, compresslevel=6)
     clean_snapshot(root, commit)
     archive_bytes = buffer.getvalue()
     if len(archive_bytes) > MAX_SOURCE_ARCHIVE:

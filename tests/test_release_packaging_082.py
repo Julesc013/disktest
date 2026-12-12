@@ -134,7 +134,7 @@ class ReleasePackagingTests(unittest.TestCase):
                                                      datetime.timezone.utc)
             expected_time = (moment.year, moment.month, moment.day, moment.hour, moment.minute, moment.second // 2 * 2)
             self.assertEqual({entry.date_time for entry in archive.infolist()}, {expected_time})
-            self.assertTrue(all(entry.compress_type == zipfile.ZIP_STORED for entry in archive.infolist()))
+            self.assertTrue(all(entry.compress_type == zipfile.ZIP_DEFLATED for entry in archive.infolist()))
         self.assertEqual((self.output / "SHA256SUMS").read_text(),
                          hashlib.sha256(path.read_bytes()).hexdigest() + "  " + path.name + "\n")
 

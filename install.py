@@ -1325,7 +1325,10 @@ def observe_status(prefix, scope, products):
 
 
 def main(argv=None):
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = argparse.ArgumentParser(description=__doc__, epilog=(
+        "First install: run setup --scope user for a guided preview. "
+        "For a movable folder use setup --scope portable --prefix /path/to/folder. "
+        "Use status to inspect an installation or doctor --smoke to verify its command."))
     parser.add_argument("action", nargs="?", default="setup" if argv is None and len(sys.argv) == 1 and sys.stdin.isatty() else "install",
                         choices=("setup", "install", "upgrade", "reinstall", "repair", "reset", "status", "doctor", "cleanup", "uninstall", "remove", "recover", "rollback", "purge"))
     parser.add_argument("--product", choices=PRODUCTS + ("both",), default="disktest")
@@ -1649,6 +1652,11 @@ def main(argv=None):
                 print("Active version: " + str(result["active_version"] or "none"))
                 if result["verified"]:
                     print("Managed files and selected active version verified.")
+                    if "disktest" in products and args.action not in ("uninstall", "cleanup"):
+                        print("Check installation: " + shlex.quote(str(prefix / "bin/disktest")) + " --version")
+                        print("Manage installation: " + shlex.quote(str(prefix / "bin/disktest-manage")) + " status")
+                        if args.scope == "portable":
+                            print("To move it, finish all work and move the whole folder. Use the new bin path afterwards.")
                 if result.get("transaction"):
                     print("Recovery/rollback transaction: " + result["transaction"])
                 if not args.apply:

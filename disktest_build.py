@@ -72,12 +72,12 @@ def metadata(root=None):
 
 def zip_bytes(files, executable=()):
     output = io.BytesIO()
-    with zipfile.ZipFile(output, "w", compression=zipfile.ZIP_STORED) as archive:
+    with zipfile.ZipFile(output, "w") as archive:
         for name, data in sorted(files.items()):
             info = zipfile.ZipInfo(name, STAMP)
             info.create_system = 3
             info.external_attr = (stat.S_IFREG | (0o755 if name in executable else 0o644)) << 16
-            archive.writestr(info, data)
+            archive.writestr(info, data, compress_type=zipfile.ZIP_DEFLATED, compresslevel=6)
     return output.getvalue()
 
 

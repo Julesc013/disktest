@@ -47,6 +47,51 @@ def make_fault_runner(capacity, logical, *, wrong_endpoint=False):
 
 
 class FieldExtentTests(unittest.TestCase):
+    def test_historical_geometries_separate_preserved_read_proof_from_drive_acceptance(self):
+        from test_rc10_recovery import MixedRead, PersistentRead, ReadFaultRunner, ShortRead
+        # Distinct protocol/media/logical/physical tuples in issue 12's derived
+        # observations. Zero represents absent physical geometry. No real ID,
+        # native target, capacity, health verdict or approval is imported.
+        shapes = (
+            ("sata-hdd", 512, (512, 4096)),
+            ("sata-ssd", 512, (512, 4096, 8192)),
+            ("nvme-ssd", 512, (0, 512)),
+            ("sas-hdd", 512, (0, 4096)),
+            ("hpe-ssd", 512, (4096,)),
+            ("sas-hdd", 520, (4160,)),
+            ("sas-hdd", 528, (0,)),
+            ("sas-hdd", 4096, (0, 4096)),
+        )
+        for scenario, logical, physical_sizes in shapes:
+            for physical in physical_sizes:
+                for factory in (ReadFaultRunner, ShortRead, PersistentRead, MixedRead):
+                    with self.subTest(scenario=scenario, logical=logical, physical=physical, fault=factory.__name__):
+                        class HistoricalShape(factory):
+                            def __init__(self, *args):
+                                super().__init__(*args)
+                                dev = self.device
+                                dev.logical, dev.physical = logical, physical
+                                dev.size = (2 * GIB // logical + 1) * logical
+                                dev.block_geometry.update(logical=logical, physical=physical, size=dev.size)
+
+                        out, runner, _, engine = session(scenario, runner_class=HistoricalShape, preserve_data=True)
+                        self.assertFalse(out.media_failed)
+                        self.assertFalse(out.mutation_attempted)
+                        current = engine.evidence.stage_current_ranges("read", "read")
+                        if logical in (520, 528):
+                            self.assertEqual(out.disposition, "stop-diagnostics")
+                            self.assertFalse(runner.read_attempts)
+                            self.assertFalse(current)
+                            continue
+                        self.assertGreater(runner.failures, 0)
+                        self.assertEqual(out.disposition, "hold-connection" if factory is MixedRead else "hold-incomplete")
+                        if factory in (ReadFaultRunner, ShortRead):
+                            self.assertIn("read", out.completed)
+                            self.assertEqual(current, ((0, engine.device.size),))
+                        else:
+                            self.assertNotIn("read", out.completed)
+                            self.assertLess(sum(hi - lo for lo, hi in current), engine.device.size)
+
     def test_fourteenth_enodata_partial_does_not_credit_attempted_bytes_or_samples(self):
         # Actual reported capacity shape, but stop at the failure; no 14 TB data
         # transfer. The first thirteen completed checkpoints equal 208 GiB.

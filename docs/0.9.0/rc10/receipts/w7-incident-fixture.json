@@ -1,0 +1,25 @@
+{
+  "runtime_tree_sha256": "a39114c0cac1f14863d1b7f078953533b0d2d7e2c5044d9371fae5eecb99c9b1",
+  "states": [
+    "diagnosing",
+    "checking",
+    "checking",
+    "checking",
+    "correcting",
+    "checking",
+    "checking",
+    "checking",
+    "checking",
+    "checking",
+    "remediated"
+  ],
+  "records": 660,
+  "viewports": 4,
+  "local_range": [
+    1610612736,
+    4096
+  ],
+  "stability_reads": 3,
+  "result": "PASS \u2014 Remediated",
+  "physical_hardware_qualified": false
+}

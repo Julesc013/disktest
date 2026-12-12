@@ -1,5 +1,15 @@
 {
+  "assembly": "passed",
+  "candidate_validation": {
+    "artifact_id": 16612314925,
+    "independent_byte_comparison": "identical",
+    "json_bytes": 20555530,
+    "json_sha256": "5539a07b51b42680ad2a4a4e1cd9f55e8905bce76e463d247d5c4a167be86dbf",
+    "zip_bytes": 1694058,
+    "zip_sha256": "5a15250a1247a97e61b6db6aceace57286c4e12ea08fffacd2cadd40ed6cef0d"
+  },
   "commit": "c0adea1386c3f53f4e4842ea15e864b6b9d86fe1",
+  "complete_workflow": "success",
   "linux": [
     {
       "artifact": {
@@ -270,10 +280,124 @@
       "series": "3.8",
       "skips": 0,
       "status": "passed"
+    },
+    {
+      "admin_check_count": 149,
+      "admin_scope": "system",
+      "admin_uid": 0,
+      "artifact": {
+        "digest": "sha256:64530c48ccf61291aab3f1ee7a42483320f7499c23f7e2ebcbdb492be12e7652",
+        "id": 16612683761,
+        "size": 39759204
+      },
+      "cli_cases": 51,
+      "errors": 0,
+      "failures": 0,
+      "interpreter": "3.12.16",
+      "methods": 2474,
+      "native_checks": 67,
+      "native_commands": 68,
+      "native_status": "passed",
+      "package_verification_count": 12328,
+      "profile_cases": [
+        {
+          "case": "hdd-default",
+          "comparison": {
+            "cpu_seconds": {
+              "current_to_baseline_median_ratio": 1.1621568993132503,
+              "median_difference": 0.11825000000000008
+            },
+            "peak_rss_kib": {
+              "current_to_baseline_median_ratio": 1.0837254123915878,
+              "median_difference": 2954.0
+            },
+            "wall_seconds": {
+              "current_to_baseline_median_ratio": 1.1097410130194238,
+              "median_difference": 0.08451562249996414
+            }
+          }
+        },
+        {
+          "case": "ssd-default",
+          "comparison": {
+            "cpu_seconds": {
+              "current_to_baseline_median_ratio": 1.1480893027306043,
+              "median_difference": 0.11632200000000004
+            },
+            "peak_rss_kib": {
+              "current_to_baseline_median_ratio": 1.0805175726070742,
+              "median_difference": 2850.0
+            },
+            "wall_seconds": {
+              "current_to_baseline_median_ratio": 1.0967357027690814,
+              "median_difference": 0.08027310149998357
+            }
+          }
+        },
+        {
+          "case": "restricted-oem",
+          "comparison": {
+            "cpu_seconds": {
+              "current_to_baseline_median_ratio": 1.0166661294731802,
+              "median_difference": 0.006980500000000001
+            },
+            "peak_rss_kib": {
+              "current_to_baseline_median_ratio": 1.0486237488626025,
+              "median_difference": 1710.0
+            },
+            "wall_seconds": {
+              "current_to_baseline_median_ratio": 0.9124652448754157,
+              "median_difference": -0.04073276249994251
+            }
+          }
+        },
+        {
+          "case": "encrypted-read",
+          "comparison": {
+            "cpu_seconds": {
+              "current_to_baseline_median_ratio": 1.1598135810402037,
+              "median_difference": 0.08505950000000007
+            },
+            "peak_rss_kib": {
+              "current_to_baseline_median_ratio": 1.081035166204202,
+              "median_difference": 2862.0
+            },
+            "wall_seconds": {
+              "current_to_baseline_median_ratio": 1.0765482742224959,
+              "median_difference": 0.04415119749995711
+            }
+          }
+        },
+        {
+          "case": "plan-only-startup",
+          "comparison": {
+            "cpu_seconds": {
+              "current_to_baseline_median_ratio": 1.0513685306962504,
+              "median_difference": 0.016373000000000026
+            },
+            "peak_rss_kib": {
+              "current_to_baseline_median_ratio": 1.0115843042721306,
+              "median_difference": 346.0
+            },
+            "wall_seconds": {
+              "current_to_baseline_median_ratio": 0.9195682298751773,
+              "median_difference": -0.02948383400007515
+            }
+          }
+        }
+      ],
+      "profile_status": "passed",
+      "screen_contracts": 82,
+      "semantic_frame_bindings": 434,
+      "series": "3.12",
+      "skips": 0,
+      "source_verification_count": 35,
+      "status": "passed"
     }
   ],
   "run_id": 48963863405,
   "runtime_tree_sha256": "6fb33538dd4d9f36d0af8f180e4c8bfd330b5f9695f7d39296ac2d35f3421296",
   "schema": 1,
-  "scope": "Current exact source-bound hosted user/interpreter artifacts independently checked; complete dedicated lane status pending, no physical/boot qualification or full workflow clearance."
+  "scope": "All 21 actual current lane artifacts plus official assembled validation artifact SHA-256 verified; independent assembly at the exact fetched c0adea1 source and actual deterministic ZIP produced byte-identical VALIDATION.json. Qualified automated software/representative userspace/isolated admin, not physical, boot, workshop operator or company acceptance.",
+  "successful_jobs": 23
 }

@@ -71,6 +71,14 @@ class DeliveryRC3Tests(unittest.TestCase):
             transaction.apply(removal.actions, ["disktest"])
         self.assertEqual(state.read_text(), "keep operator record")
 
+    def test_portable_and_wheel_deflate_runtime_and_preserve_entry_bytes(self):
+        for key in ("pyz", "wheel"):
+            with self.subTest(key=key), zipfile.ZipFile(self.output / self.manifest["formats"][key]) as archive:
+                name = "disktest_core/bootstrap.py"
+                self.assertEqual(archive.read(name), (self.source / name).read_bytes())
+                self.assertLess(archive.getinfo(name).compress_size, archive.getinfo(name).file_size)
+                self.assertIsNone(archive.testzip())
+
     def test_all_formats_are_reproducible_and_wheel_records_bind_every_member(self):
         before = {name: (self.output / name).read_bytes() for name in self.manifest["files"]}
         second = build_formats(self.source, self.root / "second")

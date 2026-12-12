@@ -71,6 +71,22 @@ class ReleasePackagingTests(unittest.TestCase):
                 self.build()
             self.assertFalse(self.output.exists())
 
+    def test_installer_omits_only_archived_galleries_and_deflates_text(self):
+        for directory in ("docs/images", "docs/0.9.0/rc5/control-gallery", "docs/0.9.0/rc5/route-gallery"):
+            self.write(directory + "/legacy.png", "historical capture")
+        kept = ("docs/images-guide/diagram.png", "docs/0.9.0/rc5/receipts/review.json",
+                "tests/fixtures/images/case.txt", "tools/capture_startup.py")
+        for path in kept:
+            self.write(path, "fixture line\n" * 1024)
+        self.commit()
+        path, manifest = self.build()
+        members = {row["path"] for row in manifest["files"]}
+        self.assertFalse(any(name.endswith("/legacy.png") for name in members))
+        self.assertTrue(set(kept) <= members)
+        with zipfile.ZipFile(path) as archive:
+            self.assertIsNone(archive.testzip())
+            self.assertLess(path.stat().st_size, sum(item.file_size for item in archive.infolist()) // 2)
+
     def test_reproducible_despite_mtimes_enumeration_and_untracked_files(self):
         first, _ = self.build()
         expected = first.read_bytes()

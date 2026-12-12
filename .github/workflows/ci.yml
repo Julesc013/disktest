@@ -58,12 +58,15 @@ jobs:
         if: matrix.version == '3.8.20' && steps.interpreter.outcome != 'success'
         run: bash tools/provision_python.sh "${{ matrix.version }}" "$RUNNER_TEMP/cpython-${{ matrix.version }}"
       - name: Install native test utilities
+        id: native_tools
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y --no-install-recommends fio e2fsprogs util-linux zsh
       - name: Source archive encoder
+        id: source_encoder
         run: command -v zstd || (sudo apt-get update -qq && sudo apt-get install -y --no-install-recommends zstd)
       - name: Offline regression suite
+        id: offline_suite
         run: python -B tests/run_suite_08.py --report-json evidence/suite-${{ matrix.python }}.json
       - name: Reconcile all physical checklist items with executed software evidence
         run: python -B tools/qualify_software083.py --suite-report evidence/suite-${{ matrix.python }}.json --output-json evidence/qualification-${{ matrix.python }}.json
@@ -80,20 +83,23 @@ jobs:
           python -B tools/capture_routes_rc5.py --text-only --output evidence/text-acceptance/route
           python -B tools/verify_rc7_text.py --evidence evidence/text-acceptance --output evidence/text-acceptance.json
       - name: Native commands on disposable regular files
-        if: matrix.python == '3.12'
+        if: ${{ !cancelled() && matrix.python == '3.12' && steps.native_tools.outcome == 'success' && steps.offline_suite.outcome == 'success' }}
         run: python -B tests/native_08/run_native_file_checks.py --output-dir evidence/native
       - name: Profile software workflows against the immutable previous release
-        if: matrix.python == '3.12'
+        if: ${{ !cancelled() && matrix.python == '3.12' && steps.native_tools.outcome == 'success' && steps.offline_suite.outcome == 'success' }}
         run: python -B tools/profile_release083.py --output evidence/performance.json --baseline-ref "$(python3 -B tools/validation_lanes.py --baseline)" --repeats 10 --apply-gates
       - name: Verify reproducible historical source archives
-        if: matrix.python == '3.12'
+        if: ${{ !cancelled() && matrix.python == '3.12' && steps.source_encoder.outcome == 'success' && steps.offline_suite.outcome == 'success' }}
         run: python -B tools/build_historical.py --all --output-dir "$RUNNER_TEMP/disktest-history"
       - name: Verify public source and packaged CLI
+        if: ${{ !cancelled() && steps.offline_suite.outcome == 'success' }}
         run: python -B tools/verify_release08.py --root . --suite-report evidence/suite-${{ matrix.python }}.json --output evidence/verification-${{ matrix.python }}.json
       - name: Build reproducible release package
+        id: release_package
+        if: ${{ !cancelled() && steps.source_encoder.outcome == 'success' && steps.offline_suite.outcome == 'success' }}
         run: python -B tools/build_formats.py --output-dir dist
       - name: Qualify an isolated administrator-owned managed lifecycle
-        if: matrix.python == '3.12'
+        if: ${{ !cancelled() && matrix.python == '3.12' && steps.native_tools.outcome == 'success' && steps.offline_suite.outcome == 'success' && steps.release_package.outcome == 'success' }}
         run: |
           set -euo pipefail
           version=$(python -I -S -B disktest.py --version | cut -d ' ' -f 2)
@@ -111,6 +117,7 @@ jobs:
             --installer "$PWD/install.py" --old-source "$RUNNER_TEMP/rc4-install-source" \
             --current-source "$PWD/dist/DiskTest-${version}-python.zip" --commit "$GITHUB_SHA" "${extra[@]}" | tee evidence/system-install.json
       - name: Verify the extracted release package
+        if: ${{ !cancelled() && steps.offline_suite.outcome == 'success' && steps.release_package.outcome == 'success' }}
         run: |
           set -euo pipefail
           version=$(python -I -S -B disktest.py --version | cut -d ' ' -f 2)

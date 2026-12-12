@@ -7,15 +7,23 @@ The current source may be the exact delivered source ZIP.
 """
 import argparse
 import ast
+import errno
+import fcntl
 import hashlib
 import json
 import os
 from pathlib import Path
 import re
+import pty
+import select
+import signal
+import struct
 import subprocess
 import shutil
 import sys
 import tempfile
+import termios
+import time
 
 def candidate_version(root):
     """Read one literal authority using stdlib only under Python -I -S.
@@ -55,6 +63,228 @@ def historical_runtime_digest(root):
     files = {p.relative_to(root).as_posix(): hashlib.sha256(p.read_bytes()).hexdigest() for p in paths}
     return hashlib.sha256(json.dumps({"schema":1,"files":files}, sort_keys=True,
                                      separators=(",", ":")).encode()).hexdigest()
+
+
+def installed_recovery_review(entry, arguments, root, environment, *, start):
+    """Actual installed CLI on a bounded disposable PTY, only explicit simulation."""
+    # The command is code-owned by the synthetic journey below; it accepts no
+    # target path or physical-device input. Never answer an unexpected prompt.
+    if arguments[:2] != ["--simulate", "cancel"] or "--recover" not in arguments:
+        raise ValueError("Installed recovery witness requires the explicit cancel simulation")
+    prompts = [("Device:", "1"), ("Does this model and serial match your drive [No]:", "yes"),
+               ("Brand/OEM on the physical label [SIMVENDOR]:", ""),
+               ("Reuse these settings for a fresh run [No]:", "yes"),
+               ("Are all these work-order checks complete [No]:", "yes"),
+               ("Start this procedure [No]:", "yes" if start else "no"),
+               ("Completed run [Done]:", "done") if start else ("Quit this run? [No]:", "yes")]
+    command = [str(entry)] + arguments + ["--interactive", "--input-mode", "line"]
+    pid, fd = pty.fork()
+    if pid == 0:
+        try:
+            os.chdir(str(root))
+            fcntl.ioctl(0, termios.TIOCSWINSZ, struct.pack("HHHH", 60, 120, 0, 0))
+            os.execve(str(entry), command, dict(environment, TERM="dumb"))
+        except BaseException:
+            os._exit(125)
+    raw, offset, answered, status = bytearray(), 0, 0, None
+    deadline = time.monotonic() + 45
+    try:
+        while time.monotonic() < deadline:
+            if select.select([fd], [], [], .1)[0]:
+                try:
+                    part = os.read(fd, 65536)
+                except OSError as error:
+                    if error.errno != errno.EIO:
+                        raise
+                    part = b""
+                if part:
+                    raw.extend(part)
+                    if len(raw) > 4 * 1024 * 1024:
+                        raise RuntimeError("Installed recovery terminal evidence exceeded its bound")
+                    if answered < len(prompts):
+                        token, value = prompts[answered]
+                        if token.encode("ascii") in raw[offset:]:
+                            os.write(fd, (value + "\n").encode("ascii"))
+                            offset, answered = len(raw), answered + 1
+                else:
+                    # PTY hangup can precede the child's waitable status.
+                    time.sleep(.01)
+            observed, state = os.waitpid(pid, os.WNOHANG)
+            if observed:
+                status = state
+                # Drain any last already-emitted terminal bytes after reaping.
+                while select.select([fd], [], [], 0)[0]:
+                    try:
+                        part = os.read(fd, 65536)
+                    except OSError as error:
+                        if error.errno != errno.EIO:
+                            raise
+                        break
+                    if not part:
+                        break
+                    raw.extend(part)
+                    if len(raw) > 4 * 1024 * 1024:
+                        raise RuntimeError("Installed recovery terminal evidence exceeded its bound")
+                break
+        if status is None or answered != len(prompts):
+            raise RuntimeError("Installed recovery did not complete the exact reviewed prompt sequence (%d/%d); %s" % (
+                answered, len(prompts), raw[-2000:].decode("utf-8", "replace")))
+        return os.WEXITSTATUS(status) if os.WIFEXITED(status) else -os.WTERMSIG(status), bytes(raw)
+    finally:
+        if status is None:
+            try:
+                os.kill(pid, signal.SIGTERM)
+            except ProcessLookupError:
+                pass
+            closing = time.monotonic() + 2
+            while time.monotonic() < closing:
+                observed, _ = os.waitpid(pid, os.WNOHANG)
+                if observed:
+                    break
+                time.sleep(.025)
+            else:
+                try:
+                    os.kill(pid, signal.SIGKILL)
+                except ProcessLookupError:
+                    pass
+                os.waitpid(pid, 0)
+        os.close(fd)
+
+
+def qualify_installed_jobs(entry, installed_root, parent, environment, require):
+    """Use exact installed bytes for complete, interrupted and fresh reviewed simulations."""
+    root = parent / "installed-job-journey"
+    root.mkdir(mode=0o700)
+    debug, jobs, activity, reports = (root / name for name in ("private", "jobs", "activity", "reports"))
+    # Create only mandatory private destinations; optional destinations must
+    # remain unmaterialized. Every run spells out the explicit simulation.
+    debug.mkdir(mode=0o700); jobs.mkdir(mode=0o700)
+    environment = dict(environment, XDG_CONFIG_HOME=str(root / "config"), TERM="dumb")
+    options = ["--no-preferences", "--no-log", "--inventory", "none", "--color", "never", "--progress", "plain",
+               "--output", "normal", "--operator-log-dir", str(activity), "--internal-debug-dir", str(debug),
+               "--recovery-state-dir", str(jobs), "--qualification-report-dir", str(reports)]
+    sha = lambda raw: hashlib.sha256(raw).hexdigest()
+    runtime_digest = historical_runtime_digest(installed_root)
+    def paths(directory, pattern):
+        return set(directory.glob(pattern))
+    def only_new(directory, pattern, previous, label):
+        created = paths(directory, pattern) - previous
+        require(len(created) == 1, label)
+        return next(iter(created))
+    def debug_record(previous, expected_exit, expect_start):
+        path = only_new(debug, "session-*.jsonl", previous, "Actual installed invocation retained a new private Debug journal")
+        raw = path.read_bytes()
+        rows = [json.loads(line) for line in raw.splitlines()]
+        require(rows[-1]["kind"] == "journal.close" and path.stat().st_mode & 0o777 == 0o600 and
+                any(row["kind"] == "invocation.finish" and row["payload"].get("exit_before_delivery") == expected_exit for row in rows)
+                and any(row["kind"] == "stage.start" for row in rows) is expect_start,
+                "Installed Debug journal retains actual exit and correct workload-start boundary")
+        return sha(raw)
+    def inspect_job(path, scenario, expected_exit, disposition, raw, debug_sha):
+        data = path.read_bytes()
+        if len(data) > 16 * 1024 * 1024 or not data.endswith(b"\n"):
+            raise RuntimeError("Installed synthetic job evidence is too large or incomplete")
+        rows = [json.loads(line) for line in data.splitlines()]
+        chain = "0" * 64
+        for index, row in enumerate(rows, 1):
+            if row["sequence"] != index or row["previous_sha256"] != chain:
+                raise RuntimeError("Installed job chain lost ordering")
+            body = {key: value for key, value in row.items() if key != "sha256"}
+            chain = sha(json.dumps(body, sort_keys=True, ensure_ascii=True, separators=(",", ":"), allow_nan=False).encode("ascii"))
+            if row["sha256"] != chain:
+                raise RuntimeError("Installed job record digest differs")
+        header, close = rows[0]["payload"], rows[-1]["payload"]
+        starts = [r["payload"]["key"] for r in rows if r["kind"] == "stage.start"]
+        capacity = (18 if scenario == "read-resume" else 2) * 1024**3 + 512
+        require(rows[0]["kind"] == "job.open" and rows[-1]["kind"] == "job.close" and
+                header["simulated"] is True and header["identity"]["serial"] == "SIM-" + scenario.upper() and
+                header["source"]["runtime_tree_sha256"] == runtime_digest and header["target"]["size"] == capacity and
+                header["authority_reusable"] is False and header["coverage_reusable"] is False and
+                starts and starts[0] == "baseline" and all(r["payload"].get("simulated") is True for r in rows if r["kind"] == "command.launch") and
+                all(r["payload"].get("provenance", {}).get("simulated") is True for r in rows if r["kind"] == "observation.terminal") and
+                close["execution_returned"] is True and close["disposition"] == disposition and
+                close["partial_io_unknown"] is (expected_exit == 130) and not close["outstanding_commands"] and
+                not close["outstanding_local_io"] and close["worker_observed_active"] is False and
+                close["authority_reusable"] is False and close["coverage_reusable"] is False,
+                "Installed synthetic job exact runtime, fresh baseline, settlement, hash chain and disposition")
+        # Reconstruct the read-stage interval union independently of the
+        # inspector; samples and unsuccessful native progress never join it.
+        intervals = sorted((r["payload"]["range_start"], r["payload"]["range_start"] + r["payload"]["range_bytes"])
+            for r in rows if r["kind"] == "coverage.accepted" and r["payload"].get("step") == "read" and r["payload"].get("kind") == "read")
+        merged = []
+        for lo, hi in intervals:
+            if not 0 <= lo < hi <= capacity:
+                raise RuntimeError("Installed read proof exceeds its synthetic obligation")
+            if merged and lo <= merged[-1][1]:
+                merged[-1][1] = max(merged[-1][1], hi)
+            else:
+                merged.append([lo, hi])
+        expected_intervals = [[0, capacity]] if expected_exit == 0 else []
+        require(merged == expected_intervals, "Installed synthetic read union is exact and no cancelled read credit was imported")
+        observed = subprocess.run([str(entry), "job", "inspect", str(path), "--json", "--no-log", "--no-preferences",
+                                  "--internal-debug-dir", str(debug)], env=environment, cwd=str(root), stdin=subprocess.DEVNULL,
+                                  stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=45)
+        require(observed.returncode == 0, "Installed target-free job inspection returned success")
+        report = json.loads(observed.stdout)
+        reads = [r for r in report["historical_coverage"] if r["step"] == r["kind"] == "read"]
+        require(report["status"] == "closed" and report["job_id"] == header["job_id"] and
+                report["records_verified"] == len(rows) and report["last_sha256"] == chain and
+                report["closure"] == close and report["target_accessed"] is False and
+                report["operation_authorization"] is False and report["accepted_runtime_coverage"] is False and
+                not report["torn_tail"] and not report["outstanding_commands"] and not report["outstanding_local_io"] and
+                len(reads) == 1 and reads[0]["historical_intervals"] == merged and
+                reads[0]["last_recorded_current_intervals"] == merged and
+                reads[0]["unverified_historical_intervals"] == ([] if expected_exit == 0 else [[0, capacity]]),
+                "Installed job inspection independently agrees on exact historical intervals and grants no authority/credit")
+        return {"scenario": scenario, "exit": expected_exit, "job_id": header["job_id"], "target_epoch": header["target"]["epoch"],
+                "runtime_tree_sha256": runtime_digest, "target_capacity_bytes": capacity, "disposition": disposition,
+                "read_intervals": merged, "records_verified": len(rows), "job_sha256": sha(data),
+                "transcript_sha256": sha(raw), "private_debug_sha256": debug_sha, "inspection_sha256": sha(observed.stdout),
+                "first_stage": starts[0], "partial_io_unknown": close["partial_io_unknown"],
+                "all_commands_settled": True, "target_accessed_by_inspection": False,
+                "operation_authorization": False, "accepted_runtime_coverage": False}
+    def automated(scenario, expected_exit, disposition, result_text):
+        before_jobs, before_debug = paths(jobs, "*.job.jsonl"), paths(debug, "session-*.jsonl")
+        result = subprocess.run([str(entry), "--simulate", scenario, "--yes", "--job-checked", "--allow-destructive", *options],
+                                env=environment, cwd=str(root), stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
+                                stderr=subprocess.PIPE, timeout=45)
+        raw = result.stdout + result.stderr
+        require(result.returncode == expected_exit and result_text.encode("utf-8") in raw and
+                b"SIMULATION - no real device access" in raw, "Actual installed synthetic " + scenario + " result")
+        path = only_new(jobs, "*.job.jsonl", before_jobs, "Actual installed synthetic run retained one new job")
+        debug_sha = debug_record(before_debug, expected_exit, True)
+        return path, inspect_job(path, scenario, expected_exit, disposition, raw, debug_sha)
+    _, recovered = automated("read-resume", 0, "pass", "PASS — Recovered")
+    old, interrupted = automated("cancel", 130, "interrupted", "HOLD — Testing interrupted; coverage is incomplete")
+    original = old.read_bytes()
+    prompt_arguments = ["--simulate", "cancel", "--recover", str(old), *options]
+    def review(start):
+        before_jobs, before_debug = paths(jobs, "*.job.jsonl"), paths(debug, "session-*.jsonl")
+        status, raw = installed_recovery_review(entry, prompt_arguments, root, environment, start=start)
+        text = " ".join(raw.decode("utf-8").split())
+        require(status == 130 and "Previous run found" in text and "SIM-CANCEL" in text and
+                "Completed stages are not carried over." in text and "Earlier changes may be partial" in text and
+                "no earlier choice origin or approval is restored" in text and old.read_bytes() == original,
+                "Actual installed explicit historical settings review preserves the previous interrupted job and requires new Start")
+        debug_sha = debug_record(before_debug, 130, start)
+        if not start:
+            require(paths(jobs, "*.job.jsonl") == before_jobs and "no qualification stage executed" in text,
+                    "Actual installed settings adoption and declined Start perform no fresh qualification")
+            return {"exit": status, "settings_adopted": True, "fresh_start_approved": False, "new_job_created": False,
+                    "old_job_unchanged": True, "transcript_sha256": sha(raw), "private_debug_sha256": debug_sha}
+        path = only_new(jobs, "*.job.jsonl", before_jobs, "Actual installed fresh Start creates a different historical job")
+        require(path != old and "HOLD — Testing interrupted; coverage is incomplete" in text,
+                "Fresh approved restart executes the same deterministic interruption, not imported coverage")
+        result = inspect_job(path, "cancel", 130, "interrupted", raw, debug_sha)
+        require(result["job_id"] != interrupted["job_id"] and result["target_epoch"] != interrupted["target_epoch"],
+                "Fresh installed restart has independent job and target epoch")
+        return dict(result, settings_adopted=True, fresh_start_approved=True, new_job_created=True, old_job_unchanged=True)
+    declined = review(False)
+    restarted = review(True)
+    require(not activity.exists() and not reports.exists() and old.read_bytes() == original,
+            "Installed journey retains mandatory independent records with optional destinations uncreated")
+    return {"simulation_only": True, "optional_destinations_uncreated": True, "recovered": recovered,
+            "interrupted": interrupted, "declined": declined, "restarted": restarted}
 
 
 def main():
@@ -290,7 +520,7 @@ def main():
             require(install(effective_installer, effective_current)["status"] == "committed",
                     "Verified reinstall after cleanup and removal")
             status(candidate, 2)
-            maintenance = None
+            maintenance = installed_jobs = None
             if candidate == "0.9.0-rc.10":
                 # All operations below affect only this intentionally disposable
                 # installation, with source checksum independently computed from
@@ -329,6 +559,8 @@ def main():
                 maintenance = {"explicit_reinstall_verified": True, "missing_entry_repair_verified": True,
                                "owned_reset_verified": True, "target_free_doctor_verified": True,
                                "unrelated_operator_bytes_preserved": True}
+                installed_jobs = qualify_installed_jobs(entry, prefix / reset["active_version_directory"],
+                                                        root, path_environment, require)
             require(manage(effective_installer, "uninstall", ("--apply",))["status"] == "committed" and
                     all(path.read_bytes() == before for path, before in retained_operator_files.items()),
                     "Final removal retained all unrelated operator bytes")
@@ -340,6 +572,7 @@ def main():
             if maintenance is not None:
                 workshop_transition["maintenance"] = maintenance
                 workshop_transition["historical_runtime_tree_sha256"] = historical_runtime_digest(previous_source)
+                workshop_transition["installed_job_journey"] = installed_jobs
         require(not list(home.iterdir()), "No real shell or home configuration changed")
     report = {"schema": 1, "commit": args.commit or None, "version": candidate, "status": "passed", "scope": scope,
         "effective_uid": os.geteuid(), "checks": checks, "count": len(checks), "transitions": transitions,

@@ -186,6 +186,46 @@ def validate_archive(archive_path, root, version, commit):
             "sha256": digest(archive_path), "commit": commit, "tree": manifest["tree"]}
 
 
+def validate_rc10_installed_job_journey(journey, runtime_digest, require=require):
+    """Independent statement of expected actual installed synthetic outcomes."""
+    require(isinstance(journey, dict) and set(journey) == {
+                "simulation_only", "optional_destinations_uncreated", "recovered", "interrupted", "declined", "restarted"}
+            and journey.get("simulation_only") is True and journey.get("optional_destinations_uncreated") is True,
+            "RC10 installed job journey is missing or exceeds its controlled synthetic scope")
+    hex64 = lambda value: isinstance(value, str) and re.fullmatch(r"[0-9a-f]{64}", value) is not None
+    job_ids, epochs = set(), set()
+    for name, scenario, exit_code, disposition, capacity in (
+            ("recovered", "read-resume", 0, "pass", 18 * 1024**3 + 512),
+            ("interrupted", "cancel", 130, "interrupted", 2 * 1024**3 + 512),
+            ("restarted", "cancel", 130, "interrupted", 2 * 1024**3 + 512)):
+        row = journey[name]
+        require(isinstance(row, dict) and row.get("scenario") == scenario and
+                type(row.get("exit")) is int and row["exit"] == exit_code and row.get("disposition") == disposition and
+                type(row.get("target_capacity_bytes")) is int and row["target_capacity_bytes"] == capacity and
+                row.get("read_intervals") == ([[0, capacity]] if name == "recovered" else []) and
+                row.get("runtime_tree_sha256") == runtime_digest and hex64(runtime_digest) and
+                row.get("first_stage") == "baseline" and row.get("partial_io_unknown") is (exit_code == 130) and
+                row.get("all_commands_settled") is True and row.get("target_accessed_by_inspection") is False and
+                row.get("operation_authorization") is False and row.get("accepted_runtime_coverage") is False and
+                type(row.get("records_verified")) is int and row["records_verified"] > 0 and
+                all(hex64(row.get(key)) for key in ("job_sha256", "transcript_sha256", "private_debug_sha256", "inspection_sha256")),
+                "RC10 installed job journey lacks exact runtime, scoped read coverage, disposition or target-free settlement: " + name)
+        job_id, epoch = row.get("job_id"), row.get("target_epoch")
+        require(isinstance(job_id, str) and re.fullmatch(r"[0-9a-f]{32}", job_id) and job_id not in job_ids and
+                isinstance(epoch, str) and re.fullmatch(r"[0-9a-f]{24}", epoch) and epoch not in epochs,
+                "RC10 installed job journey reused or lacks a distinct actual job/epoch")
+        job_ids.add(job_id); epochs.add(epoch)
+    declined = journey["declined"]
+    require(isinstance(declined, dict) and type(declined.get("exit")) is int and declined["exit"] == 130 and
+            declined.get("settings_adopted") is True and declined.get("fresh_start_approved") is False and
+            declined.get("new_job_created") is False and declined.get("old_job_unchanged") is True and
+            hex64(declined.get("transcript_sha256")) and hex64(declined.get("private_debug_sha256")),
+            "RC10 installed job journey lacks observed declined Start after historical settings review")
+    require(all(journey["restarted"].get(key) is True for key in
+                ("settings_adopted", "fresh_start_approved", "new_job_created", "old_job_unchanged")),
+            "RC10 installed job journey lacks separately approved, non-reusing fresh restart")
+
+
 def validate_managed_lifecycle(report, root, version, commit, package):
     """Retain and independently bind the required administrator rehearsal."""
     require(isinstance(report, dict) and type(report.get("schema")) is int and report["schema"] == 1 and
@@ -238,6 +278,9 @@ def validate_managed_lifecycle(report, root, version, commit, package):
             require(isinstance(maintenance, dict) and set(maintenance) == required_maintenance and
                     all(maintenance[key] is True for key in required_maintenance),
                     "RC10 lacks actual verified installed maintenance evidence")
+            journey = workshop.get("installed_job_journey")
+            require(isinstance(journey, dict), "RC10 lacks actual installed job journey evidence")
+            validate_rc10_installed_job_journey(journey, runtime_binding(root)["runtime_tree_sha256"])
 
 
 def assemble(root, evidence_root, versions, archive_path, commit, workflow_url):

@@ -24,7 +24,7 @@ from check_screen_coverage_rc5 import verify as verify_screen
 from publish_historical import GitHubCLI, PublicationError, require, tag_commit
 from publish_release import local_release, remote_release
 from release_readiness import check_readiness
-from source_metadata import runtime_declarations
+from source_metadata import runtime_binding, runtime_declarations
 from validation_lanes import workshop_predecessor
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -274,6 +274,9 @@ def smoke_entries(directory, manifest, version, root=ROOT):
                                        "target_free_doctor_verified", "unrelated_operator_bytes_preserved"} and
                         all(value is True for value in flags.values()),
                         "Downloaded RC10 maintenance and complete RC9 identity evidence is missing")
+                from assemble_validation import validate_rc10_installed_job_journey
+                validate_rc10_installed_job_journey(transition.get("installed_job_journey"),
+                                                    runtime_binding(root)["runtime_tree_sha256"], require=require)
             results.append({"check": "Downloaded managed lifecycle from " + previous_version, "exit": 0,
                             "stdout_sha256": digest(process.stdout), "stderr_sha256": digest(process.stderr),
                             "workshop_transition": lifecycle["workshop_transition"], "count": lifecycle["count"]})

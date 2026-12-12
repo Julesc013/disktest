@@ -113,8 +113,12 @@ class ExactReplayTests(unittest.TestCase):
                     provenance = self.command_started(argv)
                     evidence = ("fio: io_u error on file %s: Input/output error: read offset=%s" %
                                 (scope.endpoint, scope.offset + 512) if argv[0] == "fio" else
-                                "dd: error reading: Input/output error\n0 bytes copied, 1 s")
-                    return self.command_finished(models.CommandResult(list(argv), 1, stderr=evidence), provenance)
+                                "dd: error reading '%s': Input/output error\n0 bytes copied, 1 s" % scope.endpoint)
+                    # A reported request address is not a terminal fio result.
+                    # Exercise recurring *owned* EIO with a complete native frame.
+                    report = json.dumps({"jobs": [{"jobname": "fixture", "error": 5,
+                        "read": {"io_bytes": 0}, "write": {"io_bytes": 0}}]}) if argv[0] == "fio" else ""
+                    return self.command_finished(models.CommandResult(list(argv), 1, stdout=report, stderr=evidence), provenance)
                 return super().run(argv, **kwargs)
         out, runner, text, workflow = session("sata-ssd", runner_class=AmbiguousRead)
         self.assertEqual(out.disposition, "hold-incomplete", text)

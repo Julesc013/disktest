@@ -26,3 +26,7 @@ Shared boundaries remain in force: device/target generation, exact reviewed scop
 - Red fixture source `454c31c6`, remote checkpoint `4ab40ffd` (identical local red tree): [recorded seven-method failing baseline](receipts/w5b-stage-baseline.txt).
 - [Focused and adjacent 138-method regression](receipts/w5b-stage-focused.txt): all passed, no errors or skips.
 - Old RC7 localized-write test now explicitly verifies no second mutation and two bounded rereads; separately retains original medium/path uncertainty and incomplete coverage. The older optional-compatibility test uses its actual synthetic bound target, and an independent foreign-scope control proves no native dispatch or optional fallback. These changes correct obsolete unsafe expectations and invalid fixture geometry without weakening genuine command-failure assertions.
+
+## Subsequent precise read-admission correction — 12 December 2026 AEDT
+
+[Workshop-scale extent and admission witness](receipts/w5b-field-read-admission-green-20261212.md): the current read/compare incident entrance now requires the same owned generic native error shape as the later independent closure; mismatched endpoints, explicit separate media/path text, mixed causes and unstructured fio failures cannot initiate that particular route. This preserves all fourteen stage-specific boundaries above; original physical and policy acceptance gaps remain.

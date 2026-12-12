@@ -365,24 +365,35 @@ def _single_fio_job(data):
     return jobs[0]
 
 
+def validate_fio_job(data, argv):
+    """All explicitly reported options must belong to the one submitted job."""
+    job = _single_fio_job(data)
+    submitted = dict(arg[2:].split("=", 1) for arg in argv[1:] if arg.startswith("--") and "=" in arg)
+    if "jobname" in job and (not isinstance(job["jobname"], str) or job["jobname"] != submitted.get("name")):
+        raise runtime_errors.CheckError("Reported fio job name differs from the owned command")
+    for options in (data.get("global options", {}), job.get("job options", {})):
+        if not isinstance(options, dict):
+            raise runtime_errors.CheckError("Malformed fio options")
+        for field, value in options.items():
+            if type(value) not in (str, int) or submitted.get(field) != str(value):
+                raise runtime_errors.CheckError("Reported fio job differs from the owned command")
+
+
 def fio_terminal_report(result):
     """Bind a terminal success or error document to the actual request."""
     parser = FioJSONStream()
     parser.feed(result.stdout)
     data = parser.finish()
-    job = _single_fio_job(data)
-    for options in (data.get("global options", {}), job.get("job options", {})):
-        if not isinstance(options, dict):
-            raise runtime_errors.CheckError("Malformed fio options")
-        for field in ("filename", "rw", "offset", "size", "verify", "verify_pattern", "do_verify", "end_fsync"):
-            if field in options and ("--" + field + "=" + str(options[field])) not in result.argv:
-                raise runtime_errors.CheckError("Reported fio job differs from the owned command")
+    validate_fio_job(data, result.argv)
     return data
 
 
-def fio_job_counts(data):
-    """Decode counters consistently for exact, short and failed transfers."""
+def fio_job_counts(data, *, initialization=False):
+    """Decode counters consistently for exact, short, failed and unstarted transfers."""
     job = _single_fio_job(data)
+    error = value_parsing.exact_int(job.get("error"))
+    if error is None or any(value_parsing.exact_int(job.get(key, 0)) != 0 for key in ("total_err", "first_error")):
+        raise runtime_errors.CheckError("Invalid fio job status or additional I/O errors")
     counts = {}
     for direction in ("read", "write", "trim"):
         if direction == "trim" and direction not in job:
@@ -394,10 +405,20 @@ def fio_job_counts(data):
         if amount is None or any(value_parsing.exact_int(counters.get(field, 0)) != 0
                                  for field in ("short_ios", "drop_ios")):
             raise runtime_errors.CheckError("fio reports short, dropped or malformed I/O evidence")
+        # fio reports whole KiB, so a 512-byte transfer legitimately has zero KiB.
+        if "io_kbytes" in counters and value_parsing.exact_int(counters["io_kbytes"]) != amount // 1024:
+            raise runtime_errors.CheckError("Inconsistent fio byte and KiB counts")
+        if "total_ios" in counters:
+            ios = value_parsing.exact_int(counters["total_ios"])
+            # A failed read can issue I/O without returning data. A rejected
+            # engine initialization, unused write or trim direction cannot.
+            failed_read = direction == "read" and error and not initialization
+            if ios is None or (amount and not ios) or (ios and not amount and not failed_read):
+                raise runtime_errors.CheckError("Inconsistent fio operation and byte counts")
         counts[direction] = amount
     if counts.get("trim"):
         raise runtime_errors.CheckError("Unexpected fio trim operation")
-    return value_parsing.exact_int(job.get("error")), counts["read"], counts["write"]
+    return error, counts["read"], counts["write"]
 
 
 def parse_fio_result(result):

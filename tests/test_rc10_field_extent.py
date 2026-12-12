@@ -147,7 +147,7 @@ class FieldExtentTests(unittest.TestCase):
         device = models.Device("/dev/SYNTHETIC-OWNER", size=8192, logical=512)
         argv = command_builders.fio_commands(device, device.path, 0, 4096, "read")[0][0]
         for error in (5, 61):
-            good = {"jobs": [{"jobname": "fixture", "error": error, "read": {"io_bytes": 0}, "write": {"io_bytes": 0}}]}
+            good = {"jobs": [{"jobname": "disktest", "error": error, "read": {"io_bytes": 0}, "write": {"io_bytes": 0}}]}
             result = models.CommandResult(argv, 1, stdout=json.dumps(good), actor_state="terminated")
             self.assertTrue(surface_recovery.incident_read_eligible(result,512))
         unbound = models.CommandResult(argv, 1, stderr="fio: io_u error on file synthetic: Input/output error: read offset=0", actor_state="terminated")

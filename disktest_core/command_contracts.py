@@ -503,13 +503,11 @@ def fio_read_initialization_rejected(argv, result, runner=None):
         return bool(match and int(match.group(1)) == _FIO_INIT_ERRORS[match.group(2).lower()])
     try:
         data, prefix_errno = _fio_initialization_document(result.stdout, argv)
-        jobs = data.get("jobs") if isinstance(data, dict) else None
-        if not isinstance(jobs, list) or len(jobs) != 1 or not isinstance(jobs[0], dict):
+        command_output.validate_fio_job(data, argv)
+        error, read, written = command_output.fio_job_counts(data, initialization=True)
+        if read or written or error not in _FIO_INIT_ERRORS.values():
             return False
-        job = jobs[0]
-        if type(job.get("error")) is not int or job["error"] not in _FIO_INIT_ERRORS.values():
-            return False
-        if prefix_errno is not None and (job["error"] != prefix_errno or
+        if prefix_errno is not None and (error != prefix_errno or
                 getattr(result, "actor_state", "") != "terminated"):
             return False
         # Bind any structured initialization diagnostic in stderr to the
@@ -518,19 +516,10 @@ def fio_read_initialization_rejected(argv, result, runner=None):
             match = _FIO_INIT_PREFIX.fullmatch(line)
             if match is not None and ("--ioengine=io_uring" not in argv
                     or int(match.group(1)) != _FIO_INIT_ERRORS[match.group(2).lower()]
-                    or job["error"] != int(match.group(1))):
-                return False
-        for direction in ("read", "write", "trim"):
-            stats = job.get(direction)
-            if direction == "trim" and direction not in job:
-                continue
-            if not isinstance(stats, dict) or type(stats.get("io_bytes")) is not int or stats["io_bytes"] != 0:
-                return False
-            if any(key in stats and (type(stats[key]) is not int or stats[key] != 0)
-                   for key in ("io_kbytes", "total_ios", "short_ios", "drop_ios")):
+                    or error != int(match.group(1))):
                 return False
         return True
-    except (TypeError, ValueError, RecursionError):
+    except (runtime_errors.CheckError, TypeError, ValueError, RecursionError):
         return False
 
 

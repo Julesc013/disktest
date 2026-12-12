@@ -363,7 +363,7 @@ def fio_terminal_report(result):
     for options in (data.get("global options", {}), job.get("job options", {})):
         if not isinstance(options, dict):
             raise runtime_errors.CheckError("Malformed fio options")
-        for field in ("filename", "rw", "offset", "size"):
+        for field in ("filename", "rw", "offset", "size", "verify", "verify_pattern", "do_verify", "end_fsync"):
             if field in options and ("--" + field + "=" + str(options[field])) not in result.argv:
                 raise runtime_errors.CheckError("Reported fio job differs from the owned command")
     return data

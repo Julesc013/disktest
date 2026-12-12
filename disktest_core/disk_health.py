@@ -86,12 +86,21 @@ class ScsiActivityObservation:
     ascq: Optional[int] = None
     sksv: bool = False
     progress_value: Optional[int] = None
+    # The self-test running projection is distinct from other exclusive work
+    # and from readiness. REQUEST SENSE NO SENSE alone does not establish TUR.
+    operation: str = "unknown"
+    exclusive: Optional[bool] = None
+    ready: Optional[bool] = None
+    descriptor_types: Tuple[int, ...] = ()
+    source_observation_id: str = ""
 
 
 def scsi_activity_observation(result):
     """Decode current fixed/descriptor sense, not a readiness or test result."""
     source = tuple(result.argv)
-    unknown = ScsiActivityObservation(None, "REQUEST SENSE did not establish a complete, clean current state", source)
+    identifier = getattr(getattr(result, "provenance", None), "command_id", "")
+    unknown = ScsiActivityObservation(None, "REQUEST SENSE did not establish a complete, clean current state",
+                                      source, source_observation_id=identifier)
     if (type(result.returncode) is not int or result.returncode != 0 or
             result.interrupted or result.timed_out or result.truncated or
             not isinstance(result.stdout, str) or not isinstance(result.stderr, str) or
@@ -125,7 +134,8 @@ def scsi_activity_observation(result):
     code = data[0] & 0x7f
     if code in (0x71, 0x73):
         return ScsiActivityObservation(None, "REQUEST SENSE returned deferred rather than current sense",
-                                       source, "fixed" if code == 0x71 else "descriptor", False)
+                                       source, "fixed" if code == 0x71 else "descriptor", False,
+                                       source_observation_id=identifier)
     if code not in (0x70, 0x72):
         return unknown
     extent = 8 + data[7]
@@ -150,6 +160,8 @@ def scsi_activity_observation(result):
             if pos + 2 > extent or pos + 2 + data[pos + 1] > extent:
                 return unknown
             kind, length = data[pos], data[pos + 1]
+            if kind in (0x02, 0x0a) and kind in descriptors:
+                return unknown
             descriptors.append(kind)
             # SPC sense-key-specific and progress indication descriptors each
             # have six additional bytes. Incomplete/reserved evidence is not idle.
@@ -171,11 +183,19 @@ def scsi_activity_observation(result):
                 detail += "; progress field=%d/65536" % progress
     values = dict(source=source, format="fixed" if code == 0x70 else "descriptor",
                   current=True, complete=True, key=key, asc=asc, ascq=ascq,
-                  sksv=sksv, progress_value=progress)
-    if (asc, ascq) == (0x04, 0x09):
-        return ScsiActivityObservation(True, "REQUEST SENSE reports a self-test in progress (ASC/ASCQ 04/09)" + detail, **values)
+                  sksv=sksv, progress_value=progress, ready=False if key == 2 else None,
+                  descriptor_types=tuple(descriptors), source_observation_id=identifier)
+    # T10 ASC/ASCQ assignments explicitly distinguish these not-ready reasons.
+    # Other exclusive operations cannot be treated as a firmware self-test.
+    exclusive = {0x04: "format", 0x07: "other-exclusive", 0x09: "self-test", 0x1b: "sanitize"}
+    if key == 2 and asc == 4 and ascq in exclusive:
+        operation = exclusive[ascq]
+        return ScsiActivityObservation(True if operation == "self-test" else None,
+            "REQUEST SENSE reports %s in progress (not ready; ASC/ASCQ 04/%02x)" % (operation, ascq) + detail,
+            operation=operation, exclusive=True, **values)
     if (key, asc, ascq) == (0, 0, 0) and not sksv and progress is None and not descriptors:
-        return ScsiActivityObservation(False, "REQUEST SENSE reports NO SENSE, ASC/ASCQ 00/00; no completion result inferred", **values)
+        return ScsiActivityObservation(False, "REQUEST SENSE reports NO SENSE, ASC/ASCQ 00/00; no completion result inferred",
+                                       operation="none-observed", exclusive=False, **values)
     return ScsiActivityObservation(None, "REQUEST SENSE requires review: key=%02x ASC/ASCQ=%02x/%02x" % (key, asc, ascq) + detail, **values)
 
 
@@ -921,11 +941,39 @@ def native_capacity_error(obj):
     return ""
 
 
+def native_nvme_namespace_error(device, obj):
+    """Validate source-known namespace identity separately from controller health.
+
+    smartmontools 7.4 emits nvme_namespaces[0] for the selected NSID. Its
+    SMART log query uses broadcast NSID, so none of those counters alone
+    identifies which namespace supplied an error.
+    """
+    if device.protocol != "nvme" or "nvme_namespaces" not in obj:
+        return ""
+    entries = obj["nvme_namespaces"]
+    if (not isinstance(entries, list) or len(entries) != 1 or not isinstance(entries[0], dict) or
+            type(entries[0].get("id")) is not int or not device.nsid or entries[0]["id"] != device.nsid):
+        return "Native NVMe namespace identification disagrees with the selected Linux NSID"
+    entry = entries[0]
+    if "formatted_lba_size" in entry and (type(entry["formatted_lba_size"]) is not int or
+            entry["formatted_lba_size"] <= 0 or device.logical and entry["formatted_lba_size"] != device.logical):
+        return "Native NVMe namespace formatted LBA size disagrees with selected geometry"
+    if "size" in entry:
+        size = entry["size"]
+        if (not isinstance(size, dict) or type(size.get("bytes")) is not int or size["bytes"] <= 0 or
+                device.size and size["bytes"] != device.size):
+            return "Native NVMe namespace size disagrees with selected geometry"
+    return ""
+
+
 def reconcile_native_geometry(dev, obj):
     """Retain exact native geometry/media observations and contradictions."""
     capacity_error = native_capacity_error(obj)
     if capacity_error:
         dev.reasons.append(capacity_error)
+    namespace_error = native_nvme_namespace_error(dev, obj)
+    if namespace_error:
+        dev.reasons.append(namespace_error)
     for attr, key in (("logical", "logical_block_size"), ("physical", "physical_block_size")):
         value = value_parsing.exact_int(obj.get(key))
         if key in obj and (value is None or value <= 0):
@@ -1339,6 +1387,9 @@ def validate_smart_binding(device, obj):
                 raise runtime_errors.CheckError("Fresh SMART query reports a changed " + key)
     if wwn and device.wwn and wwn != (normalized_wwn(device.wwn) or device.wwn):
         raise runtime_errors.CheckError("Fresh SMART query reports a changed WWN")
+    namespace_error = native_nvme_namespace_error(device, obj)
+    if namespace_error:
+        raise runtime_errors.CheckError(namespace_error)
     capacity = obj.get("user_capacity", {})
     if not isinstance(capacity, dict):
         raise runtime_errors.CheckError("Fresh SMART capacity is malformed")

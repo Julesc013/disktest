@@ -89,7 +89,8 @@ def diagnostic_attempt(device, obj, result):
             "failure_kind": command_contracts.command_failure_kind(classified), "binding_error": binding_error, "binding": binding,
             "health": copy.deepcopy(health),
             "invalid_health_fields": list(health.get("invalid", ())),
-            "health_failures": disk_health.absolute_health(health)[0], "active_test": running is True}
+            "health_failures": disk_health.absolute_health(health)[0], "active_test": running is True,
+            "selftest_activity": "active" if running is True else "idle" if running is False else "unknown"}
 
 
 def diagnostic_health_conflicts(attempts):

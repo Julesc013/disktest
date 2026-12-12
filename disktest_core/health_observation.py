@@ -312,6 +312,8 @@ def decode_health(data):
         if value is not None:
             out["scsi_uncorrected_" + kind] = value
     nv = mapping(data.get("nvme_smart_health_information_log", {}), "nvme_smart_health_information_log")
+    if nv:
+        out["nvme_smart_scope"] = "controller-wide"
     for name in ("critical_warning", "media_errors", "num_err_log_entries", "percentage_used", "available_spare", "available_spare_threshold"):
         if name in nv:
             value = number(nv[name], name)
@@ -442,6 +444,8 @@ def health_lines(health):
     for key, title, suffix in labels:
         if key in health:
             lines.append("%s: %s%s" % (title, health[key], suffix))
+    if health.get("nvme_smart_scope") == "controller-wide":
+        lines.append("NVMe SMART counters describe the controller; namespace attribution requires separate command evidence")
     attrs = health.get("attributes", {})
     for key, title in (("5", "Reallocated sectors"), ("197", "Pending sectors"),
                        ("198", "Offline uncorrectable"), ("199", "Interface CRC errors")):

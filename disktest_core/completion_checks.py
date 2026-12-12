@@ -81,7 +81,8 @@ def validate_stage_completion(key, sources, details, target):
                 raise runtime_errors.CheckError("Health assessment has no matching decoded SMART observation")
             serial, model, wwn = target.identity[:3]
             scoped_device = models.Device(target.path, model=model, serial=serial, wwn=wwn,
-                protocol=target.protocol, size=target.size, logical=target.logical, physical=target.physical)
+                protocol=target.protocol, size=target.size, logical=target.logical, physical=target.physical,
+                controller=target.controller, nsid=target.nsid)
             disk_health.validate_smart_binding(scoped_device, disk_health.smart_response(selected[0]))
     elif key in ("short", "long"):
         wanted = 1 if key == "short" else 2

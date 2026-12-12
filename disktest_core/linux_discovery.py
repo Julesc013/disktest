@@ -45,6 +45,7 @@ class Probe:
         self.last_smart_query = {}
         self._smart_routes = {}
         self._scsi_page_routes = {}
+        self._scsi_activity_alternates = {}
         self.last_scsi_log_pages = []
         self.reader_wait = storage_state.ReaderWaitBudget()
         self.exclusive_discovery = False
@@ -421,6 +422,18 @@ class Probe:
                     self._smart_routes[key] = {"argv": list(args), "evidence": copy.deepcopy(core), "note": note,
                                                "limitations": list(self.last_smart_limitations), "utility": utility}
         self._observe_scsi_activity(device, obj, issues)
+        if protocol == "nvme":
+            activity, _record, explanation = disk_health.selftest_state(obj, "nvme")
+            self.last_smart_query["activity"] = [{"operation": "self-test" if activity is True else
+                "none-observed" if activity is False else "unknown", "running": activity,
+                "exclusive": activity, "ready": None, "source": "native NVMe self-test log",
+                "summary": explanation}]
+            self.last_smart_query["nvme_health_scope"] = {"controller": device.controller,
+                "selected_nsid": device.nsid, "smart_counters": "controller-wide"}
+        if "activity" in self.last_smart_query:
+            self.ui.event("diagnostic.activity", {key: copy.deepcopy(self.last_smart_query[key])
+                for key in ("activity", "background_scan_status", "activity_alternate_deferred", "nvme_health_scope")
+                if key in self.last_smart_query}, "debug")
         obj["_disktest_smart_argv"] = list(args)
         if hasattr(self.runner, "observation_record"):
             obj["_disktest_observation"] = self.runner.observation_record(result)
@@ -432,11 +445,11 @@ class Probe:
         return obj, issues
 
     def _observe_scsi_activity(self, device, obj, issues):
-        """Current activity is a separate observation, not a reward for SMART success.
+        """Retain fresh activity observations and bound alternate questions.
 
-        A missing health field must not prevent the supported same-endpoint
-        REQUEST SENSE query. Its strict decoder still rejects not-ready,
-        malformed and ambiguous sense data; TUR readiness is not an idle proof.
+        REQUEST SENSE NO SENSE alone is not readiness. Ambiguous SKSV zero
+        progress and unknown vendor descriptors never establish idle, even
+        when repeated. A background scan is a separate log role.
         """
         self.last_sense_result = None
         history_issues = {"historical threshold failure", "historical error records", "self-test failure records"}
@@ -444,9 +457,6 @@ class Probe:
         independently_bound = False
         try:
             protocol = str(obj.get("device", {}).get("protocol") or device.protocol).lower()
-            # First discovery has not reconciled protocol yet. A valid native
-            # response can supply it, while the independent kernel identity,
-            # instance and geometry must still match before this extra query.
             if device.protocol in ("", "unknown") and protocol in ("ata", "scsi", "nvme"):
                 activity_target = dataclasses.replace(device, protocol=protocol)
             independently_bound = admission.independent_diagnostic_target(activity_target)
@@ -456,8 +466,22 @@ class Probe:
             independently_bound = False
             protocol = ""
         usual = not (set(issues) - history_issues) and disk_health.scsi_idle_probe_needed(obj)
-        separate = (protocol == "scsi" and independently_bound and
-                    disk_health.selftest_state(obj, "scsi")[0] is not True)
+        if protocol != "scsi" and not usual:
+            return
+        health = health_observation.decode_health(obj)
+        background = health.get("scsi_background_status")
+        self.last_smart_query["background_scan_status"] = background
+        native_running = disk_health.selftest_state(obj, "scsi")[0] is True
+        # Use both physical identity and Linux instance; no cached answer is
+        # ever carried to a re-enumerated or replaced target.
+        cache_key = (activity_target.path, activity_target.sys_path, activity_target.sg,
+                     repr(activity_target.identity()), activity_target.diskseq) if independently_bound else None
+        if native_running:
+            if cache_key is not None:
+                self._scsi_activity_alternates.pop(cache_key, None)
+            self.last_smart_query["activity"] = [{"operation": "self-test", "running": True,
+                "exclusive": True, "ready": None, "source": "native SMART self-test status"}]
+        separate = protocol == "scsi" and independently_bound and not native_running
         if usual or separate:
             if self.runner.available("sg_requests"):
                 sense = self.runner.run(disk_health.scsi_sense_command(activity_target), timeout=30,
@@ -468,39 +492,55 @@ class Probe:
                 observed = disk_health.scsi_activity_observation(sense)
                 observations = [dataclasses.asdict(observed)]
                 explanation = observed.summary
-                # An actual fixed-format NO SENSE response with a valid zero
-                # progress field leaves a specific question. Try a distinct
-                # descriptor observation only on an independently bound target.
-                # A returned fixed response, any progress, or wrong/deferred
-                # framing does not supply the alternative idle witness.
-                if (independently_bound and observed.running is None and observed.current is True
-                        and observed.complete and observed.format == "fixed"
-                        and (observed.key, observed.asc, observed.ascq) == (0, 0, 0)
-                        and observed.sksv and observed.progress_value == 0):
-                    route = self.recovery.route("scsi-activity", sense, repr(activity_target.identity()),
-                        "Request a distinct current descriptor sense observation; a valid zero progress field is ambiguous.")
-                    try:
-                        alternate = self.recovery.run(route, disk_health.scsi_sense_command(activity_target, descriptor=True),
-                                                      timeout=30, display=False, announce=True)
-                    except dispatch.RecoveryDenied as exc:
-                        explanation += "; descriptor observation not admitted: " + str(exc)
+                alternate_eligible = (independently_bound and observed.running is None and observed.current is True
+                    and observed.complete and observed.format == "fixed"
+                    and (observed.key, observed.asc, observed.ascq) == (0, 0, 0)
+                    and observed.sksv and observed.progress_value == 0)
+                if not alternate_eligible and cache_key is not None:
+                    self._scsi_activity_alternates.pop(cache_key, None)
+                if alternate_eligible:
+                    # The fresh fixed observation is still mandatory on every
+                    # query. Defer only a repeated unsuccessful *alternate*
+                    # for the same question; no cached answer grants permission.
+                    question = (sense.stdout, background, disk_health.selftest_state(obj, "scsi")[1])
+                    previous = self._scsi_activity_alternates.get(cache_key)
+                    now = time.monotonic()
+                    if previous is not None and previous["question"] == question and now < previous["retry_after"]:
+                        explanation += "; descriptor query deferred after the same unresolved question"
+                        self.last_smart_query["activity_alternate_deferred"] = {
+                            "prior_observation_id": previous["observation_id"], "retry_after_monotonic": previous["retry_after"],
+                            "reason": "same target, fixed sense, background and firmware history; fresh idle remains unknown"}
                     else:
-                        if alternate.interrupted or alternate.timed_out or alternate.returncode < 0:
-                            raise runtime_errors.Cancelled("SCSI descriptor activity observation did not complete")
-                        candidate = disk_health.scsi_activity_observation(alternate)
-                        observations.append(dataclasses.asdict(candidate))
-                        explanation += "; descriptor request: " + candidate.summary
-                        if candidate.running is True or (candidate.running is False and candidate.format == "descriptor"
-                                and candidate.current is True and candidate.complete
-                                and disk_health.selftest_state(obj, "scsi")[0] is not True):
-                            # Both observations and their original source
-                            # commands remain retained; this is current activity,
-                            # never a completed firmware-test result.
-                            observed = candidate
-                            self.last_sense_result = alternate
-                        elif hasattr(self.runner, "remember_diagnostic"):
-                            self.runner.remember_diagnostic(alternate, candidate.summary)
+                        route = self.recovery.route("scsi-activity", sense, repr(activity_target.identity()),
+                            "Request a distinct current descriptor sense observation; a valid zero progress field is ambiguous.")
+                        try:
+                            alternate = self.recovery.run(route, disk_health.scsi_sense_command(activity_target, descriptor=True),
+                                                          timeout=30, display=False, announce=True)
+                        except dispatch.RecoveryDenied as exc:
+                            explanation += "; descriptor observation not admitted: " + str(exc)
+                        else:
+                            if alternate.interrupted or alternate.timed_out or alternate.returncode < 0:
+                                raise runtime_errors.Cancelled("SCSI descriptor activity observation did not complete")
+                            candidate = disk_health.scsi_activity_observation(alternate)
+                            observations.append(dataclasses.asdict(candidate))
+                            explanation += "; descriptor request: " + candidate.summary
+                            if candidate.running is True or candidate.exclusive is True or (
+                                    candidate.running is False and candidate.format == "descriptor"
+                                    and candidate.current is True and candidate.complete
+                                    and not native_running):
+                                observed = candidate
+                                self.last_sense_result = alternate
+                                self._scsi_activity_alternates.pop(cache_key, None)
+                            else:
+                                if len(self._scsi_activity_alternates) >= 4 and cache_key not in self._scsi_activity_alternates:
+                                    self._scsi_activity_alternates.pop(next(iter(self._scsi_activity_alternates)))
+                                self._scsi_activity_alternates[cache_key] = {"question": question,
+                                    "retry_after": time.monotonic() + 60.0,
+                                    "observation_id": candidate.source_observation_id}
+                                if hasattr(self.runner, "remember_diagnostic"):
+                                    self.runner.remember_diagnostic(alternate, candidate.summary)
                 self.last_smart_query["activity"] = observations
+                self.last_smart_query["activity_result"] = dataclasses.asdict(observed)
                 if observed.running is None:
                     message = "SCSI idle state unresolved: " + explanation
                     issues.append(message)
@@ -1027,9 +1067,10 @@ class Probe:
                 dev.selftest_source = "SMART structured NVMe optional-admin self_test capability"
             else:
                 self.nvme_selftest_support(dev, announce=verbose)
-        elif dev.protocol == "scsi" and isinstance(obj.get("_disktest_scsi_sense"), dict):
-            witness = obj["_disktest_scsi_sense"]
-            dev.selftest_source = ("Empty SCSI self-test history; " if "scsi_self_test_0" not in obj else "Current SCSI state; ") + witness["summary"]
+        elif dev.protocol == "scsi":
+            witness = self.last_smart_query.get("activity_result") or obj.get("_disktest_scsi_sense")
+            if isinstance(witness, dict) and isinstance(witness.get("summary"), str):
+                dev.selftest_source = ("Empty SCSI self-test history; " if "scsi_self_test_0" not in obj else "Current SCSI state; ") + witness["summary"]
         dev.selftest_active = disk_health.selftest_state(obj, dev.protocol)[0]
         if dev.protocol not in ("ata", "scsi", "nvme"):
             dev.reasons.append("Command set is not established as native ATA/SCSI/NVMe")

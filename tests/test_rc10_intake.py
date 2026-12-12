@@ -1,18 +1,19 @@
 """Fabricated RC10 field-shape and workflow regressions; no native device I/O."""
 import copy
+import dataclasses
 import io
 import json
 import unittest
 from unittest import mock
 
 from disktest_core import admission, command_contracts, command_output, completion_checks, disk_health
-from disktest_core import execution_flow, linux_discovery, models, operator_review
+from disktest_core import execution_flow, health_observation, linux_discovery, models, operator_review, plan_model
 from disktest_core import runtime_errors, simulation, terminal_ui
 from test_identity_051 import ata_translation
 from test_probe import LinuxFixture
 from test_qualification_083 import environment
 from test_recovery_06 import Queue
-from test_scsi_sense_051 import fixed_sense, sense_hex
+from test_scsi_sense_051 import fixed_sense, sense_hex, install_sense_fixture
 from test_smart_field_084 import capture, device as scsi_device, reply
 from test_smart_recovery_051 import evidence, result, synthetic_device
 
@@ -249,18 +250,67 @@ class ScsiActivityRoles(unittest.TestCase):
                 self.assertIs(observed.ready, False)
                 self.assertIs(observed.running, True if ascq == 9 else None)
 
+    def test_exclusive_operations_hold_real_discovery_policy(self):
+        for code in (4, 7, 27):
+            with self.subTest(code=code), LinuxFixture() as fixture:
+                install_sense_fixture(fixture, fixed_sense(2, 4, code))
+                target = fixture.probe.discover("sdz", verbose=False)
+                self.assertEqual(plan_model.derive_policy(target, models.Config()).profile, "inventory")
+                self.assertIsNone(target.selftest_active)
+                self.assertIn("H-IDLE", {finding.code for finding in target.admission_findings})
+
     def test_unchanged_ambiguous_pair_does_not_repeat_descriptor_question(self):
         old = capture("core")
         sense = fixed_sense()
         sense[15] = 0x80
-        queue = Queue([reply(old), reply(old)], sense=models.CommandResult(["sg_requests"], 0, sense_hex(sense)))
+        # Vendor-specific bytes are deliberately fabricated. The descriptor
+        # envelope preserves the observed field shape 02/03/80 with SKSV=1,
+        # progress=0, and therefore no independent proof of idle.
+        desc = bytes([0x72,0,0,0,0,0,0,0x12, 2,6,0,0,0x80,0,0,0,
+                      3,2,0,0, 0x80,4,0,0,0,0])
+        class DescriptorQueue(Queue):
+            def run(self, argv, **kwargs):
+                if argv[0] == "sg_requests" and "--desc" in argv:
+                    self.history.append(list(argv))
+                    return self.command_finished(models.CommandResult(argv, 0, sense_hex(desc)), self.command_started(argv))
+                return super().run(argv, **kwargs)
+        queue = DescriptorQueue([reply(old), reply(old), reply(old), reply(old)],
+            sense=models.CommandResult(["sg_requests"], 0, sense_hex(sense)))
         target = scsi_device()
         target.kernel_identity = {"serial": target.serial, "wwn": target.wwn}
         target.block_geometry = {"size": target.size, "logical": target.logical, "physical": target.physical,
                                  "ioctl_verified": True}
         probe = linux_discovery.Probe(queue)
-        for _ in range(2):
+        for index in range(2):
             obj, issues = probe.smart(target, announce=False)
             self.assertIsNone(disk_health.selftest_state(obj, "scsi")[0])
             self.assertTrue(any("idle state unresolved" in issue for issue in issues))
+            if index == 0:
+                candidate = probe.last_smart_query["activity"][1]
+                self.assertEqual(candidate["descriptor_types"], (2, 3, 0x80))
+                self.assertIsNone(candidate["running"])
+                self.assertIsNone(candidate["exclusive"])
+            else:
+                self.assertTrue(probe.last_smart_query["activity_alternate_deferred"]["prior_observation_id"])
         self.assertEqual(sum(argv[0] == "sg_requests" and "--desc" in argv for argv in queue.history), 1)
+        self.assertEqual(sum(argv[0] == "sg_requests" and "--desc" not in argv for argv in queue.history), 2)
+        probe.smart(dataclasses.replace(target, diskseq="another-instance"), announce=False)
+        self.assertEqual(sum(argv[0] == "sg_requests" and "--desc" in argv for argv in queue.history), 2)
+        queue.sense = models.CommandResult(["sg_requests"], 0, sense_hex(fixed_sense(2, 4, 9)))
+        obj, _issues = probe.smart(target, announce=False)
+        self.assertIs(disk_health.selftest_state(obj, "scsi")[0], True)
+        self.assertEqual(sum(argv[0] == "sg_requests" and "--desc" in argv for argv in queue.history), 2)
+
+
+class NvmeScope(unittest.TestCase):
+    def test_controller_smart_is_not_a_namespace_lba_witness(self):
+        dev, config, runner, probe, ui = environment("nvme-ssd", profile="inventory")
+        source = copy.deepcopy(probe.last_smart)
+        source["nvme_namespaces"] = [{"id": dev.nsid, "formatted_lba_size": dev.logical, "size": {"bytes": dev.size}}]
+        disk_health.validate_smart_binding(dev, source)
+        self.assertEqual(health_observation.decode_health(source)["nvme_smart_scope"], "controller-wide")
+        for changed in ({"id": dev.nsid + 1}, {"formatted_lba_size": dev.logical * 2}, {"size": {"bytes": dev.size + dev.logical}}):
+            altered = copy.deepcopy(source)
+            altered["nvme_namespaces"][0].update(changed)
+            with self.assertRaises(runtime_errors.CheckError):
+                disk_health.validate_smart_binding(dev, altered)

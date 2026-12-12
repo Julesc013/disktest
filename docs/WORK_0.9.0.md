@@ -1,5 +1,9 @@
 # DiskTest 0.9.0 development and crash-recovery checkpoint
 
+## 12 December 2026 AEDT — RC10 implementation entry
+
+Reviewed through `f2210f3574a416720df743e7ffc7269b1e252042`. Read [implementation and delivery](0.9.0/rc10/IMPLEMENTATION-AND-DELIVERY.md) and [remote checkpoints](0.9.0/rc10/CHECKPOINTS.md). Three offline experiments, the private stream cross-check and temporary source ZIP measurement inform the plan. Verify runs 48935314252 and 48936461359 were cancelled following newer pushes. Recheck the current SHA directly. No runtime, test suite, workflow, version or publication change in this planning series. No RC10 qualification claimed. Next fetch dev, check work refs, establish W2 intake fixtures and push the red mismatch and matched-identity evidence before changing the selector. Introduce durable job-state and safe paths before activating remedial writes. Keep the release register unsealed for RC10 until independently reviewed.
+
 ## 12 December 2026 AEDT — offline evidence checkpoint
 
 The [field cross-check](0.9.0/rc10/receipts/2026-12-12-field-crosscheck.md) reconciles the private command streams and identifies the additional CDB and conflicting clock evidence. The [reproducible probes](0.9.0/rc10/receipts/2026-12-12-offline-probes.md) at `d0d1adc26eb9e39e5e621148d67807e6aa526911` demonstrate distinct sample, generation, pattern, version and settings problems under Python 3.12.16. These isolated results are planning evidence. No full workflow false PASS was shown. Next bind these to the implementation sequence, then write W2 independent workflow cases. All RC10 qualification gates remain open.

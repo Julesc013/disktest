@@ -113,6 +113,21 @@ class RC10DeliveryTests(unittest.TestCase):
                     assemble_validation.validate_managed_lifecycle(broken, root, RC10, commit, package)
 
 
+    def test_rc10_progress_screen_binds_health_only_to_final_observation(self):
+        # The hosted S58 running frame has only provisional native I/O. The
+        # completed HDD report, not that frame, actually owns health counters.
+        mapping = json.loads((ROOT / "docs/0.9.0/rc10/screen-evidence.json").read_text(encoding="utf-8"))
+        screen = next(row for row in mapping["screens"] if row["screen_id"] == "S58")
+        tokens = {item["frame"]: item["tokens"] for item in screen["evidence"]}
+        running = tokens["native-dd-80x40-running.png"]
+        self.assertNotIn("Unchanged at zero", running)
+        self.assertIn("reported; result pending", running)
+        self.assertIn("ETA unknown", running)
+        final = tokens["hdd-80x50-conclusion.png"]
+        self.assertIn("Health: before → after", final)
+        self.assertIn("Unchanged at zero", final)
+        self.assertIn("not accepted coverage", tokens["native-dd-80x40-paused.png"])
+
     def test_rc10_screen_map_does_not_fall_back_to_rc8(self):
         with tempfile.TemporaryDirectory() as temporary, \
                 mock.patch.object(screen_checker, "runtime_declarations", return_value={"VERSION": RC10}):

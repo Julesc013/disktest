@@ -2,6 +2,7 @@
 
 ## RC10 — corrective engineering program (planning complete; implementation open)
 
+- [ ] Recover and validate the interrupted RC10 checkout if its original bytes become available; otherwise reconstruct W2 onward. The prior 16 passing methods and prototype are unverified reports, not source or test receipts on the inspected branch. See the [recovery handoff](docs/0.9.0/rc10/INTERRUPTED-IMPLEMENTATION-HANDOFF-2026-12-12.md).
 - [x] W1 planning: preserve R10-01–12; add R10-13–22, reconcile adaptive profile/effect/acceptance, in-run incident and every stage, finite budgets, terminal focus and readability, independent recording/state/report paths and installer lifecycle.
 - [ ] W2 — **next**: build independent sanitized red fixtures and negative controls from T10-01–42; establish actual baseline outcomes before changing runtime. The 86 passing old focused tests are not RC10 qualification.
 - [ ] W3: canonical model representation and exact diagnostic baseline provenance.

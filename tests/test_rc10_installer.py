@@ -8,6 +8,7 @@ import json
 import os
 from pathlib import Path
 import re
+import select
 import shutil
 import subprocess
 import sys
@@ -202,3 +203,25 @@ class RC10InstallerTests(unittest.TestCase):
         unknown.write_bytes(b"retained note")
         self.command("purge", "--transaction", tx, "--confirm-purge", tx, "--apply", expected=2)
         self.assertEqual(unknown.read_bytes(), b"retained note")
+
+    def test_managed_waiting_process_is_observed_and_maintenance_deferred(self):
+        (self.source / "disktest.py").write_text(
+            "VERSION='0.9.0-rc.10'\nimport sys,time\n"
+            "if '--fixture-wait' in sys.argv:\n    print('ready',flush=True)\n    time.sleep(20)\n"
+            "else:\n    print('disktest '+VERSION)\n")
+        self.install()
+        process = subprocess.Popen([str(self.prefix / "bin/disktest"), "--fixture-wait"],
+                                   stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+        try:
+            self.assertTrue(select.select([process.stdout], [], [], 5)[0], "Managed fixture failed to start")
+            self.assertEqual(process.stdout.readline().strip(), "ready")
+            self.assertIsNone(process.poll())
+            status = self.command("status")
+            self.assertIn("active managed process " + str(process.pid), status["products"][0]["managed_process_observation"])
+            self.command("reinstall", "--source", str(self.source), "--apply", expected=2)
+            self.command("uninstall", "--apply", expected=2)
+            self.assertIsNone(process.poll())
+        finally:
+            if process.poll() is None:
+                process.terminate()
+            process.communicate(timeout=5)

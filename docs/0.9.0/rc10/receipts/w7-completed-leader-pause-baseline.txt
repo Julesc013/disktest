@@ -1,0 +1,13 @@
+W7 completed boundary leader status readiness-race witness; actual PTY and disposable worker, no disk I/O.
+Parent source: 6d38e472f999c8f267698fd18eeb42f1f80469f0
+Hosted failure: Verify 48948691438 job 150550566699 on Python 3.9.25 reported returncode=0 actor_state=terminated pause_requested=false and missing completed-worker menu after WORKER_READY.
+Independent local actual PTY delayed observer experiment: observed worker done before Ctrl+C, result returncode=0 actor_state=terminated pause_requested=false, no completed-menu transition; this reproduces the observed missing pause without demonstrating lost signal during a live command.
+Command: PYTHONPATH=tests python3 -B -m unittest -v test_rc5_pause_status.NativeStatusTests.test_completed_leader_keeps_custody_and_reports_known_attempt_and_log_path
+Python 3.12.16
+test_completed_leader_keeps_custody_and_reports_known_attempt_and_log_path (test_rc5_pause_status.NativeStatusTests.test_completed_leader_keeps_custody_and_reports_known_attempt_and_log_path) ... FAIL
+FAIL: test_completed_leader_keeps_custody_and_reports_known_attempt_and_log_path (test_rc5_pause_status.NativeStatusTests.test_completed_leader_keeps_custody_and_reports_known_attempt_and_log_path)
+Ran 1 test in 0.598s
+FAILED (failures=1)
+Assertion: Worker marker was already stale before the input-delivery boundary.
+WORKER_DONE 10
+WORKER_READY 10

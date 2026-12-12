@@ -158,6 +158,13 @@ class NativeStatusTests(unittest.TestCase):
         session = PtySession(self, mode='boundary', duration=.35, setup=setup, lock=True)
         self.addCleanup(session.close)
         session.ready()
+        # Consume actual native output while emulating a finite scheduling
+        # delay in the PTY observer. Readiness must describe a live command
+        # at the subsequent Ctrl+C, not merely a historical output marker.
+        session.drain(.55)
+        self.assertNotIn('WORKER_DONE', session.text,
+                         'Worker marker was already stale before the input-delivery boundary')
+        self.assertNotIn('FINAL_RESULT ', session.text)
         session.interrupt()
         session.wait('Worker state: completed')
         self.assertNotIn('FINAL_RESULT ', session.text)

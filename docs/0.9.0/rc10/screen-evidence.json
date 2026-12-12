@@ -3047,8 +3047,16 @@
           "tokens": [
             "B reported",
             "ETA unknown",
-            "reported; result pending",
-            "Unchanged at zero"
+            "reported; result pending"
+          ]
+        },
+        {
+          "catalog": "control",
+          "case": "native-dd-80x40",
+          "frame": "native-dd-80x40-paused.png",
+          "tokens": [
+            "not accepted coverage",
+            "ownership retained"
           ]
         },
         {
@@ -3086,6 +3094,7 @@
           "frame": "hdd-80x50-conclusion.png",
           "tokens": [
             "Health: before → after",
+            "Unchanged at zero",
             "PASS — Required tests completed"
           ]
         }

@@ -104,7 +104,7 @@ class ControlCaptureEvidenceTests(unittest.TestCase):
 
     def test_boundary_fixture_release_deadline_cannot_claim_success(self):
         session = capture.PtySession(self, mode='boundary', duration=.3,
-                                     timeout=capture.COMMAND_TIMEOUT, release_on_resume=True)
+                                     timeout=capture.COMMAND_TIMEOUT, controlled_release=True)
         try:
             result = capture.wait_for_result(session)
             self.assertEqual(result['returncode'], 2)

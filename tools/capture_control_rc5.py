@@ -165,7 +165,7 @@ def capture_case(case, destination):
                              # release, not a guessed 1.6-second scheduling window.
                              duration=20 if kind == 'boundary' else 1.6, timeout=COMMAND_TIMEOUT,
                              setup=setup, lock=True, color='always', columns=columns, rows=rows,
-                             release_on_resume=kind == 'boundary')
+                             controlled_release=kind == 'boundary')
         frames = []
         try:
             # Normal display releases a native stdout excerpt after completion.

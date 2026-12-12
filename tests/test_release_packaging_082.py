@@ -87,6 +87,19 @@ class ReleasePackagingTests(unittest.TestCase):
             self.assertIsNone(archive.testzip())
             self.assertLess(path.stat().st_size, sum(item.file_size for item in archive.infolist()) // 2)
 
+    def test_historical_bundles_stay_in_git_without_filtering_test_inputs(self):
+        for ext in ("zip", "json.gz", "tar.xz", "tar.zst"):
+            self.write("docs/0.9.0/rc5/receipts/old/trial." + ext, "retained evidence")
+        kept = ("tests/fixtures/receipts/prior.zip", "tools/fixture.gz", "docs/guide.zip",
+                "docs/0.9.0/rc5/receipts/old/readme.md", "docs/0.9.0/rc10/receipts/new/profile.json")
+        for name in kept:
+            self.write(name, "keep this")
+        self.commit()
+        _, manifest = self.build()
+        members = {row["path"] for row in manifest["files"]}
+        self.assertTrue(set(kept) <= members)
+        self.assertFalse(any("/old/trial." in name for name in members))
+
     def test_reproducible_despite_mtimes_enumeration_and_untracked_files(self):
         first, _ = self.build()
         expected = first.read_bytes()

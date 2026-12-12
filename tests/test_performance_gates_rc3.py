@@ -27,6 +27,23 @@ class PerformanceGateTests(unittest.TestCase):
             with self.subTest(old=old, new=new):
                 self.assertEqual(profile.evaluate_performance_gates([self.row(old, new)], 10, True)["status"], expected)
 
+    def test_rc10_distinguishes_batch_timing_observations_from_startup_and_memory(self):
+        def evaluate(name, old, new, rss=50000):
+            row = dict(self.row(old, new, new_rss=rss), id=name)
+            return profile.evaluate_performance_gates([row], 10, True, version="0.9.0-rc.10")
+        # Observed on hosted 7404865. Keep the original budget crossing visible.
+        small = evaluate("ssd-default", .829849, .989841)
+        self.assertEqual(small["status"], "passed")
+        self.assertEqual(small["observations"][0]["case"], "ssd-default")
+        self.assertEqual(small["observations"][0]["metric"], "wall_seconds")
+        self.assertEqual(evaluate("hdd-default", 1, 1.251)["status"], "failed")
+        self.assertEqual(evaluate("hdd-default", 1, 1.25)["status"], "passed")
+        self.assertEqual(evaluate("encrypted-read", 3, 3.26)["status"], "passed")
+        self.assertEqual(evaluate("plan-only-startup", .2, .24)["status"], "failed")
+        self.assertEqual(evaluate("ssd-default", 1, 1.1, 60000)["status"], "failed")
+        self.assertEqual(evaluate("restricted-oem", .2, .24)["status"], "failed")
+        self.assertEqual(evaluate("unknown", .2, .24)["status"], "failed")
+
     def test_memory_uses_kib_and_both_declared_limits(self):
         for old, new, expected in ((100000, 109000, "passed"), (1000, 9000, "passed"),
                                    (50000, 59000, "failed")):

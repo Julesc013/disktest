@@ -134,6 +134,7 @@ class Probe:
         if hasattr(self.runner, "set_target_context"):
             self.runner.set_target_context(device)
         self.last_smart = {}
+        self.last_smart_result = None
         self.last_smart_issues = []
         self.last_smart_findings = []
         self.last_smart_limitations = []
@@ -295,7 +296,10 @@ class Probe:
         investigate_scsi = (not cached and protocol == "scsi" and result.returncode == 4
                             and not result.truncated and not command_output.smart_diagnostic_lines(obj, result)
                             and not result.stderr.strip())
-        if (selective is None and not cached and (cause or investigate_scsi)
+        investigate_ata = (not cached and protocol == "ata" and result.returncode == 4 and
+                           not result.truncated and not command_output.smart_diagnostic_lines(obj, result) and
+                           not result.stderr.strip() and admission.independent_diagnostic_target(comparison_target))
+        if (selective is None and not cached and (cause or investigate_scsi or investigate_ata)
                 and not command_contracts.compatibility_rejection(result, args, ("capability", "command"), self.runner)):
             # Choose the smallest read-only route that can still answer the
             # outstanding question. Keep material background history when the
@@ -321,6 +325,11 @@ class Probe:
                 problem = validate_core(obj, core)
                 if problem:
                     raise runtime_errors.CheckError(problem)
+                if protocol == "ata":
+                    disk_health.validate_smart_binding(comparison_target, obj)
+                    disk_health.validate_smart_binding(comparison_target, core)
+                if not cause and protocol == "ata":
+                    raise runtime_errors.CheckError("the original extended SMART failure is unclassified; a successful narrower diagnostic cannot erase it")
                 if not cause:
                     # A successful second snapshot cannot explain a prior
                     # unknown error. Request one expanded read-only trace; only
@@ -386,6 +395,10 @@ class Probe:
                     self.runner.mark_diagnostic_recovered(result, alternative, cause)
                 self.last_smart_recovered = [note]
                 original_health = health_observation.decode_health(obj)
+                if ("ata_sata_phy_counters" in original_health and
+                        "ata_sata_phy_counters" not in health_observation.decode_health(core)):
+                    note += " Optional SATA PHY counters were not requested by the core route; original measurements remain recorded."
+                    self.last_smart_recovered = [note]
                 if original_health.get("scsi_grown_defect_unknown"):
                     self.last_smart_limitations.append("Grown-defect element count remains unknown; the native byte length is not a count")
                     if "scsi_grown_defect_bytes" in original_health:

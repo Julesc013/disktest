@@ -160,29 +160,39 @@ class IntakeHealth(unittest.TestCase):
 class AtaOptionalRole(unittest.TestCase):
     def test_field_shape_recovers_via_independent_core(self):
         old, core = field_shape(), field_shape(0)
+        core["smartctl"]["output"].append("188 Command_Timeout 0x0032 100 100 000 Old_age Always - 0")
         self.assertEqual(command_output.smart_diagnostic_lines(old, result(old)), [ERC])
         queue = Queue([result(old), result(core)])
         probe = linux_discovery.Probe(queue)
         obj, issues = probe.smart(synthetic_device(), announce=False)
         self.assertEqual([cmd[0] for cmd in queue.history], ["smartctl", "smartctl"])
         self.assertIn("-x", queue.history[0])
-        self.assertIn("-a", queue.history[1])
+        self.assertNotIn("-x", queue.history[1])
+        self.assertTrue({"-i", "-H", "-c", "-A", "xerror,error", "xselftest,selftest"} <= set(queue.history[1]))
         self.assertFalse(issues)
         self.assertEqual(obj["smartctl"]["exit_status"], 0)
         self.assertTrue(probe.last_smart_recovered)
         self.assertEqual([sample["status"] for sample in probe.last_smart_query["attempts"]], [4, 0])
 
     def test_uncorroborated_zero_or_mixed_fault_stays_unresolved(self):
-        for scenario in ("phy", "timeout", "capability", "native", "stderr", "structured", "health-bit"):
+        for scenario in ("phy", "phy_without_line", "phy_reset", "phy_overflow", "timeout", "capability", "capability_bits", "native", "stderr", "structured", "health-bit"):
             with self.subTest(scenario=scenario):
                 old = field_shape()
                 stderr = ""
-                if scenario == "phy":
+                if scenario in ("phy", "phy_without_line"):
                     old["sata_phy_event_counters"]["table"][0]["value"] = 1
+                    if scenario == "phy_without_line":
+                        old["smartctl"]["output"].remove(PHY_ROW)
+                elif scenario == "phy_reset":
+                    old["sata_phy_event_counters"]["reset"] = True
+                elif scenario == "phy_overflow":
+                    old["sata_phy_event_counters"]["table"][0]["overflow"] = True
                 elif scenario == "timeout":
                     old["ata_smart_attributes"]["table"][-1]["raw"]["value"] = 1
                 elif scenario == "capability":
                     old["ata_sct_capabilities"]["error_recovery_control_supported"] = True
+                elif scenario == "capability_bits":
+                    old["ata_sct_capabilities"]["value"] |= 8
                 elif scenario == "native":
                     old["smartctl"]["output"].append("Read SMART data failed: checksum mismatch")
                 elif scenario == "stderr":
@@ -192,6 +202,41 @@ class AtaOptionalRole(unittest.TestCase):
                 else:
                     old["smartctl"]["exit_status"] = 12
                 self.assertFalse(disk_health.optional_smart_cause(old, result(old, stderr=stderr)))
+
+
+    def test_unexplained_status_four_allows_read_only_core_without_erasing_failure(self):
+        old, core = field_shape(), field_shape(0)
+        old["smartctl"]["output"] = old["smartctl"]["output"][:-3]
+        old.pop("sata_phy_event_counters")
+        old.pop("ata_sct_capabilities")
+        target = synthetic_device()
+        target.kernel_identity = {"model": target.model, "serial": target.serial, "wwn": target.wwn}
+        target.block_geometry = {"size": target.size, "logical": target.logical, "physical": target.physical,
+                                 "ioctl_verified": True}
+        queue = Queue([result(old), result(core)])
+        probe = linux_discovery.Probe(queue)
+        obj, issues = probe.smart(target, announce=False)
+        self.assertEqual(obj["smartctl"]["exit_status"], 4)
+        self.assertIn("a command failed", issues)
+        self.assertEqual(len(queue.history), 2)
+        self.assertFalse(probe.last_smart_recovered)
+        self.assertEqual([sample["status"] for sample in probe.last_smart_query["attempts"]], [4, 0])
+
+    def test_clean_core_cannot_clear_wrong_identity_or_new_timeout(self):
+        for changed in ("serial_number", "timeout"):
+            with self.subTest(changed=changed):
+                old, core = field_shape(), field_shape(0)
+                if changed == "serial_number":
+                    old["serial_number"] = core["serial_number"] = "other-target"
+                else:
+                    core["ata_smart_attributes"]["table"][-1]["raw"]["value"] = 1
+                queue = Queue([result(old), result(core)])
+                probe = linux_discovery.Probe(queue)
+                obj, issues = probe.smart(synthetic_device(), announce=False)
+                self.assertEqual(obj["smartctl"]["exit_status"], 4)
+                self.assertTrue(issues)
+                self.assertFalse(probe.last_smart_recovered)
+                self.assertEqual(len(probe.last_smart_query["attempts"]), 2)
 
 
 class ScsiActivityRoles(unittest.TestCase):

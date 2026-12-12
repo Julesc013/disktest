@@ -391,6 +391,49 @@ def journal_cursor(text):
     return match[1] if match else None
 
 
+def ata_zero_counter_context(obj, line):
+    """A corroborated ATA native counter row is data, not a command fault.
+
+    Only the source-known timeout attribute and SATA ICRC event row are
+    recognized. Do not apply these exceptions to stderr/structured messages,
+    unknown table wording, nonzero/reset/overflow values or mismatching JSON.
+    """
+    try:
+        if str(obj.get("device", {}).get("protocol", "")).lower() != "ata":
+            return False
+        # -x uses the brief flags column; the narrower -A route may
+        # print the ordinary TYPE/UPDATED columns instead.
+        match = (re.fullmatch(r"\s*188\s+Command_Timeout\s+[-A-Z]{6}\s+(\d{3})\s+(\d{3})\s+(\d{3})\s+-\s+0\s*", line)
+                 or re.fullmatch(r"\s*188\s+Command_Timeout\s+0x[0-9a-fA-F]{4}\s+(\d{3})\s+(\d{3})\s+(\d{3})\s+(?:Old_age|Pre-fail)\s+(?:Always|Offline)\s+-\s+0\s*", line))
+        if match:
+            table = obj["ata_smart_attributes"]["table"]
+            rows = [entry for entry in table if entry.get("id") == 188]
+            if len(rows) != 1:
+                return False
+            row = rows[0]
+            normalized, worst, threshold = map(int, match.groups())
+            return (type(row.get("id")) is int and row.get("name") == "Command_Timeout" and
+                    all(type(row.get(key)) is int and row[key] == expected for key, expected in
+                        (("value", normalized), ("worst", worst), ("thresh", threshold))) and
+                    row.get("when_failed") == "" and (threshold == 0 or normalized > threshold) and
+                    type(row["raw"].get("value")) is int and row["raw"]["value"] == 0)
+        match = re.fullmatch(r"\s*0x0001\s+(\d+)\s+0\s+Command failed due to ICRC error\s*", line)
+        if match:
+            log = obj["sata_phy_event_counters"]
+            rows = [entry for entry in log["table"] if entry.get("id") == 1]
+            if len(rows) != 1:
+                return False
+            row = rows[0]
+            size = int(match[1])
+            return (type(row.get("id")) is int and type(row.get("size")) is int and row["size"] == size and 1 <= size <= 8 and
+                    row.get("name") == "Command failed due to ICRC error" and
+                    type(row.get("value")) is int and row["value"] == 0 and
+                    row.get("overflow") is False and log.get("reset") is False)
+        return False
+    except (AttributeError, KeyError, TypeError, ValueError):
+        return False
+
+
 def smart_diagnostic_lines(obj, result):
     """Classify native diagnostic roles without discarding raw observations.
 
@@ -423,7 +466,8 @@ def smart_diagnostic_lines(obj, result):
                 or re.match(r"^\s*(?:No Errors Logged|SMART .*Log (?:Version|Structure)|Error counter log:)", line, re.I)
                 or diagnostic_context_line(line)):
             continue
-        if scsi and re.fullmatch(r"\s*Temperature Warning:\s*Disabled or Not Supported\s*", line):
+        if (scsi and re.fullmatch(r"\s*Temperature Warning:\s*Disabled or Not Supported\s*", line)
+                or ata_zero_counter_context(obj, line)):
             continue
         if signal.search(line):
             lines.append(line.strip())

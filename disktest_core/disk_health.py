@@ -245,7 +245,25 @@ def optional_smart_cause(obj, result):
         return ""
     lines = command_output.smart_diagnostic_lines(obj, result)
     cause = re.compile(r"(?:Read SCT Status|Write SCT Data Table|Read SCT Data Table|Write SCT \(Get\) Error Recovery Control Command) failed: scsi error (?:unsupported scsi opcode|unsupported field in scsi command)$")
-    primary = [line for line in lines if cause.fullmatch(line) or line == "SCT Data Table command not supported"]
+    erc = "SCT Error Recovery Control command not supported"
+    sct = obj.get("ata_sct_capabilities")
+    # smartmontools 7.4 ataprint.cpp sets FAILSMART (bit 2) for exactly
+    # this unsupported optional getter. Require both its native message
+    # and the structured capability fact; do not waive other status bits.
+    metadata = obj.get("smartctl", {})
+    erc_known = (isinstance(sct, dict) and sct.get("error_recovery_control_supported") is False and
+                 type(sct.get("value")) is int and 0 <= sct["value"] <= 65535 and not sct["value"] & 0x08 and
+                 isinstance(metadata, dict) and isinstance(metadata.get("output"), list) and
+                 erc in metadata["output"] and not result.stderr.strip())
+    if erc_known:
+        health = health_observation.decode_health(obj)
+        # A mixed, nonzero ICRC observation must remain visible even if its
+        # native text row is absent. The narrow getter cannot reclassify it.
+        icrc = health.get("ata_sata_phy_counters", {}).get("1", {}).get("value")
+        if health.get("invalid") or type(icrc) is int and icrc > 0:
+            erc_known = False
+    primary = [line for line in lines if cause.fullmatch(line) or line == "SCT Data Table command not supported"
+               or line == erc and erc_known]
     companions = {"Read SCT Temperature History failed", "SCT (Get) Error Recovery Control command failed"}
     if not primary or any(line not in primary and line not in companions for line in lines):
         return ""
@@ -579,6 +597,8 @@ def absolute_health(health):
     if health.get("scsi_background_status") in (3, 4, 5, 6, 7) or (
             "scsi_background_status" in health and health["scsi_background_status"] > 8):
         reviews.append("SCSI background scan reports a halted or unknown scan status; investigate the reported status")
+    if health.get("ata_sata_phy_counters", {}).get("1", {}).get("value", 0) > 0:
+        reviews.append("Existing SATA PHY ICRC error history; inspect connection evidence, not assumed current media failure")
     if any(value > 0 for phy in (health.get("scsi_sas_phy_counters") or {}).values() for value in phy.values()):
         reviews.append("Existing SAS PHY link error history; inspect the observed port counters and connection acceptance criteria")
     pending = health.get("scsi_pending_defects")
@@ -615,8 +635,19 @@ def compare_health(before, after):
                 failures.append("New %s: %s -> %s" % (key, before.get(key, 0), after[key]))
             elif after[key] < before[key]:
                 warnings.append("Counter decreased/reset; historical continuity uncertain: " + key)
+    if "ata_sata_phy_counters" in before and "ata_sata_phy_counters" in after:
+        old_phy, new_phy = before["ata_sata_phy_counters"], after["ata_sata_phy_counters"]
+        if set(old_phy) != set(new_phy):
+            warnings.append("SATA PHY counter inventory changed; optional link evidence is not comparable")
+        for key in sorted(set(old_phy) & set(new_phy)):
+            old, new = old_phy[key], new_phy[key]
+            if (old["name"], old["size"]) != (new["name"], new["size"]):
+                warnings.append("SATA PHY event counter identity/width changed: " + key)
+            elif old["value"] != new["value"]:
+                warnings.append("SATA PHY event counter %s changed: %s -> %s; inspect path/reset evidence" %
+                                (key, old["value"], new["value"]))
     a, b = before.get("attributes", {}), after.get("attributes", {})
-    for key in ("5", "187", "197", "198", "199"):
+    for key in ("5", "187", "188", "197", "198", "199"):
         if key in a and key in b and a[key] != b[key] and (not health_observation.ata_counter_known(before, key) or not health_observation.ata_counter_known(after, key)):
             warnings.append("Vendor-specific ATA attribute %s changed: %s -> %s; its raw meaning is not a verified sector/path counter" % (key, a[key], b[key]))
             continue
@@ -626,8 +657,8 @@ def compare_health(before, after):
             warnings.append("ATA counter has no baseline: " + key)
         elif key in b and b[key] > a[key]:
             msg = "ATA attribute %s increased: %s -> %s" % (key, a.get(key, 0), b[key])
-            (warnings if key == "199" else failures).append(msg)
-        elif key in b and b[key] < a[key] and key in ("5", "187", "199"):
+            (warnings if key in ("188", "199") else failures).append(msg)
+        elif key in b and b[key] < a[key] and key in ("5", "187", "188", "199"):
             # Pending/offline-uncorrectable attributes (197/198) may legitimately
             # change after rewriting/reassessment; do not call their fall a reset.
             warnings.append("ATA cumulative counter decreased/reset; historical continuity uncertain: " + key)
@@ -1297,7 +1328,15 @@ def validate_smart_binding(device, obj):
                           ("product", device.model), ("vendor", device.vendor),
                           ("firmware_version", device.firmware), ("revision", device.firmware)):
         if key in obj and expected and (not isinstance(obj[key], str) or obj[key].strip() != expected):
-            raise runtime_errors.CheckError("Fresh SMART query reports a changed " + key)
+            # Discovery has not yet promoted the ATA inquiry representation.
+            # The same predicate and independent serial/WWN check apply here;
+            # a later full-model binding never accepts a shortened response.
+            inquiry = (key in ("model_name", "product") and isinstance(obj[key], str) and
+                       device.kernel_identity.get("model") == expected and
+                       ata_inquiry_model(expected, obj[key].strip(), device.protocol) and
+                       (serial_match or wwn_match))
+            if not inquiry:
+                raise runtime_errors.CheckError("Fresh SMART query reports a changed " + key)
     if wwn and device.wwn and wwn != (normalized_wwn(device.wwn) or device.wwn):
         raise runtime_errors.CheckError("Fresh SMART query reports a changed WWN")
     capacity = obj.get("user_capacity", {})

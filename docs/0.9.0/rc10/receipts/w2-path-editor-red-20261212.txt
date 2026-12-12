@@ -1,0 +1,69 @@
+Source local 7d9b94c51b3e1b7b3019f349173651e90c940e65 (state slice). Synthetic review tests; no physical I/O.
+Command: python3 -B -m unittest discover -s tests -p 'test_rc10_path_editor.py' -v
+
+test_directory_edit_is_a_data_preference_even_before_recording (test_rc10_path_editor.RC10PathEditorTests.test_directory_edit_is_a_data_preference_even_before_recording) ... ok
+test_explicit_default_resets_path_without_enabling_activity (test_rc10_path_editor.RC10PathEditorTests.test_explicit_default_resets_path_without_enabling_activity) ... ERROR
+test_four_directories_reachable_in_display_option_group (test_rc10_path_editor.RC10PathEditorTests.test_four_directories_reachable_in_display_option_group) ... FAIL
+test_open_private_debug_cannot_be_relocated_by_editor (test_rc10_path_editor.RC10PathEditorTests.test_open_private_debug_cannot_be_relocated_by_editor) ... FAIL
+test_plan_review_discloses_independent_destinations_and_no_implicit_open (test_rc10_path_editor.RC10PathEditorTests.test_plan_review_discloses_independent_destinations_and_no_implicit_open) ... FAIL
+
+======================================================================
+ERROR: test_explicit_default_resets_path_without_enabling_activity (test_rc10_path_editor.RC10PathEditorTests.test_explicit_default_resets_path_without_enabling_activity)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests/test_rc10_path_editor.py", line 39, in test_explicit_default_resets_path_without_enabling_activity
+    self.assertTrue(operator_review.edit_setting(self.config, 'operator_log_dir', self.device, self.ui))
+                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "disktest_core/operator_review.py", line 515, in edit_setting
+    value = ui.question(spec.label, default, choices or None,
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "<PYTHON>/unittest/mock.py", line 1139, in __call__
+    return self._mock_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "<PYTHON>/unittest/mock.py", line 1143, in _mock_call
+    return self._execute_mock_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "<PYTHON>/unittest/mock.py", line 1204, in _execute_mock_call
+    result = effect(*args, **kwargs)
+             ^^^^^^^^^^^^^^^^^^^^^^^
+  File "tests/test_rc10_path_editor.py", line 37, in answer
+    return validator('default')
+           ^^^^^^^^^^^^^^^^^^^^
+  File "disktest_core/operator_review.py", line 499, in validated
+    value = previous_value if name == "inventory_argv" and str(text).lower() == "keep" else settings_module.setting_value(name, text)
+                                                                                            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "disktest_core/settings.py", line 263, in setting_value
+    return destinations.directory_selection(value)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "disktest_core/destinations.py", line 21, in directory_selection
+    raise runtime_errors.CheckError("Evidence directory requires a literal absolute path or ~/ subdirectory without traversal, variables or globs")
+disktest_core.runtime_errors.CheckError: Evidence directory requires a literal absolute path or ~/ subdirectory without traversal, variables or globs
+
+======================================================================
+FAIL: test_four_directories_reachable_in_display_option_group (test_rc10_path_editor.RC10PathEditorTests.test_four_directories_reachable_in_display_option_group)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests/test_rc10_path_editor.py", line 20, in test_four_directories_reachable_in_display_option_group
+    self.assertIn('directories', [row.key for row in rows])
+AssertionError: 'directories' not found in ['audit_output', 'recording', 'progress', 'color', 'input_mode', 'report', 'inventory', 'log_history']
+
+======================================================================
+FAIL: test_open_private_debug_cannot_be_relocated_by_editor (test_rc10_path_editor.RC10PathEditorTests.test_open_private_debug_cannot_be_relocated_by_editor)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests/test_rc10_path_editor.py", line 52, in test_open_private_debug_cannot_be_relocated_by_editor
+    self.assertFalse(operator_review.edit_setting(self.config, 'internal_debug_dir', self.device, self.ui))
+AssertionError: True is not false
+
+======================================================================
+FAIL: test_plan_review_discloses_independent_destinations_and_no_implicit_open (test_rc10_path_editor.RC10PathEditorTests.test_plan_review_discloses_independent_destinations_and_no_implicit_open)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests/test_rc10_path_editor.py", line 70, in test_plan_review_discloses_independent_destinations_and_no_implicit_open
+    self.assertIn(label, out)
+AssertionError: 'Recording destinations' not found in '\nProcedure for this drive\n------------------------\n  Procedure: HDD procedure - one full zero write with persistence\nNo recognized partition or signature is not proof that the drive is empty.\nErases existing partitions and data on this drive.\n  Preserve: Sector format, PI and security/encryption configuration\n 1. * Required: Initial identity and health evidence\n 2. * Required: Short internal self-test\n 3. * Required: Temporary GPT and scratch partition\n 4. * Required: Front sample write and comparison\n 5. * Required: Temporary ext4 creation and read-only check\n 6. * Required: Required temporary metadata cleanup\n 7. * Required: One full zero write with persistence\n 8. Conditional: Extended self-test if no full host pass completes\n    Only if the full host pass is incomplete.\n 9. * Required: Final health, coverage and conclusion\n* Required evidence; missing required checks prevent PASS.\n  Coverage: Full zero write: 2 GiB (2,147,484,160 bytes); full readback off\nWritten bytes count after persistence; a write is not read verification.\n  Finish: No recognized partition/filesystem signatures\n  Temperature: off; reported values are still recorded\n'
+
+----------------------------------------------------------------------
+Ran 5 tests in 0.007s
+
+FAILED (failures=3, errors=1)

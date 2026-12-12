@@ -380,6 +380,29 @@ def cases():
         "display-group": select("Setting", after=("Option group", "3")),
         "progress-choice": select("Progress display"),
     })
+    add("settings-destinations", script=(
+        ("Start this procedure", "options"), ("Option group", "3"), ("Setting", "9"),
+        ("Advanced setting", "1"), ("Operator activity directory", "relative-path"),
+        ("Operator activity directory", "/SYNTHETIC/activity"), ("Advanced setting", "2"),
+        # The private journal is already established. Selecting it returns to
+        # the submenu with an explanation, not a misleading relocation prompt.
+        ("Advanced setting", "3"), ("Durable job-state directory", "/SYNTHETIC/jobs"),
+        ("Advanced setting", "4"), ("Qualification report directory", "/SYNTHETIC/reports"),
+        ("Advanced setting", "0"), ("Setting", "0"), ("Option group", "0"),
+        ("Start this procedure", "plan")),
+        images=(), required=("Evidence destinations", "four independent paths",
+            "literal absolute path", "Private Debug is established for this invocation",
+            "Recording destinations", "off; suggested directory: /SYNTHETIC/activity",
+            "directory: /SYNTHETIC/jobs", "off; suggested directory: /SYNTHETIC/reports"))
+    bind("settings-destinations", **{
+        "display-group": select("Setting", after=("Option group", "3")),
+        "directory-group": select("Advanced setting", after=("Setting", "9")),
+        "operator-invalid": select("Operator activity directory", occurrence=2),
+        "debug-locked": select("Advanced setting", after=("Advanced setting", "2")),
+        "job-directory": select("Durable job-state directory"),
+        "report-directory": select("Qualification report directory"),
+        "review-destinations": select("Start this procedure", after=("Start this procedure", "plan")),
+    })
     bind("settings-ssd-performance", **{
         "engine-choice": select("Full-read fio engine"), "depth-choice": select("Read queue depth"),
     })

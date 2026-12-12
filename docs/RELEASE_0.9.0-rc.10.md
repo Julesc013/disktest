@@ -6,11 +6,13 @@ RC10 is a corrective workshop evaluation candidate following the recorded RC9 fi
 - The software-only release evidence must bind the exact tag, source and delivered archive. A built-in simulation or successful host command does not demonstrate physical media, firmware behavior, controller isolation or workshop acceptance.
 - RC7, RC8, RC9 and the latest stable release remain separate preserved releases. Promotion to stable requires the independent physical, operator and company/design gates.
 
-### Implemented development behavior
+### Changes since RC9
 
 - Retain canonical identity and required fresh health evidence, including context-specific ATA/SAT and SCSI reporting; unresolved current activity or true diagnostic gaps still restrict the procedure.
 - Bound in-run read and expected-data comparison recovery by verified target, exact range, time and attempts. Preserve original faults and unverified intervals; do not replace comparison with mere readability.
 - For an eligible, deliberately reviewed ordinary ATA/SCSI read plan, one corroborated aligned local correction per incident can be admitted with independent durable intent, barriers, expected-value comparison, stability reads and restored coverage. Review states the precise eligible domain and bounded attempted effect; human output distinguishes the suspect range from the authorized block, and later from its independently verified correction. Read-only/specialist rules and strict health policy remain unchanged. Ambiguous prior effects do not auto-repeat.
+- Fix a false hold after a successful SCSI health recheck. Reject impossible or missing transfer counts, inconsistent fio jobs and contradictory read diagnostics before accepting a recovery.
+- Keep previous screenshots and compressed audit bundles in the repository. The installable ZIP includes the installer, operator guides, source, verification tools and anonymized fixtures. The portable application and wheel use standard ZIP compression and require Python with zlib.
 - Configure separate activity, private Debug, job history and qualification directories. Job inspection reports historical intervals and explicit gaps; a new run still requires fresh review and cannot inherit old effects.
 - Improve the verified installation journey and maintenance transactions, semantic focus, interrupt status and result layout. Actual device/operator acceptance and final performance/capture matrix remain outstanding.
 

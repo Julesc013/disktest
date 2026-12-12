@@ -107,8 +107,7 @@ def valid_short_read(result, length):
     if result.argv[0] != "fio":
         return False
     try:
-        jobs = parse_fio_result(result)["jobs"]
-        job = jobs[0] if isinstance(jobs, list) and len(jobs) == 1 else {}
+        job = single_fio_job(parse_fio_result(result), result.argv)
         read = value_parsing.exact_int(job.get("read", {}).get("io_bytes"))
         return (read is not None and read < length and value_parsing.exact_int(job.get("error")) == 0
                 and value_parsing.exact_int(job.get("write", {}).get("io_bytes")) == 0)
@@ -350,6 +349,21 @@ class CommandOutputCapture:
         return stdout, stderr, truncated, frames_omitted
 
 
+def single_fio_job(data, argv):
+    """Check explicit job options against the argv of the owned worker."""
+    jobs = data.get("jobs")
+    if not isinstance(jobs, list) or len(jobs) != 1 or not isinstance(jobs[0], dict):
+        raise runtime_errors.CheckError("Expected one terminal fio job")
+    job = jobs[0]
+    for options in (data.get("global options", {}), job.get("job options", {})):
+        if not isinstance(options, dict):
+            raise runtime_errors.CheckError("Malformed fio options")
+        for field in ("filename", "rw"):
+            if field in options and ("--" + field + "=" + str(options[field])) not in argv:
+                raise runtime_errors.CheckError("Reported fio job differs from the owned command")
+    return job
+
+
 def parse_fio_result(result):
     """Require supervised completion before accepting the last native object.
 
@@ -361,7 +375,10 @@ def parse_fio_result(result):
         raise runtime_errors.CheckError('fio did not establish an uninterrupted complete command result')
     parser = FioJSONStream()
     parser.feed(result.stdout)
-    return parser.finish()
+    data = parser.finish()
+    if "io_u error on file" in result.stderr:
+        raise runtime_errors.CheckError("fio reported a request error despite status zero")
+    return data
 
 
 def fio_progress_total(argv):

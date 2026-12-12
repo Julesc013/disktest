@@ -1,5 +1,6 @@
 """Exact surface ranges and bounded replay of settled native data commands."""
 from dataclasses import dataclass
+import errno
 import re
 import signal
 
@@ -166,6 +167,8 @@ def fault_window(result, logical):
     if scope is None:
         return None
     if result.argv[0] == "fio":
+        if scope.mode in ("read", "compare") and result.returncode and not fio_read_fault(result, scope):
+            return None
         values = re.findall(r"(?:read|write) offset=(\d+)", result.stderr)
         if len(set(values)) != 1 or len(values[-1]) > 19:
             return None
@@ -250,9 +253,35 @@ def pattern_discrepancy(result):
                           r"bad (?:magic|header)|miscompare|data integrity", text, re.I))
 
 
+def fio_read_fault(result, scope):
+    """A terminal generic errno cannot override contradictory request evidence."""
+    try:
+        parser = command_output.FioJSONStream()
+        parser.feed(result.stdout)
+        job = command_output.single_fio_job(parser.finish(), result.argv)
+        number = job.get("error")
+    except (runtime_errors.CheckError, KeyError, AttributeError, TypeError, ValueError, RecursionError):
+        return False
+    if type(number) is not int or number not in (errno.EIO, errno.ENODATA):
+        return False
+    # Some engines only provide the structured job. If they also name
+    # requests, bind every reported endpoint, direction and range.
+    message = "Input/output error" if number == errno.EIO else "No data available"
+    for line in result.stderr.splitlines():
+        if "io_u error on file" not in line:
+            continue
+        match = re.fullmatch(r"fio: io_u error on file " + re.escape(scope.endpoint) + ": " + message +
+                             r": read offset=([0-9]{1,19})(?:, buflen=([0-9]{1,19}))?", line.strip())
+        if not match:
+            return False
+        offset, count = int(match[1]), int(match[2] or 1)
+        if not scope.offset <= offset < offset + count <= scope.offset + scope.length:
+            return False
+    return True
+
+
 def incident_read_eligible(result, logical, runner=None):
     """Only a settled direct data read/short transfer; explicit path faults hold."""
-    import errno
     if (result is None or result.actor_state != "terminated" or result.cleanup_causes
             or result.truncated or result.interrupted or result.timed_out or result.skipped
             or result.stop_kind or result.returncode < 0):
@@ -280,17 +309,7 @@ def incident_read_eligible(result, logical, runner=None):
         diagnostics = [line.strip() for line in result.stderr.splitlines() if line.startswith("dd:")]
         return len(diagnostics) == 1 and bool(re.fullmatch(
             r"dd: error reading ['‘]?" + re.escape(scope.endpoint) + r"['’]?: (?:Input/output error|No data available)", diagnostics[0]))
-    if result.argv[0] != "fio":
-        return False
-    try:
-        # The terminal frame, not a prior status report, supplies the errno.
-        parser = command_output.FioJSONStream()
-        parser.feed(result.stdout)
-        jobs = parser.finish()["jobs"]
-        err = jobs[0].get("error") if len(jobs) == 1 else None
-    except (runtime_errors.CheckError, KeyError, AttributeError, TypeError, ValueError, RecursionError):
-        return False
-    return type(err) is int and err in (errno.EIO, errno.ENODATA)
+    return result.argv[0] == "fio" and fio_read_fault(result, scope)
 
 
 def incident_subread(original, logical, start, length):

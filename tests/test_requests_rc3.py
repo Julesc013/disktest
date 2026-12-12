@@ -5,6 +5,7 @@ import unittest
 from unittest import mock
 
 import sys
+from disktest_core import cli_schema, settings
 from disktest_core import engine
 from disktest_core import execution_flow
 from disktest_core import models
@@ -52,6 +53,26 @@ class RequestTests(unittest.TestCase):
                      ["doctor", "--device=sda"], ["catalog", "steps", "--yes"]):
             with self.subTest(args=args), self.assertRaises(RequestError):
                 normalize_request(args)
+
+    def test_job_inspection_never_falls_through_to_device_workflow(self):
+        for args in (["job", "inspect", ""], ["--inspect-job="], ["--inspect-job", "   "],
+                     ["--inspect-job=first", "--inspect-job", "second"]):
+            with self.subTest(args=args), contextlib.redirect_stderr(io.StringIO()) as errors:
+                with mock.patch.object(settings, "apply_preferences",
+                                       side_effect=AssertionError("reached configuration resolution")):
+                    with self.assertRaises(SystemExit) as rejected:
+                        engine._run_main(args)
+                self.assertEqual(rejected.exception.code, 2)
+                self.assertIn("job", errors.getvalue().lower())
+
+    def test_single_job_path_preserves_literal_spaces_and_equals(self):
+        path = "folder/ job=1.jsonl"
+        explicit = normalize_request(["job", "inspect", path])
+        flag = normalize_request(["--inspect-job=" + path])
+        self.assertEqual((explicit.verb, flag.verb), ("job", "job"))
+        parser = cli_schema.argument_parser()
+        for request in (explicit, flag):
+            self.assertEqual(parser.parse_args(request.arguments).inspect_job, path)
 
     def test_an_option_value_that_spells_a_verb_is_not_a_command(self):
         request = normalize_request(["--order-ref", "run", "sda"])

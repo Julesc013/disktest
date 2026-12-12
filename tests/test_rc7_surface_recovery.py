@@ -111,8 +111,11 @@ class ExactReplayTests(unittest.TestCase):
                 if scope is not None and scope.mode == "read":
                     self.history.append(list(argv))
                     provenance = self.command_started(argv)
+                    # The separate prefix probe can be exactly one sector.
+                    # An offset equal to that length belongs to the next request.
+                    error_at = scope.offset + min(512, scope.length - self.device.logical)
                     evidence = ("fio: io_u error on file %s: Input/output error: read offset=%s" %
-                                (scope.endpoint, scope.offset + 512) if argv[0] == "fio" else
+                                (scope.endpoint, error_at) if argv[0] == "fio" else
                                 "dd: error reading '%s': Input/output error\n0 bytes copied, 1 s" % scope.endpoint)
                     # A reported request address is not a terminal fio result.
                     # Exercise recurring *owned* EIO with a complete native frame.

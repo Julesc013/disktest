@@ -290,6 +290,135 @@ def review_recording(config, device, probe, ui, runner, *, revisit=False):
                 start_at="order" if config.log_level != "none" else "brand")
 
 
+def _run_helper(request, args, parser, supplied, ui, record_request, explicit_log_level):
+    """Resolve settings and logging for helpers that never open a target or load policy."""
+    config = models.Config(command=request.verb, log_path=args.log_path,
+        log_level=args.log_level, audit_output=args.audit_output, color=args.color,
+        progress=args.progress, input_mode=args.input_mode, log_explicit=True, log_history=args.log_history,
+        inventory_mode=args.inventory_mode, inventory_timeout=args.inventory_timeout, inventory_argv=args.inventory_argv,
+        preferences_file=args.preferences_file, operator_log_dir=args.operator_log_dir,
+        internal_debug_dir=args.internal_debug_dir, recovery_state_dir=args.recovery_state_dir,
+        qualification_report_dir=args.qualification_report_dir,
+        no_preferences=args.no_preferences or args.config_reset)
+    if request.verb == "config":
+        for spec in settings_module.SETTING_SPECS:
+            if spec.persistent:
+                setattr(config, spec.name, getattr(args, spec.name))
+    explicit = settings_module.explicit_selection_origins(config, parser, supplied)
+    preferences = settings_module.apply_preferences(config, parser, supplied,
+        None if request.verb == 'config' else {"audit_output", "log_level", "log_history", "color", "progress", "input_mode", "operator_log_dir", "internal_debug_dir", "recovery_state_dir", "qualification_report_dir"})
+    if request.verb == 'config':
+        settings_module.resolve_inventory_preference(config, supplied, preferences)
+    ui.output, ui.color_mode, ui.progress_mode = (
+        config.audit_output, config.color, config.progress)
+    ui.freeze_output()
+    if control_state.CONTROL_ACTIVE and ui.debug:
+        control_state.CONTROL_MAILBOX.pause_allowed = False
+    record_request()
+    if (preferences.log_choice_required and not args.no_log and
+            explicit_log_level is None and args.log_path is None):
+        raise runtime_errors.CheckError(preferences.migration_notice)
+    config.log_level, config.log_origin = events_module.resolve_log_level(
+        version_module.VERSION, request.verb, explicit_level=explicit_log_level,
+        explicit_path=args.log_path, saved_level=preferences.get('log_level'), no_log=args.no_log)
+    if request.verb == 'config':
+        if args.config_validate and not config.preferences_file:
+            raise runtime_errors.CheckError("config validate requires --preferences-file PATH")
+        settings_module.validate_config(config)
+    if ui.log is None:
+        ui.log = journal_store.EvidenceLog(level=config.log_level, history=config.log_history)
+    runner = command_runner.Runner(ui)
+    path_proposals = {}
+    if args.config_validate:
+        from . import destinations
+        identity = journal_setup.log_operator_identity()
+        for role in destinations.DIRECTORIES:
+            if getattr(config, role):
+                directory = destinations.resolve_directory(role, config, identity)
+                path_proposals[role] = runner.local_io("Check proposed " + role,
+                    lambda directory=directory, role=role: destinations.inspect_directory(
+                        directory, identity, durable=(role == "recovery_state_dir")))
+    journal_setup.configure_logging(config, None, ui, runner, target_free=True)
+    if request.verb == 'job':
+        from . import destinations, job_history
+        identity = journal_setup.log_operator_identity()
+        if len(args.inspect_job) == 32 and all(c in "0123456789abcdef" for c in args.inspect_job):
+            selected = destinations.resolve_directory("recovery_state_dir", config, identity) / (
+                "job-" + args.inspect_job + ".job.jsonl")
+        else:
+            if ".." in Path(args.inspect_job).parts:
+                raise runtime_errors.CheckError("Job history traversal is not accepted")
+            selected = Path(journal_setup.normalize_log_destination(args.inspect_job, identity))
+        report = runner.local_io("Inspect historical job state", lambda: job_history.inspect_job(selected, identity))
+        ui.event("job.inspection", report, "debug")
+        if args.job_json:
+            ui.write_document(report)
+        elif not ui.debug:
+            ui.section("Historical job — no target accessed")
+            ui.field("Job", report["job_id"])
+            ui.field("State", report["status"])
+            ui.field("Verified records", report["records_verified"])
+            ui.field("Outstanding native intents", len(report["outstanding_commands"]))
+            ui.field("Outstanding local intents", len(report["outstanding_local_io"]))
+            ui.field("Historical coverage records", report["historical_coverage_records"])
+            for row in report["historical_coverage"]:
+                ui.field("%s / %s" % (row["step"], row["kind"]),
+                    "%d earlier accepted; %d last-recorded not invalidated; %d without historical proof (bytes)" %
+                    (row["historical_accepted_bytes"], row["last_recorded_current_bytes"], row["unverified_historical_bytes"]))
+            ui.text("Complements refer to the exposed capacity, not necessarily the selected sample size. "
+                "Last-recorded intervals do not establish current media contents; inspect --json lists bounded exact intervals. "
+                "Inspecting grants no permission or runtime credit.")
+
+        return 0
+    if request.verb == 'doctor':
+        from . import host as host_module
+        return host_module.doctor_report(ui, machine=args.doctor_json)
+    if request.verb == 'config':
+        if args.config_save or args.config_reset:
+            from . import profiles
+            report = profiles.change_profile(config, preferences, explicit, runner,
+                reset=args.config_reset, apply=args.config_apply)
+            ui.event("config.profile", report, "debug")
+            if args.config_json:
+                ui.write_document(report)
+            elif not ui.debug:
+                ui.field("Profile", report["path"])
+                ui.field("Status", report["status"])
+                ui.text("Apply only with --apply. Profile settings never grant procedure approval.")
+            return 0
+        if args.config_template:
+            document = settings_module.preference_template(config, preferences, explicit)
+            ui.event("config.template", {"document": document, "target_accessed": False,
+                "operation_authorization": False})
+            ui.write_document(document)
+            return 0
+        report = settings_module.preference_report(config,
+            "validate" if args.config_validate else "show")
+        report.update(version=version_module.VERSION, entry=__file__, interpreter=sys.executable,
+                      directory_validation=path_proposals)
+        ui.event("config.report", report)
+        if args.config_json:
+            ui.write_document(report)
+        elif not ui.debug:
+            ui.section("Resolved configuration — no device selected")
+            ui.field("Version", version_module.VERSION)
+            ui.field("Preferences", config.preferences_file or "Built-in defaults")
+            for row in report["settings"]:
+                ui.field(row["label"], "%s (%s)" % (row["value"], row["origin"]))
+            ui.text("Only settings are validated; no procedure or prior approval is loaded.")
+        return 0
+    if args.list_steps:
+        for spec in operation_catalog.OPERATIONS:
+            ui.text("%-12s %-11s %s | parameters: %s" % (spec.key, spec.effect, spec.title, ", ".join(spec.parameters) or "none"))
+        return 0
+    if not args.list_scenarios:
+        parser.error("Choose a supported catalog")
+    ui.text('Synthetic fixtures only; none execute real commands or access real devices.')
+    for name, meaning in scenario_catalog.SCENARIOS.items():
+        ui.text('%-24s %s' % (name, meaning))
+    return 0
+
+
 def _run_main(argv=None, ui=None):
     arguments = list(sys.argv[1:] if argv is None else argv)
     parser = cli_schema.argument_parser()
@@ -318,7 +447,9 @@ def _run_main(argv=None, ui=None):
     if control_state.CONTROL_ACTIVE and ui.debug:
         control_state.CONTROL_MAILBOX.pause_allowed = False
     machine_document = args.doctor_json or args.config_json or args.config_template or args.job_json
-    if args.config_json and not (args.config_show or args.config_validate or args.config_template or args.config_save or args.config_reset):
+    if request.verb == 'job' and not args.inspect_job.strip():
+        parser.error("Use job inspect ID|PATH with a non-empty job identifier or path")
+    if args.config_json and request.verb != 'config':
         parser.error("--config-json requires a config helper")
     if machine_document:
         if ui.debug:
@@ -327,158 +458,27 @@ def _run_main(argv=None, ui=None):
     if request.helper and args.device_ref:
         parser.error("Device-free helpers do not accept a target reference")
     supplied = {argument.split('=', 1)[0] for argument in arguments if argument.startswith('--')}
-    explicit_log_level = args.log_level if '--log-level' in supplied else None
+
     def record_request():
         ui.event("invocation.request", {"version": version_module.VERSION, "verb": request.verb,
             "arguments": list(request.arguments), "original_arguments": list(sys.argv[1:] if argv is None else argv),
             "display": ui.output, "representation": "document" if machine_document else "jsonl" if ui.debug else "human",
             "platform": sys.platform, "python": sys.version.split()[0]}, "debug")
-    if (args.doctor or args.doctor_json or args.list_steps or args.list_scenarios or
-            args.config_show or args.config_validate or args.config_template or args.config_save or
-            args.config_reset or args.inspect_job):
-        helper_ui = ui
-        helper_config = models.Config(command=request.verb, log_path=args.log_path,
-            log_level=args.log_level, audit_output=args.audit_output, color=args.color,
-            progress=args.progress, input_mode=args.input_mode, log_explicit=True, log_history=args.log_history,
-            inventory_mode=args.inventory_mode, inventory_timeout=args.inventory_timeout, inventory_argv=args.inventory_argv,
-            preferences_file=args.preferences_file, operator_log_dir=args.operator_log_dir,
-            internal_debug_dir=args.internal_debug_dir, recovery_state_dir=args.recovery_state_dir,
-            qualification_report_dir=args.qualification_report_dir,
-            no_preferences=args.no_preferences or args.config_reset)
-        if request.verb == "config":
-            for spec in settings_module.SETTING_SPECS:
-                if spec.persistent:
-                    setattr(helper_config, spec.name, getattr(args, spec.name))
-        explicit = settings_module.explicit_selection_origins(helper_config, parser, supplied)
-        preferences = settings_module.apply_preferences(helper_config, parser, supplied,
-            None if request.verb == 'config' else {"audit_output", "log_level", "log_history", "color", "progress", "input_mode", "operator_log_dir", "internal_debug_dir", "recovery_state_dir", "qualification_report_dir"})
-        if request.verb == 'config':
-            settings_module.resolve_inventory_preference(helper_config, supplied, preferences)
-        helper_ui.output, helper_ui.color_mode, helper_ui.progress_mode = (
-            helper_config.audit_output, helper_config.color, helper_config.progress)
-        helper_ui.freeze_output()
-        if control_state.CONTROL_ACTIVE and helper_ui.debug:
-            control_state.CONTROL_MAILBOX.pause_allowed = False
-        record_request()
-        if (preferences.log_choice_required and not args.no_log and
-                explicit_log_level is None and args.log_path is None):
-            raise runtime_errors.CheckError(preferences.migration_notice)
-        helper_config.log_level, helper_config.log_origin = events_module.resolve_log_level(
-            version_module.VERSION, request.verb, explicit_level=explicit_log_level,
-            explicit_path=args.log_path, saved_level=preferences.get('log_level'), no_log=args.no_log)
-        if request.verb == 'config':
-            if args.config_validate and not helper_config.preferences_file:
-                raise runtime_errors.CheckError("config validate requires --preferences-file PATH")
-            settings_module.validate_config(helper_config)
-        if helper_ui.log is None:
-            helper_ui.log = journal_store.EvidenceLog(level=helper_config.log_level, history=helper_config.log_history)
-        helper_runner = command_runner.Runner(helper_ui)
-        path_proposals = {}
-        if args.config_validate:
-            from . import destinations
-            identity = journal_setup.log_operator_identity()
-            for role in destinations.DIRECTORIES:
-                if getattr(helper_config, role):
-                    directory = destinations.resolve_directory(role, helper_config, identity)
-                    path_proposals[role] = helper_runner.local_io("Check proposed " + role,
-                        lambda directory=directory, role=role: destinations.inspect_directory(
-                            directory, identity, durable=(role == "recovery_state_dir")))
-        journal_setup.configure_logging(helper_config, None, helper_ui, helper_runner, target_free=True)
-        if args.inspect_job:
-            from . import destinations, job_history
-            identity = journal_setup.log_operator_identity()
-            if len(args.inspect_job) == 32 and all(c in "0123456789abcdef" for c in args.inspect_job):
-                selected = destinations.resolve_directory("recovery_state_dir", helper_config, identity) / (
-                    "job-" + args.inspect_job + ".job.jsonl")
-            else:
-                if ".." in Path(args.inspect_job).parts:
-                    raise runtime_errors.CheckError("Job history traversal is not accepted")
-                selected = Path(journal_setup.normalize_log_destination(args.inspect_job, identity))
-            report = helper_runner.local_io("Inspect historical job state", lambda: job_history.inspect_job(selected, identity))
-            helper_ui.event("job.inspection", report, "debug")
-            if args.job_json:
-                helper_ui.write_document(report)
-            elif not helper_ui.debug:
-                helper_ui.section("Historical job — no target accessed")
-                helper_ui.field("Job", report["job_id"])
-                helper_ui.field("State", report["status"])
-                helper_ui.field("Verified records", report["records_verified"])
-                helper_ui.field("Outstanding native intents", len(report["outstanding_commands"]))
-                helper_ui.field("Outstanding local intents", len(report["outstanding_local_io"]))
-                helper_ui.field("Historical coverage records", report["historical_coverage_records"])
-                for row in report["historical_coverage"]:
-                    helper_ui.field("%s / %s" % (row["step"], row["kind"]),
-                        "%d earlier accepted; %d last-recorded not invalidated; %d without historical proof (bytes)" %
-                        (row["historical_accepted_bytes"], row["last_recorded_current_bytes"], row["unverified_historical_bytes"]))
-                helper_ui.text("Complements refer to the exposed capacity, not necessarily the selected sample size. "
-                    "Last-recorded intervals do not establish current media contents; inspect --json lists bounded exact intervals. "
-                    "Inspecting grants no permission or runtime credit.")
 
-            return 0
-        if args.doctor or args.doctor_json:
-            from . import host as host_module
-            return host_module.doctor_report(helper_ui, machine=args.doctor_json)
-        if request.verb == 'config':
-            if args.config_save or args.config_reset:
-                from . import profiles
-                report = profiles.change_profile(helper_config, preferences, explicit, helper_runner,
-                    reset=args.config_reset, apply=args.config_apply)
-                helper_ui.event("config.profile", report, "debug")
-                if args.config_json:
-                    helper_ui.write_document(report)
-                elif not helper_ui.debug:
-                    helper_ui.field("Profile", report["path"])
-                    helper_ui.field("Status", report["status"])
-                    helper_ui.text("Apply only with --apply. Profile settings never grant procedure approval.")
-                return 0
-            if args.config_template:
-                document = settings_module.preference_template(helper_config, preferences, explicit)
-                helper_ui.event("config.template", {"document": document, "target_accessed": False,
-                    "operation_authorization": False})
-                helper_ui.write_document(document)
-                return 0
-            report = settings_module.preference_report(helper_config,
-                "validate" if args.config_validate else "show")
-            report.update(version=version_module.VERSION, entry=__file__, interpreter=sys.executable,
-                          directory_validation=path_proposals)
-            helper_ui.event("config.report", report)
-            if args.config_json:
-                helper_ui.write_document(report)
-            elif not helper_ui.debug:
-                helper_ui.section("Resolved configuration — no device selected")
-                helper_ui.field("Version", version_module.VERSION)
-                helper_ui.field("Preferences", helper_config.preferences_file or "Built-in defaults")
-                for row in report["settings"]:
-                    helper_ui.field(row["label"], "%s (%s)" % (row["value"], row["origin"]))
-                helper_ui.text("Only settings are validated; no procedure or prior approval is loaded.")
-            return 0
-        if args.list_steps:
-            for spec in operation_catalog.OPERATIONS:
-                helper_ui.text("%-12s %-11s %s | parameters: %s" % (spec.key, spec.effect, spec.title, ", ".join(spec.parameters) or "none"))
-            return 0
-        helper_ui.text('Synthetic fixtures only; none execute real commands or access real devices.')
-        for name, meaning in scenario_catalog.SCENARIOS.items():
-            helper_ui.text('%-24s %s' % (name, meaning))
-        return 0
+    explicit_log_level = args.log_level if '--log-level' in supplied else None
+    # The systems catalog and policy validator share policy resolution below.
+    if request.helper and not (args.list_systems or args.check_policy):
+        return _run_helper(request, args, parser, supplied, ui, record_request, explicit_log_level)
     if args.device_ref and args.device:
         parser.error("Use either the positional device or --device, not both")
     values = vars(args).copy()
     values["command"] = request.verb
     values["self_test_origin"] = "invocation" if "--self-test" in supplied else "default"
     values["device"] = values.pop("device_ref") or values["device"]
-    values.pop("list_scenarios")
-    values.pop("doctor")
-    values.pop("doctor_json")
-    values.pop("list_steps")
-    values.pop("config_show")
-    values.pop("config_validate")
-    values.pop("config_template")
-    values.pop("config_json")
-    values.pop("config_save")
-    values.pop("config_reset")
-    values.pop("config_apply")
-    values.pop("job_json")
-    values.pop("inspect_job")
+    for option in ("list_scenarios", "doctor", "doctor_json", "list_steps", "config_show",
+                   "config_validate", "config_template", "config_json", "config_save", "config_reset",
+                   "config_apply", "job_json", "inspect_job"):
+        values.pop(option)
     exception_requests = values.pop("exception_requests")
     recover_path = values.pop("recover_path")
     selections, parameters = values.pop("set_step"), values.pop("step_param")

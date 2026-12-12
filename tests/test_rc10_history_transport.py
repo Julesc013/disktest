@@ -5,10 +5,11 @@ import struct
 import os
 from pathlib import Path
 import tempfile
+import types
 import unittest
 from unittest import mock
 
-from disktest_core import job_history, journal, runtime_errors
+from disktest_core import events, job_history, journal, log_backing, runtime_errors
 
 
 class DurableTransportTests(unittest.TestCase):
@@ -163,6 +164,54 @@ class DurableTransportTests(unittest.TestCase):
             if self.log._worker_socket is partial:
                 self.log._worker_socket = real
         self.assertTrue(self.log.close())
+
+    def intent_history(self):
+        self.open()
+        history = job_history.JobHistory.__new__(job_history.JobHistory)
+        history.file, history.path = self.log, str(self.path)
+        history.enabled = True
+        history.closed = False
+        history.sequence, history.digest = 0, job_history.INITIAL_HASH
+        history._pending, history._synced_sequence = bytearray(), 0
+        history.commands, history.local_actors = set(), set()
+        history.identity = {"uid": os.geteuid(), "home": str(self.root.parent)}
+        history.device = object()
+        history.runner = types.SimpleNamespace(simulated=True, blocked_reason='')
+        history.ui = types.SimpleNamespace(log_failed=False, _fallback=lambda text: None)
+        stream = events.EventStream()
+        event = stream.emit('command.start', {'argv': ['synthetic-owned']}, command_id='C-INTENT')
+        return history, event
+
+    def test_durable_intent_checks_directory_then_exact_write_sync_without_extra_rpc(self):
+        history, event = self.intent_history()
+        with mock.patch.object(log_backing, 'log_directory_guard', return_value={"volatile": False}) as guard, \
+                mock.patch.object(self.log, '_worker_request', wraps=self.log._worker_request) as rpc:
+            history.accept_event(event)
+        guard.assert_called_once()
+        # The durable append itself verifies the held file before writing
+        # and again before fsync. A separate prior verify adds an IPC round
+        # trip, not a distinct backing observation.
+        self.assertEqual([call.args[0] for call in rpc.call_args_list], ['write-sync'])
+        self.assertEqual(history.commands, {'C-INTENT'})
+        self.assertEqual(history._synced_sequence, 1)
+        self.assertEqual(json.loads(self.path.read_bytes())['kind'], 'command.intent')
+
+    def test_intent_append_revalidates_held_file_after_directory_check(self):
+        history, event = self.intent_history()
+        def replaced_after_guard(*args, **kwargs):
+            self.path.rename(self.root / 'original')
+            self.path.write_bytes(b'unrelated replacement')
+            return {"volatile": False}
+        with mock.patch.object(log_backing, 'log_directory_guard', side_effect=replaced_after_guard):
+            with self.assertRaisesRegex(runtime_errors.CheckError, 'replaced|moved'):
+                history.accept_event(event)
+        self.assertEqual(self.path.read_bytes(), b'unrelated replacement')
+        self.assertEqual((self.root / 'original').read_bytes(), b'')
+        self.assertFalse(history.enabled)
+        self.assertTrue(history.ui.log_failed)
+        self.assertEqual(history.commands, set())
+        self.assertEqual(history._synced_sequence, 0)
+        self.assertIsNone(self.log._worker_pid)
 
     def test_sync_failure_after_append_never_acknowledges_durability(self):
         trigger = self.root / 'fail-sync'

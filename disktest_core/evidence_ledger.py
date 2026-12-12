@@ -19,6 +19,7 @@ from . import models
 from . import result_model
 from . import runtime_errors
 from . import surface_recovery
+from . import storage_state
 
 
 class EvidenceLedger:
@@ -305,7 +306,9 @@ class EvidenceLedger:
             causes = set(record.get("evidence", {}).get("causes", ())) | {record.get("category")}
             if evidence and evidence.get("remedy") == "compatibility" and causes - {"capability", "command", "access"}:
                 raise runtime_errors.CheckError("Compatibility evidence cannot close another material cause")
-            if causes & {"path-or-media", "media", "connection"}:
+            if causes & {"path-or-media", "media", "connection"} and not (
+                    self.strict and evidence and evidence.get("remedy") == "incident-read-recovery"
+                    and record.get("category") == "path-or-media"):
                 raise runtime_errors.CheckError("A later successful command cannot close a recorded path/media fault")
             if self.strict:
                 self.validate_closure(record, state, evidence or {})
@@ -321,6 +324,9 @@ class EvidenceLedger:
 
     def validate_closure(self, finding, state, evidence):
         category, remedy = finding["category"], evidence.get("remedy")
+        if remedy == "incident-read-recovery":
+            self.validate_incident_read_recovery(finding, state, evidence)
+            return
         if category == "surface-interruption":
             if remedy != "settled-surface-resume" or state != "resolved":
                 raise runtime_errors.CheckError("Surface interruption needs its own accepted replay evidence")
@@ -458,6 +464,265 @@ class EvidenceLedger:
                 obj["_disktest_scsi_sense"] = {"running": running, "summary": summary}
             if disk_health.selftest_state(obj, self.target.protocol)[0] is not False:
                 raise runtime_errors.CheckError("Firmware activity closure needs fresh current idle evidence")
+
+    def validate_incident_read_recovery(self, finding, state, evidence):
+        """Independent closure proof for generic read failure/short transfer.
+
+        No kernel medium, reset, confirmed path, write failure or other cause
+        is waived here. The original and every accepted receipt are retained.
+        """
+        def need(condition, reason):
+            if not condition:
+                raise runtime_errors.CheckError("Incident read recovery: " + reason)
+
+        need(state == "resolved" and finding["step"] == "read"
+             and finding["category"] in ("path-or-media", "command", "verification", "surface-proof", "surface-count")
+             and isinstance(evidence.get("incident_id"), str) and bool(evidence["incident_id"]),
+             "only a generic owned read incident can close through this route")
+        need(not self.outcome.media_failed and not self.outcome.stopped_unsafe and not self.outcome.thermal_fault,
+             "independent adverse health or safety evidence is unresolved")
+        original_record = self.command_record(finding["evidence"])
+        original = self.runner._terminal_sources.get(original_record["command_id"])
+        need(original is not None, "original terminal result is no longer retained")
+        self.source(original, successful=False)
+        need(original_record["complete"] and original_record["actor_state"] == "terminated"
+             and not original_record["cleanup_causes"] and not (original.interrupted or original.timed_out
+                or original.skipped or original.truncated or original.stop_kind),
+             "original worker/effect has not settled cleanly")
+        scope, planned_start, planned_length = self._obligations.get("read", ({}, -1, 0))
+        native = surface_recovery.checked_extent(original.argv, self.target.logical)
+        need(native is not None and native.mode == "read" and native.endpoint == scope.get("endpoint")
+             and scope.get("base_offset") == 0 and planned_start == 0 and planned_length == self.capacity,
+             "original read does not match the bound full-read obligation")
+        start, length = native.offset, native.length
+        need(0 <= start < start + length <= self.capacity, "original extent is invalid")
+        window, window_bytes = evidence.get("range_start"), evidence.get("range_bytes")
+        need(type(window) is int and type(window_bytes) is int and window_bytes > 0
+             and window % self.target.logical == 0 and window_bytes % self.target.logical == 0
+             and start <= window < window + window_bytes <= start + length,
+             "stable verification window exceeds original reviewed bytes")
+        text = command_contracts.command_failure_text(original)
+        # A generic EIO/ENODATA candidate and an exact short count are the
+        # only initial questions. Explicit reset/path/medium evidence is not
+        # reclassified merely because a later read happens to complete.
+        if original.returncode != 0:
+            need(type(original.returncode) is int and original.returncode > 0
+                 and set(command_contracts.command_failure_causes(original)) == {"path-or-media"},
+                 "original failure has another material cause")
+            need(not re.search(r"\b(?:medium error|unrecovered (?:read|write)|reset|no such device|remote i/o|transport|timeout|timed out)\b", text, re.I),
+                 "original native text indicates a separate unresolved media/path cause")
+            if original.argv[0] == "dd":
+                diagnostics = [line.strip() for line in original.stderr.splitlines() if line.startswith("dd:")]
+                need(len(diagnostics) == 1 and bool(re.fullmatch(
+                    r"dd: error reading ['‘]?" + re.escape(native.endpoint) + r"['’]?: (?:Input/output error|No data available)",
+                    diagnostics[0])), "original dd error is not an exact generic read diagnostic")
+            elif original.argv[0] == "fio":
+                # A native structured I/O errno or exact generic reported
+                # read error is required. Other errors cannot borrow the route.
+                parser = command_output.FioJSONStream()
+                parser.feed(original.stdout)
+                try:
+                    jobs = parser.finish()["jobs"]
+                    number = jobs[0].get("error") if len(jobs) == 1 else None
+                except (runtime_errors.CheckError, KeyError, AttributeError, TypeError):
+                    number = None
+                import errno
+                need(type(number) is int and number in (errno.EIO, errno.ENODATA),
+                     "original fio result lacks a generic structured I/O errno")
+            else:
+                need(False, "unreviewed original read backend")
+        elif original.argv[0] == "dd":
+            counts = re.findall(r"(?:^|[\r\n])(\d+) bytes[^\r\n]*copied", original.stderr + original.stdout)
+            need(bool(counts) and 0 <= int(counts[-1]) < length and all(int(value) <= length for value in counts)
+                 and not command_output.native_warning_lines(original),
+                 "status-zero command does not contain a valid short read count")
+        else:
+            try:
+                jobs = command_output.parse_fio_result(original)["jobs"]
+                job = jobs[0] if len(jobs) == 1 else {}
+                read = job.get("read", {}).get("io_bytes")
+                valid = (type(read) is int and 0 <= read < length and type(job.get("error")) is int
+                         and job["error"] == 0 and type(job.get("write", {}).get("io_bytes")) is int
+                         and job["write"]["io_bytes"] == 0)
+            except (runtime_errors.CheckError, KeyError, AttributeError, TypeError):
+                valid = False
+            need(valid and not command_output.native_warning_lines(original),
+                 "status-zero fio result is not a valid short read")
+
+        stable_ids, accepted_ids, health_ids = (evidence.get(name) for name in ("stable_ids", "accepted_ids", "health_ids"))
+        for name, identifiers in (("stable", stable_ids), ("accepted", accepted_ids), ("health", health_ids)):
+            need(isinstance(identifiers, (list, tuple)) and bool(identifiers)
+                 and all(isinstance(identifier, str) and identifier for identifier in identifiers)
+                 and len(set(identifiers)) == len(identifiers), name + " receipts are missing or duplicated")
+        need(len(stable_ids) == 3 and len(health_ids) == 2 and stable_ids[-1] in accepted_ids,
+             "three distinct stable checks, two health receipts and the final accepted stable read are required")
+        started_after = original_record["provenance"]["finished_monotonic"]
+        need(not any(effect["started"] >= started_after and self._overlap(start, length, effect)
+                     for effect in self._effects),
+             "read-only incident encountered a new overlapping effect")
+        controller = vars(self.runner).get("recovery_controller")
+        need(controller is not None, "recovery owner is unavailable")
+
+        def terminal(identifier, after=started_after):
+            source = self.runner._terminal_sources.get(identifier)
+            need(source is not None, "unknown owned terminal source")
+            return source, self.source(source, successful=True, since=after)
+
+        def recovered_read(identifier):
+            source, record = terminal(identifier)
+            native = surface_recovery.checked_extent(source.argv, self.target.logical)
+            need(native is not None and native.mode == "read" and native.endpoint == scope["endpoint"]
+                 and start <= native.offset < native.offset + native.length <= start + length,
+                 "read receipt changed the original reviewed extent")
+            route = next((row for row in controller.routes.values()
+                          if row.identifier == source.recovery_route_id and row.kind == "fault-observation"), None)
+            receipt = source.dispatch_receipt
+            need(route is not None and route.original_command == original_record["command_id"]
+                 and route.target_epoch == self.target.epoch and route.decision is True
+                 and source.recovery_owner_id == controller.identifier
+                 and isinstance(receipt, dispatch.DispatchReceipt) and receipt.entered and receipt.settled
+                 and receipt.command_id == identifier and receipt.argv == tuple(source.argv)
+                 and receipt.invocation_id == self.runner.invocation_id
+                 and receipt.owner_id == controller.identifier and receipt.route_id == route.identifier
+                 and (receipt.simulated is True and self.runner.simulated is True or
+                      receipt.simulated is False and receipt.spawn_attempted is True and receipt.launched is True)
+                 and controller.dispatch_receipts.get(receipt.reservation_id) == receipt,
+                 "read receipt was not a settled admitted route of this incident")
+            completion_checks.validate_range_completion("read", native.offset, native.length, [source],
+                                                         scope, self.target, "read")
+            need(not command_output.native_warning_lines(source), "read receipt contains a fresh warning")
+            return native, record
+
+        stable_records = []
+        for identifier in stable_ids:
+            observed, record = recovered_read(identifier)
+            need((observed.offset, observed.length) == (window, window_bytes),
+                 "stable check covered a different window")
+            stable_records.append(record)
+        need(all(a["provenance"]["finished_monotonic"] <= b["provenance"]["started_monotonic"]
+                 for a, b in zip(stable_records, stable_records[1:])),
+             "stable checks are not sequential distinct observations")
+        first_stable = stable_records[0]["provenance"]["started_monotonic"]
+        last_stable = stable_records[-1]["provenance"]["finished_monotonic"]
+        for row in self.runner._terminal_observations.values():
+            provenance = row.get("provenance") or {}
+            other_start, other_end = provenance.get("started_monotonic"), provenance.get("finished_monotonic")
+            if (row.get("command_id") in stable_ids or type(other_start) not in (int, float)
+                    or type(other_end) not in (int, float) or other_start > last_stable or other_end < first_stable):
+                continue
+            extent = surface_recovery.checked_extent(row.get("argv") or [], self.target.logical)
+            target_context = row.get("target_context") or {}
+            if (extent is not None and target_context.get("epoch") == self.target.epoch
+                    and extent.endpoint == scope["endpoint"] and extent.offset < window + window_bytes
+                    and extent.offset + extent.length > window):
+                need(row.get("complete") is True and row.get("actor_state") == "terminated"
+                     and type(row.get("status")) is int and row["status"] == 0 and not row.get("cleanup_causes"),
+                     "a failed intervening read invalidates consecutive stability")
+                source = self.runner._terminal_sources.get(row["command_id"])
+                need(source is not None and extent.mode == "read" and not command_output.native_warning_lines(source),
+                     "an unverified intervening overlap cannot supply consecutive stability")
+                self.source(source, successful=True)
+                completion_checks.validate_range_completion("read", extent.offset, extent.length, [source],
+                                                             scope, self.target, "read")
+        union, accepted_records = [], []
+        for identifier in accepted_ids:
+            observed, terminal_record = recovered_read(identifier)
+            accepted_records.append(terminal_record)
+            rows = [row for row in self._completions if row["kind"] == "read" and row["step"] == "read"
+                    and row["source_observation_ids"] == [identifier] and row["scope"] == scope
+                    and (row["range_start"], row["range_bytes"]) == (observed.offset, observed.length)
+                    and self._current_fragments.get(row["id"]) == [(observed.offset, observed.offset + observed.length)]
+                    and row["content_generations"] == self._content_generations(observed.offset, observed.length)]
+            need(len(rows) == 1, "receipt has no exact current accepted read proof")
+            union = result_model.merge_ranges(union, observed.offset, observed.length, self.capacity)
+        need(union == [(start, start + length)] and any(lo <= start < start + length <= hi
+                  for lo, hi in self.stage_current_ranges("read", "read")),
+             "accepted read proofs do not cover the entire original failed range")
+
+        # The immutable target context retains the independently selected
+        # serial/model/WWN/geometry and security fingerprint.
+        identity = self.target.identity
+        need(len(identity) >= 14, "target identity has no complete health binding")
+        device = models.Device(path=self.target.path, kname=Path(self.target.path).name,
+            serial=identity[0], model=identity[1], wwn=identity[2], size=self.capacity,
+            logical=self.target.logical, physical=self.target.physical, protocol=self.target.protocol,
+            major_minor=self.target.major_minor, diskseq=self.target.diskseq, sg=self.target.sg,
+            sys_path=self.target.sys_path, controller=self.target.controller, nsid=self.target.nsid,
+            protection={"type": identity[10], "bytes_per_logical_block": identity[11]},
+            security=dict(identity[13]))
+        samples, health_records = [], []
+        for identifier in health_ids:
+            source, record = terminal(identifier)
+            need(Path(source.argv[0]).name == "smartctl" and "--json=o" in source.argv
+                 and source.argv[-1] in (device.path, scope["endpoint"], device.sg)
+                 and any(arg in ("-x", "-a", "--all", "--xall") for arg in source.argv)
+                 and not any(arg in ("-t", "--test") or arg.startswith(("-t=", "--test=")) for arg in source.argv),
+                 "health receipt is not a read-only SMART observation of this target")
+            obj = disk_health.smart_response(source)
+            disk_health.validate_smart_binding(device, obj)
+            health = health_observation.decode_health(obj)
+            need(health.get("passed") is True and not health.get("invalid"),
+                 "current SMART health is incomplete or adverse")
+            if self.target.protocol == "ata":
+                need(all(key in health.get("attributes", {}) and health_observation.ata_counter_known(health, key)
+                         for key in ("5", "197", "198")), "ATA media-counter roles are unknown")
+            elif self.target.protocol == "scsi":
+                need(all(type(health.get("scsi_uncorrected_" + key)) is int
+                         for key in ("read", "write", "verify")), "SCSI uncorrected-counter roles are unknown")
+            elif self.target.protocol == "nvme":
+                need(all(type(health.get(key)) is int for key in ("critical_warning", "media_errors", "num_err_log_entries")),
+                     "NVMe media/error-counter roles are unknown")
+            else:
+                need(False, "unsupported SMART protocol")
+            need(not disk_health.absolute_health(health)[0] and not disk_health.absolute_health(health)[1]
+                 and disk_health.selftest_state(obj, self.target.protocol)[0] is not True,
+                 "independent health/activity questions are unresolved")
+            samples.append(health)
+            health_records.append(record)
+        earliest_read = min(row["provenance"]["started_monotonic"] for row in stable_records + accepted_records)
+        latest_read = max(row["provenance"]["finished_monotonic"] for row in stable_records + accepted_records)
+        need(health_records[0]["provenance"]["finished_monotonic"] <= earliest_read
+             and latest_read <= health_records[-1]["provenance"]["started_monotonic"],
+             "health observations do not bracket recovery")
+        failures, warnings = disk_health.compare_health(*samples)
+        need(not failures and not warnings, "new or uncomparable health evidence prevents closure")
+
+        other = [row for row in self.open_findings() if row["id"] != finding["id"] and
+                 row["category"] in ("path-or-media", "media", "connection", "kernel-attribution", "diagnostic-capability",
+                                     "temperature", "firmware-temperature", "existing-operation")]
+        need(not other, "another material incident remains open")
+        kernel_id = evidence.get("kernel_id")
+        if not kernel_id:
+            need(kernel_id == "" and self.runner.simulated is True and original.provenance.simulated is True
+                 and all(row["provenance"]["simulated"] is True for row in stable_records + accepted_records + health_records),
+                 "live incident requires a complete structured kernel observation")
+        else:
+            source, record = terminal(kernel_id, health_records[-1]["provenance"]["finished_monotonic"])
+            argv = source.argv
+            need(Path(argv[0]).name == "journalctl" and argv[1:2] == ["--dmesg"] and len(argv) == 7
+                 and argv[2].startswith("--boot=") and argv[3].startswith("--after-cursor=")
+                 and argv[4:] == ["--no-pager", "-o", "json"] and not source.stderr.strip(),
+                 "kernel receipt is not a complete structured interval query")
+            boot, cursor = argv[2].partition("=")[2], argv[3].partition("=")[2]
+            need(bool(re.fullmatch(r"[0-9a-f]{32}", boot)) and bool(cursor),
+                 "kernel boot or cursor is missing")
+            # Verify cursor came from this invocation before original read.
+            boundary = ["journalctl", "--dmesg", "--no-pager", "--show-cursor", "-n", "0", "-o", "json"]
+            matches = []
+            for candidate in self.runner._terminal_sources.values():
+                if candidate.argv != boundary or command_output.journal_cursor(candidate.stdout) != cursor:
+                    continue
+                try:
+                    row = self.source(candidate, successful=True)
+                except runtime_errors.CheckError:
+                    continue
+                if row["provenance"]["finished_monotonic"] <= original_record["provenance"]["started_monotonic"]:
+                    matches.append(row)
+            need(bool(matches), "kernel cursor is not tied to the pre-fault boundary")
+            records, gaps = storage_state.kernel_records(source.stdout, boot, structured=True)
+            need(not gaps and all(not storage_state.kernel_fault_line(row["message"])
+                 or storage_state.kernel_event_scope(row["message"], device) in ("other", "boilerplate")
+                 for row in records), "kernel interval contains unresolved fault or evidence gaps")
 
     def open_findings(self):
         return [copy.deepcopy(item) for item in self._findings if item["state"] not in self.CLOSED_STATES]

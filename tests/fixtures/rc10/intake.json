@@ -1,0 +1,13 @@
+{
+  "origin": "Fabricated model, serial, capacity and endpoint; native syntax reconstructed from documented RC9 diagnostic shape",
+  "cases": [
+    {"id": "INTAKE-ATA-PREFIX", "requirements": ["R10-01"], "families": ["T10-01"], "test": "IntakeIdentity.test_selected_short_ata_model_remains_bound_through_discovery", "expected": "Selected 16-byte inquiry representation accepted only after independent reconciliation; no effect authority"},
+    {"id": "INTAKE-MISMATCH", "requirements": ["R10-01"], "families": ["T10-01"], "test": "IntakeIdentity.test_changed_identity_and_arbitrary_prefix_remain_refused", "expected": "Refuse changed target facts and arbitrary prefix"},
+    {"id": "INTAKE-BASELINE", "requirements": ["R10-04"], "families": ["T10-04"], "test": "IntakeHealth.test_inventory_only_carries_discovery_health_observation", "expected": "Complete captured diagnostics, never a qualifying PASS"},
+    {"id": "INTAKE-RETAINED", "requirements": ["R10-04"], "families": ["T10-04"], "test": "IntakeHealth.test_earlier_owned_discovery_health_survives_later_query", "expected": "Find actual capture by command identity"},
+    {"id": "INTAKE-ERC", "requirements": ["R10-02"], "families": ["T10-02"], "test": "AtaOptionalRole.test_field_shape_recovers_via_independent_core", "expected": "Unsupported read-only SCT role and corroborated zero counters allow fresh matching core, not a status-four exemption"},
+    {"id": "INTAKE-ERC-MIXED", "requirements": ["R10-02"], "families": ["T10-02"], "test": "AtaOptionalRole.test_uncorroborated_zero_or_mixed_fault_stays_unresolved", "expected": "No recovered diagnosis on nonzero or mismatched counters, real command faults or bad capability"},
+    {"id": "INTAKE-SCSI-EXCLUSIVE", "requirements": ["R10-03"], "families": ["T10-03"], "test": "ScsiActivityRoles.test_exclusive_activity_is_not_selftest_or_idle", "expected": "Format and sanitize in progress => separate exclusive activity and no idle authority"},
+    {"id": "INTAKE-SCSI-UNKNOWN", "requirements": ["R10-03"], "families": ["T10-03"], "test": "ScsiActivityRoles.test_unchanged_ambiguous_pair_does_not_repeat_descriptor_question", "expected": "Fresh sense remains unknown; duplicate alternate not repeatedly dispatched"}
+  ]
+}

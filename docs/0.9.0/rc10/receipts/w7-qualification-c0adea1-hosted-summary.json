@@ -236,6 +236,40 @@
       "series": "3.9",
       "skips": 0,
       "status": "passed"
+    },
+    {
+      "artifact": {
+        "digest": "sha256:99ca6fd013bfe0cef1f756fd3adfd3fc9c2132c756630033fb8f69c1f1d6a1b2",
+        "id": 16612502864,
+        "size": 448612
+      },
+      "cli_cases": 51,
+      "errors": 0,
+      "experimental": false,
+      "failures": 0,
+      "interpreter": "3.13.18",
+      "methods": 2474,
+      "provision_method": "hosted-binary",
+      "series": "3.13",
+      "skips": 0,
+      "status": "passed"
+    },
+    {
+      "artifact": {
+        "digest": "sha256:dd8e102536c5e7474983f5319bfdc16a5619132215055efdd55e58779943be31",
+        "id": 16613360240,
+        "size": 448706
+      },
+      "cli_cases": 51,
+      "errors": 0,
+      "experimental": false,
+      "failures": 0,
+      "interpreter": "3.8.20",
+      "methods": 2474,
+      "provision_method": "verified-source",
+      "series": "3.8",
+      "skips": 0,
+      "status": "passed"
     }
   ],
   "run_id": 48963863405,

@@ -17,6 +17,8 @@
 
 GitHub's [Verify run 48788034712](https://github.com/Julesc013/disktest/actions/runs/48788034712) and [nonpublishing preflight 48788034788](https://github.com/Julesc013/disktest/actions/runs/48788034788) succeeded for `ab915126`; they ran before the interrupted implementation progress and cannot validate that later work. A docs push to `dev` triggers normal Verify and nonpublishing preflight according to the existing workflow; it is not an RC10 release.
 
+The owner's saved private material also includes `DISKTEST_LOGS.zip`, `DISKTEST_JSON.zip`, `DiskTest-RC9-Private-Audit-Evidence-2026-12-11.zip` and `DiskTest-RC9-Postmortem-RC10-Premortem-2026-12-11.md`. Their existence was checked through file metadata; this recovery did not re-examine the archive bytes. The named forensic materials concern the earlier RC9 investigation and do not establish survival of the later RC10 implementation. Use them privately for any new investigation and never import their raw identifiers or logs into the public repository.
+
 The absence above is a fact about the searched sources. **Permanent loss is not established:** the old work may survive in the original session's filesystem, an unpushed local commit or stash, a saved patch/archive, expanded tool output containing a Git object ID, or another checkpoint outside these sources. Without its actual bytes or an identifiable object, do not manufacture a reconstruction and call it the recovered implementation.
 
 ## 2. If the original executor or detailed tool history becomes available

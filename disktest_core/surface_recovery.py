@@ -256,13 +256,11 @@ def pattern_discrepancy(result):
 def fio_read_fault(result, scope):
     """A terminal generic errno cannot override contradictory request evidence."""
     try:
-        parser = command_output.FioJSONStream()
-        parser.feed(result.stdout)
-        job = command_output.single_fio_job(parser.finish(), result.argv)
-        number = job.get("error")
+        report = command_output.fio_terminal_report(result)
+        number, read, written = command_output.fio_job_counts(report)
     except (runtime_errors.CheckError, KeyError, AttributeError, TypeError, ValueError, RecursionError):
         return False
-    if type(number) is not int or number not in (errno.EIO, errno.ENODATA):
+    if number not in (errno.EIO, errno.ENODATA) or written or read > scope.length:
         return False
     # Some engines only provide the structured job. If they also name
     # requests, bind every reported endpoint, direction and range.

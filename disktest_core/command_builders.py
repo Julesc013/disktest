@@ -5,10 +5,10 @@ from pathlib import Path
 from typing import List, Optional
 
 from . import command_contracts
+from . import command_output
 from . import constants
 from . import disk_health
 from . import runtime_errors
-from . import value_parsing
 
 
 def aligned_ranges(size, block_size=4 * constants.MIB, logical=512):
@@ -376,20 +376,10 @@ def fio_coverage(data, length, mode):
     """One validator for native comparison jobs and the read-only alternative."""
     if not isinstance(data, dict) or type(length) is not int or length <= 0 or mode not in ("sample", "compare", "read"):
         raise runtime_errors.CheckError("Invalid fio evidence root, byte range or verification mode")
-    jobs = data.get("jobs")
-    if not isinstance(jobs, list) or len(jobs) != 1:
-        raise runtime_errors.CheckError("Unrecognized fio JSON job result; cannot establish verification")
-    job = jobs[0]
-    if not isinstance(job, dict) or not isinstance(job.get("read"), dict) or not isinstance(job.get("write"), dict):
-        raise runtime_errors.CheckError("Malformed fio job/read/write objects; byte verification not established")
-    read_bytes = value_parsing.exact_int(job["read"].get("io_bytes"))
-    write_bytes = value_parsing.exact_int(job["write"].get("io_bytes"))
-    if value_parsing.exact_int(job.get("error")) != 0 or read_bytes != length or write_bytes != (length if mode == "sample" else 0):
+    error, read_bytes, write_bytes = command_output.fio_job_counts(data)
+    if error != 0 or read_bytes != length or write_bytes != (length if mode == "sample" else 0):
         raise runtime_errors.CheckError("fio incomplete/error: expected read=%s write=%s, observed read=%s write=%s error=%s" %
-                         (length, length if mode == "sample" else 0, read_bytes, write_bytes, job.get("error")))
-    for direction in ("read", "write"):
-        if any(field in job[direction] and value_parsing.exact_int(job[direction][field]) != 0 for field in ("short_ios", "drop_ios")):
-            raise runtime_errors.CheckError("fio reports short, dropped or malformed I/O evidence")
+                         (length, length if mode == "sample" else 0, read_bytes, write_bytes, error))
     return read_bytes, write_bytes
 
 

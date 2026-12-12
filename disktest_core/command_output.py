@@ -107,10 +107,8 @@ def valid_short_read(result, length):
     if result.argv[0] != "fio":
         return False
     try:
-        job = single_fio_job(parse_fio_result(result), result.argv)
-        read = value_parsing.exact_int(job.get("read", {}).get("io_bytes"))
-        return (read is not None and read < length and value_parsing.exact_int(job.get("error")) == 0
-                and value_parsing.exact_int(job.get("write", {}).get("io_bytes")) == 0)
+        error, read, written = fio_job_counts(parse_fio_result(result))
+        return error == 0 and written == 0 and read < length
     except (runtime_errors.CheckError, KeyError, AttributeError, TypeError, ValueError, RecursionError):
         return False
 
@@ -349,19 +347,46 @@ class CommandOutputCapture:
         return stdout, stderr, truncated, frames_omitted
 
 
-def single_fio_job(data, argv):
-    """Check explicit job options against the argv of the owned worker."""
-    jobs = data.get("jobs")
+def _single_fio_job(data):
+    jobs = data.get("jobs") if isinstance(data, dict) else None
     if not isinstance(jobs, list) or len(jobs) != 1 or not isinstance(jobs[0], dict):
         raise runtime_errors.CheckError("Expected one terminal fio job")
-    job = jobs[0]
+    return jobs[0]
+
+
+def fio_terminal_report(result):
+    """Bind a terminal success or error document to the actual request."""
+    parser = FioJSONStream()
+    parser.feed(result.stdout)
+    data = parser.finish()
+    job = _single_fio_job(data)
     for options in (data.get("global options", {}), job.get("job options", {})):
         if not isinstance(options, dict):
             raise runtime_errors.CheckError("Malformed fio options")
-        for field in ("filename", "rw"):
-            if field in options and ("--" + field + "=" + str(options[field])) not in argv:
+        for field in ("filename", "rw", "offset", "size"):
+            if field in options and ("--" + field + "=" + str(options[field])) not in result.argv:
                 raise runtime_errors.CheckError("Reported fio job differs from the owned command")
-    return job
+    return data
+
+
+def fio_job_counts(data):
+    """Decode counters consistently for exact, short and failed transfers."""
+    job = _single_fio_job(data)
+    counts = {}
+    for direction in ("read", "write", "trim"):
+        if direction == "trim" and direction not in job:
+            continue
+        counters = job.get(direction)
+        if not isinstance(counters, dict):
+            raise runtime_errors.CheckError("Malformed fio " + direction + " counters")
+        amount = value_parsing.exact_int(counters.get("io_bytes"))
+        if amount is None or any(value_parsing.exact_int(counters.get(field, 0)) != 0
+                                 for field in ("short_ios", "drop_ios")):
+            raise runtime_errors.CheckError("fio reports short, dropped or malformed I/O evidence")
+        counts[direction] = amount
+    if counts.get("trim"):
+        raise runtime_errors.CheckError("Unexpected fio trim operation")
+    return value_parsing.exact_int(job.get("error")), counts["read"], counts["write"]
 
 
 def parse_fio_result(result):
@@ -373,12 +398,9 @@ def parse_fio_result(result):
     if (result.returncode != 0 or result.interrupted or result.timed_out or
             getattr(result, 'skipped', False) or result.truncated):
         raise runtime_errors.CheckError('fio did not establish an uninterrupted complete command result')
-    parser = FioJSONStream()
-    parser.feed(result.stdout)
-    data = parser.finish()
     if "io_u error on file" in result.stderr:
         raise runtime_errors.CheckError("fio reported a request error despite status zero")
-    return data
+    return fio_terminal_report(result)
 
 
 def fio_progress_total(argv):

@@ -1,5 +1,9 @@
 # DiskTest 0.9.0 development and crash-recovery checkpoint
 
+## 12 December 2026 AEDT — offline evidence checkpoint
+
+The [field cross-check](0.9.0/rc10/receipts/2026-12-12-field-crosscheck.md) reconciles the private command streams and identifies the additional CDB and conflicting clock evidence. The [reproducible probes](0.9.0/rc10/receipts/2026-12-12-offline-probes.md) at `d0d1adc26eb9e39e5e621148d67807e6aa526911` demonstrate distinct sample, generation, pattern, version and settings problems under Python 3.12.16. These isolated results are planning evidence. No full workflow false PASS was shown. Next bind these to the implementation sequence, then write W2 independent workflow cases. All RC10 qualification gates remain open.
+
 ## 12 December 2026 AEDT — preserve work before continuing
 
 At `9685b844b6db905cc7931c7587f5e9687c5151b9` the code, installer, tools, workflows and tests match RC9. The [remote checkpoint protocol](0.9.0/rc10/CHECKPOINTS.md) now applies to RC10. Record the first red witness on a recoverable remote branch before editing the affected runtime. Check for newer remote work at every restart. W2–W10 remain open. This is a documentation checkpoint. Next finish the source and release-route investigation, then reconstruct the missing work from independent evidence.

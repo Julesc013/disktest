@@ -1,0 +1,28 @@
+# Field cross-check and independent replay requirements
+
+12 December 2026 AEDT. Baseline `d0d1adc26eb9e39e5e621148d67807e6aa526911`. This records a fresh offline inspection of the private RC9 inputs. Only aggregate counts and transformed examples are public. No recorded shell command was executed and no device was accessed.
+
+## Audit results
+
+The four input SHA-256 digests matched the original private report. Both input ZIPs and the earlier audit ZIP passed member integrity checks. The audit ZIP contains the manifest, command and session indexes, analyzer, replay source, previous replay output and readme. It predates the interrupted implementation. The original machine archive remains the source of the raw streams.
+
+Independently read the nine machine journals, checking each one-based event sequence, unique command starts within a session and a single terminal event after both stream closures. For each stream, decode validated base64 chunks, check byte count and contiguous offsets, and compare length and SHA-256 at closure. All 8,181 events, 538 command lifecycles, 1,076 streams and 4,496,827 stream bytes reconciled. Parsed 74 SMART JSON responses. The eight wizard sessions and one target-free doctor session must stay distinct.
+
+- The three selection sessions recorded four refusals. A synthetic control reproduced the contradictory model check and a valid serial mismatch refusal.
+- Extended SMART returned 4 on 9, 9 and 36 responses across three sessions. The current supplementary classifier selected no cause on all 54. Record exact status bits and roles. A zero-valued description alone cannot identify the cause. A fresh narrower query must prove the required facts.
+- Each of the two SAS sessions had 14 sense responses classified as unknown by the existing decoder. Exclude the separate doctor invocation of the utility. No known-idle or known-active hardware trace is established by these files.
+- The failed native read classified as command only. The existing window function produced a 4 MiB search interval. The read had 13 accepted 16 GiB extents and 92 MiB of reported partial progress in the next extent. Reconcile 208 GiB of full-stage credit independently from the sample evidence. No final outcome of the later manual overwrite has been established here.
+
+## A missing correlation case
+
+The complete kernel stream includes a tagged READ(16) command between the tagged additional sense and the block error line. The display reduced the group to four connection findings. The last block line has no tag. Preserve the command before filtering fault keywords. Distinguish the application's read buffer, the SCSI request, the kernel's error position and a verified reproducible logical interval.
+
+The observed logical size is 512 bytes and physical size 4,096 bytes. In coordinates relative to the last reported dd transfer boundary, the CDB begins 524,288 bytes later and covers 1,624 logical blocks (831,488 bytes). The kernel sector maps to a position 622,592 bytes after the boundary, 98,304 bytes inside that CDB. The matching interval strongly supports a reported medium read failure. It cannot establish exactly one bad physical block, a permanent hardware cause, a firmware remap or authority for a 4 KiB write.
+
+A second complication is time. Across those five records the journal entry and source monotonic fields differ by roughly 42.45 seconds. The journal entry timestamps fall inside the approximately 0.625-second owned command interval. The raw source timestamps would fall outside it under a naïve comparison. The outer application event clock is session-relative. The cause of the offset is unresolved. Preserve all available clocks, provenance, boot and cursor. Do not hardcode an offset, widen a join by 43 seconds or choose whichever timestamp fits. Test independently verified clock relationships, stale replay, delayed delivery, partial messages, duplicates, missing CDB, tag reuse, interleaving and concurrent drives. A reliable incident classification can coexist with insufficient precision to write. Require fresh bounded localization and complete safety checks.
+
+## Public fixture recipe
+
+Use a fresh synthetic disk, boot, target instance, tag and cursor sequence. Choose an aligned origin B different from any captured address. For the 512-byte logical case set the READ(16) LBA to B/512 + 1,024, count 1,624 and the block error sector to B/512 + 1,216. Encode a big-endian 64-bit LBA and 32-bit count. The independent expected byte interval is [B + 524288, B + 1355776). The reported position lies inside. Vary the event order, insert an unrelated target and an overlapping request, and include the tagless block line. Derive a separate aligned 4Kn case using device logical LBAs and 512-byte Linux block sectors. Change one coordinate or epoch at a time. For ambiguous grouping retain the observation and forbid guessed repair. Never use workshop identifiers or replay archived argv against a live system.
+
+See [Linux SCSI READ(16) construction](https://github.com/torvalds/linux/blob/v6.12/drivers/scsi/sd.c#L1141), [block request error logging](https://codebrowser.dev/linux/linux/block/blk-mq.c.html#858), [block request position](https://codebrowser.dev/linux/linux/include/linux/blk-mq.h.html#1103), [Linux sector units](https://www.kernel.org/doc/html/latest/block/stat.html), [journal timestamps](https://www.freedesktop.org/software/systemd/man/latest/systemd.journal-fields.html) and [SCSI sense assignments](https://www.t10.org/lists/asc-num.htm). The cited kernel sources illustrate the semantics. This investigation did not rebuild the exact workshop kernel or establish device-specific firmware behavior.

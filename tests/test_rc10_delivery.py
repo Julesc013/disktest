@@ -106,7 +106,10 @@ class RC10DeliveryTests(unittest.TestCase):
                     "explicit_reinstall_verified": True, "missing_entry_repair_verified": True,
                     "owned_reset_verified": True, "target_free_doctor_verified": True,
                     "unrelated_operator_bytes_preserved": True}
-                assemble_validation.validate_managed_lifecycle(report, root, RC10, commit, package)
+                # A plan-only/maintenance-only package journey cannot attest
+                # that an installed procedure completes or safely restarts.
+                with self.assertRaisesRegex(assemble_validation.ReceiptError, "installed job journey"):
+                    assemble_validation.validate_managed_lifecycle(report, root, RC10, commit, package)
                 broken = copy.deepcopy(report)
                 broken["workshop_transition"]["maintenance"]["target_free_doctor_verified"] = False
                 with self.assertRaisesRegex(assemble_validation.ReceiptError, "maintenance"):

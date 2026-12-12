@@ -80,6 +80,68 @@ class RC10StateTests(unittest.TestCase):
         self.assertTrue(any(r["kind"] == "coverage.accepted" for r in records))
         self.assertEqual(jobs[0].stat().st_mode & 0o777, 0o600)
 
+    def test_eight_concurrent_jobs_keep_all_explicit_evidence_roles_and_dispositions_independent(self):
+        from concurrent.futures import ThreadPoolExecutor
+        from threading import Barrier
+        choices = {"sata-hdd": (0, "pass"), "sata-ssd": (0, "pass"),
+                   "hpe-hdd": (0, "pass"), "hpe-ssd": (0, "pass"),
+                   "nvme-4kn": (0, "pass"), "read-resume": (0, "pass"),
+                   "cancel": (130, "interrupted"), "medium-error": (2, "fail-drive")}
+        jobs, debug = self.root / "custom-jobs", self.root / "custom-private"
+        activity, reports = self.root / "custom-activity", self.root / "custom-reports"
+        start = Barrier(len(choices))
+        def execute(scenario):
+            start.wait(timeout=10)
+            result = self.invoke("--simulate", scenario, "--yes", "--job-checked",
+                "--allow-destructive", "--no-preferences", "--no-log", "--inventory", "none",
+                "--color", "never", "--progress", "plain", "--output", "normal",
+                "--operator-log-dir", str(activity), "--internal-debug-dir", str(debug),
+                "--recovery-state-dir", str(jobs), "--qualification-report-dir", str(reports))
+            return scenario, result
+        with ThreadPoolExecutor(max_workers=len(choices)) as pool:
+            results = list(pool.map(execute, choices))
+        for scenario, result in results:
+            self.assertEqual(result.returncode, choices[scenario][0], result.stderr + result.stdout[-1500:])
+        self.assertFalse(activity.exists() or reports.exists(), "Directory configuration must not enable optional output")
+        job_paths = list(jobs.glob("*.job.jsonl"))
+        debug_paths = list(debug.glob("session-*.jsonl"))
+        self.assertEqual(len(job_paths), len(choices))
+        self.assertEqual(len(debug_paths), len(choices))
+        observed = {}
+        job_ids, epochs, times = set(), set(), []
+        for path in job_paths:
+            self.assertEqual(path.stat().st_mode & 0o777, 0o600)
+            rows = [json.loads(line) for line in path.read_text().splitlines()]
+            self.assertEqual([row["sequence"] for row in rows], list(range(1, len(rows)+1)))
+            previous = "0" * 64
+            for row in rows:
+                self.assertEqual(row["previous_sha256"], previous)
+                body = {key: value for key, value in row.items() if key != "sha256"}
+                previous = hashlib.sha256(json.dumps(body, sort_keys=True, ensure_ascii=True,
+                    separators=(",", ":"), allow_nan=False).encode("ascii")).hexdigest()
+                self.assertEqual(row["sha256"], previous)
+            self.assertEqual(rows[0]["kind"], "job.open")
+            self.assertEqual(rows[-1]["kind"], "job.close")
+            header, close = rows[0]["payload"], rows[-1]["payload"]
+            self.assertTrue(header["simulated"])
+            serial = header["identity"]["serial"]
+            self.assertNotIn(serial, observed)
+            self.assertNotIn(header["job_id"], job_ids)
+            self.assertNotIn(header["target"]["epoch"], epochs)
+            job_ids.add(header["job_id"]); epochs.add(header["target"]["epoch"])
+            times.append((header["created_unix"], close["closed_unix"]))
+            observed[serial] = (close["disposition"], path)
+            self.assertFalse(close["outstanding_commands"] or close["outstanding_local_io"])
+            self.assertFalse(close["authority_reusable"] or close["coverage_reusable"])
+        self.assertEqual({serial: row[0] for serial, row in observed.items()},
+                         {"SIM-" + case.upper(): result[1] for case, result in choices.items()})
+        self.assertTrue(any(a < d and c < b for i, (a,b) in enumerate(times) for c,d in times[i+1:]),
+                        "The externally launched job intervals never overlapped")
+        for path in debug_paths:
+            self.assertEqual(path.stat().st_mode & 0o777, 0o600)
+            rows = [json.loads(line) for line in path.read_text().splitlines()]
+            self.assertEqual(rows[-1]["kind"], "journal.close")
+
     def test_invalid_required_job_destination_stops_before_qualification(self):
         path = self.root / "not-directory"
         path.write_text("keep")

@@ -119,7 +119,7 @@ class ExactReplayTests(unittest.TestCase):
                                 "dd: error reading '%s': Input/output error\n0 bytes copied, 1 s" % scope.endpoint)
                     # A reported request address is not a terminal fio result.
                     # Exercise recurring *owned* EIO with a complete native frame.
-                    report = json.dumps({"jobs": [{"jobname": "fixture", "error": 5,
+                    report = json.dumps({"jobs": [{"jobname": "disktest", "error": 5,
                         "read": {"io_bytes": 0}, "write": {"io_bytes": 0}}]}) if argv[0] == "fio" else ""
                     return self.command_finished(models.CommandResult(list(argv), 1, stdout=report, stderr=evidence), provenance)
                 return super().run(argv, **kwargs)

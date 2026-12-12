@@ -2,7 +2,8 @@
 
 ## RC10 current qualification — 13 December 2026 AEDT
 
-Use the [current software review](rc10/SOFTWARE-REVIEW-2026-12-13.md) and [development checkpoint](../WORK_0.9.0.md) to identify the runtime being qualified. [7404865](https://github.com/Julesc013/disktest/actions/runs/48984647912) failed an SSD timing threshold. [330db15](https://github.com/Julesc013/disktest/actions/runs/48998885393) passed all 23 jobs. Later changes to transfer evidence, SCSI health and request handling require fresh verification. Prior successes apply only to the named inputs. Independent review and publication remain separate from software verification. Physical workshop evaluation follows candidate delivery and remains required before stable.
+Use the [current software review](rc10/SOFTWARE-REVIEW-2026-12-13.md) and [development checkpoint](../WORK_0.9.0.md) to identify the runtime being qualified. [7404865](https://github.com/Julesc013/disktest/actions/runs/48984647912) failed an SSD timing threshold. [330db15](https://github.com/Julesc013/disktest/actions/runs/48998885393), [1df012c](https://github.com/Julesc013/disktest/actions/runs/49000989379) and [8e5be29](https://github.com/Julesc013/disktest/actions/runs/49003023725) each passed 23 hosted jobs. Additional inconsistent native reports exposed false passes after those runs. The shared decoder in [f8ab032](https://github.com/Julesc013/disktest/commit/f8ab03255ecb7c80b20f3e309d1d1fa5fa589dd0) needs its own integrated verification. Independent review and publication remain separate from software verification. Physical workshop evaluation follows candidate delivery and remains required before stable.
+
 
 ## RC10 exact integrated software qualification passed — 12 December 2026 AEDT
 

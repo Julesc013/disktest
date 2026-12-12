@@ -740,6 +740,32 @@ def ata_inquiry_model(kernel_model, full_model, protocol):
             and kernel_model == full_model[:16])
 
 
+def identity_model_matches(device, expected, serial="", unique_id=""):
+    """Resolve only the independently reconciled ATA inquiry representation.
+
+    A truncated model alone cannot establish the selected or expected target.
+    The caller still checks every supplied identity and instance fact. This
+    relation never normalizes the stable lock identity or grants authority.
+    """
+    if expected == device.model:
+        return True
+    proof = device.ata_model_binding
+    kernel = device.kernel_identity
+    if (not isinstance(proof, dict) or not isinstance(kernel, dict) or
+            proof.get("kernel_model") != expected or kernel.get("model") != expected or
+            proof.get("native_model") != device.model or
+            not ata_inquiry_model(expected, device.model, device.protocol)):
+        return False
+    serial_bound = bool(proof.get("serial") and proof["serial"] == device.serial == kernel.get("serial"))
+    wwn_bound = bool(proof.get("wwn") and proof["wwn"] == normalized_wwn(device.wwn) == normalized_wwn(kernel.get("wwn")))
+    # The selected row or explicit audited expectation supplies corroboration,
+    # independently of the model representation relation established by SMART.
+    corroborated = bool(serial and serial == device.serial or
+                        unique_id and (unique_id == device.unique_id() or
+                                       normalized_wwn(unique_id) == normalized_wwn(device.wwn) != ""))
+    return (serial_bound or wwn_bound) and corroborated
+
+
 def independent_block_geometry(path, expected_major_minor):
     """Read-only Linux ioctl fallback, called inside a supervised local worker.
 
@@ -769,6 +795,7 @@ def independent_block_geometry(path, expected_major_minor):
 
 def reconcile_native_identity(dev, obj):
     """Reconcile supplied kernel/native identities without further device I/O."""
+    dev.ata_model_binding = {}
     dtype = obj.get("device", {}).get("type", "")
     protocol = str(obj.get("device", {}).get("protocol", "")).lower()
     if protocol == "ata":
@@ -779,11 +806,13 @@ def reconcile_native_identity(dev, obj):
     elif protocol == "nvme":
         dev.protocol = "nvme" if dev.controller else "nvme-bridge"
         dev.smart_type = dtype
+    valid_reported_wwn = True
     try:
         reported_wwn = smart_wwn(obj)
     except runtime_errors.CheckError as exc:
         dev.reasons.append(str(exc))
         reported_wwn = ""
+        valid_reported_wwn = False
     kernel_wwn = "" if absent_wwn(dev.wwn) else normalized_wwn(dev.wwn) or dev.wwn
     if reported_wwn and kernel_wwn and reported_wwn != kernel_wwn:
         dev.reasons.append("Kernel and device WWN disagree: %s / %s" % (dev.wwn, reported_wwn))
@@ -791,6 +820,9 @@ def reconcile_native_identity(dev, obj):
     serial_agrees = bool(isinstance(reported_serial, str) and dev.serial
                          and dev.serial == reported_serial.strip())
     wwn_agrees = bool(normalized_wwn(kernel_wwn) and reported_wwn == kernel_wwn)
+    serial_conflict = reported_serial not in (None, "") and (
+        not isinstance(reported_serial, str) or bool(dev.serial and not serial_agrees))
+    wwn_conflict = bool(reported_wwn and kernel_wwn and not wwn_agrees) or not valid_reported_wwn
     # Compare normalized IDs, but retain valid source spelling in the bound
     # identity/lock key so existing participating versions share the anchor.
     unit_id = obj.get("logical_unit_id")
@@ -808,7 +840,10 @@ def reconcile_native_identity(dev, obj):
         # Whitespace differences in fixed-width inquiry fields are harmless;
         # identity disagreements are not overrides of the kernel observation.
         if previous and " ".join(previous.split()) != " ".join(observed.split()):
-            if attribute == "model" and (serial_agrees or wwn_agrees) and ata_inquiry_model(previous, observed, dev.protocol):
+            if attribute == "model" and (serial_agrees or wwn_agrees) and not (serial_conflict or wwn_conflict) and ata_inquiry_model(previous, observed, dev.protocol):
+                dev.ata_model_binding = {"kernel_model": previous, "native_model": observed,
+                    "serial": reported_serial.strip() if serial_agrees else "",
+                    "wwn": reported_wwn if wwn_agrees else ""}
                 dev.identity_notes.append("Model display reconciled: Linux reports the 16-character prefix %s; ATA reports %s. The %s also matches. Confirm the full model and serial below." %
                                           (previous, observed, "serial" if serial_agrees else "WWN"))
             else:

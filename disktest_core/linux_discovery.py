@@ -1059,7 +1059,7 @@ class Probe:
 
     def _revalidate(self, expected):
         current = self.discover(expected.path, verbose=False)
-        if current.identity() != expected.identity():
+        if current.identity() != expected.identity() or current.ata_model_binding != expected.ata_model_binding:
             raise runtime_errors.IdentityConflict("Target identity, geometry, instance or controller changed; binding invalidated")
         for attribute in ("firmware", "protocol", "transport", "peripheral", "sg"):
             if getattr(current, attribute) != getattr(expected, attribute):

@@ -429,8 +429,12 @@ def target_facts(device):
 
 
 def expect_identity(device, config):
+    if config.expect_model and not disk_health.identity_model_matches(
+            device, config.expect_model, config.expect_serial, config.expect_id):
+        raise runtime_errors.IdentityConflict("Audited model expectation %r contradicts observed %r; no active testing authorized" %
+                                              (config.expect_model, device.model))
     for setting, observed in ((config.expect_serial, device.serial), (config.expect_id, device.unique_id()),
-                              (config.expect_model, device.model), (config.expect_protocol, device.protocol),
+                              (config.expect_protocol, device.protocol),
                               (config.expect_transport, device.transport), (config.expect_media, device.media),
                               (config.expect_vendor, device.vendor), (config.expect_firmware, device.firmware)) :
         if setting and setting != observed:

@@ -79,6 +79,16 @@ class IntakeIdentity(unittest.TestCase):
             synthetic.kernel_identity = {}
             with self.assertRaises(runtime_errors.IdentityConflict):
                 operator_review.check_target_selection(synthetic, row)
+            with self.assertRaises(runtime_errors.IdentityConflict):
+                operator_review.check_target_selection(current, dict(row, serial="", wwn=""))
+            with self.assertRaises(runtime_errors.IdentityConflict):
+                admission.expect_identity(current, models.Config(expect_model=MODEL[:16]))
+            with self.assertRaises(runtime_errors.IdentityConflict):
+                operator_review.check_target_selection(current, dict(row, logical=4096))
+            synthetic = copy.deepcopy(current)
+            synthetic.ata_model_binding = {}
+            with self.assertRaises(runtime_errors.IdentityConflict):
+                operator_review.check_target_selection(synthetic, row)
 
 
 class IntakeHealth(unittest.TestCase):

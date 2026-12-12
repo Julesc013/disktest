@@ -40,6 +40,34 @@ _WRITER_CODES = {"write": b"W", "write-sync": b"P", "verify": b"V",
                  "sync": b"S", "directory-sync": b"D", "close": b"C"}
 _WRITER_OPERATIONS = {code: operation for operation, code in _WRITER_CODES.items()}
 
+# An acknowledged success has exactly one status byte and an unsigned
+# cumulative byte count. Error text is bounded separately; there is no JSON
+# roundtrip on the ordinary reply path. This is private same-process-family IPC.
+_ACK_LIMIT = 16384
+_ACK_HEADER = struct.Struct("!BQ")
+
+
+def _writer_ack(ok, count, error=""):
+    if ok:
+        return _ACK_HEADER.pack(1, count)
+    text = text_formatting.safe_text(error)[:4096].encode("utf-8")
+    # Bound bytes and retain only complete UTF-8 characters at the tail.
+    text = text[:_ACK_LIMIT - _ACK_HEADER.size].decode("utf-8", "ignore").encode("utf-8")
+    return _ACK_HEADER.pack(0, count) + text
+
+
+def _writer_ack_decode(data):
+    if not _ACK_HEADER.size <= len(data) <= _ACK_LIMIT:
+        raise runtime_errors.CheckError("invalid audit acknowledgement length")
+    flag, count = _ACK_HEADER.unpack_from(data)
+    if flag not in (0, 1) or flag and len(data) != _ACK_HEADER.size:
+        raise runtime_errors.CheckError("invalid audit acknowledgement status")
+    try:
+        error = bytes(data[_ACK_HEADER.size:]).decode("utf-8") if not flag else ""
+    except UnicodeError as exc:
+        raise runtime_errors.CheckError("invalid audit acknowledgement error encoding") from exc
+    return bool(flag), count, error
+
 
 def _writer_payload(operation, data=None):
     if operation not in _WRITER_CODES:
@@ -242,11 +270,9 @@ class EvidenceLog:
                             os.fsync(self.fd if operation == "sync" else self.directory_fd)
                         elif operation != "close":
                             raise runtime_errors.CheckError("Invalid local audit operation")
-                        response = {"ok": True, "bytes_written": self.bytes_written}
+                        payload = _writer_ack(True, self.bytes_written)
                     except Exception as exc:
-                        response = {"ok": False, "bytes_written": self.bytes_written,
-                                    "error": text_formatting.safe_text(str(exc))[:4096]}
-                    payload = json.dumps(response, ensure_ascii=True).encode("ascii")
+                        payload = _writer_ack(False, self.bytes_written, str(exc))
                     child.sendall(struct.pack("!I", len(payload)) + payload)
                     if operation == "close":
                         break
@@ -317,7 +343,9 @@ class EvidenceLog:
         def requested(signum, _frame):
             if pending[0] not in (signal.SIGTERM, signal.SIGHUP):
                 pending[0] = signum
-        selector = selectors.DefaultSelector()
+        selector = None
+        before = self.bytes_written
+        expected = before + (len(data) if operation in ("write", "write-sync") else 0)
         started = last_notice = time.monotonic()
         self.pending_io = {'operation': operation, 'state': 'awaiting writer acknowledgement',
                            'started_monotonic': started}
@@ -329,6 +357,10 @@ class EvidenceLog:
         try:
             for sig in old_handlers:
                 signal.signal(sig, requested)
+            # Only a single private connected socket participates. poll
+            # preserves readiness/error semantics without allocating an
+            # epoll file descriptor and registration syscalls per frame.
+            selector = selectors.PollSelector()
             while True:
                 now = time.monotonic()
                 if pending[0] is not None:
@@ -381,19 +413,21 @@ class EvidenceLog:
                         if wanted is None and len(received) >= 4:
                             wanted = struct.unpack("!I", received[:4])[0]
                             del received[:4]
-                            if not 0 < wanted <= 16384:
+                            if not _ACK_HEADER.size <= wanted <= _ACK_LIMIT:
                                 raise runtime_errors.CheckError("invalid audit acknowledgement length")
                         if wanted is not None and len(received) >= wanted:
                             if len(received) != wanted:
                                 raise runtime_errors.CheckError("unexpected extra audit acknowledgement bytes")
-                            response = json.loads(received.decode("ascii"))
-                            count = response.get("bytes_written")
-                            if type(count) is not int or count < self.bytes_written:
+                            ok, count, error = _writer_ack_decode(received)
+                            # Success must account for exactly this operation.
+                            # An error may report a partial attempted append,
+                            # never a decreasing or out-of-request byte count.
+                            if not before <= count <= expected or ok and count != expected:
                                 raise runtime_errors.CheckError("audit acknowledgement has invalid byte accounting")
                             self.bytes_written = count
-                            if response.get("ok") is not True:
+                            if not ok:
                                 prefix = "cannot synchronize the new log directory entry: " if operation == "directory-sync" else ""
-                                raise runtime_errors.CheckError(prefix + response.get("error", "audit worker operation failed"))
+                                raise runtime_errors.CheckError(prefix + (error or "audit worker operation failed"))
                             return
                 if self._worker_exited():
                     raise runtime_errors.CheckError("audit writer stopped before its result was received")
@@ -411,7 +445,8 @@ class EvidenceLog:
             self._fail(str(exc), exc)
         finally:
             self.pending_io = None
-            selector.close()
+            if selector is not None:
+                selector.close()
             for sig, handler in old_handlers.items():
                 signal.signal(sig, handler)
 
@@ -557,7 +592,7 @@ class EvidenceLog:
                 for body, _style in records:
                     if body:
                         self._write_bytes(body.encode('utf-8'))
-                self.last_written_sequence = event.as_dict()['sequence']
+                self.last_written_sequence = event.sequence
                 if self.first_written_sequence is None:
                     self.first_written_sequence = self.last_written_sequence
             return
@@ -729,7 +764,7 @@ class EvidenceLog:
 
     def _write_open_content(self, prelude):
         """Replay the bounded prelude before the opening event, preserving order."""
-        self.segment_start_sequence = prelude[0].as_dict()['sequence'] if prelude else self.events.sequence + 1
+        self.segment_start_sequence = prelude[0].sequence if prelude else self.events.sequence + 1
         for event in prelude:
             self.accept_event(event)
         self.events.emit('journal.open', {'path': self.path, 'level': self.level, 'role': self.role, 'history': self.history,

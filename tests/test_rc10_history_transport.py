@@ -41,10 +41,10 @@ class DurableTransportTests(unittest.TestCase):
     def test_small_available_request_waits_only_for_the_actual_acknowledgement(self):
         self.open()
         payload = b'{"intent":"bounded local append"}\n'
-        real = journal.selectors.DefaultSelector()
+        real = journal.selectors.PollSelector()
         observed = mock.Mock(wraps=real)
         try:
-            with mock.patch.object(journal.selectors, 'DefaultSelector', return_value=observed):
+            with mock.patch.object(journal.selectors, 'PollSelector', return_value=observed):
                 self.log.append(payload, synchronize=True)
         finally:
             real.close()

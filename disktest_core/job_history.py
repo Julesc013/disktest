@@ -233,12 +233,12 @@ class JobHistory:
             raise
 
     def accept_event(self, event):
-        data = event.as_dict()
-        original = data["kind"]
+        original = event.kind
         kind = EVENTS.get(original)
         if not kind and not original.startswith(("incident.", "coverage.", "recovery.")):
             return
         kind = kind or original
+        data = event.as_dict()
         payload = dict(data["payload"], event_id=data["event_id"],
                        target_epoch=data["target_epoch"], time_utc=data["time_utc"],
                        monotonic_seconds=data["monotonic_seconds"])

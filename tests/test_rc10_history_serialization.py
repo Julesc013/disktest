@@ -83,6 +83,33 @@ class HistorySerializationTests(unittest.TestCase):
             finally:
                 log.close()
 
+    def test_compact_writer_ack_is_exact_bounded_and_rejects_malformed_status(self):
+        import struct
+        self.assertEqual(journal._writer_ack_decode(journal._writer_ack(True, 4096)), (True, 4096, ''))
+        raw = journal._writer_ack(False, 17, 'sync failed 日本語')
+        self.assertEqual(journal._writer_ack_decode(raw), (False, 17, 'sync failed 日本語'))
+        long_error = journal._writer_ack(False, 0, '😃' * 5000)
+        self.assertLessEqual(len(long_error), 16384)
+        self.assertEqual(journal._writer_ack_decode(long_error)[0:2], (False, 0))
+        for bad in (b'', b'\x01', struct.pack('!BQ', 2, 0),
+                    struct.pack('!BQ', 1, 0) + b'extra',
+                    struct.pack('!BQ', 0, 0) + b'\xff'):
+            with self.subTest(bad=bad), self.assertRaises(runtime_errors.CheckError):
+                journal._writer_ack_decode(bad)
+
+    def test_replay_or_direct_event_headers_derive_from_actual_encoded_record(self):
+        stream = events.EventStream()
+        original = stream.emit('progress.boundary', {'text': 'synthetic'}, 'progress')
+        record = original.as_dict()
+        recreated = events.Event(original.encoded, original.blocks)
+        self.assertEqual((recreated.kind, recreated.sequence, recreated.terminal_coalescing),
+                         (record['kind'], record['sequence'], bool(record.get('terminal_coalescing', False))))
+        record['kind'] = 'bogus'
+        record['sequence'] = 999
+        self.assertEqual(original.kind, 'progress.boundary')
+        self.assertEqual(original.sequence, 1)
+        self.assertEqual(recreated.kind, 'progress.boundary')
+
     def test_private_wire_roundtrip_rejects_bad_operations_controls_and_encoding(self):
         from disktest_core.journal import _writer_payload, _writer_decode
         raw = 'quotes " backslashes \\ and Δ\n'.encode()

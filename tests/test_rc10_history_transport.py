@@ -36,6 +36,65 @@ class DurableTransportTests(unittest.TestCase):
         with self.assertRaises(ChildProcessError):
             os.waitpid(worker_pid, os.WNOHANG)  # actual child already reaped
 
+    def test_small_available_request_waits_only_for_the_actual_acknowledgement(self):
+        self.open()
+        payload = b'{"intent":"bounded local append"}\n'
+        real = journal.selectors.DefaultSelector()
+        observed = mock.Mock(wraps=real)
+        try:
+            with mock.patch.object(journal.selectors, 'DefaultSelector', return_value=observed):
+                self.log.append(payload, synchronize=True)
+        finally:
+            real.close()
+        # The previous request has been acknowledged, the socket buffer is
+        # empty, and this small frame fits immediately. No write-readiness
+        # polling or interest change is needed before the independent reply.
+        observed.register.assert_called_once_with(self.log._worker_socket, journal.selectors.EVENT_READ)
+        observed.modify.assert_not_called()
+        self.assertGreaterEqual(observed.select.call_count, 1)
+        self.assertEqual(self.log.bytes_written, len(payload))
+        self.assertEqual(self.path.read_bytes(), payload)
+        self.assertTrue(self.log.close())
+
+    def test_nonblocking_backpressure_and_partial_request_keep_exact_acknowledgement(self):
+        self.open()
+        real = self.log._worker_socket
+
+        class PartialSocket:
+            def __init__(self, sock):
+                self.sock = sock
+                self.attempts = 0
+
+            def fileno(self):
+                return self.sock.fileno()
+
+            def send(self, data):
+                self.attempts += 1
+                if self.attempts == 1:
+                    raise BlockingIOError(errno.EAGAIN, 'synthetic local socket backpressure')
+                if self.attempts == 2:
+                    return self.sock.send(data[:7])
+                return self.sock.send(data)
+
+            def recv(self, count):
+                return self.sock.recv(count)
+
+            def close(self):
+                return self.sock.close()
+
+        partial = PartialSocket(real)
+        payload = b'{"intent":"one exact framed append after backpressure"}\n'
+        self.log._worker_socket = partial
+        try:
+            self.log.append(payload, synchronize=True)
+            self.assertGreaterEqual(partial.attempts, 3)
+            self.assertEqual(self.log.bytes_written, len(payload))
+            self.assertEqual(self.path.read_bytes(), payload)
+        finally:
+            if self.log._worker_socket is partial:
+                self.log._worker_socket = real
+        self.assertTrue(self.log.close())
+
     def test_sync_failure_after_append_never_acknowledges_durability(self):
         trigger = self.root / 'fail-sync'
         actual_sync = os.fsync

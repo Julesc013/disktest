@@ -1,0 +1,320 @@
+{
+  "assembly": "skipped",
+  "commit": "e5c2b9b56b61a92d771ba68fcd2b5a6102239c1e",
+  "complete_workflow": "failed",
+  "linux": [
+    {
+      "artifact": {
+        "digest": "sha256:d4b2cff90038526efb9f6b56e0d470eda905e7dab09a5165c0140fef735843be",
+        "id": 16611861011,
+        "size": 3503
+      },
+      "image": "alpine:3.23",
+      "lane": "alpine",
+      "scope": "Linux userspace under the runner kernel; no physical device or boot qualification",
+      "status": "passed"
+    },
+    {
+      "artifact": {
+        "digest": "sha256:bf04b2be8d4dff085b2801ca94cf741c9d5e962bedcc3453cc059a699dda0cb2",
+        "id": 16611352058,
+        "size": 3643
+      },
+      "image": "archlinux:base",
+      "lane": "arch",
+      "scope": "Linux userspace under the runner kernel; no physical device or boot qualification",
+      "status": "passed"
+    },
+    {
+      "artifact": {
+        "digest": "sha256:f17aa9f78977857fdf90b21b92e7117903d1992f00def815eb78c42eaf0c2827",
+        "id": 16611432055,
+        "size": 3310
+      },
+      "image": "debian:13-slim",
+      "lane": "debian",
+      "scope": "Linux userspace under the runner kernel; no physical device or boot qualification",
+      "status": "passed"
+    },
+    {
+      "artifact": {
+        "digest": "sha256:baadb02b55a5170a1baf275bbc44fc9c57c82ab7f54dfff3f1c0c651a0a2f53f",
+        "id": 16611052601,
+        "size": 3275
+      },
+      "image": "debian:12-slim",
+      "lane": "debian12",
+      "scope": "Linux userspace under the runner kernel; no physical device or boot qualification",
+      "status": "passed"
+    },
+    {
+      "artifact": {
+        "digest": "sha256:f24c09197c377539d680485faba40fce3cf8671a42355de8c1fa1b1dfcb3bb2f",
+        "id": 16611915914,
+        "size": 3684
+      },
+      "image": "registry.fedoraproject.org/fedora:44",
+      "lane": "fedora",
+      "scope": "Linux userspace under the runner kernel; no physical device or boot qualification",
+      "status": "passed"
+    },
+    {
+      "artifact": {
+        "digest": "sha256:1506d286398c75b13e65c41b465e848d95335f0446970f7bc5887edea38d7378",
+        "id": 16611776185,
+        "size": 3575
+      },
+      "image": "rockylinux/rockylinux:9",
+      "lane": "rocky",
+      "scope": "Linux userspace under the runner kernel; no physical device or boot qualification",
+      "status": "passed"
+    },
+    {
+      "artifact": {
+        "digest": "sha256:3f54acea68bdf3bae294c715c6e62fe45f851ca42c8809ecd2858015d5147897",
+        "id": 16611407001,
+        "size": 3564
+      },
+      "image": "rockylinux/rockylinux:10",
+      "lane": "rocky10",
+      "scope": "Linux userspace under the runner kernel; no physical device or boot qualification",
+      "status": "passed"
+    },
+    {
+      "artifact": {
+        "digest": "sha256:ccdbf5037dcf95ca74548414bb0b2bf2e880525de5e7ccb5d34b5d8397c4e194",
+        "id": 16611866102,
+        "size": 4490
+      },
+      "image": "systemrescue-13.03-amd64.iso",
+      "lane": "systemrescue",
+      "scope": "Linux userspace under the runner kernel; no physical device or boot qualification",
+      "status": "passed"
+    },
+    {
+      "artifact": {
+        "digest": "sha256:fbf2b10cdc9fdaa2803d24a34e3f79415c7aecd4d1ffdab7bcffbc767f3217ee",
+        "id": 16611596783,
+        "size": 3508
+      },
+      "image": "registry.access.redhat.com/ubi10/ubi:latest",
+      "lane": "ubi10",
+      "scope": "Linux userspace under the runner kernel; no physical device or boot qualification",
+      "status": "passed"
+    },
+    {
+      "artifact": {
+        "digest": "sha256:e214c56f7087ad1a211fdcbce9ce57fc2a582c1eb9c1c6b50b5e5c34102af992",
+        "id": 16611297196,
+        "size": 3366
+      },
+      "image": "registry.access.redhat.com/ubi8/ubi:8.10",
+      "lane": "ubi8",
+      "scope": "Linux userspace under the runner kernel; no physical device or boot qualification",
+      "status": "passed"
+    },
+    {
+      "artifact": {
+        "digest": "sha256:df997f33fdc604d39c6375be41ec2afc1ebd7b7c291a4d3e03859727dee0e824",
+        "id": 16611756326,
+        "size": 3472
+      },
+      "image": "registry.access.redhat.com/ubi9/ubi:latest",
+      "lane": "ubi9",
+      "scope": "Linux userspace under the runner kernel; no physical device or boot qualification",
+      "status": "passed"
+    },
+    {
+      "artifact": {
+        "digest": "sha256:1e58246cf56055c3d336ba59e7a9ebce59875f47906eb15621ea8d967b7af846",
+        "id": 16611641647,
+        "size": 3393
+      },
+      "image": "ubuntu:24.04",
+      "lane": "ubuntu",
+      "scope": "Linux userspace under the runner kernel; no physical device or boot qualification",
+      "status": "passed"
+    }
+  ],
+  "python": [
+    {
+      "artifact": {
+        "digest": "sha256:621d887a3efa128f474a32d939a0dcda4b88df34d367a77b9d471fe28ba79e8c",
+        "id": 16611134602,
+        "size": 447782
+      },
+      "cli_cases": 51,
+      "errors": 0,
+      "experimental": false,
+      "failures": 0,
+      "interpreter": "3.10.22",
+      "methods": 2472,
+      "provision_method": "hosted-binary",
+      "series": "3.10",
+      "skips": 0,
+      "status": "passed"
+    },
+    {
+      "artifact": {
+        "digest": "sha256:dca38dc442756ff6f0cc4013ed1ca7f580358be839f4b4d1cc1be0edc6308ac0",
+        "id": 16611628596,
+        "size": 447860
+      },
+      "cli_cases": 51,
+      "errors": 0,
+      "experimental": false,
+      "failures": 0,
+      "interpreter": "3.11.18",
+      "methods": 2472,
+      "provision_method": "hosted-binary",
+      "series": "3.11",
+      "skips": 0,
+      "status": "passed"
+    },
+    {
+      "artifact": {
+        "digest": "sha256:2e2f5e8dec52c80f9634469b16fe953f435a4d143fbc050144964e14215b6e5d",
+        "id": 16611392924,
+        "size": 447863
+      },
+      "cli_cases": 51,
+      "errors": 0,
+      "experimental": false,
+      "failures": 0,
+      "interpreter": "3.13.18",
+      "methods": 2472,
+      "provision_method": "hosted-binary",
+      "series": "3.13",
+      "skips": 0,
+      "status": "passed"
+    },
+    {
+      "artifact": {
+        "digest": "sha256:0e1e2e89d1ef3fb01cf2b5a3e1660922da65252ce6114c0ab4e046ee8f6bd9b0",
+        "id": 16612080496,
+        "size": 447753
+      },
+      "cli_cases": 51,
+      "errors": 0,
+      "experimental": false,
+      "failures": 0,
+      "interpreter": "3.14.10",
+      "methods": 2472,
+      "provision_method": "hosted-binary",
+      "series": "3.14",
+      "skips": 0,
+      "status": "passed"
+    },
+    {
+      "artifact": {
+        "digest": "sha256:2c24937d74286d8ba5755a5ab15414ac53e2102c19602d6bf54d13d45e0e017d",
+        "id": 16612061556,
+        "size": 448061
+      },
+      "cli_cases": 51,
+      "errors": 0,
+      "experimental": false,
+      "failures": 0,
+      "interpreter": "3.15.2",
+      "methods": 2472,
+      "provision_method": "hosted-binary",
+      "series": "3.15",
+      "skips": 0,
+      "status": "passed"
+    },
+    {
+      "artifact": {
+        "digest": "sha256:e498bbafefd5b1ea5eb3f1d8b6e782f3b1a7bfe06ee65bd636673bb25eb09554",
+        "id": 16611472746,
+        "size": 447688
+      },
+      "cli_cases": 51,
+      "errors": 0,
+      "experimental": true,
+      "failures": 0,
+      "interpreter": "3.16.0a2",
+      "methods": 2472,
+      "provision_method": "hosted-binary",
+      "series": "3.16",
+      "skips": 0,
+      "status": "passed"
+    },
+    {
+      "artifact": {
+        "digest": "sha256:b04b492ea8a41048840deeae0ab9317faef285136275f586ab344f319386abf8",
+        "id": 16611464362,
+        "size": 447886
+      },
+      "cli_cases": 51,
+      "errors": 0,
+      "experimental": false,
+      "failures": 0,
+      "interpreter": "3.8.20",
+      "methods": 2472,
+      "provision_method": "verified-source",
+      "series": "3.8",
+      "skips": 0,
+      "status": "passed"
+    },
+    {
+      "artifact": {
+        "digest": "sha256:f06c4ee3ff04514f738e693210b3774b5a78acc1501097294c3436678062ddf6",
+        "id": 16611369394,
+        "size": 447865
+      },
+      "cli_cases": 51,
+      "errors": 0,
+      "experimental": false,
+      "failures": 0,
+      "interpreter": "3.9.25",
+      "methods": 2472,
+      "provision_method": "hosted-binary",
+      "series": "3.9",
+      "skips": 0,
+      "status": "passed"
+    },
+    {
+      "artifact": {
+        "digest": "sha256:f2a7332fa754ea03d38d5db28cf536c4e2771b0613b6d6a63e35377f5b02364c",
+        "id": 16611119802,
+        "size": 39755555
+      },
+      "cli_cases": 51,
+      "errors": 0,
+      "failures": 0,
+      "interpreter": "3.12.16",
+      "methods": 2472,
+      "native_checks": 67,
+      "native_commands": 68,
+      "native_status": "passed",
+      "profile_failures": [
+        {
+          "baseline_median": 0.7699878845000967,
+          "case": "hdd-default",
+          "current_median": 0.9212450340000942,
+          "difference": 0.15125714949999747,
+          "metric": "wall_seconds",
+          "ratio": 1.1964409473769824
+        },
+        {
+          "baseline_median": 0.8370102420000194,
+          "case": "ssd-default",
+          "current_median": 1.0040115995000178,
+          "difference": 0.16700135749999845,
+          "metric": "wall_seconds",
+          "ratio": 1.199521283157721
+        }
+      ],
+      "profile_status": "failed",
+      "screen_contracts": 82,
+      "semantic_frame_bindings": 434,
+      "series": "3.12",
+      "skips": 0,
+      "status": "failed only at applied profile; historical archive/source/administrator/extracted bundle steps skipped"
+    }
+  ],
+  "run_id": 48961675275,
+  "runtime_tree_sha256": "8151e9713cec8c3face4d1aed8f0d51bc02d8e20449dbed1b7ffce0b3c5b80a8",
+  "schema": 1,
+  "scope": "Actual 21 hosted artifact ZIPs SHA-256 verified; all nine suites and CLI, 12 userspaces, current screen and disposable-file native pass; applied profile failed in 3.12, later stages and assembly skipped. Historical source e5c2b9b only; no physical/operator qualification."
+}

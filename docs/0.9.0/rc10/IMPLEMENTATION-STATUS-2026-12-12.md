@@ -2,6 +2,10 @@
 
 12 December 2026 AEDT. This is an intermediate development record, not a completed release. It distinguishes code present on GitHub from work in progress and physical acceptance.
 
+## Resumed corrected integration — 21:31 AEDT
+
+[Comprehensive current report](RESUMED-ENGINEERING-REPORT-2026-12-12.md) supersedes earlier open capture descriptions, without changing historical receipts. Five resumed integrated dev merges to `e5c2b9b`, then independent performance mechanism and applied profile correction on remote work `0538a01`. Complete corrected local suite 2,474 methods (14 native skips), 51 CLI, representative 82/434 screen, 145 actual ordinary-account lifecycle checks, reproducible four-format build, source/extracted checks and new applied paired profile all passed within local scope. Prior exact-hosted performance failures retained; new exact corrected hosted and administrator qualification, physical and operator/site acceptance, G1–G9 seal and publication remain open. See work checkpoint for next action.
+
 ## Updated integrated checkpoint — 18:38 AEDT
 
 The runtime/installer/testing slices have advanced through verified remote dev `449a7376121cb54fac24b521a6768351d326f165` (local `764425b95b2f446a22dfdd837ef042b8a0a39734`, tree `07881adb1a99765413d1bd536da9b5504df5e9dd`). Later capture/verification corrections must still be integrated and tested. No candidate tag was made.

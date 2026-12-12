@@ -325,10 +325,10 @@ class EvidenceLog:
         received = bytearray()
         wanted = None
         cancelled = False
+        first_send = True
         try:
             for sig in old_handlers:
                 signal.signal(sig, requested)
-            selector.register(self._worker_socket, selectors.EVENT_READ | selectors.EVENT_WRITE)
             while True:
                 now = time.monotonic()
                 if pending[0] is not None:
@@ -344,6 +344,22 @@ class EvidenceLog:
                 if now - last_notice >= self.io_heartbeat:
                     self._io_notice("%s still active (%.1fs); waiting for the writer acknowledgement, no completion claimed" % (operation, now - started))
                     last_notice = now
+                if first_send:
+                    first_send = False
+                    # The private socket is nonblocking and an earlier request
+                    # cannot still be outstanding. Try the already bounded
+                    # frame once after the usual control/deadline checks. If
+                    # all bytes fit, wait only for the actual verified reply;
+                    # otherwise retain ordinary readiness-driven partial sends.
+                    # This removes an unnecessary poll/interest change, not a
+                    # verification, durability operation or acknowledgement.
+                    try:
+                        count = self._worker_socket.send(outgoing)
+                        outgoing = outgoing[count:]
+                    except BlockingIOError:
+                        pass
+                    selector.register(self._worker_socket,
+                                      selectors.EVENT_READ | (selectors.EVENT_WRITE if outgoing else 0))
                 wait_for = min(0.2, max(0.01, self.io_heartbeat), max(0.01, self.io_timeout - (now - started)))
                 for _key, ready in selector.select(wait_for):
                     if ready & selectors.EVENT_WRITE and outgoing:

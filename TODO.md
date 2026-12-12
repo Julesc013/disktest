@@ -16,7 +16,7 @@ Use the [implementation sequence and first executable block](docs/0.9.0/rc10/IMP
 - [ ] W5c: durable off-target state, intent/settled/proof and settings-only historical recovery integrated; crash/failure/parallel/performance qualification remains open. No cross-process automatic continuation.
 - [ ] W6a: guided trusted installer and one schema/path resolver, persistent per-operator preferences and all independent output directory options, migration/rollback/reset.
 - [ ] W6b: styled keyboard focus, concise meaningful incident/status/result projection, all display and recording modes, real PTY captures, update shipped documentation after implementation.
-- [ ] W7: independently run complete exact-source regression, native-file, fault fixture, actual interpreter/Linux userspace, delivery and UX/performance qualification; source-bound gates and negative controls.
+- [ ] W7: resolve the hosted 3.9 control and 3.12 S58 failures, independently review representative current screens including exact correction scope, then rerun complete exact-source regression, native-file, fault fixture, actual interpreter/Linux userspace, delivery and UX/performance qualification; source-bound gates and negative controls. See [latest recovered failure and focused repair](docs/0.9.0/rc10/receipts/w7-hosted-2442c5e-failure-review.md).
 - [ ] W8: authorized controlled physical overnight and parallel pilot; confirm actual company acceptance (especially tolerance, if any, for verified new remap/defect history), tune proposed budgets from measured evidence and review all failed/held cases.
 - [ ] W9: independent candidate disposition; no automatic RC10 publication or stable merge.
 - [ ] W10: complete applicable G11 stable acceptance and qualify actual stable source.

@@ -155,10 +155,24 @@ class NativeStatusTests(unittest.TestCase):
                  ' try: return run_with_status(argv,**kwargs)\n'
                  ' finally: status_log.close()\n'
                  'r.run=run_and_close\n')
-        session = PtySession(self, mode='boundary', duration=.35, setup=setup, lock=True)
+        # The observer can be descheduled longer than the original 0.35 s
+        # worker lifetime. An explicit release establishes the required real
+        # ordering rather than hoping SIGINT precedes a timed natural exit.
+        session = PtySession(self, mode='boundary', duration=20, timeout=25,
+                             setup=setup, lock=True, controlled_release=True)
         self.addCleanup(session.close)
         session.ready()
+        session.drain(.60)  # Deliberately exceed the old observing window.
+        self.assertNotIn('WORKER_DONE', session.text)
         session.interrupt()
+        session.wait('Resume this run')
+        waiting = ' '.join(session.text.split())
+        self.assertIn('State: waiting', waiting)
+        self.assertIn('ownership retained', waiting)
+        self.assertNotIn('FINAL_RESULT ', session.text)
+        # The worker continues at a boundary. Let it exit *while control is
+        # open*, not on resume. The real supervisor must retain custody.
+        session.release_marker.touch(mode=0o600, exist_ok=False)
         session.wait('Worker state: completed')
         self.assertNotIn('FINAL_RESULT ', session.text)
         with self.assertRaises(runtime_errors.CheckError):

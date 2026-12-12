@@ -9,6 +9,7 @@ from unittest import mock
 
 from disktest_core import command_builders, command_contracts, constants
 from disktest_core import evidence_ledger, execution_flow, models, result_model
+from disktest_core import dispatch, recovery_control
 from disktest_core import runtime_errors, simulation, storage_state, terminal_ui
 from test_qualification_083 import complete, environment
 
@@ -143,6 +144,71 @@ class ObligationWitnesses(unittest.TestCase):
         result = self.source(argv, json.dumps({"jobs": [{"read": {"io_bytes": 8192}, "write": {"io_bytes": 0}, "error": 0}]}))
         with self.assertRaises(runtime_errors.CheckError):
             self.ledger.record_range("read", 0, 8192, result, step="read", scope=self.scope)
+
+    def incident_chain(self, short=False):
+        self.runner.device = self.device
+        argv = command_builders.read_command(self.device.path, 8192)
+        original = self.runner.command_finished(models.CommandResult(argv, 0 if short else 1,
+            stderr="4096 bytes copied\n" if short else "dd: error reading '%s': Input/output error\n0 bytes copied\n" % self.device.path),
+            self.runner.command_started(argv))
+        self.ledger.begin_obligation("read", self.scope, 0, 8192)
+        finding = self.ledger.finding("command" if short else "path-or-media", "Owned bounded read failed",
+            evidence=command_contracts.command_evidence(original), step="read", requirement="read")
+        controller = recovery_control.recovery_controller(self.runner, models.Config())
+        smart = ["smartctl", "--json=o", "-x", self.device.path]
+        pre = self.source(smart, json.dumps(self.runner.telemetry(False)))
+        with mock.patch.dict(dispatch.RECOVERY_ROUTES, {"fault-observation": 900.0}):
+            route = controller.route("fault-observation", original, self.target.epoch)
+        stable = []
+        # Distinct admitted argv still perform exactly the same byte interval;
+        # no second runtime dispatch interpretation is used by the oracle.
+        for bs in ("4M", "4096", "512"):
+            check = command_builders.read_range_command(self.device, self.device.path, 0, 4096)
+            check = ["bs=" + bs if arg.startswith("bs=") else arg for arg in check]
+            recovered = controller.dispatch(route, check, lambda: self.source(check, stderr="4096 bytes copied\n"),
+                                            before_launch=lambda: None)
+            stable.append(recovered)
+        last = stable[-1]
+        self.ledger.record_range("read", 0, 4096, last, step="read", scope=self.scope)
+        check = command_builders.read_range_command(self.device, self.device.path, 4096, 4096)
+        remainder = controller.dispatch(route, check, lambda: self.source(check, stderr="4096 bytes copied\n"),
+                                        before_launch=lambda: None)
+        self.ledger.record_range("read", 4096, 4096, remainder, step="read", scope=self.scope)
+        post = self.source(smart, json.dumps(self.runner.telemetry(False)))
+        # The production recovery coordinator retains these owned objects
+        # through validation. Runner's native-result cache is weakly held.
+        self.incident_sources = [original, pre, post, remainder] + stable
+        return finding, {"remedy":"incident-read-recovery", "incident_id":"synthetic-incident",
+            "stable_ids":[x.provenance.command_id for x in stable],
+            "accepted_ids":[last.provenance.command_id, remainder.provenance.command_id],
+            "health_ids":[pre.provenance.command_id,post.provenance.command_id], "kernel_id":"",
+            "range_start":0,"range_bytes":4096}
+
+    def test_complete_incident_chain_closes_generic_read_finding(self):
+        finding, evidence = self.incident_chain()
+        self.ledger.resolve(finding, "All independently accepted read proofs and stability succeeded", evidence)
+        self.assertEqual(finding["state"], "resolved")
+        self.assertEqual(finding["evidence"]["status"], 1)
+        self.assertEqual(self.ledger.stage_current_ranges("read", "read"), ((0, 8192),))
+
+    def test_complete_incident_chain_closes_exact_short_transfer_finding(self):
+        finding, evidence = self.incident_chain(short=True)
+        self.ledger.resolve(finding, "Complete exact replacement verified", evidence)
+        self.assertEqual(finding["state"], "resolved")
+
+    def test_incident_closure_refuses_missing_stale_or_wrong_scope_proof(self):
+        finding, evidence = self.incident_chain()
+        for changed in (dict(evidence, stable_ids=evidence["stable_ids"][:2]),
+                        dict(evidence, stable_ids=[evidence["stable_ids"][0]] * 3),
+                        dict(evidence, accepted_ids=evidence["accepted_ids"][:1]),
+                        dict(evidence, range_start=4096),
+                        dict(evidence, health_ids=list(reversed(evidence["health_ids"])))):
+            with self.subTest(changed=changed), self.assertRaises(runtime_errors.CheckError):
+                self.ledger.resolve(finding, "Unverified", changed)
+        self.ledger.finding("media", "Separate reported medium request", "open-required", step="read")
+        with self.assertRaises(runtime_errors.CheckError):
+            self.ledger.resolve(finding, "Separate medium evidence remains", evidence)
+        self.assertEqual(finding["state"], "unresolved")
 
 
 class FaultWitnesses(unittest.TestCase):

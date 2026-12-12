@@ -2660,11 +2660,16 @@ class Execution:
                    for key in assessment.required_missing]
         changes = out.final_state if out.mutation_attempted else 'No host surface write started; no host mutation attempted.'
         if out.partial_io_unknown:
-            changes += '; unconfirmed changes receive no coverage credit; partial changes are not rolled back' if out.mutation_attempted else '; unconfirmed read bytes receive no coverage credit'
+            if out.mutation_attempted:
+                changes += '; unconfirmed changes receive no coverage credit'
+                if 'no rollback' not in changes and 'partial changes are not rolled back' not in changes:
+                    changes += '; partial changes are not rolled back'
+            else:
+                changes += '; unconfirmed read bytes receive no coverage credit'
         # The detailed view is additive, not a second verdict. Normal shows
         # the human conclusion as well as the compact, verified timeline.
         with self.ui.detail_level('concise'):
-            self._summary_details(assessment, details=details)
+            self._summary_details(assessment, reason, details=details)
         facts = [('Changes', changes), ('Coverage', '%s unique bytes read; %s written; %s compared; %s persisted' %
                   tuple(format(value, ',') for value in (out.read_bytes, out.written_bytes, out.compared_bytes, out.persisted_bytes))),
                  ('Full readback', reporting.readback_description(out, self.device, self.required_steps))]
@@ -2680,7 +2685,7 @@ class Execution:
         self.ui.result(result, reason, next_action, verdict=assessment.public_verdict.value, role=role,
                        target='%s | %s' % (self.device.path, self.device.serial or self.device.wwn or 'unverified'), facts=facts)
 
-    def _summary_details(self, assessment, details=False):
+    def _summary_details(self, assessment, primary_reason, details=False):
         """Render retained facts without creating observations or changing credit."""
         out = self.outcome
         self.ui.section("Completed work")
@@ -2710,25 +2715,11 @@ class Execution:
         tests = [key for key in ("short", "long") if key in out.completed]
         self.ui.field("Internal tests", ", ".join(tests) + " fresh completion verified" if tests else "no fresh successful completion credited")
         if out.final_health:
-            self.ui.section("Health: before → after")
-            health_rows = disk_health.health_comparison_rows(self.baseline, out.final_health, True)
-            important_rows = set(disk_health.health_comparison_rows(self.baseline, out.final_health))
-            for index, (label, before, after) in enumerate(health_rows):
-                minimum = 'concise' if index < 2 or before != after else 'normal' if (label, before, after) in important_rows else 'verbose'
-                self.ui.field(label, '%s → %s' % (before, after), minimum=minimum)
+            reporting.summary_health(self.ui, self.baseline, out.final_health, details=details)
         else:
             self.ui.field('Final health', 'not established')
-        with self.ui.detail_level('concise' if details else 'normal'):
-            self.ui.section('Stage results')
-            rows = {item['key']: item for item in out.stage_results}
-            for step in self.plan:
-                row = rows.get(step.key, {})
-                state = row.get('status', 'NOT RUN')
-                self.ui.text('  %s — %s (%.1fs)' % (state, step.title, row.get('elapsed', 0.0)),
-                             role='success' if state == 'COMPLETE' else 'warning' if state in ('LIMITED', 'SKIPPED', 'INTERRUPTED', 'STOPPED') else 'secondary')
-        for category, items in (("Failure", out.failures), ("Review", out.warnings), ("Limitation", out.limitations)):
-            for item in dict.fromkeys(items):
-                self.ui.say(category + ": " + item, "WARN")
+        reporting.summary_stages(self.ui, self.plan, out.stage_results, details=details)
+        reporting.summary_causes(self.ui, out, primary_reason, details=details)
         for finding in out.findings:
             self.ui.text("Finding (%s): %s%s" % (finding["state"].replace('-', ' '), finding["summary"],
                                               " — " + finding["resolution"] if finding["resolution"] else ""), minimum='normal',

@@ -315,6 +315,15 @@ def restore_recovery_settings(config, device, record):
     if config.log_setup_done:
         values['log_level'] = config.log_level
         adopted.discard('log_level')
+    # A historical selection carries no current operator intent. Retain the
+    # actual invocation, interactive or deliberately configured preference
+    # choice for recovery mode and limits, including explicit default values.
+    # A missing origin, or a prior restored origin, is not proof of a fresh
+    # selection; the reviewed older settings migration remains applicable.
+    for name in ("recovery", "retries") + FAULT_LIMIT_FIELDS:
+        if name in values and config._selection_origins.get(name) in ("invocation", "editor", "preferences"):
+            values[name] = getattr(config, name)
+            adopted.discard(name)
     # New invocation requirements cannot be weakened by an earlier selection.
     for name in ("full_read_required", "full_compare"):
         if getattr(config, name):

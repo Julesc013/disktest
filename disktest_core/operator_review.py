@@ -311,9 +311,9 @@ def print_plan(device, config, policy, steps, ui, commands=False, proposal=False
         elif config.recovery == "stop":
             ui.text("Stop recovery is selected. Optional recovery and ownership waits are disabled.", role="warning")
         if config.recovery != "stop" and any(step.key in ("read", "zero", "compare", "front", "tail") for step in steps):
-            ui.field("Fault investigation", "%d rounds, %d region limit, %d s per region / %d s total" %
-                     (config.fault_rounds, config.fault_regions, config.fault_incident_seconds, config.fault_total_seconds),
-                     role="secondary", minimum="normal")
+            ui.field("Fault investigation", "%d rounds (%d local write rounds max, if approved), %d regions; %d s/region / %d s total" %
+                     (config.fault_rounds, min(config.fault_rounds, config.fault_write_rounds), config.fault_regions,
+                      config.fault_incident_seconds, config.fault_total_seconds), role="secondary", minimum="normal")
         limit, reason = disk_health.temperature_limit(device, config)
         ui.field("Temperature", "off; reported values are still recorded" if limit is None and config.max_temperature == 0 else
             ("stop at %.1f C — %s" % (limit, reason)) if limit is not None else reason,

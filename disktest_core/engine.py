@@ -75,8 +75,7 @@ def finish_qualification_delivery(config, runner, ui):
                 if ui.question("Save another report copy", "no", ("yes", "no"),
                     help_text="No retains the existing export without writing another file.") != "yes":
                     continue
-            suggested = journal_setup.unused_log_name(journal_setup.operator_export_path(
-                journal_setup.artifact_name(config, execution.device, ".qualification.json", ui.log)))
+            suggested = reporting.report_suggestion(config, execution.device, ui.log, runner)
             destination = ui.question("Report destination", suggested, hint="A new private file outside this drive is required. Back returns to the completed result.")
             previous = config._report_preflight
             config._report_preflight = None  # This explicit late destination receives a fresh guard.
@@ -317,10 +316,12 @@ def _run_main(argv=None, ui=None):
             log_level=args.log_level, audit_output=args.audit_output, color=args.color,
             progress=args.progress, input_mode=args.input_mode, log_explicit=True, log_history=args.log_history,
             inventory_mode=args.inventory_mode, inventory_timeout=args.inventory_timeout, inventory_argv=args.inventory_argv,
-            preferences_file=args.preferences_file)
+            preferences_file=args.preferences_file, operator_log_dir=args.operator_log_dir,
+            internal_debug_dir=args.internal_debug_dir, recovery_state_dir=args.recovery_state_dir,
+            qualification_report_dir=args.qualification_report_dir)
         explicit = settings_module.explicit_selection_origins(helper_config, parser, supplied)
         preferences = settings_module.apply_preferences(helper_config, parser, supplied,
-            None if request.verb == 'config' else {"audit_output", "log_level", "log_history", "color", "progress", "input_mode"})
+            None if request.verb == 'config' else {"audit_output", "log_level", "log_history", "color", "progress", "input_mode", "operator_log_dir", "internal_debug_dir", "recovery_state_dir", "qualification_report_dir"})
         if request.verb == 'config':
             settings_module.resolve_inventory_preference(helper_config, supplied, preferences)
         helper_ui.output, helper_ui.color_mode, helper_ui.progress_mode = (
@@ -415,6 +416,7 @@ def _run_main(argv=None, ui=None):
                 verdict="PREFERENCES HOLD", role="danger")
             return 2
     settings_module.resolve_inventory_preference(config, supplied, preferences)
+    ui._destination_config = config
     ui.output = config.audit_output
     record_request()
     config.interactive = config.interactive or request.verb == "wizard" or bool(recover_path) or config.advanced or not arguments or (not config.device and not config.simulate) or (sys.stdin.isatty() and not config.yes and not config.plan_only)
@@ -518,6 +520,7 @@ def _run_main(argv=None, ui=None):
             if config.log_explicit:
                 journal_setup.configure_logging(config, None, ui, runner, target_free=True)
             else:
+                ui._destination_config = config
                 journal_setup.configure_internal_logging(ui, runner, target_free=True)
             ui.result("Administrator access required to start", "The live qualification needs a trusted administrator-owned invocation. No disk command was run.",
                       "Use inspect or plan for available read-only diagnostics, or deliberately start the trusted installed command with appropriate privileges.",

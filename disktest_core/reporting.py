@@ -5,6 +5,7 @@ import hashlib
 import json
 import os
 import shlex
+import stat
 import sys
 import time
 from pathlib import Path
@@ -218,6 +219,10 @@ def inspect_report_destination(path, device, simulated=False):
             os.close(descriptor)
             descriptor = child
         parent = os.fstat(descriptor)
+        from . import journal_setup
+        identity = journal_setup.log_operator_identity()
+        if parent.st_uid != identity["uid"] or stat.S_IMODE(parent.st_mode) & 0o022:
+            raise runtime_errors.CheckError("Report directory must be owned by the verified account and not writable by other users")
         backing = log_backing.log_directory_guard(descriptor, parent, device, simulated=simulated)
         if backing is False:
             raise runtime_errors.CheckError("Report destination is not established separate from the target")
@@ -241,6 +246,11 @@ def prepare_report_destination(config, device, runner):
         return
     if getattr(runner, "active", None) is not None:
         raise runtime_errors.CheckError("A report destination cannot be prepared while native worker custody is unresolved")
+    from . import destinations, journal_setup
+    identity = journal_setup.log_operator_identity()
+    configured = destinations.resolve_directory("qualification_report_dir", config, identity, simulated=runner.simulated)
+    if Path(config.report_path).parent == configured and not configured.is_dir():
+        journal_setup.prepare_default_log_directory(config.report_path, identity, runner, device=device)
     def inspect():
         record = inspect_report_destination(config.report_path, device, runner.simulated)
         record["source"] = provenance_module.source_identity()
@@ -249,6 +259,15 @@ def prepare_report_destination(config, device, runner):
     config._report_preflight = process_supervision.supervised_io("Check qualification-report destination", inspect,
         timeout=30.0, heartbeat=5.0, notice=process_supervision.audit_notice)
     config.report_path = config._report_preflight["path"]
+
+
+def report_suggestion(config, device, log=None, runner=None):
+    from . import destinations, journal_setup
+    identity = journal_setup.log_operator_identity()
+    directory = destinations.resolve_directory("qualification_report_dir", config, identity,
+                                                simulated=bool(getattr(runner, "simulated", False)))
+    path = directory / journal_setup.artifact_name(config, device, ".qualification.json", log)
+    return journal_setup.unused_log_name(path)
 
 
 def choose_report_destination(config, device, ui, runner=None):
@@ -261,7 +280,7 @@ def choose_report_destination(config, device, ui, runner=None):
             ui.text("Qualification report off; no report file created.")
             return
         from . import journal_setup
-        suggested = previous or journal_setup.operator_export_path(journal_setup.artifact_name(config, device, ".qualification.json", ui.log))
+        suggested = previous or report_suggestion(config, device, ui.log, runner)
         while True:
             destination = ui.question("Report destination", suggested,
                 hint="Choose a new private file outside this drive; never overwrite. Back cancels this edit. Earlier unrecorded native output cannot be recreated.")

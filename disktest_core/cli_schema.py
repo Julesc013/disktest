@@ -97,9 +97,12 @@ def argument_parser():
     settings_module.add_setting_argument(parser, "input_mode")
     log_group = parser.add_mutually_exclusive_group()
     log_group.add_argument("--log", dest="log_path", nargs="?", const="", default=None, metavar="PATH", help="Choose a new private operator activity file; disk defaults are ORDER_BRAND_MODEL_SERIAL.log.txt in the verified operator home. Never overwrites existing files.")
-    log_group.add_argument("--no-log", action="store_true", help="Disable the optional operator file and its automatic settings-recovery companion. The private internal Debug journal remains mandatory.")
+    log_group.add_argument("--no-log", action="store_true", help="Disable the optional operator file. Private Debug and qualifying-job state remain independent and mandatory.")
     settings_module.add_setting_argument(parser, "log_level", help_text="Operator file: none/concise/normal/verbose/debug; device-session default " + events_module.default_log_level(version_module.VERSION) + ". Internal Debug is independent and always on for managed sessions.")
     settings_module.add_setting_argument(parser, "log_history")
+    for directory in ("operator_log_dir", "internal_debug_dir", "recovery_state_dir", "qualification_report_dir"):
+        settings_module.add_setting_argument(parser, directory, metavar="DIR")
+
     parser.add_argument("--control-terminal", action="store_true", help="Explicit human /dev/tty control channel for interactive --output debug; stdin must be that controlling terminal")
     parser.add_argument("--report", dest="report_path", default=None, metavar="PATH",
                         help="Opt-in final qualification JSON file after an executed procedure; new private path outside the target, never overwritten. Delivery status is separate from the drive result")

@@ -233,6 +233,10 @@ class Config(ProcedureContext):
     audit_output: str = "normal"
     progress: str = "auto"
     log_path: Optional[str] = None
+    operator_log_dir: str = ""
+    internal_debug_dir: str = ""
+    recovery_state_dir: str = ""
+    qualification_report_dir: str = ""
     log_level: str = field(default_factory=lambda: events.default_log_level(version.VERSION))
     log_history: str = 'append'
     log_setup_done: bool = False

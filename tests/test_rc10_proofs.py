@@ -103,6 +103,38 @@ class ObligationWitnesses(unittest.TestCase):
                                  dependencies=[write["id"]])
         self.assertEqual(self.ledger.outcome.persisted_bytes, 4096)
 
+    def test_partial_overlapping_effect_invalidates_current_only(self):
+        argv = command_builders.zero_range_command(self.device, self.device.path, 0, 8192)
+        source = self.source(argv, stderr="8192 bytes copied\n")
+        write = self.ledger.record_range("write", 0, 8192, source, step="zero", scope=self.scope)
+        self.ledger.record_range("persist", 0, 8192, self.barriers(), step="zero", scope=self.scope,
+                                 dependencies=[write["id"]])
+        affected = command_builders.zero_range_command(self.device, self.device.path, 4096, 4096)
+        self.ledger.note_effect("zero", 4096, 4096, self.scope, affected)
+        self.assertEqual(self.ledger.stage_current_ranges("zero", "persist"), ((0, 4096),))
+        self.assertEqual(self.ledger.outcome.current_coverage["persist"], [(0, 4096)])
+        self.assertEqual(self.ledger.outcome.coverage["persist"], [(0, 8192)])
+        with self.assertRaises(runtime_errors.CheckError):
+            self.ledger.record_range("persist", 0, 8192, self.barriers(), step="zero", scope=self.scope,
+                                     dependencies=[write["id"]])
+
+    def test_older_observation_cannot_cover_newer_effect(self):
+        argv = command_builders.read_command(self.device.path, 8192)
+        result = self.source(argv, stderr="8192 bytes copied\n")
+        effect = command_builders.zero_range_command(self.device, self.device.path, 4096, 4096)
+        self.ledger.note_effect("zero", 4096, 4096, self.scope, effect)
+        with self.assertRaises(runtime_errors.CheckError):
+            self.ledger.record_range("read", 0, 8192, result, step="read", scope=self.scope)
+        self.assertEqual(self.ledger.outcome.read_bytes, 0)
+
+    def test_normal_later_phase_does_not_erase_historical_sample(self):
+        outcome, workflow, _, _ = complete("sata-hdd", sample_bytes=constants.MIB)
+        front = next(row for row in outcome.completion_records if row["step"] == "front" and row["kind"] == "stage")
+        self.assertFalse(front["limited"])
+        self.assertIn("front", outcome.completed)
+        self.assertEqual(workflow.evidence.stage_current_ranges("front", "compare"), ())
+        self.assertEqual(outcome.disposition, "pass")
+
 
 class FaultWitnesses(unittest.TestCase):
     def test_enodata_read_is_a_candidate_fault(self):
@@ -197,6 +229,53 @@ class FaultWitnesses(unittest.TestCase):
                 self.assertTrue(all(row["evidence"].get("reported_byte") is None for row in media
                                     if row["evidence"].get("tag") is not None))
                 self.assertFalse(workflow.outcome.media_failed)
+
+    def test_owned_interval_requires_clock_and_epoch_controls(self):
+        dev = models.Device("/dev/sdz", kname="sdz", major_minor="240:1", diskseq="7",
+            size=8 * constants.MIB, logical=4096, physical=4096, protocol="scsi", serial="SYNTHETIC",
+            sys_path="/sys/devices/host8/target8:0:1/8:0:1:0/block/sdz")
+        boot, epoch = "f"*32, "synthetic-epoch"
+        prefix = "sd 8:0:1:0: [sdz] tag#99 "
+        lba = 32
+        cdb = bytes([0x88, 0]) + lba.to_bytes(8, "big") + (4).to_bytes(4, "big") + bytes(2)
+        lines = [prefix + "FAILED Result: hostbyte=DID_OK driverbyte=DRIVER_OK",
+                 prefix + "Sense Key : Medium Error [current]",
+                 "sd 8:0:2:0: [sdy] tag#99 Sense Key : Medium Error [current]",
+                 prefix + "CDB: Read(16) " + cdb.hex(" "),
+                 "critical medium error, dev sdz, sector %d op 0x0:(READ)" % (lba * 8 + 8)]
+        records = [{"message": line, "cursor": "c%d" % index, "monotonic_us": 1100000 + index,
+                    "source_monotonic_us": 1100000 + index, "boot_id": boot}
+                   for index, line in enumerate(lines)]
+        command = {"kind": "captured", "complete": True, "actor_state": "terminated", "command_id": "captured-read",
+                   "status": 1, "argv": command_builders.read_command(dev.path, dev.size),
+                   "target_context": {"binding": "observed-device", "path": dev.path, "diskseq": dev.diskseq,
+                       "major_minor": dev.major_minor, "identity": dev.identity(), "epoch": epoch},
+                   "provenance": {"started_monotonic": 1, "finished_monotonic": 1.2}}
+        group, = storage_state.scsi_media_incidents(records, dev, [command], boot, epoch)
+        self.assertEqual(group.command_id, "captured-read")
+        self.assertEqual(group.indices, (0, 1, 3, 4))
+        self.assertEqual(group.reported_byte, 33 * 4096)
+        group, = storage_state.scsi_media_incidents(records, dev, [command], boot, "later-epoch")
+        self.assertEqual(group.command_id, "")
+        second = dict(command, command_id="other-owned-read")
+        group, = storage_state.scsi_media_incidents(records, dev, [command, second], boot, epoch)
+        self.assertEqual(group.command_id, "")
+        records[1]["source_monotonic_us"] = 10
+        group, = storage_state.scsi_media_incidents(records, dev, [command], boot, epoch)
+        self.assertEqual(group.attribution, "clock-unresolved")
+        self.assertFalse(group.command_id)
+
+    def test_mixed_medium_and_path_error_preserves_both_causes(self):
+        dev = models.Device("/dev/sdz", kname="sdz", size=8192, logical=512, protocol="scsi",
+            sys_path="/sys/devices/host8/target8:0:1/8:0:1:0/block/sdz")
+        boot = "f"*32
+        prefix = "sd 8:0:1:0: [sdz] tag#42 "
+        records = [{"message": prefix + "FAILED Result: hostbyte=DID_RESET driverbyte=DRIVER_OK",
+                    "monotonic_us": 1100000, "boot_id": boot},
+                   {"message": prefix + "Sense Key : Medium Error [current]",
+                    "monotonic_us": 1100005, "boot_id": boot}]
+        group, = storage_state.scsi_media_incidents(records, dev, [], boot)
+        self.assertEqual(set(group.causes), {"media", "connection"})
 
 
 if __name__ == "__main__":

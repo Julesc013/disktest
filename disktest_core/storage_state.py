@@ -85,7 +85,20 @@ def kernel_records(text, boot_id="", start_us=None, structured=False):
             cursor = row.get("__CURSOR", "")
             if not isinstance(cursor, str):
                 raise ValueError("journal cursor is malformed")
-            records.append({"message": row["MESSAGE"], "cursor": cursor, "monotonic_us": stamp, "boot_id": row.get("_BOOT_ID", "")})
+            record = {"message": row["MESSAGE"], "cursor": cursor, "monotonic_us": stamp,
+                      "boot_id": row.get("_BOOT_ID", "")}
+            for source, key in (("_SOURCE_MONOTONIC_TIMESTAMP", "source_monotonic_us"),
+                                ("_SOURCE_BOOTTIME_TIMESTAMP", "source_boottime_us"),
+                                ("_SOURCE_REALTIME_TIMESTAMP", "source_realtime_us"),
+                                ("__REALTIME_TIMESTAMP", "realtime_us")):
+                raw = row.get(source)
+                if raw is not None:
+                    if not isinstance(raw, str) or not re.fullmatch(r"[0-9]{1,20}", raw):
+                        record["clock_fields_invalid"] = True
+                        gaps.append("Kernel source clock field is malformed: " + source)
+                    else:
+                        record[key] = int(raw)
+            records.append(record)
         except (ValueError, TypeError, runtime_errors.CheckError, RecursionError) as exc:
             gaps.append("Kernel event could not be attributed: " + str(exc))
     return records, list(dict.fromkeys(gaps))
@@ -164,6 +177,197 @@ def scsi_diagnostic_pairs(records, device, command_observations, boot_id):
         out.append(KernelDiagnosticPair(index, fin, endpoint, int(a[1]),
             "attribute-query-interval" if identifier else "command-unresolved", identifier))
     return tuple(out)
+
+
+
+@dataclasses.dataclass(frozen=True)
+class KernelMediaIncident:
+    indices: tuple
+    endpoint: str
+    tag: int
+    direction: str
+    request_start: object
+    request_bytes: object
+    reported_byte: object
+    attribution: str
+    command_id: str
+    causes: tuple
+
+
+def _cdb_extent(text, device):
+    """Decode exactly the recorded read/write CDB, in the device's LBA units."""
+    match = re.fullmatch(r"CDB:\s*(Read|Write)\((10|16)\)\s+([0-9a-fA-F ]+)", text.strip())
+    if match is None:
+        return "", None, None
+    direction = match[1].lower()
+    try:
+        data = bytes.fromhex(match[3])
+        if len(data) != int(match[2]) or data[0] != {
+                ("read", 10): 0x28, ("write", 10): 0x2a,
+                ("read", 16): 0x88, ("write", 16): 0x8a}[direction, len(data)]:
+            return direction, None, None
+        lba, count = ((int.from_bytes(data[2:6], "big"), int.from_bytes(data[7:9], "big"))
+                      if len(data) == 10 else
+                      (int.from_bytes(data[2:10], "big"), int.from_bytes(data[10:14], "big")))
+        if type(device.logical) is not int or device.logical <= 0 or type(device.size) is not int:
+            return direction, None, None
+        start, length = lba * device.logical, count * device.logical
+        if length <= 0 or start + length > min(device.size, 2 ** 63 - 1):
+            return direction, None, None
+        return direction, start, length
+    except (ValueError, KeyError, IndexError):
+        return direction, None, None
+
+
+def _clock_conflict(records, start=None, end=None):
+    # A source clock may differ from reception in an unestablished domain.
+    # Never translate it by a guessed offset. Both monotonic values must
+    # independently fit the same candidate interval to make that association.
+    for record in records:
+        if record.get("clock_fields_invalid"):
+            return True
+        source = record.get("source_monotonic_us")
+        if source is not None:
+            if start is None or end is None:
+                if source != record["monotonic_us"]:
+                    return True
+            elif not start <= source <= end:
+                return True
+        # BOOTTIME and MONOTONIC may differ across suspend. Without an
+        # independently measured conversion it cannot establish identity.
+        if "source_boottime_us" in record and record["source_boottime_us"] != record["monotonic_us"]:
+            return True
+    return False
+
+
+def scsi_media_incidents(records, device, command_observations, boot_id, target_epoch=None, parent_endpoint=None):
+    """Group target medium-error request evidence before keyword filtering.
+
+    All returned groups are observations, not physical defect attribution or
+    write authority. A tag is only a request-local correlation key. The
+    untagged block error position is joined only to one bounded matching CDB
+    with the same endpoint, direction, boot and nearby reception timestamps.
+    """
+    from . import surface_recovery
+    endpoint = next((part for part in reversed(Path(device.sys_path).parts)
+                     if re.fullmatch(r"\d+:\d+:\d+:\d+", part)), "")
+    name = device.kname or Path(device.path).name
+    if not endpoint or not name or not isinstance(boot_id, str) or not re.fullmatch(r"[0-9a-f]{32}", boot_id):
+        return ()
+    prefix = re.compile(r"sd " + re.escape(endpoint) + r": \[" + re.escape(name) + r"\] tag#(\d+) (.+)")
+    block = re.compile(r"(?:critical )?medium error, dev " + re.escape(name) +
+                       r", sector (\d+) op 0x[0-9a-fA-F]+:\((READ|WRITE)\)(?: .*)?", re.I)
+    groups, active, untagged = [], {}, []
+    for index, record in enumerate(records):
+        stamp = record.get("monotonic_us")
+        if record.get("boot_id") != boot_id or type(stamp) is not int:
+            continue
+        lines = record["message"].splitlines()
+        rows = [prefix.fullmatch(line.strip()) for line in lines]
+        if len(lines) == 1:
+            candidate = block.fullmatch(lines[0].strip())
+            if candidate is not None:
+                untagged.append((index, stamp, int(candidate[1]) * 512, candidate[2].lower()))
+                continue
+        if not rows or any(row is None for row in rows) or len({row[1] for row in rows}) != 1:
+            continue
+        details = [row[2] for row in rows]
+        # Never absorb unrelated native messages into a diagnosis.
+        if any(not re.match(r"(?:FAILED Result:|Sense Key\s*:|Add\. Sense:|CDB:)", detail) for detail in details):
+            continue
+        tag = int(rows[0][1])
+        group = active.get(tag)
+        if (group is None or not 0 <= stamp - group["last"] <= 250000
+                or any(detail.startswith("FAILED Result:") for detail in details)):
+            group = dict(tag=tag, indices=[], details=[], first=stamp, last=stamp,
+                         direction="", start=None, length=None, reported=None, invalid_cdb=False)
+            active[tag] = group
+            groups.append(group)
+        group["indices"].append(index)
+        group["details"].extend(details)
+        group["last"] = stamp
+        for detail in details:
+            if detail.startswith("CDB:"):
+                direction, start, length = _cdb_extent(detail, device)
+                if group["direction"] or group["invalid_cdb"]:
+                    # Repeated/conflicting CDB under one tag has no unique
+                    # identity without an independently closed request.
+                    group["invalid_cdb"] = True
+                    group["start"], group["length"] = None, None
+                else:
+                    group.update(direction=direction, start=start, length=length)
+                    group["invalid_cdb"] = start is None
+    media = [group for group in groups if any(
+        re.fullmatch(r"Sense Key\s*:\s*Medium Error\s*\[current\]", detail, re.I)
+        or re.fullmatch(r"Add\. Sense:\s*Unrecovered (?:read|write) error(?:.*)", detail, re.I)
+        for detail in group["details"])]
+    # Untagged sectors are in Linux's fixed 512-byte units. They cannot confer
+    # an exact physical location even when uniquely consistent with a CDB.
+    for index, stamp, reported, direction in untagged:
+        matches = [group for group in media if group["start"] is not None
+                   and group["direction"] == direction
+                   and group["start"] <= reported < group["start"] + group["length"]
+                   and 0 <= stamp - group["last"] <= 250000]
+        if len(matches) == 1 and matches[0]["reported"] is None:
+            group = matches[0]
+            group["reported"] = reported
+            group["indices"].append(index)
+            group["last"] = stamp
+    intervals = []
+    for item in command_observations:
+        if not isinstance(item, dict) or item.get("kind") == "synthetic":
+            continue
+        context, provenance = item.get("target_context") or {}, item.get("provenance") or {}
+        if (context.get("binding") != "observed-device" or context.get("path") != device.path
+                or context.get("diskseq") != device.diskseq or context.get("major_minor") != device.major_minor
+                or tuple(context.get("identity") or ()) != tuple(device.identity())
+                or target_epoch is None or context.get("epoch") != target_epoch
+                or item.get("complete") is not True or item.get("actor_state") != "terminated"
+                or item.get("cleanup_causes")):
+            continue
+        argv = item.get("argv")
+        if not isinstance(argv, (list, tuple)) or not argv:
+            continue
+        extent = surface_recovery.checked_extent(argv, device.logical)
+        # Parent endpoint must be the live path or Execution's independently
+        # bound descriptor. A child scope needs an independently verified map.
+        if extent is None or extent.endpoint not in (device.path, parent_endpoint):
+            continue
+        start, end = provenance.get("started_monotonic"), provenance.get("finished_monotonic")
+        identifier = item.get("command_id")
+        if (type(start) in (int, float) and type(end) in (int, float)
+                and math.isfinite(start) and math.isfinite(end) and start <= end
+                and isinstance(identifier, str) and identifier):
+            intervals.append((start * 1000000, end * 1000000, identifier, extent))
+    result = []
+    for group in media:
+        relevant = [records[index] for index in group["indices"]]
+        candidates = []
+        if group["start"] is not None:
+            for start, end, identifier, extent in intervals:
+                direction = "write" if extent.mode in ("zero", "sample") else "read"
+                if (direction == group["direction"]
+                        and extent.offset <= group["start"] < group["start"] + group["length"] <= extent.offset + extent.length
+                        and start <= group["first"] <= group["last"] <= end):
+                    candidates.append((start, end, identifier))
+        clock = (_clock_conflict(relevant, candidates[0][0], candidates[0][1]) if len(candidates) == 1
+                 else _clock_conflict(relevant))
+        identifier = (candidates[0][2] if len(candidates) == 1 and not clock
+                      and all("source_monotonic_us" in record for record in relevant) else "")
+        causes = ["media"]
+        # A simultaneous host/driver problem cannot be hidden by medium sense.
+        for detail in group["details"]:
+            if ((detail.startswith("FAILED Result:") and (
+                    re.search(r"\bhostbyte=(?!DID_OK\b)\S+", detail) or
+                    re.search(r"\bdriverbyte=(?!DRIVER_OK\b|DRIVER_SENSE\b)\S+", detail)))
+                    or re.search(r"\b(?:reset|timeout|timed out|aborted command)\b", detail, re.I)):
+                causes.append("connection")
+                break
+        result.append(KernelMediaIncident(tuple(group["indices"]), endpoint, group["tag"], group["direction"],
+            group["start"], group["length"], group["reported"],
+            "clock-unresolved" if clock else "command-interval-candidate" if identifier else "command-unresolved",
+            identifier, tuple(causes)))
+    return tuple(result)
 
 
 def validate_scratch_binding(expected, children):

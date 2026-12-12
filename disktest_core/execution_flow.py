@@ -87,6 +87,7 @@ class Execution:
         self.kernel_context = {}
         self.kernel_epoch = self.device.identity()
         self.kernel_seen = set()
+        self._kernel_observation = None
         self.optional_unavailable = {}
         self.recovery = recovery_control.recovery_controller(runner, config)
         self.outcome.recovery_events = self.recovery.events
@@ -161,10 +162,18 @@ class Execution:
     def open_findings(self):
         return self.evidence.open_findings()
 
+    def range_scope(self, endpoint=None):
+        parent = self.target()
+        endpoint = endpoint or parent
+        if endpoint == parent or self.runner.simulated and endpoint == self.device.path:
+            return {"endpoint": endpoint, "parent_endpoint": parent, "base_offset": 0, "extent": self.device.size}
+        if self.partition is None or endpoint != self.part_target():
+            raise runtime_errors.CheckError("Completion endpoint has no current verified parent or child binding")
+        return {"endpoint": endpoint, "parent_endpoint": parent,
+                "base_offset": self.partition.start, "extent": self.partition.size}
+
     def record_range(self, kind, start, length, source, target=None, dependencies=()):
-        endpoint = target or self.target()
-        base, extent = (self.partition.start, self.partition.size) if self.partition is not None and endpoint == self.part_target() else (0, self.device.size)
-        scope = {"endpoint": endpoint, "parent_endpoint": self.target(), "base_offset": base, "extent": extent}
+        scope = self.range_scope(target)
         step = self.active_step.key if self.active_step else "direct-operation"
         progress_kind = {"read": "read", "zero": "persist", "compare": "compare"}.get(step)
         prior = self.evidence.verified_prefix(step, kind) if progress_kind == kind else None
@@ -605,6 +614,20 @@ class Execution:
             scope = surface_recovery.checked_extent(argv, self.device.logical) if workload else None
             transfer_size = scope.length if scope is not None else self.device.size
             timeout = self.config.timeout or (max(600.0, min(604800.0, transfer_size / float(constants.MIB) + 600.0)) if workload else 120.0)
+        generation = None
+        if mutates:
+            step = self.active_step.key if self.active_step is not None else "direct-operation"
+            if effect == "payload-write":
+                native = surface_recovery.extent(argv, self.device.logical)
+                scope = self.range_scope(native.endpoint)
+                generation = self.evidence.note_effect(step, scope["base_offset"] + native.offset,
+                                                       native.length, scope, argv)
+            else:
+                # Metadata locations are not fully declared by these tools;
+                # preserve earlier stage history but invalidate current contents
+                # conservatively. Ordinary discard is the exact full extent.
+                scope = self.range_scope()
+                generation = self.evidence.note_effect(step, 0, self.device.size, scope, argv)
         try:
             result = self.runner.run(argv, timeout=timeout, display=display)
         except BaseException as exc:
@@ -616,6 +639,10 @@ class Execution:
                 self.last_result = terminal
             raise
         self.last_result = result
+        if (generation is not None and result.returncode == 0 and not result.skipped
+                and not result.interrupted and not result.timed_out and not result.truncated
+                and getattr(result, "provenance", None) is not None):
+            self.evidence.bind_effect(generation, result)
         if (self.active_step is not None and self.active_step.key in ("read", "zero", "compare", "front", "tail")
                 and surface_recovery.retryable(result, self.device.logical, self.runner)):
             finding = self.finding("surface-interruption", "Settled native data worker interrupted before exact completion",
@@ -1297,6 +1324,7 @@ class Execution:
             self.outcome.optional_gaps.append("Kernel interval boundary unavailable: " + str(exc))
 
     def kernel_evidence(self):
+        self._kernel_observation = None
         backend = self.config.command_backends.get("kernel", "journalctl")
         if self.runner.simulated:
             return
@@ -1335,6 +1363,16 @@ class Execution:
             return
         records, gaps = storage_state.kernel_records(result.stdout, context.get("boot_id", ""), context.get("start_us"), structured)
         self.outcome.optional_gaps += gaps
+        if (structured and not gaps and not result.stderr.strip() and not result.truncated
+                and not result.interrupted and not result.timed_out and not result.skipped
+                and context.get("boot_id") and context.get("cursor")
+                and getattr(result, "provenance", None) is not None):
+            try:
+                self.evidence.source(result, successful=True)
+            except runtime_errors.CheckError:
+                pass  # An unowned or incomplete observation cannot support incident closure.
+            else:
+                self._kernel_observation = result
         if not records:
             self.outcome.optional_gaps.append("No attributable retained kernel entries in this interval; absence is not proof no transport event occurred")
         count_other = 0
@@ -1342,8 +1380,30 @@ class Execution:
             getattr(self.runner, "observations", ()), context.get("boot_id", "")) if structured and not gaps else ()
         paired = {pair.first: pair for pair in pairs}
         companion = {pair.last for pair in pairs if pair.last != pair.first}
+        media = storage_state.scsi_media_incidents(records, self.device,
+            getattr(self.runner, "observations", ()), context.get("boot_id", ""),
+            getattr(self.evidence.target, "epoch", None), self.pinned.get(self.device.path)) if structured else ()
+        media_first = {group.indices[0]: group for group in media}
+        media_companion = {index for group in media for index in group.indices[1:]}
         for index, record in enumerate(records):
-            if index in companion:
+            if index in companion or index in media_companion:
+                continue
+            group = media_first.get(index)
+            if group is not None:
+                native = [records[position] for position in group.indices]
+                keys = [item["cursor"] or hashlib.sha256(item["message"].encode("utf-8", "replace")).hexdigest()
+                        for item in native]
+                if all(key in self.kernel_seen for key in keys):
+                    continue
+                self.kernel_seen.update(keys)
+                evidence = dict(dataclasses.asdict(group), records=native, scope="target")
+                message = "Kernel reports a medium error for a bounded target request; physical cause remains unresolved"
+                self.finding("media", message, "open-required", evidence=evidence)
+                if "connection" in group.causes:
+                    self.outcome.path_fault = True
+                    self.finding("connection", "Medium-error request also reports a host/driver path cause",
+                                 "open-required", evidence=evidence)
+                self.ui.say(message, "WARN")
                 continue
             pair = paired.get(index)
             if pair is not None:
@@ -1381,6 +1441,18 @@ class Execution:
                 self.finding("kernel-attribution", message, "open-required", evidence=record)
                 self.ui.say(message, "WARN")
                 continue
+            if scope == "target" and any(re.search(r"Sense Key\s*:\s*Medium Error\s*\[current\]|Add\. Sense:\s*Unrecovered (?:read|write) error|(?:critical )?medium error, dev ", line, re.I)
+                                         for line in faults):
+                message = "Kernel reports a target medium error; exact request and cause remain unresolved"
+                self.finding("media", message, "open-required", evidence=dict(record, scope=scope,
+                    tag=None, request_start=None, request_bytes=None, reported_byte=None,
+                    command_id="", attribution="command-unresolved", causes=["media"]))
+                self.ui.say(message, "WARN")
+                # A mixed explicit host/controller indication still requires a
+                # separate connection concern, even without grouped evidence.
+                if not any(re.search(r"\b(?:DID_(?:ERROR|RESET|TIME_OUT)|reset|timeout|timed out)\b", line, re.I)
+                           for line in faults):
+                    continue
             if scope in ("target", "shared"):
                 self.outcome.path_fault = True
                 message = "Target/path kernel fault requires investigation" if scope == "target" else "Shared-controller kernel fault requires investigation"
@@ -1811,6 +1883,13 @@ class Execution:
         if step.key in self._stage_attempts or step.key in self._stage_terminals:
             raise runtime_errors.SupervisionError("Stage lifecycle is already owned: " + step.key)
         self._stage_attempts.add(step.key)
+        if step.key in ("front", "tail", "read", "zero", "compare", "discard"):
+            scope = self.range_scope(self.part_target() if step.key == "front" else None)
+            extent = scope["extent"]
+            sample = min(self.config.sample_bytes, extent) // self.device.logical * self.device.logical
+            length = sample if step.key in ("front", "tail") else extent
+            start = scope["base_offset"] + (extent - length if step.key == "tail" else 0)
+            self.evidence.begin_obligation(step.key, scope, start, length)
         self.ui.event("stage.start", {"key": step.key, "title": step.title,
             "index": self.plan.index(step) + 1, "total": len(self.plan),
             "required": step.required, "effect": step.effect, "mutation": step.mutation,

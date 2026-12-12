@@ -20,10 +20,11 @@ def main():
     parser.add_argument("--output", required=True, type=Path)
     args = parser.parse_args()
     report = {"version": version.VERSION, "source_sha256": hashlib.sha256((ROOT / "disktest.py").read_bytes()).hexdigest(),
-              "scope": "Five anonymized captured responses in synthetic Linux state; 22 conditional planner projections; three explicitly conditional final assessments from recorded text; no hardware workload or qualification",
+              "scope": "Five anonymized captured responses in synthetic Linux state; explicit synthetic unavailable response for an uncaptured alternate; 22 conditional planner projections; three explicitly conditional final assessments from recorded text; no hardware workload or qualification",
               "raw_replays": [replay_capture(row) for row in REPLAY["raw_discovery_replays"]],
               "conditional_projections": [], "kernel_replay": [],
               "conditional_final_assessments": [project_completed_log(row)[0] for row in COMPLETED['cases']]}
+    report["missing_observation_count"] = sum(len(row["missing_observations"]) for row in report["raw_replays"])
     for row in CATALOG["cases"]:
         device, cfg, policy, steps = project_case(row)
         report["conditional_projections"].append({"serial": device.serial, "model": device.model,
@@ -37,6 +38,7 @@ def main():
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
     print("disktest " + version.VERSION + ": 5 anonymized response replays, 22 conditional plans, 22 scoped kernel observations")
+    print("%d alternate observation(s) explicitly unavailable; no missing captured response fabricated" % report["missing_observation_count"])
     print("Three anonymized completion excerpts projected into the assessor conditionally; no retrospective hardware PASS")
     print("No physical drive accessed; complete receipt: " + str(args.output))
 

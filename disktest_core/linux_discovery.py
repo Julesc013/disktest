@@ -91,7 +91,12 @@ class Probe:
             self.last_sense_result = None
             raise
         except dispatch.RecoveryDenied as exc:
-            self.last_smart_issues.append("Optional SMART recovery not admitted: " + str(exc))
+            message = "Optional SMART recovery not admitted: " + str(exc)
+            self.last_smart_issues.append(message)
+            # The original extended observation may exit zero even when a
+            # required diagnostic operation reports a failure. A declined or
+            # exhausted alternate does not resolve that failure.
+            self.last_smart_findings.append(admission_codes.finding("H-DIAGNOSTIC-COMMAND", message))
             # Current autonomous activity remains a separate required safety
             # observation; denying an optional report never proves it idle.
             with self.recovery.safety():
@@ -353,7 +358,13 @@ class Probe:
             except runtime_errors.CheckError as exc:
                 if hasattr(self.runner, "remember_diagnostic"):
                     self.runner.remember_diagnostic(alternative, "Core SMART evidence could not resolve the hold: " + str(exc))
-                issues.append("core SMART fallback did not establish complete required evidence: " + str(exc))
+                message = "core SMART fallback did not establish complete required evidence: " + str(exc)
+                issues.append(message)
+                # Retain a scoped producer finding even for an extended
+                # query with status zero and an actual failed optional SCT
+                # operation. Without an independently valid core observation,
+                # a successful health flag alone cannot authorize workload.
+                self.last_smart_findings.append(admission_codes.finding("H-DIAGNOSTIC-COMMAND", message))
                 if (protocol == "scsi" and not minimal and isinstance(core, dict)
                         and admission.independent_diagnostic_target(comparison_target)
                         and alternative.returncode == 0 and not alternative.stderr.strip()
@@ -1074,7 +1085,8 @@ class Probe:
         dev.selftest_active = disk_health.selftest_state(obj, dev.protocol)[0]
         if dev.protocol not in ("ata", "scsi", "nvme"):
             dev.reasons.append("Command set is not established as native ATA/SCSI/NVMe")
-        if issues and any(x in issues for x in ("invalid invocation", "device open/identity failed", "a command failed")):
+        if (issues and any(x in issues for x in ("invalid invocation", "device open/identity failed", "a command failed"))
+                and not any(finding.code == "H-DIAGNOSTIC-COMMAND" for finding in dev.admission_findings)):
             admission_codes.add(dev, "H-DIAGNOSTIC-COMMAND", "One or more health/identity commands failed; inspect before active qualification")
         admission.record_diagnostic_admission(dev, obj, issues, self.last_smart_query)
 

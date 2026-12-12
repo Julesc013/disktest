@@ -759,13 +759,14 @@ class Planner:
             result.update(state="manifest-unavailable", reason=str(exc))
         return result
 
-    def verify_owned(self, product, repair=False):
+    def verify_owned(self, product, repair=False, replace_modified=False):
         drift = set()
         for name, record in self.load(product)["files"].items():
             path = checked_path(self.prefix / name)
             observed, mode = read_file_snapshot(path, missing=True)
             actual = None if observed is None else digest(observed)
-            if repair and (actual is None or (actual == record["sha256"] and mode != record["mode"])):
+            if repair and (actual is None or (actual == record["sha256"] and mode != record["mode"]) or
+                           (replace_modified and actual != record["sha256"])):
                 drift.add(name)
                 continue
             if actual != record["sha256"]:
@@ -774,7 +775,7 @@ class Planner:
                 raise InstallError("Owned file permissions changed; preserved: " + str(path))
         return drift
 
-    def add(self, product, name, data, mode, purpose, files, repair=False):
+    def add(self, product, name, data, mode, purpose, files, repair=False, replace_modified=False):
         path = checked_path(self.prefix / name)
         before = file_hash(path)
         previous = self.load(product)["files"].get(name)
@@ -782,10 +783,12 @@ class Planner:
             raise InstallError("Repair requires the exact originally recorded file bytes and mode: " + str(path))
         if before is not None and previous is None:
             raise InstallError("Existing file is externally owned; choose another prefix: " + str(path))
-        if previous is not None and before != previous["sha256"] and not (repair and before is None):
+        if previous is not None and before != previous["sha256"] and not (repair and (before is None or replace_modified)):
             raise InstallError("Locally changed managed file is preserved: " + str(path))
+        if repair and before is not None and before != previous["sha256"]:
+            purpose = "repair recorded changed bytes; preserve transaction before-image"
         self.actions.append(Action(path, data, mode, before, product, purpose))
-        files[name] = {"sha256": digest(data), "mode": mode, "purpose": purpose}
+        files[name] = dict(previous) if repair else {"sha256": digest(data), "mode": mode, "purpose": purpose}
 
     def finish_manifest(self, product, version, files, blocks, details):
         value = dict(schema=SCHEMA, product=product, version=version, files=files,
@@ -794,9 +797,9 @@ class Planner:
         self.actions.append(Action(path, json_bytes(value), 0o600, file_hash(path), product, "ownership manifest"))
 
     def install_disktest(self, source, interpreter, provider=None, inventory=None, shell_files=(), core_inventory=None,
-                         repair=False):
+                         repair=False, replace_modified=False):
         product = "disktest"
-        drift = self.verify_owned(product, repair=repair)
+        drift = self.verify_owned(product, repair=repair, replace_modified=replace_modified)
         source = Path(source)
         if os.geteuid() == 0:
             checked_path(source)
@@ -881,18 +884,18 @@ class Planner:
         files = dict(self.load(product)["files"])
         for name, data, mode in (("disktest.py", runtime, 0o644), ("launcher.py", launcher, 0o644),
                                  ("launcher.json", config, 0o644), ("install.py", installer, 0o644)):
-            self.add(product, base + "/" + name, data, mode, "staged complete version", files, repair)
+            self.add(product, base + "/" + name, data, mode, "staged complete version", files, repair, replace_modified)
         for name, data in sorted(modules.items()):
-            self.add(product, base + "/" + name, data, 0o644, "staged application module/resource", files, repair)
+            self.add(product, base + "/" + name, data, 0o644, "staged application module/resource", files, repair, replace_modified)
         if custody_sidecar:
             self.add(product, base + "/inventory_custody.py", custody_sidecar, 0o644,
-                     "staged standalone inventory custody", files, repair)
+                     "staged standalone inventory custody", files, repair, replace_modified)
         blocks = self.plan_shell(product, shell_files, base, interpreter, inventory=bool(inventory))
         for entry, listing in (("disktest", False), ("disktest-inventory", True)):
             self.add(product, "bin/" + entry, executable_wrapper(base + "/launcher.py", interpreter,
-                     base + "/launcher.json", listing), 0o755, "activate complete version", files, repair)
+                     base + "/launcher.json", listing), 0o755, "activate complete version", files, repair, replace_modified)
         self.add(product, "bin/disktest-manage", management_wrapper(base + "/install.py", interpreter),
-                 0o755, "managed installation control", files, repair)
+                 0o755, "managed installation control", files, repair, replace_modified)
         if repair and any(self.prefix / name not in {action.path for action in self.actions} for name in drift):
             raise InstallError("Repair cannot reconstruct a missing/permission-changed retained version from the active source; preserved")
         self.finish_manifest(product, version, files, blocks,
@@ -994,8 +997,14 @@ def visible_version_users(prefix, names):
                     if len(raw) > 1024 * 1024:
                         users.append("unresolved process " + entry.name)
                         continue
-                    text = os.fsdecode(raw)
-                    if any(directory + "/" in text for directory in directories):
+                    # Managed wrappers deliberately retain prefix-relative
+                    # absolute operands such as bin/../share in their argv.
+                    # Compare normalized absolute argument paths, not arbitrary
+                    # text substrings or untrusted executable resolution.
+                    references = [os.path.normpath(os.fsdecode(value)) for value in raw.split(b"\0")
+                                  if value.startswith(b"/")]
+                    if any(path == directory or path.startswith(directory + os.sep)
+                           for directory in directories for path in references):
                         users.append("active managed process " + entry.name)
                 except FileNotFoundError:
                     continue
@@ -1012,6 +1021,20 @@ def owned_version_directories(manifest, product):
     return {"/".join(PurePosixPath(name).parts[:4]) for name in manifest.get("files", {})
             if len(PurePosixPath(name).parts) >= 5 and
             PurePosixPath(name).parts[:3] == ("share", product, "versions")}
+
+
+def transaction_version_directories(prefix, journal):
+    """Observe version references in recorded installation actions."""
+    names = set()
+    for entry in journal.get("entries", []):
+        try:
+            relative = Path(entry["path"]).relative_to(prefix)
+        except (KeyError, TypeError, ValueError):
+            continue
+        parts = relative.parts
+        if len(parts) >= 5 and parts[0] == "share" and parts[1] in PRODUCTS and parts[2] == "versions":
+            names.add("/".join(parts[:4]))
+    return names
 
 
 def observe_versions(prefix, product, manifest):
@@ -1331,6 +1354,8 @@ def main(argv=None):
     parser.add_argument("--confirm-purge", help="Exact selected rolled-back transaction ID; required together with --apply for purge")
     parser.add_argument("--apply", action="store_true", help="Apply the displayed changes; default is a read-only preview")
     parser.add_argument("--allow-downgrade", action="store_true", help="Explicitly permit selecting an older version in upgrade/setup")
+    parser.add_argument("--replace-modified", action="store_true",
+                        help="Repair only: deliberately replace modified originally recorded files, retaining exact transaction before-images")
     parser.add_argument("--details", action="store_true", help="Show the full file/action list")
     parser.add_argument("--smoke", action="store_true", help="Doctor: also execute the verified installed version command")
     parser.add_argument("--json", action="store_true", help="Emit the preview/result as JSON")
@@ -1340,6 +1365,8 @@ def main(argv=None):
             args.action = "uninstall"
         if args.confirm_purge and args.action != "purge":
             raise InstallError("--confirm-purge is reserved for explicit history purge")
+        if args.replace_modified and args.action != "repair":
+            raise InstallError("--replace-modified is reserved for explicit same-version repair")
         if args.smoke and args.action != "doctor":
             raise InstallError("--smoke applies only to doctor")
         if args.scope is None:
@@ -1462,6 +1489,9 @@ def main(argv=None):
                 result = Transaction(prefix).preview_recovery(args.transaction, rollback=args.action == "rollback")
             else:
                 with Transaction(prefix) as transaction:
+                    _directory, journal = transaction.recovery_record(args.transaction, empty_ok=args.action != "rollback")
+                    if journal and visible_version_users(prefix, transaction_version_directories(prefix, journal)):
+                        raise InstallError("Managed runtime may still be in use; finish work before transaction recovery")
                     result = transaction.recover(args.transaction, rollback=args.action == "rollback")
             result["scope"] = args.scope
             if args.apply and result.get("status") in ("rolled-back", "committed", "unchanged"):
@@ -1546,7 +1576,8 @@ def main(argv=None):
                     resetting = args.action == "reset"
                     planner.install_disktest(source, interpreter, "" if args.native_inventory or resetting else args.provider,
                                              False if args.no_inventory or resetting else None, shells,
-                                             "auto" if resetting else args.inventory_mode, repair=args.action == "repair")
+                                             "auto" if resetting else args.inventory_mode, repair=args.action == "repair",
+                                             replace_modified=args.replace_modified)
                 planned = next(action for action in planner.actions if action.path == planner.manifest_path(product))
                 selected_version = load_record(planned.data)["version"]
                 if maintaining and selected_version != previous_version:
@@ -1572,6 +1603,8 @@ def main(argv=None):
                 print("DiskTest %s %s — %s" % (args.action, "apply" if args.apply else "preview", prefix))
                 print("Scope: " + args.scope)
                 print("Python: " + (interpreter or "not required to remove recorded files"))
+                if args.replace_modified:
+                    print("Explicit repair may replace changed bytes at exact originally recorded paths. Local before-images remain in the transaction.")
                 for selection in selected_products:
                     print("Product: %s | recorded version: %s | selected version: %s" % (selection["product"],
                           selection["recorded_version"] or "none", selection["selected_version"] or "remove recorded product"))
@@ -1591,6 +1624,19 @@ def main(argv=None):
                     args.apply = False
             if args.apply:
                 with Transaction(prefix) as transaction:
+                    # Recheck after the user's preview/consent and after the
+                    # installer lock. This is limited visible process evidence,
+                    # not a claim that unrelated processes cannot start later.
+                    if maintaining or args.action == "uninstall":
+                        names = set().union(*(owned_version_directories(Planner(prefix).load(product), product)
+                                              for product in products))
+                    elif args.action == "cleanup":
+                        names = transaction_version_directories(prefix, {"entries": [action.preview() for action in planner.actions
+                                                                                       if action.data is None]})
+                    else:
+                        names = set()
+                    if visible_version_users(prefix, names):
+                        raise InstallError("Managed runtime may still be in use; finish work before applying maintenance")
                     result.update(transaction.apply(planner.actions, products,
                         verify=lambda: verify_installed(prefix, selected_products)))
                 result.update(applied=True, writes_performed=result["status"] == "committed", verified=True)

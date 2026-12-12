@@ -180,7 +180,7 @@ class JobHistory:
         if synchronize:
             self._synced_sequence = self.sequence
 
-    def _check_location(self):
+    def _check_location(self, *, before_durable_append=False):
         def guard(fd, info):
             forbidden = 0o022 if Path(self.path).parent == Path(self.identity["home"]) else 0o077
             if info.st_uid != self.identity["uid"] or stat.S_IMODE(info.st_mode) & forbidden:
@@ -198,8 +198,11 @@ class JobHistory:
             # Simulation has no physical backing to interrogate. Avoid a
             # per-command fork solely to repeat inexpensive FD metadata; the
             # isolated writer still verifies its destination on actual writes.
-            self.file._verify_file()
+            if not before_durable_append:
+                self.file._verify_file()
             guard(self.file.directory_fd, os.fstat(self.file.directory_fd))
+        elif before_durable_append:
+            self.file._validate_directory_guard(guard)
         else:
             self.file.validate_location(guard)
 
@@ -249,9 +252,12 @@ class JobHistory:
             return  # Original failure already blocks effects; preserve valid prefix.
         try:
             if kind in ("command.intent", "local.intent"):
-                # Append and sync once: the same commit persists the new
-                # intent and any preceding auxiliary observation.
-                self._check_location()
+                # The independent directory guard is followed immediately
+                # by the durable append. Its writer rechecks the held file
+                # before writing and again before fsync; a separate earlier
+                # file RPC adds no fresher observation. No effect can be
+                # dispatched before that exact successful acknowledgement.
+                self._check_location(before_durable_append=True)
             durable = kind not in ("command.admitted", "command.launch", "observation.terminal",
                                     "stage.start", "target.context")
             self._append(kind, payload, durable=durable, flush=(kind == "command.launch"))

@@ -196,6 +196,31 @@ class DurableTransportTests(unittest.TestCase):
         self.assertEqual(history._synced_sequence, 1)
         self.assertEqual(json.loads(self.path.read_bytes())['kind'], 'command.intent')
 
+    def test_no_append_checkpoint_still_checks_current_held_file_and_directory(self):
+        history, _ = self.intent_history()
+        with mock.patch.object(log_backing, 'log_directory_guard', return_value={"volatile": False}) as guard, \
+                mock.patch.object(self.log, '_worker_request', wraps=self.log._worker_request) as rpc:
+            history.checkpoint()
+        guard.assert_called_once()
+        self.assertEqual([call.args[0] for call in rpc.call_args_list], ['verify'])
+
+    def test_native_style_directory_guard_is_supervised_before_verified_append(self):
+        history, event = self.intent_history()
+        history.runner.simulated = False
+        observed = self.root / 'guard-ran-in-owned-helper'
+        def directory_guard(*args, **kwargs):
+            # The fixture supplies only backing observation; actual guard
+            # execution/fork, file verification, write and sync remain real.
+            observed.write_bytes(b'checked')
+            return {"volatile": False}
+        with mock.patch.object(log_backing, 'log_directory_guard', side_effect=directory_guard), \
+                mock.patch.object(self.log, '_worker_request', wraps=self.log._worker_request) as rpc:
+            history.accept_event(event)
+        self.assertEqual(observed.read_bytes(), b'checked')
+        self.assertEqual([call.args[0] for call in rpc.call_args_list], ['write-sync'])
+        self.assertEqual(history.commands, {'C-INTENT'})
+        self.assertEqual(history._synced_sequence, 1)
+
     def test_intent_append_revalidates_held_file_after_directory_check(self):
         history, event = self.intent_history()
         def replaced_after_guard(*args, **kwargs):

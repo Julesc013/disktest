@@ -787,10 +787,21 @@ class EvidenceLog:
             'status': 'close requested; synchronization follows this event'})
 
     def validate_location(self, directory_guard, *, selecting=False):
-        """Revalidate for the current target, especially after Back/reselection."""
+        """Revalidate the held file and directory for the current target."""
         if not self.active:
             return
         self._verify_file()
+        self._validate_directory_guard(directory_guard, selecting=selecting)
+
+    def _validate_directory_guard(self, directory_guard, *, selecting=False):
+        """Check current directory backing independently of the file check.
+
+        Ordinary callers use validate_location. A job's immediately following
+        durable append has its own fresh file verification before write and
+        before fsync; it calls this checked directory half first instead.
+        """
+        if not self.active:
+            raise runtime_errors.CheckError("Evidence log is not open")
         try:
             def validate():
                 return callable(directory_guard) and directory_guard(self.directory_fd, os.fstat(self.directory_fd)) is not False

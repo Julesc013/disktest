@@ -59,6 +59,17 @@ class FioRC5Recovery(unittest.TestCase):
                 self.assertEqual(command_contracts.fio_read_initialization_rejected(changed, retained, runner),
                                  expected)
 
+    def test_zero_transfer_fallback_still_needs_the_owned_job(self):
+        args = ["fio", "--name=disktest", "--rw=read", "--ioengine=io_uring", "--filename=/synthetic"]
+        for patch, expected in (({"jobname": "disktest"}, True), ({"jobname": "different"}, False),
+                                ({"job options": {"filename": "/other"}}, False),
+                                ({"job options": {"rw": "write"}}, False), ({"total_err": 1}, False)):
+            data = json.loads(ZERO)
+            data["jobs"][0].update(patch)
+            result = models.CommandResult(args, 1, PREFIX + "\n" + json.dumps(data), actor_state="terminated")
+            with self.subTest(patch=patch):
+                self.assertEqual(command_contracts.fio_read_initialization_rejected(args, result), expected)
+
     def test_actual_file_supervisor_accepts_reproduced_pure_rejection_or_direct_read(self):
         fio = fio_tool()
         with tempfile.TemporaryDirectory() as folder:

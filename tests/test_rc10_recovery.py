@@ -293,8 +293,28 @@ class ReadAttributionTests(unittest.TestCase):
     def test_inconsistent_fio_extent_or_effect_cannot_be_laundered_by_a_retry(self):
         # Exercise a nonzero terminal errno, a status-zero short read and
         # apparent full success. Keep every later command entirely healthy.
+        defects = {
+            "offset": lambda j, a, n: j.update({"job options": {"offset": str(a + 512)}}),
+            "size": lambda j, a, n: j.update({"job options": {"size": str(n // 2)}}),
+            "overrun": lambda j, a, n: j["read"].update(io_bytes=n + 512),
+            "write": lambda j, a, n: j["write"].update(io_bytes=512),
+            "trim": lambda j, a, n: j.update(trim={"io_bytes": 512}),
+            "boolean": lambda j, a, n: j["read"].update(io_bytes=True),
+            "missing": lambda j, a, n: j.pop("read"),
+            "negative": lambda j, a, n: j["write"].update(io_bytes=-1),
+            "drop": lambda j, a, n: j["read"].update(drop_ios=3),
+            "write-count": lambda j, a, n: j["write"].update(total_ios=1),
+            "write-kib": lambda j, a, n: j["write"].update(io_kbytes=8192),
+            "trim-kib": lambda j, a, n: j.update(trim={"io_bytes": 0, "io_kbytes": 1024}),
+            "name": lambda j, a, n: j.update(jobname="foreign-job"),
+            "buffered": lambda j, a, n: j.update({"job options": {"direct": "0"}}),
+            "parallel": lambda j, a, n: j.update({"job options": {"numjobs": "2"}}),
+            "time-based": lambda j, a, n: j.update({"job options": {"time_based": "1"}}),
+            "continued": lambda j, a, n: j.update(total_err=1),
+            "earlier-error": lambda j, a, n: j.update(first_error=5),
+        }
         for factory in (ReadFaultRunner, ShortRead, simulation.SimRunner):
-            for defect in ("offset", "size", "overrun", "write", "trim", "boolean", "missing", "negative", "drop"):
+            for defect, alter in defects.items():
                 with self.subTest(source=factory.__name__, defect=defect):
                     class Inconsistent(factory):
                         probes = 0
@@ -305,21 +325,7 @@ class ReadAttributionTests(unittest.TestCase):
                                 self.probes += 1
                                 if self.probes == 1:
                                     document = json.loads(result.stdout)
-                                    job = document["jobs"][0]
-                                    offset, length = span
-                                    if defect in ("offset", "size"):
-                                        value = offset + 512 if defect == "offset" else length // 2
-                                        job["job options"] = {defect: str(value)}
-                                    elif defect in ("overrun", "boolean"):
-                                        job["read"]["io_bytes"] = True if defect == "boolean" else length + 512
-                                    elif defect in ("write", "negative"):
-                                        job["write"]["io_bytes"] = -1 if defect == "negative" else 512
-                                    elif defect == "trim":
-                                        job["trim"] = {"io_bytes": 512}
-                                    elif defect == "missing":
-                                        del job["read"]
-                                    else:
-                                        job["read"]["drop_ios"] = 3
+                                    alter(document["jobs"][0], *span)
                                     result.stdout = json.dumps(document)
                             return super().command_finished(result, provenance, *args, **kwargs)
 
@@ -329,6 +335,19 @@ class ReadAttributionTests(unittest.TestCase):
                     self.assertEqual(runner.probes, 1)
                     self.assertIn("read", out.required_missing)
                     self.assertFalse(workflow.evidence.stage_current_ranges("read", "read"))
+
+    def test_reported_kibibytes_truncate_and_failed_reads_can_issue_io_without_returning_bytes(self):
+        from disktest_core import command_output, runtime_errors
+        for size, kib in ((512, 0), (1536, 1), (4096, 4)):
+            good = {"io_bytes": size, "io_kbytes": kib, "total_ios": size // 512}
+            job = {"error": 0, "read": good, "write": {"io_bytes": 0, "total_ios": 0}, "first_error": 0, "total_err": 0}
+            self.assertEqual(command_output.fio_job_counts({"jobs": [job]}), (0, size, 0))
+            for field, value in (("io_kbytes", kib + 1), ("io_kbytes", False), ("total_ios", 0), ("total_ios", -1)):
+                bad = dict(job, read=dict(good, **{field: value}))
+                with self.subTest(size=size, field=field, value=value), self.assertRaises(runtime_errors.CheckError):
+                    command_output.fio_job_counts({"jobs": [bad]})
+        job = {"error": 5, "read": {"io_bytes": 0, "total_ios": 1}, "write": {"io_bytes": 0}}
+        self.assertEqual(command_output.fio_job_counts({"jobs": [job]}), (5, 0, 0))
 
     def test_explicit_fio_verification_options_must_match_the_claimed_stage(self):
         from disktest_core import command_builders, command_output, runtime_errors

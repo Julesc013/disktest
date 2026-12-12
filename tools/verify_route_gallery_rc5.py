@@ -117,6 +117,25 @@ def route_rules(version):
         rules["managed-status"] = ("disposable-installation", 0, "stdout", ("DiskTest status", "record-matches", version, "No changes"))
         rules["inventory-selector"] = ("fixture-provider", 0, "stdout", ("Page:", "1/2", "2/2", "Choose a row number actually shown",
             "No matching list entries", "FIXTURE-SERIAL-03-2", "2 mounted, protected, or uncertain entries excluded"))
+    if version == "0.9.0-rc.10":
+        rules.update({
+            "rc10-profile-save-preview": ("target-free", 0, "stdout", ('"action": "save"', '"status": "preview"', '"operation_authorization": false', '"target_accessed": false')),
+            "rc10-profile-save": ("target-free", 0, "stdout", ('"action": "save"', '"status": "saved"', '"operation_authorization": false', '"target_accessed": false')),
+            "rc10-profile-adopted": ("target-free", 0, "stdout", ("Resolved configuration", "Operator activity directory", "preference file", "no procedure or prior approval")),
+            "rc10-profile-reset-preview": ("target-free", 0, "stdout", ('"action": "reset"', '"status": "preview"', '"operation_authorization": false', '"target_accessed": false')),
+            "rc10-profile-reset": ("target-free", 0, "stdout", ('"action": "reset"', '"status": "reset"', '"operation_authorization": false', '"target_accessed": false')),
+            "rc10-job-inspect": ("target-free", 0, "stdout", ("Historical job — no target accessed", "State: closed", "Verified records", "Inspecting grants no permission or runtime credit")),
+            "rc10-job-torn": ("target-free", 0, "stdout", ('"status": "incomplete"', '"torn_tail": true', '"accepted_runtime_coverage": false', '"operation_authorization": false', '"target_accessed": false')),
+            "rc10-job-corrupt": ("guard-refusal", 2, "stderr", ("Unable to continue", "Job history record hash mismatch", "review a fresh run")),
+            "rc10-setup-preview": ("disposable-installation", 0, "stdout", ("Status: preview", "No installation changes", "--apply")),
+            "rc10-setup-apply": ("disposable-installation", 0, "stdout", ("Status: committed", version, "Managed files and selected active version verified")),
+            "rc10-reinstall": ("disposable-installation", 0, "stdout", ("Managed files and selected active version verified", version)),
+            "rc10-repair": ("disposable-installation", 0, "stdout", ("Status: committed", "Managed files and selected active version verified", version)),
+            "rc10-reset-launcher": ("disposable-installation", 0, "stdout", ("Status: committed", "Managed files and selected active version verified", version)),
+            "rc10-purge-preview": ("disposable-installation", 0, "stdout", ("Installation history purge: preview", "Verified history images", "No history removed", "--confirm-purge")),
+            "rc10-purge-refusal": ("guard-refusal", 2, "stderr", ("Purge needs an exact --transaction", "matching --confirm-purge")),
+            "rc10-purge-apply": ("disposable-installation", 0, "stdout", ("Installation history purge: purged", "Verified history images")),
+        })
     return rules
 
 
@@ -171,6 +190,21 @@ def verify_observation(name, status, stdout, stderr, version=None):
         schema = 4 if version == "0.9.0-rc.10" else 3 if text_transcripts(version) else 2
         require(type(doc["schema_version"]) is int and doc["schema_version"] == schema
                 and isinstance(doc["preferences"], dict), "Invalid preference template")
+    if name in ("rc10-profile-save-preview", "rc10-profile-save", "rc10-profile-reset-preview", "rc10-profile-reset"):
+        doc = json.loads(stdout)
+        require(doc.get("report_type") == "operator_profile_change" and doc.get("operation_authorization") is False
+                and doc.get("target_accessed") is False and doc.get("document", {}).get("schema_version") == 4,
+                "Profile lifecycle is not an authority-free schema-4 document")
+        values = doc["document"]["preferences"]
+        require((name.startswith("rc10-profile-save") and set(values) == {"operator_log_dir"} and
+                 Path(values["operator_log_dir"]).name == "profile-activity") or
+                (name.startswith("rc10-profile-reset") and values == {}), "Profile lifecycle selection changed")
+    if name == "rc10-job-torn":
+        doc = json.loads(stdout)
+        require(doc.get("torn_tail") is True and doc.get("status") == "incomplete" and
+                doc.get("operation_authorization") is False and doc.get("target_accessed") is False and
+                doc.get("accepted_runtime_coverage") is False and type(doc.get("records_verified")) is int and
+                doc["records_verified"] > 0, "Torn job inspection claimed current runtime authority")
     if scope == "synthetic-observation":
         require(b"Stage 1/" not in stdout, "Inspect/plan started a qualification workload")
     return raw
@@ -266,7 +300,8 @@ def verify_route_gallery(root, version, directory=None):
         require(row["scope"] == rules[name][0] and bool(row["command"]) and
                 all(isinstance(x, str) for x in row["command"]), "Missing actual route identity: " + name)
         if name in ("managed-upgrade","managed-repeat","managed-reinstall","managed-shell-install",
-                    "managed-custom-install","managed-portable-install","managed-companion-reference","managed-external-reference"):
+                    "managed-custom-install","managed-portable-install","managed-companion-reference","managed-external-reference",
+                    "rc10-setup-preview", "rc10-setup-apply", "rc10-reinstall", "rc10-repair", "rc10-reset-launcher"):
             command = row["command"]
             require("--source" in command and command.index("--source")+1 < len(command)
                     and command[command.index("--source")+1].endswith(".zip"),
@@ -277,6 +312,23 @@ def verify_route_gallery(root, version, directory=None):
                         "--expected-sha256" in command and command.index("--expected-sha256") + 1 < len(command) and
                         command[command.index("--expected-sha256") + 1] == selected,
                         "Current managed ZIP route lacked the bound selected archive digest")
+        if name.startswith("rc10-profile-") or name.startswith("rc10-job-"):
+            command = row["command"]
+            require("--no-log" in command and "--simulate" not in command and "--allow-destructive" not in command,
+                    "Profile/job helper must be target-free")
+            if name in ("rc10-profile-save", "rc10-profile-reset"):
+                require("--apply" in command, "Profile apply was not deliberate")
+            elif name.endswith("-preview"):
+                require("--apply" not in command, "Profile preview included apply")
+        if name.startswith("rc10-purge-"):
+            command = row["command"]
+            require("--transaction" in command, "Explicit purge needs selected history")
+            if name == "rc10-purge-apply":
+                require("--apply" in command and "--confirm-purge" in command and
+                        command[command.index("--transaction")+1] == command[command.index("--confirm-purge")+1],
+                        "Purge apply is not bound to the exact selected transaction")
+            elif name == "rc10-purge-preview":
+                require("--apply" not in command, "Purge preview included apply")
         by_file = {}
         for record in row["files"]:
             filename = record["file"]

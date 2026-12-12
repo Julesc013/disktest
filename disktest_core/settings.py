@@ -19,6 +19,7 @@ from . import policy_rules
 from . import runtime_errors
 from . import text_formatting
 from . import value_parsing
+from . import incidents
 
 
 def job_scope(config):
@@ -27,7 +28,8 @@ def job_scope(config):
         "profile", "brand", "platform", "order_ref", "part_number", "order_reviewed",
         "part_match", "target_system", "system_match", "full_write_required", "policy_digest",
         "self_test", "self_test_origin", "sample_bytes", "scratch_bytes", "discard", "remove",
-        "full_read_required", "full_compare", "preserve_data", "read_engine", "read_engine_policy", "read_depth")) + (
+        "full_read_required", "full_compare", "preserve_data", "read_engine", "read_engine_policy", "read_depth",
+        "fault_rounds", "fault_write_rounds", "fault_incident_seconds", "fault_regions", "fault_total_seconds")) + (
             json.dumps(config.step_overrides, sort_keys=True), json.dumps(config.step_parameters, sort_keys=True),
             json.dumps(config._classification_review, sort_keys=True))
 
@@ -95,6 +97,11 @@ SETTING_SPECS = (
                 "auto tries applicable safe alternatives and approved settled-range recovery; ask requests consent; stop adds no optional recovery. Ambiguous mutations are never replayed.", True),
     SettingSpec("retries", "Repeat limit for one command or interrupted extent", "retries", help_text=
                 "0–5 justified repeat attempts. Distinct useful alternatives and bounded state polling are not retries. Zero forbids repeats, not alternatives; select Stop to disable recovery.", persistent=True, menu_label="Repeat limit"),
+    SettingSpec("fault_rounds", "Fault investigation rounds (0..10)", "fault-limit", persistent=True),
+    SettingSpec("fault_write_rounds", "Conditional local write rounds (0..10)", "fault-limit", persistent=True),
+    SettingSpec("fault_incident_seconds", "Maximum fault incident seconds (0..1800)", "fault-limit", persistent=True),
+    SettingSpec("fault_regions", "Maximum investigated regions (0..64)", "fault-limit", persistent=True),
+    SettingSpec("fault_total_seconds", "Additional fault recovery seconds (0..14400)", "fault-limit", persistent=True),
     SettingSpec("audit_output", "Display detail", "choice", events_module.DISPLAY_LEVELS,
                 "concise: procedure and progress; normal: key native commands and results; verbose: human technical trace; debug: exact JSONL events. File log level is independent.", True),
     SettingSpec("log_level", "Log detail", "choice", events_module.LOG_LEVELS,
@@ -256,6 +263,8 @@ def setting_value(name, value):
         if type(value) not in (str, int, float):
             raise runtime_errors.CheckError("Temperature preference must be off, auto or a positive Celsius number")
         return value_parsing.parse_temperature_limit(value)
+    if spec.kind == "fault-limit":
+        return bounded_setting_integer(value, incidents.LIMITS[name], name + " is outside its integer bound")
     if spec.kind == "retries":
         return bounded_setting_integer(value, 5, "Diagnostic retries must be an integer from 0 through 5")
     number = value_parsing.finite_number(value, spec.kind == "seconds")
@@ -291,7 +300,7 @@ def validate_setting_canonical(name, value):
         if type(value) is not str or value not in spec.choices:
             raise runtime_errors.CheckError(name + ": choose " + ", ".join(spec.choices))
         return
-    if spec.kind == "retries":
+    if spec.kind in ("retries", "fault-limit"):
         if type(value) is not int:
             raise runtime_errors.CheckError(name + " must be an exact integer")
     elif type(value) not in (int, float):
@@ -379,6 +388,8 @@ def read_preferences_file(filename):
     for name, value in values.items():
         if document['schema_version'] == 1 and name in ('audit_output', 'log_level') and isinstance(value, str):
             value = {'readable': 'concise', 'native': 'verbose'}.get(value, value)
+        if name in incidents.LIMITS and type(value) is not int:
+            raise runtime_errors.CheckError("Fault limits must be exact integers")
         if name == "retries" and type(value) is not int:
             raise runtime_errors.CheckError("Preference retries must be an integer from 0 through 5")
         parsed[name] = setting_value(name, value)
@@ -620,6 +631,8 @@ def validate_config(config, device=None):
             validate_setting_canonical(spec.name, getattr(config, spec.name))
         except argparse.ArgumentTypeError as exc:
             raise runtime_errors.CheckError(spec.name + ": " + str(exc)) from exc
+    if config.fault_write_rounds > config.fault_rounds:
+        raise runtime_errors.CheckError("Fault write rounds cannot exceed all fault rounds")
     if invocation:
         if config.log_level == 'none' and config.log_path is not None:
             raise runtime_errors.CheckError("An explicit log path conflicts with log level none")

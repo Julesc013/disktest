@@ -138,6 +138,11 @@ class ProcedureSelections:
     full_compare: bool = False
     preserve_data: bool = False
     retries: int = 2
+    fault_rounds: int = 10
+    fault_write_rounds: int = 3
+    fault_incident_seconds: int = 900
+    fault_regions: int = 32
+    fault_total_seconds: int = 7200
     read_engine: str = "auto"
     read_engine_policy: str = "preferred"
     read_depth: int = 0
@@ -258,6 +263,7 @@ class Config(ProcedureContext):
 MATERIAL_PARAMETER_FIELDS = (
     "sample_bytes", "scratch_bytes", "self_test", "self_test_origin", "timeout", "selftest_timeout",
     "poll_seconds", "max_temperature", "recovery", "retries", "read_engine", "read_engine_policy",
+    "fault_rounds", "fault_write_rounds", "fault_incident_seconds", "fault_regions", "fault_total_seconds",
     "read_depth", "discard", "remove", "watch_seconds", "stall_seconds",
     "cooldown_seconds", "brand", "platform", "target_system", "part_number",
     "full_read_required", "full_compare", "preserve_data",

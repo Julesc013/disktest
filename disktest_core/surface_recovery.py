@@ -250,3 +250,57 @@ def health_windows(before, after, device):
         if len(windows) == 2:
             break
     return windows
+
+
+def incident_read_eligible(result, logical, runner=None):
+    """Only a settled direct data read/short transfer; explicit path faults hold."""
+    import json
+    import errno
+    if (result is None or result.actor_state != "terminated" or result.cleanup_causes
+            or result.truncated or result.interrupted or result.timed_out or result.skipped
+            or result.stop_kind or result.returncode < 0):
+        return False
+    scope = checked_extent(result.argv, logical)
+    if scope is None or scope.mode not in ("read", "compare"):
+        return False
+    if runner is not None and (runner.active is not None or runner.blocked_reason
+            or runner.stop_reason or runner.quit_confirmed or runner.ui.audit_failed
+            or runner.ui.output_failed or runner.ui.log_failed):
+        return False
+    if result.returncode == 0:
+        return True  # Caller independently requires incomplete exact proof.
+    text = command_contracts.command_failure_text(result)
+    if re.search(r"transport|connection reset|no such device|timed? ?out|permission denied|device or resource busy", text):
+        return False
+    causes = set(command_contracts.command_failure_causes(result))
+    if causes - {"path-or-media", "command", "media", "io"}:
+        return False
+    if result.argv[0] == "dd":
+        return bool(re.search(r"(?:^|\n)dd: error reading .+: (?:input/output error|no data available)(?:\n|$)", text))
+    try:
+        data = json.loads(result.stdout)
+        jobs = data.get("jobs") if isinstance(data, dict) else None
+        err = jobs[0].get("error") if isinstance(jobs, list) and len(jobs) == 1 and isinstance(jobs[0], dict) else None
+    except (ValueError, TypeError, RecursionError):
+        err = None
+    return type(err) is int and err in (errno.EIO, errno.ENODATA) or bool(
+        re.search(r"(?:^|\n)fio: .*input/output error.*read offset=\d+", text))
+
+
+def incident_subread(original, logical, start, length):
+    """A same-mode exact subrange of the retained initial native request."""
+    import math
+    scope = extent(original, logical)
+    if (scope.mode not in ("read", "compare") or type(start) is not int or type(length) is not int
+            or start % logical or length <= 0 or length % logical
+            or start < scope.offset or start + length > scope.offset + scope.length):
+        raise runtime_errors.CheckError("Incident read exceeds its original exact read scope")
+    argv = resize(original, scope, start, length)
+    if argv[0] == "fio":
+        block = math.gcd(scope.block, math.gcd(length, start if start else scope.block))
+        argv = ["--bs=%s" % block if p.startswith("--bs=") else p for p in argv]
+    candidate = extent(argv, logical)
+    if (candidate.endpoint, candidate.mode, candidate.offset, candidate.length) != (
+            scope.endpoint, scope.mode, start, length):
+        raise runtime_errors.CheckError("Incident read builder changed the requested extent")
+    return argv

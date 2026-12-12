@@ -26,6 +26,7 @@ from . import disk_health
 from . import recording
 from . import health_observation
 from . import dispatch
+from . import incidents
 from . import evidence_ledger
 from . import linux_discovery
 from . import log_backing
@@ -89,6 +90,11 @@ class Execution:
         self.kernel_seen = set()
         self.optional_unavailable = {}
         self.recovery = recovery_control.recovery_controller(runner, config)
+        self.fault_budget = incidents.Budget(config)
+        self.current_incident = None
+        self._incident_origins = set()
+        self._previous_status_context = getattr(runner, "status_context", None)
+        runner.status_context = self.status_context
         self.outcome.recovery_events = self.recovery.events
         self.active_step = None
         self._stage_sources = []
@@ -637,7 +643,9 @@ class Execution:
         if result.returncode != 0:
             kind = command_contracts.command_failure_kind(result)
             finding = self.finding(kind, "Native command failed", evidence=command_contracts.command_evidence(result))
-            if "path-or-media" in command_contracts.command_failure_causes(result):
+            if "path-or-media" in command_contracts.command_failure_causes(result) and not (
+                    self.active_step is not None and self.active_step.key in ("read", "compare")
+                    and surface_recovery.incident_read_eligible(result, self.device.logical, self.runner)):
                 self.outcome.path_fault = True
             error = runtime_errors.CheckError("Command failed with status %s: %s" % (result.returncode, shlex.join(argv)))
             error.command_result, error.finding_id = result, finding["id"]
@@ -1120,6 +1128,175 @@ class Execution:
                 os.close(fd)
                 del self.pinned[path]
 
+    def incident_notice(self, item, state, reason, **extra):
+        item.state, item.reason = state, reason
+        info = {"id": item.identifier, "state": state, "reason": reason,
+                "range_start": item.start, "range_bytes": item.end - item.start,
+                "round": item.rounds, "round_limit": self.fault_budget.limits["fault_rounds"],
+                "remaining_seconds": self.fault_budget.remaining(item)}
+        info.update(extra)
+        self.ui.event("incident.transition", info, "normal")
+        self.current_incident = item
+
+    def status_context(self):
+        step = self.active_step.key if self.active_step else ""
+        kind = {"zero": "persist", "read": "read", "compare": "compare"}.get(step)
+        confirmed = 0
+        if kind:
+            current = getattr(self.evidence, "stage_current_ranges", None)
+            ranges = current(step, kind) if current else self.evidence._stage_ranges.get((step, kind), ())
+            confirmed = result_model.coverage_bytes(ranges)
+        item = self.current_incident
+        row = {"stage": self.active_step.title if self.active_step else "Procedure boundary",
+               "confirmed_bytes": confirmed, "total_bytes": self.device.size if kind else 0,
+               "holes_bytes": max(0, self.device.size - confirmed) if kind else 0}
+        if item and item.state not in ("recovered", "remediated"):
+            row.update(incident_id=item.identifier, reason=item.reason, round=item.rounds,
+                       round_limit=self.fault_budget.limits["fault_rounds"],
+                       remaining_seconds=self.fault_budget.remaining(item),
+                       next_action="Complete bounded verification before continuing")
+        return row
+
+    def fault_read_result(self, result, target, *, start=None, length=None):
+        """Accept exact proof from one independently owned completed read."""
+        from . import completion_checks
+        self.evidence.source(result)
+        scope = surface_recovery.extent(result.argv, self.device.logical)
+        if scope.endpoint != target or start is not None and scope.offset != start or length is not None and scope.length != length:
+            raise runtime_errors.CheckError("Read proof changed its exact request")
+        kind = "compare" if scope.mode == "compare" else "read"
+        completion_checks.validate_range_completion(kind, scope.offset, scope.length, [result],
+            {"endpoint": target, "parent_endpoint": target, "base_offset": 0,
+             "extent": self.device.size}, self.evidence.target)
+        return scope
+
+    def fault_read_attempt(self, item, route, original, start, length):
+        """Dispatch one bounded same-effect read, with no recursive recovery."""
+        cmd = surface_recovery.incident_subread(original.argv, self.device.logical, start, length)
+        self.fault_budget.charge(item)
+        self.incident_notice(item, "checking", "Verifying the affected read range", next_action="Fresh exact read")
+        result = self.recovery.dispatch(route, cmd,
+            lambda: self.runner.run(cmd, timeout=self.fault_budget.request(item, 600)),
+            before_launch=self.gate, repeat_reason="Independent exact range confirmation")
+        self.watch_target(force=True)
+        item.sources.append(result.provenance.command_id)
+        if not surface_recovery.incident_read_eligible(result, self.device.logical, self.runner):
+            if result.returncode != 0 or result.interrupted or result.timed_out or result.skipped:
+                raise runtime_errors.CheckError("Replacement read has unresolved or different custody/cause")
+        try:
+            self.fault_read_result(result, self.target(), start=start, length=length)
+        except runtime_errors.CheckError:
+            return result, False
+        return result, True
+
+    def recover_read_incident(self, original, finding, target):
+        """Re-prove a settled read failure without inferring a media defect."""
+        if (not self.active_step or self.active_step.key not in ("read", "compare")
+                or target != self.target() or not self.base_config.approved_plan_digest
+                or self._topology_pending or self.partition is not None
+                or self.outcome.stopped_unsafe or self.outcome.media_failed or self.outcome.path_fault
+                or not surface_recovery.incident_read_eligible(original, self.device.logical, self.runner)):
+            return False
+        self.evidence.source(original, successful=False)
+        scope = surface_recovery.extent(original.argv, self.device.logical)
+        if scope.endpoint != target or scope.offset + scope.length > self.device.size:
+            return False
+        if original.returncode == 0:
+            try:
+                self.fault_read_result(original, target)
+            except runtime_errors.CheckError:
+                pass
+            else:
+                return False
+        start, length, _ = surface_recovery.fault_window(original, self.device.logical) or (
+            scope.offset, scope.length, "original failed extent; no localized address")
+        item = self.fault_budget.incident(self.evidence.target.epoch, start, length, self.device.size)
+        self._incident_origins.add(original.provenance.command_id)
+        route = self.recovery.route("fault-observation", original, self.evidence.target.epoch,
+             "Investigate the settled failed read with bounded exact observations; no new write is authorized")
+        if route.kind != "fault-observation":
+            return False
+        with self.fault_budget.investigation(item):
+            route.deadline_monotonic = time.monotonic() + self.fault_budget.remaining(item)
+            if not self.fault_budget.available(item):
+                self.incident_notice(item, "unresolved", "Fault investigation allowance exhausted")
+                return False
+            try:
+                self.recovery.authorize(route)
+            except dispatch.RecoveryDenied:
+                return False
+            self.incident_notice(item, "diagnosing", "Original read failed; current drive and path cause unresolved",
+                                 causes=command_contracts.command_failure_causes(original))
+            self.kernel_evidence()
+            if self.outcome.path_fault or self.outcome.media_failed or self.outcome.stopped_unsafe:
+                return False
+            self.gate()
+            pre_health = getattr(self.probe, "last_smart_result", None)
+            if pre_health is None:
+                return False
+            accepted, stable, failures = [], [], 0
+            while len(stable) < 2 and self.fault_budget.available(item):
+                result, valid = self.fault_read_attempt(item, route, original, start, length)
+                if not valid:
+                    stable, failures = [], failures + 1
+                    if failures >= 2:
+                        break
+                else:
+                    stable.append(result)
+            if len(stable) < 2:
+                self.incident_notice(item, "unresolved", "Repeated exact recheck did not establish stability")
+                return False
+            # Re-prove every remaining byte of the failed native request.
+            # Independently settled work intervenes before the final recheck.
+            for s, n in ((scope.offset, start - scope.offset),
+                         (start + length, scope.offset + scope.length - start - length)):
+                if n <= 0:
+                    continue
+                if not self.fault_budget.available(item):
+                    return False
+                result, valid = self.fault_read_attempt(item, route, original, s, n)
+                if not valid:
+                    self.incident_notice(item, "unresolved", "An independent remainder could not be verified")
+                    return False
+                accepted.append(result)
+            if not self.fault_budget.available(item):
+                return False
+            result, valid = self.fault_read_attempt(item, route, original, start, length)
+            if not valid:
+                self.incident_notice(item, "unresolved", "Later verification did not succeed")
+                return False
+            stable.append(result)
+            accepted.append(result)
+            self.gate()
+            post_health = getattr(self.probe, "last_smart_result", None)
+            self.kernel_evidence()
+            kernel = getattr(self, "_kernel_observation", None)
+            if (self.outcome.path_fault or self.outcome.media_failed or self.outcome.stopped_unsafe
+                    or post_health is None or self.fault_budget.remaining(item) <= 0
+                    or not self.runner.simulated and kernel is None
+                    or any(f["state"] not in self.evidence.CLOSED_STATES and f is not finding
+                           and f["category"] in ("connection", "media", "path-or-media", "kernel-attribution")
+                           for f in self.outcome.findings)):
+                self.incident_notice(item, "unresolved", "Current health, path or collection evidence does not permit closure")
+                return False
+            self._stage_sources = [r for r in self._stage_sources if r is not original]
+            for replacement in accepted:
+                rscope = surface_recovery.extent(replacement.argv, self.device.logical)
+                if scope.mode == "compare":
+                    self.record_range("compare", rscope.offset, rscope.length, replacement, target)
+                self.record_range("read", rscope.offset, rscope.length, replacement, target)
+                self._stage_sources.append(replacement)
+            evidence = {"remedy": "incident-read-recovery", "incident_id": item.identifier,
+                        "stable_ids": [r.provenance.command_id for r in stable],
+                        "accepted_ids": [r.provenance.command_id for r in accepted],
+                        "health_ids": [pre_health.provenance.command_id, post_health.provenance.command_id],
+                        "kernel_id": kernel.provenance.command_id if kernel else "",
+                        "range_start": start, "range_bytes": length}
+            self.resolve_finding(finding, "Three independent confirmations and all remaining exact read bytes were proved; original fault retained",
+                                 evidence)
+            self.incident_notice(item, "recovered", "Stable exact read and restored coverage verified; continuing original procedure")
+            return True
+
     def dd_read(self, target, size, count_full=True):
         # Direct helper callers retain one exact range; an approved full-read
         # stage uses checkpoints so a stopped worker need not repeat the disk.
@@ -1142,6 +1319,9 @@ class Execution:
         except runtime_errors.CheckError as exc:
             failed = getattr(exc, "command_result", None)
             if not command_contracts.fio_read_initialization_rejected(argv, failed, self.runner):
+                finding = next((f for f in self.outcome.findings if f["id"] == getattr(exc, "finding_id", None)), None)
+                if finding is not None and count_full and self.recover_read_incident(failed, finding, target):
+                    return
                 raise
             if self.config.read_engine_policy == "strict":
                 reason = ("Strict read-engine selection: initialization was rejected before transfer; "
@@ -1169,17 +1349,19 @@ class Execution:
                 raise exc
             self.ui.say("Async read initialization was rejected. Retried the same read-only range with psync/depth 1; no writes are added.", "RECOVERY")
             self.read_backend_fallback = True
-        scope = surface_recovery.extent(result.argv, self.device.logical)
+        try:
+            scope = self.fault_read_result(result, target)
+        except runtime_errors.CheckError:
+            finding = self.finding("range-incomplete", "Native status did not establish exact read coverage",
+                                   evidence=command_contracts.command_evidence(result))
+            if count_full and self.recover_read_incident(result, finding, target):
+                return
+            raise
         length, completed_offset = scope.length, scope.offset
         if result.argv[0] == "fio":
             data = command_output.parse_fio_result(result)
-            command_builders.fio_coverage(data, length, "read")
             for line in command_output.fio_result_lines(data):
                 self.ui.text(line, minimum='verbose')
-        else:
-            matches = re.findall(r"(?:^|[\r\n])(\d+) bytes[^\r\n]*copied", result.stderr + result.stdout)
-            if not matches or int(matches[-1]) != length:
-                raise runtime_errors.CheckError("dd did not prove exact requested byte coverage")
         if recovered_finding is not None:
             self.resolve_finding(recovered_finding, "Equivalent synchronous read proved the exact approved range after asynchronous initialization was rejected",
                                  dict(command_contracts.command_evidence(result), remedy="compatibility", range_start=completed_offset, range_bytes=length))
@@ -1799,6 +1981,8 @@ class Execution:
         self.finalize_action("final summary", self.summary)
         # Retire only this execution's ports. Never overwrite an independently
         # installed later owner while settling an older execution.
+        if self.runner.active is None and getattr(self.runner, "status_context", None) == self.status_context:
+            self.runner.status_context = self._previous_status_context
         if self.runner.active is None and self.runner.resume_check == self.resume_guard:
             self.runner.resume_check = self._previous_observer_ports[0]
         if self.runner.active is None and self.runner.tick_check == self.watch_target:
@@ -1871,7 +2055,7 @@ class Execution:
                 stage_started = time.monotonic()
                 self.runner.operation_label = step.title
                 self.checkpoint_session(stage=step.key)
-                complete = {key.split(":", 1)[0] for key in self.outcome.completed}
+                complete = {key for key in self.outcome.completed if ":" not in key}
                 unavailable = [key for key in step.depends_on if key not in complete]
                 if unavailable:
                     self.record_stage_terminal(step, "NOT RUN", reason="Incomplete prerequisites: " + ", ".join(unavailable))
@@ -2195,6 +2379,8 @@ class Execution:
 
     def investigate_range(self, result=None):
         result = result if result is not None else getattr(self, "last_result", None)
+        if (getattr(getattr(result, "provenance", None), "command_id", None) in self._incident_origins):
+            return False
         if (not self.active_step or self.active_step.key not in ("read", "compare", "zero", "front", "tail")
                 or result is None or result.interrupted or result.timed_out or result.truncated or result.skipped
                 or result.actor_state != "terminated" or result.cleanup_causes or result.returncode == 0

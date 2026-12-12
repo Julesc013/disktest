@@ -196,6 +196,17 @@ class RecoveryController:
                         and surface_recovery.allowed_zero_retest(original, argv, target))
             if not allowed:
                 raise runtime_errors.CheckError("Surface recovery would expand or change the reviewed native effect")
+        elif route.kind == "fault-observation":
+            target = getattr(self.runner, "target_context", None)
+            original = getattr(self.runner, "_terminal_sources", {}).get(route.original_command)
+            if (before_launch is None or target is None or original is None or target.epoch != route.target_epoch
+                    or not surface_recovery.incident_read_eligible(original, target.logical, self.runner)):
+                raise runtime_errors.CheckError("Incident observation needs its settled original read and fresh gate")
+            self.runner.terminal_observation(original, target)
+            requested = surface_recovery.extent(argv, target.logical)
+            if (list(argv) != surface_recovery.incident_subread(original.argv, target.logical, requested.offset, requested.length)
+                    or route.deadline_monotonic is None or route.attempts >= 64):
+                raise runtime_errors.CheckError("Incident read would exceed its owned range or request bound")
         elif route.kind == "persistence-repeat":
             target = getattr(self.runner, "target_context", None)
             original = getattr(self.runner, "_terminal_sources", {}).get(route.original_command)
@@ -227,7 +238,7 @@ class RecoveryController:
                 reason = "Previous identical command has no settled dispatch receipt"
                 self.event(route, "not-admitted", reason=reason, argv=list(argv))
                 raise dispatch.RecoveryDenied(reason)
-        if repeated and route.kind not in dispatch.POLL_ROUTES | dispatch.REPEATED_ROUTES:
+        if repeated and route.kind not in dispatch.POLL_ROUTES | dispatch.REPEATED_ROUTES | {"fault-observation"}:
             # Syntax alternatives cannot cycle. Only an explicitly justified
             # bounded diagnostic confirmation may repeat an identical query.
             reason = ("This command was already tried for the same diagnostic question"
@@ -237,6 +248,8 @@ class RecoveryController:
             if reason:
                 self.event(route, "not-admitted", reason=reason, argv=list(argv))
                 raise dispatch.RecoveryDenied(reason)
+        if repeated and route.kind == "fault-observation" and not repeat_reason:
+            raise dispatch.RecoveryDenied("Repeated incident observation needs a documented reason")
         route.attempts += 1
         self.used += 1
         route.attempted_argv.append(arguments)

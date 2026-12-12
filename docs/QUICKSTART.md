@@ -93,11 +93,7 @@ python3 -I -S install.py --scope custom --prefix "$HOME/Scripts/disktools"
 
 Add `--apply` after reviewing the preview. Its command will be at `$HOME/Scripts/disktools/bin/disktest`. Choose `--scope portable` for a complete movable prefix; the original absolute interpreter must remain available. Reinstall explicitly to select an interpreter if moving to another host. No shell alias is necessary.
 
-For an administrator-managed bench, put the verified complete source and interpreter in administrator-controlled paths (not a writable downloads directory). An administrator can preview the following, then repeat with `--apply` only if appropriate:
-
-```sh
-sudo /usr/bin/python3 -I -S install.py --scope system
-```
+For an administrator-managed bench, use the [verified ZIP entry and single confirmation in the installation guide](INSTALLATION.md#first-workshop-system-installation). Supply the actual downloaded archive and its independently reviewed release digest. The command validates and stages the selected installer before execution with the trusted system interpreter; you need no guessed internal archive path.
 
 The default system entry is `/usr/local/bin/disktest`. It is not a setuid program and installs no sudoers rules. **Do not elevate the ordinary user installation, a user-writable interpreter/source tree, shell alias or a user venv.** The workbench needs its own independently reviewed permissions, target and effects. The system preview needs a trusted path; a refusal is not an instruction to disable its trust checks.
 

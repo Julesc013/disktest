@@ -372,7 +372,8 @@ def local_remedy_envelope(device, config, policy, steps):
             or device.readonly or device.protocol not in ("ata", "scsi")
             or disk_health.block_geometry_reason(device) or device.telemetry_limitations
             or type(physical) is not int or not 512 <= physical <= 65536 or physical % device.logical
-            or not config.tool_snapshot):
+            or not config.tool_snapshot or device.block_geometry.get("ioctl_verified") is not True or
+            device.block_geometry.get("physical") != physical or device.block_geometry.get("alignment_offset") != 0):
         return None
     tools = {"dd", "fio", "blockdev", "journalctl",
              "sg_sync" if device.sg or device.protocol == "scsi" else "hdparm"}

@@ -759,6 +759,9 @@ class EvidenceLedger:
             if source_key in self._range_sources:
                 raise runtime_errors.CheckError("This command already supplied that completion kind")
             predicate = completion_checks.validate_range_completion(kind, start, length, sources, scope, self.target, step)
+            if step == "read" and kind in ("write", "persist", "compare"):
+                from . import local_remedy
+                local_remedy.validate_read_stage_mutation_proof(self, kind, start, length, sources)
             if any(identifier in self._source_steps and self._source_steps[identifier] != step for identifier in ids):
                 raise runtime_errors.CheckError("A native observation cannot supply evidence to another stage")
             observed_at = records[0]["provenance"]["started_monotonic"]

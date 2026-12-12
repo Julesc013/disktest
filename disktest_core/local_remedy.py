@@ -5,7 +5,6 @@ physical root cause or firmware remapping. An unsuccessful correction retains
 its original incident and incomplete evidence. No cross-invocation authority.
 """
 import dataclasses
-import time
 from pathlib import Path
 
 from . import command_builders, command_contracts, disk_health, health_observation
@@ -91,11 +90,16 @@ def groups(ledger, device, kernel, endpoint):
     return [(dataclasses.asdict(group), [records[i] for i in group.indices]) for group in decoded]
 
 
-def current_medium(group, records, start, length, failed_ids):
+def current_medium(group, records, start, length, failed_ids, exact=False):
+    request_start, request_length, reported = (group.get(k) for k in
+        ("request_start", "request_bytes", "reported_byte"))
     if (group.get("attribution") != "command-interval-candidate" or
             group.get("command_id") not in failed_ids or tuple(group.get("causes", ())) != ("media",) or
-            group.get("direction") != "read" or group.get("request_start") != start or
-            group.get("request_bytes") != length or group.get("reported_byte") != start):
+            group.get("direction") != "read" or
+            type(request_start) is not int or type(request_length) is not int or type(reported) is not int or
+            not request_start <= start < start + length <= request_start + request_length or
+            not start <= reported < start + length or
+            exact and (request_start, request_length) != (start, length)):
         return False
     messages = "\n".join(row["message"] for row in records)
     return ("Sense Key : Medium Error [current]" in messages and
@@ -107,7 +111,7 @@ def media_set(ledger, device, kernel, target, start, length, original_id, exact_
               failed_ids, finding_ids):
     decoded = groups(ledger, device, kernel, target)
     candidates = [(group, rows) for group, rows in decoded
-                  if current_medium(group, rows, start, length, failed_ids)]
+                  if current_medium(group, rows, start, length, failed_ids, exact=group.get("command_id") == exact_id)]
     need({group["command_id"] for group, _rows in candidates} == set(failed_ids),
          "not every independently failed request has the same complete owned medium observation")
     need(original_id in failed_ids and exact_id in failed_ids and original_id != exact_id,
@@ -186,7 +190,8 @@ def guard(engine):
     # The reviewed read is now a possible *write*; newly acquired telemetry
     # gaps, children or signatures cannot be treated as ordinary read limits.
     need(not current.children and not current.mounts and not current.holders and
-         not current.telemetry_limitations and not current.diagnostic_gap and not current.readonly and
+         current.usage_checked and current.signature_probe_complete and not current.storage_signatures and
+         current.selftest_active is False and not current.telemetry_limitations and not current.diagnostic_gap and not current.readonly and
          current.physical == engine.device.physical and current.block_geometry == engine.device.block_geometry,
          "fresh parent custody/telemetry/geometry differs")
     need(not plan_model.operation_gate_reasons(current, engine.base_config, "read"), "current read procedure disallowed")
@@ -211,6 +216,38 @@ def validate_effect(engine, argv, authority):
          "command/effect exceeds the reviewed precise scope")
     need(history.local_authorities.get(authority.incident_id) == dataclasses.asdict(authority),
          "durable local authority was not recorded before launch")
+    # Recheck the actual retained proofs here, not merely the private token
+    # that proposed them. A fabricated/copy-only intent is not a dispatch permit.
+    ledger = engine.evidence
+    original, original_record = source(ledger, authority.original_id, False)
+    failed_range(ledger, original, engine.target(), authority.start, authority.length)
+    exact, _ = source(ledger, authority.exact_id, False, original_record["provenance"]["finished_monotonic"])
+    failed_range(ledger, exact, engine.target(), authority.start, authority.length, exact=True)
+    receipt = exact.dispatch_receipt
+    route = next((r for r in engine.recovery.routes.values() if r.identifier == exact.recovery_route_id), None)
+    need(route is not None and route.kind == "fault-observation" and route.original_command == authority.original_id and
+         receipt is not None and receipt.settled and exact.recovery_owner_id == engine.recovery.identifier and
+         engine.recovery.dispatch_receipts.get(receipt.reservation_id) == receipt,
+         "precise reproduction has no independently settled same-effect diagnostic receipt")
+    for identifier in authority.failed_ids:
+        failed, _ = source(ledger, identifier, False)
+        failed_range(ledger, failed, engine.target(), authority.start, authority.length, exact=identifier == authority.exact_id)
+    kernel, kernel_record = source(ledger, authority.kernel_id, since=exact.provenance.finished_monotonic)
+    media_set(ledger, engine.device, kernel, engine.target(), authority.start, authority.length,
+              authority.original_id, authority.exact_id, authority.failed_ids, authority.finding_ids)
+    baseline, _ = source(ledger, authority.health_id, since=kernel_record["provenance"]["finished_monotonic"])
+    previous, _ = health(ledger, engine.device, baseline)
+    engine.kernel_evidence()
+    latest = engine._kernel_observation
+    need(latest is not None and not (engine.outcome.path_fault or engine.outcome.media_failed or engine.outcome.stopped_unsafe),
+         "current kernel/path evidence no longer permits correction")
+    media_set(ledger, engine.device, latest, engine.target(), authority.start, authority.length,
+              authority.original_id, authority.exact_id, authority.failed_ids, authority.finding_ids)
+    fresh, _ = health(ledger, engine.device, engine.probe.last_smart_result)
+    need(not any(disk_health.compare_health(previous, fresh)),
+         "new or incomparable telemetry at conditional launch boundary")
+    need(all(row["id"] in authority.finding_ids or row["category"] not in MATERIAL for row in ledger.open_findings()),
+         "another unresolved finding blocks local correction")
     engine._local_remedy_authority = None  # consumed even if a launch then fails
 
 
@@ -229,13 +266,19 @@ def try_remedy(engine, item, route, original, finding, failed, target, pre_healt
         decoded = groups(ledger, engine.device, initial_kernel, target)
         related = [(g, rows) for g, rows in decoded if g.get("command_id") == original_id]
         need(len(related) == 1, "initial failure has no unique attributed medium request")
-        start, length = related[0][0].get("request_start"), related[0][0].get("request_bytes")
+        reported = related[0][0].get("reported_byte")
+        length = envelope["physical_bytes"]
+        need(type(reported) is int and reported >= 0, "current request has no uniquely associated reported byte")
+        start = reported // length * length
         candidate = surface_recovery.fault_window(original, engine.device.logical)
-        need(type(start) is int and length == envelope["physical_bytes"] and
-             start % length == 0 and 0 <= start < start + length <= engine.device.size and
-             candidate is not None and candidate[0] == start and item.start <= start < start + length <= item.end and
-             current_medium(*related[0], start, length, {original_id}),
-             "kernel request/independent candidate does not identify one precise aligned physical-sized interval")
+        # A native CDB may cover much more than one physical block. Its
+        # uniquely associated sector can nominate a block *within* the
+        # original candidate, but never authorizes writing it without the
+        # independent exact failed request/medium observation below.
+        need(0 <= start < start + length <= engine.device.size and
+             candidate is not None and candidate[0] <= start < start + length <= candidate[0] + candidate[1] and
+             item.start <= start < start + length <= item.end and current_medium(*related[0], start, length, {original_id}),
+             "kernel request/independent candidate does not nominate one precise aligned physical-sized interval")
         for result in [original] + failed:
             failed_range(ledger, result, target, start, length)
         # An initial failed broad read is not sufficient. Independently fail
@@ -335,9 +378,29 @@ def try_remedy(engine, item, route, original, finding, failed, target, pre_healt
         validate_closure(ledger, ledger._owned_finding(row), "resolved", proof)
     for row in chosen:
         engine.resolve_finding(row, "Authorized local logical overwrite, both barriers, independent zero comparison, three distinct stable reads and complete original read coverage verified; no remapping claim", proof)
+    engine.outcome.final_state = "unpartitioned; authorized local zero correction verified at byte %d (%d bytes); not sanitized" % (start, length)
     engine.incident_notice(item, "remediated", "Localized correction and complete read coverage verified; original incident preserved")
     history.checkpoint()
     return True
+
+
+def validate_read_stage_mutation_proof(ledger, kind, start, length, sources):
+    """A read stage cannot gain write/persist/compare credit by a generic result."""
+    history = history_for(ledger)
+    authorities = [a for a in history.local_authorities.values()
+                   if (a.get("start"), a.get("length")) == (start, length)]
+    need(len(authorities) == 1, "read-stage effect lacks a unique durable conditional authorization")
+    authority = authorities[0]
+    effects = [e for e in ledger._effects if e["step"] == "read" and
+               (e["start"], e["end"]) == (start, start+length) and e["argv"] == authority["argv"] and
+               e["command_id"]]
+    need(len(effects) == 1, "read-stage effect lacks recorded predispatch mutation intent and settled matching write")
+    if kind == "write":
+        need(len(sources) == 1 and source_id(sources[0]) == effects[0]["command_id"], "unowned write proof")
+    else:
+        result = ledger.runner.terminal_source(effects[0]["command_id"])
+        need(all(r.provenance.started_monotonic >= result.provenance.finished_monotonic for r in sources),
+             "read-stage persistence/compare predates the own admitted write")
 
 
 def validate_closure(ledger, finding, state, proof):

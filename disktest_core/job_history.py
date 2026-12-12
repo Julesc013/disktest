@@ -172,10 +172,15 @@ class JobHistory:
                 authority.get("target_epoch") != self.target_epoch or
                 authority.get("plan_digest") != self.approved_plan_digest):
             raise runtime_errors.CheckError("Conditional local authority differs from this reviewed job")
-        self.checkpoint()
-        self._append("incident.local-authority", authority)
-        import copy
-        self.local_authorities[authority["incident_id"]] = copy.deepcopy(authority)
+        try:
+            self.checkpoint()
+            self._append("incident.local-authority", authority)
+            import copy
+            self.local_authorities[authority["incident_id"]] = copy.deepcopy(authority)
+        except BaseException as exc:
+            if self.enabled:
+                self._failed(exc)
+            raise
 
     def accept_event(self, event):
         data = event.as_dict()

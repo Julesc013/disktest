@@ -29,6 +29,9 @@ class MediumRunner(ReadFaultRunner):
     def __init__(self, scenario, ui, fault="medium"):
         super().__init__(scenario, ui)
         self.device.sys_path = "/sys/devices/SYNTHETIC/host8/target8:0:1/8:0:1:0/block/sdz"
+        self.device.block_geometry = {"logical": self.device.logical, "physical": self.device.physical,
+                                      "size": self.device.size, "source": "synthetic verified geometry",
+                                      "ioctl_verified": True, "alignment_offset": 0}
         self.fault = fault
         self.kernel_rows = []
         self.local_writes = []
@@ -37,7 +40,8 @@ class MediumRunner(ReadFaultRunner):
 
     def telemetry(self, *args, **kwargs):
         obj = super().telemetry(*args, **kwargs)
-        if getattr(self, "fault", "") == "telemetry" and getattr(self, "failures", 0):
+        if ((getattr(self, "fault", "") == "telemetry" and getattr(self, "failures", 0)) or
+                (getattr(self, "fault", "") == "post-telemetry" and getattr(self, "marker", False))):
             for row in obj.get("ata_smart_attributes", {}).get("table", ()):
                 if row.get("id") == 199:
                     row["raw"]["value"] = 1
@@ -71,13 +75,33 @@ class MediumRunner(ReadFaultRunner):
         # same-location tagless report in the parser's 250ms association window.
         if self.kernel_rows and span and span[0] <= LOCATION < sum(span) and self.persistent:
             time.sleep(0.26)
-        result = super()._run(argv, **kwargs)
+        if self.fault == "broad" and span and span[0] <= LOCATION < sum(span) and self.persistent:
+            # Native dd's terminal transfer count is an approximation before
+            # the CDB's reported block. The independent kernel records below
+            # place the error inside, not at the start of, a larger request.
+            self.read_attempts.append(span)
+            self.failures += 1
+            self.history.append(list(argv))
+            p = self.command_started(argv)
+            self.dispatch_entered(argv, p.command_id)
+            amount = max(0, LOCATION - span[0] - 2 * BLOCK)
+            result = self.command_finished(models.CommandResult(list(argv), 1, stderr=(
+                "dd: error reading synthetic: Input/output error\n%d bytes copied, 1 s\n" % amount)), p)
+        else:
+            result = super()._run(argv, **kwargs)
         if span and result.returncode and span[0] <= LOCATION < sum(span) and self.fault != "ambiguous":
             # A virtual request of exactly one physical block. A wrong endpoint or
             # oversized CDB is not a permitted correction even if a read failed.
             start = LOCATION + (BLOCK if self.fault == "wrong-range" else 0)
+            req_length, reported = BLOCK, start
+            if self.fault == "broad":
+                start = max(span[0], LOCATION - 2 * BLOCK)
+                req_length = min(sum(span), LOCATION + 4 * BLOCK) - start
+                reported = LOCATION + 512
+            if self.fault == "wrong-sector" and span == (LOCATION, BLOCK):
+                reported = LOCATION + BLOCK
             sector = self.device.logical
-            cdb = bytes([0x88, 0]) + (start // sector).to_bytes(8, "big") + (BLOCK // sector).to_bytes(4, "big") + bytes(2)
+            cdb = bytes([0x88, 0]) + (start // sector).to_bytes(8, "big") + (req_length // sector).to_bytes(4, "big") + bytes(2)
             base = len(self.kernel_rows)
             prefix = "sd 8:0:1:0: [sdz] tag#%d " % (100 + base)
             lines = [prefix + ("FAILED Result: hostbyte=DID_ERROR driverbyte=DRIVER_OK" if self.fault == "mixed"
@@ -85,12 +109,12 @@ class MediumRunner(ReadFaultRunner):
                      prefix + "Sense Key : Medium Error [current]",
                      prefix + "Add. Sense: Unrecovered read error",
                      prefix + "CDB: Read(16) " + cdb.hex(" "),
-                     "critical medium error, dev sdz, sector %d op 0x0:(READ)" % (start // 512)]
+                     "critical medium error, dev sdz, sector %d op 0x0:(READ)" % (reported // 512)]
             stamp = math.ceil(result.provenance.started_monotonic * 1e6)
             assert stamp <= result.provenance.finished_monotonic * 1e6
             for i, line in enumerate(lines):
                 self.kernel_rows.append(dict(MESSAGE=line, _BOOT_ID=BOOT, __MONOTONIC_TIMESTAMP=str(stamp),
-                    _SOURCE_MONOTONIC_TIMESTAMP=str(stamp), __CURSOR="fixture-%d" % (base + i)))
+                    _SOURCE_MONOTONIC_TIMESTAMP=str(stamp - (1_000_000 if self.fault == "clock" else 0)), __CURSOR="fixture-%d" % (base + i)))
         return result
 
 
@@ -102,6 +126,11 @@ class CapturedKernelExecution(execution_flow.Execution):
     terminals (including hashes and target contexts), and issues only synthetic
     native commands. Runtime does not treat invented simulation data as native.
     """
+    def required(self, argv, **kwargs):
+        if self.runner.fault == "authority-mismatch" and kwargs.get("local_authority"):
+            argv = [("count=%d" % (2 * BLOCK)) if x.startswith("count=") else x for x in argv]
+        return super().required(argv, **kwargs)
+
     def kernel_evidence(self):
         self.kernel_context = {"boot_id": BOOT, "cursor": "fixture-start", "start_us": 1}
         original_observations = self.runner.observations
@@ -166,9 +195,26 @@ class LocalRemedyTests(unittest.TestCase):
         self.assertTrue(any(f["state"] == "resolved" and f["events"][-1].get("evidence", {}).get("remedy")
                             == "incident-local-remedy" for f in out.findings))
         self.assertTrue(any(r["kind"] == "incident.transition" and r["payload"].get("state") == "remediated" for r in records))
+        auth, = [r for r in records if r["kind"] == "incident.local-authority"]
+        write, = [r for r in records if r["kind"] == "command.intent" and "if=/dev/zero" in r["payload"].get("argv", [])]
+        terminal, = [r for r in records if r["kind"] == "command.settled" and r["payload"].get("command_id") == write["payload"]["command_id"]]
+        proofs = [r for r in records if r["kind"] == "coverage.accepted" and r["payload"].get("step") == "read"]
+        self.assertTrue(auth["sequence"] < write["sequence"] < terminal["sequence"] < proofs[0]["sequence"])
+        self.assertEqual([r["payload"]["kind"] for r in proofs[:3]], ["write", "persist", "compare"])
+
+    def test_large_initial_cdb_and_approximate_count_require_same_reported_block_reproduction(self):
+        out, runner, text, engine, records = self.run_case(fault="broad")
+        self.assertEqual(runner.local_writes, [(LOCATION, BLOCK)], text[-2000:])
+        self.assertEqual(out.disposition, "pass", text[-2000:])
+        media = [f["evidence"] for f in out.findings if f["category"] == "media"]
+        self.assertTrue(any(f["request_start"] < LOCATION and f["request_bytes"] > BLOCK
+                            and f["reported_byte"] == LOCATION + 512 for f in media))
+        self.assertTrue(any(f["request_start"] == LOCATION and f["request_bytes"] == BLOCK
+                            and f["reported_byte"] == LOCATION + 512 for f in media))
 
     def test_ambiguous_wrong_range_mixed_and_missing_ledger_do_not_write(self):
-        for fault, ledger in (("ambiguous", True), ("wrong-range", True), ("mixed", True), ("telemetry", True), ("medium", False)):
+        for fault, ledger in (("ambiguous", True), ("wrong-range", True), ("mixed", True), ("telemetry", True), ("medium", False),
+                              ("clock", True), ("wrong-sector", True), ("authority-mismatch", True)):
             with self.subTest(fault=fault, ledger=ledger):
                 out, runner, _, _, _ = self.run_case(fault=fault, ledger=ledger)
                 self.assertEqual(runner.local_writes, [])
@@ -183,7 +229,7 @@ class LocalRemedyTests(unittest.TestCase):
                 self.assertNotEqual(out.disposition, "pass")
 
     def test_barrier_compare_and_late_failure_cannot_qualify(self):
-        for fault in ("barrier", "compare", "late"):
+        for fault in ("barrier", "compare", "late", "post-telemetry"):
             with self.subTest(fault=fault):
                 out, runner, _, _, _ = self.run_case(fault=fault)
                 self.assertEqual(runner.local_writes, [(LOCATION, BLOCK)])

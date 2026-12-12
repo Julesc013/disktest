@@ -1189,7 +1189,7 @@ class Execution:
                 "round": item.rounds, "round_limit": self.fault_budget.limits["fault_rounds"],
                 "remaining_seconds": self.fault_budget.remaining(item)}
         info.update(extra)
-        self.ui.event("incident.transition", info, "normal")
+        self.ui.event("incident.transition", info, "debug")
         self.current_incident = item
 
     def status_context(self):

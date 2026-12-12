@@ -1,0 +1,136 @@
+DiskTest RC10 W2/W5a source-bound baseline
+Source: 6edb40049a7cc39f1e0315c314defee09bff0595
+Python 3.12.16
+Command: python3 -B -m unittest discover -s tests -p 'test_rc10_proofs.py' -v
+Closed synthetic runners only; no physical I/O. Expected baseline failures.
+
+test_conflicting_clock_group_never_proves_command_attribution (test_rc10_proofs.FaultWitnesses.test_conflicting_clock_group_never_proves_command_attribution) ... FAIL
+test_enodata_read_is_a_candidate_fault (test_rc10_proofs.FaultWitnesses.test_enodata_read_is_a_candidate_fault) ... FAIL
+test_enodata_unrelated_text_is_not_a_device_failure (test_rc10_proofs.FaultWitnesses.test_enodata_unrelated_text_is_not_a_device_failure) ... ok
+test_missing_or_ambiguous_request_cannot_assign_tagless_sector (test_rc10_proofs.FaultWitnesses.test_missing_or_ambiguous_request_cannot_assign_tagless_sector) ... 
+  test_missing_or_ambiguous_request_cannot_assign_tagless_sector (test_rc10_proofs.FaultWitnesses.test_missing_or_ambiguous_request_cannot_assign_tagless_sector) (settings={'missing_cdb': True}) ... FAIL
+  test_missing_or_ambiguous_request_cannot_assign_tagless_sector (test_rc10_proofs.FaultWitnesses.test_missing_or_ambiguous_request_cannot_assign_tagless_sector) (settings={'ambiguous': True}) ... FAIL
+test_native_group_keeps_request_and_media_type (test_rc10_proofs.FaultWitnesses.test_native_group_keeps_request_and_media_type) ... 
+  test_native_group_keeps_request_and_media_type (test_rc10_proofs.FaultWitnesses.test_native_group_keeps_request_and_media_type) (logical=512) ... FAIL
+  test_native_group_keeps_request_and_media_type (test_rc10_proofs.FaultWitnesses.test_native_group_keeps_request_and_media_type) (logical=4096) ... FAIL
+test_source_clock_is_retained (test_rc10_proofs.FaultWitnesses.test_source_clock_is_retained) ... FAIL
+test_structured_fio_media_candidate_even_without_stderr (test_rc10_proofs.FaultWitnesses.test_structured_fio_media_candidate_even_without_stderr) ... FAIL
+test_crc_sample_cannot_supply_full_zero_comparison (test_rc10_proofs.ObligationWitnesses.test_crc_sample_cannot_supply_full_zero_comparison) ... FAIL
+test_cross_stage_barriers_cannot_persist_sample (test_rc10_proofs.ObligationWitnesses.test_cross_stage_barriers_cannot_persist_sample) ... FAIL
+test_real_plan_rejects_new_write_without_fresh_sample_proof (test_rc10_proofs.ObligationWitnesses.test_real_plan_rejects_new_write_without_fresh_sample_proof) ... FAIL
+test_real_plan_rejects_short_tail (test_rc10_proofs.ObligationWitnesses.test_real_plan_rejects_short_tail) ... FAIL
+test_real_plan_rejects_wrong_tail (test_rc10_proofs.ObligationWitnesses.test_real_plan_rejects_wrong_tail) ... FAIL
+test_real_plan_valid_tail_control (test_rc10_proofs.ObligationWitnesses.test_real_plan_valid_tail_control) ... ok
+test_same_stage_matching_barriers_positive_control (test_rc10_proofs.ObligationWitnesses.test_same_stage_matching_barriers_positive_control) ... ok
+test_zero_comparison_positive_control (test_rc10_proofs.ObligationWitnesses.test_zero_comparison_positive_control) ... ok
+
+======================================================================
+FAIL: test_conflicting_clock_group_never_proves_command_attribution (test_rc10_proofs.FaultWitnesses.test_conflicting_clock_group_never_proves_command_attribution)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests/test_rc10_proofs.py", line 187, in test_conflicting_clock_group_never_proves_command_attribution
+    self.assertEqual(len(rows), 1)
+AssertionError: 0 != 1
+
+======================================================================
+FAIL: test_enodata_read_is_a_candidate_fault (test_rc10_proofs.FaultWitnesses.test_enodata_read_is_a_candidate_fault)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests/test_rc10_proofs.py", line 111, in test_enodata_read_is_a_candidate_fault
+    self.assertIn("path-or-media", command_contracts.command_failure_causes(result))
+AssertionError: 'path-or-media' not found in ('command',)
+
+======================================================================
+FAIL: test_missing_or_ambiguous_request_cannot_assign_tagless_sector (test_rc10_proofs.FaultWitnesses.test_missing_or_ambiguous_request_cannot_assign_tagless_sector) (settings={'missing_cdb': True})
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests/test_rc10_proofs.py", line 196, in test_missing_or_ambiguous_request_cannot_assign_tagless_sector
+    self.assertTrue(media)
+AssertionError: [] is not true
+
+======================================================================
+FAIL: test_missing_or_ambiguous_request_cannot_assign_tagless_sector (test_rc10_proofs.FaultWitnesses.test_missing_or_ambiguous_request_cannot_assign_tagless_sector) (settings={'ambiguous': True})
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests/test_rc10_proofs.py", line 196, in test_missing_or_ambiguous_request_cannot_assign_tagless_sector
+    self.assertTrue(media)
+AssertionError: [] is not true
+
+======================================================================
+FAIL: test_native_group_keeps_request_and_media_type (test_rc10_proofs.FaultWitnesses.test_native_group_keeps_request_and_media_type) (logical=512)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests/test_rc10_proofs.py", line 174, in test_native_group_keeps_request_and_media_type
+    self.assertEqual(len(rows), 1)
+AssertionError: 4 != 1
+
+======================================================================
+FAIL: test_native_group_keeps_request_and_media_type (test_rc10_proofs.FaultWitnesses.test_native_group_keeps_request_and_media_type) (logical=4096)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests/test_rc10_proofs.py", line 174, in test_native_group_keeps_request_and_media_type
+    self.assertEqual(len(rows), 1)
+AssertionError: 4 != 1
+
+======================================================================
+FAIL: test_source_clock_is_retained (test_rc10_proofs.FaultWitnesses.test_source_clock_is_retained)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests/test_rc10_proofs.py", line 166, in test_source_clock_is_retained
+    self.assertEqual(records[0].get("source_monotonic_us"), 2500000)
+AssertionError: None != 2500000
+
+======================================================================
+FAIL: test_structured_fio_media_candidate_even_without_stderr (test_rc10_proofs.FaultWitnesses.test_structured_fio_media_candidate_even_without_stderr)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests/test_rc10_proofs.py", line 125, in test_structured_fio_media_candidate_even_without_stderr
+    self.assertIn("path-or-media", command_contracts.command_failure_causes(result))
+AssertionError: 'path-or-media' not found in ('command',)
+
+======================================================================
+FAIL: test_crc_sample_cannot_supply_full_zero_comparison (test_rc10_proofs.ObligationWitnesses.test_crc_sample_cannot_supply_full_zero_comparison)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests/test_rc10_proofs.py", line 84, in test_crc_sample_cannot_supply_full_zero_comparison
+    with self.assertRaises(runtime_errors.CheckError):
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: CheckError not raised
+
+======================================================================
+FAIL: test_cross_stage_barriers_cannot_persist_sample (test_rc10_proofs.ObligationWitnesses.test_cross_stage_barriers_cannot_persist_sample)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests/test_rc10_proofs.py", line 96, in test_cross_stage_barriers_cannot_persist_sample
+    with self.assertRaises(runtime_errors.CheckError):
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: CheckError not raised
+
+======================================================================
+FAIL: test_real_plan_rejects_new_write_without_fresh_sample_proof (test_rc10_proofs.ObligationWitnesses.test_real_plan_rejects_new_write_without_fresh_sample_proof)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests/test_rc10_proofs.py", line 72, in test_real_plan_rejects_new_write_without_fresh_sample_proof
+    self.assertIn("tail", outcome.required_missing)
+AssertionError: 'tail' not found in []
+
+======================================================================
+FAIL: test_real_plan_rejects_short_tail (test_rc10_proofs.ObligationWitnesses.test_real_plan_rejects_short_tail)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests/test_rc10_proofs.py", line 57, in test_real_plan_rejects_short_tail
+    self.assertIn("tail", outcome.required_missing)
+AssertionError: 'tail' not found in []
+
+======================================================================
+FAIL: test_real_plan_rejects_wrong_tail (test_rc10_proofs.ObligationWitnesses.test_real_plan_rejects_wrong_tail)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests/test_rc10_proofs.py", line 47, in test_real_plan_rejects_wrong_tail
+    self.assertIn("tail", outcome.required_missing)
+AssertionError: 'tail' not found in []
+
+----------------------------------------------------------------------
+Ran 15 tests in 0.396s
+
+FAILED (failures=13)

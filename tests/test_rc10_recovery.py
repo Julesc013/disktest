@@ -30,13 +30,16 @@ class ReadFaultRunner(simulation.SimRunner):
         self.read_attempts = []
         self.failures = 0
 
+    def fault_at_location(self):
+        return not self.failures or self.persistent
+
     def _run(self, argv, **kwargs):
         span = read_span(argv)
         if span is not None:
             self.read_attempts.append(span)
             start, length = span
             hits = start <= LOCATION < start + length
-            if hits and (not self.failures or self.persistent):
+            if hits and self.fault_at_location():
                 self.failures += 1
                 self.history.append(list(argv))
                 provenance = self.command_started(argv)

@@ -80,6 +80,78 @@ class RC10StateTests(unittest.TestCase):
         self.assertTrue(any(r["kind"] == "coverage.accepted" for r in records))
         self.assertEqual(jobs[0].stat().st_mode & 0o777, 0o600)
 
+    def test_concurrent_same_order_and_serial_never_cross_links_or_replaces_evidence(self):
+        from concurrent.futures import ThreadPoolExecutor
+        from threading import Barrier
+
+        cases = [("read-resume", 0, "pass", "PASS")] * 3 + [
+            ("crc-error", 3, "hold-connection", "HOLD CONNECTION"),
+            ("write-growing-fault", 2, "fail-drive", "FAIL DRIVE"),
+            ("emc-520", 4, None, "STOP"),
+            ("identity-change", 2, "stopped-unsafe", "STOPPED UNSAFE"),
+            ("cancel", 130, "interrupted", "HOLD INCOMPLETE")]
+        activity, debug, jobs = (self.root / name for name in ("orders", "debug", "jobs"))
+        activity.mkdir(mode=0o700)
+        prior = activity / "QA0001_SIMVENDOR_SIMULATED_WORKSHOP_SSD_SIM-READ-RESUME.log.txt"
+        prior.write_bytes(b"other operator's earlier run\n")
+        start = Barrier(len(cases))
+
+        def execute(case):
+            start.wait(timeout=10)
+            return self.invoke("--simulate", case[0], "--yes", "--job-checked",
+                "--allow-destructive", "--no-preferences", "--inventory", "none",
+                "--color", "never", "--progress", "plain", "--output", "normal",
+                "--operator-log-dir", str(activity), "--internal-debug-dir", str(debug),
+                "--recovery-state-dir", str(jobs), "--log-level", "concise", "--work-order", "QA0001")
+
+        with ThreadPoolExecutor(max_workers=len(cases)) as pool:
+            results = list(pool.map(execute, cases))
+        for case, result in zip(cases, results):
+            self.assertEqual(result.returncode, case[1], result.stderr + result.stdout[-1500:])
+        self.assertEqual(prior.read_bytes(), b"other operator's earlier run\n")
+        logs = set(activity.glob("*.log.txt")) - {prior}
+        self.assertEqual(len(logs), len(cases))
+        runs, serials = set(), []
+        verdicts = {"SIM-" + name.upper(): verdict for name, _, _, verdict in cases}
+        for path in activity.glob("*.recovery.json"):
+            record = json.loads(path.read_text())["record"]
+            serial = record["identity"]["serial"]
+            log = activity / record["log"]["name"]
+            self.assertIn(log, logs)
+            logs.remove(log)
+            self.assertGreater(record["log"]["bytes_synced"], 0)
+            self.assertLessEqual(record["log"]["bytes_synced"], log.stat().st_size)
+            self.assertIn(serial, log.read_text())
+            self.assertTrue(record["summary"]["verdict"].startswith(verdicts[serial]))
+            runs.add(record["run_id"])
+            serials.append(serial)
+        self.assertFalse(logs)
+        self.assertEqual(len(runs), len(cases))
+        self.assertCountEqual(serials, ["SIM-" + name.upper() for name, *_ in cases])
+        dispositions, ids, epochs = [], set(), set()
+        for path in jobs.glob("*.job.jsonl"):
+            rows = path.read_text().splitlines()
+            first, last = json.loads(rows[0]), json.loads(rows[-1])
+            self.assertEqual((first["kind"], last["kind"]), ("job.open", "job.close"))
+            opened, closed = first["payload"], last["payload"]
+            self.assertEqual(opened["job_id"], closed["job_id"])
+            ids.add(opened["job_id"])
+            epochs.add(opened["target"]["epoch"])
+            dispositions.append((opened["identity"]["serial"], closed["disposition"]))
+            for key in ("outstanding_commands", "outstanding_local_io", "authority_reusable", "coverage_reusable"):
+                self.assertFalse(closed[key])
+        expected = [("SIM-" + name.upper(), d) for name, _, d, _ in cases if d]
+        self.assertCountEqual(dispositions, expected)
+        self.assertEqual((len(ids), len(epochs)), (len(expected), len(expected)))
+        journals = list(debug.glob("session-*.jsonl"))
+        self.assertEqual(len(journals), len(cases))
+        for path in journals:
+            rows = path.read_text().splitlines()
+            first, last = json.loads(rows[0]), json.loads(rows[-1])
+            self.assertEqual((first["kind"], last["kind"]), ("invocation.request", "journal.close"))
+            self.assertEqual(first["session"], last["session"])
+            self.assertEqual(path.name, "session-" + first["session"] + ".jsonl")
+
     def test_eight_concurrent_jobs_keep_all_explicit_evidence_roles_and_dispositions_independent(self):
         from concurrent.futures import ThreadPoolExecutor
         from threading import Barrier

@@ -549,23 +549,9 @@ class EvidenceLedger:
                      "original fio result lacks a generic structured I/O errno")
             else:
                 need(False, "unreviewed original read backend")
-        elif original.argv[0] == "dd":
-            counts = re.findall(r"(?:^|[\r\n])(\d+) bytes[^\r\n]*copied", original.stderr + original.stdout)
-            need(bool(counts) and 0 <= int(counts[-1]) < length and all(int(value) <= length for value in counts)
-                 and not command_output.native_warning_lines(original),
-                 "status-zero command does not contain a valid short read count")
         else:
-            try:
-                jobs = command_output.parse_fio_result(original)["jobs"]
-                job = jobs[0] if len(jobs) == 1 else {}
-                read = job.get("read", {}).get("io_bytes")
-                valid = (type(read) is int and 0 <= read < length and type(job.get("error")) is int
-                         and job["error"] == 0 and type(job.get("write", {}).get("io_bytes")) is int
-                         and job["write"]["io_bytes"] == 0)
-            except (runtime_errors.CheckError, KeyError, AttributeError, TypeError):
-                valid = False
-            need(valid and not command_output.native_warning_lines(original),
-                 "status-zero fio result is not a valid short read")
+            need(command_output.valid_short_read(original, length),
+                 "status-zero command does not contain a valid short read count")
 
         stable_ids, accepted_ids, health_ids = (evidence.get(name) for name in ("stable_ids", "accepted_ids", "health_ids"))
         for name, identifiers in (("stable", stable_ids), ("accepted", accepted_ids), ("health", health_ids)):

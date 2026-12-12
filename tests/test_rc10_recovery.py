@@ -172,3 +172,54 @@ class BudgetOracleTests(unittest.TestCase):
         settings["fault_limits"]["fault_rounds"] = 11
         with self.assertRaises(runtime_errors.CheckError):
             saved_settings._validated_recovery_settings(settings, "0.9.0-rc.10")
+
+
+class ReadAdmissionTests(unittest.TestCase):
+    """Alter settled native output before the runner records its evidence."""
+
+    def test_malformed_original_or_confirmation_does_not_start_more_reads(self):
+        for occurrence in (1, 2):
+            for damage in ("missing", "overrun", "earlier-overrun"):
+                with self.subTest(occurrence=occurrence, damage=damage):
+                    class Damaged(ShortRead):
+                        def command_finished(self, result, provenance, *args, **kwargs):
+                            span = read_span(result.argv)
+                            if span and len(self.read_attempts) == occurrence:
+                                self.altered_backend = result.argv[0]
+                                large = "%d bytes copied, 1 s\n" % (span[1] + 1)
+                                result.stderr = {"missing": "missing transfer statistics\n",
+                                                 "overrun": large,
+                                                 "earlier-overrun": large + "512 bytes copied, 1 s\n"}[damage]
+                            return super().command_finished(result, provenance, *args, **kwargs)
+
+                    out, runner, _, workflow = session("hpe-hdd", runner_class=Damaged)
+                    self.assertEqual(runner.altered_backend, "dd")
+                    self.assertEqual(out.disposition, "hold-incomplete")
+                    self.assertFalse(out.media_failed)
+                    self.assertIn("read", out.required_missing)
+                    self.assertEqual(len(runner.read_attempts), occurrence)
+                    self.assertFalse(workflow.evidence.stage_current_ranges("read", "read"))
+                    self.assertFalse(any("if=/dev/zero" in a for a in runner.history))
+
+    def test_untrustworthy_fio_short_compare_never_borrows_full_write_or_later_reads(self):
+        from test_rc10_stage_recovery import StageFaultRunner
+        for read, written, error in ((None, 0, 0), (False, 0, 0), (0, 512, 0), (0, 0, 5), (2**62, 0, 0)):
+            with self.subTest(read=read, written=written, error=error):
+                class Damaged(StageFaultRunner):
+                    fault = "short"
+                    comparisons = 0
+
+                    def command_finished(self, result, provenance, *args, **kwargs):
+                        if "--verify=pattern" in result.argv:
+                            self.comparisons += 1
+                            if self.comparisons == 1:
+                                result.stdout = json.dumps({"jobs": [{"error": error,
+                                    "read": {"io_bytes": read}, "write": {"io_bytes": written}}]})
+                        return super().command_finished(result, provenance, *args, **kwargs)
+
+                out, runner, _, workflow = session("sas-hdd", runner_class=Damaged, full_compare=True)
+                self.assertEqual(runner.comparisons, 1)
+                self.assertNotEqual(out.disposition, "pass")
+                self.assertIn("compare", out.required_missing)
+                self.assertFalse(workflow.evidence.stage_current_ranges("compare", "compare"))
+                self.assertEqual(sum("if=/dev/zero" in a for a in runner.history), 1)

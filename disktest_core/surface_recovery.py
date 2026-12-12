@@ -4,6 +4,7 @@ import re
 import signal
 
 from . import command_contracts
+from . import command_output
 from . import constants
 from . import runtime_errors
 
@@ -166,15 +167,15 @@ def fault_window(result, logical):
         return None
     if result.argv[0] == "fio":
         values = re.findall(r"(?:read|write) offset=(\d+)", result.stderr)
-        if len(set(values)) != 1:
+        if len(set(values)) != 1 or len(values[-1]) > 19:
             return None
         offset = int(values[-1])
         origin = "reported request byte offset"
     else:
-        values = re.findall(r"(?:^|[\r\n])(\d+) bytes[^\r\n]*copied", result.stderr + result.stdout)
-        if not values or int(values[-1]) >= scope.length:
+        count = command_output.dd_transfer_count(result, scope.length)
+        if count is None or count >= scope.length:
             return None
-        offset = scope.offset + int(values[-1])
+        offset = scope.offset + count
         origin = "candidate near last reported transfer boundary"
     if not scope.offset <= offset < scope.offset + scope.length:
         return None
@@ -252,7 +253,6 @@ def pattern_discrepancy(result):
 def incident_read_eligible(result, logical, runner=None):
     """Only a settled direct data read/short transfer; explicit path faults hold."""
     import errno
-    from . import command_output
     if (result is None or result.actor_state != "terminated" or result.cleanup_causes
             or result.truncated or result.interrupted or result.timed_out or result.skipped
             or result.stop_kind or result.returncode < 0):
@@ -267,7 +267,7 @@ def incident_read_eligible(result, logical, runner=None):
             or runner.ui.output_failed or runner.ui.log_failed):
         return False
     if result.returncode == 0:
-        return True  # Caller independently requires incomplete exact proof.
+        return command_output.valid_short_read(result, scope.length)
     text = command_contracts.command_failure_text(result)
     # Match the independent closure contract before investing in a sequence
     # of exact rereads. Unbound diagnostics, mixed causes, or a textual fio

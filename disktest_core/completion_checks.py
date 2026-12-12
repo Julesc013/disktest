@@ -1,5 +1,4 @@
 """Independent operation and range completion validation."""
-import re
 from pathlib import Path
 
 from . import command_builders
@@ -65,8 +64,7 @@ def validate_range_completion(kind, start, length, sources, scope, target, step=
             extent.endpoint != endpoint or extent.offset != start - scope["base_offset"] or
             extent.length != length or step in ("front", "tail", "compare")):
         raise runtime_errors.CheckError("dd result does not describe the claimed target, effect or exact byte count")
-    matches = re.findall(r"(?:^|[\r\n])(\d+) bytes[^\r\n]*copied", result.stderr + result.stdout)
-    if not matches or int(matches[-1]) != length or any(int(value) > length for value in matches):
+    if command_output.dd_transfer_count(result, length) != length:
         raise runtime_errors.CheckError("dd terminal output does not establish the claimed exact range")
     return "dd-exact-read" if kind == "read" else "dd-exact-zero-write"
 

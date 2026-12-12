@@ -8,6 +8,7 @@ from pathlib import Path
 from . import journal as journal_store
 from . import events as events_module
 from . import disk_health
+from . import destinations
 from . import log_backing
 from . import process_supervision
 from . import recording
@@ -198,7 +199,8 @@ def target_log_destination(level, identity, session_id, config, device, simulate
                                            order_ref=config.order_ref)
     # Synthetic fixtures retain the test/state-directory isolation; physical
     # target records use the verified invoking account's home.
-    parent = operator_state_directory(identity) if simulated else Path(identity['home'])
+    parent = (destinations.resolve_directory('operator_log_dir', config, identity, simulated=simulated)
+              if config.operator_log_dir else operator_state_directory(identity) if simulated else Path(identity['home']))
     return unused_log_name(parent / name)
 
 
@@ -209,13 +211,13 @@ def operator_state_directory(identity):
 
 def helper_log_destination(level, identity, config):
     """An explicitly requested device-free file has no disk identity."""
-    parent = Path(identity["home"])
+    parent = destinations.resolve_directory("operator_log_dir", config, identity)
     name = journal_store.suggested_log_name('DiskTest', config.command.upper(), 'NO-TARGET', level,
                                            order_ref=config.order_ref)
     return unused_log_name(parent / name)
 
 
-def prepare_default_log_directory(destination, identity, runner, target_free=False):
+def prepare_default_log_directory(destination, identity, runner, target_free=False, *, device=None, persistent=False):
     """Create only private missing parents, under the verified intended owner.
 
     Each creation follows a positive backing proof on its held parent. Existing
@@ -226,7 +228,10 @@ def prepare_default_log_directory(destination, identity, runner, target_free=Fal
     def guard(fd, status):
         if target_free:
             return log_backing.target_free_log_directory_guard(fd, status)
-        return log_backing.log_directory_guard(fd, status, None, simulated=runner.simulated)
+        observation = log_backing.log_directory_guard(fd, status, device, simulated=runner.simulated)
+        if persistent and (not isinstance(observation, dict) or observation.get("volatile")):
+            raise runtime_errors.CheckError("Job state requires proven persistent local backing")
+        return observation
     def prepare():
         if os.geteuid() == 0 and identity['uid'] != 0:
             os.setgroups([])
@@ -326,10 +331,10 @@ def artifact_name(config, device, suffix, log=None):
     return name[:-len(".log.txt")] + suffix
 
 
-def open_protected_log(log, destination, identity, runner, device=None, *, target_free=False, prepare=False):
+def open_protected_log(log, destination, identity, runner, device=None, *, target_free=False, prepare=False, persistent=False):
     """The same owner, no-follow, backing, and read-access contract for both roles."""
     if prepare:
-        prepare_default_log_directory(destination, identity, runner, target_free=target_free)
+        prepare_default_log_directory(destination, identity, runner, target_free=target_free, device=device, persistent=persistent)
     def inspect_parent():
         parent = os.stat(str(Path(destination).parent), follow_symlinks=False)
         if parent.st_uid != identity['uid']:
@@ -341,7 +346,10 @@ def open_protected_log(log, destination, identity, runner, device=None, *, targe
             raise runtime_errors.CheckError('Log parent directory changed during selection')
         if target_free:
             return log_backing.target_free_log_directory_guard(fd, opened_parent)
-        return log_backing.log_directory_guard(fd, opened_parent, device, simulated=runner.simulated)
+        observation = log_backing.log_directory_guard(fd, opened_parent, device, simulated=runner.simulated)
+        if persistent and (not isinstance(observation, dict) or observation.get("volatile")):
+            raise runtime_errors.CheckError("Job state requires proven persistent local backing")
+        return observation
     log.open(destination, directory_guard=guard, owner=(identity['uid'], identity['gid']))
     verify_log_operator_access(log, identity, runner)
 
@@ -357,7 +365,12 @@ def configure_internal_logging(ui, runner, device=None, *, target_free=False):
         return
     try:
         identity = log_operator_identity()
-        destination = unused_log_name(default_log_destination('debug', identity, ui.events.session_id))
+        config = getattr(ui, "_destination_config", None)
+        if config is not None and config.internal_debug_dir:
+            destination = unused_log_name(destinations.resolve_directory(
+                "internal_debug_dir", config, identity) / ("session-" + ui.events.session_id + ".jsonl"))
+        else:
+            destination = unused_log_name(default_log_destination('debug', identity, ui.events.session_id))
         open_protected_log(log, destination, identity, runner, device, target_free=target_free, prepare=True)
         ui.event('logging.selection', {'role': 'internal-debug', 'path': log.path, 'level': 'debug', 'history': 'append',
                  'owner_uid': identity['uid'], 'owner_gid': identity['gid'], 'owner_route': identity['route'],
@@ -400,6 +413,7 @@ def configure_logging(config, device, ui, runner, diagnostic=False, *, target_fr
         raise runtime_errors.CheckError('Evidence logger was not initialized')
     if runner is not None:
         runner.bind_recording_status()
+    ui._destination_config = config
     configure_internal_logging(ui, runner, device, target_free=target_free)
     if config.log_setup_done:
         collect_order_reference(config, device, ui)
@@ -409,7 +423,7 @@ def configure_logging(config, device, ui, runner, diagnostic=False, *, target_fr
     if config.interactive and not config.log_explicit:
         ui.text('Activity files can include device serials and local paths. Operator recording defaults to None; choose a level to enable it. The separate private Debug journal is always retained; nothing is uploaded.')
         config.log_level = ui.question('Log level', config.log_level, events_module.LOG_LEVELS,
-            help_text='None disables the optional operator file and its recovery companion only. The default operator filename includes the order and disk identity; internal Debug remains on.')
+            help_text='None disables the optional operator file and its legacy settings companion only. Qualifying jobs keep independent state. The default operator filename includes the order and disk identity; internal Debug remains on.')
         config.log_origin = 'interactive choice'
         config.log_explicit = True
         settings_module.record_origin(config, 'log_level', 'editor')

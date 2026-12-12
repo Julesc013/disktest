@@ -265,6 +265,8 @@ class SimRunner(command_runner.Runner):
             self.history.append(list(argv))
             self.ui.event('command.admitted', {'spawn_attempted': False, 'target_bound': self.target_context is not None, 'simulated': True},
                           'debug', provenance.command_id)
+            if self.job_history is not None:
+                self.ui.event("command.launch", {"simulated": True}, "debug", provenance.command_id)
         except BaseException as exc:
             self.record_unlaunched(provenance, exc, 'synthetic')
             raise

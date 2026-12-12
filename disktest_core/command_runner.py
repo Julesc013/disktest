@@ -55,6 +55,7 @@ class Runner:
         self.last_result = None
         self.dispatch_reservation = None
         self.recovery_controller = None
+        self.job_history = None
         self.capture_limit = 16 * constants.MIB
         self.active = None
         self._active_observer_control = None
@@ -450,9 +451,21 @@ class Runner:
         self.internal_actor = {"kind": "Local I/O", "activity_id": activity_id, "label": str(label),
             "state": "synthetic callback" if self.simulated else "launch pending",
             "began_monotonic": began, "observed_monotonic": began, "pid": None}
-        self.ui.event("internal_io.start", {"activity_id": activity_id, "label": str(label),
-            "timeout_seconds": timeout, "descriptor_count": descriptor_count,
-            "active_observation": bool(owner), "simulated": bool(self.simulated)}, "debug")
+        try:
+            self.ui.event("internal_io.start", {"activity_id": activity_id, "label": str(label),
+                "timeout_seconds": timeout, "descriptor_count": descriptor_count,
+                "active_observation": bool(owner), "simulated": bool(self.simulated)}, "debug")
+        except BaseException:
+            # No callback or helper was launched. Surviving evidence sinks
+            # should retain an explicit not-launched actor boundary.
+            self.internal_actor = None
+            try:
+                self.ui.event("internal_io.terminal", {"activity_id": activity_id, "label": str(label),
+                    "status": "not-launched", "elapsed_seconds": time.monotonic() - began,
+                    "simulated": bool(self.simulated)}, "debug")
+            except BaseException:
+                pass
+            raise
 
         def observed(fields):
             self.internal_actor.update(fields)
@@ -1443,6 +1456,9 @@ class Runner:
                                     stderr=subprocess.PIPE, env=env, shell=False,
                                     start_new_session=True, pass_fds=tuple(self.pass_fds))
             self.active = proc
+            if self.job_history is not None:
+                self.ui.event("command.launch", {"pid": proc.pid, "simulated": False}, "debug",
+                              provenance.command_id)
             if self.dispatch_reservation is not None:
                 self.dispatch_reservation.launched = True
                 self.dispatch_reservation.pid = proc.pid

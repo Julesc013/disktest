@@ -233,6 +233,10 @@ class Config(ProcedureContext):
     audit_output: str = "normal"
     progress: str = "auto"
     log_path: Optional[str] = None
+    operator_log_dir: str = ""
+    internal_debug_dir: str = ""
+    recovery_state_dir: str = ""
+    qualification_report_dir: str = ""
     log_level: str = field(default_factory=lambda: events.default_log_level(version.VERSION))
     log_history: str = 'append'
     log_setup_done: bool = False
@@ -243,6 +247,7 @@ class Config(ProcedureContext):
     report_path: Optional[str] = None
     advanced: bool = False
     preferences_file: str = ""
+    no_preferences: bool = False
     preferences_digest: str = ""
     _report_preflight: Optional[Dict[str, Any]] = field(default=None, repr=False)
     # Descriptive provenance for the current selection only. Copy on write;

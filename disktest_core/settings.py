@@ -101,6 +101,14 @@ SETTING_SPECS = (
                 "Optional operator activity file; None disables only this file. An explicit destination enables recording. The private internal Debug journal always records the entire session. Changes require a settled segment.", True),
     SettingSpec("log_history", "Activity-file history", "choice", events_module.LOG_HISTORY_MODES,
                 "append records every distinct sampled state; display retains the logical terminal buffer at the selected level. Both append to private files without rewriting. Internal Debug is unaffected.", True),
+    SettingSpec("operator_log_dir", "Operator activity directory", "directory", help_text=
+                "Absolute path or ~/ relative to the verified operator home. Sets the suggested location only; does not enable activity recording.", persistent=True),
+    SettingSpec("internal_debug_dir", "Private Debug directory", "directory", help_text=
+                "Absolute path or ~/ relative to the verified operator home. Required private machine evidence remains enabled.", persistent=True),
+    SettingSpec("recovery_state_dir", "Durable job-state directory", "directory", help_text=
+                "Absolute path or ~/ relative to the verified operator home. Required persistent off-target storage for a qualifying job.", persistent=True),
+    SettingSpec("qualification_report_dir", "Qualification report directory", "directory", help_text=
+                "Absolute path or ~/ relative to the verified operator home. Directs suggested reports only; an explicit file overrides it.", persistent=True),
     SettingSpec("progress", "Progress display", "choice", ("auto", "plain"),
                 "auto updates one row where supported and adapts to window changes; plain appends each distinct sampled state. Activity-file history is independent.", True),
     SettingSpec("color", "Terminal colour", "choice", ("auto", "always", "never"),
@@ -250,6 +258,9 @@ def setting_value(name, value):
                 (value and (not value[0] or value[0].startswith("-")))):
             raise runtime_errors.CheckError("Inventory arguments require a bounded literal string array and nonempty executable")
         return tuple(value)
+    if spec.kind == "directory":
+        from . import destinations
+        return destinations.directory_selection(value)
     if spec.kind == "parameter":
         return parameter_value(name, value)
     if spec.kind == "temperature":
@@ -277,6 +288,9 @@ def validate_setting_canonical(name, value):
     if spec.kind == "argv":
         if type(value) is not tuple or setting_value(name, value) != value:
             raise runtime_errors.CheckError("Inventory arguments must be a canonical tuple")
+        return
+    if spec.kind == "directory":
+        setting_value(name, value)
         return
     if spec.kind == "parameter":
         return validate_parameter_canonical(name, value)
@@ -337,14 +351,15 @@ class PreferenceSelections(dict):
     migration_notice = ''
 
 
-def read_preferences_file(filename):
+def read_preferences_file(filename, *, adopted=False):
     """Read opt-in presentation/performance defaults; never authority or identity.
 
     Preferences are intentionally not site policy. Even a changed preference
     cannot persist a device, approval, skip, brand exception or destructive flag.
     """
-    path = os.path.abspath(os.path.expanduser(filename))
-    fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_CLOEXEC | os.O_NONBLOCK)
+    from . import destinations, journal_setup
+    identity = journal_setup.log_operator_identity()
+    path, fd = destinations.read_prefs_descriptor(filename, identity, adopted=adopted)
     try:
         before = os.fstat(fd)
         if not stat.S_ISREG(before.st_mode) or before.st_size > 65536:
@@ -364,12 +379,16 @@ def read_preferences_file(filename):
         document = command_output.parse_json(models.CommandResult(["preferences", path], 0, raw.decode("utf-8", "strict")))
     except UnicodeError as exc:
         raise runtime_errors.CheckError("Preferences are not valid UTF-8: " + str(exc))
-    if not isinstance(document, dict) or set(document) != {"schema_version", "preferences"} or type(document["schema_version"]) is not int or document["schema_version"] not in (1, 2, 3):
-        raise runtime_errors.CheckError("Preferences require schema_version 1, 2 or 3 and a preferences object")
+    if not isinstance(document, dict) or set(document) != {"schema_version", "preferences"} or type(document["schema_version"]) is not int or document["schema_version"] not in (1, 2, 3, 4):
+        raise runtime_errors.CheckError("Preferences require schema_version 1, 2, 3 or 4 and a preferences object")
+    if adopted and document["schema_version"] != 4:
+        raise runtime_errors.CheckError("An adopted profile must use schema 4; use an explicit --preferences-file or config save/reset")
     values = document["preferences"]
     allowed = {spec.name for spec in SETTING_SPECS if spec.persistent}
     if not isinstance(values, dict) or set(values) - allowed:
         raise runtime_errors.CheckError("Preferences may set only registered display, timing, recovery, read performance and advisory inventory settings; identity, approval and procedure skips are never persisted")
+    if document["schema_version"] < 4 and any(SETTING_BY_NAME[name].kind == "directory" for name in values):
+        raise runtime_errors.CheckError("Evidence directory selections require preference schema 4")
     parsed = PreferenceSelections()
     if document['schema_version'] == 1 and 'log_level' in values:
         parsed.log_choice_required = True
@@ -396,9 +415,16 @@ def read_preferences_file(filename):
 def apply_preferences(config, parser, supplied, allowed=None):
     """Resolve a verified preference file once; explicit flags always win."""
     preferences = PreferenceSelections()
-    if not config.preferences_file:
+    if config.no_preferences:
         return preferences
-    preferences, config.preferences_digest, config.preferences_file = read_preferences_file(config.preferences_file)
+    adopted = not config.preferences_file
+    if adopted:
+        from . import destinations, journal_setup
+        candidate = str(destinations.profile_path(journal_setup.log_operator_identity()))
+        if not os.path.lexists(candidate):
+            return preferences
+        config.preferences_file = candidate
+    preferences, config.preferences_digest, config.preferences_file = read_preferences_file(config.preferences_file, adopted=adopted)
     explicit = {action.dest for action in parser._actions if supplied.intersection(action.option_strings)}
     for name, value in preferences.items():
         if name not in explicit and (allowed is None or name in allowed):
@@ -449,6 +475,12 @@ def resolve_inventory_preference(config, supplied, preferences, environ=None):
 def preference_report(config, action):
     """Data-only resolved values and origins; never a target or authority."""
     rows = [selection_metadata(config, spec.name) for spec in SETTING_SPECS if spec.persistent]
+    from . import destinations, journal_setup
+    identity = journal_setup.log_operator_identity()
+    for row in rows:
+        if row["kind"] == "directory":
+            row.update(effective_directory=str(destinations.resolve_directory(row["name"], config, identity)),
+                       directory_scope="proposed; no target selected", verified_owner_uid=identity["uid"])
     return {"schema_version": 1, "report_type": "resolved_preferences", "action": action,
             "preferences_file": config.preferences_file or None,
             "preferences_sha256": config.preferences_digest or None,
@@ -492,7 +524,7 @@ def preference_template(config, preferences, explicit):
             value = list(value)
         setting_value(name, value)
         values[name] = value
-    return {"schema_version": 3, "preferences": values}
+    return {"schema_version": 4, "preferences": values}
 
 
 def bounded_setting_integer(value, maximum, message):

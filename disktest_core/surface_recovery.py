@@ -183,17 +183,6 @@ def fault_window(result, logical):
     return start, length, origin
 
 
-def allowed_zero_retest(original, replacement, target):
-    source = extent(original.argv, target.logical)
-    window = fault_window(original, target.logical)
-    if source.mode != "zero" or window is None:
-        return False
-    start, length, _ = window
-    return (source.offset + source.length <= target.size
-            and list(replacement) == resize(original.argv, source, start, length)
-            and start + length <= source.offset + source.length)
-
-
 def health_windows(before, after, device):
     """Fresh, address-bearing native error records; never infer an LBA from a counter."""
     if not isinstance(before, dict) or not isinstance(after, dict):
@@ -252,6 +241,14 @@ def health_windows(before, after, device):
     return windows
 
 
+def pattern_discrepancy(result):
+    """Do not treat a failed expected-data comparison as a generic I/O retry."""
+    text = command_contracts.command_failure_text(result)
+    return bool(re.search(r"(?:verify|verification) (?:failed|failure|error)|"
+                          r"(?:pattern|data|checksum|crc) mismatch|unexpected pattern|"
+                          r"bad (?:magic|header)|miscompare|data integrity", text, re.I))
+
+
 def incident_read_eligible(result, logical, runner=None):
     """Only a settled direct data read/short transfer; explicit path faults hold."""
     import json
@@ -262,6 +259,8 @@ def incident_read_eligible(result, logical, runner=None):
         return False
     scope = checked_extent(result.argv, logical)
     if scope is None or scope.mode not in ("read", "compare"):
+        return False
+    if scope.mode == "compare" and pattern_discrepancy(result):
         return False
     if runner is not None and (runner.active is not None or runner.blocked_reason
             or runner.stop_reason or runner.quit_confirmed or runner.ui.audit_failed

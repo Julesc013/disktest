@@ -349,10 +349,13 @@ class OptionalDiagnosticExecutionTests(unittest.TestCase):
         self.assertTrue(any("truncat" in note.lower() for note in ex.outcome.limitations))
 
     def test_required_writes_never_enter_optional_compatibility_retry(self):
-        device = simulation.simulated_device("sata-ssd")
-        commands = [command_builders.zero_command("/SYNTHETIC-ONLY", device.size, device),
-                    command_builders.fio_commands(device, "/SYNTHETIC-ONLY", 0, constants.MIB, "sample")[0][0],
-                    ["parted", "--script", "/SYNTHETIC-ONLY", "mklabel", "gpt"]]
+        # Commands are owned by a synthetic-only ModelRunner, but their
+        # endpoint and geometry must match this invocation's bound target.
+        fixture, _, _ = self.execution([])
+        device, endpoint = fixture.device, fixture.target()
+        commands = [command_builders.zero_command(endpoint, device.size, device),
+                    command_builders.fio_commands(device, endpoint, 0, constants.MIB, "sample")[0][0],
+                    ["parted", "--script", endpoint, "mklabel", "gpt"]]
         for argv in commands:
             with self.subTest(argv=argv):
                 ex, runner, _ = self.execution([self.result(1, "unknown option -H")])
@@ -361,6 +364,17 @@ class OptionalDiagnosticExecutionTests(unittest.TestCase):
                         ex.required(argv)
                 self.assertEqual(runner.run.call_count, 1)
                 self.assertTrue(ex.outcome.mutation_attempted)
+
+
+    def test_foreign_payload_target_refused_before_dispatch_or_optional_fallback(self):
+        ex, runner, _ = self.execution([])
+        argv = command_builders.zero_command("/SYNTHETIC-OTHER", ex.device.size, ex.device)
+        with mock.patch.object(command_contracts, "readonly_diagnostic_fallback",
+                               side_effect=AssertionError("Required write entered fallback")):
+            with self.assertRaises(runtime_errors.CheckError):
+                ex.required(argv)
+        runner.run.assert_not_called()
+        self.assertFalse(ex.outcome.mutation_attempted)
 
 
 if __name__ == "__main__":

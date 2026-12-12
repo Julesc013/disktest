@@ -179,7 +179,7 @@ class RecoveryController:
             self.active_route = previous
 
     def dispatch(self, route, argv, callback, before_launch=None, repeat_reason=""):
-        if route.kind in ("surface-resume", "surface-retest"):
+        if route.kind == "surface-resume":
             target = getattr(self.runner, "target_context", None)
             original = getattr(self.runner, "_terminal_sources", {}).get(route.original_command)
             if (before_launch is None or target is None or original is None or
@@ -189,11 +189,7 @@ class RecoveryController:
             if record["actor_state"] != "terminated" or record["cleanup_causes"] or original.skipped:
                 raise runtime_errors.CheckError("Surface recovery requires a settled unskipped original worker")
             allowed = (surface_recovery.retryable(original, target.logical, self.runner)
-                        and surface_recovery.allowed_resume(original.argv, argv, target)
-                        if route.kind == "surface-resume" else
-                        not original.interrupted and not original.timed_out and not original.truncated
-                        and original.returncode != 0 and "path-or-media" in command_contracts.command_failure_causes(original)
-                        and surface_recovery.allowed_zero_retest(original, argv, target))
+                        and surface_recovery.allowed_resume(original.argv, argv, target))
             if not allowed:
                 raise runtime_errors.CheckError("Surface recovery would expand or change the reviewed native effect")
         elif route.kind == "fault-observation":

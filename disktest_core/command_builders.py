@@ -4,6 +4,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import List, Optional
 
+from . import command_contracts
 from . import constants
 from . import disk_health
 from . import runtime_errors
@@ -97,6 +98,31 @@ PLAN_GATE_NOTE = (
 )
 
 
+SCSI_HEALTH_OPTIONS = ("-i", "-H", "-l", "error", "-l", "selftest")
+
+
+def recovery_health_query(argv, protocol, endpoints):
+    """Match read-only profiles only. The caller still validates native health."""
+    if (len(argv) < 4 or Path(argv[0]).name != "smartctl" or argv[1] != "--json=o"
+            or not argv[-1] or argv[-1] not in endpoints):
+        return False
+    try:
+        command_contracts.validate_command_contract(argv)
+    except runtime_errors.CheckError:
+        return False
+    options = tuple(argv[2:-1])
+    if options[-2:-1] == ("-d",):
+        if protocol == "scsi" and options[-1] not in ("scsi", "auto"):
+            return False
+        options = options[:-2]
+    if options in (("-x",), ("-a",), ("--all",), ("--xall",)):
+        return True
+    if protocol != "scsi" or options[:len(SCSI_HEALTH_OPTIONS)] != SCSI_HEALTH_OPTIONS:
+        return False
+    return options[len(SCSI_HEALTH_OPTIONS):] in (
+        (), ("-l", "background"), ("-l", "sasphy"), ("-l", "background", "-l", "sasphy"))
+
+
 def smart_command(device, core=False, *, minimal=False, background=False, sasphy=False):
     """Declared read-only SMART profiles; retain supported material log pages.
 
@@ -115,7 +141,7 @@ def smart_command(device, core=False, *, minimal=False, background=False, sasphy
     if minimal:
         if not core:
             raise runtime_errors.CheckError("Minimal SMART profile is a core diagnostic route")
-        options = ["-i", "-H", "-l", "error", "-l", "selftest"]
+        options = list(SCSI_HEALTH_OPTIONS)
     else:
         options = (["-a"] if device.protocol == "scsi" else
                    ["-i", "-H", "-c", "-A", "-g", "security", "-l", "xerror,error", "-l", "xselftest,selftest"]) if core else ["-x"]

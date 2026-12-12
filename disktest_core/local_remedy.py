@@ -5,7 +5,6 @@ physical root cause or firmware remapping. An unsuccessful correction retains
 its original incident and incomplete evidence. No cross-invocation authority.
 """
 import dataclasses
-from pathlib import Path
 
 from . import command_builders, command_contracts, disk_health, health_observation
 from . import job_history, plan_model, result_model, runtime_errors, storage_state, surface_recovery
@@ -48,7 +47,7 @@ def history_for(ledger, digest=None):
 def health(ledger, device, observation):
     record = ledger.source(observation, successful=True)
     argv = observation.argv
-    need(Path(argv[0]).name == "smartctl" and "--json=o" in argv and argv[-1] == device.path,
+    need(command_builders.recovery_health_query(argv, device.protocol, (device.path,)),
          "health source does not belong to the parent device")
     obj = disk_health.smart_response(observation)
     disk_health.validate_smart_binding(device, obj)

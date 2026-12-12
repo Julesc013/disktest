@@ -286,3 +286,30 @@ class ReadAttributionTests(unittest.TestCase):
                 self.assertIn("read", out.required_missing)
                 self.assertFalse(workflow.evidence.stage_current_ranges("read", "read"))
                 self.assertEqual(len(runner.read_attempts), 1)
+
+    def test_smart_health_query_matches_only_reviewed_complete_read_profiles(self):
+        from disktest_core.command_builders import recovery_health_query
+        prefix = ["smartctl", "--json=o"]
+        fields = ["-i", "-H", "-l", "error", "-l", "selftest"]
+        endpoint = "/dev/SYNTHETIC"
+        suffix = ["-d", "scsi", endpoint]
+        for extra in ([], ["-l", "background"], ["-l", "sasphy"], ["-l", "background", "-l", "sasphy"]):
+            self.assertTrue(recovery_health_query(prefix + fields + extra + suffix, "scsi", (endpoint,)))
+        for args in (fields[:-2] + suffix, fields + ["-t", "short"] + suffix, ["-H"] + suffix,
+                     fields + ["-d", "ata", endpoint], fields + ["/dev/OTHER"], ["-x", "--test=long", endpoint]):
+            self.assertFalse(recovery_health_query(prefix + args, "scsi", (endpoint,)))
+        self.assertFalse(recovery_health_query(prefix + fields + suffix, "ata", (endpoint,)))
+
+    def test_valid_terminal_job_cannot_contradict_its_owned_successful_read(self):
+        class WrongSuccess(simulation.SimRunner):
+            def command_finished(self, result, provenance, *args, **kwargs):
+                if read_span(result.argv) and result.argv[0] == "fio":
+                    doc = json.loads(result.stdout)
+                    doc["global options"] = {"filename": "/dev/OTHER"}
+                    result.stdout = json.dumps(doc)
+                return super().command_finished(result, provenance, *args, **kwargs)
+
+        out, _, _, workflow = session("sata-ssd", runner_class=WrongSuccess)
+        self.assertNotEqual(out.disposition, "pass")
+        self.assertIn("read", out.required_missing)
+        self.assertFalse(workflow.evidence.stage_current_ranges("read", "read"))

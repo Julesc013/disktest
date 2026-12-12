@@ -535,18 +535,8 @@ class EvidenceLedger:
                     r"dd: error reading ['‘]?" + re.escape(native.endpoint) + r"['’]?: (?:Input/output error|No data available)",
                     diagnostics[0])), "original dd error is not an exact generic read diagnostic")
             elif original.argv[0] == "fio":
-                # A native structured I/O errno or exact generic reported
-                # read error is required. Other errors cannot borrow the route.
-                parser = command_output.FioJSONStream()
-                parser.feed(original.stdout)
-                try:
-                    jobs = parser.finish()["jobs"]
-                    number = jobs[0].get("error") if len(jobs) == 1 else None
-                except (runtime_errors.CheckError, KeyError, AttributeError, TypeError):
-                    number = None
-                import errno
-                need(type(number) is int and number in (errno.EIO, errno.ENODATA),
-                     "original fio result lacks a generic structured I/O errno")
+                need(surface_recovery.fio_read_fault(original, native),
+                     "original fio error does not match the reviewed read request")
             else:
                 need(False, "unreviewed original read backend")
         else:
@@ -663,10 +653,8 @@ class EvidenceLedger:
         samples, health_records = [], []
         for identifier in health_ids:
             source, record = terminal(identifier)
-            need(Path(source.argv[0]).name == "smartctl" and "--json=o" in source.argv
-                 and source.argv[-1] in (device.path, scope["endpoint"], device.sg)
-                 and any(arg in ("-x", "-a", "--all", "--xall") for arg in source.argv)
-                 and not any(arg in ("-t", "--test") or arg.startswith(("-t=", "--test=")) for arg in source.argv),
+            need(command_builders.recovery_health_query(source.argv, device.protocol,
+                                                        (device.path, scope["endpoint"], device.sg)),
                  "health receipt is not a read-only SMART observation of this target")
             obj = disk_health.smart_response(source)
             disk_health.validate_smart_binding(device, obj)
@@ -684,7 +672,7 @@ class EvidenceLedger:
                      "NVMe media/error-counter roles are unknown")
             else:
                 need(False, "unsupported SMART protocol")
-            need(not disk_health.absolute_health(health)[0] and not disk_health.absolute_health(health)[1]
+            need(not any(disk_health.absolute_health(health))
                  and disk_health.selftest_state(obj, self.target.protocol)[0] is not True,
                  "independent health/activity questions are unresolved")
             samples.append(health)

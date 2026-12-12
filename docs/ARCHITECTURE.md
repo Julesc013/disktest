@@ -176,6 +176,19 @@ Keep the original captured response and its provenance. Add a parser test that p
 
 Do not add a model to a broad success allowlist to make a failing case pass. Fix the smallest evidenced observation, capability, or permission rule. If the required operation remains unsupported, improve the diagnostic result and handoff instead.
 
+### Tracing one read fault
+
+1. Start at the approved stage and the exact submitted command. `command_output.py` decodes a bounded transfer count or a single terminal fio job. A zero exit code alone cannot prove an entire range.
+2. `surface_recovery.py` binds the fault to the requested endpoint, direction and range. `execution_flow.py` can schedule a bounded recheck only after the original worker settles. A conflicting observation leaves the incident open.
+3. `command_builders.recovery_health_query` recognizes the read-only SMART request that produced the health evidence. A matching command only establishes the source. The current observations, identity, activity, health and evidence order still need independent checks.
+4. `evidence_ledger.py` checks the original command, replacement reads, accepted intervals and stability evidence. `result_model.py` assesses remaining obligations. Earlier samples and saved settings cannot fill a gap.
+
+[Field geometry and recovery tests](../tests/test_rc10_recovery.py) and [disposable worker tests](../tests/test_rc10_disposable_faults.py) exercise both recovered and unresolved outcomes. Preserve the independent final check when sharing new command parsers.
+
+### Routing commands without a target
+
+`requests.normalize_request` chooses the command. `engine._run_main` validates the arguments and dispatches doctor, job inspection, configuration, step and scenario catalogs to `_run_helper`. A job needs exactly one nonblank ID or path. The systems catalog and policy validator use the policy loader before returning. Neither path starts a device procedure. Keep configuration events and the normal private journal on these paths.
+
 ## 8. Structural debt that remains
 
 The former monolithic engine namespace was decomposed into explicit module owners; storage qualification remains inherently complex. A structural test rejects cyclic relative imports and duplicated core owners. A shared runtime remains more important than arbitrary target file lengths.

@@ -2,6 +2,12 @@
 
 ## RC10 — corrective engineering program (integrated development; qualification open)
 
+**Current sequence**. Complete exact-source software qualification, independent review and the G1–G9 seal, then publish the reviewed candidate from dev and check its public downloads. W8 physical and operator evaluation follows the prerelease. Main and stable stay separate.
+
+- [x] Reject malformed transfer evidence, bind fio file, direction and extent, and accept a properly re-proved selective SCSI recovery. Include transient, persistent and misleading controls.
+- [x] Exercise shared-name concurrency, worker loss after a partial write, a failed persistence acknowledgment, a real short EOF and temporary-file probes with injected EIO. Kernel fault injection remains environment-dependent.
+- [x] Separate target-free helper dispatch, reject ambiguous history selection and report launcher and runtime digests separately. Keep historical audit bundles out of the user downloads.
+
 See the [current recovery checkpoint](docs/WORK_0.9.0.md) for actual qualification results and remaining publication work. Use the [implementation sequence and first executable block](docs/0.9.0/rc10/IMPLEMENTATION-AND-DELIVERY.md) and [push protocol](docs/0.9.0/rc10/CHECKPOINTS.md). The W numbers group scope. Integrate storage and durable intent before enabling unattended recovery writes.
 
 - [ ] W2 / W7 release controls — RC9 predecessor and RC10 route/migration implemented; exact fetched corrected local actual 145-check lifecycle, 82/434 screen review, two reproducible builds and prior RC9 public metadata preservation passed. Exact c0adea1 hosted administrator/native/assembly passed; reviewed release input and actual workshop acceptance remain open.
@@ -18,7 +24,7 @@ See the [current recovery checkpoint](docs/WORK_0.9.0.md) for actual qualificati
 - [ ] W6b: styled keyboard focus, precise incident/status/result and independent sinks integrated; current representative screen review passed 82/82 and 434 actual bindings in the recorded intermediate source. Exact c0adea1 software screen revalidation passed; the broader semantic redundancy and actual operator acceptance remain open; 643→0 scoped duplicate words, −3.01% total Normal / −19.44% summary in 13 exact corrected cases.
 - [ ] W7: Initial 3.9 control and 3.12 S58 repaired; first integrated exact hosted nine suites, 12 userspaces, 82/434 and 67 native checks pass but applied HDD/SSD profile fails; deterministic transport correction and new unchanged applied local gate passed. Corrected exact local full suite, CLI, actual managed and representative current terminal review passed. Exact c0adea1 hosted Verify passed 23/23 jobs, actual native 67, isolated admin 149, profile and 82/434; official validation independently reconstructed byte-for-byte. Complete remaining isolated fault/physical/acceptance cells, gate-specific independent review and final exact reviewed candidate; no release seal. [Current report](docs/0.9.0/rc10/RESUMED-ENGINEERING-REPORT-2026-12-12.md).
 - [ ] W8: authorized controlled physical overnight and parallel pilot; confirm actual company acceptance (especially tolerance, if any, for verified new remap/defect history), tune proposed budgets from measured evidence and review all failed/held cases.
-- [ ] W9: independent candidate disposition; no automatic RC10 publication or stable merge.
+- [ ] W9: complete the independent candidate review, seal and publish through the guarded candidate workflow, then verify all public assets. Preserve main and stable.
 - [ ] W10: complete applicable G11 stable acceptance and qualify actual stable source.
 
 [RC10 master plan](docs/0.9.0/rc10/POSTMORTEM-AND-PLAN.md) · [Recovery and verdicts](docs/0.9.0/rc10/RECOVERY-AND-VERDICTS.md) · [Presentation and paths](docs/0.9.0/rc10/PRESENTATION-AND-PATHS.md) · [Audit and T10-15–42](docs/0.9.0/rc10/SOURCE-AUDIT-AND-VALIDATION.md). Published RC9 failed field acceptance; its software/publication receipt stays historical. See the [current integrated development checkpoint](docs/0.9.0/rc10/IMPLEMENTATION-STATUS-2026-12-12.md). Runtime version now identifies development RC10; no release or promotion yet.

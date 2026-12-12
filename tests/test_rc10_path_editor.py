@@ -6,6 +6,7 @@ import unittest
 from unittest import mock
 
 from disktest_core import journal, models, operator_review, plan_model, simulation, terminal_ui
+from test_ui_09 import QuestionPTY
 
 
 class RC10PathEditorTests(unittest.TestCase):
@@ -71,6 +72,42 @@ class RC10PathEditorTests(unittest.TestCase):
         self.assertIn('off', out.lower())
         self.assertIsNone(self.ui.log)
         self.assertFalse(self.config.allow_destructive)
+
+    def test_explicit_file_destinations_override_future_preferences(self):
+        self.config.log_path = '/SYNTHETIC/chosen.log.txt'
+        self.config.report_path = '/SYNTHETIC/chosen.qualification.json'
+        self.config.log_level = 'normal'
+        self.config.job_check = 'yes'
+        self.config.allow_destructive = True
+        self.config.approved_plan_digest = plan_model.plan_fingerprint(self.device, self.config)
+        before = self.config.approved_plan_digest
+        with mock.patch.object(self.ui, 'question', side_effect=lambda label, default, choices, validator, **kw:
+                               validator('/SYNTHETIC/future')):
+            for name in ('operator_log_dir', 'qualification_report_dir'):
+                self.assertTrue(operator_review.edit_setting(self.config, name, self.device, self.ui))
+        self.assertEqual(self.config.log_path, '/SYNTHETIC/chosen.log.txt')
+        self.assertEqual(self.config.report_path, '/SYNTHETIC/chosen.qualification.json')
+        self.assertEqual(self.config.approved_plan_digest, before)
+        self.assertTrue(self.config.allow_destructive)
+        self.assertEqual(self.config.job_check, 'yes')
+        out = self.stream.getvalue()
+        self.assertIn('Current activity-file destination is unchanged', out)
+        self.assertIn('Selected report file is unchanged', out)
+
+    def test_actual_pty_validates_reset_and_restores_terminal(self):
+        process = QuestionPTY(self, """from disktest_core import operator_review
+c=d.Config(simulate='sata-hdd', log_level='none', operator_log_dir='/SYNTHETIC/old')
+device=d.simulated_device('sata-hdd')
+operator_review.edit_setting(c, 'operator_log_dir', device, ui)
+print('RESULT', repr(c.operator_log_dir), c.log_level, c.allow_destructive, flush=True)""",
+                              mode='line', term='dumb', width=58)
+        self.addCleanup(process.close)
+        process.wait('Operator activity directory')
+        process.send('relative/path\n')
+        process.wait('literal absolute path')
+        process.send('default\n')
+        process.wait("RESULT '' none False")
+        process.wait('RESTORED True')
 
     def test_directory_edit_is_a_data_preference_even_before_recording(self):
         before = self.config.log_level

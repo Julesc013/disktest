@@ -12,6 +12,7 @@ from . import command_builders
 from . import command_output
 from . import control_state
 from . import disk_health
+from . import destinations
 from . import health_observation
 from . import dispatch
 from . import journal_setup
@@ -178,6 +179,59 @@ def print_layout_warning(device, ui, mutating):
         ui.text("No recognized partition or signature is not proof that the drive is empty.", role="secondary")
 
 
+def print_evidence_destinations(config, ui, qualifying):
+    """Describe effective selections, never open, inspect or authorize backing storage."""
+    # Keep ordinary reviews compact. Show all separate roles at Normal for a
+    # custom selection; otherwise the details are available through Verbose.
+    custom = any(getattr(config, name) for name in destinations.DIRECTORIES)
+    expanded = bool(custom or config.log_path or config.report_path)
+    minimum = "concise" if expanded else "verbose"
+    if not expanded:
+        ui.field("Recording", "Activity %s; private Debug required; %s; report off" % (
+            "off" if config.log_level == "none" else config.log_level,
+            "job state required" if qualifying else "job state for qualifying runs"))
+    ui.section("Recording destinations", minimum=minimum)
+    try:
+        identity = journal_setup.log_operator_identity()
+    except runtime_errors.CheckError:
+        identity = None
+
+    def proposed(name):
+        if identity is None:
+            return "operator identity unresolved"
+        try:
+            # The simulator retains its historical operator-file default.
+            if name == "operator_log_dir" and not config.operator_log_dir and config.simulate:
+                return str(journal_setup.operator_state_directory(identity))
+            return str(destinations.resolve_directory(name, config, identity, simulated=bool(config.simulate)))
+        except (runtime_errors.CheckError, OSError, ValueError):
+            return "directory unresolved"
+
+    activity = ui.log
+    debug = ui.internal_log
+    activity_preference = proposed("operator_log_dir")
+    if activity and activity.active:
+        activity_summary = "active: " + activity.path
+        if config.operator_log_dir:
+            activity_summary += "; future default: " + activity_preference
+    elif config.log_level == "none":
+        activity_summary = "off; suggested directory: " + activity_preference
+    elif config.log_path:
+        activity_summary = "selected file: " + config.log_path
+    else:
+        activity_summary = "opens at Start; suggested directory: " + activity_preference
+    ui.field("Activity", activity_summary, minimum=minimum)
+    debug_summary = ("active: " + debug.path if debug and debug.active else
+                     "required; directory: " + proposed("internal_debug_dir"))
+    ui.field("Private Debug", debug_summary, minimum=minimum)
+    ui.field("Recovery state", ("required for this job; " if qualifying else "for qualifying jobs; ") +
+             "directory: " + proposed("recovery_state_dir"), minimum=minimum)
+    ui.field("Report", "selected file: " + config.report_path if config.report_path else
+             "off; suggested directory: " + proposed("qualification_report_dir"), minimum=minimum)
+    ui.text("New destinations require verification at opening; preferences never authorize target writes.",
+            role="secondary", minimum=minimum)
+
+
 def print_plan(device, config, policy, steps, ui, commands=False, proposal=False):
     ui.section("Proposed procedure (not yet approved)" if proposal else "Procedure for this drive")
     ui.field("Procedure", plan_model.plan_name(policy.profile, device, steps, policy.required_keys), role="strong")
@@ -267,6 +321,7 @@ def print_plan(device, config, policy, steps, ui, commands=False, proposal=False
     for record in getattr(config, "exceptions", []):
         ui.field("Proposed exception" if proposal else "Exception", "%s | %s | required evidence remains" %
                  (record.get("code", "recorded"), record.get("reference", "recorded")), role="warning")
+    print_evidence_destinations(config, ui, policy.profile != "inventory")
     if commands:
         print_command_detail(device, config, policy, steps, ui)
 
@@ -480,22 +535,32 @@ def investigate_setup(device, config, probe, ui):
 def edit_setting(config, name, device, ui):
     """Validate a candidate before publishing it to the active configuration."""
     spec = settings_module.SETTING_BY_NAME[name]
+    if name == "internal_debug_dir" and ui.internal_log and (ui.internal_log.active or ui.internal_log.path):
+        ui.text("Private Debug is established for this invocation. To change its directory, use --internal-debug-dir or the saved preferences before the next invocation.", role="warning")
+        return False
     default = settings_module.setting_display(config, name)
     previous_scope = settings_module.job_scope(config)
     previous_plan = plan_model.plan_fingerprint(device, config)
     previous_value = getattr(config, name)
     previous_self_test_origin = config.self_test_origin
-    prior_display = default
+    prior_display = default or ("built-in default" if spec.kind == "directory" else "")
+    built_in = settings_module.setting_display(models.Config(), name)
+    if spec.kind == "directory":
+        built_in = "built-in default"
     ui.field("Selected / default", "%s / %s (%s)" % (prior_display,
-        settings_module.setting_display(models.Config(), name), settings_module.selection_origin(config, name)))
+        built_in, settings_module.selection_origin(config, name)))
     if name == "inventory_argv":
         ui.field("Current literal arguments", default)
         default = "keep"
+    elif spec.kind == "directory":
+        default = default or "default"
     elif name not in ("max_temperature", "selftest_timeout"):
         default = str(getattr(config, name))
     elif name == "selftest_timeout" and config.selftest_timeout:
         default = str(config.selftest_timeout)
     def validated(text):
+        if spec.kind == "directory" and str(text).lower() == "default":
+            text = ""
         value = previous_value if name == "inventory_argv" and str(text).lower() == "keep" else settings_module.setting_value(name, text)
         candidate = dataclasses.replace(config, **{name: value})
         if name == "self_test":
@@ -508,6 +573,8 @@ def edit_setting(config, name, device, ui):
     explanation = spec.help_text + " back cancels this edit."
     if name == "inventory_argv":
         explanation += " Keep retains the current literal array; [] clears it."
+    if spec.kind == "directory":
+        explanation += " Type default to restore the built-in directory. Enter retains the selected value. No directory is created here."
     if name == "audit_output":
         choices = tuple(value for value in choices if ui.output_change_allowed(value))
         explanation += " Changing between human output and debug JSONL requires a new invocation with an explicit control channel for interactive debug."
@@ -540,7 +607,14 @@ def edit_setting(config, name, device, ui):
         if name == "self_test":
             ui.text("Self-test choice: " + settings_module.self_test_selection(config) + ". Requested results remain required even if unavailable or turned off.", role="strong")
         else:
-            ui.text("Changed %s: %s → %s." % (spec.menu_label or spec.label, prior_display if name == "inventory_argv" else default, settings_module.setting_display(config, name)), role="strong")
+            display = settings_module.setting_display(config, name)
+            ui.text("Changed %s: %s → %s." % (spec.menu_label or spec.label,
+                    prior_display if name == "inventory_argv" or spec.kind == "directory" else default,
+                    display or ("built-in default" if spec.kind == "directory" else "")), role="strong")
+            if name == "operator_log_dir" and (config.log_path or ui.log and ui.log.active):
+                ui.text("Current activity-file destination is unchanged; this sets a future default only.", role="secondary")
+            if name == "qualification_report_dir" and config.report_path:
+                ui.text("Selected report file is unchanged; this sets a future suggestion only.", role="secondary")
         invalidate_edited_approval(config, device, previous_scope, previous_plan, ui)
     ui.event("settings.selection", {**settings_module.selection_metadata(config, name),
              "operation_authorization": False}, "debug")
@@ -564,7 +638,12 @@ def settings_submenu(config, device, ui, title, names, parent_label="Options"):
         ui.section(title)
         for index, name in enumerate(names, 1):
             spec = settings_module.SETTING_BY_NAME[name]
-            ui.menu_item(index, spec.menu_label or spec.label, settings_module.setting_display(config, name))
+            display = settings_module.setting_display(config, name)
+            if spec.kind == "directory":
+                display = display or "built-in default"
+                if name == "internal_debug_dir" and ui.internal_log and (ui.internal_log.active or ui.internal_log.path):
+                    display += " [next invocation only]"
+            ui.menu_item(index, spec.menu_label or spec.label, display)
         ui.menu_item(0, "Back to " + parent_label)
         choice = ui.question("Advanced setting", "0", tuple(str(n) for n in range(len(names) + 1)),
             actions=(terminal_ui.UIAction("0", "Back", "0"),) + tuple(terminal_ui.UIAction(str(index), settings_module.SETTING_BY_NAME[name].menu_label or settings_module.SETTING_BY_NAME[name].label, str(index)) for index, name in enumerate(names, 1)),
@@ -907,7 +986,9 @@ def settings_rows(config, device, ui):
                       "%s; %g s per route (%s)" % (config.inventory_mode, config.inventory_timeout, config.inventory_origin),
                       "Changes apply to a later invocation or drive selection; advisory listing does not authorize a target."),
             UISetting("log_history", "Activity-file history", config.log_history, config.log_history,
-                      'Append retains all sampled states; display retains the settled logical terminal buffer. Both are append-only files.')),
+                      'Append retains all sampled states; display retains the settled logical terminal buffer. Both are append-only files.'),
+            UISetting("directories", "Evidence destinations", "", "four independent paths",
+                      "Directory preferences do not enable recording, move existing files or grant permission to write. Save preferences separately for future invocations.")),
     }
 
 
@@ -944,6 +1025,8 @@ def settings_group(config, device, ui, group, title, runner=None):
             journal_setup.enable_recording(config, device, ui, runner, select_history=True)
         elif key == "report":
             reporting.choose_report_destination(config, device, ui, runner)
+        elif key == "directories":
+            settings_submenu(config, device, ui, parent + " > Evidence destinations", destinations.DIRECTORIES, parent)
         elif key == "inventory":
             settings_submenu(config, device, ui, parent + " > Startup inventory",
                              ("inventory_mode", "inventory_timeout", "inventory_argv"), parent)
@@ -984,7 +1067,7 @@ def settings_menu(config, device, ui, runner=None):
         ui.section("Options")
         ui.menu_item(1, "Test coverage", "tests, ranges and required work")
         ui.menu_item(2, "Run behaviour", "pauses, timing and investigation")
-        ui.menu_item(3, "Display and recording", "screen, input and optional evidence file")
+        ui.menu_item(3, "Display and recording", "screen, input and evidence destinations")
         ui.menu_item("a", "Advanced", "individual steps and parameters")
         ui.menu_item(0, "Back to Review")
         choice = ui.question("Option group", "0", ("0", "1", "2", "3", "advanced"),

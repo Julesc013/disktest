@@ -7,7 +7,7 @@ import types
 import unittest
 from unittest import mock
 
-from disktest_core import constants, job_history, journal, runtime_errors
+from disktest_core import constants, events, job_history, journal, runtime_errors
 
 
 class HistorySerializationTests(unittest.TestCase):
@@ -33,6 +33,36 @@ class HistorySerializationTests(unittest.TestCase):
             self.assertEqual(bytes(history._pending), b''.join(expected))
             self.assertEqual(history.digest, digest)
             self.assertEqual(json.loads(expected[-1])['payload'], payload)
+
+    def test_live_event_headers_can_filter_auxiliary_messages_without_decoding_payload(self):
+        stream = events.EventStream()
+        event = stream.emit('message', {'text': 'synthetic diagnostic message'}, 'debug')
+        history = job_history.JobHistory.__new__(job_history.JobHistory)
+        # An irrelevant event must not be decoded or start a history write.
+        with mock.patch.object(events.Event, 'as_dict', side_effect=AssertionError('irrelevant payload decoded')):
+            history.accept_event(event)
+        # The immutable wire record and independently decoded view remain
+        # exact; mutating a decoded dictionary must not alter later sinks.
+        copy = event.as_dict()
+        copy['kind'] = 'command.start'
+        copy['payload']['text'] = 'different'
+        self.assertEqual(event.as_dict()['kind'], 'message')
+        self.assertEqual(event.as_dict()['payload']['text'], 'synthetic diagnostic message')
+
+    def test_debug_journal_does_not_decode_an_already_serialized_record_for_sequence(self):
+        stream = events.EventStream()
+        event = stream.emit('message', {'text': 'unchanged exact raw bytes'}, 'debug')
+        with tempfile.TemporaryDirectory() as temp:
+            log = journal.EvidenceLog(level='debug', role='internal-debug')
+            path = Path(temp) / 'raw.jsonl'
+            try:
+                log.open(path, lambda fd, status: True)
+                with mock.patch.object(events.Event, 'as_dict', side_effect=AssertionError('raw record decoded')):
+                    log.accept_event(event)
+                self.assertEqual(log.last_written_sequence, event.as_dict()['sequence'])
+                self.assertTrue(path.read_bytes().endswith(event.json_line.encode('utf-8')))
+            finally:
+                log.close()
 
     def test_actual_isolated_writer_retains_exact_utf8_bytes_without_text_wrapper(self):
         with tempfile.TemporaryDirectory() as directory:

@@ -1,5 +1,7 @@
 """Durable state transport: actual isolated regular-file writer, no target."""
 import errno
+import json
+import struct
 import os
 from pathlib import Path
 import tempfile
@@ -55,6 +57,73 @@ class DurableTransportTests(unittest.TestCase):
         self.assertEqual(self.log.bytes_written, len(payload))
         self.assertEqual(self.path.read_bytes(), payload)
         self.assertTrue(self.log.close())
+
+    def test_single_private_socket_does_not_require_a_new_epoll_descriptor(self):
+        self.open()
+        payload = b'one verified append\n'
+        with mock.patch.object(journal.selectors, 'DefaultSelector',
+                               side_effect=AssertionError('unnecessary multi-fd selector allocation')):
+            self.log.append(payload, synchronize=True)
+        self.assertEqual(self.path.read_bytes(), payload)
+        self.assertEqual(self.log.bytes_written, len(payload))
+        self.assertTrue(self.log.close())
+
+    def test_impossible_success_receipt_is_rejected_before_new_durability_credit(self):
+        self.open()
+        real = self.log._worker_socket
+        class WrongCount:
+            """Change only the returned local fixture count, not actual file bytes."""
+            def __init__(self, sock):
+                self.sock = sock
+                self.buffer = bytearray()
+            def fileno(self):
+                return self.sock.fileno()
+            def send(self, data):
+                return self.sock.send(data)
+            def close(self):
+                self.sock.close()
+            def recv(self, count):
+                part = self.sock.recv(count)
+                if not part:
+                    return part
+                self.buffer.extend(part)
+                if len(self.buffer) < 4:
+                    raise BlockingIOError(errno.EAGAIN, 'fixture frame incomplete')
+                length = struct.unpack('!I', self.buffer[:4])[0]
+                if len(self.buffer) < 4 + length:
+                    raise BlockingIOError(errno.EAGAIN, 'fixture frame incomplete')
+                body = bytes(self.buffer[4:])
+                self.buffer.clear()
+                # Accept either historical JSON or the proposed compact
+                # fixed-size status/count protocol as the fault oracle.
+                if body.startswith(b'{'):
+                    receipt = json.loads(body.decode('ascii'))
+                    receipt['bytes_written'] += 1
+                    body = json.dumps(receipt).encode('ascii')
+                else:
+                    flag, cumulative = struct.unpack('!BQ', body[:9])
+                    body = struct.pack('!BQ', flag, cumulative + 1) + body[9:]
+                return struct.pack('!I', len(body)) + body
+        replacement = WrongCount(real)
+        self.log._worker_socket = replacement
+        payload = b'actual append, impossible acknowledgement\n'
+        try:
+            with self.assertRaisesRegex(runtime_errors.CheckError, 'byte accounting'):
+                self.log.append(payload, synchronize=True)
+            self.assertTrue(self.log.failed)
+            self.assertEqual(self.log.bytes_written, 0)
+            self.assertEqual(self.path.read_bytes(), payload)
+            self.assertIsNone(self.log._worker_pid)
+        finally:
+            if self.log._worker_socket is replacement:
+                self.log._worker_socket = real
+            # The pre-fix red may have accepted the impossible count; settle
+            # this fixture explicitly so cleanup does not obscure that red.
+            if not self.log.closed and not self.log.failed:
+                try:
+                    self.log.close()
+                except runtime_errors.CheckError:
+                    pass
 
     def test_nonblocking_backpressure_and_partial_request_keep_exact_acknowledgement(self):
         self.open()

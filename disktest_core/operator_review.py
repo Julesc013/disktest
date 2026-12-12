@@ -275,6 +275,10 @@ def print_plan(device, config, policy, steps, ui, commands=False, proposal=False
             ui.text("Required steps not available: " + "; ".join(row.title for row in rows) + ".", role="warning")
             ui.text(state + ": " + reason + ". Missing required evidence prevents PASS.", role="warning")
     selected_keys = {step.key for step in steps}
+    envelope = plan_model.local_remedy_envelope(device, config, policy, steps)
+    if envelope:
+        ui.field("Conditional recovery", "One exact %d-byte local zero write per attributed medium-read incident (not a full overwrite)." % envelope["physical_bytes"], role="danger")
+        ui.text("Only after repeated exact failure, fresh authority and health, verified cleanup and durable job history. Both barriers, zero-pattern comparison and three exact reads are required.", role="secondary")
     if policy.profile == "hdd":
         full_size = "%s (%s bytes)" % (text_formatting.readable_bytes(device.size), format(device.size, ","))
         if "compare" in selected_keys:

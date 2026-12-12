@@ -721,6 +721,7 @@ class Probe:
                                ("discard_max_bytes", "queue/discard_max_bytes"),
                                ("discard_max_hw_bytes", "queue/discard_max_hw_bytes"),
                                ("discard_alignment", "discard_alignment"),
+                               ("alignment_offset", "alignment_offset"),
                                ("max_sectors_kb", "queue/max_sectors_kb")):
             raw = value_parsing.read_text(syspath / relative)
             if raw.isdecimal():

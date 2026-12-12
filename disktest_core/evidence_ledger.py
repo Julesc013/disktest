@@ -308,7 +308,10 @@ class EvidenceLedger:
                 raise runtime_errors.CheckError("Compatibility evidence cannot close another material cause")
             if causes & {"path-or-media", "media", "connection"} and not (
                     self.strict and evidence and evidence.get("remedy") == "incident-read-recovery"
-                    and record.get("category") == "path-or-media"):
+                    and record.get("category") == "path-or-media") and not (
+                    self.strict and evidence and evidence.get("remedy") == "incident-local-remedy"
+                    and record.get("category") in ("path-or-media", "media")
+                    and causes <= {"path-or-media", "media"}):
                 raise runtime_errors.CheckError("A later successful command cannot close a recorded path/media fault")
             if self.strict:
                 self.validate_closure(record, state, evidence or {})
@@ -324,6 +327,10 @@ class EvidenceLedger:
 
     def validate_closure(self, finding, state, evidence):
         category, remedy = finding["category"], evidence.get("remedy")
+        if remedy == "incident-local-remedy":
+            from . import local_remedy
+            local_remedy.validate_closure(self, finding, state, evidence)
+            return
         if remedy == "incident-read-recovery":
             self.validate_incident_read_recovery(finding, state, evidence)
             return
@@ -769,6 +776,9 @@ class EvidenceLedger:
             if source_key in self._range_sources:
                 raise runtime_errors.CheckError("This command already supplied that completion kind")
             predicate = completion_checks.validate_range_completion(kind, start, length, sources, scope, self.target, step)
+            if step == "read" and kind in ("write", "persist", "compare"):
+                from . import local_remedy
+                local_remedy.validate_read_stage_mutation_proof(self, kind, start, length, sources)
             if any(identifier in self._source_steps and self._source_steps[identifier] != step for identifier in ids):
                 raise runtime_errors.CheckError("A native observation cannot supply evidence to another stage")
             observed_at = records[0]["provenance"]["started_monotonic"]

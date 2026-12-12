@@ -1,6 +1,7 @@
 """Prospective RC10 delivery/qualification regressions on synthetic receipts."""
 import copy
 import hashlib
+import json
 from pathlib import Path
 import subprocess
 import sys
@@ -13,6 +14,8 @@ import assemble_validation
 import check_screen_coverage_rc5 as screen_checker
 import delivery_formats
 import profile_release083
+import publish_release
+import verify_route_gallery_rc5 as route_verifier
 import validation_lanes as lanes
 import verify_published_release as verifier
 
@@ -113,6 +116,30 @@ class RC10DeliveryTests(unittest.TestCase):
             self.assertEqual([call.args[-1] for call in prior.call_args_list], [
                 "docs/0.9.0/rc8/receipts/rc7-public-baseline.json", "docs/0.9.0/rc9/receipts/rc8-public-baseline.json",
                 "docs/0.9.0/rc10/receipts/rc9-public-baseline.json"])
+
+    def test_rc10_route_requires_schema4_and_rejects_stale_templates(self):
+        current = json.dumps({"schema_version": 4, "preferences": {}}, indent=2) + "\n"
+        self.assertEqual(route_verifier.verify_observation("config-template", 0, current.encode(), b"", version=RC10), current.encode())
+        old = current.replace("schema_version\": 4", "schema_version\": 3")
+        with self.assertRaises(ValueError):
+            route_verifier.verify_observation("config-template", 0, old.encode(), b"", version=RC10)
+        self.assertEqual(route_verifier.verify_observation("config-template", 0, old.encode(), b"", version=RC9), old.encode())
+
+    def test_actual_rc10_publication_refuses_mutation_when_prior_metadata_differs(self):
+        client = mock.Mock()
+        local = {"product": "disktest", "version": RC10, "tag": "v" + RC10,
+                 "commit": "a" * 40, "root": str(ROOT), "prerelease": True, "make_latest": False, "files": {}}
+        with mock.patch.object(publish_release, "check_readiness", return_value={"required": True}), \
+                mock.patch.object(publish_release, "verify_release_access"), \
+                mock.patch.object(publish_release, "current_branch"), \
+                mock.patch.object(publish_release, "latest_release"), \
+                mock.patch.object(publish_release, "unchanged_local"), \
+                mock.patch.object(publish_release, "remote_release", return_value={"state":"published", "missing_assets":[]}), \
+                mock.patch.object(verifier, "preserved_candidates", side_effect=publish_release.PublicationError("Earlier candidate changed")) as prior:
+            with self.assertRaisesRegex(publish_release.PublicationError, "Earlier candidate changed"):
+                publish_release.publish_preflighted("owner/repo", local, "release/disktest-" + RC10, True, client)
+            prior.assert_called_once_with(client, "owner/repo", Path(local["root"]), RC10)
+            client.command.assert_not_called()
 
     def test_two_digit_package_format_and_lane_matrix(self):
         self.assertEqual(delivery_formats.format_schema(RC10), 2)

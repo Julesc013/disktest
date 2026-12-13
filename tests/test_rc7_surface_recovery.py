@@ -111,6 +111,7 @@ class ExactReplayTests(unittest.TestCase):
                 if scope is not None and scope.mode == "read":
                     self.history.append(list(argv))
                     provenance = self.command_started(argv)
+                    self.dispatch_entered(argv, provenance.command_id)
                     # The separate prefix probe can be exactly one sector.
                     # An offset equal to that length belongs to the next request.
                     error_at = scope.offset + min(512, scope.length - self.device.logical)

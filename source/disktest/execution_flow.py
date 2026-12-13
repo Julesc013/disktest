@@ -1472,14 +1472,8 @@ class Execution:
                 or self.runner.firmware_actor or self.runner.blocked_reason or self.runner.stop_reason
                 or self.runner.quit_confirmed or self.ui.audit_failed or self._topology_pending):
             return False
-        if not accepted:
-            receipts = [r for r in self.recovery.dispatch_receipts.values() if r.route_id == route.identifier]
-            if (route.decision is not True or route.kind != "fault-observation" or route.target_epoch != item.epoch
-                    or not receipts or len(receipts) != route.attempts
-                    or any(not r.entered or not r.settled or r.owner_id != self.recovery.identifier
-                           or r.invocation_id != self.runner.invocation_id or r.command_id not in item.sources
-                           for r in receipts)):
-                return False
+        if not self.recovery.settled_read_observations(route, self.evidence.target, item.sources):
+            return False
         self.gate()
         self.kernel_evidence()
         if (self.outcome.path_fault or self.outcome.media_failed or self.outcome.stopped_unsafe

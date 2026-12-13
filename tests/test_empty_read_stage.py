@@ -60,7 +60,7 @@ class EmptyPrefixTests(unittest.TestCase):
 
     def test_incomplete_or_foreign_receipts_cannot_release_another_request(self):
         for damage in ("lost", "duplicate", "reorder", {"argv": ("different",)},
-                       {"reservation_id": "unregistered"}, {"settled": False}, {"entered": False}, {"command_id": "other"},
+                       {"reservation_id": "unregistered"}, {"simulated": False}, {"settled": False}, {"entered": False}, {"command_id": "other"},
                        {"invocation_id": "other"}, {"owner_id": "other"}, {"route_id": "other"}):
             with self.subTest(damage=damage):
                 flow = self.run_prefix(damage)

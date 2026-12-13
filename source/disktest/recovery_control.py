@@ -191,6 +191,30 @@ class RecoveryController:
             self.event(route, "not-admitted", reason=str(exc))
             raise
 
+    def settled_read_observations(self, route, target, sources):
+        """Match each charged question with its own admitted terminal receipt."""
+        if (route.decision is not True or route.kind != "fault-observation"
+                or route.target_epoch != target.epoch or not route.attempts
+                or self.routes.get((route.original_command, target.epoch)) is not route):
+            return False
+        rows = [(key, r) for key, r in self.dispatch_receipts.items()
+                if r.route_id == route.identifier]
+        ids = [r.command_id for _, r in rows]
+        if (len(set(ids)) != len(rows) or len(rows) != route.attempts
+                or ids != sources[-len(rows):] or [r.argv for _, r in rows] != route.attempted_argv):
+            return False
+        for key, row in rows:
+            if (row.reservation_id != key or row.entered is not True or row.settled is not True
+                    or row.owner_id != self.identifier or row.invocation_id != self.runner.invocation_id
+                    or row.simulated is not self.runner.simulated
+                    or not row.simulated and not (row.spawn_attempted is True and row.launched is True)):
+                return False
+            record = self.runner.terminal_observation(row.command_id, target)
+            if (tuple(record["argv"]) != row.argv or record["actor_state"] != "terminated"
+                    or not record["complete"] or record["cleanup_causes"] or record["stop_kind"]):
+                return False
+        return True
+
     def dispatch(self, route, argv, callback, before_launch=None, repeat_reason=""):
         if route.kind == "surface-resume":
             target = getattr(self.runner, "target_context", None)

@@ -1,5 +1,20 @@
 # DiskTest 0.9.0 development and crash-recovery checkpoint
 
+## 14 December 2026 AEDT — first RC10 execution and evidence changes
+
+**Resume from the live tip.** Base `75ff83f`, tested runtime [a2682eb](https://github.com/Julesc013/disktest/tree/a2682ebe04539b7e2efaf182fe7adf4704d2b549). Compare `dev` with `work/rc10/close-evidence` before editing. R10-23–24, 31–33, 37 and 39 are partial. [The register](0.9.0/rc10/README.md#acceptance-register) remains open. Do not promote from these checks.
+
+| Witness and repair | Local Python 3.12.16 evidence |
+| --- | --- |
+| T10-44 · `72d7ae8`, `4577cb4`, `b1be255`, `e600338` | Eight failures on the original six methods. The stale final source changed from 32 °C to the observed 39 °C after two reads. The in-process replay at `4577cb4` reached post in 50 of 51 scenarios. Replacement was fenced. A separate SAS simulation caught a flush at index 80 after sample 69. The repair moved persistence before sampling, kept removal independently gated and passed 80 focused checks. |
+| T10-57 · `c7b22e8`, `0844f38`, `90b9836`, `5abcf16` | The two injected mandatory close failures stopped publishing PASS. The job prefix is prepared until the private sibling decision binds its digest, closed journal bytes and assessment. 33 checks passed including deletion, corruption, isolated Debug failure and concurrent jobs. |
+| T10-51–53 · `f97ca2a`, `0ba498c`, `59faf48`, `a2682eb` | Three restore collisions each overwrote seven current choices. Preserve selected settings, including local choices and explicit defaults. Keep isolated heat advisory with protection off. 129 checks passed across temperature, continuity, adverse evidence, local recovery and post. Display thresholds remain provisional. |
+| T10-59 · `9200134`, `e73fb16`, `0f2f21c` | One SATA SSD replay went from 26 redundant selections to zero with all 11 live checks retained. 112 methods passed. Across 51 in-process simulations, all 333 reached attempts and 32 conditional decisions agreed on their operation key in shadow mode. This comparison excludes work the old executor never reached. |
+
+**Reproduce.** Run `PYTHONPATH=tests:. python3 -B -m unittest test_approved_work test_final_observation test_bench_policy test_rc10_job_finalization test_rc10_state`. The counts above are overlapping, source-specific focused checks with no skips. The full suite and four-process CLI checks started on a detached checkout of `a2682eb`. Confirm the corresponding hosted runs before crediting a later input. All device observations here are synthetic.
+
+**Next.** Reconcile broad regressions. Review public result mapping, confirmed cancellation, storage exhaustion, interrupted commit, loss of mandatory telemetry and every remaining adverse-work transition. Extend selector coverage beyond the restricted post turn. Preserve deadlines, deferred ranges, relapse and controller-pressure witnesses before replacing those owners. Reconcile recursive suite and static discovery before moving tests. The full T10-43–61 register, installed matrix, actual endurance, independent review and all publication and workshop gates still apply. A Git rollback cannot reverse drive effects or grant authority to resume an earlier job.
+
 ## 13 December 2026 AEDT — architecture and repository integration
 
 **Package link correction and worker reconciliation.** [f0fd510](https://github.com/Julesc013/disktest/tree/f0fd5107bd9c2d8caf8040f5ae55afdefb459d0f) added revision 3. Its [preflight](https://github.com/Julesc013/disktest/actions/runs/49103909876) passed. The [extracted package verification](https://github.com/Julesc013/disktest/actions/runs/49103909932/job/151048206215) failed because two new links from the architecture guide pointed into `.github/workflows/`, which exists only in the checkout. Link to the pinned workflow sources on GitHub. Keep the package allowlist and link checks intact. Check the follow-up commit’s own hosted run. The [review of 41 worker refs](0.9.0/rc10/CONTINUATION-PLAN.md#worker-refs-reviewed-on-13-december-2026-aedt) identifies the overlapping changes to reconcile without importing old evidence. T10-44 remains first.

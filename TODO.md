@@ -7,8 +7,9 @@
 - [x] Characterize the existing control flow on all 51 built-in scenarios, 78 scripted cases and 1,536 eight-hit input schedules. Preserve the results as an engineering baseline.
 - [x] Reproduce round, deadline and region exhaustion, fail-without-post cases and eight-process handover gaps. The [engineering review](docs/0.9.0/rc10/OVERNIGHT.md) is a plan and measurements of the uncorrected program.
 - [x] Reproduce [missing and stale final health](docs/0.9.0/rc10/CONTINUATION-AUDIT.md#final-health-and-shared-load) and distinguish local harness timeouts from actual hardware failures.
-- [x] Reproduce the [thermal, restored-settings and publication defects](docs/0.9.0/rc10/CONTINUATION-AUDIT.md#revision-2-baseline) and reconcile the private indexes and historical CLI captures. These findings are open for repair.
-- [ ] Preserve T10-44 as the first failing test. Capture T10-57, T10-51–53 and the remaining T10-43–46 and T10-55 controls before changing their respective owners.
+- [x] Reproduce the [thermal, restored-settings and publication defects](docs/0.9.0/rc10/CONTINUATION-AUDIT.md#revision-2-baseline) and reconcile the private indexes and historical CLI captures. The first repairs and remaining gaps are in the [work log](docs/WORK_0.9.0.md).
+- [x] Preserve T10-44 first, then T10-57 and T10-51–53. Repair the demonstrated final health, mandatory close, advisory heat and restore cases.
+- [ ] Extend T10-43–46 and T10-55 to delayed observation, many regions, relapse and shared-controller pressure. Complete T10-44 and T10-57 across all interruptions and delivery routes.
 - [ ] R10-39 / T10-59 · Reconcile the [worker handoff](docs/0.9.0/rc10/CONTINUATION-PLAN.md#integration-handoff) against live work. Freeze the approved rows, shadow decisions, explain divergences and retire competing logic as each replacement takes over.
 - [ ] R10-40 / T10-60 · Extract shared fixtures, unify discovery and prove case and receipt continuity before retiring old runners, duplicate cases and generators.
 - [ ] R10-41 / T10-61 · Apply the [path map](docs/ARCHITECTURE.md#target-layout) to `source/disktest/`, `source/alsblk/`, tools, archives and maintained docs. Coordinate each path change with its package, installer, workflow and verification consumers. [Structural acceptance](docs/0.9.0/rc10/CONTINUATION-VALIDATION.md#structural-acceptance).

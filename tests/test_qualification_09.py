@@ -336,6 +336,24 @@ class QualificationReports(unittest.TestCase):
         with self.assertRaisesRegex(runtime_errors.CheckError, "document limit"):
             reporting.qualification_report(execution, provenance.source_identity())
 
+    def test_details_replays_the_committed_card_and_evidence_without_reassessment(self):
+        code, ui, execution = self.run_fixture()
+        self.assertEqual(code, 0)
+        execution.outcome.warnings.append("INJECTED AFTER CLOSE")
+        execution.outcome.final_state = "INJECTED AFTER CLOSE"
+        execution.outcome.final_health["temperature"] = 999
+        execution.runner.command_seconds = 123456.0
+        seconds = execution.outcome.command_seconds
+        original = copy.deepcopy(execution.decision)
+        offset = len(ui.stream.getvalue())
+        with mock.patch.object(ui, "result", wraps=ui.result) as display:
+            execution.summary(details=True)
+        text = ui.stream.getvalue()[offset:]
+        self.assertTrue("Stage results" in text and "Health" in text)
+        self.assertFalse("INJECTED AFTER CLOSE" in text or "999C" in text)
+        self.assertEqual(execution.outcome.command_seconds, seconds)
+        display.assert_called_once_with(**original["card"], decision_id=original["decision_id"])
+
     def test_pending_and_damaged_record_cannot_supply_a_report(self):
         from dataclasses import replace
         _, _, execution = self.run_fixture()

@@ -136,3 +136,19 @@ class AdmissionTests(unittest.TestCase):
             self.assertIs(refusal.allowed, False)
             self.assertEqual(refusal.reason_code, "round-limit")
             self.assertTrue(refusal.reason)
+
+    def test_request_needs_a_live_charged_turn_and_valid_duration(self):
+        budget = incidents.Budget(models.Config(fault_regions=1, fault_rounds=1))
+        first = budget.incident("epoch", 0, 4096, 16384)
+        with self.assertRaises(runtime_errors.CheckError):
+            budget.request(first, 30)
+        budget.charge(first)
+        self.assertEqual(budget.request(first, 30), 30)
+        for value in (True, -1, 0, float("inf"), float("nan")):
+            with self.subTest(value=value), self.assertRaises(runtime_errors.CheckError):
+                budget.request(first, value)
+        budget.incident("epoch", 8192, 4096, 16384)
+        budget.incident("epoch", 2048, 8192, 16384)
+        with self.assertRaises(runtime_errors.CheckError):
+            budget.request(first, 30)
+        self.assertEqual(first.subrequests, 1)

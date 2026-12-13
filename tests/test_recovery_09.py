@@ -311,6 +311,38 @@ class RecoveryPolicyTests(unittest.TestCase):
                 self.assertFalse(disk_health.optional_smart_cause(mixed, smart.result(mixed)))
                 self.assertIn("path-or-media", command_contracts.command_failure_causes(smart.result(mixed)))
 
+    def test_late_answer_cannot_dispatch_an_expired_or_newly_blocked_route(self):
+        for change in ("deadline", "custody", "output", "identity"):
+            with self.subTest(change=change):
+                runner = FixtureRunner(interactive=True)
+                controller = recovery_control.RecoveryController(models.Config(recovery="ask"), runner)
+                route = controller.route("investigation", target_epoch="epoch")
+                waited = []
+                dispatched = []
+
+                def answer(*args, **kwargs):
+                    waited.append(True)
+                    if change == "deadline":
+                        route.deadline_monotonic = time.monotonic() - 1
+                    elif change == "custody":
+                        runner.blocked_reason = "Previous worker unresolved"
+                    elif change == "output":
+                        runner.ui.log_failed = True
+                    return "yes"
+
+                def live_gate():
+                    if waited and change == "identity":
+                        raise runtime_errors.IdentityConflict("Target changed during review")
+
+                with mock.patch.object(runner.ui, "question", side_effect=answer):
+                    with self.assertRaises(runtime_errors.CheckError):
+                        controller.dispatch(route, ["nvme", "id-ctrl", "/dev/nvme999"],
+                                            lambda: dispatched.append(True), before_launch=live_gate)
+                self.assertEqual(waited, [True])
+                self.assertEqual(dispatched, [])
+                self.assertEqual((route.attempts, controller.used), (0, 0))
+                self.assertFalse(any(row["state"] == "reserved" for row in controller.events))
+
     def test_optional_context_refuses_mutation_firmware_start_and_unknown_adapter(self):
         device = simulation.simulated_device("nvme-ssd")
         runner = FixtureRunner()

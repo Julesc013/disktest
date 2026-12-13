@@ -61,3 +61,27 @@ class CurrentSettingsTests(unittest.TestCase):
                     with self.subTest(field=name):
                         self.assertEqual(getattr(restored, name), getattr(current, name))
                         self.assertEqual(restored._selection_origins[name], origin)
+
+    def test_step_parameters_cannot_reinstate_an_old_global_choice(self):
+        from disktest_core import settings
+        current = self.cli(timeout=1200, read_depth=4)
+        current.step_parameters = {"read": {"read_depth": 8}}
+        settings.record_origin(current, "step.read.read_depth", "editor")
+        old = self.record(step_parameters={"read": {"timeout": 3600, "read_depth": 16}})
+        restored = saved_settings.restore_recovery_settings(current, self.device, old)
+        read = settings.step_config(restored, "read")
+        self.assertEqual((read.timeout, read.read_depth), (1200, 8))
+        self.assertNotIn("timeout", restored.step_parameters["read"])
+        self.assertEqual(restored._selection_origins["step.read.read_depth"], "editor")
+
+    def test_templates_distinguish_inherited_from_selected_default(self):
+        from disktest_core import models, settings
+        default = models.Config()
+        chosen = self.cli(fault_regions=default.fault_regions)
+        empty = settings.preference_template(default, {}, set())["preferences"]
+        saved = settings.preference_template(chosen, {}, set(chosen._selection_origins))["preferences"]
+        self.assertNotIn("fault_regions", empty)
+        self.assertEqual(saved, {"fault_regions": default.fault_regions})
+        self.assertNotIn("fault_limits", saved_settings.recovery_settings(default))
+        self.assertEqual(saved_settings.recovery_settings(chosen)["fault_limits"]["fault_regions"],
+                         default.fault_regions)

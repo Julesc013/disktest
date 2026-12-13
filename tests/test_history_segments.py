@@ -22,23 +22,44 @@ class HistorySegmentTests(unittest.TestCase):
         self.root = Path(directory.name)
         self.identity = journal_setup.log_operator_identity()
 
-    def run_with_limits(self, records, size):
+    def run_with_limits(self, records, size, *, cut=""):
         script = """
-import sys
+import pathlib, sys
 sys.path.insert(0, sys.argv[1])
 from disktest import engine, job_history
 job_history.RECORD_COUNT_LIMIT = int(sys.argv[2])
 job_history.FILE_LIMIT = int(sys.argv[3])
+if sys.argv[4] == "collision":
+    handover = job_history.JobHistory._handover
+    def preexisting(history):
+        path = pathlib.Path(history.path).with_suffix(".part-00000001.jsonl")
+        with path.open("xb") as stream:
+            stream.write(b"prior independent bytes")
+        return handover(history)
+    job_history.JobHistory._handover = preexisting
+if sys.argv[4] == "lost-before-publication":
+    commit = job_history.commit_decision
+    def missing(history, execution, journals):
+        path = pathlib.Path(history.path).with_suffix(".part-00000001.jsonl")
+        path.rename(path.with_suffix(".moved"))
+        return commit(history, execution, journals)
+    job_history.commit_decision = missing
 sys.exit(engine.main(["--simulate", "sata-ssd", "--yes", "--job-checked", "--allow-destructive",
                       "--no-log", "--no-preferences", "--inventory", "none", "--color", "never"]))
 """
         result = subprocess.run([sys.executable, "-I", "-S", "-B", "-c", script,
-                                 str(ROOT / "source"), str(records), str(size)], cwd=self.root,
+                                 str(ROOT / "source"), str(records), str(size), cut], cwd=self.root,
                                 env=dict(os.environ, XDG_STATE_HOME=str(self.root / "state"),
                                          XDG_CONFIG_HOME=str(self.root / "config")),
                                 capture_output=True, text=True, timeout=120)
-        self.assertEqual(result.returncode, 0, result.stderr + result.stdout[-800:])
         job, = self.root.rglob("*.job.jsonl")
+        if cut:
+            self.assertEqual(result.returncode, 2, result.stderr + result.stdout[-800:])
+            self.assertIn("DISKTEST ERROR", result.stderr + result.stdout)
+            self.assertNotRegex(result.stdout + result.stderr, r"(?m)^(?:Result: )?PASS\b")
+            self.assertFalse(list(self.root.rglob("*.job.decision.json")))
+            return job
+        self.assertEqual(result.returncode, 0, result.stderr + result.stdout[-800:])
         parts = [job] + sorted(job.parent.glob("*.job.part-*.jsonl"))
         self.assertGreater(len(parts), 2)
         previous, count, outstanding = "0" * 64, 0, set()
@@ -102,3 +123,19 @@ sys.exit(engine.main(["--simulate", "sata-ssd", "--yes", "--job-checked", "--all
         self.assertEqual(report["status"], "incomplete")
         self.assertIsNone(report["decision"])
         self.assertFalse(report["operation_authorization"] or report["accepted_runtime_coverage"])
+
+    def test_a_preexisting_next_part_is_never_appended_or_replaced(self):
+        job = self.run_with_limits(37, 128 * 1024 * 1024, cut="collision")
+        part = job.with_suffix(".part-00000001.jsonl")
+        self.assertEqual(part.read_bytes(), b"prior independent bytes")
+        self.assertEqual(json.loads(job.read_bytes().splitlines()[-1])["kind"], "job.segment")
+        with self.assertRaises(runtime_errors.CheckError):
+            job_history.inspect_job(job, self.identity)
+
+    def test_loss_of_a_predecessor_after_close_prevents_publication(self):
+        job = self.run_with_limits(100000, 96 * 1024, cut="lost-before-publication")
+        self.assertTrue(job.with_suffix(".part-00000001.moved").exists())
+        last = sorted(job.parent.glob("*.job.part-*.jsonl"))[-1]
+        self.assertEqual(json.loads(last.read_bytes().splitlines()[-1])["kind"], "job.close")
+        with self.assertRaises(runtime_errors.CheckError):
+            job_history.inspect_job(job, self.identity)

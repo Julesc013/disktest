@@ -116,13 +116,14 @@ class Execution:
         self.finalization = runtime_errors.FinalizationReport()
         self.required_steps = set(procedure.requirements if procedure else plan_model.plan_requirements(device, config, self.policy))
         self.runner.interactive = self.ui.interactive_control_available()
+        self._previous_tick_due = getattr(self.runner, "tick_due", None)
         self._previous_observer_ports = (self.runner.resume_check, self.runner.tick_check,
                                          getattr(self.runner, "reader_clear_check", None))
         self.runner.resume_check = self.resume_guard
         self.runner.tick_check = self.watch_target
         self.runner.reader_clear_check = self.clear_readers
         self.reader_wait = getattr(probe, "reader_wait", None) or storage_state.ReaderWaitBudget()
-        self.runner.tick_interval = min(30.0, config.watch_seconds)
+        self.runner.tick_due = (self.watch_target, self.watch_due)
         self.runner.stall_seconds = config.stall_seconds
         self.runner.target_label = "%s | %s | %s" % (device.path, device.model, device.serial)
         if hasattr(self.runner, "set_target_context"):
@@ -385,12 +386,17 @@ class Execution:
         self._last_watch = time.monotonic()
         return state
 
+    def watch_due(self, now):
+        """Preserve one deadline across short commands, pauses and forced observations."""
+        return not self.runner.simulated and self.device.peripheral != "generic" and (
+            now - (self._last_watch or self.started) >= self.config.watch_seconds)
+
     def watch_target(self, force=False):
         """Check exact live target, all foreign descriptors and thermal state."""
         if self.runner.simulated or self.device.peripheral == "generic":
             return
         now = time.monotonic()
-        if not force and self._last_watch and now - self._last_watch < self.config.watch_seconds:
+        if not force and self._last_watch and not self.watch_due(now):
             return
         try:
             self._observe_live_target()
@@ -2304,6 +2310,8 @@ class Execution:
             self.runner.status_context = self._previous_status_context
         if self.runner.active is None and self.runner.resume_check == self.resume_guard:
             self.runner.resume_check = self._previous_observer_ports[0]
+        if self.runner.active is None and self.runner.tick_due == (self.watch_target, self.watch_due):
+            self.runner.tick_due = self._previous_tick_due
         if self.runner.active is None and self.runner.tick_check == self.watch_target:
             self.runner.tick_check = self._previous_observer_ports[1]
         if self.runner.active is None and self.runner.reader_clear_check == self.clear_readers:

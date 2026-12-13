@@ -22,8 +22,11 @@ class TargetClockTests(unittest.TestCase):
                     previous = now[0]
                     for second in range(101, 221):
                         now[0] = second
-                        due = getattr(runner, "target_check_due", None)
-                        if due(second, previous) if due else second - previous >= runner.tick_interval:
+                        # The child may have just changed. That does not reset
+                        # the target's observation clock.
+                        if second % 7 == 0:
+                            previous = second
+                        if runner.target_check_due(second, previous):
                             runner.tick_check()
                             previous = second
                 self.assertEqual(checks, list(range(100, 221, interval)))

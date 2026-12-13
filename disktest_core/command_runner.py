@@ -72,6 +72,7 @@ class Runner:
         self.cancel_grace = 10.0
         self.kill_grace = 30.0
         self.tick_check = None
+        self.tick_due = None
         self.reader_clear_check = None
         self.tick_interval = 30.0
         self.stall_seconds = 300.0
@@ -797,6 +798,11 @@ class Runner:
             return 'details'
         return 'skip' if choice in ('s', 'skip') else 'invalid'
 
+    def target_check_due(self, now, last_check):
+        if self.tick_due is not None and self.tick_check == self.tick_due[0]:
+            return self.tick_due[1](now)
+        return now - last_check >= self.tick_interval
+
     def pause_point(self, label='', autonomous=False):
         """Interactive hold at an existing safe boundary, e.g. a firmware wait.
 
@@ -835,7 +841,7 @@ class Runner:
                 now = time.monotonic()
                 if control_state.CONTROL_MAILBOX.consume_pause():
                     pending[0] = True
-                if self.tick_check and now - last_check >= self.tick_interval:
+                if self.tick_check and self.target_check_due(now, last_check):
                     self.tick_check()
                     last_check = now
                 if pending[1]:
@@ -1467,7 +1473,7 @@ class Runner:
                     else:
                         cancel_pending = True
                         self.stop_reason = 'Interrupted without an interactive terminal'
-                if self.tick_check and stopping is None and now - last_check >= self.tick_interval:
+                if self.tick_check and stopping is None and self.target_check_due(now, last_check):
                     check_target()
                     now = last_check = time.monotonic()
                 leader_running = worker_alive()

@@ -241,7 +241,7 @@ def prepare_default_log_directory(destination, identity, runner, target_free=Fal
     return runner.local_io('Prepare private log state directory', prepare)
 
 
-def verify_log_operator_access(log, identity, runner):
+def verify_log_operator_access(log, identity, runner, *, supervise=None):
     """Verify actual account traversal/read access rather than just file UID."""
     expected = log._file_identity
     def verify():
@@ -265,7 +265,7 @@ def verify_log_operator_access(log, identity, runner):
         finally:
             os.close(fd)
         return True
-    return runner.local_io('Verify log access for its intended account', verify)
+    return (supervise or runner.local_io)('Verify log access for its intended account', verify)
 
 
 

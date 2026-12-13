@@ -16,7 +16,7 @@ import stat
 import time
 
 from . import decision_record, destinations, journal, journal_setup, log_backing, provenance, recording
-from . import runtime_errors, status_board, version
+from . import history_segments, runtime_errors, status_board, version
 
 
 SCHEMA = 1
@@ -83,6 +83,9 @@ class HistoryFile(journal.EvidenceLog):
 
 
 class JobHistory:
+    _part = 0
+    _part_start = 0
+
     def __init__(self, device, config, policy, plan, runner):
         self.runner, self.device, self.ui = runner, device, runner.ui
         self.identity = journal_setup.log_operator_identity()
@@ -130,6 +133,7 @@ class JobHistory:
                 "job_id": self.job_id,
                 "version": version.VERSION,
                 "decision_binding": "prepared-v1",
+                "segment_binding": "linked-v1",
                 "source": provenance.source_identity(),
                 "target": dataclasses.asdict(runner.target_context),
                 "identity": identity,
@@ -162,9 +166,35 @@ class JobHistory:
         self.ui.log_failed = True
         self.ui._fallback(self.runner.blocked_reason + "; no later work is permitted.\n")
 
-    def _append(self, kind, payload, *, durable=True, flush=False):
-        if not self.enabled or not self.file.active:
-            raise runtime_errors.CheckError("Required job state is unavailable")
+    def _handover(self):
+        """Seal the old prefix before any event may enter the next file."""
+        from . import process_supervision
+        index = self._part + 1
+        self._append("job.segment", {"job_id": self.job_id, "next_segment": index})
+        if not self.file.close():
+            raise runtime_errors.CheckError("Job history handover did not synchronize")
+        root = Path(self.path)
+        path = root.with_name(history_segments.part_name(root, index))
+
+        def guard(parent, status):
+            forbidden = 0o022 if root.parent == Path(self.identity["home"]) else 0o077
+            if (status.st_uid != self.identity["uid"] or stat.S_IMODE(status.st_mode) & forbidden
+                    or (status.st_dev, status.st_ino) != self.parent_identity):
+                raise runtime_errors.CheckError("Private job directory changed during handover")
+            backing = log_backing.log_directory_guard(parent, status, self.device, simulated=self.runner.simulated)
+            if not isinstance(backing, dict) or backing.get("volatile"):
+                raise runtime_errors.CheckError("History segment requires persistent host storage")
+            return backing
+
+        self.file = HistoryFile()
+        self.file.open(str(path), guard, owner=(self.identity["uid"], self.identity["gid"]))
+        # This is storage for an event already being accepted. Calling the
+        # event-producing Runner.local_io here would recursively log itself.
+        journal_setup.verify_log_operator_access(self.file, self.identity, self.runner,
+                                                 supervise=process_supervision.supervised_io)
+        self._part, self._part_start = index, self.sequence
+
+    def _encode(self, kind, payload):
         body = {"schema": SCHEMA, "sequence": self.sequence + 1, "kind": kind,
                 "previous_sha256": self.digest, "payload": payload}
         encoded = canonical(body)
@@ -173,9 +203,27 @@ class JobHistory:
         # Reuse the exact canonical body rather than serializing every nested
         # payload twice. This produces the same canonical JSON and digest.
         raw = encoded[:-1] + b',"sha256":"' + digest.encode("ascii") + b'"}\n'
-        if (len(raw) > RECORD_LIMIT or self.file.bytes_written + len(self._pending) + len(raw) > FILE_LIMIT or
-                self.sequence >= RECORD_COUNT_LIMIT):
+        return raw, digest
+
+    def _append(self, kind, payload, *, durable=True, flush=False):
+        if not self.enabled or not self.file.active:
+            raise runtime_errors.CheckError("Required job state is unavailable")
+        raw, digest = self._encode(kind, payload)
+        if len(raw) > RECORD_LIMIT:
             raise runtime_errors.CheckError("Job state exceeds its bounded record budget")
+        # A future handover record fits in 1 KiB including its sequence,
+        # job ID and hashes. Never start a new file for an oversized event.
+        reserve = 0 if kind in ("job.close", "job.segment") else 1024
+        if len(raw) + reserve > FILE_LIMIT or RECORD_COUNT_LIMIT < 2:
+            raise runtime_errors.CheckError("Job state cannot fit a bounded segment")
+        if (self.file.bytes_written + len(self._pending) + len(raw) + reserve > FILE_LIMIT
+                or self.sequence - self._part_start + 1 + bool(reserve) > RECORD_COUNT_LIMIT):
+            if kind == "job.segment":
+                raise runtime_errors.CheckError("No room for a durable segment boundary")
+            self._handover()
+            raw, digest = self._encode(kind, payload)
+            if len(raw) > RECORD_LIMIT or len(raw) + reserve > FILE_LIMIT:
+                raise runtime_errors.CheckError("Job state cannot fit after segment handover")
         self._pending.extend(raw)
         self.sequence += 1
         self.digest = digest
@@ -440,6 +488,12 @@ def commit_decision(history, execution, journals):
         return backing
 
     def publish():
+        if history._part:
+            prefix = inspect_job(history.path, identity, device=history.device,
+                                 simulated=history.runner.simulated, include_sample=False)
+            if (prefix["last_sha256"] != history.digest or prefix["torn_tail"]
+                    or prefix["segments_verified"] != history._part + 1 or not prefix["closure"]):
+                raise runtime_errors.CheckError("Job history handover is incomplete")
         staged = HistoryFile(isolated=False)
         parent = None
         try:
@@ -716,7 +770,7 @@ class HistoricalCoverage:
         return output
 
 
-def inspect_job(path, identity, *, device=None, simulated=False, include_sample=True):
+def inspect_job(path, identity, *, device=None, simulated=False, include_sample=True, scan_budget=None):
     """Check a single private record using held no-follow descriptors.
 
     A torn final record is reported as incomplete. Other corruption is a
@@ -737,11 +791,6 @@ def inspect_job(path, identity, *, device=None, simulated=False, include_sample=
                 raise runtime_errors.CheckError("Historical job recovery source is not proven persistent and independent of the selected target")
         fd = os.open(path.name, os.O_RDONLY | os.O_NOFOLLOW | os.O_CLOEXEC | os.O_NONBLOCK, dir_fd=parent)
         try:
-            before = os.fstat(fd)
-            if (not stat.S_ISREG(before.st_mode) or before.st_uid != identity["uid"]
-                    or before.st_nlink != 1 or stat.S_IMODE(before.st_mode) != 0o600
-                    or before.st_size > FILE_LIMIT):
-                raise runtime_errors.CheckError("Job record is not the intended account's bounded private regular file")
             sequence, digest, torn = 0, INITIAL_HASH, False
             header, closure, historical = None, None, None
             final_health = post_proof = None
@@ -752,12 +801,13 @@ def inspect_job(path, identity, *, device=None, simulated=False, include_sample=
             active_stage = ""
             mutation_attempted = False
             updated_unix = 0
-            with os.fdopen(os.dup(fd), "rb") as stream:
+            with history_segments.Reader(parent, path.name, fd, identity["uid"], FILE_LIMIT,
+                                         RECORD_COUNT_LIMIT, scan_budget) as stream:
                 while True:
                     raw = stream.readline(RECORD_LIMIT + 1)
                     if not raw:
                         break
-                    if len(raw) > RECORD_LIMIT or sequence >= RECORD_COUNT_LIMIT:
+                    if len(raw) > RECORD_LIMIT:
                         raise runtime_errors.CheckError("Job record exceeds its inspection bound")
                     if not raw.endswith(b"\n"):
                         torn = True
@@ -849,6 +899,10 @@ def inspect_job(path, identity, *, device=None, simulated=False, include_sample=
                             raise runtime_errors.CheckError("Unsupported historical coverage record")
                         if include_sample and len(coverage_events) < 32 and len(raw) <= 4096:
                             coverage_events.append({"kind": kind, "sequence": sequence, "payload": payload})
+                    elif kind == "job.segment":
+                        if not header or header.get("segment_binding") != "linked-v1":
+                            raise runtime_errors.CheckError("Job header does not permit segmented history")
+                        stream.advance(payload, header["job_id"])
                     elif kind == "job.close":
                         if (header is None or payload.get("job_id") != header["job_id"] or
                                 payload.get("outstanding_commands") != sorted(commands) or
@@ -862,12 +916,6 @@ def inspect_job(path, identity, *, device=None, simulated=False, include_sample=
                         mutation_attempted |= payload.get("mutation_attempted") is True
                     elif kind.startswith("job.") and kind != "job.open":
                         raise runtime_errors.CheckError("Unrecognized structural job history record")
-            after = os.fstat(fd)
-            named = os.stat(path.name, follow_symlinks=False, dir_fd=parent)
-            fingerprint = lambda info: (info.st_dev, info.st_ino, info.st_size,
-                info.st_mtime_ns, info.st_ctime_ns, info.st_nlink, info.st_uid, info.st_mode)
-            if fingerprint(before) != fingerprint(after) or fingerprint(after) != fingerprint(named):
-                raise runtime_errors.CheckError("Job history changed during inspection")
             if os.readlink("/proc/self/fd/" + str(parent)) != str(path.parent):
                 raise runtime_errors.CheckError("Job-state directory moved during inspection")
             if header is None:
@@ -889,7 +937,7 @@ def inspect_job(path, identity, *, device=None, simulated=False, include_sample=
             return {"schema_version": SCHEMA, "report_type": "historical_job_inspection",
                     "job_id": header["job_id"], "path": str(path),
                     "status": "closed" if clean else "incomplete",
-                    "records_verified": sequence, "last_sha256": digest,
+                    "records_verified": sequence, "segments_verified": len(stream.names), "last_sha256": digest,
                     "torn_tail": torn, "header": header, "closure": closure, "decision": decision,
                     "updated_unix": updated_unix, "bytes_verified": verified_bytes,
                     "historical_stage_terminals": stage_terminals, "active_stage": active_stage,
@@ -1006,7 +1054,9 @@ def discover_history(directory, device, runner, identity):
                     result["truncated"] = True
                     break
                 try:
-                    report = inspect_job(directory / name, identity, device=device, simulated=runner.simulated, include_sample=False)
+                    report = inspect_job(directory / name, identity, device=device, simulated=runner.simulated,
+                                         include_sample=False, scan_budget=FILE_LIMIT - consumed + size)
+                    consumed += max(0, report["bytes_verified"] - size)
                     if (report["status"] != "incomplete" or report["header"].get("simulated") != bool(runner.simulated)
                             or report["header"].get("identity") != wanted):
                         continue

@@ -14,13 +14,6 @@ def change_profile(config, preferences, explicit, runner, *, reset=False, apply=
         document = {"schema_version": 4, "preferences": {}}
     else:
         document = settings.preference_template(config, preferences, explicit)
-        # Adopt deliberately selected input, preserving release defaults for
-        # unspecified preferences. --no-log affects this invocation only.
-        selected = set(preferences) | set(explicit)
-        if "inventory_argv" in selected:
-            selected.add("inventory_mode")
-        document["preferences"] = {name: value for name, value in document["preferences"].items()
-                                   if name in selected}
     raw = (json.dumps(document, indent=2, sort_keys=True, allow_nan=False) + "\n").encode("utf-8")
     if len(raw) > 65536:
         raise runtime_errors.CheckError("Adopted preference document exceeds 64KiB")

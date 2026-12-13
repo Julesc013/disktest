@@ -523,12 +523,12 @@ def preference_template(config, preferences, explicit):
         selected = name in explicit or name in preferences
         if name == "inventory_mode" and ("inventory_argv" in explicit or "inventory_argv" in preferences):
             selected = True
-        if name == "log_level" and not selected:
+        if not selected:
             continue
         if name == "log_level" and "log_level" not in explicit:
             value = preferences.get(name, getattr(defaults, name))
         else:
-            value = getattr(config if selected else defaults, name)
+            value = getattr(config, name)
         if name == "max_temperature":
             value = "auto" if value is None else "off" if value == 0 else value
         elif spec.kind == "argv":

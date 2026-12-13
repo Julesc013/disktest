@@ -99,8 +99,8 @@ class ConfigRecordingRC5(unittest.TestCase):
         self.assertNotIn("device", values)
         self.assertNotIn("allow_destructive", values)
         self.assertNotIn("approved_plan_digest", values)
-        self.assertEqual(values["inventory_argv"], [])
-        self.assertEqual(values["inventory_mode"], "auto")
+        self.assertNotIn("inventory_argv", values)
+        self.assertNotIn("inventory_mode", values)
         path = self.base / "template.json"
         path.write_text(output)
         doc = json.loads(self.run_cli(["config", "validate", "--json", "--no-log",

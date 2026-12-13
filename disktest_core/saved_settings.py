@@ -142,7 +142,8 @@ def recovery_settings(config):
     if version_module.VERSION in FAULT_LIMIT_VERSIONS:
         defaults = models.Config()
         selected_limits = {name: getattr(config, name) for name in FAULT_LIMIT_FIELDS}
-        if any(value != getattr(defaults, name) for name, value in selected_limits.items()):
+        if any(value != getattr(defaults, name) or name in config._selection_origins
+               for name, value in selected_limits.items()):
             result["fault_limits"] = selected_limits
     if extensions and version_module.VERSION in RECOVERY_SELECTION_EXTENSION_VERSIONS:
         result["selection_extensions"] = extensions
@@ -315,15 +316,32 @@ def restore_recovery_settings(config, device, record):
     if config.log_setup_done:
         values['log_level'] = config.log_level
         adopted.discard('log_level')
-    # A historical selection carries no current operator intent. Retain the
-    # actual invocation, interactive or deliberately configured preference
-    # choice for recovery mode and limits, including explicit default values.
-    # A missing origin, or a prior restored origin, is not proof of a fresh
-    # selection; the reviewed older settings migration remains applicable.
-    for name in ("recovery", "retries") + FAULT_LIMIT_FIELDS:
-        if name in values and config._selection_origins.get(name) in ("invocation", "editor", "preferences"):
-            values[name] = getattr(config, name)
-            adopted.discard(name)
+    # Restore only into holes. Current selections include explicit defaults
+    # and zeroes. An old local override cannot bypass a fresh global choice.
+    current = {name for name, origin in config._selection_origins.items()
+               if origin in ("invocation", "editor", "preferences")}
+    if config.self_test_origin in ("invocation", "editor"):
+        current.add("self_test")
+    restrictions = {"full_read_required", "full_compare", "preserve_data", "read_engine_policy"}
+    for name in current.intersection(values) - restrictions:
+        values[name] = getattr(config, name)
+        adopted.discard(name)
+    for key in set(overrides) | set(config.step_overrides):
+        if "step." + key in current:
+            overrides.pop(key, None)
+            if key in config.step_overrides:
+                overrides[key] = config.step_overrides[key]
+    for key in set(parameters) | set(config.step_parameters):
+        local = parameters.setdefault(key, {})
+        fresh = config.step_parameters.get(key, {})
+        for name in set(local) | set(fresh):
+            field = "step." + key + "." + name
+            if field in current or name in current:
+                local.pop(name, None)
+            if field in current and name in fresh:
+                local[name] = fresh[name]
+        if not local:
+            del parameters[key]
     # New invocation requirements cannot be weakened by an earlier selection.
     for name in ("full_read_required", "full_compare"):
         if getattr(config, name):
@@ -338,23 +356,27 @@ def restore_recovery_settings(config, device, record):
                                     values.get("read_engine_policy") == "strict" else "preferred")
     # Reusing a saved value is a new current selection. Older records do not
     # establish whether their short value was a default or an explicit request.
-    candidate = dataclasses.replace(config, **values, self_test_origin="restored", step_overrides=overrides,
+    candidate = dataclasses.replace(config, **values, self_test_origin=(
+        config.self_test_origin if "self_test" in current else "restored"), step_overrides=overrides,
         step_parameters=parameters, yes=False, audited=False, job_check="unknown",
         allow_destructive=False, approved_plan_digest="", exceptions=[],
         _exception_activation={}, accept_optional_smart_gap=False, remove="none",
         hotplug_confirmed=False, slot="", order_reviewed="unknown", part_match="unknown",
         system_match="unknown", command_backends={}, tool_features={}, tool_snapshot=None,
         _classification_review={}, _selection_origins={name: origin for name, origin in config._selection_origins.items()
-                                                      if not name.startswith("step.")})
+                                                      if not name.startswith("step.") or name in current})
     for name in sorted(adopted):
         settings_module.record_origin(candidate, name, "restored")
     if 'log_level' in adopted:
         candidate.log_origin = "restored selection; earlier origin unavailable"
     for key in overrides:
-        settings_module.record_origin(candidate, "step." + key, "restored")
+        if "step." + key not in current:
+            settings_module.record_origin(candidate, "step." + key, "restored")
     for key, fields in parameters.items():
         for name in fields:
-            settings_module.record_origin(candidate, "step." + key + "." + name, "restored")
+            field = "step." + key + "." + name
+            if field not in current:
+                settings_module.record_origin(candidate, field, "restored")
     settings_module.validate_config(candidate, device)
     for key in candidate.step_parameters:
         settings_module.validate_config(settings_module.step_config(candidate, key), device)

@@ -15,6 +15,20 @@ from test_rc5_control_verification import fixture_png
 
 
 class RouteObservationTests(unittest.TestCase):
+    def test_current_config_journey_proves_four_destinations_and_nondefault_origin(self):
+        def check(values):
+            raw = json.dumps({"schema_version": 4, "preferences": values}).encode()
+            verify_observation("config-template", 0, raw, b"", version="0.9.0-rc.10")
+        complete = dict(read_depth=8, operator_log_dir="", internal_debug_dir="",
+                        recovery_state_dir="", qualification_report_dir="")
+        check(complete)
+        for field in complete:
+            with self.subTest(field=field), self.assertRaises(ValueError):
+                check({key: value for key, value in complete.items() if key != field})
+        with self.assertRaises(ValueError):
+            verify_observation("config-valid", 0, b"Only settings are validated; no device selected", b"",
+                               version="0.9.0-rc.10")
+
     def test_machine_document_requires_single_document_and_no_target_access(self):
         valid = {"report_type": "host_capability_inventory", "target_accessed": False,
                  "operation_authorization": False}

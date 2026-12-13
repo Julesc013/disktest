@@ -164,6 +164,16 @@ class TerminalPromptFramingTests(unittest.TestCase):
                     self.assertIn(result, (None, expected))
                     self.assertEqual(startup_capture.prompt_reader(raw.decode("utf-8")), expected)
 
+    def test_debug_invocation_boundary_is_distinct_from_later_decision_delivery(self):
+        prefix = b'{"kind":"invocation.finish","payload":{"exit_before_delivery":0}}\n'
+        raw = prefix + b'{"kind":"journal.close"}\n{"kind":"message","payload":{"decision_id":"fixture"}}\n'
+        offsets = startup_capture.frame_offsets(raw, [])
+        self.assertEqual(offsets.get("finish"), len(prefix))
+        self.assertEqual(offsets["conclusion"], len(raw))
+        case = next(row for row in startup_capture.cases() if row["name"] == "output-debug")
+        self.assertIn("finish", case["images"])
+        self.assertIn("conclusion", case["images"])
+
     def test_split_status_after_echo_cannot_reopen_an_answered_destination(self):
         question = "Log destination [/tmp/drive.log.txt]: "
         self.assertEqual(startup_capture.prompt_reader(question), question.strip())

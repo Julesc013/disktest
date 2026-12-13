@@ -916,14 +916,13 @@ def _run_main(argv=None, ui=None):
                         runner.job_history = history
                         ui.field("Job state", history.path + " | independent, historical evidence only", minimum="verbose")
                     execution_started = True
+                    ui.defer_result = True
                     outcome = execution_flow.execute(device, config, runner, probe, ui)
-                    # The required state file is not an optional report. A
-                    # qualification export must not precede its closure receipt.
-                    # Report-delivery events still belong to invocation Debug
-                    # and any operator log, not the now-closed job history.
+                    # Neither a prepared card nor a synchronized job prefix
+                    # is a verdict. Invocation sinks are still outstanding.
                     if history is not None and not history.close(outcome):
                         raise runtime_errors.CheckError("Mandatory job history did not synchronize; qualification report not exported")
-                    finish_qualification_delivery(config, runner, ui)
+                    ui.pending_delivery = (config, runner, history)
                     return result_model.outcome_exit(outcome)
                 finally:
                     if history is not None:
@@ -972,10 +971,10 @@ def _run_main(argv=None, ui=None):
                   verdict="INCOMPLETE / INTERRUPTED" if execution_started else "NOT STARTED / INTERRUPTED")
         return 130
     except (runtime_errors.CheckError, OSError, ValueError, argparse.ArgumentTypeError) as exc:
-        ui.result("STOP — Testing stopped" if execution_started else "HOLD — Not started — resolve this condition",
+        ui.result("DISKTEST ERROR — Testing incomplete" if execution_started else "HOLD — Not started — resolve this condition",
                   operator_review.human_error(str(exc)),
                   "Resolve the reported condition, recheck the same drive and review a new procedure. No later workload is authorized.",
-                  verdict="NOT STARTED / HOLD", role="danger")
+                  verdict="DISKTEST ERROR" if execution_started else "NOT STARTED / HOLD", role="danger")
         return 2
     finally:
         if config.report_path and not execution_started:
@@ -1002,8 +1001,10 @@ def _main(argv=None):
     internal = journal_store.EvidenceLog(level='debug', role='internal-debug')
     ui = terminal_ui.UI(log=log, internal_log=internal)
     code = 2
+    pending = None
     try:
         code = _run_main(argv, ui)
+        pending = getattr(ui, "pending_delivery", None)
     except (runtime_errors.Cancelled, KeyboardInterrupt) as exc:
         code = 130
         try:
@@ -1062,9 +1063,24 @@ def _main(argv=None):
         failed = failed or current_log.failed or log.failed or internal.failed or ui.log_failed or ui.output_failed
         ui.log = None
         ui.internal_log = None
+        if pending is not None and not failed:
+            config, runner, history = pending
+            execution = ui.completed_execution
+            try:
+                if not internal.closed_cleanly or (current_log.path and not current_log.closed_cleanly):
+                    raise runtime_errors.CheckError("Missing synchronized journal receipt")
+                if not hasattr(execution, "prepared_card") or execution.outcome.session_failures:
+                    raise runtime_errors.CheckError("Procedure finalization incomplete")
+                execution.closed_debug = internal
+                ui.defer_result = False
+                ui.result(**execution.prepared_card)
+                finish_qualification_delivery(config, runner, ui)
+            except (runtime_errors.CheckError, OSError, ValueError, KeyboardInterrupt) as exc:
+                failed = True
+                ui._fallback("RESULT FINALIZATION FAILED: " + str(exc) + "\n")
         if failed:
             code = 2
-            ui._fallback("Result: HOLD — Evidence incomplete\nWhy: The requested log or display could not be finalized.\nNext: Keep the partial log and recorded stage results; resolve the output/storage failure before restarting.\n")
+            ui._fallback("Result: DISKTEST ERROR — Evidence incomplete\nWhy: The requested log or display could not be finalized.\nNext: Keep the partial log and recorded stage results; resolve the output/storage failure before restarting.\n")
         elif current_log.closed_cleanly or internal.closed_cleanly:
             # Post-close delivery is intentionally outside the closed file's
             # event range. It is never manufactured by the isolated writer.

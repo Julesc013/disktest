@@ -409,7 +409,7 @@ def qualification_report(execution, exported_source, late=False):
         if key not in seen:
             tools.append(tool)
             seen.add(key)
-    log = recording.debug_log(execution.ui) or getattr(execution.ui, "log", None)
+    log = getattr(execution, "closed_debug", None) or recording.debug_log(execution.ui) or getattr(execution.ui, "log", None)
     recorded = bool(log is not None and getattr(log, "path", ""))
     native_unavailable = not recorded or any(item.get("raw_reference", {}).get("retention") != "debug-log-and-result" for item in observations)
     preflight = config._report_preflight or {}

@@ -2708,8 +2708,15 @@ class Execution:
             facts.append(('Session finalization', '; '.join(out.session_failures)))
         if any(row.get('key') in ('short', 'long') and row.get('status') not in ('COMPLETE', 'NOT RUN', 'NOT NEEDED') for row in out.stage_results):
             facts.append(('Firmware', activity['firmware']))
-        self.ui.result(result, reason, next_action, verdict=assessment.public_verdict.value, role=role,
-                       target='%s | %s' % (self.device.path, self.device.serial or self.device.wwn or 'unverified'), facts=facts)
+        card = dict(result=result, why=reason, next_action=next_action,
+                    verdict=assessment.public_verdict.value, role=role,
+                    target='%s | %s' % (self.device.path, self.device.serial or self.device.wwn or 'unverified'),
+                    facts=facts)
+        if getattr(self.ui, "defer_result", False):
+            self.prepared_card = card
+            self.ui.text("Finalizing evidence", minimum="concise", role="strong")
+        else:
+            self.ui.result(**card)
 
     def _summary_details(self, assessment, primary_reason, details=False):
         """Render retained facts without creating observations or changing credit."""

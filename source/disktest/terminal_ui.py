@@ -1132,7 +1132,8 @@ class UI:
         # observation. A second one-second throttle could hide every update
         # between two genuine native counts.
         self.progress(value if display_text is None else display_text,
-                      force=force or transfer_quiet < 1, log_text=value)
+                      force=force or (self._last_transfer_at is not None and transfer_quiet < 1),
+                      log_text=value)
 
     @staticmethod
     def panel(label, choices=(), default="", escape="back", show_choices=True, input_hint=""):

@@ -10,6 +10,31 @@ from . import runtime_errors
 from . import surface_recovery
 
 
+def final_observation_order(observations, source_id):
+    """Return one-based receipt positions. Passive queries do not reopen post."""
+    last = position = 0
+    for index, row in enumerate(observations, 1):
+        if row.get("command_id") == source_id:
+            if position:
+                raise runtime_errors.CheckError("Duplicate final health command identity")
+            position = index
+        argv = row.get("argv") or ()
+        if not argv:
+            continue
+        name = Path(argv[0]).name
+        if (name in ("dd", "fio", "e2fsck", "parted", "sfdisk", "mke2fs", "mkfs.ext4",
+                     "sg_sync", "sg_unmap", "blkdiscard", "partprobe", "sg_start")
+                or name == "wipefs" and "--all" in argv
+                or name == "smartctl" and "-t" in argv
+                or name == "nvme" and argv[1:2] in (["device-self-test"], ["flush"], ["dsm"])
+                or name == "blockdev" and ("--flushbufs" in argv or "--rereadpt" in argv)
+                or name == "hdparm" and "-F" in argv):
+            last = index
+    if not position:
+        raise runtime_errors.CheckError("Final health command absent from retained observations")
+    return position, last
+
+
 def validate_range_completion(kind, start, length, sources, scope, target, step=""):
     """Check native meaning separately from status, range arithmetic and ownership."""
     if any(not isinstance(item, models.CommandResult) for item in sources):

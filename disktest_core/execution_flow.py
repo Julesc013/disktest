@@ -19,6 +19,7 @@ from pathlib import Path
 from . import admission
 from . import command_builders
 from . import command_contracts
+from . import completion_checks
 from . import command_output
 from . import constants
 from . import control_state
@@ -55,6 +56,9 @@ class Execution:
         self.base_config = config
         self.ui = ui or runner.ui
         self._stage_attempts = set()
+        self._observation_admitted = False
+        self._post_only = False
+        self._investigated_windows = set()
         self._stage_terminals = set()
         self._stage_host_io_attempted = False
         self.policy = plan_model.derive_policy(device, config)
@@ -1544,11 +1548,12 @@ class Execution:
         self.outcome.final_state = "unpartitioned; full exposed range zero-written and persistence barriers completed; no full readback claimed"
         self.operation_proof("zero", "full-write-persisted")
 
-    def post(self):
+    def _post_sample(self):
+        self.outcome.final_health = {}
         if self.policy.profile != "inventory":
             current = self.probe.discover(self.device.path, verbose=False)
             if current.identity() != self.device.identity() or current.sg != self.device.sg:
-                raise runtime_errors.CheckError("Final diagnostics cannot be attributed to a changed target")
+                raise runtime_errors.IdentityConflict("Final diagnostics cannot be attributed to a changed target")
             self.check_diagnostic_health()
             obj = self.checked_smart(final=True)
             issues = getattr(self.probe, "last_smart_issues", [])
@@ -1600,12 +1605,36 @@ class Execution:
             complete=bool(obj) and not any(issue not in disk_health.runtime_smart_issues_allowed(final, self.config)
                                           or issue == "current health failure" for issue in issues))
         self.ui.text("Health comparison: " + ("; ".join(failures + warnings) if failures or warnings else "no new issue found in the checked fields"), minimum='concise')
-        self.investigate_health(obj)
-        self.diagnostics()
+        return obj, issues, final_source
+
+    def post(self):
+        """One post obligation may require several independent observations."""
+        while True:
+            obj, issues, source = self._post_sample()
+            if not self._post_only:
+                self.investigate_health(obj)
+            identifier = source.provenance.command_id if source is not None else ""
+            position, material = (completion_checks.final_observation_order(
+                self.runner.observations, identifier) if identifier else (0, 0))
+            if not identifier or position > material:
+                break
+            self.ui.event("health.superseded", {"source": identifier, "sequence": position,
+                          "last_material": material}, "debug")
+            self.outcome.final_health = {}
+            control_state._raise_if_session_stopped(self.runner)
+            plan_model.validate_approved_plan(self.device, self.base_config, self.policy, self.plan)
+            log_backing.checkpoint_log(self.ui, self.device, self.runner)
+            if self.runner.active is not None or self.runner.blocked_reason or self.outcome.stopped_unsafe:
+                raise runtime_errors.CheckError("Cannot refresh health without settled custody")
+        if not self._post_only:
+            self.diagnostics()
         self.kernel_evidence()
-        self.operation_proof("post", "health-delta-assessed", {"health_available": final_source is not None, "issues": list(issues),
-                             "health_source_id": final_source.provenance.command_id if final_source is not None else ""},
-                             [final_source] if final_source is not None else [])
+        self.operation_proof("post", "health-delta-assessed", {
+            "health_available": source is not None, "issues": list(issues),
+            "health_source_id": identifier, "source_sequence": position,
+            "last_material_sequence": material, "plan_sha256": self.base_config.approved_plan_digest,
+            "observation_state": "current" if identifier else "attempted-unavailable"},
+            [source] if source is not None else [])
 
     def capture_kernel_context(self):
         """Capture host-only journal boundaries; never clear the shared kernel log."""
@@ -1857,6 +1886,7 @@ class Execution:
             else:
                 self.lock = ownership_locks.Ownership(self.device.lock_key())
                 self.runner.pass_fds.append(self.lock.acquire())
+        self._observation_admitted = True
         self.wait_existing_selftest()
         self.gate()
         obj = self.checked_smart(announce=True)
@@ -2214,6 +2244,58 @@ class Execution:
         return pending_work.select(self.plan, self._stage_terminals, proved,
             host_pass=self.evidence.completed_host_pass(), **state)
 
+    def observe_after_stop(self, interrupted, started):
+        """Only an already admitted, settled target can receive an observation turn."""
+        if "post" in self._stage_attempts or not self._observation_admitted:
+            return
+        runner = self.runner
+        unsafe = (self.outcome.stopped_unsafe or self.outcome.internal_errors or self.ui.audit_failed
+                  or runner.blocked_reason or runner.stop_reason or runner.quit_confirmed
+                  or self._topology_pending or self.config.job_check != "yes")
+        decision = self.next_work(observe_only=True, active=bool(
+            runner.active is not None or runner.firmware_actor),
+            fence="unresolved authority or custody" if unsafe else "")
+        if decision.action != "attempt" or decision.key != "post":
+            return
+        if interrupted is not None and interrupted.key not in self._stage_terminals:
+            status = "INTERRUPTED" if self.outcome.disposition == "interrupted" else "STOPPED"
+            reasons = self.outcome.failures or self.outcome.warnings
+            self.record_stage_terminal(interrupted, status, started, reasons[-1] if reasons else "")
+        step = next(row for row in self.plan if row.key == "post")
+        control_state._raise_if_session_stopped(runner)
+        plan_model.validate_approved_plan(self.device, self.base_config, self.policy, self.plan)
+        log_backing.checkpoint_log(self.ui, self.device, runner)
+        self.active_step = step
+        self.config = settings_module.step_config(self.base_config, step.key)
+        runner.operation_label = step.title
+        self._post_only = True
+        self._stage_sources, self._stage_proof = [], None
+        self.outcome.final_health = {}
+        self.checkpoint_session(stage=step.key)
+        begun = time.monotonic()
+        self.record_stage_start(step)
+        prior = len(self.outcome.limitations)
+        try:
+            self.run_operation(step)
+            limited = len(self.outcome.limitations) > prior
+            self.complete_stage(step, limited, begun)
+        except (runtime_errors.CheckError, runtime_errors.Cancelled, OSError, KeyboardInterrupt) as exc:
+            if getattr(exc, "stop_kind", "") in runtime_errors.TARGET_STOP_KINDS - {"thermal-stop"}:
+                self.outcome.stopped_unsafe = True
+            self.outcome.limitations.append("Final health unavailable: " + str(exc))
+            self.record_stage_terminal(step, "UNAVAILABLE", begun, str(exc))
+            return
+        self.record_stage_terminal(step, "LIMITED" if limited else "COMPLETE", begun)
+
+    def investigate_and_observe(self, interrupted, started):
+        self.investigate()
+        try:
+            self.observe_after_stop(interrupted, started)
+        except (runtime_errors.CheckError, runtime_errors.Cancelled, OSError, KeyboardInterrupt) as exc:
+            self.outcome.limitations.append("Final observation restricted: " + str(exc))
+        except Exception as exc:
+            self.internal_failure(exc, "final observation")
+
     def record_stage_start(self, step):
         """One reached attempt, before the code-owned effect handler."""
         if step.key in self._stage_attempts or step.key in self._stage_terminals:
@@ -2358,10 +2440,10 @@ class Execution:
                   or isinstance(exc, runtime_errors.TerminationRequested)):
                 self.outcome.diagnostic_notes.append("Session stop requested; no additional optional investigation was started. Completed evidence is retained.")
             else:
-                self.investigate()
+                self.investigate_and_observe(active_step, stage_started)
         except runtime_errors.ReviewRequired as exc:
             self.outcome.warnings.append(str(exc))
-            self.investigate()
+            self.investigate_and_observe(active_step, stage_started)
         except runtime_errors.SupervisionError as exc:
             self.outcome.partial_io_unknown |= active_step is not None and self._stage_host_io_attempted
             self.internal_failure(exc, "supervision")
@@ -2379,7 +2461,7 @@ class Execution:
             if self.outcome.mutation_attempted and self.outcome.partial_io_unknown:
                 self.outcome.final_state += "; incomplete operation: partial changes possible; no rollback"
             self.outcome.failures.append(message)
-            self.investigate()
+            self.investigate_and_observe(active_step, stage_started)
         except Exception as exc:
             self.outcome.partial_io_unknown |= active_step is not None and self._stage_host_io_attempted
             if self.outcome.mutation_attempted and self.outcome.partial_io_unknown:
@@ -2545,7 +2627,6 @@ class Execution:
         if reasons:
             raise runtime_errors.ReviewRequired("Diagnostic surface test is held: " + "; ".join(reasons))
         disk_health.temperature_guard(self.device, self.config, current.health)
-        self.outcome.final_health = copy.deepcopy(current.health)
         try:
             self.check_health_delta(current.health)
         except (runtime_errors.CheckError, runtime_errors.ReviewRequired) as exc:
@@ -2607,6 +2688,11 @@ class Execution:
             return
         if self.policy.profile == "inventory" or not self.runner.available("dd"):
             return
+        fresh = [window for window in windows if tuple(window) not in self._investigated_windows]
+        if not fresh:
+            return
+        windows = fresh
+        self._investigated_windows.update(tuple(window) for window in windows)
         route = self.recovery.route("diagnostic-range", target_epoch=repr(self.device.identity()),
             reason="Read fresh address-bearing error-log windows without writes or qualification credit.")
         # Inspect each independently attributed address. A second read of a

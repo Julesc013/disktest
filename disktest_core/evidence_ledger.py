@@ -65,6 +65,10 @@ class EvidenceLedger:
             raise runtime_errors.CheckError("Completed evidence cannot be rebound to another invocation or target")
         self.runner, self.target, self.strict = runner, target, True
 
+    @property
+    def generation(self):
+        return len(self._effects)
+
     def completed_host_pass(self):
         kinds = {"zero": ("write", "persist"), "read": ("read",), "compare": ("compare",)}
         return any(key in self._stages and not self._stages[key]["limited"] and self._stage_full(key, values)
@@ -600,6 +604,14 @@ class EvidenceLedger:
         need(all(a["provenance"]["finished_monotonic"] <= b["provenance"]["started_monotonic"]
                  for a, b in zip(stable_records, stable_records[1:])),
              "stable checks are not sequential distinct observations")
+        separator = evidence.get("separation_id")
+        need(isinstance(separator, str) and separator in accepted_ids and separator not in stable_ids,
+             "the later challenge needs a distinct accepted intervening read")
+        control, receipt = recovered_read(separator)
+        need((control.offset + control.length <= window or control.offset >= window + window_bytes)
+             and stable_records[1]["provenance"]["finished_monotonic"] <= receipt["provenance"]["started_monotonic"]
+             and receipt["provenance"]["finished_monotonic"] <= stable_records[2]["provenance"]["started_monotonic"],
+             "the independent control must be disjoint and between validation and challenge")
         first_stable = stable_records[0]["provenance"]["started_monotonic"]
         last_stable = stable_records[-1]["provenance"]["finished_monotonic"]
         for row in self.runner._terminal_observations.values():

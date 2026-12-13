@@ -163,6 +163,10 @@ class ObligationWitnesses(unittest.TestCase):
         # Fresh admitted commands may be byte-for-byte identical; the distinct
         # dispatch receipts and repeated reason establish three observations.
         for index in range(3):
+            if index == 2:
+                check = command_builders.read_range_command(self.device, self.device.path, 4096, 4096)
+                remainder = controller.dispatch(route, check, lambda: self.runner.run(check),
+                                                before_launch=lambda: None)
             check = command_builders.read_range_command(self.device, self.device.path, 0, 4096)
             recovered = controller.dispatch(route, check, lambda: self.runner.run(check),
                        before_launch=lambda: None, repeat_reason="Independent stability confirmation")
@@ -172,9 +176,6 @@ class ObligationWitnesses(unittest.TestCase):
                 intervening_sources.append(self.source(check, stderr="512 bytes copied\n"))
         last = stable[-1]
         self.ledger.record_range("read", 0, 4096, last, step="read", scope=self.scope)
-        check = command_builders.read_range_command(self.device, self.device.path, 4096, 4096)
-        remainder = controller.dispatch(route, check, lambda: self.runner.run(check),
-                                        before_launch=lambda: None)
         self.ledger.record_range("read", 4096, 4096, remainder, step="read", scope=self.scope)
         post = self.source(smart, json.dumps(self.runner.telemetry(False)))
         # The production recovery coordinator retains these owned objects
@@ -182,6 +183,7 @@ class ObligationWitnesses(unittest.TestCase):
         self.incident_sources = [original, pre, post, remainder] + stable + intervening_sources
         return finding, {"remedy":"incident-read-recovery", "incident_id":"synthetic-incident",
             "stable_ids":[x.provenance.command_id for x in stable],
+            "separation_id":remainder.provenance.command_id,
             "accepted_ids":[last.provenance.command_id, remainder.provenance.command_id],
             "health_ids":[pre.provenance.command_id,post.provenance.command_id], "kernel_id":"",
             "range_start":0,"range_bytes":4096}
@@ -200,7 +202,9 @@ class ObligationWitnesses(unittest.TestCase):
 
     def test_incident_closure_refuses_missing_stale_or_wrong_scope_proof(self):
         finding, evidence = self.incident_chain()
-        for changed in (dict(evidence, stable_ids=evidence["stable_ids"][:2]),
+        for changed in (dict(evidence, separation_id=evidence["stable_ids"][-1]),
+                        dict(evidence, separation_id="unowned"),
+                        dict(evidence, stable_ids=evidence["stable_ids"][:2]),
                         dict(evidence, stable_ids=[evidence["stable_ids"][0]] * 3),
                         dict(evidence, accepted_ids=evidence["accepted_ids"][:1]),
                         dict(evidence, range_start=4096),

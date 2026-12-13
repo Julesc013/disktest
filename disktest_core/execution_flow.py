@@ -1379,6 +1379,9 @@ class Execution:
             self.record_range("read", offset, count, result, target)
             self._stage_sources.append(result)
             accepted += count
+        return self.retain_read_gap(item, start, length, accepted)
+
+    def retain_read_gap(self, item, start, length, accepted):
         if not accepted:
             return False
         self.gate()
@@ -1390,6 +1393,29 @@ class Execution:
         self.outcome.limitations.append(message)
         self.incident_notice(item, "unresolved", message, next_action="Continue independent approved reads")
         return True
+
+    def check_suspect_range(self, item, route, original, recipe, separation=""):
+        """Retain each first observation, including a failed delayed challenge."""
+        start, length = recipe.ranges[0]
+        number = len(item.windows)
+        self.ui.event("incident.window-planned", {"id": item.identifier, "number": number,
+            "recipe": dataclasses.asdict(recipe), "separation": separation}, "debug")
+        result, valid = self.fault_read_attempt(item, route, original, start, length)
+        sample = incidents.Sample(0, 0, result.provenance.command_id, "exact" if valid else "error")
+        window = incidents.Window(recipe, number, (sample,), separation)
+        item.windows.append(window)
+        item.trend = incidents.trend(item.windows, disqualified=self.outcome.media_failed)
+        self.ui.event("incident.window-observed", {"id": item.identifier, "number": number,
+            "sample": dataclasses.asdict(sample), "counts": incidents.exposure_counts(window),
+            "trend": item.trend}, "debug")
+        return result, valid
+
+    def accept_replacement(self, result, target, mode):
+        scope = surface_recovery.extent(result.argv, self.device.logical)
+        if mode == "compare":
+            self.record_range("compare", scope.offset, scope.length, result, target)
+        self.record_range("read", scope.offset, scope.length, result, target)
+        self._stage_sources.append(result)
 
     def recover_read_incident(self, original, finding, target):
         """Re-prove a settled read failure without inferring a media defect."""
@@ -1408,8 +1434,16 @@ class Execution:
                     for lo, hi in self.evidence.stage_current_ranges("zero", kind)) for kind in ("write", "persist")):
             self.outcome.diagnostic_notes.append("Expected zero data is no longer backed by current persisted write evidence; comparison held")
             return False
-        start, length, _ = surface_recovery.fault_window(original, self.device.logical) or (
-            scope.offset, scope.length, "original failed extent; no localized address")
+        candidate = surface_recovery.fault_window(original, self.device.logical)
+        if candidate is None and original.argv[0] == "fio" and command_output.valid_short_read(original, scope.length):
+            # Probe around the reported count. It grants neither localization
+            # nor coverage, and never supplies a corrective write address.
+            _, count, _ = command_output.fio_job_counts(command_output.parse_fio_result(original))
+            offset = count // self.device.logical * self.device.logical
+            candidate = (scope.offset + offset, min(scope.length - offset,
+                max(1, surface_recovery.DIAGNOSTIC_BYTES // self.device.logical) * self.device.logical),
+                "candidate near short transfer boundary")
+        start, length, _ = candidate or (scope.offset, scope.length, "unlocalized full request")
         item = self.fault_budget.incident(self.evidence.target.epoch, start, length, self.device.size)
         self._incident_origins.add(original.provenance.command_id)
         route = self.recovery.route("fault-observation", original, self.evidence.target.epoch,
@@ -1434,11 +1468,17 @@ class Execution:
             pre_health = getattr(self.probe, "last_smart_result", None)
             if pre_health is None:
                 return False
+            recipe = incidents.Exposure(self.evidence.target.epoch, scope.endpoint, self.evidence.generation,
+                scope.mode, original.argv[0], "simulated" if self.runner.simulated else "unmeasured",
+                self.device.logical, ((start, length),))
             accepted, stable, failures = [], [], 0
             failed = []
             while len(stable) < 2 and self.fault_budget.available(item):
-                result, valid = self.fault_read_attempt(item, route, original, start, length)
+                result, valid = self.check_suspect_range(item, route, original, recipe)
                 if not valid:
+                    if item.trend == "relapse":
+                        self.incident_notice(item, "unresolved", "Read relapsed after a clean observation")
+                        return self.continue_read_holes(item, route, original, scope, start, length, target)
                     failed.append(result)
                     stable, failures = [], failures + 1
                     if failures >= 2:
@@ -1463,13 +1503,16 @@ class Execution:
                 if not valid:
                     self.incident_notice(item, "unresolved", "An independent remainder could not be verified")
                     return False
+                self.accept_replacement(result, target, scope.mode)
                 accepted.append(result)
-            if not self.fault_budget.available(item):
+            if not accepted or not self.fault_budget.available(item):
+                self.incident_notice(item, "unresolved", "No independent challenge control or remaining allowance")
                 return False
-            result, valid = self.fault_read_attempt(item, route, original, start, length)
-            if not valid:
-                self.incident_notice(item, "unresolved", "Later verification did not succeed")
-                return False
+            separator = accepted[-1].provenance.command_id
+            result, valid = self.check_suspect_range(item, route, original, recipe, separator)
+            if not valid or item.trend != "stable-candidate":
+                self.incident_notice(item, "unresolved", "Later verification did not establish sustained recovery")
+                return scope.mode == "read" and self.retain_read_gap(item, start, length, scope.length - length)
             stable.append(result)
             accepted.append(result)
             self.gate()
@@ -1485,13 +1528,9 @@ class Execution:
                 self.incident_notice(item, "unresolved", "Current health, path or collection evidence does not permit closure")
                 return False
             self._stage_sources = [r for r in self._stage_sources if r is not original]
-            for replacement in accepted:
-                rscope = surface_recovery.extent(replacement.argv, self.device.logical)
-                if scope.mode == "compare":
-                    self.record_range("compare", rscope.offset, rscope.length, replacement, target)
-                self.record_range("read", rscope.offset, rscope.length, replacement, target)
-                self._stage_sources.append(replacement)
+            self.accept_replacement(result, target, scope.mode)
             evidence = {"remedy": "incident-read-recovery", "incident_id": item.identifier,
+                        "separation_id": separator,
                         "stable_ids": [r.provenance.command_id for r in stable],
                         "accepted_ids": [r.provenance.command_id for r in accepted],
                         "health_ids": [pre_health.provenance.command_id, post_health.provenance.command_id],

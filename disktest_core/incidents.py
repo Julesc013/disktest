@@ -27,6 +27,8 @@ class Incident:
     sources: List[str] = field(default_factory=list)
     # Cached presentation fact after recorded precise intent; never dispatch authority.
     correction_range: tuple = ()
+    windows: list = field(default_factory=list)
+    trend: str = "initial"
 
 
 class Budget:

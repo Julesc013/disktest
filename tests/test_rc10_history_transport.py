@@ -182,6 +182,29 @@ class DurableTransportTests(unittest.TestCase):
         event = stream.emit('command.start', {'argv': ['synthetic-owned']}, command_id='C-INTENT')
         return history, event
 
+    def inactive_capacity(self, blocks, inodes):
+        history, event = self.intent_history()
+        history.runner.simulated = False  # Only exercise the real pre-append capacity branch.
+        space = types.SimpleNamespace(f_bavail=blocks, f_frsize=4096, f_favail=inodes, f_files=1000)
+        with mock.patch.object(log_backing, "log_directory_guard", return_value={"volatile": False}), \
+                mock.patch.object(os, "fstatvfs", return_value=space):
+            with self.assertRaises(runtime_errors.CheckError):
+                history.accept_event(event)
+        self.assertFalse(history.enabled)
+        self.assertEqual(history.commands, set())
+        self.assertEqual(self.path.read_bytes(), b"")
+        self.assertTrue(history.runner.blocked_reason)
+        self.assertTrue(history.ui.log_failed)
+
+    def test_two_records_cannot_cover_pending_work_post_and_decision(self):
+        self.inactive_capacity(2 * job_history.RECORD_LIMIT // 4096, 1000)
+
+    def test_inode_exhaustion_fences_work_even_when_payload_space_is_free(self):
+        self.inactive_capacity(100000, 0)
+
+    def test_one_inode_cannot_cover_a_segment_and_decision(self):
+        self.inactive_capacity(100000, 1)
+
     def test_durable_intent_checks_directory_then_exact_write_sync_without_extra_rpc(self):
         history, event = self.intent_history()
         with mock.patch.object(log_backing, 'log_directory_guard', return_value={"volatile": False}) as guard, \

@@ -757,7 +757,8 @@ def inspect_job(path, identity, *, device=None, simulated=False, include_sample=
                         active_stage = payload.get("key", "")
                         mutation_attempted |= payload.get("mutation") is True
                     elif kind == "stage.terminal":
-                        stage_terminals.append({name: payload.get(name) for name in ("key", "status", "elapsed")})
+                        stage_terminals.append({name: payload[name] for name in
+                            ("key", "status", "elapsed", "attempted", "reason") if name in payload})
                         if active_stage == payload.get("key"):
                             active_stage = ""
                     elif kind.startswith("coverage."):

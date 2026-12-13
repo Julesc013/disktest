@@ -11,7 +11,7 @@ class Decision:
 
 
 def select(plan, settled, proved, *, host_pass=False, active=False, fence="",
-           observe_only=False, post_current=True):
+           observe_only=False, diagnostic_only=False, post_current=True):
     """Select one reviewed obligation, keeping settlement separate from proof.
 
     The final observation follows all material operations. Removal needs
@@ -30,6 +30,8 @@ def select(plan, settled, proved, *, host_pass=False, active=False, fence="",
             continue
         if key == "remove" and pending.keys() - {"remove"}:
             continue
+        if diagnostic_only and key not in ("long", "post"):
+            return Decision("blocked", key, ("unresolved host read and effect prerequisites",))
         if key == "teardown" and pending.keys() & {"front", "filesystem"}:
             continue
         if key == "long" and step.condition:

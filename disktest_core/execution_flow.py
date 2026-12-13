@@ -58,6 +58,7 @@ class Execution:
         self._stage_attempts = set()
         self._observation_admitted = False
         self._post_only = False
+        self._read_rejection = None
         self._removal_flushed = False
         self._investigated_windows = set()
         self._stage_terminals = set()
@@ -2177,6 +2178,32 @@ class Execution:
         self.outcome.operation_states = reporting.operation_evidence_projection(self.device, self.base_config, self.policy, self.outcome)
         return assessment.verdict
 
+    def retain_settled_read(self, step, error):
+        """A rejected read may still owe an independent diagnostic self-test."""
+        if (step.key != "read" or step.mutation or not self.outcome.media_failed
+                or type(error) is not runtime_errors.CheckError or not self._observation_admitted
+                or self._topology_pending or self.partition is not None or self.ui.audit_failed
+                or self.outcome.stopped_unsafe or self.outcome.path_fault or self.outcome.thermal_fault
+                or self.runner.blocked_reason or self.runner.stop_reason or self.runner.quit_confirmed
+                or self.runner.active is not None or self.runner.firmware_actor):
+            return False
+        source = self.last_result
+        if source is None or not surface_recovery.incident_read_eligible(source, self.device.logical, self.runner):
+            return False
+        receipt = self.runner.terminal_observation(source, self.evidence.target)
+        if receipt["actor_state"] != "terminated" or receipt["cleanup_causes"] or receipt["stop_kind"]:
+            return False
+        self.outcome.partial_io_unknown |= self._stage_host_io_attempted
+        self.outcome.failures.append(str(error))
+        self.investigate()
+        if (self.outcome.stopped_unsafe or self.outcome.internal_errors or self.outcome.path_fault
+                or self.ui.audit_failed or self.runner.blocked_reason or self.runner.active is not None
+                or self.runner.firmware_actor or self.runner.stop_reason or self.runner.quit_confirmed):
+            raise error
+        self._read_rejection = receipt["command_id"]
+        self._post_only = True
+        return True
+
     def continue_independent_after(self, step, error):
         """An unavailable read backend blocks its evidence, not unrelated work.
 
@@ -2398,13 +2425,13 @@ class Execution:
         if step.key in self._stage_terminals:
             raise runtime_errors.SupervisionError("Duplicate terminal stage outcome: " + step.key)
         elapsed = max(0.0, time.monotonic() - started) if started is not None else 0.0
-        row = {"key": step.key, "title": step.title, "status": status, "elapsed": elapsed}
+        row = {"key": step.key, "title": step.title, "status": status, "elapsed": elapsed,
+               "attempted": step.key in self._stage_attempts, "reason": str(reason)}
         self._stage_terminals.add(step.key)
         self.outcome.stage_results.append(row)
         if not self.ui.audit_failed:
-            self.ui.event("stage.terminal", dict(row, attempted=step.key in self._stage_attempts,
-                required=step.required, effect=step.effect, mutation=step.mutation,
-                reason=str(reason), simulated=self.runner.simulated), "debug")
+            self.ui.event("stage.terminal", dict(row, required=step.required, effect=step.effect,
+                mutation=step.mutation, simulated=self.runner.simulated), "debug")
 
     def execute(self):
         former_control = self.ui.control_required
@@ -2430,34 +2457,50 @@ class Execution:
                 self.recovery_journal = saved_settings.RecoveryJournal(log, self.runner, self.device, self.base_config)
             self.checkpoint_session()
             self.preflight()
-            for index, step in enumerate(self.plan, 1):
-                decision = self.next_work()
-                self.ui.event("procedure.selection", dict(dataclasses.asdict(decision),
-                    reviewed=step.key, shadow=True), "debug")
+            reviewed = {step.key: step for step in self.plan}
+            if len(reviewed) != len(self.plan):
+                raise runtime_errors.SupervisionError("Duplicate approved operation identity")
+            while True:
                 plan_model.validate_approved_plan(self.device, self.base_config, self.policy, self.plan)
+                decision = self.next_work(active=bool(self.runner.active is not None or self.runner.firmware_actor),
+                    diagnostic_only=self._read_rejection is not None,
+                    post_current="remove" not in reviewed or "remove" in self._stage_terminals
+                        or "post" not in self._stage_terminals or self.evidence.current_post())
+                self.ui.event("procedure.selection", dataclasses.asdict(decision), "debug")
+                if decision.action == "assess" and self._stage_terminals == set(reviewed):
+                    break
+                if (decision.action not in ("attempt", "blocked", "not-needed") or
+                        decision.key not in reviewed or decision.key in self._stage_terminals):
+                    raise runtime_errors.SupervisionError("Unresolved or inconsistent work selection: " + str(decision))
+                step = reviewed[decision.key]
+                if decision.action == "not-needed":
+                    if not (step.key == "long" and step.condition == "host-coverage-incomplete"
+                            and self.evidence.completed_host_pass()):
+                        raise runtime_errors.SupervisionError("Unsupported omission of an approved operation")
+                    self.record_stage_terminal(step, "NOT NEEDED", reason="A complete host pass satisfies the conditional fallback")
+                    self.ui.text("Extended self-test not needed: a full host pass completed.", role="secondary")
+                    self.checkpoint_session()
+                    continue
+                if decision.action == "blocked":
+                    reason = "Blocked by " + ", ".join(decision.reasons)
+                    self.record_stage_terminal(step, "NOT RUN", reason=reason)
+                    self.outcome.skipped.append(step.key)
+                    self.ui.say("Not run: " + reason, "WARN")
+                    self.checkpoint_session()
+                    continue
+                if any(key not in self.outcome.completed for key in step.depends_on):
+                    raise runtime_errors.SupervisionError("Selected operation lacks independently proved prerequisites")
+                if self._read_rejection is not None and step.key not in ("long", "post"):
+                    raise runtime_errors.SupervisionError("Fault investigation cannot grant additional effects")
                 if step.condition:
                     if step.key != "long" or step.condition != "host-coverage-incomplete":
                         raise runtime_errors.CheckError("Unknown conditional operation; review a fresh procedure")
-                    if self.evidence.completed_host_pass():
-                        self.record_stage_terminal(step, "NOT NEEDED", reason="A complete host pass satisfies the conditional fallback")
-                        self.ui.text("Extended self-test not needed: a full host pass completed.", role="secondary")
-                        self.checkpoint_session()
-                        continue
                     self.ui.text("No full host pass completed. Running the reviewed extended self-test fallback; missing host checks remain incomplete.", role="warning")
                 self.config = settings_module.step_config(self.base_config, step.key)
                 self.active_step = active_step = step
                 stage_started = time.monotonic()
                 self.runner.operation_label = step.title
                 self.checkpoint_session(stage=step.key)
-                complete = {key for key in self.outcome.completed if ":" not in key}
-                unavailable = [key for key in step.depends_on if key not in complete]
-                if unavailable:
-                    self.record_stage_terminal(step, "NOT RUN", reason="Incomplete prerequisites: " + ", ".join(unavailable))
-                    self.outcome.skipped.append(step.key)
-                    self.ui.say("Not run: prerequisite incomplete: " + ", ".join(unavailable), "WARN")
-                    active_step = None
-                    self.checkpoint_session()
-                    continue
                 prior_limitations = len(self.outcome.limitations)
                 self.last_result = None
                 self._stage_host_io_attempted = False
@@ -2484,6 +2527,11 @@ class Execution:
                     self.checkpoint_session()
                     continue
                 except (runtime_errors.ReviewRequired, runtime_errors.CheckError) as exc:
+                    if self.retain_settled_read(step, exc):
+                        self.record_stage_terminal(step, "STOPPED", stage_started, str(exc))
+                        active_step = None
+                        self.checkpoint_session()
+                        continue
                     if not self.continue_independent_after(step, exc):
                         raise
                     self.record_stage_terminal(step, "UNAVAILABLE", stage_started, str(exc))
@@ -2496,7 +2544,7 @@ class Execution:
                 active_step = None
                 self.checkpoint_session()
                 self.config = self.base_config
-                if self.config.step and index < len(self.plan):
+                if self.config.step and len(self._stage_terminals) < len(reviewed):
                     self.boundary(step.key)
             if self.policy.profile == "inventory":
                 self.outcome.limitations += self.policy.reasons
@@ -2561,6 +2609,10 @@ class Execution:
                     self.internal_failure(exc, "stage terminal evidence")
             try:
                 reasons = self.outcome.failures or self.outcome.limitations or self.outcome.warnings
+                for step in self.plan:
+                    if step.key not in self._stage_terminals:
+                        cause = reasons[-1] if reasons else "No validated dispatch or settlement"
+                        self.record_stage_terminal(step, "NOT RUN", reason=cause)
                 self.outcome.final_observation = self.evidence.post_receipt("post" in self._stage_attempts,
                     reasons[-1] if reasons else "Final health lacks a current attributable observation")
                 if self.outcome.final_observation["state"] != "current":

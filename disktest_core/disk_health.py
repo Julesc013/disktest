@@ -538,12 +538,34 @@ def core_smart_evidence_error(original, current):
 
 
 
-THERMAL_WARNING_NOTICE = "NVMe temperature-critical warning is active; firmware reports a temperature condition requiring final review"
+class TemperatureAdvisory(str):
+    """Display text produced only for an observed temperature condition."""
+
+
+THERMAL_WARNING_NOTICE = TemperatureAdvisory("NVMe firmware reports a temperature warning (critical warning 0x02)")
+
+
+def bench_temperature(health, media):
+    """Return an advisory and its basis. No threshold here grants effect permission."""
+    value = health.get("temperature")
+    limit = health.get("temperature_trip")
+    origin = "reported trip"
+    if type(limit) not in (int, float) or not math.isfinite(limit) or not 0 < limit < 255:
+        limit = {"hdd": 55, "ssd": 70}.get(media)
+        origin = "workshop display threshold"
+    valid = type(value) in (int, float) and math.isfinite(value)
+    if thermal_only_health(health):
+        return THERMAL_WARNING_NOTICE, None, "firmware"
+    if valid and limit is not None and value >= limit:
+        message = "Temperature %.1f C reached the %.1f C %s" % (value, limit, origin)
+        return TemperatureAdvisory(message), limit, origin
+    return None, limit, origin
+
 
 
 def thermal_warning(health):
     value = health.get("critical_warning", 0)
-    return type(value) is int and bool(value & 2)
+    return type(value) is int and 0 <= value <= 255 and bool(value & 2)
 
 
 def thermal_only_health(health):

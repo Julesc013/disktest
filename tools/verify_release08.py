@@ -507,7 +507,7 @@ def verify(root, suite_report=None):
              (['--simulate', 'hot-hdd'], 0, 'Required tests completed'),
              (['--simulate', 'hot-hdd', '--max-temperature', '55', '--cooldown-seconds', '0'],
               3, 'Testing incomplete: temperature needs attention'),
-             (['--simulate', 'nvme-temperature'], 3, 'Testing incomplete: temperature needs attention'))
+             (['--simulate', 'nvme-temperature'], 0, 'Required tests completed'))
     runs = []
     for options, expected_code, expected in cases:
         options = list(options)

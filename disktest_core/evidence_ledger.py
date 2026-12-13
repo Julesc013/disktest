@@ -917,7 +917,9 @@ class EvidenceLedger:
             for item in self._findings for event in item.get("events", [])
             if event.get("state") in self.CLOSURE_STATES and event.get("resolution"))
         return [message for bucket in (self.outcome.failures, self.outcome.warnings, self.outcome.limitations)
-                for message in bucket if message not in closed_messages]
+                for message in bucket if message not in closed_messages and
+                not (bucket is self.outcome.warnings and isinstance(message, disk_health.TemperatureAdvisory)
+                     and not self.outcome.thermal_fault)]
 
     def assess(self, required, profile, transfer_required=False, intended_system_pending=()):
         self.publish_findings()

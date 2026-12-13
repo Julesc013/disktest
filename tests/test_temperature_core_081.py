@@ -115,9 +115,10 @@ class FirmwareThermalEvidenceTests(unittest.TestCase):
             health = copy.deepcopy(ex.baseline)
             health.update(critical_warning=2, passed=False, temperature=95)
             ex.check_health_delta(health)
-            self.assertTrue(ex.outcome.thermal_fault)
+            self.assertFalse(ex.outcome.thermal_fault)
             self.assertFalse(ex.outcome.media_failed)
-            self.assertTrue(ex.open_findings())
+            self.assertFalse(ex.open_findings())
+            self.assertTrue(ex.outcome.temperature_events[-1]["active"])
             self.assertIn(disk_health.THERMAL_WARNING_NOTICE, ex.outcome.warnings)
 
     def test_explicit_guard_stops_temperature_flag_even_when_sensor_is_cool(self):
@@ -165,7 +166,7 @@ class FirmwareThermalEvidenceTests(unittest.TestCase):
         self.assertTrue(any("error-log" in notice for notice in ex.outcome.warnings))
 
     def test_only_fresh_explicit_final_clear_status_closes_thermal_finding(self):
-        ex, runner, probe = thermal_session()
+        ex, runner, probe = thermal_session(guard=70)
         good = copy.deepcopy(ex.baseline)
         good.update(critical_warning=0, passed=True, temperature=35)
         ex.record_thermal_health(good)
@@ -181,14 +182,14 @@ class FirmwareThermalEvidenceTests(unittest.TestCase):
     def test_missing_malformed_failed_or_incomplete_final_status_cannot_clear(self):
         for change in ({"critical_warning": None}, {"critical_warning": False}, {"critical_warning": "0"},
                        {"passed": False}, {"passed": None}, {"invalid": ["Media counter unavailable"]}):
-            ex, _, _ = thermal_session()
+            ex, _, _ = thermal_session(guard=70)
             final = copy.deepcopy(ex.baseline)
             final.update(critical_warning=0, passed=True, temperature=35)
             final.update(change)
             ex.record_thermal_health(final, final=True)
             self.assertTrue(ex.outcome.thermal_fault)
             self.assertTrue(ex.open_findings())
-        ex, _, _ = thermal_session()
+        ex, _, _ = thermal_session(guard=70)
         ex.record_thermal_health({"critical_warning": 0, "passed": True}, final=True, complete=False)
         self.assertTrue(ex.open_findings())
 
@@ -218,7 +219,8 @@ class ThermalProcedureTests(unittest.TestCase):
         self.assertIn("long", out.completed)
         self.assertIn("post", out.completed)
         self.assertFalse(out.media_failed)
-        self.assertEqual(out.verdict, "HOLD INCOMPLETE — THERMAL")
+        self.assertEqual(out.verdict, "PASS — PROCEDURE COMPLETED")
+        self.assertTrue(out.temperature_events[-1]["active"])
 
     def test_completed_procedure_can_pass_after_explicit_final_thermal_clearance(self):
         ex, runner, _ = thermal_session(clear=True)
@@ -226,15 +228,16 @@ class ThermalProcedureTests(unittest.TestCase):
         self.assertEqual(out.read_bytes, ex.device.size)
         self.assertFalse(out.media_failed)
         self.assertEqual(out.verdict, "PASS — PROCEDURE COMPLETED")
-        self.assertTrue(any(item["category"] == "firmware-temperature" and item["state"] == "resolved"
-                            for item in out.findings))
+        self.assertFalse(out.temperature_events[-1]["active"])
+        self.assertEqual(out.assessment.pass_category, "clean")
 
     def test_missing_final_temperature_status_never_invents_clearance(self):
         ex, runner, _ = thermal_session(missing_final=True)
         out = ex.execute()
         self.assertEqual(out.read_bytes, ex.device.size)
         self.assertFalse(out.verdict.startswith("PASS"))
-        self.assertTrue(out.thermal_fault)
+        self.assertFalse(out.thermal_fault)
+        self.assertTrue(out.temperature_events[-1]["active"])
 
     def test_final_temperature_status_is_not_misclassified_as_media_failure(self):
         ex, runner, probe = thermal_session()
@@ -250,7 +253,8 @@ class ThermalProcedureTests(unittest.TestCase):
         ex.wait_existing_selftest()
         self.assertFalse(ex.device.selftest_active)
         self.assertFalse(runner.selftest_active)
-        self.assertTrue(ex.outcome.thermal_fault)
+        self.assertFalse(ex.outcome.thermal_fault)
+        self.assertTrue(ex.outcome.temperature_events[-1]["active"])
 
     def test_real_enrichment_scopes_thermal_admission_by_setting(self):
         runner = ThermalRunner()

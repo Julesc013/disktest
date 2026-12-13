@@ -42,7 +42,7 @@ EXPECTED = {
     'missing-metadata-tools': (3, 'HOLD INCOMPLETE'),
     'hpe-unknown-defects': (3, 'HOLD INCOMPLETE'), 'other-disk-events': (0, 'PASS'),
     'hot-hdd': (0, 'PASS'), 'hot-ssd': (0, 'PASS'),
-    'nvme-temperature': (3, 'HOLD INCOMPLETE — THERMAL'),
+    'nvme-temperature': (0, 'PASS'),
     'diagnostic-gap': (3, 'HOLD INCOMPLETE'),
     'diagnostic-command-gap': (3, 'HOLD INCOMPLETE'),
     'read-resume': (0, 'PASS'), 'write-resume': (0, 'PASS'),
@@ -159,7 +159,7 @@ def check_cli_result(name, returncode, buffer, *, version=None):
         stages = re.search(r'Steps: (\d+) complete / (\d+) planned', compact)
         coverage = ('Full zero write: COMPLETE' if name == 'hot-hdd' else
                     'Full readback: full logical read complete')
-        ok = ok and 'Temperature guard: off' in compact and coverage in compact
+        ok = ok and 'Temperature guard: off' in compact and coverage in compact and 'Continuing approved work' in compact
         not_needed = re.search(r'Steps: \d+ complete / \d+ planned; (\d+) not needed', compact)
         ok = ok and bool(stages and int(stages[1]) > 0 and
                         int(stages[1]) + (int(not_needed[1]) if not_needed else 0) == int(stages[2]))

@@ -38,6 +38,7 @@ class Outcome:
     thermal_fault: bool = False
     peak_temperature: Optional[float] = None
     temperature_samples: int = 0
+    temperature_events: List[Dict[str, Any]] = field(default_factory=list)
     command_seconds: float = 0.0
     paused_seconds: float = 0.0
     disposition: str = "incomplete"

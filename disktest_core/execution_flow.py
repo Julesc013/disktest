@@ -82,7 +82,7 @@ class Execution:
         self.diagnostic_baselines = {admission.diagnostic_health_key(attempt): copy.deepcopy(attempt["health"])
             for attempt in diagnostic_baseline
             if isinstance(attempt, dict) and isinstance(attempt.get("health"), dict)}
-        self.outcome.thermal_fault = disk_health.thermal_warning(device.health)
+        self._thermal_episode = None
         self.baseline_obj = getattr(probe, "last_smart", {})
         # Preserve the actual discovery command, not whatever later health
         # query happens to overwrite Probe.last_smart_result.
@@ -258,6 +258,9 @@ class Execution:
         note = health.get("temperature_note")
         if note and note not in self.outcome.optional_gaps:
             self.outcome.optional_gaps.append(note)
+        if self.config.max_temperature == 0:
+            self.record_bench_warning(health)
+            return
         if disk_health.thermal_warning(health):
             self.outcome.thermal_fault = True
             if disk_health.thermal_only_health(health):
@@ -279,6 +282,39 @@ class Execution:
             self.outcome.thermal_fault = self._temperature_stopped
         elif final and finding is not None and finding.get("state") != "resolved":
             self.outcome.thermal_fault = True
+
+    def record_bench_warning(self, health):
+        warning, limit, origin = disk_health.bench_temperature(health, self.device.media)
+        value = health.get("temperature")
+        if type(value) not in (int, float) or not math.isfinite(value):
+            value = None
+        episode = self._thermal_episode
+        if episode is not None and episode["origin"] == "firmware" and (
+                type(health.get("critical_warning")) is not int or health["critical_warning"] != 0):
+            if not disk_health.thermal_only_health(health):
+                return  # Missing, malformed or mixed status cannot establish clearance.
+        if episode is not None and (not warning or (origin, limit) != (episode["origin"], episode["limit"])):
+            if episode["origin"] != "firmware" and value is None:
+                return
+            episode["active"] = False
+            episode["cleared_at"] = self.outcome.temperature_samples
+            self.ui.event("temperature.cleared", dict(episode), "debug")
+            self._thermal_episode = episode = None
+        if not warning:
+            return
+        if episode is None:
+            episode = {"origin": origin, "limit": limit, "first": value, "peak": value, "latest": value,
+                       "active": True, "guard": "off", "started_at": self.outcome.temperature_samples}
+            self.outcome.temperature_events.append(episode)
+            self._thermal_episode = episode
+            if warning not in self.outcome.warnings:
+                self.outcome.warnings.append(warning)
+            self.ui.say(str(warning) + ". Safeguards off. Continuing approved work.", "WARN")
+            self.ui.event("temperature.warning", dict(episode), "debug")
+        if value is not None:
+            episode["latest"] = value
+            if episode["peak"] is None or value > episode["peak"]:
+                episode["peak"] = value
 
     def observe_temperatures(self, values):
         for value in values:
@@ -613,6 +649,8 @@ class Execution:
         # and the independent evidence log still retain their observations.
         for bucket, messages in ((self.outcome.failures, failures), (self.outcome.warnings, warnings)):
             for message in messages:
+                if self.config.max_temperature == 0 and isinstance(message, disk_health.TemperatureAdvisory):
+                    continue
                 if message not in bucket:
                     self.ui.say("Health finding: " + message, "WARN")
                     bucket.append(message)
@@ -1601,7 +1639,7 @@ class Execution:
         old_crc, new_crc = self.baseline.get("attributes", {}).get("199"), final.get("attributes", {}).get("199")
         if type(old_crc) is int and type(new_crc) is int and new_crc > old_crc and health_observation.ata_counter_known(self.baseline, "199") and health_observation.ata_counter_known(final, "199"):
             self.outcome.path_fault = True
-        self.outcome.warnings += warnings
+        self.outcome.warnings.extend(w for w in warnings if w not in self.outcome.warnings)
         self.record_thermal_health(final, final=True,
             complete=bool(obj) and not any(issue not in disk_health.runtime_smart_issues_allowed(final, self.config)
                                           or issue == "current health failure" for issue in issues))
@@ -2605,7 +2643,7 @@ class Execution:
                 self.present_smart(obj, "Read-only investigation evidence")
                 failures, warnings = disk_health.compare_health(self.baseline, self.outcome.final_health)
                 self.outcome.failures += failures
-                self.outcome.warnings += warnings
+                self.outcome.warnings.extend(w for w in warnings if w not in self.outcome.warnings)
                 self.outcome.media_failed = self.outcome.media_failed or bool(failures)
                 self.record_thermal_health(self.outcome.final_health, final=True,
                     complete=not any(issue not in disk_health.runtime_smart_issues_allowed(self.outcome.final_health, self.config)
@@ -2717,7 +2755,7 @@ class Execution:
                     return
 
     def investigate_health(self, obj):
-        if not (self.outcome.media_failed or self.outcome.path_fault or self.outcome.failures or self.outcome.warnings):
+        if not (self.outcome.media_failed or self.outcome.path_fault or self.outcome.failures or self.open_notices()):
             return
         windows = surface_recovery.health_windows(self.baseline_obj, obj, self.device)
         if not windows:

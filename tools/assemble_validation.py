@@ -15,7 +15,7 @@ import tempfile
 import zipfile
 
 from validate_cli08 import EXPECTED, check_cli_result, runtime_metadata
-from build_release import build_release, git
+from build_release import adaptive_input, build_release, git
 from qualify_software083 import test_catalog
 from source_metadata import runtime_binding, verify_runtime_binding
 from validation_lanes import required_python, preview_lane, require_interpreter, require_preview_status, linux_images, expanded, baseline_commit, workshop_predecessor, RC9_RUNTIME_SHA256
@@ -64,7 +64,8 @@ def expected_inputs(root):
     fixture_paths.update(root / name for name in ("policy.example.json", "preferences.example.json"))
     document_paths = {root / "docs/PHYSICAL_QUALIFICATION_TEMPLATE.json"}
     def hashes(paths):
-        return {p.relative_to(root).as_posix(): digest(p) for p in sorted(paths)}
+        return {p.relative_to(root).as_posix(): digest(p) for p in sorted(paths)
+                if not adaptive_input(p.relative_to(root))}
     return {"test_source_hashes": hashes(test_paths), "tool_source_hashes": hashes(tool_paths),
             "support_source_hashes": hashes({root / "install.py"} if (root / "install.py").is_file() else set()),
             "fixture_and_config_hashes": hashes(fixture_paths),

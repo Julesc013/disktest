@@ -445,6 +445,45 @@ def _read_decision(parent, name, identity, header, chain, prepared):
         os.close(fd)
 
 
+def _verify_closed_input(item, identity):
+    """Verify an already closed writer in the supervised publication worker.
+
+    Pin without opening the entry for I/O. Only the original regular inode
+    may be read, even if a directory entry is substituted during verification.
+    """
+    path = Path(item.path)
+    if not item.closed_cleanly or item.failed or not item.bytes_written or path.name != item.filename:
+        raise runtime_errors.CheckError("Missing closed evidence input")
+    parent = destinations.open_verified_parent(path, identity, strict=False)
+    try:
+        pin = os.open(path.name, os.O_PATH | os.O_NOFOLLOW | os.O_CLOEXEC, dir_fd=parent)
+        try:
+            info = os.fstat(pin)
+            if (not stat.S_ISREG(info.st_mode) or info.st_nlink != 1
+                    or (info.st_dev, info.st_ino) != item._file_identity
+                    or (info.st_uid, info.st_gid) != item._owner
+                    or stat.S_IMODE(info.st_mode) != 0o600 or info.st_size != item.bytes_written):
+                raise runtime_errors.CheckError("Closed evidence identity, size or permissions changed")
+            digest = hashlib.sha256()
+            remaining = info.st_size
+            with open("/proc/self/fd/" + str(pin), "rb", buffering=0) as stream:
+                while remaining:
+                    data = stream.read(min(1024 * 1024, remaining))
+                    if not data:
+                        raise runtime_errors.CheckError("Unexpected end of closed evidence")
+                    digest.update(data)
+                    remaining -= len(data)
+            current = os.stat(path.name, dir_fd=parent, follow_symlinks=False)
+            if (digest.digest() != item.content_digest.digest()
+                    or history_segments.fingerprint(current) != history_segments.fingerprint(info)
+                    or os.readlink("/proc/self/fd/" + str(parent)) != str(path.parent)):
+                raise runtime_errors.CheckError("Closed evidence changed before decision")
+        finally:
+            os.close(pin)
+    finally:
+        os.close(parent)
+
+
 def commit_decision(history, execution, journals):
     """Only a synchronized, closed and verified prefix may reach the final name."""
     from . import process_supervision, result_model
@@ -474,6 +513,10 @@ def commit_decision(history, execution, journals):
     path = Path(history.path).with_suffix(".decision.json")
     identity = history.identity
 
+    def verify_inputs():
+        for item in (*journals, history.file):
+            _verify_closed_input(item, identity)
+
     def publish():
         if history._part:
             prefix = inspect_job(history.path, identity, device=history.device,
@@ -493,6 +536,7 @@ def commit_decision(history, execution, journals):
                       "reviewed_plan_sha256": history.approved_plan_digest, "decision_binding": "prepared-v1"}
             if _read_decision(parent, staged.filename, identity, header, history.digest, history.prepared_sha256) != record:
                 raise runtime_errors.CheckError("Staged decision verification failed")
+            verify_inputs()
             # Never replace an existing decision. A double link is incomplete
             # until the temporary name is gone and the directory is durable.
             os.link(staged.filename, path.name, src_dir_fd=parent, dst_dir_fd=parent, follow_symlinks=False)
@@ -520,6 +564,7 @@ def commit_decision(history, execution, journals):
             else:
                 raise runtime_errors.CheckError("Publication still has an unresolved pending entry")
             os.fsync(parent)
+            verify_inputs()
             report = inspect_job(history.path, identity, device=history.device,
                                  simulated=history.runner.simulated, include_sample=False)
             if (report["status"] != "closed" or report["decision"] != record

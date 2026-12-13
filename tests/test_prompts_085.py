@@ -6,10 +6,10 @@ import unittest
 from unittest import mock
 
 import shutil
-from disktest_core import events
-from disktest_core import runtime_errors
-from disktest_core import terminal_ui
-from disktest_core import text_formatting
+from disktest import events
+from disktest import runtime_errors
+from disktest import terminal_ui
+from disktest import text_formatting
 
 
 

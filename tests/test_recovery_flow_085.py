@@ -9,15 +9,15 @@ import unittest
 from unittest import mock
 
 import sys
-from disktest_core import engine
-from disktest_core import execution_flow
-from disktest_core import models
-from disktest_core import journal as journal_store
-from disktest_core import process_supervision
-from disktest_core import result_model
-from disktest_core import saved_settings
-from disktest_core import simulation
-from disktest_core import terminal_ui
+from disktest import engine
+from disktest import execution_flow
+from disktest import models
+from disktest import journal as journal_store
+from disktest import process_supervision
+from disktest import result_model
+from disktest import saved_settings
+from disktest import simulation
+from disktest import terminal_ui
 
 from test_recovery_085 import encode_record
 

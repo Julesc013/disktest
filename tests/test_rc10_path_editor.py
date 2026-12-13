@@ -5,7 +5,7 @@ import tempfile
 import unittest
 from unittest import mock
 
-from disktest_core import journal, models, operator_review, plan_model, simulation, terminal_ui
+from disktest import journal, models, operator_review, plan_model, simulation, terminal_ui
 from test_ui_09 import QuestionPTY
 
 
@@ -95,7 +95,7 @@ class RC10PathEditorTests(unittest.TestCase):
         self.assertIn('Selected report file is unchanged', out)
 
     def test_actual_pty_validates_reset_and_restores_terminal(self):
-        process = QuestionPTY(self, """from disktest_core import operator_review
+        process = QuestionPTY(self, """from disktest import operator_review
 c=d.Config(simulate='sata-hdd', log_level='none', operator_log_dir='/SYNTHETIC/old')
 device=d.simulated_device('sata-hdd')
 operator_review.edit_setting(c, 'operator_log_dir', device, ui)

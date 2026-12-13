@@ -21,23 +21,23 @@ from unittest import mock
 from pathlib import Path
 import shutil
 import subprocess
-from disktest_core import command_output
-from disktest_core import control_state
-from disktest_core import engine
-from disktest_core import execution_flow
-from disktest_core import journal_setup
-from disktest_core import linux_discovery
-from disktest_core import log_backing
-from disktest_core import models
-from disktest_core import operator_review
-from disktest_core import plan_model
-from disktest_core import journal as journal_store
-from disktest_core import process_supervision
-from disktest_core import reporting
-from disktest_core import result_model
-from disktest_core import runtime_errors
-from disktest_core import simulation
-from disktest_core import terminal_ui
+from disktest import command_output
+from disktest import control_state
+from disktest import engine
+from disktest import execution_flow
+from disktest import journal_setup
+from disktest import linux_discovery
+from disktest import log_backing
+from disktest import models
+from disktest import operator_review
+from disktest import plan_model
+from disktest import journal as journal_store
+from disktest import process_supervision
+from disktest import reporting
+from disktest import result_model
+from disktest import runtime_errors
+from disktest import simulation
+from disktest import terminal_ui
 from test_foundation import ROOT
 from test_runner_07 import PtySession
 from runner_fixtures import fixture_runner
@@ -315,7 +315,7 @@ class KeyboardQuestions(unittest.TestCase):
     def test_rc8_back_from_recording_path_revisits_immediately_previous_order(self):
         home = tempfile.TemporaryDirectory(prefix="disktest-home-back-")
         self.addCleanup(home.cleanup)
-        statements = ("import os; import disktest_core.journal_setup as js; "
+        statements = ("import os; import disktest.journal_setup as js; "
             "js.log_operator_identity=lambda: {'home':%r,'route':'ordinary-user','uid':os.geteuid(),'gid':os.getegid()}; "
             "print('EXIT',d.main(['--simulate','sata-hdd','--interactive','--color','never']),flush=True)" % home.name)
         process = QuestionPTY(self, statements, width=110)

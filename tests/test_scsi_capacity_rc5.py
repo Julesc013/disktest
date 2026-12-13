@@ -4,8 +4,8 @@ import io
 import unittest
 from unittest import mock
 
-from disktest_core import command_builders, execution_flow, models, runtime_errors
-from disktest_core import scsi_capacity, simulation, terminal_ui
+from disktest import command_builders, execution_flow, models, runtime_errors
+from disktest import scsi_capacity, simulation, terminal_ui
 
 
 def response(length=512, blocks=128, enabled=0, code=0, exponent=3, old=False):

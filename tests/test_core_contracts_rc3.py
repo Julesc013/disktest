@@ -10,21 +10,21 @@ from unittest import mock
 
 import shutil
 import subprocess
-from disktest_core import command_runner
-from disktest_core import constants
-from disktest_core import execution_flow
-from disktest_core import models
-from disktest_core import operation_catalog
-from disktest_core import plan_model
-from disktest_core import policy_rules
-from disktest_core import recovery_control
-from disktest_core import result_model
-from disktest_core import runtime_errors
-from disktest_core import saved_settings
-from disktest_core import settings
-from disktest_core import simulation
-from disktest_core import terminal_ui
-from disktest_core import version
+from disktest import command_runner
+from disktest import constants
+from disktest import execution_flow
+from disktest import models
+from disktest import operation_catalog
+from disktest import plan_model
+from disktest import policy_rules
+from disktest import recovery_control
+from disktest import result_model
+from disktest import runtime_errors
+from disktest import saved_settings
+from disktest import settings
+from disktest import simulation
+from disktest import terminal_ui
+from disktest import version
 
 from test_plan_07 import fixture
 

@@ -67,7 +67,7 @@ class HistoryInspectionTests(unittest.TestCase):
         self.assertIn("observation", report.stderr.lower())
 
     def test_detail_budget_retains_exact_counts_without_claiming_missing_ranges_are_empty(self):
-        from disktest_core import job_history
+        from disktest import job_history
         coverage = job_history.HistoricalCoverage({
             "target": {"size": 512 * 6000, "logical": 512, "epoch": "synthetic-epoch"},
             "plan": [{"key": "read"}],

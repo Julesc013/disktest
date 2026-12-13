@@ -10,7 +10,7 @@ import re
 import unittest
 from unittest import mock
 
-from disktest_core import events, journal, terminal_ui, text_formatting, transcript
+from disktest import events, journal, terminal_ui, text_formatting, transcript
 from runner_fixtures import fixture_runner
 from test_ui_09 import QuestionPTY
 from test_runner_07 import PtySession
@@ -149,7 +149,7 @@ class RC10TerminalTests(unittest.TestCase):
 
     def test_focus_sgr_visible_cells_follow_resize_and_keep_wide_combining_label(self):
         script = ('ui.color_mode="always"\n'
-                  'from disktest_core.terminal_ui import UIAction\n'
+                  'from disktest.terminal_ui import UIAction\n'
                   'actions=(UIAction("yes","Confirm 界e\\u0301", "y"),UIAction("no","Keep checking", "n"))\n'
                   'print("CHOSEN",ui.question("Review","no",("yes","no"),actions=actions),flush=True)')
         for width in (40, 60, 80, 100, 120, 160, 200):
@@ -217,7 +217,7 @@ class RC10TerminalTests(unittest.TestCase):
             with self.subTest(term=term, encoding=encoding, width=width):
                 child = self.session(
                     'sys.stdout.reconfigure(encoding=%r)\n'
-                    'from disktest_core.command_runner import Runner\n'
+                    'from disktest.command_runner import Runner\n'
                     'r=Runner(ui);r.status_context=lambda: dict(reason="Investigating a synthetic region fault",next_action="Review pending evidence",confirmed_bytes=4096,total_bytes=8192,holes_bytes=4096)\n'
                     'r._pause_display("kernel-blocked",controls=False)' % encoding, term=term, width=width)
                 child.wait('RESTORED True')

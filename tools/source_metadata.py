@@ -24,10 +24,22 @@ def literal_declarations(source, names):
     return values
 
 
+def package_directory(root):
+    """Allow inspection of a historical checkout without combining layouts."""
+    root = Path(root)
+    current = root / "source/disktest"
+    legacy = root / "disktest_core"
+    if current.parent.is_symlink() or current.is_symlink() or legacy.is_symlink():
+        raise RuntimeError("Runtime package must be an ordinary directory")
+    if current.exists() and legacy.exists():
+        raise RuntimeError("Ambiguous runtime package roots")
+    return legacy if legacy.is_dir() else current
+
+
 def metadata_sources(script):
     """A complete ordinary package is authoritative; old one-file fixtures remain readable."""
     script = Path(script)
-    package = script.parent / "disktest_core"
+    package = package_directory(script.parent)
     if (package / "engine.py").is_file():
         if not (package / "version.py").is_file():
             raise RuntimeError("Runtime package is incomplete: version.py is missing")
@@ -51,7 +63,7 @@ def runtime_files(root):
     """All application imports/resources, excluding caches and development tooling."""
     root = Path(root)
     files = [root / "disktest.py"]
-    package = root / "disktest_core"
+    package = package_directory(root)
     if package.exists():
         if package.is_symlink() or not package.is_dir():
             raise RuntimeError("Runtime package must be an ordinary directory")
@@ -91,7 +103,7 @@ def runtime_binding(root):
 
 def verify_runtime_binding(record, root, require):
     """Legacy monolithic fixtures stay readable; package receipts require all bytes."""
-    if (Path(root) / "disktest_core/engine.py").is_file() or "runtime_source_schema" in record:
+    if (package_directory(root) / "engine.py").is_file() or "runtime_source_schema" in record:
         expected = runtime_binding(root)
         require(all(record.get(key) == value for key, value in expected.items()),
                 "Receipt does not bind the complete current runtime source tree")

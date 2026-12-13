@@ -4,8 +4,8 @@ import unittest
 from types import SimpleNamespace
 from unittest import mock
 
-from disktest_core import command_output, disk_health, health_observation, linux_discovery, models
-from disktest_core import plan_model, transcript
+from disktest import command_output, disk_health, health_observation, linux_discovery, models
+from disktest import plan_model, transcript
 from test_recovery_06 import Queue
 from test_smart_field_084 import capture, device, parsed, reply, OPTIONAL
 from test_scsi_sense_051 import fixed_sense, sense_hex
@@ -194,7 +194,7 @@ class FieldActivityAndRecovery(unittest.TestCase):
 
 class KernelAttribution(unittest.TestCase):
     def fixture(self):
-        from disktest_core import storage_state
+        from disktest import storage_state
         dev = models.Device("/dev/sdz", "sdz", "240:0", protocol="scsi", diskseq="7",
             sys_path="/sys/devices/host6/target6:0:2/6:0:2:0/block/sdz", serial="SYNTHETIC")
         boot = "a"*32
@@ -244,7 +244,7 @@ class RecoveryRecordFieldScope(unittest.TestCase):
         from pathlib import Path
         import stat
         import tempfile
-        from disktest_core import journal, result_model, saved_settings, simulation, terminal_ui, runtime_errors
+        from disktest import journal, result_model, saved_settings, simulation, terminal_ui, runtime_errors
         ui = terminal_ui.UI("never", io.StringIO())
         runner = simulation.SimRunner("sata-hdd", ui)
         probe = simulation.SimProbe(runner, ui)
@@ -278,7 +278,7 @@ class RecoveryRecordFieldScope(unittest.TestCase):
 class CompactFieldProjection(unittest.TestCase):
     def test_fresh_repeated_queries_keep_command_and_delta_not_raw_tables(self):
         import json
-        from disktest_core import events
+        from disktest import events
         stream = events.EventStream()
         observed = []
         stream.add_sink(lambda event: observed.append(event.as_dict()))
@@ -314,7 +314,7 @@ class CompactFieldProjection(unittest.TestCase):
 
     def test_firmware_countdown_is_transient_in_all_human_file_modes(self):
         import io
-        from disktest_core import events, terminal_ui
+        from disktest import events, terminal_ui
         ui = terminal_ui.UI("never", io.StringIO())
         rows = []
         ui.events.add_sink(lambda event: rows.append(event.as_dict()))

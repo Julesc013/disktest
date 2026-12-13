@@ -9,7 +9,7 @@ import types
 import unittest
 from unittest import mock
 
-from disktest_core import events, job_history, journal, log_backing, runtime_errors
+from disktest import events, job_history, journal, log_backing, runtime_errors
 
 
 class DurableTransportTests(unittest.TestCase):

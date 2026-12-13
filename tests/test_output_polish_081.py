@@ -4,7 +4,7 @@ import unittest
 from unittest import mock
 
 import sys
-from disktest_core import runtime_errors
+from disktest import runtime_errors
 
 from test_workflow import execution
 

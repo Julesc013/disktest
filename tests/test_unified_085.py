@@ -7,17 +7,17 @@ import copy
 import dataclasses
 import unittest
 
-from disktest_core import command_contracts
-from disktest_core import admission
-from disktest_core import disk_health
-from disktest_core import execution_flow
-from disktest_core import models
-from disktest_core import operation_catalog
-from disktest_core import plan_model
-from disktest_core import policy_rules
-from disktest_core import evidence_ledger
-from disktest_core import result_model
-from disktest_core import simulation
+from disktest import command_contracts
+from disktest import admission
+from disktest import disk_health
+from disktest import execution_flow
+from disktest import models
+from disktest import operation_catalog
+from disktest import plan_model
+from disktest import policy_rules
+from disktest import evidence_ledger
+from disktest import result_model
+from disktest import simulation
 
 from support.workflow import complete, environment
 

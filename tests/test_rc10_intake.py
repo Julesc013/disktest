@@ -6,9 +6,9 @@ import json
 import unittest
 from unittest import mock
 
-from disktest_core import admission, command_contracts, command_output, completion_checks, disk_health
-from disktest_core import execution_flow, health_observation, linux_discovery, models, operator_review, plan_model
-from disktest_core import runtime_errors, simulation, terminal_ui
+from disktest import admission, command_contracts, command_output, completion_checks, disk_health
+from disktest import execution_flow, health_observation, linux_discovery, models, operator_review, plan_model
+from disktest import runtime_errors, simulation, terminal_ui
 from test_identity_051 import ata_translation
 from test_probe import LinuxFixture
 from support.workflow import environment

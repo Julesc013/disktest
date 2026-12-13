@@ -31,7 +31,7 @@ def usage():
 
 
 def stream_case(n, size, level):
-    from disktest_core import journal
+    from disktest import journal
     expected = {name: [0, hashlib.sha256()] for name in ("stdout", "stderr")}
     with tempfile.TemporaryDirectory(prefix="disktest-stress-regular-") as directory:
         path = Path(directory) / ("evidence.jsonl" if level == "debug" else "evidence.log.txt")
@@ -124,7 +124,7 @@ def stream_case(n, size, level):
 
 
 def ledger_case(n):
-    from disktest_core import models, simulation, terminal_ui
+    from disktest import models, simulation, terminal_ui
     # Do not exhaust the host to demonstrate retained-state growth.
     cap = 512 * 1024 * 1024
     resource.setrlimit(resource.RLIMIT_AS, (cap, cap))
@@ -168,7 +168,7 @@ def main():
     p.add_argument("--size",type=int,default=256)
     a=p.parse_args()
     root=a.root.resolve()
-    sys.path.insert(0,str(root))
+    sys.path.insert(0, str(root / "source"))
     sys.path.insert(0,str(root/"tools"))
     if a.worker:
         if not a.count or not 0 < a.count <= 100000 or not 1 <= a.size <= 131072 or a.count * a.size > 65536000:

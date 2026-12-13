@@ -7,9 +7,9 @@ from pathlib import Path
 import sys
 
 ROOT = Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(ROOT))
+sys.path.insert(0, str(ROOT / "source"))
 sys.path.insert(0, str(ROOT / "tests"))
-from disktest_core import models, plan_model, storage_state, version
+from disktest import models, plan_model, storage_state, version
 from source_metadata import runtime_binding
 from test_field_08 import CATALOG, REPLAY, project_case, replay_capture
 from test_field_final_08 import COMPLETED, project_completed_log

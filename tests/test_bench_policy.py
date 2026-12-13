@@ -5,7 +5,7 @@ import unittest
 from unittest.mock import patch
 
 import test_rc10_restore_limits as fixture
-from disktest_core import saved_settings
+from disktest import saved_settings
 from support.workflow import session
 
 
@@ -63,7 +63,7 @@ class CurrentSettingsTests(unittest.TestCase):
                         self.assertEqual(restored._selection_origins[name], origin)
 
     def test_step_parameters_cannot_reinstate_an_old_global_choice(self):
-        from disktest_core import settings
+        from disktest import settings
         current = self.cli(timeout=1200, read_depth=4)
         current.step_parameters = {"read": {"read_depth": 8}}
         settings.record_origin(current, "step.read.read_depth", "editor")
@@ -75,7 +75,7 @@ class CurrentSettingsTests(unittest.TestCase):
         self.assertEqual(restored._selection_origins["step.read.read_depth"], "editor")
 
     def test_templates_distinguish_inherited_from_selected_default(self):
-        from disktest_core import models, settings
+        from disktest import models, settings
         default = models.Config()
         chosen = self.cli(fault_regions=default.fault_regions)
         empty = settings.preference_template(default, {}, set())["preferences"]

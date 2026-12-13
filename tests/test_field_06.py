@@ -8,11 +8,11 @@ import json
 import unittest
 from pathlib import Path
 
-from disktest_core import health_observation
-from disktest_core import disk_health
-from disktest_core import models
-from disktest_core import plan_model
-from disktest_core import runtime_errors
+from disktest import health_observation
+from disktest import disk_health
+from disktest import models
+from disktest import plan_model
+from disktest import runtime_errors
 
 from test_probe import LinuxFixture
 

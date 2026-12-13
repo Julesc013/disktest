@@ -1,7 +1,7 @@
 """T10-55. Selected ceilings remain binding even if they equal a default."""
 import unittest
 
-from disktest_core import incidents, models, plan_model, runtime_errors, settings
+from disktest import incidents, models, plan_model, runtime_errors, settings
 from support.workflow import environment
 
 
@@ -52,7 +52,7 @@ class IncidentTurnTests(unittest.TestCase):
             b.request(regions[0], 10)
 
     def test_real_synthetic_read_reaches_late_region_but_cannot_expand_a_selected_limit(self):
-        from disktest_core import execution_flow
+        from disktest import execution_flow
         from test_rc10_recovery import ReadFaultRunner
         for explicit in (False, True):
             with self.subTest(explicit=explicit):

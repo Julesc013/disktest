@@ -11,9 +11,9 @@ import tempfile
 import unittest
 from unittest import mock
 
-from disktest_core import constants, events, execution_flow, journal, models
-from disktest_core import result_model, runtime_errors, saved_settings
-from disktest_core import version as version_module
+from disktest import constants, events, execution_flow, journal, models
+from disktest import result_model, runtime_errors, saved_settings
+from disktest import version as version_module
 from support.workflow import environment
 from test_recovery_085 import encode_record
 

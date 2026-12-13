@@ -7,7 +7,7 @@ import types
 import unittest
 from unittest import mock
 
-from disktest_core import constants, events, job_history, journal, runtime_errors
+from disktest import constants, events, job_history, journal, runtime_errors
 
 
 class HistorySerializationTests(unittest.TestCase):
@@ -111,7 +111,7 @@ class HistorySerializationTests(unittest.TestCase):
         self.assertEqual(recreated.kind, 'progress.boundary')
 
     def test_private_wire_roundtrip_rejects_bad_operations_controls_and_encoding(self):
-        from disktest_core.journal import _writer_payload, _writer_decode
+        from disktest.journal import _writer_payload, _writer_decode
         raw = 'quotes " backslashes \\ and Δ\n'.encode()
         for op in ('write', 'write-sync'):
             wire = _writer_payload(op, raw)

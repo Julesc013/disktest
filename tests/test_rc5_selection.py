@@ -5,8 +5,8 @@ import json
 import unittest
 from unittest import mock
 
-from disktest_core import execution_flow, models, operator_review, plan_model
-from disktest_core import runtime_errors, simulation, terminal_ui, usage
+from disktest import execution_flow, models, operator_review, plan_model
+from disktest import runtime_errors, simulation, terminal_ui, usage
 from support.workflow import environment
 
 
@@ -101,7 +101,7 @@ class SelectionRC5Tests(unittest.TestCase):
         self.assertEqual(runner.payload_mutations, 0)
 
     def test_hpe_read_operation_cannot_gain_a_payload_write_at_execution_boundary(self):
-        from disktest_core import command_builders
+        from disktest import command_builders
         device, config, runner, probe, ui = environment("hpe-hdd")
         workflow = execution_flow.Execution(device, config, runner, probe, ui)
         workflow.active_step = next(step for step in workflow.plan if step.key == "read")

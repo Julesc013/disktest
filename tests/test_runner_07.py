@@ -25,14 +25,15 @@ from unittest import mock
 ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
-from disktest_core import command_builders
-from disktest_core import command_output
-from disktest_core import constants
-from disktest_core import models
-from disktest_core import ownership_locks
-from disktest_core import process_supervision
-from disktest_core import runtime_errors
-from disktest_core import terminal_ui
+    sys.path.insert(0, str(ROOT / "source"))
+from disktest import command_builders
+from disktest import command_output
+from disktest import constants
+from disktest import models
+from disktest import ownership_locks
+from disktest import process_supervision
+from disktest import runtime_errors
+from disktest import terminal_ui
 
 # One live worker marker, whether emitted by the independent fixture or
 # the earlier/current human native projection.
@@ -156,7 +157,7 @@ class PtySession:
                 ' result=r.run(%r,timeout=%r)' % (runner_argv,timeout),
                 ' print("FINAL_RESULT "+json.dumps(dataclasses.asdict(result)),flush=True)',
                 ' return d.Outcome(verdict="INCOMPLETE")',
-                'from disktest_core import execution_flow; execution_flow.execute=controlled_execute',
+                'from disktest import execution_flow; execution_flow.execute=controlled_execute',
                 'raise SystemExit(d.main(["--simulate","sata-hdd","--yes","--job-checked","--allow-destructive","--no-log","--output","verbose","--color","never"]))',
             ])
         pid, fd = pty.fork()
@@ -396,7 +397,7 @@ class InterruptPTYTests(unittest.TestCase):
         self.assertIn('RESUME_CHECK_OK',s.text)
 
     def test_kernel_blocked_observation_never_claims_paused(self):
-        setup='from disktest_core import process_supervision\noriginal_states=process_supervision.owned_group_states\ndef blocked(pgid):\n states=original_states(pgid)\n return ["D"] if states else []\nprocess_supervision.owned_group_states=blocked'
+        setup='from disktest import process_supervision\noriginal_states=process_supervision.owned_group_states\ndef blocked(pgid):\n states=original_states(pgid)\n return ["D"] if states else []\nprocess_supervision.owned_group_states=blocked'
         s=self.session(duration=15,setup=setup);s.ready();s.interrupt();s.wait('Worker state: kernel-blocked')
         self.assertNotIn('Worker state: paused',s.text)
         s.answer('c');s.wait('Quit this run?');s.answer('yes');self.assertTrue(s.result()['interrupted'])

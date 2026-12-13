@@ -6,14 +6,14 @@ import sys
 import unittest
 from runner_fixtures import fixture_runner
 
-from disktest_core import command_builders
-from disktest_core import disk_health
-from disktest_core import execution_flow
-from disktest_core import linux_discovery
-from disktest_core import models
-from disktest_core import plan_model
-from disktest_core import runtime_errors
-from disktest_core import terminal_ui
+from disktest import command_builders
+from disktest import disk_health
+from disktest import execution_flow
+from disktest import linux_discovery
+from disktest import models
+from disktest import plan_model
+from disktest import runtime_errors
+from disktest import terminal_ui
 
 from test_probe import LinuxFixture
 

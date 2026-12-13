@@ -19,8 +19,8 @@ import sys
 import time
 
 ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT))
-from disktest_core import events, transcript
+sys.path.insert(0, str(ROOT / "source"))
+from disktest import events, transcript
 from source_metadata import runtime_binding, verify_runtime_binding
 from validate_cli08 import EXPECTED, RECOVERED_SCENARIOS, scenario_result_label, check_cli_result, runtime_metadata
 
@@ -227,7 +227,7 @@ def validate_case(name, display, log, code, console, journal, stderr, internal_d
             raise ValueError('Verbose does not retain each actual command start exactly once')
         normal = project(rows, 'normal')
         normal_commands = Counter(line.strip() for line in normal.splitlines() if line.startswith('  $ '))
-        from disktest_core.surface_recovery import checked_extent
+        from disktest.surface_recovery import checked_extent
         terminal_by_id = {row['command_id']: row['payload'] for row in rows if row['kind'] == 'command.terminal'}
         mandatory = Counter()
         surface, shown = None, set()

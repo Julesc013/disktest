@@ -97,8 +97,8 @@ class SuccessorQualificationTests(unittest.TestCase):
     def test_lifecycle_literal_authority_rejects_ambiguity_type_syntax_and_execution(self):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
-            package = root / "disktest_core"
-            package.mkdir()
+            package = root / "source/disktest"
+            package.mkdir(parents=True)
             (package / "engine.py").write_text('raise AssertionError("must not execute")\n')
             marker = root / "must-not-exist"
             version_file = package / "version.py"

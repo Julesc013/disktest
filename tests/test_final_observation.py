@@ -5,7 +5,7 @@ import subprocess
 import unittest
 from unittest.mock import patch
 
-from disktest_core import simulation
+from disktest import simulation
 from support.workflow import session
 
 

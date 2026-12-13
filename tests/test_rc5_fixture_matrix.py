@@ -15,8 +15,9 @@ from unittest import mock
 ROOT = Path(__file__).resolve().parent.parent
 if __name__ == "__main__":
     sys.path.insert(0, str(ROOT))
+    sys.path.insert(0, str(ROOT / "source"))
 
-from disktest_core import command_contracts, models, plan_model
+from disktest import command_contracts, models, plan_model
 from test_probe import LinuxFixture
 CATALOG = json.loads((ROOT / "tests/fixtures/rc5/drive_and_fio_matrix.json").read_text(encoding="utf-8"))
 ARGV = ["fio", "--rw=read", "--ioengine=io_uring", "--filename=/SYNTHETIC-ONLY"]

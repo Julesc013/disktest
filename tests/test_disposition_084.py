@@ -7,14 +7,14 @@ import unittest
 from unittest import mock
 
 import os
-from disktest_core import command_contracts
-from disktest_core import constants
-from disktest_core import evidence_ledger
-from disktest_core import models
-from disktest_core import plan_model
-from disktest_core import policy_rules
-from disktest_core import result_model
-from disktest_core import simulation
+from disktest import command_contracts
+from disktest import constants
+from disktest import evidence_ledger
+from disktest import models
+from disktest import plan_model
+from disktest import policy_rules
+from disktest import result_model
+from disktest import simulation
 
 from support.workflow import session
 

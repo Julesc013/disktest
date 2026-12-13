@@ -9,10 +9,10 @@ import json
 from pathlib import Path
 import unittest
 
-from disktest_core import command_contracts
-from disktest_core import disk_health
-from disktest_core import models
-from disktest_core import plan_model
+from disktest import command_contracts
+from disktest import disk_health
+from disktest import models
+from disktest import plan_model
 
 from test_probe import LinuxFixture
 

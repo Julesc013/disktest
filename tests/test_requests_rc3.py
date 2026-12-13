@@ -5,12 +5,12 @@ import unittest
 from unittest import mock
 
 import sys
-from disktest_core import cli_schema, settings
-from disktest_core import engine
-from disktest_core import execution_flow
-from disktest_core import models
+from disktest import cli_schema, settings
+from disktest import engine
+from disktest import execution_flow
+from disktest import models
 
-from disktest_core.requests import RequestError, normalize_request
+from disktest.requests import RequestError, normalize_request
 
 
 class RequestTests(unittest.TestCase):

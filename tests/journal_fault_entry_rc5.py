@@ -14,7 +14,8 @@ from unittest import mock
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
-from disktest_core import (command_runner, engine, execution_flow, journal,
+sys.path.insert(0, str(ROOT / "source"))
+from disktest import (command_runner, engine, execution_flow, journal,
                            journal_setup, log_backing, runtime_errors)
 
 

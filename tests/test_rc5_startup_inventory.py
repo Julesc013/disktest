@@ -14,9 +14,9 @@ import tempfile
 import unittest
 from unittest import mock
 
-from disktest_core import inventory_entry
-from disktest_core import command_runner, engine, models, operator_review, runtime_errors
-from disktest_core import settings, simulation, startup_inventory as inventory, terminal_ui
+from disktest import inventory_entry
+from disktest import command_runner, engine, models, operator_review, runtime_errors
+from disktest import settings, simulation, startup_inventory as inventory, terminal_ui
 
 
 class InventoryTests(unittest.TestCase):
@@ -174,7 +174,7 @@ class InventoryTests(unittest.TestCase):
         script = """
 import io,json,os,sys
 from unittest import mock
-from disktest_core import command_runner,inventory_entry,models,runtime_errors,startup_inventory,terminal_ui
+from disktest import command_runner,inventory_entry,models,runtime_errors,startup_inventory,terminal_ui
 marker=sys.argv[1]
 ui=terminal_ui.UI('never',io.StringIO())
 runner=command_runner.Runner(ui,heartbeat=.1)

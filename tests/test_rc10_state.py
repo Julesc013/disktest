@@ -81,7 +81,7 @@ class RC10StateTests(unittest.TestCase):
         self.assertEqual(jobs[0].stat().st_mode & 0o777, 0o600)
 
     def test_unidentified_inventory_has_a_decision_without_recovery_identity(self):
-        from disktest_core import job_history, runtime_errors
+        from disktest import job_history, runtime_errors
         result = self.invoke("--simulate", "usb-limited", "--yes", "--job-checked",
                              "--allow-destructive", "--no-log", "--color", "never")
         self.assertEqual(result.returncode, 3, result.stderr)
@@ -305,7 +305,7 @@ class RC10StateTests(unittest.TestCase):
         self.assertFalse(selected.exists())
 
     def test_history_can_only_restore_fresh_settings_after_exact_identity_and_policy(self):
-        from disktest_core import job_history, journal_setup, models, saved_settings, simulation
+        from disktest import job_history, journal_setup, models, saved_settings, simulation
         result = self.run_simulation("--retries", "3")
         self.assertEqual(result.returncode, 0, result.stderr)
         job, = (self.root / "state" / "disktest" / "jobs").glob("*.job.jsonl")
@@ -321,13 +321,13 @@ class RC10StateTests(unittest.TestCase):
         self.assertTrue(recovered.full_read_required and recovered.preserve_data)
         wrong = simulation.simulated_device("sata-ssd")
         wrong.serial = "DIFFERENT-SYNTHETIC"
-        from disktest_core import runtime_errors
+        from disktest import runtime_errors
         with self.assertRaises(runtime_errors.IdentityConflict):
             saved_settings.restore_recovery_settings(current, wrong, selection)
 
         # Exercise the real suggestion and explicit ID routes through the
         # engine, with a deliberately torn final record and no activity file.
-        from disktest_core import engine, terminal_ui
+        from disktest import engine, terminal_ui
         original = job.read_bytes().splitlines(keepends=True)
         job.write_bytes(b"".join(original[:-1]) + original[-1][:14])
         stream = io.StringIO()

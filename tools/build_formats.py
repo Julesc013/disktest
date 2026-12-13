@@ -23,7 +23,7 @@ def check_output_paths(root, output):
     the final clean-snapshot check would already have overwritten that file.
     """
     commit = clean_snapshot(root)
-    version = release_version(git(root, "show", commit + ":disktest_core/version.py"))
+    version = release_version(git(root, "show", commit + ":source/disktest/version.py"))
     names = tuple(payload_names(version).values()) + ("DELIVERY_MANIFEST.json", "SHA256SUMS")
     tracked = set(git(root, "ls-tree", "-rz", "--name-only", commit).split(b"\0"))
     for name in names:
@@ -49,9 +49,9 @@ def build_formats(root, output, expected_version=None):
         # avoid reading the entire evidence archive back into another dict.
         payload = {name[len(prefix):]: bundle.read(name) for name in bundle.namelist()
                    if name.startswith(prefix) and (name[len(prefix):] in required or
-                                                  name[len(prefix):].startswith("disktest_core/"))}
-    modules = {name: value for name, value in payload.items() if name.startswith("disktest_core/")}
-    if "disktest_core/engine.py" not in modules:
+                                                  name[len(prefix):].startswith("source/disktest/"))}
+    modules = {name: value for name, value in payload.items() if name.startswith("source/disktest/")}
+    if "source/disktest/engine.py" not in modules:
         raise PackageError("Portable formats require the complete ordinary application package")
     inputs = {"disktest.py": digest(payload["disktest.py"])}
     inputs.update({name: digest(value) for name, value in sorted(modules.items())})
@@ -60,7 +60,7 @@ def build_formats(root, output, expected_version=None):
                   "tree": source["tree"], "runtime_source_hashes": inputs,
                   "runtime_tree_sha256": digest(json.dumps(binding, sort_keys=True, separators=(",", ":")).encode()),
                   "scope": "Declared committed authored source; qualification is separate"}
-    modules["disktest_core/_build.json"] = (json.dumps(provenance, sort_keys=True, indent=2) + "\n").encode()
+    modules["source/disktest/_build.json"] = (json.dumps(provenance, sort_keys=True, indent=2) + "\n").encode()
     with tempfile.TemporaryDirectory(prefix="disktest-format-source-") as temporary:
         stage = Path(temporary)
         for name, value in dict(modules, **{key: payload[key] for key in
@@ -81,7 +81,7 @@ def build_formats(root, output, expected_version=None):
         else:
             sdist = output / backend.build_sdist(str(output))
         portable = output / ("DiskTest-" + source["version"] + ".pyz")
-        pyz = dict(modules)
+        pyz = {name[len("source/"):]: data for name, data in modules.items()}
         pyz["__main__.py"] = payload["disktest.py"]
         atomic_write(portable, b"#!/usr/bin/env python3\n" + backend.zip_bytes(pyz))
     files = {path.name: {"sha256": digest(path.read_bytes()), "bytes": path.stat().st_size}

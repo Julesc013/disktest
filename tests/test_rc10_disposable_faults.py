@@ -5,7 +5,7 @@ import stat
 import tempfile
 import unittest
 
-from disktest_core import process_supervision, runtime_errors
+from disktest import process_supervision, runtime_errors
 from support.workflow import session
 from test_rc10_recovery import ReadFaultRunner
 

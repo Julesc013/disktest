@@ -11,7 +11,7 @@ import tempfile
 import unittest
 from unittest import mock
 
-from disktest_core import (engine, journal, journal_setup, log_backing, models,
+from disktest import (engine, journal, journal_setup, log_backing, models,
                            reporting, runtime_errors, simulation, terminal_ui)
 
 ROOT = Path(__file__).resolve().parents[1]

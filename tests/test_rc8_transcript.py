@@ -8,7 +8,7 @@ from pathlib import Path
 import unittest
 from unittest import mock
 
-from disktest_core import command_contracts, events, journal, terminal_ui, transcript
+from disktest import command_contracts, events, journal, terminal_ui, transcript
 
 
 class NativeProjectionTests(unittest.TestCase):

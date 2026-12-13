@@ -5,7 +5,7 @@ import io
 import unittest
 from unittest import mock
 
-from disktest_core import models, operator_review, plan_model, runtime_errors, simulation, terminal_ui
+from disktest import models, operator_review, plan_model, runtime_errors, simulation, terminal_ui
 
 
 class ReviewOptionFinishingTests(unittest.TestCase):
@@ -128,7 +128,7 @@ class ReviewOptionFinishingTests(unittest.TestCase):
 
     def test_actual_keyboard_stale_submissions_do_not_leave_operation_editor(self):
         from test_ui_09 import QuestionPTY
-        process = QuestionPTY(self, 'from disktest_core import models, operator_review, simulation\nconfig=models.Config(step_overrides={"read":"auto"},step_parameters={"read":{"read_depth":8}},job_check="yes",allow_destructive=True,approved_plan_digest="reviewed")\noperator_review.edit_steps(config,simulation.simulated_device("sata-ssd"),ui)\nprint("RETURNED",config.step_parameters,config.approved_plan_digest,flush=True)\nprint("REVIEW",ui.question("Start fixture","no",("yes","no")),flush=True)', mode='keyboard', width=80)
+        process = QuestionPTY(self, 'from disktest import models, operator_review, simulation\nconfig=models.Config(step_overrides={"read":"auto"},step_parameters={"read":{"read_depth":8}},job_check="yes",allow_destructive=True,approved_plan_digest="reviewed")\noperator_review.edit_steps(config,simulation.simulated_device("sata-ssd"),ui)\nprint("RETURNED",config.step_parameters,config.approved_plan_digest,flush=True)\nprint("REVIEW",ui.question("Start fixture","no",("yes","no")),flush=True)', mode='keyboard', width=80)
         self.addCleanup(process.close)
         process.wait('Step [Back]: ')
         process.send('10\r')

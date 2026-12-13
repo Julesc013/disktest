@@ -12,20 +12,20 @@ from unittest import mock
 import dataclasses
 import shutil
 import sys
-from disktest_core import command_runner
-from disktest_core import constants
-from disktest_core import execution_flow
-from disktest_core import models
-from disktest_core import journal as journal_store
-from disktest_core import process_supervision
-from disktest_core import recovery_control
-from disktest_core import runtime_errors
-from disktest_core import saved_settings
-from disktest_core import settings
-from disktest_core import simulation
-from disktest_core import terminal_ui
-from disktest_core import text_formatting
-from disktest_core import version as version_module
+from disktest import command_runner
+from disktest import constants
+from disktest import execution_flow
+from disktest import models
+from disktest import journal as journal_store
+from disktest import process_supervision
+from disktest import recovery_control
+from disktest import runtime_errors
+from disktest import saved_settings
+from disktest import settings
+from disktest import simulation
+from disktest import terminal_ui
+from disktest import text_formatting
+from disktest import version as version_module
 
 from test_ui_09 import QuestionPTY
 from test_workflow import execution

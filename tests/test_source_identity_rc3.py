@@ -15,8 +15,8 @@ class RuntimeSourceIdentityRC3Tests(unittest.TestCase):
         self.temporary = tempfile.TemporaryDirectory(prefix="disktest-source-identity-")
         self.addCleanup(self.temporary.cleanup)
         self.root = Path(self.temporary.name)
-        self.package = self.root / "disktest_core"
-        self.package.mkdir()
+        self.package = self.root / "source/disktest"
+        self.package.mkdir(parents=True)
         (self.root / "disktest.py").write_text("# thin entrypoint\n")
         (self.package / "__init__.py").write_text("")
         (self.package / "version.py").write_text('VERSION = "0.9.0-rc.3"\n')
@@ -36,8 +36,8 @@ class RuntimeSourceIdentityRC3Tests(unittest.TestCase):
 
     def test_imported_module_mutation_addition_or_omission_invalidates_receipt(self):
         binding = metadata.runtime_binding(self.root)
-        expected_names = {"disktest.py", "disktest_core/__init__.py",
-                          "disktest_core/version.py", "disktest_core/engine.py"}
+        expected_names = {"disktest.py", "source/disktest/__init__.py",
+                          "source/disktest/version.py", "source/disktest/engine.py"}
         self.assertEqual(set(binding["runtime_source_hashes"]), expected_names)
         for name in expected_names:
             self.assertEqual(binding["runtime_source_hashes"][name],

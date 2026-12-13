@@ -4,9 +4,9 @@ import io
 import unittest
 from unittest import mock
 
-from disktest_core import (cli_schema, incidents, models, operator_review, plan_model,
+from disktest import (cli_schema, incidents, models, operator_review, plan_model,
                            saved_settings, settings, simulation, terminal_ui)
-from disktest_core import version as version_module
+from disktest import version as version_module
 
 
 class RestoreLimitTests(unittest.TestCase):

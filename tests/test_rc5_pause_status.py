@@ -7,12 +7,12 @@ import tempfile
 import unittest
 from unittest import mock
 
-from disktest_core import command_runner
-from disktest_core import journal
-from disktest_core import ownership_locks
-from disktest_core import process_supervision
-from disktest_core import runtime_errors
-from disktest_core import terminal_ui
+from disktest import command_runner
+from disktest import journal
+from disktest import ownership_locks
+from disktest import process_supervision
+from disktest import runtime_errors
+from disktest import terminal_ui
 from runner_fixtures import fixture_runner
 from test_runner_07 import PtySession
 
@@ -218,7 +218,7 @@ class NativeStatusTests(unittest.TestCase):
         self.assertNotIn('still active', text)
 
     def test_interrupt_during_new_task_observation_cannot_refresh_stale_paused_state(self):
-        setup = ('from disktest_core import process_supervision\n'
+        setup = ('from disktest import process_supervision\n'
                  'import os,signal\n'
                  'observed=process_supervision.owned_group_states\n'
                  'injected=[False]\n'

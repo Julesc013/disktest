@@ -9,13 +9,13 @@ import io
 import json
 import unittest
 
-from disktest_core import health_observation
-from disktest_core import command_runner
-from disktest_core import disk_health
-from disktest_core import linux_discovery
-from disktest_core import models
-from disktest_core import runtime_errors
-from disktest_core import terminal_ui
+from disktest import health_observation
+from disktest import command_runner
+from disktest import disk_health
+from disktest import linux_discovery
+from disktest import models
+from disktest import runtime_errors
+from disktest import terminal_ui
 
 from test_field_06 import capture, ROOT
 from test_smart_recovery_051 import evidence, result as ata_result, CAUSE, synthetic_device

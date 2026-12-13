@@ -14,9 +14,9 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-from disktest_core import capabilities, execution_flow, job_history, models
-from disktest_core import plan_model, terminal_ui
-from disktest_core import simulation
+from disktest import capabilities, execution_flow, job_history, models
+from disktest import plan_model, terminal_ui
+from disktest import simulation
 from test_rc10_recovery import LOCATION, ReadFaultRunner, read_span
 
 
@@ -170,7 +170,7 @@ def run_medium(root, fault="medium", ledger=True, show_plan=False, **kwargs):
         cfg.command_backends["kernel"] = "journalctl"
         policy = plan_model.derive_policy(device, cfg)
         if show_plan:
-            from disktest_core import operator_review
+            from disktest import operator_review
             operator_review.print_plan(device, cfg, policy, plan_model.build_plan(device, cfg, policy), ui, proposal=True)
         plan_model.approve_plan(device, cfg, policy)
         engine = CapturedKernelExecution(device, cfg, runner, probe, ui)
@@ -273,7 +273,7 @@ class LocalRemedyTests(unittest.TestCase):
         self.assertIn("zero", descriptions)
 
         import io
-        from disktest_core import operator_review
+        from disktest import operator_review
         target, cfg = engine.device, engine.base_config
         buf = io.StringIO()
         ui = terminal_ui.UI("never", buf, output="concise")

@@ -8,10 +8,10 @@ import subprocess
 import unittest
 from unittest import mock
 
-from disktest_core import disk_health
-from disktest_core import models
-from disktest_core import plan_model
-from disktest_core import runtime_errors
+from disktest import disk_health
+from disktest import models
+from disktest import plan_model
+from disktest import runtime_errors
 
 from test_probe import LinuxFixture
 from test_recovery_06 import parsed, scsi

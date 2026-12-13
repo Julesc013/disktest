@@ -24,16 +24,16 @@ from unittest import mock
 
 import shutil
 import subprocess
-from disktest_core import scenario_catalog
-from disktest_core import command_builders
-from disktest_core import command_runner
-from disktest_core import disk_health
-from disktest_core import engine
-from disktest_core import execution_flow
-from disktest_core import linux_discovery
-from disktest_core import models
-from disktest_core import simulation
-from disktest_core import version
+from disktest import scenario_catalog
+from disktest import command_builders
+from disktest import command_runner
+from disktest import disk_health
+from disktest import engine
+from disktest import execution_flow
+from disktest import linux_discovery
+from disktest import models
+from disktest import simulation
+from disktest import version
 from test_foundation import ROOT
 from test_probe import LinuxFixture
 from test_smart_recovery_051 import evidence as ata_evidence

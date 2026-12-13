@@ -49,22 +49,22 @@ class DeferredRouteTests(unittest.TestCase):
             self.assertEqual(result.returncode, 0, result.stderr)
             self.assertEqual(json.loads(result.stdout)["target_accessed"], False)
             for name in ("host", "saved_settings", "scsi_capacity", "execution_flow", "startup_inventory"):
-                self.assertNotIn("disktest_core." + name, imports)
+                self.assertNotIn("disktest." + name, imports)
             result, imports = self.run_route(self.synthetic("sata-hdd",
                 ["--no-log", "--plan-only"]), cwd)
             self.assertEqual(result.returncode, 0, result.stderr)
             self.assertIn("PLAN ONLY: no test", result.stdout)
             for name in ("host", "saved_settings", "scsi_capacity", "execution_flow", "startup_inventory"):
-                self.assertNotIn("disktest_core." + name, imports)
+                self.assertNotIn("disktest." + name, imports)
 
     def test_synthetic_required_capacity_evidence_without_recovery_owner(self):
         with tempfile.TemporaryDirectory() as cwd:
             result, imports = self.run_route(self.synthetic("emc-520", ["--no-log"]), cwd)
             self.assertEqual(result.returncode, 4, result.stderr)
-            self.assertIn("disktest_core.scsi_capacity", imports)
-            self.assertNotIn("disktest_core.saved_settings", imports)
-            self.assertNotIn("disktest_core.host", imports)
-            self.assertNotIn("disktest_core.startup_inventory", imports)
+            self.assertIn("disktest.scsi_capacity", imports)
+            self.assertNotIn("disktest.saved_settings", imports)
+            self.assertNotIn("disktest.host", imports)
+            self.assertNotIn("disktest.startup_inventory", imports)
             events = [json.loads(line) for line in result.stdout.splitlines()]
             self.assertEqual([e["sequence"] for e in events],
                              list(range(1, len(events) + 1)))
@@ -81,7 +81,7 @@ class DeferredRouteTests(unittest.TestCase):
             result, imports = self.run_route(self.synthetic("sata-hdd",
                 ["--no-log", "--plan-only", "--inventory", "stock"]), cwd)
             self.assertEqual(result.returncode, 0, result.stderr)
-            self.assertIn("disktest_core.startup_inventory", imports)
+            self.assertIn("disktest.startup_inventory", imports)
             events = [json.loads(line) for line in result.stdout.splitlines()]
             requests = [e["payload"] for e in events if e["kind"] == "inventory.request"]
             terminals = [e["payload"] for e in events if e["kind"] == "inventory.terminal"]
@@ -99,7 +99,7 @@ class DeferredRouteTests(unittest.TestCase):
             result, imports = self.run_route(self.synthetic("sata-hdd",
                 ["--log-level", "debug", "--log", str(path)]), cwd)
             self.assertEqual(result.returncode, 0, result.stderr)
-            self.assertIn("disktest_core.saved_settings", imports)
+            self.assertIn("disktest.saved_settings", imports)
             sidecars = list(Path(cwd).glob("*.recovery.json"))
             self.assertEqual(len(sidecars), 1, result.stdout[-2000:])
             record = json.loads(sidecars[0].read_text(encoding="utf-8"))["record"]

@@ -7,8 +7,8 @@ import unittest
 from unittest import mock
 
 import sys
-from disktest_core import control_state
-from disktest_core import engine
+from disktest import control_state
+from disktest import engine
 
 
 

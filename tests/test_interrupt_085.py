@@ -10,16 +10,16 @@ from unittest import mock
 
 import subprocess
 import sys
-from disktest_core import command_builders
-from disktest_core import command_runner
-from disktest_core import control_state
-from disktest_core import engine
-from disktest_core import linux_discovery
-from disktest_core import ownership_locks
-from disktest_core import process_supervision
-from disktest_core import runtime_errors
-from disktest_core import simulation
-from disktest_core import terminal_ui
+from disktest import command_builders
+from disktest import command_runner
+from disktest import control_state
+from disktest import engine
+from disktest import linux_discovery
+from disktest import ownership_locks
+from disktest import process_supervision
+from disktest import runtime_errors
+from disktest import simulation
+from disktest import terminal_ui
 
 from test_probe import LinuxFixture
 from test_runner_07 import PtySession

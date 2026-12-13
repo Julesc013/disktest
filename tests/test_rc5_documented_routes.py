@@ -12,7 +12,7 @@ import sys
 import tempfile
 import unittest
 
-from disktest_core import version
+from disktest import version
 
 ROOT = Path(__file__).resolve().parents[1]
 

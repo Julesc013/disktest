@@ -6,11 +6,11 @@ import json
 import unittest
 from unittest import mock
 
-from disktest_core import command_builders, command_contracts, models, operation_catalog
-from disktest_core import operator_review, plan_model, runtime_errors, saved_settings
-from disktest_core import settings, simulation, terminal_ui
+from disktest import command_builders, command_contracts, models, operation_catalog
+from disktest import operator_review, plan_model, runtime_errors, saved_settings
+from disktest import settings, simulation, terminal_ui
 from test_remedies_09 import environment
-from disktest_core import execution_flow
+from disktest import execution_flow
 
 
 class PreservationSelection(unittest.TestCase):

@@ -6,13 +6,13 @@ import unittest
 from unittest import mock
 
 import unicodedata
-from disktest_core import command_output
-from disktest_core import journal as journal_store
-from disktest_core import process_supervision
-from disktest_core import runtime_errors
-from disktest_core import terminal_ui
-from disktest_core import text_formatting
-from disktest_core import value_parsing
+from disktest import command_output
+from disktest import journal as journal_store
+from disktest import process_supervision
+from disktest import runtime_errors
+from disktest import terminal_ui
+from disktest import text_formatting
+from disktest import value_parsing
 
 
 
@@ -125,7 +125,7 @@ if __name__ == '__main__':
 class EventProjectionRC3Tests(unittest.TestCase):
     def test_event_payload_is_immutable_and_projection_scope_is_explicit(self):
         import base64
-        from disktest_core.events import EventStream, render_event
+        from disktest.events import EventStream, render_event
         retained = []
         stream = EventStream(retained.append, session_id='synthetic')
         original = {'answer': ['yes']}

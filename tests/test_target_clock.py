@@ -3,7 +3,7 @@
 import unittest
 from unittest.mock import patch
 
-from disktest_core import execution_flow
+from disktest import execution_flow
 from support.workflow import environment
 
 

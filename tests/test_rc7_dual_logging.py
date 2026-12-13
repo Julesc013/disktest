@@ -9,8 +9,8 @@ import tempfile
 import unittest
 from unittest import mock
 
-from disktest_core import events, journal, journal_setup, log_backing, models
-from disktest_core import runtime_errors, simulation, terminal_ui
+from disktest import events, journal, journal_setup, log_backing, models
+from disktest import runtime_errors, simulation, terminal_ui
 from test_display_05 import Terminal
 
 ROOT = Path(__file__).resolve().parents[1]

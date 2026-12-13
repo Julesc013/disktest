@@ -45,7 +45,7 @@ in this attachment; publication does not pretend to recover those raw buffers.
             record.get("package") == package,
             "Validation attachment is not bound to the exact version, commit and package")
     verify_runtime_binding(record, root, require)
-    if (root / "tools/qualify_linux.py").is_file() and (root / "disktest_core/version.py").is_file():
+    if (root / "tools/qualify_linux.py").is_file() and (root / "source/disktest/version.py").is_file():
         from qualify_linux import verify
         verify(record.get("linux_userspace", {}), record)
     interpreters = record.get("interpreters")
@@ -104,7 +104,7 @@ in this attachment; publication does not pretend to recover those raw buffers.
                         re.fullmatch(r"[0-9a-f]{64}", row["buffer_sha256"]),
                         "CLI scenario outcome or retained buffer receipt is invalid")
     validate_native(record.get("native_regular_files", {}), root, source_hash)
-    performance_disposition = verify_report(root, record.get("software_performance", {}), require_applied=(root / "disktest_core/version.py").is_file())
+    performance_disposition = verify_report(root, record.get("software_performance", {}), require_applied=(root / "source/disktest/version.py").is_file())
     if performance_disposition["status"] in ("accepted_exception", "budget_exceeded"):
         require(record.get("software_performance_disposition") == performance_disposition,
                 "Missing or inconsistent RC7 performance exception disclosure")
@@ -144,7 +144,7 @@ def local_release(root, directory, commit, notes):
             "Release notes differ from the release commit")
     with tempfile.TemporaryDirectory(prefix="disktest-publish-package-") as temporary:
         rebuilt_dir = Path(temporary)
-        if (root / "disktest_core/version.py").is_file():
+        if (root / "source/disktest/version.py").is_file():
             from build_formats import build_formats
             delivery = build_formats(root, rebuilt_dir, version)
             names = list(delivery["files"]) + ["DELIVERY_MANIFEST.json"]

@@ -23,8 +23,8 @@ def main():
     if args.mode == "review-without-elevation":
         if list(directory.iterdir()):
             parser.error("Expected an empty fixture directory")
-        sys.path.insert(0, str(ROOT))
-        from disktest_core import engine, simulation, execution_flow
+        sys.path.insert(0, str(ROOT / "source"))
+        from disktest import engine, simulation, execution_flow
         from unittest import mock
         # Actual ordinary-user Start privilege boundary with only fabricated
         # target discovery. The workload executor is forbidden independently.
@@ -44,8 +44,8 @@ def main():
         for name, raw in (("smartctl", b'#!/bin/sh\nprintf "FIXTURE smartctl 1.0\\n"\n'),
                           ("lsblk", b'#!/bin/sh\nexit 7\n')):
             path=directory/name; path.write_bytes(raw); path.chmod(0o700)
-        sys.path.insert(0,str(ROOT))
-        from disktest_core import constants, bootstrap
+        sys.path.insert(0, str(ROOT / "source"))
+        from disktest import constants, bootstrap
         constants.SAFE_PATH=str(directory)
         options=["doctor","--no-log","--color","never"]
         return bootstrap.main(options+(["--json"] if args.mode=="doctor-json" else []))

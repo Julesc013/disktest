@@ -5,10 +5,10 @@ import copy
 import unittest
 from unittest import mock
 
-from disktest_core import models
-from disktest_core import runtime_errors
-from disktest_core import simulation
-from disktest_core import terminal_ui
+from disktest import models
+from disktest import runtime_errors
+from disktest import simulation
+from disktest import terminal_ui
 
 
 

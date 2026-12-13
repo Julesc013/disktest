@@ -6,7 +6,7 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-from disktest_core import journal, journal_setup, log_backing, models, runtime_errors, simulation, terminal_ui
+from disktest import journal, journal_setup, log_backing, models, runtime_errors, simulation, terminal_ui
 
 
 class RecordingSegments(unittest.TestCase):

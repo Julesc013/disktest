@@ -19,7 +19,7 @@ import verify_route_gallery_rc5 as route_verifier
 import validation_lanes as lanes
 import verify_published_release as verifier
 
-from disktest_core import events, runtime_errors, saved_settings
+from disktest import events, runtime_errors, saved_settings
 
 ROOT = Path(__file__).resolve().parents[1]
 RC10 = "0.9.0-rc.10"

@@ -2,7 +2,7 @@
 import json
 import unittest
 
-from disktest_core import models, simulation
+from disktest import models, simulation
 from support.workflow import session
 
 
@@ -105,7 +105,7 @@ class RecoveryWorkflowTests(unittest.TestCase):
         accepted = sum(hi - lo for lo, hi in workflow.evidence.stage_current_ranges("read", "read"))
         self.assertLess(accepted, workflow.device.size)
         self.assertGreater(accepted, workflow.device.size - 16 * 1024 * 1024)
-        from disktest_core import reporting
+        from disktest import reporting
         self.assertNotIn("full logical read complete", reporting.readback_description(out, workflow.device, workflow.required_steps))
         self.assertIn("post", out.completed)
         self.assertIn("read:limited", out.completed)
@@ -133,7 +133,7 @@ class RecoveryWorkflowTests(unittest.TestCase):
 
 class BudgetOracleTests(unittest.TestCase):
     def test_round_and_time_limits_charge_overlapping_regions_and_write_cap(self):
-        from disktest_core import incidents, runtime_errors
+        from disktest import incidents, runtime_errors
         now = [100.0]
         cfg = models.Config(fault_rounds=3, fault_write_rounds=8, fault_incident_seconds=15,
                             fault_regions=2, fault_total_seconds=12)
@@ -159,13 +159,13 @@ class BudgetOracleTests(unittest.TestCase):
                 budget.request(second, 1)
 
     def test_zero_optional_rounds_is_restrictive(self):
-        from disktest_core import incidents
+        from disktest import incidents
         b = incidents.Budget(models.Config(fault_rounds=0))
         i = b.incident("epoch", 0, 4096, 8192)
         self.assertFalse(b.available(i))
 
     def test_recovery_settings_keep_explicit_new_limits_as_selections_only(self):
-        from disktest_core import saved_settings, runtime_errors
+        from disktest import saved_settings, runtime_errors
         cfg = models.Config(fault_rounds=0, fault_write_rounds=0)
         settings = saved_settings.recovery_settings(cfg)
         restored, _, _ = saved_settings._validated_recovery_settings(settings, "0.9.0-rc.10")
@@ -337,7 +337,7 @@ class ReadAttributionTests(unittest.TestCase):
                     self.assertFalse(workflow.evidence.stage_current_ranges("read", "read"))
 
     def test_reported_kibibytes_truncate_and_failed_reads_can_issue_io_without_returning_bytes(self):
-        from disktest_core import command_output, runtime_errors
+        from disktest import command_output, runtime_errors
         for size, kib in ((512, 0), (1536, 1), (4096, 4)):
             good = {"io_bytes": size, "io_kbytes": kib, "total_ios": size // 512}
             job = {"error": 0, "read": good, "write": {"io_bytes": 0, "total_ios": 0}, "first_error": 0, "total_err": 0}
@@ -350,7 +350,7 @@ class ReadAttributionTests(unittest.TestCase):
         self.assertEqual(command_output.fio_job_counts({"jobs": [job]}), (5, 0, 0))
 
     def test_explicit_fio_verification_options_must_match_the_claimed_stage(self):
-        from disktest_core import command_builders, command_output, runtime_errors
+        from disktest import command_builders, command_output, runtime_errors
         target = models.Device(path="/synthetic", size=8192, logical=512, physical=4096)
         for mode in ("sample", "compare", "read"):
             argv, length = command_builders.fio_commands(target, target.path, 4096, 4096, mode)[0]
@@ -373,7 +373,7 @@ class ReadAttributionTests(unittest.TestCase):
                         command_output.parse_fio_result(result)
 
     def test_smart_health_query_matches_only_reviewed_complete_read_profiles(self):
-        from disktest_core.command_builders import recovery_health_query
+        from disktest.command_builders import recovery_health_query
         prefix = ["smartctl", "--json=o"]
         fields = ["-i", "-H", "-l", "error", "-l", "selftest"]
         endpoint = "/dev/SYNTHETIC"

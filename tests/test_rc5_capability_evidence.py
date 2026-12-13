@@ -3,7 +3,7 @@ import io
 import unittest
 from types import SimpleNamespace
 
-from disktest_core import capabilities, models, simulation, terminal_ui
+from disktest import capabilities, models, simulation, terminal_ui
 
 
 class CapabilityEvidence(unittest.TestCase):

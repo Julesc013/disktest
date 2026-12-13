@@ -13,21 +13,21 @@ from unittest import mock
 
 import argparse
 import dataclasses
-from disktest_core import command_runner
-from disktest_core import constants
-from disktest_core import execution_flow
-from disktest_core import log_backing
-from disktest_core import models
-from disktest_core import journal as journal_store
-from disktest_core import process_supervision
-from disktest_core import recovery_control
-from disktest_core import result_model
-from disktest_core import runtime_errors
-from disktest_core import saved_settings
-from disktest_core import settings
-from disktest_core import simulation
-from disktest_core import terminal_ui
-from disktest_core import version as version_module
+from disktest import command_runner
+from disktest import constants
+from disktest import execution_flow
+from disktest import log_backing
+from disktest import models
+from disktest import journal as journal_store
+from disktest import process_supervision
+from disktest import recovery_control
+from disktest import result_model
+from disktest import runtime_errors
+from disktest import saved_settings
+from disktest import settings
+from disktest import simulation
+from disktest import terminal_ui
+from disktest import version as version_module
 
 
 

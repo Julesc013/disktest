@@ -59,7 +59,7 @@ class DeliveryRC3Tests(unittest.TestCase):
             self.assertEqual(json.loads(result.stdout), expected)
         manifest = json.loads((prefix / "share/disktools/disktest.json").read_text())
         self.assertFalse(manifest["inventory"])
-        self.assertIn("disktest_core/engine.py", manifest["runtime_module_hashes"])
+        self.assertIn("source/disktest/engine.py", manifest["runtime_module_hashes"])
         self.assertFalse(list(self.source.rglob("*.pyc")))
         self.assertFalse(list(self.root.rglob("forbidden")))
         state = prefix / "operator-logs/session.txt"
@@ -74,8 +74,8 @@ class DeliveryRC3Tests(unittest.TestCase):
     def test_portable_and_wheel_deflate_runtime_and_preserve_entry_bytes(self):
         for key in ("pyz", "wheel"):
             with self.subTest(key=key), zipfile.ZipFile(self.output / self.manifest["formats"][key]) as archive:
-                name = "disktest_core/bootstrap.py"
-                self.assertEqual(archive.read(name), (self.source / name).read_bytes())
+                name = "disktest/bootstrap.py"
+                self.assertEqual(archive.read(name), (self.source / "source" / name).read_bytes())
                 self.assertLess(archive.getinfo(name).compress_size, archive.getinfo(name).file_size)
                 self.assertIsNone(archive.testzip())
 
@@ -102,7 +102,7 @@ class DeliveryRC3Tests(unittest.TestCase):
             self.assertIn("Version: 0.9.0rc3\n", metadata)
             self.assertIn("Requires-Python: >=3.8\n", metadata)
         with tarfile.open(self.output / self.manifest["formats"]["sdist"], "r:gz") as archive:
-            self.assertIn("disktest-0.9.0rc3/disktest_core/engine.py", archive.getnames())
+            self.assertIn("disktest-0.9.0rc3/source/disktest/engine.py", archive.getnames())
             self.assertFalse(any("tests/" in name or "docs/" in name for name in archive.getnames()))
 
     def test_wheel_offline_install_upgrade_command_and_remove_preserve_operator_files(self):
@@ -138,8 +138,8 @@ class DeliveryRC3Tests(unittest.TestCase):
         self.assertEqual(result.returncode, 17, result.stderr)
         self.assertEqual(json.loads(result.stdout)["argv"], self.arguments)
         self.assertEqual(json.loads(result.stdout)["version"], "0.9.0-rc.3")
-        (self.source / "disktest_core/version.py").write_text('VERSION = "0.9.0-rc.4"\n')
-        (self.source / "disktest_core/cli_schema.py").write_text("import argparse\ndef argument_parser(): return argparse.ArgumentParser()\n")
+        (self.source / "source/disktest/version.py").write_text('VERSION = "0.9.0-rc.4"\n')
+        (self.source / "source/disktest/cli_schema.py").write_text("import argparse\ndef argument_parser(): return argparse.ArgumentParser()\n")
         commit_package(self.source)
         upgraded = build_formats(self.source, self.root / "upgrade")
         pip("install", "--no-index", "--no-deps", "--upgrade",
@@ -188,7 +188,7 @@ class DeliveryRC3Tests(unittest.TestCase):
 
     def test_elevated_mutable_source_refuses_before_application_import(self):
         marker = self.root / "application-ran"
-        engine = self.source / "disktest_core/engine.py"
+        engine = self.source / "source/disktest/engine.py"
         engine.write_text("open(%r, 'w').write('bad')\n" % str(marker) + engine.read_text())
         self.source.chmod(0o777)
         result = self.run_entry(self.source / "disktest.py", [])

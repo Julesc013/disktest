@@ -2,7 +2,7 @@
 import copy
 import unittest
 
-from disktest_core import result_model
+from disktest import result_model
 from test_workflow import execution
 
 

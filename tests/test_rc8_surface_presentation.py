@@ -1,6 +1,6 @@
 """Workshop-sized replay; no allocation or physical target operation."""
 import unittest
-from disktest_core import events, transcript, command_builders, models
+from disktest import events, transcript, command_builders, models
 
 TOTAL = 1800360124416
 

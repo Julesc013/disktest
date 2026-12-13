@@ -10,14 +10,14 @@ import tempfile
 import unittest
 from unittest import mock
 
-from disktest_core import constants
-from disktest_core import engine
-from disktest_core import linux_discovery
-from disktest_core import models
-from disktest_core import plan_model
-from disktest_core import policy_rules
-from disktest_core import runtime_errors
-from disktest_core import simulation
+from disktest import constants
+from disktest import engine
+from disktest import linux_discovery
+from disktest import models
+from disktest import plan_model
+from disktest import policy_rules
+from disktest import runtime_errors
+from disktest import simulation
 from test_foundation import ROOT
 from test_cli import cli
 

@@ -92,9 +92,9 @@ class ControlGalleryVerificationTests(unittest.TestCase):
             shutil.rmtree(self.root)
         self.root.mkdir()
         files = {'disktest.py': '# synthetic launcher; never execute\n',
-                 'disktest_core/__init__.py': '',
-                 'disktest_core/version.py': 'VERSION = ' + repr(version) + '\n',
-                 'disktest_core/engine.py': 'raise RuntimeError("fixture must not execute")\n'}
+                 'source/disktest/__init__.py': '',
+                 'source/disktest/version.py': 'VERSION = ' + repr(version) + '\n',
+                 'source/disktest/engine.py': 'raise RuntimeError("fixture must not execute")\n'}
         files.update({name: 'raise RuntimeError("generator fixture must not execute")\n'
                       for name in verifier.INPUTS})
         for name, content in files.items():
@@ -243,7 +243,7 @@ class ControlGalleryVerificationTests(unittest.TestCase):
         self.assertTrue(result['current_runtime_bound'])
         self.assertEqual((result['sessions'], result['images']), (6, 14))
         self.assertFalse(result['physical_hardware_qualified'])
-        (self.root / 'disktest_core/version.py').write_text('VERSION = "0.8.5"\n')
+        (self.root / 'source/disktest/version.py').write_text('VERSION = "0.8.5"\n')
         (self.root / 'tests/test_runner_07.py').write_text('different future generator\n')
         with mock.patch.object(verifier, 'runtime_binding', side_effect=AssertionError('Historical source must not be rebound')):
             result = self.verify('0.8.5')
@@ -261,7 +261,7 @@ class ControlGalleryVerificationTests(unittest.TestCase):
                 shutil.rmtree(self.gallery)
                 with self.assertRaisesRegex(verifier.ControlCaptureError, 'requires'):
                     verifier.verify_control_gallery(self.root, version)
-        (self.root / 'disktest_core/version.py').write_text('VERSION = "0.9.0-rc.4"\n')
+        (self.root / 'source/disktest/version.py').write_text('VERSION = "0.9.0-rc.4"\n')
         self.assertIsNone(verifier.verify_control_gallery(self.root, '0.9.0-rc.4'))
 
     def test_rc6_and_successors_require_matching_version_runtime_and_generator(self):
@@ -275,7 +275,7 @@ class ControlGalleryVerificationTests(unittest.TestCase):
                 with self.assertRaisesRegex(verifier.ControlCaptureError, 'version'):
                     self.verify(version)
                 self.manifest['program_version'] = version
-                (self.root / 'disktest_core/engine.py').write_text('raise RuntimeError("changed fixture")\n')
+                (self.root / 'source/disktest/engine.py').write_text('raise RuntimeError("changed fixture")\n')
                 with self.assertRaisesRegex(verifier.ControlCaptureError, 'runtime'):
                     self.verify(version)
                 self.reset_fixture(version)
@@ -294,9 +294,9 @@ class ControlGalleryVerificationTests(unittest.TestCase):
             with self.subTest(change=change):
                 self.reset_fixture()
                 if change == 'runtime-change':
-                    (self.root / 'disktest_core/engine.py').write_text('changed\n')
+                    (self.root / 'source/disktest/engine.py').write_text('changed\n')
                 elif change == 'runtime-addition':
-                    (self.root / 'disktest_core/extra.py').write_text('extra\n')
+                    (self.root / 'source/disktest/extra.py').write_text('extra\n')
                 elif change == 'generator-change':
                     (self.root / 'tools/capture_control_rc5.py').write_text('changed\n')
                 elif change == 'generator-omission':
@@ -531,7 +531,7 @@ class ControlGalleryVerificationTests(unittest.TestCase):
 
     def test_verifier_import_needs_no_site_packages_runtime_or_capture_code(self):
         code = ('import sys;sys.path.insert(0,%r);import verify_control_rc5;'
-                'assert not any(name.startswith(("PIL","disktest_core","capture_control_rc5","test_runner")) '
+                'assert not any(name.startswith(("PIL","disktest.","capture_control_rc5","test_runner")) '
                 'for name in sys.modules)' % str(ROOT / 'tools'))
         result = subprocess.run([sys.executable, '-I', '-S', '-B', '-c', code],
                                 capture_output=True, timeout=10)

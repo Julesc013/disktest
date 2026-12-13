@@ -12,9 +12,9 @@ import tempfile
 from unittest import mock
 
 ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT))
-from disktest_core import inventory_entry
-from disktest_core import admission, command_runner, control_state, models, operator_review, plan_model, runtime_errors, simulation, startup_inventory as inventory, terminal_ui
+sys.path.insert(0, str(ROOT / "source"))
+from disktest import inventory_entry
+from disktest import admission, command_runner, control_state, models, operator_review, plan_model, runtime_errors, simulation, startup_inventory as inventory, terminal_ui
 
 
 def main():

@@ -3,7 +3,7 @@ import io
 import unittest
 from unittest import mock
 
-from disktest_core import command_runner, events, models, runtime_errors, terminal_ui
+from disktest import command_runner, events, models, runtime_errors, terminal_ui
 
 
 class CommandLifecycle(unittest.TestCase):

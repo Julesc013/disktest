@@ -11,11 +11,11 @@ from unittest import mock
 
 from journal_fixtures import events, messages, stream_bytes
 import sys
-from disktest_core import constants
-from disktest_core import control_state
-from disktest_core import journal as journal_store
-from disktest_core import process_supervision
-from disktest_core import runtime_errors
+from disktest import constants
+from disktest import control_state
+from disktest import journal as journal_store
+from disktest import process_supervision
+from disktest import runtime_errors
 
 
 

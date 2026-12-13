@@ -9,16 +9,16 @@ from unittest import mock
 
 from journal_fixtures import events, messages, stream_bytes
 import sys
-from disktest_core import engine
-from disktest_core import execution_flow
-from disktest_core import models
-from disktest_core import plan_model
-from disktest_core import reporting
-from disktest_core import result_model
-from disktest_core import runtime_errors
-from disktest_core import simulation
-from disktest_core import terminal_ui
-from disktest_core import text_formatting
+from disktest import engine
+from disktest import execution_flow
+from disktest import models
+from disktest import plan_model
+from disktest import reporting
+from disktest import result_model
+from disktest import runtime_errors
+from disktest import simulation
+from disktest import terminal_ui
+from disktest import text_formatting
 
 from test_display_05 import MemoryLog, Terminal
 import test_execution_05 as pipeline_fixture

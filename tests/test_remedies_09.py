@@ -10,15 +10,15 @@ import unittest
 from unittest import mock
 
 import subprocess
-from disktest_core import command_builders
-from disktest_core import command_contracts
-from disktest_core import constants
-from disktest_core import evidence_ledger
-from disktest_core import execution_flow
-from disktest_core import models
-from disktest_core import result_model
-from disktest_core import runtime_errors
-from disktest_core import simulation
+from disktest import command_builders
+from disktest import command_contracts
+from disktest import constants
+from disktest import evidence_ledger
+from disktest import execution_flow
+from disktest import models
+from disktest import result_model
+from disktest import runtime_errors
+from disktest import simulation
 
 from support.workflow import complete, environment
 

@@ -8,19 +8,19 @@ from unittest import mock
 import subprocess
 import sys
 import time
-from disktest_core import command_builders
-from disktest_core import command_contracts
-from disktest_core import command_runner
-from disktest_core import disk_health
-from disktest_core import dispatch
-from disktest_core import execution_flow
-from disktest_core import linux_discovery
-from disktest_core import models
-from disktest_core import operator_review
-from disktest_core import recovery_control
-from disktest_core import runtime_errors
-from disktest_core import simulation
-from disktest_core import terminal_ui
+from disktest import command_builders
+from disktest import command_contracts
+from disktest import command_runner
+from disktest import disk_health
+from disktest import dispatch
+from disktest import execution_flow
+from disktest import linux_discovery
+from disktest import models
+from disktest import operator_review
+from disktest import recovery_control
+from disktest import runtime_errors
+from disktest import simulation
+from disktest import terminal_ui
 
 from support.workflow import environment
 import test_remedies_09 as remedies

@@ -98,8 +98,8 @@ class RouteGalleryCurrentSourceTests(unittest.TestCase):
         self.addCleanup(temporary.cleanup)
         self.root = Path(temporary.name)
         for name, text in {"disktest.py": "# synthetic source; never execute\n",
-                           "disktest_core/__init__.py": "",
-                           "disktest_core/engine.py": "raise RuntimeError('do not execute')\n"}.items():
+                           "source/disktest/__init__.py": "",
+                           "source/disktest/engine.py": "raise RuntimeError('do not execute')\n"}.items():
             path = self.root / name
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_text(text)
@@ -116,7 +116,7 @@ class RouteGalleryCurrentSourceTests(unittest.TestCase):
         self.addCleanup(rule_patch.stop)
 
     def source_version(self, version):
-        (self.root / "disktest_core/version.py").write_text("VERSION = " + repr(version) + "\n")
+        (self.root / "source/disktest/version.py").write_text("VERSION = " + repr(version) + "\n")
 
     def fixture(self, version="0.9.0-rc.6"):
         self.source_version(version)
@@ -167,7 +167,7 @@ class RouteGalleryCurrentSourceTests(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, "scope/schema"):
                     verifier.verify_route_gallery(self.root, version)
                 self.fixture(version)
-                (self.root / "disktest_core/extra.py").write_text("# new runtime " + version + "\n")
+                (self.root / "source/disktest/extra.py").write_text("# new runtime " + version + "\n")
                 with self.assertRaisesRegex(ValueError, "current runtime"):
                     verifier.verify_route_gallery(self.root, version)
                 self.fixture(version)

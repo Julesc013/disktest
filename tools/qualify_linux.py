@@ -81,8 +81,8 @@ def verify_journal(path):
 
 def native_file_smoke(source, root, lane=None):
     """Actual code-owned command builders, confined to one disposable regular file."""
-    sys.path.insert(0, str(source))
-    from disktest_core import command_builders, constants, models
+    sys.path.insert(0, str(source / "source"))
+    from disktest import command_builders, constants, models
     target = root / "native-check.img"
     size = 32 * 1024 * 1024
     target.write_bytes(b"\xa5" * size)
@@ -134,7 +134,7 @@ def native_file_smoke(source, root, lane=None):
     if missing:
         if lane not in REDUCED_EXT4_LANES:
             raise ValueError("Required regular-file ext4 utilities unavailable: " + ", ".join(missing))
-        from disktest_core import capabilities, command_runner, plan_model, simulation, terminal_ui
+        from disktest import capabilities, command_runner, plan_model, simulation, terminal_ui
         # Actual installed tool availability; only version/capability queries,
         # on an in-memory synthetic device with no approval or real access.
         device = simulation.simulated_device("sata-hdd")

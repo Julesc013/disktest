@@ -23,8 +23,8 @@ class JobFinalizationTests(unittest.TestCase):
         script = r"""
 import sys
 from unittest.mock import patch
-sys.path.insert(0, sys.argv[1])
-from disktest_core import engine, job_history, journal, runtime_errors
+sys.path.insert(0, sys.argv[1] + "/source")
+from disktest import engine, job_history, journal, runtime_errors
 append = job_history.JobHistory._append
 close = journal.EvidenceLog._write_close_content
 def job(self, kind, payload, **options):

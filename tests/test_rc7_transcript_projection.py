@@ -5,7 +5,7 @@ from pathlib import Path
 import tempfile
 import unittest
 from unittest import mock
-from disktest_core import events, journal, journal_setup, models, result_model, simulation, startup_inventory, terminal_ui
+from disktest import events, journal, journal_setup, models, result_model, simulation, startup_inventory, terminal_ui
 
 
 class TranscriptProjection(unittest.TestCase):
@@ -43,7 +43,7 @@ class TranscriptProjection(unittest.TestCase):
                         self.assertEqual(stream.getvalue().count('\nResult\n'), 1)
 
     def test_long_token_does_not_force_surrounding_prose_to_soft_wrap_midword(self):
-        from disktest_core import text_formatting
+        from disktest import text_formatting
         token = "/SYNTHETIC/" + "very-long-identifier-" * 7
         reason = "Log destination shares physical backing with the selected drive."
         lines = text_formatting.wrap_cells("Cannot open " + token + " " + reason, 40,

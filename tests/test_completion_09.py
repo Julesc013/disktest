@@ -7,17 +7,17 @@ import unittest
 from unittest import mock
 
 import subprocess
-from disktest_core import command_builders
-from disktest_core import command_contracts
-from disktest_core import evidence_ledger
-from disktest_core import execution_flow
-from disktest_core import models
-from disktest_core import recovery_control
-from disktest_core import reporting
-from disktest_core import result_model
-from disktest_core import runtime_errors
-from disktest_core import simulation
-from disktest_core import terminal_ui
+from disktest import command_builders
+from disktest import command_contracts
+from disktest import evidence_ledger
+from disktest import execution_flow
+from disktest import models
+from disktest import recovery_control
+from disktest import reporting
+from disktest import result_model
+from disktest import runtime_errors
+from disktest import simulation
+from disktest import terminal_ui
 
 from support.workflow import complete
 

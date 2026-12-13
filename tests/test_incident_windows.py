@@ -2,7 +2,7 @@
 from dataclasses import replace
 import unittest
 
-from disktest_core import incidents
+from disktest import incidents
 
 
 class ComparableWindowTests(unittest.TestCase):

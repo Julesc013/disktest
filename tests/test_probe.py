@@ -16,14 +16,14 @@ import types
 import unittest
 from unittest import mock
 
-from disktest_core import command_runner
-from disktest_core import linux_discovery
-from disktest_core import value_parsing
-from disktest_core import storage_state
-from disktest_core import models
-from disktest_core import plan_model
-from disktest_core import runtime_errors
-from disktest_core import terminal_ui
+from disktest import command_runner
+from disktest import linux_discovery
+from disktest import value_parsing
+from disktest import storage_state
+from disktest import models
+from disktest import plan_model
+from disktest import runtime_errors
+from disktest import terminal_ui
 
 
 

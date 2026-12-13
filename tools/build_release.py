@@ -25,7 +25,7 @@ MAX_ARCHIVE_MEMBERS = 4096
 ROOT_FILES = frozenset(("disktest.py", "install.py", "README.md", "CONTRIBUTING.md", "CHANGELOG.md", "TODO.md",
                         "AGENTS.md", "pyproject.toml", "disktest_build.py",
                         "policy.example.json", "preferences.example.json"))
-PUBLIC_DIRS = frozenset(("docs", "tests", "tools", "disktest_core"))
+PUBLIC_DIRS = frozenset(("docs", "tests", "tools"))
 # Historical image evidence remains accessible at its original Git revision.
 # Current releases qualify actual text independently of these three galleries.
 ARCHIVED_GALLERIES = ("docs/images/", "docs/0.9.0/rc5/control-gallery/", "docs/0.9.0/rc5/route-gallery/")
@@ -74,7 +74,7 @@ def public_path(name):
             and name.endswith((".zip", ".gz", ".xz", ".zst"))):
         return False
     return (not adaptive_input(name) and not name.startswith(ARCHIVED_GALLERIES) and not EXCLUDED_PARTS.intersection(parts) and not name.endswith((".pyc", ".pyo")) and
-            (name in ROOT_FILES or parts[0] in PUBLIC_DIRS))
+            (name in ROOT_FILES or parts[0] in PUBLIC_DIRS or name.startswith("source/disktest/")))
 
 
 def release_version(source):
@@ -201,7 +201,7 @@ def build_release(root, output_dir, expected_version=None):
     payload = {name: blobs[object_id] for name, object_id in objects.items()}
     if not {"disktest.py", "README.md"}.issubset(payload):
         raise PackageError("The committed release must contain disktest.py and README.md.")
-    version = release_version(payload.get("disktest_core/version.py", payload["disktest.py"]))
+    version = release_version(payload.get("source/disktest/version.py", payload["disktest.py"]))
     if expected_version is not None and version != expected_version:
         raise PackageError("Expected version %s; committed runtime is %s." % (expected_version, version))
     package_name = "DiskTest-" + version + "-python"

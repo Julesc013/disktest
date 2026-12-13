@@ -24,7 +24,7 @@ import time
 import unittest
 from unittest import mock
 
-from disktest_core import runtime_errors, terminal_ui
+from disktest import runtime_errors, terminal_ui
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'tools'))
@@ -139,9 +139,9 @@ def worker_source(variant="quit"):
     return '''import sys, dataclasses, signal, time, os
 sys.path.insert(0, %r)
 sys.path.insert(0, %r)
-from disktest_core import engine, execution_flow, result_model, process_supervision
+from disktest import engine, execution_flow, result_model, process_supervision
 from runner_fixtures import fixture_runner
-from disktest_core.runtime_errors import CheckError, Cancelled
+from disktest.runtime_errors import CheckError, Cancelled
 variant = %r
 
 def work(device, config, sim, probe, ui):
@@ -215,7 +215,7 @@ def work(device, config, sim, probe, ui):
     return result_model.Outcome(verdict="DISKTEST ERROR — INTERRUPTED", disposition="interrupted", session_interrupted=True)
 execution_flow.execute = work
 raise SystemExit(engine.main(sys.argv[1:]))
-''' % (str(ROOT), str(ROOT / 'tests'), variant)
+''' % (str(ROOT / 'source'), str(ROOT / 'tests'), variant)
 
 
 class DebugControlFinishing(unittest.TestCase):

@@ -9,12 +9,12 @@ import io
 import unittest
 from unittest import mock
 
-from disktest_core import models
-from disktest_core import operator_review
-from disktest_core import plan_model
-from disktest_core import policy_rules
-from disktest_core import runtime_errors
-from disktest_core import terminal_ui
+from disktest import models
+from disktest import operator_review
+from disktest import plan_model
+from disktest import policy_rules
+from disktest import runtime_errors
+from disktest import terminal_ui
 
 from test_probe import LinuxFixture
 

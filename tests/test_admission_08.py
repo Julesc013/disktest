@@ -19,14 +19,14 @@ from unittest import mock
 
 import fcntl
 import time
-from disktest_core import admission
-from disktest_core import admission_codes
-from disktest_core import constants
-from disktest_core import disk_health
-from disktest_core import models
-from disktest_core import plan_model
-from disktest_core import runtime_errors
-from disktest_core import settings as settings_module
+from disktest import admission
+from disktest import admission_codes
+from disktest import constants
+from disktest import disk_health
+from disktest import models
+from disktest import plan_model
+from disktest import runtime_errors
+from disktest import settings as settings_module
 
 from test_probe import LinuxFixture
 from test_plan_07 import fixture

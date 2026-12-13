@@ -9,8 +9,8 @@ import sys
 import tempfile
 import unittest
 
-from disktest_core import command_builders, command_contracts, constants, models
-from disktest_core import result_model, runtime_errors, simulation, surface_recovery
+from disktest import command_builders, command_contracts, constants, models
+from disktest import result_model, runtime_errors, simulation, surface_recovery
 from support.workflow import session
 
 
@@ -176,7 +176,7 @@ class ExactReplayTests(unittest.TestCase):
         disallowed = [a.replace("of="+device.path, "of=/SYNTHETIC-other") for a in original]
         self.assertFalse(surface_recovery.allowed_resume(original, disallowed, device))
         # No recovery route can admit the former terminal-only mutation.
-        from disktest_core import dispatch
+        from disktest import dispatch
         self.assertNotIn("surface-retest", dispatch.RECOVERY_ROUTES)
         self.assertNotIn("surface-retest", dispatch.PAYLOAD_ROUTES)
 

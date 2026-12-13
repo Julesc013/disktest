@@ -254,8 +254,8 @@ class ActualPublicEntrySmokeTests(unittest.TestCase):
         with tempfile.TemporaryDirectory(prefix="disktest-public-entry-fixture-") as temporary:
             root = Path(temporary)
             source = make_package(root / "source")
-            (source / "disktest_core/cli_schema.py").write_text("import argparse\ndef argument_parser(): return argparse.ArgumentParser()\n")
-            (source / "disktest_core/engine.py").write_text(
+            (source / "source/disktest/cli_schema.py").write_text("import argparse\ndef argument_parser(): return argparse.ArgumentParser()\n")
+            (source / "source/disktest/engine.py").write_text(
                 'from .version import VERSION\nSCENARIOS={"sata-ssd":"synthetic"}\n'
                 'def main(argv=None):\n    print("SIMULATION - no real device access")\n    return 0\n')
             commit_package(source)

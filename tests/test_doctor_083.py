@@ -6,16 +6,16 @@ import unittest
 from unittest import mock
 
 import shutil
-from disktest_core import cli_schema
-from disktest_core import command_contracts
-from disktest_core import engine
-from disktest_core import execution_flow
-from disktest_core import host
-from disktest_core import linux_discovery
-from disktest_core import models
-from disktest_core import runtime_errors
-from disktest_core import terminal_ui
-from disktest_core import version
+from disktest import cli_schema
+from disktest import command_contracts
+from disktest import engine
+from disktest import execution_flow
+from disktest import host
+from disktest import linux_discovery
+from disktest import models
+from disktest import runtime_errors
+from disktest import terminal_ui
+from disktest import version
 
 
 

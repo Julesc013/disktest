@@ -11,16 +11,16 @@ import unittest
 from unittest import mock
 
 import sys
-from disktest_core import admission
-from disktest_core import command_builders
-from disktest_core import command_runner
-from disktest_core import constants
-from disktest_core import disk_health
-from disktest_core import execution_flow
-from disktest_core import models
-from disktest_core import plan_model
-from disktest_core import runtime_errors
-from disktest_core import terminal_ui
+from disktest import admission
+from disktest import command_builders
+from disktest import command_runner
+from disktest import constants
+from disktest import disk_health
+from disktest import execution_flow
+from disktest import models
+from disktest import plan_model
+from disktest import runtime_errors
+from disktest import terminal_ui
 
 
 

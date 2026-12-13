@@ -3,7 +3,7 @@
 import unittest
 from unittest.mock import patch
 
-from disktest_core import execution_flow, plan_model, runtime_errors
+from disktest import execution_flow, plan_model, runtime_errors
 from support.workflow import environment
 
 
@@ -43,7 +43,7 @@ class ApprovedWorkTests(unittest.TestCase):
 
 class PendingWorkTests(unittest.TestCase):
     def decide(self, keys, settled=(), proved=(), **state):
-        from disktest_core import models, pending_work
+        from disktest import models, pending_work
         plan = [models.Step(key, key) for key in keys]
         return pending_work.select(plan, set(settled), set(proved), **state)
 
@@ -62,7 +62,7 @@ class PendingWorkTests(unittest.TestCase):
         self.assertEqual(self.decide(["post"], ["post"], ["post"], post_current=False).action, "refresh")
 
     def test_settled_failed_zero_cannot_supply_compare(self):
-        from disktest_core import models, pending_work
+        from disktest import models, pending_work
         plan = [models.Step("compare", "compare", depends_on=("zero",)), models.Step("post", "post")]
         result = pending_work.select(plan, {"zero"}, set())
         self.assertEqual((result.action, result.reasons), ("blocked", ("zero",)))
@@ -73,7 +73,7 @@ class ProcedureSelectionTests(unittest.TestCase):
     """T10-43/59. No fallback loop may ignore a scheduling conflict."""
 
     def test_premature_assess_or_cycle_cannot_dispatch_even_the_first_handler(self):
-        from disktest_core import pending_work
+        from disktest import pending_work
         for action in ("assess", "conflict", "settle"):
             with self.subTest(action=action):
                 run = execution_flow.Execution(*environment("sata-ssd"))

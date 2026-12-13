@@ -8,18 +8,18 @@ import json
 import unittest
 from unittest import mock
 
-from disktest_core import health_observation
-from disktest_core import command_builders
-from disktest_core import constants
-from disktest_core import disk_health
-from disktest_core import execution_flow
-from disktest_core import linux_discovery
-from disktest_core import models
-from disktest_core import operation_catalog
-from disktest_core import capabilities
-from disktest_core import plan_model
-from disktest_core import runtime_errors
-from disktest_core import storage_state
+from disktest import health_observation
+from disktest import command_builders
+from disktest import constants
+from disktest import disk_health
+from disktest import execution_flow
+from disktest import linux_discovery
+from disktest import models
+from disktest import operation_catalog
+from disktest import capabilities
+from disktest import plan_model
+from disktest import runtime_errors
+from disktest import storage_state
 
 from test_capabilities_05 import device, config, execution
 from test_field_06 import CASES, capture

@@ -17,17 +17,17 @@ import unittest
 from unittest import mock
 
 import selectors
-from disktest_core import command_builders
-from disktest_core import command_contracts
-from disktest_core import command_output
-from disktest_core import command_runner
-from disktest_core import constants
-from disktest_core import models
-from disktest_core import capabilities
-from disktest_core import plan_model
-from disktest_core import process_supervision
-from disktest_core import runtime_errors
-from disktest_core import terminal_ui
+from disktest import command_builders
+from disktest import command_contracts
+from disktest import command_output
+from disktest import command_runner
+from disktest import constants
+from disktest import models
+from disktest import capabilities
+from disktest import plan_model
+from disktest import process_supervision
+from disktest import runtime_errors
+from disktest import terminal_ui
 
 from test_enterprise_071 import TargetTree, synthetic_path_stats, block_record
 

@@ -11,9 +11,9 @@ from unittest import mock
 
 import subprocess
 import sys
-from disktest_core import constants
-from disktest_core import engine
-from disktest_core import execution_flow
+from disktest import constants
+from disktest import engine
+from disktest import execution_flow
 
 
 

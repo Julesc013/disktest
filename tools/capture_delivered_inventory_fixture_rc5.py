@@ -31,9 +31,9 @@ def main():
         raise RuntimeError("Delivered fixture requires an ordinary account")
     pyz = args.archive.resolve(strict=True)
     with zipfile.ZipFile(pyz) as archive:
-        binding = json.loads(archive.read("disktest_core/_build.json"))
+        binding = json.loads(archive.read("disktest/_build.json"))
         files = binding["runtime_source_hashes"]
-        if (not files or any(sha(archive.read("__main__.py" if name == "disktest.py" else name)) != digest
+        if (not files or any(sha(archive.read("__main__.py" if name == "disktest.py" else name[len("source/"):])) != digest
                              for name, digest in files.items()) or sha(json.dumps({"schema":1,"files":files},
                              sort_keys=True,separators=(",",":")).encode()) != binding["runtime_tree_sha256"]):
             raise RuntimeError("Portable fixture requires the exact declared authored archive")
@@ -43,7 +43,7 @@ def main():
     # Ensure every application import comes from the exact portable archive,
     # never a checkout or globally installed package. The interpreter is -I -S.
     sys.path.insert(0, str(pyz))
-    from disktest_core import command_runner, simulation, startup_inventory, terminal_ui
+    from disktest import command_runner, simulation, startup_inventory, terminal_ui
     rows, runners = [], []
     original_ui = terminal_ui.UI.__init__
     def attach_events(self, *a, **kw):
@@ -104,7 +104,7 @@ def main():
             any(row["payload"].get("authorization") is True for row in rows)):
         raise RuntimeError("Fixture did not preserve settled no-target authority")
     for name, module in sys.modules.copy().items():
-        if name == "disktest_core" or name.startswith("disktest_core."):
+        if name == "disktest" or name.startswith("disktest."):
             if module is not None and not str(getattr(module,"__file__", "")).startswith(str(pyz) + "/"):
                 raise RuntimeError("Non-delivered runtime module used: " + name)
     args.events.write_text("".join(json.dumps(row,sort_keys=True)+"\n" for row in rows))

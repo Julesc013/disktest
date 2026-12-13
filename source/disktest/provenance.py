@@ -44,14 +44,20 @@ def source_identity():
                 seen.add(name)
                 if name == "__main__.py":
                     name = "disktest.py"
-                elif not name.startswith("disktest_core/") or name.endswith("/_build.json"):
+                elif not name.startswith("disktest/") or name.endswith("/_build.json"):
                     continue
+                else:
+                    name = "source/" + name
                 if entry.file_size > MAX_FILE or stat.S_ISLNK(entry.external_attr >> 16):
                     raise ValueError("Unsafe portable source member")
                 entries[name] = archive.read(entry)
         artifact = {"path": str(root), "sha256": hashlib.sha256(archive_bytes).hexdigest(),
                     "bytes": len(archive_bytes), "route": "pyz"}
     else:
+        # Retain the same logical member names across the source, managed,
+        # wheel and portable layouts. Never hash a neighbouring product.
+        if root.name == "source":
+            root = root.parent
         for path in sorted(package.rglob("*")):
             if "__pycache__" in path.parts or path.suffix in (".pyc", ".pyo") or path.name == "_build.json":
                 continue
@@ -60,7 +66,7 @@ def source_identity():
             if path.is_file():
                 if len(entries) >= MAX_FILES:
                     raise ValueError("Application source inventory exceeds its bound")
-                entries[path.relative_to(root).as_posix()] = read_stable(path)
+                entries["source/disktest/" + path.relative_to(package).as_posix()] = read_stable(path)
         launcher = root / "disktest.py"
         if launcher.is_file():
             entries["disktest.py"] = read_stable(launcher)

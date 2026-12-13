@@ -11,8 +11,8 @@ import tempfile
 import unittest
 from unittest import mock
 
-from disktest_core import engine
-from disktest_core import execution_flow
+from disktest import engine
+from disktest import execution_flow
 from test_foundation import ROOT
 
 sys.path.insert(0, str(ROOT / "tools"))

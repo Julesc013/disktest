@@ -2,7 +2,7 @@
 import contextlib
 import io
 
-from disktest_core import capabilities, execution_flow, models, plan_model, simulation, terminal_ui
+from disktest import capabilities, execution_flow, models, plan_model, simulation, terminal_ui
 
 
 def _approved(scenario, runner_type, ui, options, *, explicit_target):

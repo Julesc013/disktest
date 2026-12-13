@@ -35,7 +35,7 @@ class RC8DeliveryContract(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             source = make_package(root / "source")
-            (source / "disktest_core/version.py").write_text('VERSION = "0.9.0-rc.8"\n')
+            (source / "source/disktest/version.py").write_text('VERSION = "0.9.0-rc.8"\n')
             commit_package(source)
             first, second = root / "first", root / "second"
             manifest = build_formats(source, first)

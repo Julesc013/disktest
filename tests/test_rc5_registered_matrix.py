@@ -10,8 +10,8 @@ import tempfile
 import unittest
 from unittest import mock
 
-from disktest_core import cli_schema, models, operation_catalog
-from disktest_core import runtime_errors, settings, text_formatting
+from disktest import cli_schema, models, operation_catalog
+from disktest import runtime_errors, settings, text_formatting
 
 ROOT = Path(__file__).resolve().parents[1]
 

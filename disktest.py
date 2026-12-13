@@ -32,7 +32,11 @@ def _trusted(path):
 _entry = os.path.abspath(__file__)
 _base = os.path.dirname(_entry)
 _archive = os.path.isfile(_base)
-if not _archive and not all(os.path.isfile(os.path.join(_base, "disktest_core", _name))
+_source = _base if _archive else os.path.join(_base, "source")
+if not _archive and os.path.islink(_source):
+    print("DiskTest refuses linked source directories.", file=sys.stderr)
+    raise SystemExit(125)
+if not _archive and not all(os.path.isfile(os.path.join(_source, "disktest", _name))
                             for _name in ("__init__.py", "bootstrap.py", "engine.py", "version.py")):
     print("DiskTest source is incomplete: extract the entire source bundle.", file=sys.stderr)
     raise SystemExit(125)
@@ -43,7 +47,7 @@ if os.geteuid() == 0:
         raise SystemExit(125)
     _paths = [_base] if _archive else [_entry]
     if not _archive:
-        _package = os.path.join(_base, "disktest_core")
+        _package = os.path.join(_source, "disktest")
         if not os.path.isdir(_package) or os.path.islink(_package):
             print("DiskTest source is incomplete: extract the entire source bundle.", file=sys.stderr)
             raise SystemExit(125)
@@ -69,7 +73,7 @@ if not _archive:
     class _AuthoredSourceFinder:
         @staticmethod
         def find_spec(fullname, path=None, target=None):
-            if fullname != "disktest_core" and not fullname.startswith("disktest_core."):
+            if fullname != "disktest" and not fullname.startswith("disktest."):
                 return None
             spec = PathFinder.find_spec(fullname, path)
             if spec is None or not isinstance(spec.loader, SourceFileLoader):
@@ -80,9 +84,9 @@ if not _archive:
     # Only application imports require fresh authored bytes. The isolated
     # interpreter keeps its ordinary standard-library bytecode cache.
     sys.meta_path.insert(0, _AuthoredSourceFinder)
-sys.path.insert(0, _base)
+sys.path.insert(0, _source)
 try:
-    from disktest_core.bootstrap import main
+    from disktest.bootstrap import main
 except ModuleNotFoundError as _error:
     print("DiskTest source is incomplete: extract the entire source bundle. " + str(_error), file=sys.stderr)
     raise SystemExit(125)

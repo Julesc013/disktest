@@ -12,11 +12,11 @@ from pathlib import Path
 from unittest import mock
 
 from journal_fixtures import events, messages, stream_bytes
-from disktest_core import engine
-from disktest_core import execution_flow
-from disktest_core import journal as journal_store
-from disktest_core import process_supervision
-from disktest_core import runtime_errors
+from disktest import engine
+from disktest import execution_flow
+from disktest import journal as journal_store
+from disktest import process_supervision
+from disktest import runtime_errors
 
 
 

@@ -338,7 +338,7 @@ def assemble(root, evidence_root, versions, archive_path, commit, workflow_url):
     receipt["software_performance"] = performance
     if performance_disposition["status"] in ("accepted_exception", "budget_exceeded"):
         receipt["software_performance_disposition"] = performance_disposition
-    if (root / "tools/qualify_linux.py").is_file() and (root / "disktest_core/version.py").is_file():
+    if (root / "tools/qualify_linux.py").is_file() and (root / "source/disktest/version.py").is_file():
         from qualify_linux import verify
         matrix = {lane: read_json(evidence_root / "linux-userspace" / (lane + ".json")) for lane in linux_images(version)}
         verify(matrix, receipt)

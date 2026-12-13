@@ -12,15 +12,15 @@ import json
 import re
 import unittest
 
-from disktest_core import command_runner
-from disktest_core import constants
-from disktest_core import disk_health
-from disktest_core import evidence_ledger
-from disktest_core import execution_flow
-from disktest_core import plan_model
-from disktest_core import result_model
-from disktest_core import storage_state
-from disktest_core import terminal_ui
+from disktest import command_runner
+from disktest import constants
+from disktest import disk_health
+from disktest import evidence_ledger
+from disktest import execution_flow
+from disktest import plan_model
+from disktest import result_model
+from disktest import storage_state
+from disktest import terminal_ui
 from test_field_08 import CATALOG, REPLAY, ROOT, project_case
 
 

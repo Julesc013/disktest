@@ -19,15 +19,15 @@ import tempfile
 import time
 import unittest
 
-from disktest_core import command_builders
-from disktest_core import command_output
-from disktest_core import command_runner
-from disktest_core import constants
-from disktest_core import models
-from disktest_core import ownership_locks
-from disktest_core import process_supervision
-from disktest_core import runtime_errors
-from disktest_core import terminal_ui
+from disktest import command_builders
+from disktest import command_output
+from disktest import command_runner
+from disktest import constants
+from disktest import models
+from disktest import ownership_locks
+from disktest import process_supervision
+from disktest import runtime_errors
+from disktest import terminal_ui
 from test_foundation import ROOT
 from test_runtime_090 import fio_tool
 

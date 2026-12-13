@@ -1,7 +1,7 @@
 """T10-48. Public classification is separate from the cause and process code."""
 import unittest
 
-from disktest_core import evidence_ledger, result_model
+from disktest import evidence_ledger, result_model
 from support.workflow import session
 
 

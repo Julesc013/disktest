@@ -6,7 +6,7 @@ native backend inventory. Native names still use the production model and
 argument validator, including fio's mandatory thread setting.
 """
 from pathlib import Path
-from disktest_core import command_runner, command_contracts
+from disktest import command_runner, command_contracts
 
 
 def fixture_runner(*args, **kwargs):

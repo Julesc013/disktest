@@ -5,10 +5,11 @@ import unittest
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from disktest_core import command_contracts
-from disktest_core import result_model
-from disktest_core import runtime_errors
-from disktest_core import simulation
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "source"))
+from disktest import command_contracts
+from disktest import result_model
+from disktest import runtime_errors
+from disktest import simulation
 
 from support.workflow import session
 

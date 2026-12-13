@@ -2,8 +2,8 @@
 import dataclasses
 import unittest
 
-from disktest_core import evidence_ledger
-from disktest_core import result_model
+from disktest import evidence_ledger
+from disktest import result_model
 
 from support.workflow import complete
 

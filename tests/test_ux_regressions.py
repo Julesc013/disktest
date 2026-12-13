@@ -12,17 +12,17 @@ from journal_fixtures import events, messages, stream_bytes
 from unittest import mock
 
 import shutil
-from disktest_core import command_output
-from disktest_core import command_runner
-from disktest_core import constants
-from disktest_core import engine
-from disktest_core import execution_flow
-from disktest_core import linux_discovery
-from disktest_core import models
-from disktest_core import operator_review
-from disktest_core import runtime_errors
-from disktest_core import simulation
-from disktest_core import terminal_ui
+from disktest import command_output
+from disktest import command_runner
+from disktest import constants
+from disktest import engine
+from disktest import execution_flow
+from disktest import linux_discovery
+from disktest import models
+from disktest import operator_review
+from disktest import runtime_errors
+from disktest import simulation
+from disktest import terminal_ui
 from test_foundation import ROOT
 
 

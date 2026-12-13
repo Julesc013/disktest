@@ -21,6 +21,7 @@ import sys
 import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "source"))
 sys.path.insert(0, str(ROOT / "tools"))
 from source_metadata import runtime_binding
 from screen_prompts_rc5 import prompt_frames
@@ -907,7 +908,7 @@ def capture_one(case, runtime, temporary, destination):
         extra += ["--recover", str(recovery_inputs[0])] + ([] if log_path else ["--no-log"])
     classification_path = None
     if case.get("classification"):
-        from disktest_core import simulation, policy_rules
+        from disktest import simulation, policy_rules
         device = simulation.simulated_device(case["scenario"])
         match = {name: getattr(device, name) for name in ("vendor", "model", "firmware", "protocol",
                                                          "media", "size", "logical", "physical")}

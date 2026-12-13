@@ -17,13 +17,14 @@ from unittest import mock
 ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
+    sys.path.insert(0, str(ROOT / "source"))
 import shlex
 import shutil
 import time
-from disktest_core import events
-from disktest_core import runtime_errors
-from disktest_core import terminal_ui
-from disktest_core import text_formatting
+from disktest import events
+from disktest import runtime_errors
+from disktest import terminal_ui
+from disktest import text_formatting
 
 
 

@@ -10,8 +10,8 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-from disktest_core import cli_schema, constants, journal, models, operator_review
-from disktest_core import plan_model, runtime_errors, saved_settings, settings, simulation, terminal_ui
+from disktest import cli_schema, constants, journal, models, operator_review
+from disktest import plan_model, runtime_errors, saved_settings, settings, simulation, terminal_ui
 
 
 # One representative accepted and rejected text per registered input family;

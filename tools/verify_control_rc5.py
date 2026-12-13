@@ -535,10 +535,18 @@ def verify_extra_events(raw, kind):
         require(not attempts and not labels and 'Redirect debug stdout' in messages, 'Invalid control route began work or lost its rejection')
     elif kind == 'cli-step':
         started, finished = payloads('stage.start'), payloads('stage.terminal')
+        attempted = [s for s in finished if s.get("attempted") is True]
+        omitted = [s for s in finished if s.get("attempted") is False]
         require([s.get('key') for s in started] == ['baseline', 'short'] and
-                [s.get('key') for s in finished] == ['baseline', 'short'] and
-                all(s.get('status') == 'COMPLETE' and s.get('attempted') is True and s.get('simulated') is True for s in finished),
+                [s.get('key') for s in attempted] == ['baseline', 'short'] and
+                all(s.get('status') == 'COMPLETE' for s in attempted) and
+                all(s.get('simulated') is True for s in finished) and
+                len({s.get("key") for s in finished}) == len(finished) == len(attempted) + len(omitted) and
+                all(s.get("status") == "NOT RUN" and s.get("reason") for s in omitted),
                 'Completed-stage navigation changed or repeated the approved stages')
+        if payloads("procedure.approved"):
+            require(len(finished) == started[0]["total"] and any(s["key"] == "post" for s in omitted),
+                    "Confirmed quit lost an approved obligation or launched post")
         require({(p.get('decision_id'),p.get('attempt')) for p in labels} == {(r.get('decision_id'),r.get('attempt')) for r in decisions} and
                 len(labels) == len(decisions), 'Ordinary step controls left a reached decision unresolved')
         require(messages.count('Approved plan SHA256:') == 1 and 'Already completed work cannot be undone' in messages and
@@ -733,7 +741,7 @@ def _verify_control_gallery(root, version, directory=None):
             all(hash_value(value) for value in hashes.values()), 'Control runtime hash catalog is malformed')
     for name in hashes:
         path = relative_path(name)
-        require(name == 'disktest.py' or path.parts[0] == 'disktest_core',
+        require(name == 'disktest.py' or name.startswith(('source/disktest/', 'disktest_core/')),
                 'Control runtime binding includes an unrelated source or capture output')
     expected = runtime_binding_from_hashes(hashes)
     require(type(manifest.get('runtime_source_schema')) is int and

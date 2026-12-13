@@ -10,16 +10,16 @@ import io
 import json
 import unittest
 from unittest import mock
-from disktest_core import execution_flow, health_observation
-from disktest_core import command_builders
-from disktest_core import command_contracts
-from disktest_core import command_output
-from disktest_core import disk_health
-from disktest_core import linux_discovery
-from disktest_core import models
-from disktest_core import runtime_errors
-from disktest_core import simulation
-from disktest_core import storage_state
+from disktest import execution_flow, health_observation
+from disktest import command_builders
+from disktest import command_contracts
+from disktest import command_output
+from disktest import disk_health
+from disktest import linux_discovery
+from disktest import models
+from disktest import runtime_errors
+from disktest import simulation
+from disktest import storage_state
 
 from test_smart_recovery_051 import evidence, result, synthetic_device, QueueRunner
 from test_recovery_06 import scsi, reply, parsed, device as scsi_device, Queue

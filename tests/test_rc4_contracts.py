@@ -13,7 +13,7 @@ import sys
 import unittest
 from unittest import mock
 
-from disktest_core import (
+from disktest import (
     cli_schema, command_builders, command_runner, engine, events, evidence_ledger,
     models, requests, result_model, runtime_errors, saved_settings, settings,
     simulation, terminal_ui, version,
@@ -24,7 +24,7 @@ ROOT = Path(__file__).resolve().parents[1]
 
 class RuntimeOwnershipTests(unittest.TestCase):
     def test_relative_runtime_imports_are_acyclic_and_owners_are_unique(self):
-        package = ROOT / "disktest_core"
+        package = ROOT / "source/disktest"
         graph, owned = {}, {}
         for file in sorted(package.glob("*.py")):
             tree = ast.parse(file.read_text())
@@ -59,15 +59,15 @@ class RuntimeOwnershipTests(unittest.TestCase):
         # imports. Catch argparse's successful help exit to observe imports.
         program = """
 import sys
-sys.path.insert(0, sys.argv[1])
-from disktest_core import bootstrap
+sys.path.insert(0, sys.argv[1] + "/source")
+from disktest import bootstrap
 try:
     code = bootstrap.main([sys.argv[2]])
 except SystemExit as exc:
     code = exc.code
 assert code == 0
-assert "disktest_core.execution_flow" not in sys.modules
-assert "disktest_core.command_runner" not in sys.modules
+assert "disktest.execution_flow" not in sys.modules
+assert "disktest.command_runner" not in sys.modules
 print("LIGHTWEIGHT_HELPER_OK")
 """
         for flag in ("--version", "--help"):
@@ -106,7 +106,7 @@ class CanonicalInputTests(unittest.TestCase):
             source = root / "source folder"
             source.mkdir()
             shutil.copy2(ROOT / "disktest.py", source / "disktest.py")
-            shutil.copytree(ROOT / "disktest_core", source / "disktest_core",
+            shutil.copytree(ROOT / "source/disktest", source / "source/disktest",
                             ignore=shutil.ignore_patterns("__pycache__"))
             wrapper = root / "test command"
             wrapper.write_text('#!/bin/sh\nexec "$DISKTEST_PYTHON" -I -S "$DISKTEST_SOURCE" "$@"\n')

@@ -11,16 +11,16 @@ from unittest import mock
 
 import shutil
 import subprocess
-from disktest_core import admission
-from disktest_core import operation_catalog
-from disktest_core import command_output
-from disktest_core import disk_health
-from disktest_core import evidence_ledger
-from disktest_core import models
-from disktest_core import result_model
-from disktest_core import runtime_errors
-from disktest_core import simulation
-from disktest_core import terminal_ui
+from disktest import admission
+from disktest import operation_catalog
+from disktest import command_output
+from disktest import disk_health
+from disktest import evidence_ledger
+from disktest import models
+from disktest import result_model
+from disktest import runtime_errors
+from disktest import simulation
+from disktest import terminal_ui
 
 from runner_fixtures import fixture_runner
 

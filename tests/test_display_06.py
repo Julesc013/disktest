@@ -11,15 +11,15 @@ from unittest import mock
 
 from journal_fixtures import events, messages, stream_bytes
 import shutil
-from disktest_core import command_builders
-from disktest_core import command_output
-from disktest_core import command_runner
-from disktest_core import constants
-from disktest_core import models
-from disktest_core import operator_review
-from disktest_core import simulation
-from disktest_core import terminal_ui
-from disktest_core import text_formatting
+from disktest import command_builders
+from disktest import command_output
+from disktest import command_runner
+from disktest import constants
+from disktest import models
+from disktest import operator_review
+from disktest import simulation
+from disktest import terminal_ui
+from disktest import text_formatting
 
 from test_display_05 import Terminal
 import test_execution_05 as pipeline_fixture

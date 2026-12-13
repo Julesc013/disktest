@@ -820,7 +820,13 @@ class Planner:
             installer_path = Path(__file__)
         installer = read_file(checked_path(installer_path))
         modules = {}
-        package = source / "disktest_core"
+        # Older managed versions keep the layout their own launcher expects.
+        roots = (source / "source/disktest", source / "disktest_core")
+        if (source / "source").is_symlink() or any(path.is_symlink() for path in roots):
+            raise InstallError("Linked application package is not supported")
+        if all(path.exists() for path in roots):
+            raise InstallError("Conflicting application packages")
+        package = roots[1] if roots[1].exists() else roots[0]
         if (package / "engine.py").is_file():
             if package.is_symlink() or not all((package / name).is_file() for name in
                     ("__init__.py", "version.py", "bootstrap.py", "engine.py")):
@@ -836,9 +842,9 @@ class Planner:
                     if os.geteuid() == 0:
                         checked_path(path)
                     modules[path.relative_to(source).as_posix()] = read_file(path)
-        version = runtime_version(modules.get("disktest_core/version.py", runtime))
+        version = runtime_version(modules.get((package / "version.py").relative_to(source).as_posix(), runtime))
         launcher_schema = launcher_config_schema(launcher)
-        # New packages carry the common custody module in disktest_core.
+        # New packages carry the common custody module in the application package.
         # A standalone source delivery may explicitly supply the same
         # sidecar; retain its exact bytes with this version, not another
         # installed version's implementation.
@@ -846,7 +852,7 @@ class Planner:
         if not sidecar.is_file():
             sidecar = source / "inventory_custody.py"  # Already managed version.
         custody_sidecar = (read_file(checked_path(sidecar))
-                           if "disktest_core/inventory_custody.py" not in modules and sidecar.is_file() else b"")
+                           if (package / "inventory_custody.py").relative_to(source).as_posix() not in modules and sidecar.is_file() else b"")
         selected = None
         previous = self.load(product)
         # The old legacy-listing boolean did not distinguish default-off
@@ -1249,7 +1255,7 @@ def unpack_disktest(raw, destination, expected_version=None):
     if (not isinstance(manifest, dict) or type(manifest.get("schema")) is not int or manifest["schema"] != 1 or
             not isinstance(manifest.get("files"), list) or "disktest.py" not in files or "install.py" not in files):
         raise InstallError("Unsupported DiskTest release manifest")
-    version = runtime_version(files.get("disktest_core/version.py", files.get("disktest.py", b"")))
+    version = runtime_version(files.get("source/disktest/version.py", files.get("disktest_core/version.py", files.get("disktest.py", b""))))
     if (manifest.get("version") != version or top != "DiskTest-" + version + "-python" or
             expected_version is not None and version != expected_version):
         raise InstallError("Package and selected runtime versions disagree")

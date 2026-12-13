@@ -46,7 +46,7 @@ class LinuxReceiptTests(unittest.TestCase):
         # Real dd read/write on an exclusive disposable regular file; the
         # installed-tool visibility is narrowed only in this test. No real
         # device or system filesystem utility is invoked.
-        from disktest_core import constants
+        from disktest import constants
         root = Path(__file__).resolve().parents[1]
         which = shutil.which
         if which("dd", path=constants.SAFE_PATH) is None:

@@ -19,6 +19,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
+sys.path.insert(0, str(ROOT / "source"))
 sys.path.insert(0, str(ROOT / "tools"))
 from build_release import adaptive_input
 from source_metadata import runtime_files, runtime_binding
@@ -137,7 +138,7 @@ def input_hash_groups(before):
         "document_hashes": {name: digest for name, digest in before.items() if name.startswith("docs/")},
         "fixture_and_config_hashes": {name: digest for name, digest in before.items()
                                       if name != "disktest.py" and not name.endswith(".py")
-                                      and not name.startswith(("docs/", "disktest_core/", "tools/"))},
+                                      and not name.startswith(("docs/", "source/disktest/", "tools/"))},
     }
 
 

@@ -12,12 +12,12 @@ import tempfile
 import unittest
 from unittest import mock
 
-from disktest_core import journal_setup
-from disktest_core import log_backing
-from disktest_core import runtime_errors
-from disktest_core import terminal_ui
+from disktest import journal_setup
+from disktest import log_backing
+from disktest import runtime_errors
+from disktest import terminal_ui
 
-from disktest_core.events import resolve_log_level
+from disktest.events import resolve_log_level
 
 
 class JournalPolicyTests(unittest.TestCase):

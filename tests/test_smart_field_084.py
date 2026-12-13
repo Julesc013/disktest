@@ -7,21 +7,21 @@ import unittest
 from unittest import mock
 
 import subprocess
-from disktest_core import health_observation
-from disktest_core import command_contracts
-from disktest_core import command_output
-from disktest_core import constants
-from disktest_core import disk_health
-from disktest_core import evidence_ledger
-from disktest_core import execution_flow
-from disktest_core import linux_discovery
-from disktest_core import models
-from disktest_core import capabilities
-from disktest_core import plan_model
-from disktest_core import result_model
-from disktest_core import runtime_errors
-from disktest_core import simulation
-from disktest_core import terminal_ui
+from disktest import health_observation
+from disktest import command_contracts
+from disktest import command_output
+from disktest import constants
+from disktest import disk_health
+from disktest import evidence_ledger
+from disktest import execution_flow
+from disktest import linux_discovery
+from disktest import models
+from disktest import capabilities
+from disktest import plan_model
+from disktest import result_model
+from disktest import runtime_errors
+from disktest import simulation
+from disktest import terminal_ui
 
 from test_recovery_06 import Queue
 

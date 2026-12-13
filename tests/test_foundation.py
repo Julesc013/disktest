@@ -23,15 +23,16 @@ from runner_fixtures import fixture_runner
 ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
-from disktest_core import health_observation
-from disktest_core import command_output
-from disktest_core import disk_health
-from disktest_core import linux_discovery
-from disktest_core import models
-from disktest_core import ownership_locks
-from disktest_core import runtime_errors
-from disktest_core import terminal_ui
-from disktest_core import text_formatting
+    sys.path.insert(0, str(ROOT / "source"))
+from disktest import health_observation
+from disktest import command_output
+from disktest import disk_health
+from disktest import linux_discovery
+from disktest import models
+from disktest import ownership_locks
+from disktest import runtime_errors
+from disktest import terminal_ui
+from disktest import text_formatting
 
 
 
@@ -310,7 +311,7 @@ class OwnershipTests(unittest.TestCase):
 
     def test_sigkill_of_parent_does_not_release_surviving_child_lock(self):
         code = (
-            "import os,signal,subprocess,sys; sys.path.insert(0,sys.argv[1]); from disktest_core import ownership_locks as disktest; "
+            "import os,signal,subprocess,sys; sys.path.insert(0,sys.argv[1]+'/source'); from disktest import ownership_locks as disktest; "
             "o=disktest.Ownership('physical:WWN-A',sys.argv[2],require_root=False); f=o.acquire(); "
             "p=subprocess.Popen([sys.executable,'-c','import time; time.sleep(30)'],pass_fds=(f,),"
             "stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL,start_new_session=True); "

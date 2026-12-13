@@ -7,9 +7,9 @@ from pathlib import Path
 from types import SimpleNamespace
 from unittest import mock
 
-from disktest_core import log_backing
-from disktest_core import models
-from disktest_core import runtime_errors
+from disktest import log_backing
+from disktest import models
+from disktest import runtime_errors
 
 
 

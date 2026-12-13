@@ -9,15 +9,15 @@ import json
 import unittest
 from unittest import mock
 
-from disktest_core import health_observation
-from disktest_core import command_contracts
-from disktest_core import simulation
-from disktest_core import command_builders
-from disktest_core import command_output
-from disktest_core import disk_health
-from disktest_core import models
-from disktest_core import plan_model
-from disktest_core import runtime_errors
+from disktest import health_observation
+from disktest import command_contracts
+from disktest import simulation
+from disktest import command_builders
+from disktest import command_output
+from disktest import disk_health
+from disktest import models
+from disktest import plan_model
+from disktest import runtime_errors
 
 from test_workflow import disk, execution
 

@@ -27,13 +27,13 @@ if [ ! -x "$disktest_bin/python" ]; then
     printf '%s\\n' 'DiskTest wheel command requires an isolated environment with bin/python. Use the managed installer or a virtual environment.' >&2
     exit 125
 fi
-exec "$disktest_bin/python" -I -B -c 'import sys; sys.argv=sys.argv[1:]; sys.dont_write_bytecode=True; sys.pycache_prefix="/dev/null/disktest-bytecode"; from disktest_core.bootstrap import console_main; sys.exit(console_main())' "$disktest_entry" "$@"
+exec "$disktest_bin/python" -I -B -c 'import sys; sys.argv=sys.argv[1:]; sys.dont_write_bytecode=True; sys.pycache_prefix="/dev/null/disktest-bytecode"; from disktest.bootstrap import console_main; sys.exit(console_main())' "$disktest_entry" "$@"
 '''
 
 
 def version(root=None):
     root = ROOT if root is None else Path(root)
-    values = [node.value.value for node in ast.parse((root / "disktest_core/version.py").read_text()).body
+    values = [node.value.value for node in ast.parse((root / "source/disktest/version.py").read_text()).body
               if isinstance(node, ast.Assign) and isinstance(node.value, ast.Constant)
               and any(isinstance(target, ast.Name) and target.id == "VERSION" for target in node.targets)]
     if len(values) != 1 or not isinstance(values[0], str):
@@ -46,7 +46,9 @@ def version(root=None):
 
 def package_files(root=None):
     root = ROOT if root is None else Path(root)
-    package = root / "disktest_core"
+    package = root / "source/disktest"
+    if package.is_symlink() or package.parent.is_symlink():
+        raise ValueError("Application package cannot contain symbolic links")
     if not all((package / name).is_file() for name in ("__init__.py", "bootstrap.py", "engine.py", "version.py")):
         raise ValueError("Incomplete application source: extract the complete source bundle")
     result = {}
@@ -101,7 +103,7 @@ def build_wheel(wheel_directory, config_settings=None, metadata_directory=None):
     release = version()
     prefix = "disktest-" + release
     info = prefix + ".dist-info/"
-    files = package_files()
+    files = {name[len("source/"):]: data for name, data in package_files().items()}
     files[info + "METADATA"] = metadata()
     files[info + "WHEEL"] = b"Wheel-Version: 1.0\nGenerator: disktest_build\nRoot-Is-Purelib: true\nTag: py3-none-any\n"
     script = prefix + ".data/scripts/disktest"

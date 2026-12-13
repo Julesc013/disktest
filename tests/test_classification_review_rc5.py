@@ -4,8 +4,8 @@ import io
 import unittest
 from unittest import mock
 
-from disktest_core import disk_health, models, operator_review, plan_model, policy_rules
-from disktest_core import runtime_errors, saved_settings, simulation, terminal_ui
+from disktest import disk_health, models, operator_review, plan_model, policy_rules
+from disktest import runtime_errors, saved_settings, simulation, terminal_ui
 
 
 class ClassificationTests(unittest.TestCase):

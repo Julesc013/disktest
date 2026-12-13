@@ -7,9 +7,9 @@ import dataclasses
 import unittest
 from unittest import mock
 
-from disktest_core import command_builders, command_contracts, disk_health
-from disktest_core import evidence_ledger, execution_flow, models, operation_catalog
-from disktest_core import plan_model, policy_rules, result_model, runtime_errors, simulation
+from disktest import command_builders, command_contracts, disk_health
+from disktest import evidence_ledger, execution_flow, models, operation_catalog
+from disktest import plan_model, policy_rules, result_model, runtime_errors, simulation
 from support.workflow import complete, environment
 
 

@@ -63,21 +63,21 @@ DYNAMIC_SOURCE_OWNERS = {
 # Explicitly reviewed cross-function return and typed record owners. These
 # supplemental shapes are candidates, never inferred required payload fields.
 RETURN_OWNERS = {
-    ("disktest_core/status_board.py", "snapshot"): ("activity.snapshot",),
-    ("disktest_core/command_runner.py", "Runner.observation_record"): ("observation.terminal",),
-    ("disktest_core/command_runner.py", "Runner._run.status_snapshot"): ("command.status",),
-    ("disktest_core/host.py", "collect_host_capabilities"): ("doctor.report",),
-    ("disktest_core/settings.py", "preference_report"): ("config.report",),
-    ("disktest_core/profiles.py", "change_profile"): ("config.profile",),
-    ("disktest_core/job_history.py", "inspect_job"): ("job.inspection",),
-    ("disktest_core/settings.py", "selection_metadata"): ("settings.selection",),
-    ("disktest_core/scsi_capacity.py", "compare"): ("capacity.readcap16",),
-    ("disktest_core/startup_inventory.py", "kernel_snapshot"): ("inventory.kernel",),
+    ("source/disktest/status_board.py", "snapshot"): ("activity.snapshot",),
+    ("source/disktest/command_runner.py", "Runner.observation_record"): ("observation.terminal",),
+    ("source/disktest/command_runner.py", "Runner._run.status_snapshot"): ("command.status",),
+    ("source/disktest/host.py", "collect_host_capabilities"): ("doctor.report",),
+    ("source/disktest/settings.py", "preference_report"): ("config.report",),
+    ("source/disktest/profiles.py", "change_profile"): ("config.profile",),
+    ("source/disktest/job_history.py", "inspect_job"): ("job.inspection",),
+    ("source/disktest/settings.py", "selection_metadata"): ("settings.selection",),
+    ("source/disktest/scsi_capacity.py", "compare"): ("capacity.readcap16",),
+    ("source/disktest/startup_inventory.py", "kernel_snapshot"): ("inventory.kernel",),
 }
 RECORD_OWNERS = {
-    ("disktest_core/models.py", "TargetContext"): (("target.context", ""), ("observation.terminal", "target_context")),
-    ("disktest_core/models.py", "CommandProvenance"): (("observation.terminal", "provenance"),),
-    ("disktest_core/scsi_capacity.py", "Capacity16"): (("capacity.readcap16", "capacity"),),
+    ("source/disktest/models.py", "TargetContext"): (("target.context", ""), ("observation.terminal", "target_context")),
+    ("source/disktest/models.py", "CommandProvenance"): (("observation.terminal", "provenance"),),
+    ("source/disktest/scsi_capacity.py", "Capacity16"): (("capacity.readcap16", "capacity"),),
 }
 EXCLUSION_REASONS = {
     "pre-event-entry": "Launcher/bootstrap refuses or returns a pure helper before application sequencing; no full invocation journal is promised.",
@@ -161,7 +161,7 @@ class Inventory(ast.NodeVisitor):
                     self.mutations[(self.scope, target.value.id)].append(
                         (node.lineno, label, None))
         # Explicitly record the sequencer envelope independent of event names.
-        if self.path == "disktest_core/events.py" and self.scope == "EventStream.emit" and any(
+        if self.path == "source/disktest/events.py" and self.scope == "EventStream.emit" and any(
                 isinstance(t, ast.Name) and t.id == "data" for t in node.targets):
             self.envelopes.append(self.fields(node.value, node.lineno))
         self.generic_visit(node)
@@ -259,16 +259,16 @@ class Inventory(ast.NodeVisitor):
 
     def is_ui(self, receiver):
         return (receiver in UI_RECEIVERS or receiver == "self" and self.scope.startswith("UI.")
-                and self.path == "disktest_core/terminal_ui.py"
+                and self.path == "source/disktest/terminal_ui.py"
                 or receiver.startswith("terminal_ui.UI("))
 
     def is_events(self, receiver):
         return (receiver in EVENT_RECEIVERS or receiver == "self" and
-                self.path == "disktest_core/events.py" and self.scope.startswith("EventStream."))
+                self.path == "source/disktest/events.py" and self.scope.startswith("EventStream."))
 
     def is_recovery(self, receiver):
         return (receiver in ("self.recovery", "controller") or receiver == "self" and
-                self.path == "disktest_core/recovery_control.py" and self.scope.startswith("RecoveryController."))
+                self.path == "source/disktest/recovery_control.py" and self.scope.startswith("RecoveryController."))
 
     def visit_Call(self, node):
         if isinstance(node.func, ast.Attribute):
@@ -293,7 +293,7 @@ class Inventory(ast.NodeVisitor):
         elif api == "event" and self.is_ui(receiver) or api == "emit" and self.is_events(receiver):
             kind, payload = argument(node, 0, "kind"), argument(node, 1, "payload")
             literal = literal_string(kind)
-            forwarding = (self.path == "disktest_core/terminal_ui.py" and self.scope == "UI.event"
+            forwarding = (self.path == "source/disktest/terminal_ui.py" and self.scope == "UI.event"
                           and api == "emit" and literal is None)
             route = "forwarding-envelope" if forwarding else "literal-event" if literal else "unknown"
             self.record(node, api, receiver, route, (literal,) if literal else (), payload,
@@ -326,27 +326,27 @@ class Inventory(ast.NodeVisitor):
             self.record(node, api, receiver, "not-event-api")
         elif api == "print" and not receiver:
             self.record(node, api, receiver, "pre-event-entry" if self.path in (
-                "disktest.py", "disktest_core/bootstrap.py") else "unknown")
+                "disktest.py", "source/disktest/bootstrap.py") else "unknown")
         elif api == "write" and receiver in ("os", "sys.stderr", "sys.stdout", "stream"):
             site = (self.path, self.scope)
             route = {
-                ("disktest_core/terminal_ui.py", "UI._write_stream"): "sink-write",
-                ("disktest_core/terminal_ui.py", "UI._fallback"): "emergency",
-                ("disktest_core/journal.py", "EvidenceLog._write_bytes_direct"): "sink-write",
-                ("disktest_core/process_supervision.py", "audit_notice"): "emergency",
-                ("disktest_core/command_runner.py", "Runner._run.emergency_notice"): "emergency",
+                ("source/disktest/terminal_ui.py", "UI._write_stream"): "sink-write",
+                ("source/disktest/terminal_ui.py", "UI._fallback"): "emergency",
+                ("source/disktest/journal.py", "EvidenceLog._write_bytes_direct"): "sink-write",
+                ("source/disktest/process_supervision.py", "audit_notice"): "emergency",
+                ("source/disktest/command_runner.py", "Runner._run.emergency_notice"): "emergency",
             }.get(site)
-            if route is None and self.path in ("disktest_core/inventory_custody.py",
-                                               "disktest_core/saved_settings.py", "disktest_core/execution_flow.py", "disktest_core/profiles.py"):
+            if route is None and self.path in ("source/disktest/inventory_custody.py",
+                                               "source/disktest/saved_settings.py", "source/disktest/execution_flow.py", "source/disktest/profiles.py"):
                 route = "non-event-io"
             self.record(node, api, receiver, route or "unknown")
         elif api == "append" and receiver.endswith(("observation_events", "recovery_events", ".events")):
             paired = {
-                ("disktest_core/command_runner.py", "Runner.confirm_discovery_observation"),
-                ("disktest_core/command_runner.py", "Runner.mark_diagnostic_recovered"),
-                ("disktest_core/recovery_control.py", "RecoveryController.event"),
+                ("source/disktest/command_runner.py", "Runner.confirm_discovery_observation"),
+                ("source/disktest/command_runner.py", "Runner.mark_diagnostic_recovered"),
+                ("source/disktest/recovery_control.py", "RecoveryController.event"),
             }
-            emergency = ("disktest_core/command_runner.py", "Runner.annotate_observation")
+            emergency = ("source/disktest/command_runner.py", "Runner.annotate_observation")
             owner = (self.path, self.scope)
             route = "paired-ledger-update" if owner in paired else "retained-ledger-only" if owner == emergency else "unknown"
             self.record(node, api, receiver, route, payload=argument(node, 0, "record"))

@@ -31,6 +31,7 @@ OUTPUT = options.output_dir.resolve()
 OUTPUT.mkdir(parents=True, exist_ok=True)
 PROJECT = BASE.parent.parent
 sys.path.insert(0, str(PROJECT))
+sys.path.insert(0, str(PROJECT / "source"))
 sys.path.insert(0, str(PROJECT / "tools"))
 from source_metadata import runtime_binding
 RUNTIME_BINDING = runtime_binding(PROJECT)
@@ -38,10 +39,10 @@ RUNTIME_BINDING = runtime_binding(PROJECT)
 
 
 
-from disktest_core import command_builders
-from disktest_core import constants
-from disktest_core import models
-from disktest_core import runtime_errors
+from disktest import command_builders
+from disktest import constants
+from disktest import models
+from disktest import runtime_errors
 SOURCE_DIGEST = hashlib.sha256((PROJECT / "disktest.py").read_bytes()).hexdigest()
 HARNESS_DIGEST = hashlib.sha256(Path(__file__).read_bytes()).hexdigest()
 STARTED_UTC = datetime.now(timezone.utc).isoformat(timespec="seconds")

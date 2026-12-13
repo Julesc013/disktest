@@ -11,15 +11,15 @@ import unittest
 from unittest import mock
 
 import time
-from disktest_core import admission
-from disktest_core import command_contracts
-from disktest_core import execution_flow
-from disktest_core import models
-from disktest_core import capabilities
-from disktest_core import plan_model
-from disktest_core import runtime_errors
-from disktest_core import simulation
-from disktest_core import terminal_ui
+from disktest import admission
+from disktest import command_contracts
+from disktest import execution_flow
+from disktest import models
+from disktest import capabilities
+from disktest import plan_model
+from disktest import runtime_errors
+from disktest import simulation
+from disktest import terminal_ui
 
 
 

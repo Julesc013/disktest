@@ -52,8 +52,8 @@ def load_custody():
     # Source launch lives under tools/, installed launcher beside the runtime.
     # A standalone legacy/fixture delivery can carry the same explicit sidecar.
     here = Path(__file__).resolve().parent
-    candidates = (here / "disktest_core/inventory_custody.py",
-                  here.parent / "disktest_core/inventory_custody.py",
+    candidates = (here / "source/disktest/inventory_custody.py",
+                  here.parent / "source/disktest/inventory_custody.py",
                   here / "inventory_custody.py")
     for candidate in candidates:
         if not candidate.is_file():
@@ -302,7 +302,9 @@ def engine_argv(config, arguments):
         raise LaunchError("DiskTest runtime or Python interpreter is unavailable")
     if os.geteuid() == 0 and not (trusted_path(engine) and trusted_path(interpreter, True)):
         raise LaunchError("Elevated launch requires administrator-owned runtime and interpreter paths; use a managed system installation")
-    package = Path(engine).parent / "disktest_core"
+    package = Path(engine).parent / "source/disktest"
+    if package.parent.is_symlink():
+        raise LaunchError("Refusing linked source directory")
     if package.exists():
         if package.is_symlink() or not package.is_dir():
             raise LaunchError("DiskTest package path is linked or unavailable")

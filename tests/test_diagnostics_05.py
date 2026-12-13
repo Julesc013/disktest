@@ -4,9 +4,9 @@ Native shapes are based on documented command outputs.  Names, models and serial
 numbers below are invented.  These fixtures do not claim hardware validation.
 """
 import unittest
-from disktest_core import command_contracts
-from disktest_core import command_output
-from disktest_core import models
+from disktest import command_contracts
+from disktest import command_output
+from disktest import models
 
 
 

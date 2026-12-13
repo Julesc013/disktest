@@ -17,8 +17,8 @@ try:
 except SystemExit as exc:
     if exc.code != 0:
         raise
-print('EXECUTOR_IMPORTED', 'disktest_core.execution_flow' in sys.modules)
-print('EXTERNAL_PROVIDER_IMPORTED', 'disktest_core.inventory_custody' in sys.modules)
+print('EXECUTOR_IMPORTED', 'disktest.execution_flow' in sys.modules)
+print('EXTERNAL_PROVIDER_IMPORTED', 'disktest.inventory_custody' in sys.modules)
 """
         result = subprocess.run([sys.executable, "-I", "-S", "-B", "-c", program,
             str(ROOT / "disktest.py"), *arguments], text=True, capture_output=True, timeout=20)

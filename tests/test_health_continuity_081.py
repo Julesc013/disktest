@@ -7,13 +7,13 @@ import copy
 import io
 import unittest
 
-from disktest_core import disk_health
-from disktest_core import execution_flow
-from disktest_core import models
-from disktest_core import capabilities
-from disktest_core import plan_model
-from disktest_core import simulation
-from disktest_core import terminal_ui
+from disktest import disk_health
+from disktest import execution_flow
+from disktest import models
+from disktest import capabilities
+from disktest import plan_model
+from disktest import simulation
+from disktest import terminal_ui
 
 
 

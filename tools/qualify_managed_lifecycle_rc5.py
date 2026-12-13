@@ -33,7 +33,7 @@ def candidate_version(root):
     qualification boundary aligned with validation_lanes.expanded.
     """
     root = Path(root)
-    source = (root / "disktest_core/version.py" if (root / "disktest_core/engine.py").is_file()
+    source = (root / "source/disktest/version.py" if (root / "source/disktest/engine.py").is_file()
               else root / "disktest.py")
     try:
         declarations = [node.value for node in ast.parse(source.read_text(encoding="utf-8")).body

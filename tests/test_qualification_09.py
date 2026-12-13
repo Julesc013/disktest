@@ -14,18 +14,18 @@ import tempfile
 import unittest
 from unittest import mock
 
-from disktest_core import engine
-from disktest_core import execution_flow
-from disktest_core import host
-from disktest_core import log_backing
-from disktest_core import models
-from disktest_core import journal as journal_store
-from disktest_core import process_supervision
-from disktest_core import provenance
-from disktest_core import reporting
-from disktest_core import result_model
-from disktest_core import runtime_errors
-from disktest_core import terminal_ui
+from disktest import engine
+from disktest import execution_flow
+from disktest import host
+from disktest import log_backing
+from disktest import models
+from disktest import journal as journal_store
+from disktest import process_supervision
+from disktest import provenance
+from disktest import reporting
+from disktest import result_model
+from disktest import runtime_errors
+from disktest import terminal_ui
 from test_foundation import ROOT
 from test_ui_09 import QuestionPTY
 
@@ -60,7 +60,7 @@ class QualificationReports(unittest.TestCase):
         self.assertEqual((destination.stat().st_uid, destination.stat().st_gid), (os.geteuid(), os.getegid()))
         source = data['runtime']['source_at_export']
         self.assertEqual(source['runtime_source_hashes']['disktest.py'], hashlib.sha256((ROOT / 'disktest.py').read_bytes()).hexdigest())
-        self.assertEqual(source['runtime_source_hashes']['disktest_core/engine.py'], hashlib.sha256((ROOT / 'disktest_core/engine.py').read_bytes()).hexdigest())
+        self.assertEqual(source['runtime_source_hashes']['source/disktest/engine.py'], hashlib.sha256((ROOT / 'source/disktest/engine.py').read_bytes()).hexdigest())
         self.assertEqual(source['sha256'], source['runtime_tree_sha256'])
         self.assertIs(data['runtime']['source_sha256_unchanged_since_preflight'], True)
         self.assertEqual(data['target']['serial'], execution.device.serial)
@@ -305,7 +305,7 @@ class QualificationReports(unittest.TestCase):
         home, downloads = self.base / "verified home", self.base / "Downloads"
         home.mkdir()
         downloads.mkdir()
-        statements = ("import os; import disktest_core.journal_setup as js; "
+        statements = ("import os; import disktest.journal_setup as js; "
             "js.log_operator_identity=lambda: {'home':%r,'route':'ordinary-user','uid':os.geteuid(),'gid':os.getegid()}; "
             "os.chdir(%r); print('EXIT',d.main(['--simulate','sata-hdd','--interactive','--no-log','--color','never']),flush=True)"
             % (str(home), str(downloads)))

@@ -16,12 +16,12 @@ import time
 import unittest
 from unittest import mock
 
-from disktest_core import command_builders
-from disktest_core import command_runner
-from disktest_core import models
-from disktest_core import process_supervision
-from disktest_core import runtime_errors
-from disktest_core import terminal_ui
+from disktest import command_builders
+from disktest import command_runner
+from disktest import models
+from disktest import process_supervision
+from disktest import runtime_errors
+from disktest import terminal_ui
 
 from test_native_runtime_090 import required_engine, reads, direct_target_open
 from runner_fixtures import fixture_runner

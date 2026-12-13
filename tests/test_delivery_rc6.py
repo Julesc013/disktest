@@ -58,7 +58,7 @@ class DeliveryRC6Tests(unittest.TestCase):
         self.assertTrue(read_names)
         self.assertFalse(any(name.startswith(prefix + "docs/") for name in read_names))
         self.assertFalse(any(name.startswith(prefix + "tests/") for name in read_names))
-        self.assertTrue(all(name.startswith(prefix + "disktest_core/") or
+        self.assertTrue(all(name.startswith(prefix + "source/disktest/") or
                             name[len(prefix):] in {"disktest.py", "disktest_build.py", "pyproject.toml", "README.md"}
                             for name in read_names))
         with zipfile.ZipFile(self.root / "formats" / result["formats"]["source"]) as archive:
@@ -67,7 +67,7 @@ class DeliveryRC6Tests(unittest.TestCase):
             entry = next(row for row in manifest["files"] if row["path"] == "docs/retained-transcript.txt")
             self.assertEqual(entry["sha256"], hashlib.sha256(evidence_bytes).hexdigest())
         with zipfile.ZipFile(self.root / "formats" / result["formats"]["pyz"]) as archive:
-            self.assertIn("disktest_core/engine.py", archive.namelist())
+            self.assertIn("disktest/engine.py", archive.namelist())
             self.assertFalse(any(name.startswith("docs/") for name in archive.namelist()))
 
 

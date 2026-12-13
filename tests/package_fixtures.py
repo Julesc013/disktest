@@ -8,12 +8,12 @@ ROOT = Path(__file__).resolve().parents[1]
 
 def make_package(root):
     root = Path(root)
-    package = root / "disktest_core"
+    package = root / "source/disktest"
     package.mkdir(parents=True)
     entry = ROOT / "disktest.py"
     shutil.copyfile(entry, root / "disktest.py")
     for name in ("__init__.py", "bootstrap.py", "provenance.py", "inventory_custody.py"):
-        shutil.copyfile(ROOT / "disktest_core" / name, package / name)
+        shutil.copyfile(ROOT / "source/disktest" / name, package / name)
     (package / "version.py").write_text('VERSION = "0.9.0-rc.3"\n')
     (package / "engine.py").write_text('''import json, os, sys
 from .version import VERSION

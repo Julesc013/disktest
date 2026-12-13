@@ -4,9 +4,9 @@ import io
 import unittest
 from unittest import mock
 
-from disktest_core import inventory_entry
-from disktest_core import admission, command_runner, engine, models, operator_review
-from disktest_core import runtime_errors, simulation, startup_inventory, terminal_ui
+from disktest import inventory_entry
+from disktest import admission, command_runner, engine, models, operator_review
+from disktest import runtime_errors, simulation, startup_inventory, terminal_ui
 from test_probe import LinuxFixture
 
 

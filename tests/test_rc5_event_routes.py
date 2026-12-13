@@ -9,7 +9,7 @@ import tempfile
 import unittest
 from unittest import mock
 
-from disktest_core import host, journal, models, operator_review, runtime_errors, simulation, terminal_ui
+from disktest import host, journal, models, operator_review, runtime_errors, simulation, terminal_ui
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -151,7 +151,7 @@ class CompleteHumanEventTests(unittest.TestCase):
             self.assertIn("Recording: status: close requested", stored)
 
     def test_verbose_command_preserves_exact_context_input_and_terminal_flags(self):
-        from disktest_core import events
+        from disktest import events
         captured = []
         stream = events.EventStream(captured.append, session_id="synthetic")
         started = stream.start_command("cmd-1", ["fixture", "literal argument"],
@@ -219,7 +219,7 @@ class CompleteHumanEventTests(unittest.TestCase):
         self.assertEqual([r['canonical'] for r in resolved if r['canonical']=='yes'],['yes'])
 
     def test_internal_io_typed_terminal_keeps_original_cause_and_descriptor_custody(self):
-        from disktest_core import command_runner
+        from disktest import command_runner
         ui = terminal_ui.UI("never", io.StringIO())
         seen = []
         ui.events.add_sink(seen.append)

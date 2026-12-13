@@ -18,12 +18,12 @@ from unittest import mock
 
 import threading
 import runtime_fixture
-from disktest_core import constants
-from disktest_core import control_state
-from disktest_core import journal as journal_store
-from disktest_core import process_supervision
-from disktest_core import runtime_errors
-from disktest_core import terminal_ui
+from disktest import constants
+from disktest import control_state
+from disktest import journal as journal_store
+from disktest import process_supervision
+from disktest import runtime_errors
+from disktest import terminal_ui
 
 
 

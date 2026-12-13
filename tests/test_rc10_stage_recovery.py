@@ -2,7 +2,7 @@
 import json
 import unittest
 
-from disktest_core import command_contracts, constants, models, simulation, surface_recovery
+from disktest import command_contracts, constants, models, simulation, surface_recovery
 from support.workflow import session
 
 

@@ -12,17 +12,17 @@ import unittest
 from unittest import mock
 
 import argparse
-from disktest_core import cli_schema
-from disktest_core import disk_health
-from disktest_core import engine
-from disktest_core import models
-from disktest_core import operator_review
-from disktest_core import plan_model
-from disktest_core import runtime_errors
-from disktest_core import settings
-from disktest_core import simulation
-from disktest_core import terminal_ui
-from disktest_core import text_formatting
+from disktest import cli_schema
+from disktest import disk_health
+from disktest import engine
+from disktest import models
+from disktest import operator_review
+from disktest import plan_model
+from disktest import runtime_errors
+from disktest import settings
+from disktest import simulation
+from disktest import terminal_ui
+from disktest import text_formatting
 
 
 

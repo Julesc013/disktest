@@ -3,7 +3,7 @@ import json
 import pathlib
 import tempfile
 import unittest
-from disktest_core import command_builders, dispatch, models, recovery_control, settings, simulation
+from disktest import command_builders, dispatch, models, recovery_control, settings, simulation
 from test_recovery_09 import FixtureRunner
 
 

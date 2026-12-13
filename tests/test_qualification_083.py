@@ -6,12 +6,12 @@ results are software qualification evidence, not physical hardware results.
 import copy
 import unittest
 
-from disktest_core import command_contracts
-from disktest_core import constants
-from disktest_core import execution_flow
-from disktest_core import operation_catalog
-from disktest_core import plan_model
-from disktest_core import simulation
+from disktest import command_contracts
+from disktest import constants
+from disktest import execution_flow
+from disktest import operation_catalog
+from disktest import plan_model
+from disktest import simulation
 from support.workflow import complete, environment
 
 

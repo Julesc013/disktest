@@ -18,17 +18,17 @@ from runner_fixtures import fixture_runner
 from unittest import mock
 from journal_fixtures import events, messages, stream_bytes
 import shutil
-from disktest_core import command_builders
-from disktest_core import command_contracts
-from disktest_core import command_output
-from disktest_core import constants
-from disktest_core import execution_flow
-from disktest_core import models
-from disktest_core import journal as journal_store
-from disktest_core import process_supervision
-from disktest_core import runtime_errors
-from disktest_core import simulation
-from disktest_core import terminal_ui
+from disktest import command_builders
+from disktest import command_contracts
+from disktest import command_output
+from disktest import constants
+from disktest import execution_flow
+from disktest import models
+from disktest import journal as journal_store
+from disktest import process_supervision
+from disktest import runtime_errors
+from disktest import simulation
+from disktest import terminal_ui
 
 from test_display_05 import Terminal
 from test_workflow import ModelRunner

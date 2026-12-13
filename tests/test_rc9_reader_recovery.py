@@ -11,7 +11,7 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-from disktest_core import (command_builders, command_runner, constants, models,
+from disktest import (command_builders, command_runner, constants, models,
                            process_supervision, runtime_errors, storage_state, terminal_ui)
 from test_enterprise_071 import TargetTree, block_record, synthetic_path_stats
 
@@ -195,7 +195,7 @@ class NativeSettlement(unittest.TestCase):
 
 class ExtentCompletion(unittest.TestCase):
     def test_pure_temporary_host_barrier_repeat_never_repeat_payload(self):
-        from disktest_core import simulation, surface_recovery
+        from disktest import simulation, surface_recovery
         from support.workflow import session
         class BusyBarrier(simulation.SimRunner):
             failed = False
@@ -218,7 +218,7 @@ class ExtentCompletion(unittest.TestCase):
         self.assertTrue(any(row["route"] == "persistence-repeat" and row["state"] == "attempted" for row in out.recovery_events))
 
     def test_full_workshop_extent_shapes_and_remainder(self):
-        from disktest_core import simulation, surface_recovery
+        from disktest import simulation, surface_recovery
         from support.workflow import session
         # Invented capacities with the exact field extent counts, no order IDs
         # or original serials. Every native command is synthetic.

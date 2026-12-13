@@ -87,7 +87,7 @@ def path_groups(root, commit):
         if "__pycache__" in parts or path.endswith((".pyc", ".pyo")):
             continue
         group = None
-        if path == "disktest.py" or path.startswith("disktest_core/"):
+        if path == "disktest.py" or path.startswith(("source/disktest/", "disktest_core/")):
             group = "runtime_source_hashes"
         elif path.startswith("tests/") and path.endswith(".py"):
             group = "test_source_hashes"
@@ -177,7 +177,7 @@ def classify_reference(reference, catalog):
             return {"kind": "module_association", "path": path, "observed_method_count": len(methods),
                     "scope": "Module referenced; its methods were not individually claimed for this requirement"}
         return {"kind": "test_support_or_unexecuted", "path": path}
-    if reference.startswith(("disktest_core/", "install.py")):
+    if reference.startswith(("source/disktest/", "disktest_core/", "install.py")):
         return {"kind": "implementation_reference"}
     if reference.startswith("tools/"):
         return {"kind": "tool_or_harness_reference", "scope": "Not a unit-test outcome"}

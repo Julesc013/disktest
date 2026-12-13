@@ -2,7 +2,7 @@
 import copy
 import unittest
 
-from disktest_core import disk_health
+from disktest import disk_health
 
 from test_field_06 import capture
 

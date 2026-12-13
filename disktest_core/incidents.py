@@ -97,3 +97,112 @@ class Budget:
             raise runtime_errors.CheckError("Fault-recovery request or elapsed allowance exhausted")
         item.subrequests += 1
         return min(float(max_seconds), remaining)
+
+
+@dataclass(frozen=True)
+class Exposure:
+    """One immutable, preselected, nonoverlapping set of aligned requests."""
+    epoch: str
+    path: str
+    generation: int
+    mode: str
+    method: str
+    load: str
+    logical: int
+    ranges: tuple
+
+    def __post_init__(self):
+        labels = (self.epoch, self.path, self.mode, self.method, self.load)
+        if (not all(isinstance(value, str) and value for value in labels)
+                or type(self.generation) is not int or self.generation < 0
+                or type(self.logical) is not int or self.logical <= 0
+                or not isinstance(self.ranges, tuple) or not self.ranges):
+            raise ValueError("Incomplete observation recipe")
+        end = 0
+        for extent in self.ranges:
+            if not isinstance(extent, tuple) or len(extent) != 2:
+                raise ValueError("Expected an immutable offset and length")
+            start, length = extent
+            if (type(start) is not int or type(length) is not int or start < end or length <= 0
+                    or start % self.logical or length % self.logical):
+                raise ValueError("Overlapping, unordered or unaligned observation ranges")
+            end = start + length
+
+
+@dataclass(frozen=True)
+class Sample:
+    slot: int
+    attempt: int
+    source: str
+    status: str
+
+
+@dataclass(frozen=True)
+class Window:
+    recipe: Exposure
+    number: int
+    samples: tuple
+    separation: str = ""
+    reset: bool = False
+
+
+def exposure_counts(window):
+    """Reconcile by planned slot and native identity, independent of arrival order."""
+    ranges = window.recipe.ranges
+    slots, sources = {}, {}
+    conflict = False
+    for sample in window.samples:
+        if (type(sample.slot) is not int or not 0 <= sample.slot < len(ranges)
+                or type(sample.attempt) is not int or sample.attempt < 0
+                or not isinstance(sample.source, str) or not sample.source):
+            conflict = True
+            continue
+        key = sample.slot, sample.attempt
+        if slots.setdefault(key, sample) != sample or sources.setdefault(sample.source, sample) != sample:
+            conflict = True
+    first = {i: s for (i, attempt), s in slots.items() if attempt == 0 and s.status in ("exact", "error")}
+    failed = sorted(i for i, s in first.items() if s.status == "error")
+    return {"planned": len(ranges), "observed": len(first), "failed": len(failed),
+            "missing": len(ranges) - len(first), "failed_slots": failed,
+            "planned_bytes": sum(length for _, length in ranges),
+            "affected_bytes": sum(ranges[i][1] for i in failed),
+            "retries": sum(attempt > 0 for _, attempt in slots),
+            "complete": not conflict and not window.reset and len(first) == len(ranges)
+                        and all(s.status in ("exact", "error") for s in slots.values())}
+
+
+def trend(windows, *, disqualified=False):
+    """Describe all matched observations. A candidate still needs independent proof."""
+    if disqualified:
+        return "adverse"
+    ordered = sorted(windows, key=lambda w: w.number)
+    if not ordered or any(type(w.number) is not int or w.number != i for i, w in enumerate(ordered)):
+        return "incomplete"
+    if any(w.recipe != ordered[0].recipe for w in ordered):
+        return "incomparable"
+    prior, counts, previous_bad = set(), [], set()
+    for window in ordered:
+        audit = exposure_counts(window)
+        sources = {sample.source for sample in window.samples}
+        if not audit["complete"] or prior.intersection(sources):
+            return "incomplete"
+        prior.update(sources)
+        current = set(audit["failed_slots"])
+        if (counts and not counts[-1] and current or
+                any(s.attempt and s.status == "error" and s.slot not in current for s in window.samples)):
+            return "relapse"
+        if counts and len(current) <= counts[-1] and current - previous_bad:
+            return "new-region"
+        previous_bad = current
+        counts.append(len(current))
+    if len(counts) < 2:
+        return "initial"
+    if counts[-2:] == [0, 0]:
+        witness = ordered[-1].separation
+        if (not isinstance(witness, str) or not witness or witness in prior
+                or any(w.separation == witness for w in ordered[:-1])):
+            return "unseparated"
+        return "stable-candidate"
+    if any(b > a for a, b in zip(counts, counts[1:])):
+        return "deteriorating"
+    return "improving" if counts[-1] < counts[-2] else "persistent"

@@ -19,16 +19,18 @@ from . import value_parsing
 from . import version as version_module
 
 
-def required_tools(device, config, profile):
+def required_tools(device, config, profile, steps=None):
     if profile == "inventory":
         return set()
     # The independent ioctl and /proc consumer backends are internal fallbacks.
     # Signature discovery is needed for mutations, not for an ordinary read.
     needed = {"lsblk", "smartctl"}
-    policy = derive_policy(device, config)
-    effective = config if policy.profile == profile else dataclasses.replace(config, profile=profile)
-    policy = policy if effective is config else derive_policy(device, effective)
-    for step in build_plan(device, effective, policy):
+    if steps is None:
+        policy = derive_policy(device, config)
+        effective = config if policy.profile == profile else dataclasses.replace(config, profile=profile)
+        policy = policy if effective is config else derive_policy(device, effective)
+        steps = build_plan(device, effective, policy)
+    for step in steps:
         needed.update(operation_tools(device, config, step.key))
     return needed
 
@@ -239,7 +241,7 @@ def derive_policy(device, config):
     return policy
 
 
-def step_command_rows(device, config, key, policy=None):
+def step_command_rows(device, config, key, policy=None, steps=None):
     """Ordered preview rows; conditional/repeated/internal work stays explicit."""
     policy = policy or derive_policy(device, config)
     config = settings_module.step_config(config, key)
@@ -266,7 +268,7 @@ def step_command_rows(device, config, key, policy=None):
             add(None, "Inventory only: collect available read-only evidence; no qualification lock, data pin or workload is acquired")
             return rows
         add(None, "Require confirmed work-order/intended-system checks, then verify tools, destructive authorization and audited target identity")
-        if "fio" in required_tools(device, config, policy.profile):
+        if "fio" in required_tools(device, config, policy.profile, steps):
             add(["fio", "--version"], "Verify this executable is Flexible I/O Tester")
         if policy.profile != "inventory":
             add(None, "Acquire the physical-device lock, then perform the fresh safety gate")
@@ -417,9 +419,9 @@ def local_remedy_disclosure(envelope):
 def command_plan(device, config, policy, steps=None):
     # Command rows share one detached base during this single synchronous projection.
     config = settings_module.step_config(config, None)
-    stages = [command_builders.PlanStage("preflight", "Final safety and tool checks", False,
-                        step_command_rows(device, config, "preflight", policy))]
     steps = steps if steps is not None else build_plan(device, config, policy)
+    stages = [command_builders.PlanStage("preflight", "Final safety and tool checks", False,
+                        step_command_rows(device, config, "preflight", policy, steps))]
     envelope = local_remedy_envelope(device, config, policy, steps)
     for step in steps:
         rows = step_command_rows(device, config, step.key, policy)
@@ -633,6 +635,33 @@ def build_plan(device, config, policy=None):
     return [row for row in operation_states(device, config, policy) if row.state == "ON"]
 
 
+@dataclasses.dataclass(frozen=True)
+class ApprovedProcedure:
+    """Detached decision rows. Every consumer gets its own mutable display copy."""
+
+    digest: str
+    rows: tuple
+    requirements: frozenset
+
+    def operations(self):
+        return [models.Step(*row) for row in self.rows]
+
+    def selected(self):
+        return [row for row in self.operations() if row.state == "ON"]
+
+
+def approved_procedure(config):
+    procedure = getattr(config, "_approved_procedure", None)
+    if procedure is not None and procedure.digest == config.approved_plan_digest:
+        return procedure
+    return None
+
+
+def reviewed_rows(device, config, policy):
+    procedure = approved_procedure(config)
+    return procedure.operations() if procedure else operation_states(device, config, policy)
+
+
 def plan_fingerprint(device, config, policy=None, steps=None):
     """Approval binds facts, policy, effects, parameters, backends and exact argv."""
     policy = policy or derive_policy(device, config)
@@ -673,7 +702,14 @@ def approve_plan(device, config, policy=None, steps=None):
             code = record.get("code") if isinstance(record, dict) else None
             if code not in candidates or not admission.validate_exception(device, config, candidates[code]):
                 raise runtime_errors.CheckError("Exception is expired, changed or no longer applicable; review and confirm it again before Start")
-    config.approved_plan_digest = plan_fingerprint(device, config, policy, steps)
+    policy = policy or derive_policy(device, config)
+    rows = operation_states(device, config, policy)
+    selected = [row for row in rows if row.state == "ON"]
+    if steps is not None and list(steps) != selected:
+        raise runtime_errors.AuthorityConflict("The displayed procedure differs from current eligible operations")
+    config.approved_plan_digest = plan_fingerprint(device, config, policy, selected)
+    config._approved_procedure = ApprovedProcedure(config.approved_plan_digest,
+        tuple(dataclasses.astuple(row) for row in rows), plan_requirements(device, config, policy))
     if config.exceptions:
         config._exception_activation = {"pid": os.getpid(), "uid": os.getuid(),
             "binding": admission._exception_binding(device, config), "plan_digest": config.approved_plan_digest,

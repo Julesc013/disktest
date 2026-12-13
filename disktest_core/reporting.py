@@ -61,11 +61,12 @@ class QualificationFile(journal_store.EvidenceLog):
 def operation_evidence_projection(device, config, policy, outcome):
     """Expose independent facts from the existing plan/gates and evidence model."""
     defaults = plan_model._default_operation_keys(device, config, policy)
-    required = plan_model.plan_requirements(device, config, policy)
+    procedure = plan_model.approved_procedure(config)
+    required = procedure.requirements if procedure else plan_model.plan_requirements(device, config, policy)
     stages = {item["step"]: item for item in outcome.completion_records if item.get("kind") == "stage"}
     results = {item["key"]: item["status"] for item in outcome.stage_results}
     rows = []
-    for row in plan_model.operation_states(device, config, policy):
+    for row in plan_model.reviewed_rows(device, config, policy):
         tools = plan_model.operation_tools(device, config, row.key)
         completion = stages.get(row.key)
         rows.append({"operation": row.key, "effect": row.effect,
@@ -104,7 +105,7 @@ def result_guidance(device, config, policy, outcome, command_result=None):
     missing_tools = sorted({tool for key in outcome.required_missing if key in operation_catalog.OPERATION_BY_KEY
                             for tool in plan_model.operation_tools(device, config, key)
                             if config.tool_snapshot is not None and not config.tool_snapshot.get(tool, False)})
-    unavailable = [step.title + ": " + step.reason for step in plan_model.operation_states(device, config, policy)
+    unavailable = [step.title + ": " + step.reason for step in plan_model.reviewed_rows(device, config, policy)
                    if step.key in outcome.required_missing and step.state != "ON" and step.reason]
     reason = (primary or concrete or details or unavailable or
               ["Still required: " + "; ".join(missing) if missing else

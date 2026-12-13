@@ -57,7 +57,8 @@ class Execution:
         self._stage_terminals = set()
         self._stage_host_io_attempted = False
         self.policy = plan_model.derive_policy(device, config)
-        self.plan = plan_model.build_plan(device, config, self.policy)
+        procedure = plan_model.approved_procedure(config)
+        self.plan = procedure.selected() if procedure else plan_model.build_plan(device, config, self.policy)
         self._reviewed_layout = usage_module.layout_binding(device)
         self._plans_mutation = any(step.mutation for step in self.plan)
         self.outcome = result_model.Outcome(limitations=list(dict.fromkeys(list(self.policy.limitations) + list(getattr(self.policy, "acceptance_gaps", [])))),
@@ -107,7 +108,7 @@ class Execution:
         self.recovery_journal = None
         self._recovery_notice = ""
         self.finalization = runtime_errors.FinalizationReport()
-        self.required_steps = set(plan_model.plan_requirements(device, config, self.policy))
+        self.required_steps = set(procedure.requirements if procedure else plan_model.plan_requirements(device, config, self.policy))
         self.runner.interactive = self.ui.interactive_control_available()
         self._previous_observer_ports = (self.runner.resume_check, self.runner.tick_check,
                                          getattr(self.runner, "reader_clear_check", None))
@@ -1838,7 +1839,7 @@ class Execution:
                 raise runtime_errors.CheckError("This procedure erases data: explicit --allow-destructive or interactive start authorization is required")
             if not self.runner.simulated and not self.config.audited and not (self.config.expect_serial or self.config.expect_id):
                 raise runtime_errors.CheckError("Argument-mode mutation requires --expect-serial or --expect-id matching this target")
-        tools_needed = plan_model.required_tools(self.device, self.config, profile)
+        tools_needed = plan_model.required_tools(self.device, self.config, profile, self.plan)
         if any(step.key == "remove" for step in self.plan) and (self.config.remove != "scsi" or not self.config.hotplug_confirmed or not self.config.slot):
             raise runtime_errors.CheckError("Only explicit confirmed local SCSI hotplug removal is automated")
         missing = sorted(t for t in tools_needed if not self.runner.available(t))

@@ -208,6 +208,26 @@ def print_evidence_destinations(config, ui, qualifying):
             role="secondary", minimum=minimum)
 
 
+def _print_coverage(device, policy, selected_keys, ui):
+    """Show the planned scope in both the summary and the standalone operation view."""
+    if policy.profile == "hdd":
+        full_size = "%s (%s bytes)" % (text_formatting.readable_bytes(device.size), format(device.size, ","))
+        if "compare" in selected_keys:
+            coverage = "Full zero write and readback comparison: " + full_size
+        elif "zero" in selected_keys:
+            coverage = "Full zero write: %s; %s" % (full_size,
+                "additional full read selected" if "read" in selected_keys else "full readback off")
+        elif "read" in selected_keys:
+            coverage = "Full logical read: %s; no full write selected" % full_size
+        else:
+            coverage = "No full-capacity pass selected"
+        ui.field("Coverage", coverage, role="strong")
+        if "zero" in selected_keys and "compare" not in selected_keys:
+            ui.text("Written bytes count after persistence; a write is not read verification.", role="secondary")
+    elif policy.profile == "ssd":
+        ui.field("Coverage", "Requires verified samples + full read; not a full-capacity write.", role="strong")
+
+
 def print_plan(device, config, policy, steps, ui, commands=False, proposal=False):
     ui.section("Proposed procedure (not yet approved)" if proposal else "Procedure for this drive")
     ui.field("Procedure", plan_model.plan_name(policy.profile, device, steps, policy.required_keys), role="strong")
@@ -258,22 +278,7 @@ def print_plan(device, config, policy, steps, ui, commands=False, proposal=False
         ui.field("Conditional write domain", domain, role="danger")
         ui.field("Additional write ceiling", ceiling, role="danger")
         ui.text("Only after repeated exact failure, fresh authority and health, verified cleanup and durable job history. Both barriers, zero-pattern comparison and three exact reads are required.", role="secondary")
-    if policy.profile == "hdd":
-        full_size = "%s (%s bytes)" % (text_formatting.readable_bytes(device.size), format(device.size, ","))
-        if "compare" in selected_keys:
-            coverage = "Full zero write and readback comparison: " + full_size
-        elif "zero" in selected_keys:
-            coverage = "Full zero write: %s; %s" % (full_size,
-                "additional full read selected" if "read" in selected_keys else "full readback off")
-        elif "read" in selected_keys:
-            coverage = "Full logical read: %s; no full write selected" % full_size
-        else:
-            coverage = "No full-capacity pass selected"
-        ui.field("Coverage", coverage, role="strong")
-        if "zero" in selected_keys and "compare" not in selected_keys:
-            ui.text("Written bytes count after persistence; a write is not read verification.", role="secondary")
-    elif policy.profile == "ssd":
-        ui.field("Coverage", "Requires verified samples + full read; not a full-capacity write.", role="strong")
+    _print_coverage(device, policy, selected_keys, ui)
     for row in states:
         if row.key in ("short", "long") and row.state == "UNSUPPORTED":
             ui.field("Self-test", "%s unsupported: %s" % (row.key, row.reason), role="warning")
@@ -329,7 +334,9 @@ def print_operation_details(device, config, policy, ui):
     """Project all evaluated operations, without inferring evidence or authority."""
     ui.section("Operation scope and dependencies")
     ui.text("Selected preferences are not completed coverage. OFF, BLOCKED, UNSUPPORTED and PROHIBITED required work leaves an acceptance gap.", role="secondary")
-    for index, row in enumerate(plan_model.operation_states(device, config, policy), 1):
+    states = plan_model.operation_states(device, config, policy)
+    _print_coverage(device, policy, {row.key for row in states if row.state == "ON"}, ui)
+    for index, row in enumerate(states, 1):
         selected = config.step_overrides.get(row.key, "auto")
         disposition = "required" if row.required else "optional"
         if row.condition:

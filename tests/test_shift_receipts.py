@@ -49,6 +49,14 @@ class ElapsedShift(unittest.TestCase):
         journal.unlink()
         self.assertNotEqual(self.invoke("--inspect").returncode, 0)
 
+    def test_relative_parent_is_resolved_before_supplying_any_storage_path(self):
+        child = self.batch.parent / "child"
+        child.mkdir()
+        self.batch = child / ".." / "roster"
+        result = self.invoke("--width", "1", "--seconds", "0")
+        self.assertEqual(result.returncode, 0, result.stderr[-500:])
+        self.assertEqual(self.invoke("--inspect").returncode, 0)
+
     def test_no_device_argument_or_implicit_long_run(self):
         for args in (("--device", "anything"), (), ("--width", "17", "--seconds", "0"),
                      ("--seconds", "-1"), ("--seconds", "1", "--interval", "0")):

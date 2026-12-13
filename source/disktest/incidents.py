@@ -1,6 +1,7 @@
 """Bounded incident accounting. No target authority is created here."""
 from dataclasses import dataclass, field, fields
 import contextlib
+import math
 import time
 from typing import List
 
@@ -109,10 +110,13 @@ class Budget:
             remaining = min(remaining, self.limits["fault_total_seconds"] - self.total - elapsed)
         return max(0.0, remaining)
 
+    def _region_allowed(self, item, write):
+        bounded = write or item.writes > 0 or "fault_regions" in self.restrictions
+        return not bounded or item.ordinal <= self.limits["fault_regions"]
+
     def eligibility(self, item, write=False):
         remaining = self.remaining(item, write=write)
-        bounded = write or item.writes > 0 or "fault_regions" in self.restrictions
-        if bounded and item.ordinal > self.limits["fault_regions"]:
+        if not self._region_allowed(item, write):
             return dispatch.Eligibility("region-limit", "Region exceeds the approved investigation scope")
         if remaining <= 0:
             return dispatch.Eligibility("deadline", "Investigation time allowance exhausted")
@@ -132,7 +136,13 @@ class Budget:
         item.writes += int(write)
 
     def request(self, item, max_seconds):
+        # The final charged round can require several operations (a write,
+        # barrier and comparison). Never debit another round for its settlement.
         remaining = self.remaining(item)
+        if not item.rounds or not self._region_allowed(item, False):
+            raise runtime_errors.CheckError("Request lacks a charged in-scope investigation turn")
+        if type(max_seconds) not in (int, float) or max_seconds <= 0 or not math.isfinite(max_seconds):
+            raise runtime_errors.CheckError("A request needs a finite positive supervision interval")
         if remaining <= 0 or item.subrequests >= MAX_SUBREQUESTS:
             raise runtime_errors.CheckError("Fault-recovery request or elapsed allowance exhausted")
         item.subrequests += 1

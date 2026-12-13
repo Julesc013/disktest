@@ -160,6 +160,8 @@ class RecoveryController:
                     if route.kind == "cooling":
                         raise runtime_errors.OperatorQuit("Operator confirmed quit while the temperature remained above the stop threshold")
                     raise dispatch.RecoveryDenied("Optional recovery was declined; original evidence retained")
+                # Time, custody or output health may change while asking.
+                self.require_eligible(route)
             else:
                 route.decision = True
                 self.event(route, "accepted", mode="auto")
@@ -180,6 +182,14 @@ class RecoveryController:
             yield
         finally:
             self.active_route = previous
+
+    def _check_live_gate(self, route, check):
+        try:
+            with self.safety():
+                check()
+        except BaseException as exc:
+            self.event(route, "not-admitted", reason=str(exc))
+            raise
 
     def dispatch(self, route, argv, callback, before_launch=None, repeat_reason=""):
         if route.kind == "surface-resume":
@@ -217,14 +227,13 @@ class RecoveryController:
         else:
             validate_recovery_command(argv)
         self.require_eligible(route)
+        asking = route.decision is None and self.config.recovery == "ask"
         if before_launch is not None:
-            try:
-                with self.safety():
-                    before_launch()
-            except BaseException as exc:
-                self.event(route, "not-admitted", reason=str(exc))
-                raise
+            self._check_live_gate(route, before_launch)
         self.authorize(route)
+        if asking and before_launch is not None:
+            self._check_live_gate(route, before_launch)
+            self.require_eligible(route)
         arguments = tuple(argv)
         repeated = route.attempted_argv.count(arguments)
         if repeated:

@@ -1459,8 +1459,9 @@ class Execution:
             return False
         with self.fault_budget.investigation(item):
             route.deadline_monotonic = time.monotonic() + self.fault_budget.remaining(item)
-            if not self.fault_budget.eligibility(item).allowed:
-                self.incident_notice(item, "unresolved", "Fault investigation allowance exhausted")
+            choice = self.fault_budget.eligibility(item)
+            if not choice.allowed:
+                self.incident_notice(item, "unresolved", choice.reason, reason_code=choice.reason_code)
                 return False
             try:
                 self.recovery.authorize(route)

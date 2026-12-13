@@ -145,3 +145,49 @@ class ProcedureSelectionTests(unittest.TestCase):
         self.assertIn("post", outcome.completed)
         self.assertEqual(outcome.assessment.public_verdict.value, "FAIL")
         self.assertTrue(any("197 increased: 0 -> 2" in s for s in outcome.failures))
+
+
+class InitialMediaRestrictionTests(unittest.TestCase):
+    """T10-43. Initial adverse evidence must leave safe diagnostics reachable."""
+
+    def test_unchanged_current_pending_retains_rejection_and_approved_diagnostics(self):
+        from disktest import command_contracts
+        run = execution_flow.Execution(*environment("ata-pending"))
+        outcome = run.execute()
+        self.assertEqual(outcome.assessment.public_verdict.value, "FAIL")
+        self.assertEqual([row["key"] for row in outcome.stage_results if row["attempted"]],
+                         ["baseline", "short", "long", "post"])
+        self.assertEqual(set(outcome.completed), {"baseline", "short", "long", "post"})
+        self.assertEqual([argv[argv.index("-t") + 1] for argv in run.runner.history
+                          if argv[0] == "smartctl" and "-t" in argv], ["short", "long"])
+        self.assertFalse(any(command_contracts.command_effect(argv) in ("payload-write", "metadata", "deallocate")
+                             for argv in run.runner.history))
+        self.assertTrue(run.evidence.current_post())
+        self.assertTrue(outcome.media_failed)
+        self.assertEqual(outcome.written_bytes, 0)
+
+    def test_explicit_omission_does_not_enable_either_self_test(self):
+        run = execution_flow.Execution(*environment("ata-pending", self_test="none"))
+        outcome = run.execute()
+        self.assertEqual(set(outcome.completed), {"baseline", "post"})
+        self.assertEqual(outcome.assessment.public_verdict.value, "FAIL")
+        self.assertFalse(any("-t" in argv for argv in run.runner.history))
+
+    def test_new_counter_during_recheck_never_starts_diagnostics(self):
+        run = execution_flow.Execution(*environment("ata-pending"))
+        original = run.check_health_delta
+        observations = []
+
+        def growing(health, baseline=None):
+            observations.append(health)
+            if len(observations) > 1:
+                health = dict(health, attributes={**health["attributes"], "197": 5})
+            return original(health, baseline)
+
+        with patch.object(run, "check_health_delta", growing):
+            outcome = run.execute()
+        self.assertGreaterEqual(len(observations), 2)
+        self.assertFalse(any("-t" in argv for argv in run.runner.history))
+        self.assertEqual(outcome.assessment.public_verdict.value, "FAIL")
+        self.assertEqual(outcome.written_bytes, 0)
+        self.assertIn("post", outcome.completed)

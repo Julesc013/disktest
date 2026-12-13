@@ -218,6 +218,36 @@ raise SystemExit(engine.main(sys.argv[1:]))
 ''' % (str(ROOT / 'source'), str(ROOT / 'tests'), variant)
 
 
+class PromptSupervisionTests(unittest.TestCase):
+    def controlled(self, ready):
+        clock = [0.0]
+        session = ControlPTY.__new__(ControlPTY)
+        session.eof = False
+        session.buffer = b""
+        def drain(interval):
+            clock[0] += 1.0
+            session.buffer += b"waiting\n"
+            if clock[0] == ready:
+                session.buffer += b"Next action [Continue]:"
+        session.drain = drain
+        return session, clock
+
+    def test_slow_answerable_stage_warns_once_and_remains_observable(self):
+        session, clock = self.controlled(19)
+        with mock.patch.object(time, "monotonic", side_effect=lambda: clock[0]), \
+                mock.patch.object(sys, "stderr", io.StringIO()) as messages:
+            self.assertEqual(session.wait("Next action [Continue]:"), len(session.buffer))
+            self.assertEqual(messages.getvalue().count("Slow PTY prompt"), 1)
+        self.assertEqual(clock[0], 19)
+
+    def test_background_output_never_renews_an_explicit_hard_deadline(self):
+        session, clock = self.controlled(30)
+        with mock.patch.object(time, "monotonic", side_effect=lambda: clock[0]):
+            with self.assertRaises(AssertionError):
+                session.wait("Next action [Continue]:", timeout=7)
+        self.assertEqual(clock[0], 7)
+
+
 class DebugControlFinishing(unittest.TestCase):
     def session(self, args, **options):
         result = ControlPTY(args, **options)

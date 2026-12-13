@@ -1411,6 +1411,31 @@ class Execution:
             self.outcome.path_fault = True
         raise runtime_errors.CheckError(reason)
 
+    def separate_read_gap(self, owner, result, start, length):
+        """Attribute an independent failure without launching recursive recovery."""
+        observed = surface_recovery.checked_extent(result.argv, self.device.logical)
+        if (observed is None or observed.mode != "read" or observed.endpoint != self.target()
+                or (observed.offset, observed.length) != (start, length)
+                or not (start + length <= owner.start or owner.end <= start)
+                or not surface_recovery.incident_read_eligible(result, self.device.logical, self.runner)):
+            return False
+        self.evidence.source(result, successful=False)
+        source = result.provenance.command_id
+        # The parent paid for its issued request. The child records the
+        # unproved interval and origin, with no independent launch or credit.
+        other = self.fault_budget.incident(owner.epoch, start, length, self.device.size)
+        other.sources.append(source)
+        reason = "Independent read remains unverified: bytes %d through %d" % (start, start + length - 1)
+        self.finding("surface-count" if result.returncode == 0 else "path-or-media",
+                     reason, evidence=command_contracts.command_evidence(result))
+        self.outcome.limitations.append(reason)
+        self.incident_notice(other, "unresolved", reason, parent=owner.identifier, source=source)
+        self.gate()
+        self.kernel_evidence()
+        return (owner.epoch == self.evidence.target.epoch and not self.outcome.path_fault
+                and not self.outcome.media_failed and not self.outcome.stopped_unsafe
+                and (self.runner.simulated or getattr(self, "_kernel_observation", None) is not None))
+
     def continue_read_holes(self, item, route, original, scope, start, length, target):
         """Preserve an unresolved range and prove only independent read spans.
 
@@ -1430,9 +1455,9 @@ class Execution:
                 break
             result, valid = self.fault_read_attempt(item, route, original, offset, count)
             if not valid:
-                # A new unresolved span is not proof of isolated damage.
-                self.incident_notice(item, "unresolved", "A separate read extent also failed; stop affected workload")
-                return False
+                if not self.separate_read_gap(item, result, offset, count):
+                    return False
+                continue
             self.record_range("read", offset, count, result, target)
             self._stage_sources.append(result)
             accepted += count
@@ -1489,7 +1514,9 @@ class Execution:
         result, valid = self.fault_read_attempt(item, route, original, *plan.advance)
         if not valid:
             self.incident_notice(item, "unresolved", "Independent read failed before the deferred check")
-            return False
+            # The reserved control remains useful, but can no longer close
+            # this incident. No subdivision or stable streak has been proved.
+            return self.separate_read_gap(item, result, *plan.advance)
         self.accept_replacement(result, target, mode)
         accepted.append(result)
         self.gate()
@@ -1629,12 +1656,15 @@ class Execution:
                 result, valid = self.fault_read_attempt(item, route, original, s, n)
                 if not valid:
                     self.incident_notice(item, "unresolved", "An independent remainder could not be verified")
-                    return False
+                    if not self.separate_read_gap(item, result, s, n):
+                        return False
+                    stable.clear()
+                    continue
                 self.accept_replacement(result, target, scope.mode)
                 accepted.append(result)
             if len(stable) < incidents.STABILITY:
                 self.incident_notice(item, "unresolved", "Independent validation did not establish stability")
-                return scope.mode == "read" and self.retain_read_gap(item, start, length, scope.length - length)
+                return scope.mode == "read" and self.retain_read_gap(item, start, length, bool(accepted))
             if not accepted or not self.fault_budget.eligibility(item).allowed:
                 self.incident_notice(item, "unresolved", "No independent challenge control or remaining allowance")
                 return False
@@ -1642,7 +1672,7 @@ class Execution:
             result, valid = self.check_suspect_range(item, route, original, recipe, separator)
             if not valid or item.trend != "stable-candidate":
                 self.incident_notice(item, "unresolved", "Later verification did not establish sustained recovery")
-                return scope.mode == "read" and self.retain_read_gap(item, start, length, scope.length - length)
+                return scope.mode == "read" and self.retain_read_gap(item, start, length, bool(accepted))
             accepted.append(result)
             self.gate()
             post_health = getattr(self.probe, "last_smart_result", None)

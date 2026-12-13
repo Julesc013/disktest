@@ -102,6 +102,7 @@ class JobHistory:
         self.local_authorities = {}
         self.closed_cleanly = False
         self.prepared_sha256 = None
+        self.decision_reconciled = False
         self.file = HistoryFile()
         directory = state_directory(config, self.identity, runner.simulated)
         self.path = str(directory / ("job-" + self.job_id + ".job.jsonl"))
@@ -430,15 +431,15 @@ def commit_decision(history, execution, journals):
     path = Path(history.path).with_suffix(".decision.json")
     identity = history.identity
 
-    def publish():
-        def guard(parent, status):
-            if status.st_uid != identity["uid"] or (status.st_dev, status.st_ino) != history.parent_identity:
-                raise runtime_errors.CheckError("Job directory changed before decision")
-            backing = log_backing.log_directory_guard(parent, status, history.device, simulated=history.runner.simulated)
-            if not isinstance(backing, dict) or backing.get("volatile"):
-                raise runtime_errors.CheckError("Final decision requires persistent host storage")
-            return backing
+    def guard(parent, status):
+        if status.st_uid != identity["uid"] or (status.st_dev, status.st_ino) != history.parent_identity:
+            raise runtime_errors.CheckError("Job directory changed before decision")
+        backing = log_backing.log_directory_guard(parent, status, history.device, simulated=history.runner.simulated)
+        if not isinstance(backing, dict) or backing.get("volatile"):
+            raise runtime_errors.CheckError("Final decision requires persistent host storage")
+        return backing
 
+    def publish():
         staged = HistoryFile(isolated=False)
         parent = None
         try:
@@ -464,7 +465,43 @@ def commit_decision(history, execution, journals):
                 os.close(parent)
             staged.close()
 
-    committed = process_supervision.supervised_io("Commit qualification decision", publish, timeout=30.0)
+    def reconcile():
+        # A lost response is not permission to dispatch or publish again.
+        # Re-open through the verified directory, synchronize the namespace
+        # and independently parse the full job and its one final decision.
+        parent = destinations.open_verified_parent(path, identity)
+        try:
+            guard(parent, os.fstat(parent))
+            try:
+                os.stat(path.name + ".pending", dir_fd=parent, follow_symlinks=False)
+            except FileNotFoundError:
+                pass
+            else:
+                raise runtime_errors.CheckError("Publication still has an unresolved pending entry")
+            os.fsync(parent)
+            report = inspect_job(history.path, identity, device=history.device,
+                                 simulated=history.runner.simulated, include_sample=False)
+            if (report["status"] != "closed" or report["decision"] != record
+                    or report["last_sha256"] != history.digest
+                    or os.readlink("/proc/self/fd/" + str(parent)) != str(path.parent)):
+                raise runtime_errors.CheckError("Retained decision does not match the prepared result")
+            return report["decision"]["decision_id"]
+        finally:
+            os.close(parent)
+
+    try:
+        committed = process_supervision.supervised_io("Commit qualification decision", publish, timeout=30.0)
+    except runtime_errors.CheckError as exc:
+        # Explicit worker errors, cancellation and custody faults are not
+        # missing replies. Never suppress them through a historical read.
+        if type(exc) is not runtime_errors.CheckError or hasattr(exc, "local_io_details"):
+            raise
+        try:
+            committed = process_supervision.supervised_io("Reconcile qualification decision", reconcile, timeout=30.0)
+        except (OSError, runtime_errors.CheckError) as error:
+            raise runtime_errors.CheckError("Decision acknowledgement lost (%s). Verification failed: %s" %
+                                            (exc, error)) from error
+        history.decision_reconciled = True
     if committed != record["decision_id"]:
         raise runtime_errors.CheckError("Decision acknowledgement differs")
     return record

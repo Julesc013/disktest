@@ -1100,6 +1100,8 @@ def _main(argv=None):
             # Post-close delivery is intentionally outside the closed file's
             # event range. It is never manufactured by the isolated writer.
             receipts = []
+            if pending is not None and getattr(pending[2], "decision_reconciled", False):
+                receipts.append("Decision acknowledgement recovered from the verified job and decision files.")
             if current_log.closed_cleanly:
                 receipts.append("Log saved and synchronized: " + current_log.path
                                 + "\nFinal synchronized sequence: " + str(current_log.last_synchronized_sequence))

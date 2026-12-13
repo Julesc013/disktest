@@ -85,6 +85,17 @@ def final_observation_order(observations, source_id, *, detached=False):
     return position, last
 
 
+def validate_barrier_commands(commands, scope, target):
+    """Check both endpoint bindings independently of the command builder."""
+    if len(commands) != 2 or commands[0] != ["blockdev", "--flushbufs", scope["endpoint"]]:
+        raise runtime_errors.CheckError("Persistence needs the exact endpoint buffer barrier")
+    expected = (["nvme", "flush", target.controller, "-n", str(target.nsid)] if target.protocol == "nvme" else
+                ["sg_sync", target.sg or target.path] if target.protocol == "scsi" or target.sg else
+                ["hdparm", "-F", scope["parent_endpoint"]])
+    if commands[1] != expected:
+        raise runtime_errors.CheckError("Persistence needs the current device's hardware barrier")
+
+
 def validate_range_completion(kind, start, length, sources, scope, target, step=""):
     """Check native meaning separately from status, range arithmetic and ownership."""
     if any(not isinstance(item, models.CommandResult) for item in sources):
@@ -92,14 +103,7 @@ def validate_range_completion(kind, start, length, sources, scope, target, step=
     for result in sources:
         command_contracts.validate_command_contract(result.argv)
     if kind in ("persist", "deallocate"):
-        barriers = sources[-2:]
-        if len(barriers) != 2 or barriers[0].argv != ["blockdev", "--flushbufs", scope["endpoint"]]:
-            raise runtime_errors.CheckError("Persistence needs the exact endpoint buffer barrier")
-        expected = (["nvme", "flush", target.controller, "-n", str(target.nsid)] if target.protocol == "nvme" else
-                    ["sg_sync", target.sg or target.path] if target.protocol == "scsi" or target.sg else
-                    ["hdparm", "-F", scope["parent_endpoint"]])
-        if barriers[1].argv != expected:
-            raise runtime_errors.CheckError("Persistence needs the current device's hardware barrier")
+        validate_barrier_commands([row.argv for row in sources[-2:]], scope, target)
         if kind == "persist":
             if len(sources) != 2:
                 raise runtime_errors.CheckError("Persistence barrier evidence has an unexpected command")

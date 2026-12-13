@@ -10,6 +10,10 @@ from . import dispatch, models, runtime_errors
 LIMITS = {"fault_rounds": 10, "fault_write_rounds": 10, "fault_incident_seconds": 1800,
           "fault_regions": 64, "fault_total_seconds": 14400}
 STABILITY = 3
+# Two failed confirmations, an isolated reproduction, a correction round,
+# exact verification and at least one independent control. Interior blocks
+# require a second control. The live request scope determines the final cost.
+MIN_CORRECTION_ROUNDS = 2 + 1 + 1 + STABILITY + 1
 MAX_SUBREQUESTS = 64
 READ_CEILINGS = ("fault_rounds", "fault_incident_seconds", "fault_total_seconds", "fault_regions")
 DEFAULTS = {item.name: item.default for item in fields(models.ProcedureSelections) if item.name in LIMITS}

@@ -374,8 +374,9 @@ def local_remedy_envelope(device, config, policy, steps):
     physical = device.physical
     if (policy.profile not in ("hdd", "ssd") or policy.allowed_operations or policy.reasons
             or policy.transfer_required or policy.acceptance_gaps or config.preserve_data
+            or config.fault_rounds < incidents.MIN_CORRECTION_ROUNDS
             or active.recovery != "auto" or any(limit <= 0 for limit in (
-                config.fault_rounds, config.fault_write_rounds, config.fault_regions,
+                config.fault_write_rounds, config.fault_regions,
                 config.fault_incident_seconds, config.fault_total_seconds))
             or not required <= keys or "zero" in keys or "compare" in keys
             or device.readonly or device.protocol not in ("ata", "scsi")

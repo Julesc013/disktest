@@ -213,7 +213,8 @@ def correction_checks(engine, item, original, target, start, length, *, charged=
     for lo, count in ((start, length), *siblings):
         surface_recovery.incident_subread(original.argv, device.logical, lo, count)
     barriers = command_builders.flush_commands(device, target, target)
-    need(len(barriers) == 2 and barriers[0] != barriers[1], "two persistence barriers required")
+    completion_checks.validate_barrier_commands(
+        barriers, {"endpoint": target, "parent_endpoint": target}, engine.evidence.target)
     for argv in barriers:
         command_contracts.validate_command_contract(argv)
     compares = command_builders.fio_commands(device, target, start, length, "compare", engine.config)
@@ -531,6 +532,11 @@ def validate_closure(ledger, finding, state, proof):
          all(a.provenance.finished_monotonic <= b.provenance.started_monotonic
              for (a, _), (b, _) in zip(stability, stability[1:])), "stability reads are not distinct exact sequential checks")
     accepted = [read_receipt(identifier) for identifier in accepted_ids]
+    required = [(lo, count) for lo, count in (
+        (native.offset, start - native.offset),
+        (start + length, native.offset + native.length - start - length)) if count]
+    need(required and [(extent.offset, extent.length) for _, extent in accepted] == required + [(start, length)],
+         "expected disjoint remainder and final isolated confirmation")
     union = []
     for read, extent in accepted:
         proof_row("read", [source_id(read)], extent.offset, extent.length)

@@ -1,4 +1,5 @@
 """A required job close must succeed before optional report delivery."""
+import hashlib
 import json
 import subprocess
 import sys
@@ -57,7 +58,38 @@ with patch.object(job_history.JobHistory, "_append", job), patch.object(journal.
         complete_history = [rows for path in histories
                             if (rows := path.read_text().splitlines()) and json.loads(rows[-1])["kind"] == "job.close"]
         self.assertEqual(len(complete_history), 1 if cut == "job" else 2)
-        self.assertEqual(json.loads(complete_history[0][-1])["payload"]["disposition"], "pass")
+        for rows in complete_history:
+            self.assertEqual(json.loads(rows[-1])["payload"]["disposition"], "prepared")
+        decisions = list(self.root.rglob("*.job.decision.json"))
+        self.assertEqual(len(decisions), 1)
+        decision = json.loads(decisions[0].read_text())
+        self.assertEqual(decision["result"]["disposition"], "pass")
+        self.assertEqual(json.loads(report_path.read_text())["decision_id"], decision["decision_id"])
         debug = "".join(path.read_text() for path in (self.root / "state" / "disktest" / "logs").glob("*.jsonl"))
         self.assertIn("Report saved", complete.stdout + complete.stderr)
         self.assertTrue(debug, "A private journal is required even with the operator file off")
+
+
+    def test_only_a_bound_decision_closes_job_and_survives_inspection(self):
+        result = self.invoke("--simulate", "sata-ssd", "--yes", "--job-checked",
+                             "--allow-destructive", "--no-log", "--color", "never")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        job, = self.root.rglob("*.job.jsonl")
+        file = job.with_suffix(".decision.json")
+        self.assertTrue(file.exists())
+        self.assertEqual(file.stat().st_mode & 0o777, 0o600)
+        raw = file.read_bytes()
+        receipt = json.loads(raw)
+        self.assertEqual(receipt["job_sha256"], json.loads(job.read_text().splitlines()[-1])["sha256"])
+        debug, = (self.root / "state" / "disktest" / "logs").glob("*.jsonl")
+        self.assertEqual(receipt["journals"][0]["sha256"], hashlib.sha256(debug.read_bytes()).hexdigest())
+        inspect = ("job", "inspect", str(job), "--json", "--no-log")
+        report = json.loads(self.invoke(*inspect).stdout)
+        self.assertEqual(report["decision"], receipt)
+        file.unlink()
+        report = json.loads(self.invoke(*inspect).stdout)
+        self.assertEqual(report["status"], "incomplete")
+        self.assertIsNone(report["decision"])
+        file.write_bytes(raw.replace(b'"pass"', b'"fail-drive"'))
+        file.chmod(0o600)
+        self.assertNotEqual(self.invoke(*inspect).returncode, 0)

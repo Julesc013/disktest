@@ -146,6 +146,14 @@ class ControllerPacingTests(unittest.TestCase):
         self.assertNotEqual(batches[0][2], batches[1][2])
         self.assertEqual(flow.fault_budget.regions[0].rounds, len(batches))
 
+    def test_busy_mutex_never_refreshes_an_unchanged_position(self):
+        backoff = ownership_locks.ProbeBackoff()
+        delays = [backoff.next_delay(n, "3") for n in (1, None, 1, None, 1, 1)]
+        self.assertEqual(delays, sorted(delays))
+        self.assertLess(delays[0], 0.05)
+        self.assertEqual(delays[-1], 0.25)
+        self.assertGreaterEqual(ownership_locks.ProbeBackoff().next_delay(None, ""), 0.016)
+
     def test_independent_processes_drain_after_a_waiter_exits_without_cleanup(self):
         script = """
 from pathlib import Path

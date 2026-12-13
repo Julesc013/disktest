@@ -1345,6 +1345,7 @@ class Execution:
                 yield
                 return
             last_notice = None
+            backoff = ownership_locks.ProbeBackoff()
             try:
                 while True:
                     ahead = turn.ahead()
@@ -1362,7 +1363,8 @@ class Execution:
                         self.ui.progress(self._probe_wait + " | %.1fs elapsed | ETA unavailable" % (now - started))
                         last_notice = now
                     self.watch_target()
-                    self.idle_wait(min(0.25, self.fault_budget.remaining(item)), self._probe_wait)
+                    delay = backoff.next_delay(ahead, getattr(turn, "ticket", ""))
+                    self.idle_wait(min(delay, self.fault_budget.remaining(item)), self._probe_wait)
             finally:
                 self._probe_wait = ""
             self.ui.event("incident.controller", {"id": item.identifier, "state": "admitted",

@@ -148,6 +148,28 @@ def probe_turn(device, simulated):
     return ProbeTurn(key)
 
 
+class ProbeBackoff:
+    """Short waits near admission, bounded load on slow controllers.
+
+    One instance per turn. An unavailable mutex is not progress. Only a
+    newly measured position can reset the backoff. Neither the ticket nor
+    this delay establishes eligibility or changes a deadline.
+    """
+    def __init__(self):
+        self.position = None
+        self.delay = 0.0
+
+    def next_delay(self, ahead, ticket):
+        if not self.delay or (ahead is not None and ahead != self.position):
+            self.position = ahead
+            # Spread nearby tickets over seven phases. A waiter with one
+            # predecessor starts at 16–22 ms. Long waits return to 250 ms.
+            self.delay = min(0.25, (16 * (ahead or 1) + int(ticket or 0) % 7) / 1000)
+        else:
+            self.delay = min(0.25, self.delay * 2)
+        return self.delay
+
+
 class ProbeTurn:
     """FIFO for a single diagnostic dispatch, separate from target ownership.
 

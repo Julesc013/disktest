@@ -93,3 +93,31 @@ with patch.object(job_history.JobHistory, "_append", job), patch.object(journal.
         file.write_bytes(raw.replace(b'"pass"', b'"fail-drive"'))
         file.chmod(0o600)
         self.assertNotEqual(self.invoke(*inspect).returncode, 0)
+
+    def test_post_close_result_is_replayable_from_the_same_decision(self):
+        from capture_transcripts_rc7 import validate_case
+        activity = self.root / "operator.log"
+        result = self.invoke("--simulate", "ata-pending", "--yes", "--job-checked",
+                             "--allow-destructive", "--color", "never", "--progress", "plain",
+                             "--output", "debug", "--log-level", "normal", "--log", str(activity))
+        self.assertEqual(result.returncode, 2, result.stderr)
+        journal, = (self.root / "state" / "disktest" / "logs").glob("*.jsonl")
+        decision, = self.root.rglob("*.job.decision.json")
+        prefix = journal.read_text()
+        self.assertTrue(result.stdout.startswith(prefix))
+        self.assertNotIn("result_guidance", prefix)
+        self.assertNotIn("\nResult\n", activity.read_text())
+        saved = json.loads(decision.read_text())
+        tail = [json.loads(line) for line in result.stdout[len(prefix):].splitlines()]
+        self.assertEqual(len(tail), 1)
+        self.assertEqual(tail[0]["payload"]["decision_id"], saved["decision_id"])
+        self.assertEqual(tail[0]["payload"]["result_guidance"]["verdict"], "FAIL")
+        def replay(console=result.stdout, operator=activity.read_text(), record=decision.read_text()):
+            return validate_case("ata-pending", "debug", "normal", 2, console, operator, result.stderr,
+                                 prefix, decision=record, version="0.9.0-rc.10")
+        self.assertEqual(replay()["status"], "passed")
+        for changes in ({"console": prefix}, {"operator": activity.read_text() + "PASS"},
+                        {"record": None}, {"record": decision.read_text().replace('"FAIL"', '"PASS"')},
+                        {"console": result.stdout.replace(saved["decision_id"], "0" * 64)}):
+            with self.subTest(changes=tuple(changes)), self.assertRaises(ValueError):
+                replay(**changes)

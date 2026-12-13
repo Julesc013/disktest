@@ -41,3 +41,13 @@ assert "disktest_core" not in sys.modules
             result = subprocess.run([sys.executable, "-I", "-S", "-B", "-c", program, str(ROOT)],
                                     cwd=cwd, capture_output=True, text=True, timeout=20)
         self.assertEqual(result.returncode, 0, result.stderr)
+
+    def test_checkout_cannot_shadow_package_with_a_same_named_script(self):
+        self.assertTrue((ROOT / "run.py").is_file())
+        self.assertFalse((ROOT / "disktest.py").exists())
+        probe = "import disktest; print(disktest.__file__)"
+        result = subprocess.run([sys.executable, "-S", "-B", "-c", probe], cwd=ROOT,
+                                env={"PYTHONPATH": str(ROOT / "source")},
+                                capture_output=True, text=True, timeout=20)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(Path(result.stdout.strip()).resolve(), ROOT / "source/disktest/__init__.py")

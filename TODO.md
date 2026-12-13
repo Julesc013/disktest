@@ -20,6 +20,7 @@
 - [x] T10-46, T10-55 · Apply the ordinary transfer clock to each independent recovery read and respect tighter selected time limits.
 - [x] T10-43, T10-45, T10-55 · Prove the four- and twelve-fault read cases with strictly smaller paired probes, a complete independently verified partition and distinct full-window receipts.
 - [x] T10-43–44 · Keep disjoint third-range evidence across two settled generic errors. Preserve separate causes and stop affected transfers on a mixed path fault.
+- [x] T10-43–44, T10-47 · Continue a fully failed but settled read to its independent tail and long test. Refuse a missing or disputed dispatch receipt and retain zero credit where no read was proved.
 - [ ] Extend T10-43–46 and T10-55 to delayed observation, many regions, relapse and shared-controller pressure. Complete T10-44 and T10-57 across all interruptions and delivery routes.
 - [x] R10-27 / T10-47 · Replay seven synthetic interruption prefixes, reject missing, reordered and mismatched dispatch records, and preserve uncertain actor custody.
 - [ ] R10-27 / T10-47 · Reconcile the remaining effect boundaries, worker survival, persistence, crash and restart cases on the frozen input. Never replay a write from historical authority.

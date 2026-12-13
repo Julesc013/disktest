@@ -38,6 +38,8 @@ In Auto, if a smaller diagnostic read also fails, DiskTest can divide that reque
 
 If a separate outside range fails, DiskTest records its entire unproved extent and command separately. A settled generic fault can leave another independent read available after current target and kernel checks. A mixed transport failure prevents that continuation. Neither range gains proof from the other.
 
+When no sibling earns coverage, DiskTest can still continue to an independently approved tail or fallback diagnostic. It first checks each original dispatch against the ordered receipt, invocation, exact arguments, terminal observation and current target. A lost, duplicated or unsettled dispatch cannot support continuation. A fully failed read remains incomplete even when the extended self-test succeeds.
+
 With a persistent failure or a relapse, look for the unverified interval and the last successful independent work. A clean sibling cannot clear the gap. A selected recovery limit still applies. An isolated NVMe firmware temperature indication is advisory with guards off, including during this verification. Other health failures and explicit thermal protection still apply.
 
 ## Recover a settled surface interruption

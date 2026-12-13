@@ -179,3 +179,161 @@ Test the suspected fault more thoroughly. First try to disprove it, then measure
 For write failures the implementation needs an explicit replay classification. Keep three histories separate. A definitely unlaunched operation may be reconsidered under current approval. A demonstrably settled, repeatable action may be reissued only inside its versioned replay contract. A possible or unknown effect needs reconciliation and must never be blindly repeated. A reissued zero write can change flash wear, remapping and evidence even though the expected logical bytes are the same. [Linux write semantics](https://man7.org/linux/man-pages/man2/write.2.html), [synchronization errors](https://man7.org/linux/man-pages/man2/fsync.2.html) and [volatile cache control](https://docs.kernel.org/block/writeback_cache_control.html) constrain the evidence. [Micron's NAND endurance explanation](https://www.micron.com/about/micron-glossary/solid-state-drives) explains why an SSD can pass and still consume endurance.
 
 Preserve ordinary HDD, HPE full-read default, SSD, preserve-only and specialist rules. The [current correction envelope](../../../disktest_core/plan_model.py#L365-L395) is narrower than the general design. It requires, among other things, a specific read plan, ATA or SCSI, validated geometry, tools and a supported evidence path. Do not claim NVMe, full-zero or comparison correction is already covered. If additional write stress is ever supported, bind its exact maximum bytes, addresses, patterns, repeats, expected final state, persistence, verification, health limits and authorization before Start. Evaluate it independently. It is unnecessary for the first continuation fix.
+
+## 4. What a technician should be able to leave running
+
+### Before Start
+
+Show one review of the requested work, destructive scope, real prerequisites, test and recovery capabilities, evidence destination and forecast. Check the target, plan, drive policy, active use, controller relationship, power or thermal information available, immutable identity, operating mode, tool features, workspace, mandatory logs and space for the expected history. Explain an unavailable mandatory capability before the user walks away. Resolve every foreseeable choice up front. A restricted diagnostic run may be useful but cannot be presented as the requested qualification.
+
+Make the normal choice **Auto · finish the approved job**. Give an advanced user explicit conservative limits, Ask or Stop when desired. Show when stepping, a prompt, a strict backend, a site override, an unapproved correction or a required dependency would prevent an unattended job. Display an example of the difference between one full read, persisted zeroing and a full independent comparison. An operator can authorize an explicitly selected stronger test without changing HPE or specialist defaults.
+
+Version settings, CLI and job history together. Retain the old counters for old restricted runs and the comparison harness. New defaults must not reinterpret a saved zero as unlimited, reset an explicit pause, remove a write restriction or infer consent from old settings. If a saved number could equally have been a copied default or an explicit choice, disclose the effective legacy limit and allow a single deliberate migration before starting. Bind the policy version, actual scope, authorized effects, return strategy and applicable limits into the reviewed plan. Never let a change to an integer increase effect authority silently.
+
+### During the shift
+
+The live display should always answer five questions. Which target and step are active? Is the worker transferring, cooling, waiting, reconciling, observing firmware or contained? How much distinct work is proved? What remains unresolved? When and why will the next action run?
+
+> **Investigating · Full read · 4 MiB still unverified**
+>
+> Three requests failed near 1,536 MiB. Other ranges have verified successfully.
+>
+> Checking the original connection and current drive health. The missing interval is queued for a later independent read.
+>
+> Previous failures retained. No corrective write approved. No drive decision yet.
+
+That is proposed copy, not captured terminal output. Show a full-screen status on request and a compact persistent timeline. Preserve the actual commands and exact evidence in the existing private record. A transient message must not imply that a successful subtask closed the job. A delayed return must identify its trigger. Repeated heartbeats with unchanged coverage must not reset the progress clock. Ctrl+C must expose the current actor, pending effects and resume conditions. Explicit cancellation must still work.
+
+An unattended batch needs fault containment. Give every target independent ownership, progress, coverage and mandatory evidence. Observe the shared controller and storage backing without giving one job permission to touch another drive. Use staggered rechecks to avoid a simultaneous retry surge. If a shared path resets, correlate and limit only affected work. Unaffected jobs must progress while the problem is investigated. An old worker, a resumed process and a new invocation must never compete for the same target.
+
+### After a terminal disconnect, crash or reboot
+
+Separate the terminal from the job's authority. A lost display must not become consent. When the existing session remains viable, an approved unattended job should continue without waiting for terminal input. If the launcher or worker actually dies, reconcile the last durable transition, device identity, active processes, generation, controller epoch and journal backing before any further effects. Test actual hangup and login termination on the supported systems. A persistent job cannot be promised solely by ignoring one signal.
+
+Use the [durable sequence and crash cases](CONTINUATION-PLAN.md#7-resume-without-losing-work-or-reusing-stale-authority). A torn intent may represent a real write. Never replenish a consumed one-shot authorization. Do not treat an unchanged serial, path, previous settings or a terminal screenshot as proof of continuity. At a fresh launch, present the smallest safe continuation plan and require fresh authority where the old session cannot provide it. Show the exact reason when historical proof cannot safely be reused. The current settings-only recovery is insufficient for automatic cross-process work.
+
+### At handover
+
+Lead with the number originally requested, admitted, completed with a correct classification, confirmed failed with inaccessible remainder, still making progress, stopped by a rule, externally blocked, cancelled and failed by the application. Give **one exclusive run category per job**, then cross-tabulate drive verdict, coverage and stock eligibility. A target must occur only once in each total. Show the original fault, alternative explanations tested, verified intervals by kind, remaining intervals, recovery and post evidence, last meaningful change and final ownership state. Never ask an operator to run a test still available to the program.
+
+## 5. Implementation sequence and release checks
+
+This extends [C01–C18 and T10-01–42](CONTINUATION-VALIDATION.md). No new production dependency, daemon, distributor or alternative command executor is required by this plan. Preserve the code-owned operation registry, native supervision and independent evidence validation. Make new behaviour replace existing branch decisions instead of wrapping the old executor in a relaunch loop.
+
+| Slice | Change and ownership | Evidence required before advancing |
+| --- | --- | --- |
+| 1 · Record failures | In the existing recovery tests, introduce a trace oracle with independent truth for drive, transport, tool, watcher and clock. Use the cases below before changing the executor. | Demonstrate premature termination and missing independent coverage on the pinned program. Keep healthy and genuinely adverse twins. Save red traces separately from passing development. |
+| 2 · State and time | Separate pending obligations, attempts and timed questions in the proposed pure progress module. Convert `incidents.Budget` to accounting, fairness and explicit restrictions. Add an independent finality check in `evidence_ledger`. | Replay the existing decisions without dispatch. Deliberately leave one eligible action out, one return overdue or one sibling missing. The checker must reject each case. |
+| 3 · Read first | Schedule the ordinary remainder, partial intervals, late rechecks, additional faults and conditional long test in `execution_flow`. Preserve compare requirements and generation checks. | Recover the known examples when evidence permits, retain impossible gaps honestly and never use diagnostic-only reads as proof of a different operation. |
+| 4 · Failure attribution | Replace global execution vetoes for routine path or medium findings with explicit permitted actions. Keep hard safety gates. Give every finding and closure a cause ID. | Correct adverse result plus maximum safe coverage. Force a path recovery and a real device failure together. No hidden media failure and no host-only device condemnation. |
+| 5 · Durable effects | In `job_history`, `journal`, `dispatch`, `local_remedy` and the existing supervisor, prove intent, known prior effect, settlement, generation, persistence and restart behaviour. | No new unattended mutation before this work. Inject failure at every transition. No duplicate writes, barrier bypass, lost custody or false completion. |
+| 6 · Full procedure | Apply the coordinator to [all fourteen operations](CONTINUATION-PLAN.md#6-all-fourteen-registered-operations), including failed preflight, post, unsupported routes and terminal delivery. | Each operation gets a normal, recoverable, persistent and unsafe case where applicable. A skipped obligation must be independently explained. |
+| 7 · Operator and delivery | Update plan review, old settings, display, machine result, history, export, documentation, installed commands and installer transitions together. | Same outcomes and scope across source, ZIP, pyz and managed invocation. Test old saved settings, relocation, no terminal, mixed privileges, full log storage and fresh and upgraded installations. |
+| 8 · Qualification | Rebuild the exact reviewed candidate, check every test below and the prior full suite, review G1–G9 independently, seal separately and verify before candidate publication. | Publication remains from the guarded dev candidate route. Workshop and operator qualification follow RC delivery and precede stable. Preserve all old tags and main. |
+
+### New acceptance cases
+
+| ID | Independent challenge | Required result |
+| --- | --- | --- |
+| U01 | Generic read fails 3, 12, 36 or 96 times, then succeeds under independently supplied evidence of recovery. Pair each with permanent loss and a false healthy report. | Keep all compatible work moving. Do not decide on hit count. Where the recovery event genuinely occurs and proof completes, reach a recovered PASS without a prompt. |
+| U02 | Same observable prefix, different hidden causes. Delay stabilization until just before, exactly at and just after 900 and 1,800 s. Then use 31 min, 3 h and a later shift. | Before a distinguishing observation the decisions must be identical. A deferred interval stays reachable when the cause clears. No simulator-only knowledge. |
+| U03 | Open the 32nd, 33rd, 64th and 65th disjoint regions, plus overlaps, 1,024 checkpoints and a final partial interval. | No collateral denial, lost return, starvation, duplicate credit or address overflow. Bound memory using an indexed durable queue and coalesced intervals, preserving evidence IDs. |
+| U04 | Slow but steadily advancing remainder that needs more than 600 s. Pair a quiet worker, a repeating progress line, a dead observer and a wedged kernel task. | Progress continues under the correct transfer clock. Detect stalled actors, preserve custody and expose containment. No duplicate replacement. |
+| U05 | Immediate clean streak followed by relapse, repeated clean streaks during chronic intermittency, cached repeats and a successful rewrite with deteriorating health. | No acceptance through selective sampling, no inference of remapping, and no erasure of a disqualifying trend. |
+| U06 | Localized bad area with readable neighbours and late second failure. Supply current disqualifying evidence, an old stale entry, a wrong-device entry and a controller-only twin. | Finish reachable work and take final observations where permitted. Fail only the disqualified drive. Confirmed failed ranges remain visibly distinct from verified successful ones. |
+| U07 | Inject errors across the write, persistence, independent comparison and job-record boundaries. Include the historical 208 GiB prefix with a 92 MiB progress report in the next request. | Keep proven prior work. Reissue solely under the applicable contract. Never trust the 92 MiB as completed or substitute a read for write proof. |
+| U08 | Eight authorized targets at once. One controller resets under several jobs, a separate target is slow, one has a verified defect, another recovers, and the rest are controls. Repeat with aliases and a replacement. | Independent progress, one owner per target, no cross-credit, no simultaneous retry surge, prompt-free completion wherever possible. A replacement is fenced even after admission. |
+| U09 | Disconnect the terminal, rotate or fill the evidence volume, interrupt at every transition, kill a child or coordinator, restart with a stale job and a reused path. | No stranded prompt, fabricated PASS, duplicate effect or inherited old authority. Log any unavoidable intervention and preserve the smallest exact restart boundary. |
+| U10 | Re-run the [51 named scenarios](CONTINUATION-VALIDATION.md#1-redesign-the-existing-scenario-tests) with a recoverable twin and a disqualifying or unsafe twin per applicable case, including all 21 old HOLD labels. | Verify the ordered actions, forbidden effects, retained work and actual reason for completion independently of the display label. A correct refusal on an impossible fixture can pass a guard test but must never count as a completed qualification. |
+| U11 | Unknown, conflicting and missing native fields, old helper versions and alternate reader output, including a helper claiming a write in a read-only job. | Preserve raw sources, isolate the helper and use an approved equivalent where the original effect is known. Never accept disputed effects. Turn every newly uncovered class into a regression case. |
+| U12 | Twelve-hour shift and 63-hour weekend under a virtual clock, then real elapsed software soak on isolated disposable fixtures. Include partitions, free-space pressure, multiple process lifetimes, wall-clock changes and last-minute recovery. | Verify wake times, no busy spinning, bounded memory and record growth, absence of silent stalls and a complete handover. Keep simulated, elapsed software and physical results separate. |
+
+### Independent scoring
+
+Freeze the truth model before running each test. For every case specify what evidence the program may observe, relevant event times, which actions are permitted, completion obligations, known drive condition if available, expected intervention and forbidden effects. Hide the future script. Use known-good drives behind broken paths and failing drives behind good paths. Cross these with genuine simultaneous faults. Record ground truth independent of the program. An unlabelled workshop report is a useful failure shape, never a good/bad label.
+
+Require zero false acceptances, zero false drive failures, zero dropped confirmed failures, zero inappropriate stops and zero premature endings in the labelled acceptance matrix. Require zero human interventions for the recoverable unattended fixtures. For each batch publish the counts against all requested and all admitted jobs, including every missing result. Separately report false acceptance among known adverse drives, false failure among known-good drives, completion among resolvable jobs, full coverage among applicable jobs, time blocked by category, number of automatic recoveries, maximum delay to revisit, repeated bytes and additional writes. If a denominator is empty, report it as unavailable. Never reward a lower HOLD count achieved by refusing admission, changing scope, waiting indefinitely or weakening the classifier.
+
+Every unexpected unresolved case gets a private investigation record. Identify the earliest point where the correct action was still available, reconstruct what the operator had to do and turn any safe repeatable step into a registered procedure action with a negative control. If an external action was essential, record the exact missing capability and automate detection and continuation after it returns. Reconcile the list before release. A few clean shifts cannot establish a zero field error rate.
+
+## 6. Reproduction and new baseline measurements
+
+Use the [exact source](https://github.com/Julesc013/disktest/tree/4bffa91be1f3d604ea84f6f6e0abb76a90a07ef1) and Python 3.12.16. No native command is required. The [existing test probe](../../../tests/probe_rc10_continuation.py) uses the actual simulation session, plan builder and executor. Its subprocess guard and simulation assertion apply. These characterize the old code. Never make these HOLD labels the acceptance target for the new design.
+
+### Six failure sequences at every available round setting
+
+Three drive fixtures × two error mechanisms × six schedules × eleven round allowances = **396 simulated runs**. At the original ten rounds the HPE HDD on either signal and both SSDs with an explicit I/O error used the same number of rounds. A short SSD transfer lacked a localizable address, so the recheck covered a different scope. A smaller number of rounds can therefore cost more bytes.
+
+| Script | First allowance yielding PASS, localized cases | First allowance yielding PASS, SSD short cases | What happens at ten rounds |
+| --- | ---: | ---: | --- |
+| F | 5 | 3 | FSSS observed |
+| FF | 6 | 4 | FFSSS observed |
+| FFF | None | None | Stops on FFF after four or two rounds |
+| FSSF | None | None | Stops on FSSF after five or three rounds |
+| FSFSF | None | None | Stops on FSFSF after six or four rounds |
+| FSSSF | 5 | 3 | FSSS observed, later F unreached |
+
+```sh
+PYTHONPATH=tests:. python3 -B - <<'PY'
+from probe_rc10_continuation import SCENARIOS, observe
+for drive in SCENARIOS:
+    for cause in ("EIO", "short"):
+        for script in ("F", "FF", "FFF", "FSSF", "FSFSF", "FSSSF"):
+            rows = [observe(drive, script, cause, fault_rounds=i) for i in range(11)]
+            print(drive, cause, script, [i for i, row in enumerate(rows)
+                  if row["disposition"] == "pass"], rows[-1]["observed_hits"],
+                  rows[-1]["incidents"][0]["rounds"])
+PY
+```
+
+### Eight jobs at a time
+
+Three repetitions with eight distinct Python processes per repetition. All eight crossed a common start barrier. For each repetition the latest start preceded the earliest finish. All 24 simulator sessions returned. Their drive, script, observed hits, classification and post status matched by position across all repetitions. These are intentionally selected cases, without a physical controller, lock contention, installed UI, live logging or prolonged elapsed time. The shared-controller and elapsed tests remain open.
+
+| Position | Simulated case | Current label | Post complete | Outstanding question |
+| --- | --- | --- | --- | --- |
+| 1 | `sata-hdd` | PASS | Yes | Healthy persisted-write control |
+| 2 | `write-resume` | PASS | Yes | Positive settled-interruption control |
+| 3 | HPE HDD, FFF | HOLD | Yes | Why was the missing region never revisited? |
+| 4 | SATA SSD, FSSF | HOLD | No | Why was valid surrounding work withheld? |
+| 5 | NVMe SSD, FSSSF | PASS | Yes | Would a separated challenge expose recurrence? |
+| 6 | `crc-error` | HOLD | Yes | Can the connection recover without repeating the full write? |
+| 7 | `medium-error` | FAIL | No | What was still reachable and why did post not complete? |
+| 8 | `write-growing-fault` | FAIL | No | Which adverse and path findings are independently supported? |
+
+The batch produced three PASS, two FAIL and three HOLD labels each time. It cannot be scored as five correct classifications without an independently defined truth and action oracle. In particular the tester cannot observe a scheduled future failure until it asks the question. The following compact reproduction uses a Linux process pool with the same cases, start barrier, session functions and overlap check. The original measurement used explicitly spawned processes and a result queue. I ran the pool reproduction as a separate cross-check. All three additional batches overlapped and matched the first three.
+
+```sh
+PYTHONPATH=tests:. python3 -B - <<'PY'
+from multiprocessing import get_context
+from time import monotonic_ns
+from unittest.mock import patch
+from probe_rc10_continuation import observe, session
+
+cases = [("sata-hdd", ""), ("write-resume", ""), ("hpe-hdd", "FFF"),
+         ("sata-ssd", "FSSF"), ("nvme-ssd", "FSSSF"), ("crc-error", ""),
+         ("medium-error", ""), ("write-growing-fault", "")]
+ctx = get_context("fork")
+
+def run(case):
+    drive, script = case
+    barrier.wait(90)
+    start = monotonic_ns()
+    with patch("subprocess.Popen", side_effect=AssertionError("No native tools")):
+        if script:
+            row = observe(drive, script, "EIO")
+            result = row["disposition"], row["post_completed"], row["observed_hits"]
+        else:
+            out, runner, _, _ = session(drive)
+            assert runner.simulated and not out.internal_errors
+            result = out.disposition, "post" in out.completed, ""
+    return case, result, start, monotonic_ns()
+
+for _ in range(3):
+    barrier = ctx.Barrier(len(cases))
+    with ctx.Pool(len(cases)) as pool:
+        rows = pool.map_async(run, cases, chunksize=1).get(timeout=180)
+    print([r[:2] for r in rows])
+    print("Overlapped", max(r[2] for r in rows) < min(r[3] for r in rows))
+PY
+```

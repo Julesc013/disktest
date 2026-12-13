@@ -79,3 +79,60 @@ class IncidentTurnTests(unittest.TestCase):
                 self.assertEqual("read" in outcome.completed, not explicit)
                 self.assertIn("post", outcome.completed)
                 self.assertFalse(any("if=/dev/zero" in argv for argv in runner.history))
+
+
+class AdmissionTests(unittest.TestCase):
+    def test_bridging_two_incidents_cannot_recover_a_spent_region_allowance(self):
+        budget = incidents.Budget(models.Config(fault_regions=1))
+        first = budget.incident("epoch", 0, 4096, 16384)
+        last = budget.incident("epoch", 8192, 4096, 16384)
+        self.assertIs(budget.incident("epoch", 2048, 8192, 16384), first)
+        self.assertEqual((first.start, first.end), (0, 12288))
+        with self.assertRaises(runtime_errors.CheckError):
+            budget.charge(first, write=True)
+        self.assertEqual(first.writes, 0)
+        with self.assertRaises(runtime_errors.CheckError):
+            budget.request(last, 30)
+
+    def test_foreign_copied_and_absorbed_incidents_cannot_spend(self):
+        import copy
+        first = incidents.Budget(models.Config())
+        other = incidents.Budget(models.Config())
+        live = first.incident("same", 0, 4096, 16384)
+        copied = copy.copy(live)
+        foreign = other.incident("same", 0, 4096, 16384)
+        absorbed = first.incident("same", 8192, 4096, 16384)
+        first.incident("same", 2048, 8192, 16384)
+        for item in (copied, foreign, absorbed):
+            for op in ("charge", "request", "investigate"):
+                with self.subTest(item=item.identifier, operation=op), self.assertRaises(runtime_errors.CheckError):
+                    if op == "charge":
+                        first.charge(item)
+                    elif op == "request":
+                        first.request(item, 30)
+                    else:
+                        with first.investigation(item):
+                            pass
+
+    def test_all_decisions_require_explicit_eligibility_and_machine_readable_reason(self):
+        from disktest import recovery_control
+        for mode in ("auto", "stop"):
+            _, config, runner, _, ui = environment("sata-ssd", recovery=mode)
+            controller = recovery_control.RecoveryController(config, runner, ui)
+            route = controller.route("investigation", target_epoch="epoch")
+            budget = incidents.Budget(config)
+            incident = budget.incident("epoch", 0, 4096, 4096)
+            route_choice = controller.eligibility(route)
+            budget_choice = budget.eligibility(incident)
+            self.assertIs(type(route_choice), type(budget_choice))
+            self.assertIs(route_choice.allowed, mode == "auto")
+            self.assertIs(budget_choice.allowed, True)
+            self.assertEqual(route_choice.reason_code, "disabled" if mode == "stop" else "")
+            for choice in (route_choice, budget_choice):
+                with self.assertRaises(TypeError):
+                    bool(choice)
+            incident.rounds = config.fault_rounds
+            refusal = budget.eligibility(incident)
+            self.assertIs(refusal.allowed, False)
+            self.assertEqual(refusal.reason_code, "round-limit")
+            self.assertTrue(refusal.reason)

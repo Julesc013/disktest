@@ -749,15 +749,28 @@ class EvidenceLedger:
             security=dict(identity[13]))
         samples, health_records = [], []
         for identifier in health_ids:
-            source, record = terminal(identifier)
+            source = self.runner.terminal_source(identifier)
+            # Inspect a nonzero health bit only after proving this worker
+            # settled. This exception never applies to a data command.
+            record = self.source(source, successful=False, since=started_after)
+            need(record["complete"] and record["actor_state"] == "terminated"
+                 and not record["cleanup_causes"] and not source.interrupted and not source.skipped
+                 and not source.timed_out and not source.truncated and not source.stop_kind
+                 and type(record["status"]) is int and record["status"] in (0, 8),
+                 "SMART query did not settle with an interpretable health status")
             need(command_builders.recovery_health_query(source.argv, device.protocol,
                                                         (device.path, scope["endpoint"], device.sg)),
                  "health receipt is not a read-only SMART observation of this target")
             obj = disk_health.smart_response(source)
             disk_health.validate_smart_binding(device, obj)
             health = health_observation.decode_health(obj)
-            need(health.get("passed") is True and not health.get("invalid"),
-                 "current SMART health is incomplete or adverse")
+            advisory = (self.target.protocol == "nvme" and controller.config.max_temperature == 0
+                        and disk_health.thermal_only_health(health))
+            need(not health.get("invalid") and (
+                record["status"] == 0 and health.get("passed") is True or
+                record["status"] == 8 and advisory and health.get("passed") is False
+                and obj.get("smartctl", {}).get("exit_status") == 8),
+                "current SMART health is incomplete or adverse")
             if self.target.protocol == "ata":
                 need(all(key in health.get("attributes", {}) and health_observation.ata_counter_known(health, key)
                          for key in ("5", "197", "198")), "ATA media-counter roles are unknown")
@@ -769,7 +782,9 @@ class EvidenceLedger:
                      "NVMe media/error-counter roles are unknown")
             else:
                 need(False, "unsupported SMART protocol")
-            need(not any(disk_health.absolute_health(health))
+            failures, warnings = disk_health.absolute_health(health)
+            need(not failures and all(advisory and isinstance(note, disk_health.TemperatureAdvisory)
+                                      for note in warnings)
                  and disk_health.selftest_state(obj, self.target.protocol)[0] is not True,
                  "independent health/activity questions are unresolved")
             samples.append(health)
@@ -780,7 +795,10 @@ class EvidenceLedger:
              and latest_read <= health_records[-1]["provenance"]["started_monotonic"],
              "health observations do not bracket recovery")
         failures, warnings = disk_health.compare_health(*samples)
-        need(not failures and not warnings, "new or uncomparable health evidence prevents closure")
+        # Each individual observation above already checked that any
+        # TemperatureAdvisory belongs to an unguarded NVMe-only indication.
+        need(not failures and all(isinstance(note, disk_health.TemperatureAdvisory) for note in warnings),
+             "new or uncomparable health evidence prevents closure")
 
         other = [row for row in self.open_findings() if row["id"] != finding["id"] and
                  row["category"] in ("path-or-media", "media", "connection", "kernel-attribution", "diagnostic-capability",

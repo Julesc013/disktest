@@ -77,6 +77,7 @@ class RecoveryFlow085(unittest.TestCase):
         observed = {}
         def run(device, config, runner, probe, ui):
             session = execution_flow.Execution(device, config, runner, probe, ui)
+            ui.completed_execution = session
             observed["config"] = config
             observed["initial"] = (list(session.outcome.completed), dict(session.outcome.coverage), session.outcome.full_written_bytes)
             observed["outcome"] = session.execute()
@@ -112,7 +113,8 @@ class RecoveryFlow085(unittest.TestCase):
         observed = []
         def run(device, config, runner, probe, ui):
             observed.append(config)
-            return result_model.Outcome(verdict="PASS", disposition="pass")
+            ui.completed_execution = execution_flow.Execution(device, config, runner, probe, ui)
+            return ui.completed_execution.execute()
         code, prompts, output = self.invoke(reuse="", execute=run)
         self.assertEqual(code, 0, output)
         self.assertEqual(len(observed), 1)

@@ -68,7 +68,10 @@ class OptionalEvidenceApprovalTests(unittest.TestCase):
 
         def execute(device, config, runner, probe, ui):
             executions.append((copy.deepcopy(device), copy.deepcopy(config)))
-            return result_model.Outcome(verdict="LIMITED / REVIEW REQUIRED" if limited else "PASS — PROCEDURE COMPLETED", disposition="limited" if limited else "pass")
+            if limited:
+                return result_model.Outcome(verdict="DISKTEST ERROR — INCOMPLETE", disposition="limited")
+            ui.completed_execution = execution_flow.Execution(device, config, runner, probe, ui)
+            return ui.completed_execution.execute()
 
         with contextlib.redirect_stdout(output), contextlib.redirect_stderr(errors), \
                 mock.patch("builtins.input", side_effect=answer), \

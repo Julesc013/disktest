@@ -40,6 +40,7 @@ class SelfTestRequestTests(unittest.TestCase):
         def execute(device, config, runner, probe, ui):
             work = execution_flow.Execution(device, config, runner, probe, ui)
             observed.update(work=work, runner=runner, config=config)
+            ui.completed_execution = work
             return work.execute()
         with contextlib.redirect_stdout(stream), mock.patch.object(execution_flow, "execute", side_effect=execute):
             code = engine.main(["--simulate", scenario, "--yes", "--job-checked", "--allow-destructive",
@@ -138,8 +139,12 @@ class SelfTestRequestTests(unittest.TestCase):
             self.assertNotIn("self_test_origin", record["settings"]["values"])
             parsed = saved_settings.parse_recovery_record(encode_record(record), device, now=120)
             restored = saved_settings.restore_recovery_settings(config, device, parsed)
-            self.assertEqual(restored.self_test_origin, "restored")
-            self.assertIn("earlier origin unavailable", settings.self_test_selection(restored))
+            if original_origin == "invocation":
+                self.assertEqual(restored.self_test_origin, "invocation")
+                self.assertNotIn("earlier origin unavailable", settings.self_test_selection(restored))
+            else:
+                self.assertEqual(restored.self_test_origin, "restored")
+                self.assertIn("earlier origin unavailable", settings.self_test_selection(restored))
             self.assertIn("short", plan_model.plan_requirements(device, restored))
             self.assertFalse(restored.audited or restored.yes or restored.allow_destructive or restored.approved_plan_digest)
             self.assertEqual(restored.exceptions, [])

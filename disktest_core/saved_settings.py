@@ -356,6 +356,8 @@ def restore_recovery_settings(config, device, record):
                                     values.get("read_engine_policy") == "strict" else "preferred")
     # Reusing a saved value is a new current selection. Older records do not
     # establish whether their short value was a default or an explicit request.
+    step_fields = {"step." + key for key in overrides}
+    step_fields.update("step." + key + "." + name for key, fields in parameters.items() for name in fields)
     candidate = dataclasses.replace(config, **values, self_test_origin=(
         config.self_test_origin if "self_test" in current else "restored"), step_overrides=overrides,
         step_parameters=parameters, yes=False, audited=False, job_check="unknown",
@@ -364,7 +366,7 @@ def restore_recovery_settings(config, device, record):
         hotplug_confirmed=False, slot="", order_reviewed="unknown", part_match="unknown",
         system_match="unknown", command_backends={}, tool_features={}, tool_snapshot=None,
         _classification_review={}, _selection_origins={name: origin for name, origin in config._selection_origins.items()
-                                                      if not name.startswith("step.") or name in current})
+                                                      if not name.startswith("step.") or name in current & step_fields})
     for name in sorted(adopted):
         settings_module.record_origin(candidate, name, "restored")
     if 'log_level' in adopted:

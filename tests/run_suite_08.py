@@ -38,6 +38,11 @@ class EvidenceTestResult(unittest.TextTestResult):
 
     def startTest(self, test):
         super().startTest(test)
+        # Fault injection can deliberately leave an interrupted job. Keep it
+        # visible to later invocations of this test only.
+        self._previous_state = os.environ.get("XDG_STATE_HOME")
+        self._state = tempfile.TemporaryDirectory(prefix="disktest-case-state-")
+        os.environ["XDG_STATE_HOME"] = self._state.name
         record = {"test_id": test.id(), "status": "running"}
         self.test_outcomes.append(record)
         self._records[id(test)] = record
@@ -94,6 +99,11 @@ class EvidenceTestResult(unittest.TextTestResult):
         record = self._records.get(id(test))
         if record is not None:
             record["duration_seconds"] = round(time.monotonic() - self._started.get(id(test), time.monotonic()), 6)
+        if self._previous_state is None:
+            os.environ.pop("XDG_STATE_HOME", None)
+        else:
+            os.environ["XDG_STATE_HOME"] = self._previous_state
+        self._state.cleanup()
         super().stopTest(test)
 
 

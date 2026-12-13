@@ -335,7 +335,10 @@ class RecoveryPolicyTests(unittest.TestCase):
                 runner.interactive = interactive
                 with mock.patch.object(ui, "question", return_value=answer):
                     outcome = workflow.execute()
-                self.assertEqual("post" in outcome.completed, expected)
+                # Stop/Ask may decline optional work. They cannot decline
+                # the already approved final observation on a settled target.
+                self.assertIn("post", outcome.completed)
+                self.assertEqual(outcome.final_observation["state"], "current")
                 self.assertIn("read", outcome.required_missing)
                 self.assertFalse(outcome.verdict.startswith("PASS"))
                 choices = [event for event in outcome.recovery_events if event["state"] == "initial-selection"]

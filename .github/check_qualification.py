@@ -4,6 +4,8 @@ These checks review the actual workflow conditions. They do not claim a hosted
 job ran, permit publication with failed checks, or touch a device.
 """
 import re
+import subprocess
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -35,6 +37,60 @@ class IndependentDevelopmentEvidence(unittest.TestCase):
                 if name.startswith(("Native", "Profile", "Verify reproducible", "Qualify an")):
                     self.assertIn("matrix.python == '3.12'", condition.group(1))
         self.assertIn("needs: [offline, linux-userspace]", workflow)  # final assembly is still dependent
+
+    def test_distribution_packages_do_not_consult_unrelated_runner_feeds(self):
+        root = Path(__file__).resolve().parents[1]
+        for name, roles in (("ci.yml", ["native", "encoder", "encoder", "rescue", "encoder"]),
+                            ("candidate.yml", ["encoder", "encoder"]), ("release.yml", ["encoder"])):
+            with self.subTest(workflow=name):
+                workflow = (root / ".github/workflows" / name).read_text()
+                self.assertEqual(re.findall(r"bash \.github/ubuntu_packages\.sh ([a-z]+)", workflow), roles)
+                self.assertNotIn("apt-get", workflow)
+        fallback = (root / "tools/provision_python.sh").read_text()
+        self.assertIn("ubuntu_packages.sh", fallback)
+        self.assertNotIn("apt-get", fallback)
+        helper = root / ".github/ubuntu_packages.sh"
+        self.assertTrue(helper.is_file(), "Missing isolated distribution package setup")
+        # The test runs only a shell recorder with an empty executable search
+        # path, in a temporary imitation of the runner's source directory.
+        script = helper.read_text()
+        with tempfile.TemporaryDirectory() as tmp:
+            directory = Path(tmp) / "sources.list.d"
+            directory.mkdir()
+            foreign = directory / "unrelated.list"
+            foreign.write_text("unavailable repository")
+            ubuntu = directory / "ubuntu.sources"
+            source = Path(tmp) / "sources.list"
+            script = script.replace("/etc/apt/", tmp + "/")
+
+            def record(role, fail=False):
+                stub = 'sudo() { echo "$@"; if [[ "$*" == *update* ]]; then return %d; fi; }' % (100 if fail else 0)
+                return subprocess.run(["/bin/bash", "-s", "--", role], input=stub + "\n" + script,
+                                      env={"PATH": tmp}, text=True, capture_output=True, cwd=tmp)
+
+            self.assertNotEqual(record("native").returncode, 0)
+            for profile in (source, ubuntu):
+                profile.write_text("distribution sources")
+                for role, packages in (("encoder", "zstd"), ("native", "fio e2fsprogs util-linux zsh"),
+                                       ("rescue", "xorriso squashfs-tools"), ("python38", "build-essential")):
+                    with self.subTest(role=role, profile=profile.name):
+                        result = record(role)
+                        self.assertEqual(result.returncode, 0, result.stderr)
+                        lines = result.stdout.splitlines()
+                        self.assertEqual(len(lines), 2)
+                        self.assertIn("update", lines[0])
+                        self.assertIn("install", lines[1])
+                        self.assertIn(packages, lines[1])
+                        for command in lines:
+                            self.assertIn("Dir::Etc::sourcelist=" + str(profile), command)
+                            self.assertIn("Dir::Etc::sourceparts=-", command)
+                            self.assertNotRegex(command.lower(), "allow-unauthenticated|insecure|trusted=yes")
+                            self.assertNotIn(str(foreign), command)
+            failed = record("native", fail=True)
+            self.assertEqual(failed.returncode, 100)
+            self.assertNotIn("install", failed.stdout)
+            self.assertNotEqual(record("unknown").returncode, 0)
+            self.assertEqual(foreign.read_text(), "unavailable repository")
 
 
 if __name__ == "__main__":

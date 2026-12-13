@@ -1,6 +1,6 @@
 # Current native regular-file validation harness
 
-This harness imports the delivered `disktest.py` command builders and result validators, then executes actual GNU dd, Flexible I/O Tester, e2fsprogs, wipefs and blkdiscard against newly created disposable regular files. It never enumerates a physical disk, opens a device target, creates a loop device or mounts a filesystem. Its own target contract rejects unowned/nonregular paths and additional process/file effects before execution.
+This harness imports the delivered `run.py` command builders and result validators, then executes actual GNU dd, Flexible I/O Tester, e2fsprogs, wipefs and blkdiscard against newly created disposable regular files. It never enumerates a physical disk, opens a device target, creates a loop device or mounts a filesystem. Its own target contract rejects unowned/nonregular paths and additional process/file effects before execution.
 
 From the release root:
 

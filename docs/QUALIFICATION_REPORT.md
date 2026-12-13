@@ -3,7 +3,7 @@
 `--report PATH` requests a new JSON qualification file after an executed procedure. It is independent of the optional text/native evidence log. For example, this command uses a synthetic target and creates only the explicitly requested report:
 
 ```sh
-python3 disktest.py --simulate nvme-4kn --job-checked --allow-destructive --yes \
+python3 run.py --simulate nvme-4kn --job-checked --allow-destructive --yes \
   --no-log --report /safe/output/synthetic.qualification.json
 ```
 

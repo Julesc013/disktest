@@ -146,7 +146,7 @@ Use `--list-steps` for the registry and **Options → Advanced** (or the retaine
 For a safe synthetic example of a per-step parameter:
 
 ```sh
-python3 -I disktest.py --simulate sata-ssd --plan-only --step-param read.read_depth=4
+python3 -I run.py --simulate sata-ssd --plan-only --step-param read.read_depth=4
 ```
 
 ## Preferences are convenience, never authority
@@ -181,7 +181,7 @@ Observed EMC/DGC, Sun and 3PAR identities and the closed built-in specialist rou
 Validate without opening a target:
 
 ```sh
-python3 -I disktest.py --policy-file policy.example.json --check-policy
+python3 -I run.py --policy-file policy.example.json --check-policy
 ```
 
 The result prints the exact policy digest. Schema/trust validation establishes what file was interpreted; it does not ratify its business authority. Supply an explicit controlled policy file for company deployment. Retain its source revision and independent review. Do not replace source-code command contracts with an executable configuration language.

@@ -201,6 +201,29 @@ def guard(engine):
     return envelope, history
 
 
+def correction_checks(engine, item, original, target, start, length, *, charged=False):
+    """Reject a known proof deficit before issuing an irreversible effect."""
+    device = engine.device
+    native = surface_recovery.extent(original.argv, device.logical)
+    siblings = tuple((lo, count) for lo, count in (
+        (native.offset, start - native.offset),
+        (start + length, native.offset + native.length - start - length)) if count)
+    need(engine.fault_budget.can_finish_correction(item, len(siblings), charged=charged),
+         "insufficient remaining allowance or independent read space for correction and verification")
+    for lo, count in ((start, length), *siblings):
+        surface_recovery.incident_subread(original.argv, device.logical, lo, count)
+    barriers = command_builders.flush_commands(device, target, target)
+    need(len(barriers) == 2 and barriers[0] != barriers[1], "two persistence barriers required")
+    for argv in barriers:
+        command_contracts.validate_command_contract(argv)
+    compares = command_builders.fio_commands(device, target, start, length, "compare", engine.config)
+    need(len(compares) == 1 and compares[0][1] == length, "exact independent compare backend unavailable")
+    compare = surface_recovery.checked_extent(compares[0][0], device.logical)
+    need(compare and (compare.mode, compare.endpoint, compare.offset, compare.length) ==
+         ("compare", target, start, length), "comparison differs from the isolated block")
+    return barriers, compares[0][0], siblings
+
+
 def validate_effect(engine, argv, authority):
     """Only the currently minted one-use exact command may cross read's effect cap."""
     need(isinstance(authority, Authority) and getattr(engine, "_local_remedy_authority", None) is authority,
@@ -247,6 +270,11 @@ def validate_effect(engine, argv, authority):
          "new or incomparable telemetry at conditional launch boundary")
     need(all(row["id"] in authority.finding_ids or row["category"] not in MATERIAL for row in ledger.open_findings()),
          "another unresolved finding blocks local correction")
+    item = next((r for r in engine.fault_budget.regions if r.identifier == authority.incident_id), None)
+    need(item is not None and item.epoch == authority.target_epoch and
+         item.start <= authority.start < authority.start + authority.length <= item.end,
+         "correction incident lost or changed")
+    correction_checks(engine, item, original, engine.target(), authority.start, authority.length, charged=True)
     engine._local_remedy_authority = None  # consumed even if a launch then fails
 
 
@@ -304,6 +332,7 @@ def try_remedy(engine, item, route, original, finding, failed, target, pre_healt
         fresh, _ = health(ledger, engine.device, fresh_health)
         need(not any(disk_health.compare_health(old, fresh)), "health changed before correction")
         need(engine.fault_budget.eligibility(item, write=True).allowed, "write allowance lost before dispatch")
+        flushes, comparison, siblings = correction_checks(engine, item, original, target, start, length)
     except runtime_errors.CheckError as exc:
         engine.incident_notice(item, "unresolved", str(exc))
         return False
@@ -325,27 +354,22 @@ def try_remedy(engine, item, route, original, finding, failed, target, pre_healt
                             local_authority=authority)
     write_proof = engine.record_range("write", start, length, write, target)
     barriers = []
-    for argv in command_builders.flush_commands(engine.device, target, target):
+    for argv in flushes:
         guard(engine)
         barriers.append(engine.required(argv, timeout=engine.fault_budget.request(item, 120)))
     engine.record_range("persist", start, length, barriers, target, dependencies=(write_proof["id"],))
-    compares = command_builders.fio_commands(engine.device, target, start, length, "compare", engine.config)
-    need(len(compares) == 1 and compares[0][1] == length, "exact independent compare backend unavailable")
     guard(engine)
-    compare = engine.required(compares[0][0], timeout=engine.fault_budget.request(item, 120))
+    compare = engine.required(comparison, timeout=engine.fault_budget.request(item, 120))
     engine.record_range("compare", start, length, compare, target)
     stable, accepted = [], []
     for _ in range(2):
         result, valid = engine.fault_read_attempt(item, route, original, start, length)
         need(valid, "post-correction stability read was unsuccessful")
         stable.append(result)
-    native = surface_recovery.extent(original.argv, engine.device.logical)
-    for lo, count in ((native.offset, start - native.offset),
-                      (start + length, native.offset + native.length - start - length)):
-        if count:
-            result, valid = engine.fault_read_attempt(item, route, original, lo, count)
-            need(valid, "remaining original request could not be independently proved")
-            accepted.append(result)
+    for lo, count in siblings:
+        result, valid = engine.fault_read_attempt(item, route, original, lo, count)
+        need(valid, "remaining original request could not be independently proved")
+        accepted.append(result)
     result, valid = engine.fault_read_attempt(item, route, original, start, length)
     need(valid, "later exact stability check failed")
     stable.append(result)
@@ -483,7 +507,7 @@ def validate_closure(ledger, finding, state, proof):
 
     stable_ids, accepted_ids = proof.get("stable_ids"), proof.get("accepted_ids")
     need(isinstance(stable_ids, list) and len(stable_ids) == 3 and len(set(stable_ids)) == 3 and
-         isinstance(accepted_ids, list) and len(set(accepted_ids)) == len(accepted_ids) and
+         isinstance(accepted_ids, list) and len(set(accepted_ids)) == len(accepted_ids) > 1 and
          stable_ids[-1] in accepted_ids and not set(stable_ids[:-1]) & set(accepted_ids),
          "three distinct exact stable reads and independently accepted remainder required")
     controller = ledger.runner.recovery_controller

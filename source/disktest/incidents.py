@@ -161,6 +161,23 @@ class Budget:
             return dispatch.Eligibility("request-limit", "Investigation request allowance exhausted")
         return dispatch.Eligibility()
 
+    def can_finish_correction(self, item, siblings, *, charged=False):
+        """Check finite capacity, without granting time, extra rounds or permission.
+
+        One round contains the write, two barriers and comparison. Each
+        post-write control and each disjoint remainder needs another round.
+        The native gate sees the write round and first request already spent.
+        """
+        self._require_live(item)
+        if (type(siblings) is not int or siblings not in (1, 2) or
+                item.writes != int(charged) or self.entered is None or
+                not self._region_allowed(item, True) or self.remaining(item, write=True) <= 0):
+            return False
+        reads = STABILITY + siblings
+        return (item.rounds + reads + int(not charged) <= self.round_limit(item, write=True)
+                and item.subrequests + reads + 3 + int(not charged) <= MAX_SUBREQUESTS
+                and self.limits["fault_write_rounds"] > 0)
+
     def charge(self, item, write=False):
         choice = self.eligibility(item, write=write)
         if not choice.allowed:

@@ -391,6 +391,27 @@ def _compact(value):
                       separators=(",", ":")).encode("ascii")
 
 
+class DetailCapture:
+    """Collect the same semantic rows as the terminal without sending events."""
+    def __init__(self):
+        self.rows = []
+
+    def section(self, *args, **options):
+        self.rows.append(("section", args, options))
+
+    def field(self, *args, **options):
+        self.rows.append(("field", args, options))
+
+    def text(self, *args, **options):
+        self.rows.append(("text", args, options))
+
+    def say(self, *args, **options):
+        self.rows.append(("say", args, options))
+
+    def close(self, card):
+        return _compact({"rows": self.rows, "card": card})
+
+
 @dataclasses.dataclass(frozen=True)
 class QualificationRecord:
     """A detached result. A prepared record cannot be projected before commit."""
@@ -398,10 +419,22 @@ class QualificationRecord:
     commands: bytes
     error: str = ""
     decision_id: str = ""
+    details: bytes = b""
+
+    def show(self, ui):
+        if not self.decision_id or not self.details:
+            raise runtime_errors.CheckError("No committed details for this decision")
+        view = json.loads(self.details)
+        methods = {"section": ui.section, "field": ui.field, "text": ui.text, "say": ui.say}
+        with ui.detail_level("concise"):
+            for name, args, options in view["rows"]:
+                methods[name](*args, **options)
+        ui.result(**view["card"], decision_id=self.decision_id)
 
     def digest(self):
         return hashlib.sha256(_compact([hashlib.sha256(self.contents).hexdigest(),
-                                        hashlib.sha256(self.commands).hexdigest(), self.error])).hexdigest()
+                                        hashlib.sha256(self.commands).hexdigest(),
+                                        hashlib.sha256(self.details).hexdigest(), self.error])).hexdigest()
 
     def project(self, exported_source, late=False, preflight_source=None):
         if not self.decision_id:
@@ -444,10 +477,11 @@ def qualification_report(execution, exported_source, late=False):
 def prepare_qualification(execution):
     """Freeze the optional export before preparing the mandatory job digest."""
     try:
-        return _freeze_qualification(execution)
+        prepared = _freeze_qualification(execution)
     except (runtime_errors.CheckError, ValueError, TypeError, OverflowError, ImportError) as exc:
         # Delivery is optional. Never rebuild from a changed execution later.
-        return QualificationRecord(b"", b"", "Qualification snapshot unavailable: " + str(exc))
+        prepared = QualificationRecord(b"", b"", "Qualification snapshot unavailable: " + str(exc))
+    return dataclasses.replace(prepared, details=getattr(execution, "prepared_details", b""))
 
 
 def _freeze_qualification(execution):

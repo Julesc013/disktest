@@ -3095,6 +3095,11 @@ class Execution:
             return True
 
     def summary(self, details=False):
+        if getattr(self, "decision", None):
+            record = self.qualification_record
+            if record.decision_id != self.decision["decision_id"] or record.digest() != self.qualification_sha256:
+                raise runtime_errors.CheckError("Details do not match the committed decision")
+            return record.show(self.ui)
         out = self.outcome
         assessment = result_model.outcome_assessment(out)
         role = 'success' if assessment.disposition == 'pass' else 'danger' if assessment.disposition in ('fail-drive', 'stopped-unsafe', 'failure') else 'warning'
@@ -3133,80 +3138,84 @@ class Execution:
                     target='%s | %s' % (self.device.path, self.device.serial or self.device.wwn or 'unverified'),
                     facts=facts)
         if getattr(self.ui, "defer_result", False):
+            capture = reporting.DetailCapture()
+            self._summary_details(assessment, reason, details=True, destination=capture)
+            self.prepared_details = capture.close(card)
             self.prepared_card = card
             self.ui.text("Finalizing evidence", minimum="concise", role="strong")
         else:
             self.ui.result(**card)
 
-    def _summary_details(self, assessment, primary_reason, details=False):
+    def _summary_details(self, assessment, primary_reason, details=False, destination=None):
         """Render retained facts without creating observations or changing credit."""
+        ui = self.ui if destination is None else destination
         out = self.outcome
-        self.ui.section("Completed work")
+        ui.section("Completed work")
         if assessment.disposition == "stop-diagnostics":
             route = policy_rules.routing_decision(self.device, self.base_config)
             catalog = policy_rules.platform_catalog(self.base_config)
             for identifier in route["routes"]:
                 entry = catalog.get(identifier, catalog["unknown"])
-                self.ui.field("Continue on", entry["station_hint"])
+                ui.field("Continue on", entry["station_hint"])
                 for requirement in entry["requirements"]:
-                    self.ui.text(requirement)
+                    ui.text(requirement)
         complete = len([key for key in out.completed if ":" not in key])
         not_needed = sum(row.get("status") == "NOT NEEDED" for row in out.stage_results)
-        self.ui.field("Steps", "%s complete / %s planned%s | elapsed %.1fs" % (
+        ui.field("Steps", "%s complete / %s planned%s | elapsed %.1fs" % (
             complete, len(self.plan), "; %s not needed" % not_needed if not_needed else "", getattr(self, "finished_monotonic", time.monotonic()) - self.started))
-        self.ui.field("Native time", "%.1fs subprocess time; %.1fs controlled pauses; firmware time separate" % (out.command_seconds, out.paused_seconds), minimum='normal')
-        self.ui.field("Temperature guard", disk_health.temperature_setting(self.base_config) +
+        ui.field("Native time", "%.1fs subprocess time; %.1fs controlled pauses; firmware time separate" % (out.command_seconds, out.paused_seconds), minimum='normal')
+        ui.field("Temperature guard", disk_health.temperature_setting(self.base_config) +
                       (" — temperatures recorded; no thermal pauses/stops" if self.base_config.max_temperature == 0 else " — configured safeguards enabled"))
         if out.peak_temperature is not None:
-            self.ui.field("Temperature", "peak observed %.1fC across %s readings; %.1fs cooling wait" %
+            ui.field("Temperature", "peak observed %.1fC across %s readings; %.1fs cooling wait" %
                           (out.peak_temperature, out.temperature_samples, self._cooldown_used))
 
         if 'zero' in self.required_steps:
-            self.ui.field("Full zero write", "COMPLETE — %s bytes; persistence barriers completed" % format(out.full_written_bytes, ",")
+            ui.field("Full zero write", "COMPLETE — %s bytes; persistence barriers completed" % format(out.full_written_bytes, ",")
                           if out.full_written_bytes == self.device.size and self.device.size > 0 else "not completed")
-        self.ui.field("Logical reads", "%s / %s unique bytes" % (format(out.read_bytes, ","), format(self.device.size, ",")))
+        ui.field("Logical reads", "%s / %s unique bytes" % (format(out.read_bytes, ","), format(self.device.size, ",")))
         tests = [key for key in ("short", "long") if key in out.completed]
-        self.ui.field("Internal tests", ", ".join(tests) + " fresh completion verified" if tests else "no fresh successful completion credited")
+        ui.field("Internal tests", ", ".join(tests) + " fresh completion verified" if tests else "no fresh successful completion credited")
         if out.final_health:
-            reporting.summary_health(self.ui, self.baseline, out.final_health, details=details)
+            reporting.summary_health(ui, self.baseline, out.final_health, details=details)
         else:
-            self.ui.field('Final health', 'not established')
-        reporting.summary_stages(self.ui, self.plan, out.stage_results, details=details)
-        reporting.summary_causes(self.ui, out, primary_reason, details=details)
+            ui.field('Final health', 'not established')
+        reporting.summary_stages(ui, self.plan, out.stage_results, details=details)
+        reporting.summary_causes(ui, out, primary_reason, details=details)
         for finding in out.findings:
-            self.ui.text("Finding (%s): %s%s" % (finding["state"].replace('-', ' '), finding["summary"],
+            ui.text("Finding (%s): %s%s" % (finding["state"].replace('-', ' '), finding["summary"],
                                               " — " + finding["resolution"] if finding["resolution"] else ""), minimum='normal',
                          role='warning' if finding['state'] in ('unresolved', 'investigating') else 'normal')
         for note in dict.fromkeys(out.diagnostic_notes):
-            self.ui.text("Procedure note: " + note, minimum='normal')
+            ui.text("Procedure note: " + note, minimum='normal')
         for gap in dict.fromkeys(out.optional_gaps):
-            self.ui.text("Supplementary: " + gap, minimum='normal')
+            ui.text("Supplementary: " + gap, minimum='normal')
         for line in disk_health.protection_lines(self.device.protection):
-            self.ui.text(line, minimum='normal')
-        self.ui.field("Work order", "checked by operator; technical result and company acceptance remain distinct" if self.config.job_check == "yes" else "unconfirmed; no qualification authorization")
+            ui.text(line, minimum='normal')
+        ui.field("Work order", "checked by operator; technical result and company acceptance remain distinct" if self.config.job_check == "yes" else "unconfirmed; no qualification authorization")
         log = getattr(self.ui, "log", None)
         if self.ui.log_failed or recording.failed(self.ui):
-            self.ui.field("Evidence", "FAILED / incomplete", role="warning")
+            ui.field("Evidence", "FAILED / incomplete", role="warning")
         elif log is not None and log.active:
             pass  # Paths were already shown at setup; do not repeat them.
         elif recording.debug_log(self.ui) is not None:
-            self.ui.field("Evidence", "Operator activity file off; private Debug retained")
+            ui.field("Evidence", "Operator activity file off; private Debug retained")
         else:
-            self.ui.field("Evidence", "File logging off; retained structured evidence can be saved explicitly")
+            ui.field("Evidence", "File logging off; retained structured evidence can be saved explicitly")
         history = getattr(self.runner, "job_history", None)
         journal = getattr(self, "recovery_journal", None)
         if history is not None and self.policy.profile == "inventory":
-            self.ui.field("Diagnostic history", history.path + " | observations only")
+            ui.field("Diagnostic history", history.path + " | observations only")
         if history is not None and self.policy.profile != "inventory" and (history.enabled or history.closed_cleanly):
-            self.ui.field("Job history", history.path + " | historical evidence; settings only; fresh procedure approval required")
+            ui.field("Job history", history.path + " | historical evidence; settings only; fresh procedure approval required")
         elif journal is not None and journal.enabled:
-            self.ui.field("Recovery", "%s | settings only; fresh procedure approval required" % journal.path)
+            ui.field("Recovery", "%s | settings only; fresh procedure approval required" % journal.path)
         elif (journal is not None and journal.failure_reason
               and journal.failure_reason != "Recovery unavailable: file logging is off"):
-            self.ui.field("Recovery", journal.failure_reason, role="warning")
+            ui.field("Recovery", journal.failure_reason, role="warning")
         else:
-            self.ui.field("Recovery", "Off; no saved recovery", role="secondary")
-        self.ui.text("Coverage refers to exposed logical addresses. It does not certify future reliability, inaccessible media, sanitization or end-to-end protection tags.")
+            ui.field("Recovery", "Off; no saved recovery", role="secondary")
+        ui.text("Coverage refers to exposed logical addresses. It does not certify future reliability, inaccessible media, sanitization or end-to-end protection tags.")
 
 
 def execute(device, config, runner, probe, ui=None):

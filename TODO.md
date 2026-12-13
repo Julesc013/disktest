@@ -16,6 +16,8 @@
 - [x] T10-43, T10-45, T10-51 and T10-55 · Recover the six FFF read cases with changed probe geometry and independent control receipts. Preserve unresolved relapse and persistent errors. Retain advisory-only NVMe behaviour through recovery.
 - [x] T10-57 · Refuse a missing, substituted or corrupted closed history, internal Debug or selected activity log before result publication.
 - [x] T10-60–61 · Restore the historical profiler and independent qualification step checks. Repeat hosted verification on the integrated input.
+- [x] T10-57, T10-59 · Freeze report data and the Details rows before closure, keep the committed ID on replay and reject cross-job substitutions.
+- [x] T10-46, T10-55 · Apply the ordinary transfer clock to each independent recovery read and respect tighter selected time limits.
 - [ ] Extend T10-43–46 and T10-55 to delayed observation, many regions, relapse and shared-controller pressure. Complete T10-44 and T10-57 across all interruptions and delivery routes.
 - [x] R10-27 / T10-47 · Replay seven synthetic interruption prefixes, reject missing, reordered and mismatched dispatch records, and preserve uncertain actor custody.
 - [ ] R10-27 / T10-47 · Reconcile the remaining effect boundaries, worker survival, persistence, crash and restart cases on the frozen input. Never replay a write from historical authority.

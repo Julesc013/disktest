@@ -8,6 +8,10 @@ When the Linux device path identifies a common adapter, participating jobs take 
 
 The adapter key comes from the nearest PCI ancestor or a local SCSI host in the system device path. An unavailable key leaves controller sharing unknown. This mechanism does not pace ordinary transfers, establish which device caused a fault or arbitrate other hosts and unrelated programs.
 
+### Timing a recovery read
+
+The ordinary workload timeout also applies to each independently approved recovery read and comparison. Automatic timing allows 600 seconds plus one second per MiB of the scheduled extent, capped at seven days. A selected workload timeout replaces that calculation. Any shorter remaining incident or total allowance still applies. Controller queue time and launch checks cannot renew a selected lifetime limit. The size calculation is a supervision bound. It does not predict completion time.
+
 ### Recovering an operation
 
 DiskTest distinguishes a paused owned worker, a recoverable native interruption within an approved invocation, and a new process restoring old settings. Each has a different evidence and authority boundary.

@@ -111,29 +111,32 @@ class RecoveryController:
             self.event(route, "proposed", reason=reason)
         return self.routes[key]
 
-    def available(self, route):
+    def eligibility(self, route):
         if not any(item is route for item in self.routes.values()):
             raise runtime_errors.CheckError("Recovery route belongs to another invocation")
         if self.config.recovery == "stop":
-            return "Optional recovery is disabled by --recovery stop"
+            return dispatch.Eligibility("disabled", "Optional recovery is disabled by --recovery stop")
         if route.kind in dispatch.REPEATED_ROUTES and route.attempts >= route.repeat_limit:
-            return "Repeated command allowance for this interrupted/failed operation is exhausted"
+            return dispatch.Eligibility("repeat-limit", "Repeated command allowance for this interrupted/failed operation is exhausted")
         if route.deadline_monotonic is not None and time.monotonic() >= route.deadline_monotonic:
-            return "The deadline for this diagnostic question has expired"
+            return dispatch.Eligibility("deadline", "The deadline for this diagnostic question has expired")
         state = vars(self.runner)
         if state.get("active") is not None or state.get("blocked_reason"):
-            return "Native activity or supervision is unresolved"
+            return dispatch.Eligibility("unsettled", "Native activity or supervision is unresolved")
         if self.ui.output_failed or self.ui.log_failed:
-            return "Evidence output is unavailable"
+            return dispatch.Eligibility("evidence-output", "Evidence output is unavailable")
         if route.decision is False:
-            return "Optional recovery was declined"
-        return ""
+            return dispatch.Eligibility("declined", "Optional recovery was declined")
+        return dispatch.Eligibility()
+
+    def require_eligible(self, route):
+        decision = self.eligibility(route)
+        if not decision.allowed:
+            self.event(route, "not-admitted", reason=decision.reason, reason_code=decision.reason_code)
+            raise dispatch.RecoveryDenied(decision.reason)
 
     def authorize(self, route):
-        refusal = self.available(route)
-        if refusal:
-            self.event(route, "not-admitted", reason=refusal)
-            raise dispatch.RecoveryDenied(refusal)
+        self.require_eligible(route)
         if route.decision is None:
             if self.config.recovery == "ask":
                 if vars(self.runner).get("interactive") is not True:
@@ -213,10 +216,7 @@ class RecoveryController:
             self.runner.terminal_observation(original, target)
         else:
             validate_recovery_command(argv)
-        refusal = self.available(route)
-        if refusal:
-            self.event(route, "not-admitted", reason=refusal)
-            raise dispatch.RecoveryDenied(refusal)
+        self.require_eligible(route)
         if before_launch is not None:
             try:
                 with self.safety():

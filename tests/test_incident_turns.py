@@ -15,8 +15,8 @@ class IncidentTurnTests(unittest.TestCase):
             budget.request(item, 120)
             now[0] += 901
         now[0] += 12 * 3600
-        self.assertTrue(budget.available(item))
-        self.assertFalse(budget.available(item, write=True))
+        self.assertTrue(budget.eligibility(item).allowed)
+        self.assertFalse(budget.eligibility(item, write=True).allowed)
         with budget.investigation(item):
             self.assertEqual(budget.request(item, 120), 120)
         self.assertEqual(item.rounds, 1)
@@ -25,9 +25,9 @@ class IncidentTurnTests(unittest.TestCase):
     def test_more_than_32_regions_do_not_cancel_the_first_one(self):
         budget = incidents.Budget(models.Config())
         regions = [budget.incident("epoch", 4096 * i, 4096, 4096 * 40) for i in range(33)]
-        self.assertTrue(budget.available(regions[0]))
-        self.assertTrue(budget.available(regions[32]))
-        self.assertFalse(budget.available(regions[32], write=True))
+        self.assertTrue(budget.eligibility(regions[0]).allowed)
+        self.assertTrue(budget.eligibility(regions[32]).allowed)
+        self.assertFalse(budget.eligibility(regions[32], write=True).allowed)
 
     def test_explicit_default_limits_are_part_of_the_review(self):
         for name in ("fault_incident_seconds", "fault_total_seconds", "fault_regions"):
@@ -44,10 +44,10 @@ class IncidentTurnTests(unittest.TestCase):
         now = [0.]
         b = incidents.Budget(config, clock=lambda: now[0])
         regions = [b.incident("epoch", 512 * i, 512, 512 * 40) for i in range(33)]
-        self.assertFalse(b.available(regions[32]))
-        self.assertTrue(b.available(regions[0]))
+        self.assertFalse(b.eligibility(regions[32]).allowed)
+        self.assertTrue(b.eligibility(regions[0]).allowed)
         now[0] += 901
-        self.assertFalse(b.available(regions[0]))
+        self.assertFalse(b.eligibility(regions[0]).allowed)
         with self.assertRaises(runtime_errors.CheckError):
             b.request(regions[0], 10)
 

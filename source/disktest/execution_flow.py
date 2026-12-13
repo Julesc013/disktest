@@ -1376,7 +1376,7 @@ class Execution:
                               (start + length, scope.offset + scope.length - start - length)):
             if count <= 0:
                 continue
-            if not self.fault_budget.available(item):
+            if not self.fault_budget.eligibility(item).allowed:
                 break
             result, valid = self.fault_read_attempt(item, route, original, offset, count)
             if not valid:
@@ -1459,7 +1459,7 @@ class Execution:
             return False
         with self.fault_budget.investigation(item):
             route.deadline_monotonic = time.monotonic() + self.fault_budget.remaining(item)
-            if not self.fault_budget.available(item):
+            if not self.fault_budget.eligibility(item).allowed:
                 self.incident_notice(item, "unresolved", "Fault investigation allowance exhausted")
                 return False
             try:
@@ -1480,7 +1480,7 @@ class Execution:
                 self.device.logical, ((start, length),))
             accepted, stable, failures = [], [], 0
             failed = []
-            while len(stable) < incidents.STABILITY and self.fault_budget.available(item):
+            while len(stable) < incidents.STABILITY and self.fault_budget.eligibility(item).allowed:
                 result, valid = self.check_suspect_range(item, route, original, recipe)
                 if not valid:
                     if item.trend == "relapse":
@@ -1504,7 +1504,7 @@ class Execution:
                          (start + length, scope.offset + scope.length - start - length)):
                 if n <= 0:
                     continue
-                if not self.fault_budget.available(item):
+                if not self.fault_budget.eligibility(item).allowed:
                     return False
                 result, valid = self.fault_read_attempt(item, route, original, s, n)
                 if not valid:
@@ -1512,7 +1512,7 @@ class Execution:
                     return False
                 self.accept_replacement(result, target, scope.mode)
                 accepted.append(result)
-            if not accepted or not self.fault_budget.available(item):
+            if not accepted or not self.fault_budget.eligibility(item).allowed:
                 self.incident_notice(item, "unresolved", "No independent challenge control or remaining allowance")
                 return False
             separator = accepted[-1].provenance.command_id
@@ -2311,7 +2311,7 @@ class Execution:
             return False
         route = self.recovery.route("independent-continuation", result, repr(self.device.identity()),
             reason=step.title + " is unavailable. Leave its requirement incomplete and continue only independent steps already approved.")
-        if self.recovery.available(route):
+        if not self.recovery.eligibility(route).allowed:
             return False
         with self.recovery.safety():
             current = self.revalidate()

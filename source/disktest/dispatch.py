@@ -6,6 +6,25 @@ from typing import List, Optional, Tuple
 from . import runtime_errors
 
 
+@dataclass(frozen=True)
+class Eligibility:
+    """A policy or budget check only. Dispatch still requires live authority."""
+    reason_code: str = ""
+    reason: str = ""
+
+    def __post_init__(self):
+        if (not isinstance(self.reason_code, str) or not isinstance(self.reason, str)
+                or bool(self.reason_code) != bool(self.reason)):
+            raise ValueError("A refusal requires both a reason code and an explanation")
+
+    @property
+    def allowed(self):
+        return not self.reason_code
+
+    def __bool__(self):
+        raise TypeError("Check eligibility.allowed explicitly")
+
+
 class RecoveryDenied(runtime_errors.CheckError):
     """Optional recovery was not admitted; the original evidence still applies."""
 

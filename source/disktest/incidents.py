@@ -4,7 +4,7 @@ import contextlib
 import time
 from typing import List
 
-from . import models, runtime_errors
+from . import dispatch, models, runtime_errors
 
 LIMITS = {"fault_rounds": 10, "fault_write_rounds": 10, "fault_incident_seconds": 1800,
           "fault_regions": 64, "fault_total_seconds": 14400}
@@ -63,6 +63,9 @@ class Budget:
             item.start = min([start] + [r.start for r in overlaps])
             item.end = max([end] + [r.end for r in overlaps])
             item.deadline = min(r.deadline for r in overlaps)
+            # Extending an existing region cannot admit the absorbed region
+            # under the first region's cheaper allowance.
+            item.ordinal = max(r.ordinal for r in overlaps)
             for other in overlaps[1:]:
                 item.rounds += other.rounds
                 item.writes += other.writes
@@ -76,8 +79,13 @@ class Budget:
         self.regions.append(item)
         return item
 
+    def _require_live(self, item):
+        if not any(region is item for region in self.regions):
+            raise runtime_errors.CheckError("Incident is retired or belongs to another budget")
+
     @contextlib.contextmanager
     def investigation(self, item):
+        self._require_live(item)
         if self.entered is not None:
             raise runtime_errors.CheckError("Fault investigation may not recursively dispatch")
         self.entered = self.clock()
@@ -88,6 +96,7 @@ class Budget:
             self.entered = None
 
     def remaining(self, item, write=False):
+        self._require_live(item)
         now = self.clock()
         elapsed = max(0.0, now - self.entered) if self.entered is not None else 0.0
         # A supervised Auto observation can be scheduled after an arbitrarily
@@ -100,17 +109,25 @@ class Budget:
             remaining = min(remaining, self.limits["fault_total_seconds"] - self.total - elapsed)
         return max(0.0, remaining)
 
-    def available(self, item, write=False):
+    def eligibility(self, item, write=False):
+        remaining = self.remaining(item, write=write)
         bounded = write or item.writes > 0 or "fault_regions" in self.restrictions
-        return ((not bounded or item.ordinal <= self.limits["fault_regions"])
-                and self.remaining(item, write=write) > 0
-                and item.rounds < self.limits["fault_rounds"]
-                and (not write or item.writes < self.limits["fault_write_rounds"])
-                and item.subrequests < MAX_SUBREQUESTS)
+        if bounded and item.ordinal > self.limits["fault_regions"]:
+            return dispatch.Eligibility("region-limit", "Region exceeds the approved investigation scope")
+        if remaining <= 0:
+            return dispatch.Eligibility("deadline", "Investigation time allowance exhausted")
+        if item.rounds >= self.limits["fault_rounds"]:
+            return dispatch.Eligibility("round-limit", "Investigation round allowance exhausted")
+        if write and item.writes >= self.limits["fault_write_rounds"]:
+            return dispatch.Eligibility("write-limit", "Correction round allowance exhausted")
+        if item.subrequests >= MAX_SUBREQUESTS:
+            return dispatch.Eligibility("request-limit", "Investigation request allowance exhausted")
+        return dispatch.Eligibility()
 
     def charge(self, item, write=False):
-        if not self.available(item, write=write):
-            raise runtime_errors.CheckError("Fault-recovery allowance exhausted")
+        choice = self.eligibility(item, write=write)
+        if not choice.allowed:
+            raise runtime_errors.CheckError("Fault-recovery allowance exhausted: " + choice.reason)
         item.rounds += 1
         item.writes += int(write)
 

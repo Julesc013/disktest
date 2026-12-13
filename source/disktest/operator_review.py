@@ -505,9 +505,7 @@ def investigate_setup(device, config, probe, ui):
     controller = recovery_control.recovery_controller(probe.runner, config)
     route = controller.route("setup-investigation", target_epoch=repr(device.identity()),
         reason="Recheck this setup with bounded optional observations; existing approval remains invalidated.")
-    refusal = controller.available(route)
-    if refusal:
-        raise dispatch.RecoveryDenied(refusal)
+    controller.require_eligible(route)
     # Selecting Investigate is the explicit decision. It does not override
     # Stop/zero/exhaustion, and Ask does not ask for the same action twice.
     route.decision = True

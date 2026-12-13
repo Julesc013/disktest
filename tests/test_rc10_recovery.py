@@ -76,12 +76,12 @@ class BudgetOracleTests(unittest.TestCase):
                 budget.charge(first, write=True)
                 budget.request(first, 60)
                 now[0] += 1
-            self.assertFalse(budget.available(first))
+            self.assertFalse(budget.eligibility(first).allowed)
         again = budget.incident("epoch", 8192, 8192, 65536)
         self.assertIs(again, first)
         self.assertEqual(again.rounds, 3)
         self.assertEqual(again.writes, 3)
-        self.assertFalse(budget.available(again))
+        self.assertFalse(budget.eligibility(again).allowed)
         second = budget.incident("epoch", 32768, 4096, 65536)
         with budget.investigation(second):
             budget.charge(second)
@@ -94,7 +94,7 @@ class BudgetOracleTests(unittest.TestCase):
         from disktest import incidents
         b = incidents.Budget(models.Config(fault_rounds=0))
         i = b.incident("epoch", 0, 4096, 8192)
-        self.assertFalse(b.available(i))
+        self.assertFalse(b.eligibility(i).allowed)
 
     def test_recovery_settings_keep_explicit_new_limits_as_selections_only(self):
         from disktest import saved_settings, runtime_errors

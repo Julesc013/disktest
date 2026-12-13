@@ -255,7 +255,7 @@ def try_remedy(engine, item, route, original, finding, failed, target, pre_healt
     ledger = engine.evidence
     try:
         envelope, history = active_envelope(engine)
-        need(item.writes == 0 and engine.fault_budget.available(item, write=True),
+        need(item.writes == 0 and engine.fault_budget.eligibility(item, write=True).allowed,
              "conditional write allowance exhausted")
         engine.kernel_evidence()
         initial_kernel = engine._kernel_observation
@@ -303,7 +303,7 @@ def try_remedy(engine, item, route, original, finding, failed, target, pre_healt
         old, _ = health(ledger, engine.device, pre_health)
         fresh, _ = health(ledger, engine.device, fresh_health)
         need(not any(disk_health.compare_health(old, fresh)), "health changed before correction")
-        need(engine.fault_budget.available(item, write=True), "write allowance lost before dispatch")
+        need(engine.fault_budget.eligibility(item, write=True).allowed, "write allowance lost before dispatch")
     except runtime_errors.CheckError as exc:
         engine.incident_notice(item, "unresolved", str(exc))
         return False

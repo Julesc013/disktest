@@ -95,6 +95,18 @@ Use the [unified register](README.md#acceptance-register) for status and the [ar
 
 Record the job, plan digest, epoch, obligation, attempt, incident, relevant generation, receipt references, rule and reason code, rejected alternatives, next wake condition, last material sequence, changed proof ranges and final decision ID when present. Feed the private Debug journal and Ctrl+C status from the same transition. Keep operator output concise. A replay reads retained facts and an injected clock with dispatch disconnected. It should answer “why did this stop here?” without requiring a fresh device run.
 
+#### Worker refs reviewed on 13 December 2026 AEDT
+
+At [f0fd510](https://github.com/Julesc013/disktest/tree/f0fd5107bd9c2d8caf8040f5ae55afdefb459d0f) 34 of 41 remote `work/rc10/*` tips were ancestors of dev. All seven remaining tips are contained in [incident-label at 2107762](https://github.com/Julesc013/disktest/compare/f0fd5107bd9c2d8caf8040f5ae55afdefb459d0f...21077626ad3368dc9517c8c19fba7847a56bf9b3). Its history includes `independent-ci`, `integration-next`, `pause-race`, `qualification-receipt`, `ui-additive-startup` and `ui-current-map`. There were 29 commits exclusive to that side and 78 exclusive to dev. Ancestry does not establish which changes were independently implemented. Compare the first missing assertion before bringing any of these changes forward.
+
+| Scope | Disposition for the next review |
+| --- | --- |
+| Correction label and pause ordering | Keep [current multi-state correction ranges](../../../disktest_core/transcript.py#L954-L975), [malformed-range control](../../../tests/test_rc10_ui.py#L100-L115) and [deterministic exit while controls remain open](../../../tests/test_rc5_pause_status.py#L145-L195). Check the older fixtures for unique controls only. |
+| Independent CI observations | Under T10-60 review [the earlier workflow](https://github.com/Julesc013/disktest/blob/8e9802bd6b4e081a5db72e719c1e134f15bea022/.github/workflows/ci.yml) and its [prerequisite checks](https://github.com/Julesc013/disktest/blob/8e9802bd6b4e081a5db72e719c1e134f15bea022/tests/test_rc10_independent_ci.py). An unrelated capture failure should still allow independent evidence where prerequisites succeeded. Preserve cancellation, actual dependencies, failed status and publication refusal. |
+| Profile and history cases | Compare [the extra route cases](https://github.com/Julesc013/disktest/blob/21077626ad3368dc9517c8c19fba7847a56bf9b3/tools/capture_routes_rc5.py) and [startup cases](https://github.com/Julesc013/disktest/blob/21077626ad3368dc9517c8c19fba7847a56bf9b3/tools/capture_startup.py) with the current [installed history checks](../../../tools/qualify_managed_lifecycle_rc5.py#L220-L275) and [purge controls](../../../tests/test_rc10_installer.py#L283-L318). Recover distinct checks for profile adoption and reset, damaged history, choice by ID and decline by file. Keep earlier receipts bound to their old commits. |
+
+Recheck live refs before integration. No worker branch was modified by this review.
+
 ### Minimum state to carry
 
 - **Job** binds job ID, software and schema versions, boot and monotonic clock domain, target epoch, plan digest, policy revision, approval, host evidence location, ownership and the current sequence. A command is never authorized by a row in history.

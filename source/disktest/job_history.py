@@ -176,18 +176,8 @@ class JobHistory:
         root = Path(self.path)
         path = root.with_name(history_segments.part_name(root, index))
 
-        def guard(parent, status):
-            forbidden = 0o022 if root.parent == Path(self.identity["home"]) else 0o077
-            if (status.st_uid != self.identity["uid"] or stat.S_IMODE(status.st_mode) & forbidden
-                    or (status.st_dev, status.st_ino) != self.parent_identity):
-                raise runtime_errors.CheckError("Private job directory changed during handover")
-            backing = log_backing.log_directory_guard(parent, status, self.device, simulated=self.runner.simulated)
-            if not isinstance(backing, dict) or backing.get("volatile"):
-                raise runtime_errors.CheckError("History segment requires persistent host storage")
-            return backing
-
         self.file = HistoryFile()
-        self.file.open(str(path), guard, owner=(self.identity["uid"], self.identity["gid"]))
+        self.file.open(str(path), self._verified_directory, owner=(self.identity["uid"], self.identity["gid"]))
         # This is storage for an event already being accepted. Calling the
         # event-producing Runner.local_io here would recursively log itself.
         journal_setup.verify_log_operator_access(self.file, self.identity, self.runner,
@@ -213,7 +203,7 @@ class JobHistory:
             raise runtime_errors.CheckError("Job state exceeds its bounded record budget")
         # A future handover record fits in 1 KiB including its sequence,
         # job ID and hashes. Never start a new file for an oversized event.
-        reserve = 0 if kind in ("job.close", "job.segment") else 1024
+        reserve = 0 if kind in ("job.close", "job.segment") else history_segments.MARKER_ALLOWANCE
         if len(raw) + reserve > FILE_LIMIT or RECORD_COUNT_LIMIT < 2:
             raise runtime_errors.CheckError("Job state cannot fit a bounded segment")
         if (self.file.bytes_written + len(self._pending) + len(raw) + reserve > FILE_LIMIT
@@ -243,19 +233,22 @@ class JobHistory:
         if synchronize:
             self._synced_sequence = self.sequence
 
+    def _verified_directory(self, fd, info):
+        forbidden = 0o022 if Path(self.path).parent == Path(self.identity["home"]) else 0o077
+        if (info.st_uid != self.identity["uid"] or stat.S_IMODE(info.st_mode) & forbidden
+                or (info.st_dev, info.st_ino) != self.parent_identity):
+            raise runtime_errors.CheckError("Job-state directory identity or private permissions changed")
+        observation = log_backing.log_directory_guard(fd, info, self.device, simulated=self.runner.simulated)
+        if not isinstance(observation, dict) or observation.get("volatile"):
+            raise runtime_errors.CheckError("Job-state backing is no longer proven persistent")
+        return observation
+
     def _check_location(self, *, before_durable_append=False):
         def guard(fd, info):
-            forbidden = 0o022 if Path(self.path).parent == Path(self.identity["home"]) else 0o077
-            if info.st_uid != self.identity["uid"] or stat.S_IMODE(info.st_mode) & forbidden:
-                raise runtime_errors.CheckError("Job-state directory ownership or private permissions changed")
-            observation = log_backing.log_directory_guard(
-                fd, info, self.device, simulated=self.runner.simulated)
-            if not isinstance(observation, dict) or observation.get("volatile"):
-                raise runtime_errors.CheckError("Job-state backing is no longer proven persistent")
+            observation = self._verified_directory(fd, info)
             if not self.runner.simulated:
-                space = os.fstatvfs(fd)
-                if space.f_bavail * space.f_frsize < RECORD_LIMIT * 2:
-                    raise runtime_errors.CheckError("Job-state filesystem lacks space for another bounded intent and settlement")
+                history_segments.check_capacity(os.fstatvfs(fd), RECORD_LIMIT,
+                    len(self._pending), len(self.commands) + len(self.local_actors))
             return observation
         if self.runner.simulated:
             # Simulation has no physical backing to interrogate. Avoid a
@@ -479,14 +472,6 @@ def commit_decision(history, execution, journals):
     path = Path(history.path).with_suffix(".decision.json")
     identity = history.identity
 
-    def guard(parent, status):
-        if status.st_uid != identity["uid"] or (status.st_dev, status.st_ino) != history.parent_identity:
-            raise runtime_errors.CheckError("Job directory changed before decision")
-        backing = log_backing.log_directory_guard(parent, status, history.device, simulated=history.runner.simulated)
-        if not isinstance(backing, dict) or backing.get("volatile"):
-            raise runtime_errors.CheckError("Final decision requires persistent host storage")
-        return backing
-
     def publish():
         if history._part:
             prefix = inspect_job(history.path, identity, device=history.device,
@@ -497,7 +482,7 @@ def commit_decision(history, execution, journals):
         staged = HistoryFile(isolated=False)
         parent = None
         try:
-            staged.open(str(path) + ".pending", guard, owner=(identity["uid"], identity["gid"]))
+            staged.open(str(path) + ".pending", history._verified_directory, owner=(identity["uid"], identity["gid"]))
             parent = os.dup(staged.directory_fd)
             staged.append(raw)
             if not staged.close():
@@ -525,7 +510,7 @@ def commit_decision(history, execution, journals):
         # and independently parse the full job and its one final decision.
         parent = destinations.open_verified_parent(path, identity)
         try:
-            guard(parent, os.fstat(parent))
+            history._verified_directory(parent, os.fstat(parent))
             try:
                 os.stat(path.name + ".pending", dir_fd=parent, follow_symlinks=False)
             except FileNotFoundError:

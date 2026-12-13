@@ -169,6 +169,7 @@ class DurableTransportTests(unittest.TestCase):
         self.open()
         history = job_history.JobHistory.__new__(job_history.JobHistory)
         history.file, history.path = self.log, str(self.path)
+        history.parent_identity = (self.root.stat().st_dev, self.root.stat().st_ino)
         history.enabled = True
         history.closed = False
         history.sequence, history.digest = 0, job_history.INITIAL_HASH
@@ -195,6 +196,19 @@ class DurableTransportTests(unittest.TestCase):
         self.assertEqual(self.path.read_bytes(), b"")
         self.assertTrue(history.runner.blocked_reason)
         self.assertTrue(history.ui.log_failed)
+
+    def test_capacity_floor_accounts_for_pending_bytes_and_existing_actors(self):
+        from disktest import history_segments
+        for actors in (0, 1, 16):
+            needed = 777 + (8 + 3 * actors) * 4096 + 1024
+            for difference in (-1, 0, 1):
+                space = types.SimpleNamespace(f_bavail=needed + difference, f_frsize=1, f_favail=2, f_files=10)
+                with self.subTest(actors=actors, difference=difference):
+                    if difference < 0:
+                        with self.assertRaises(runtime_errors.CheckError):
+                            history_segments.check_capacity(space, 4096, 777, actors)
+                    else:
+                        history_segments.check_capacity(space, 4096, 777, actors)
 
     def test_two_records_cannot_cover_pending_work_post_and_decision(self):
         self.inactive_capacity(2 * job_history.RECORD_LIMIT // 4096, 1000)

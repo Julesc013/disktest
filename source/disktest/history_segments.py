@@ -6,6 +6,24 @@ import stat
 from . import runtime_errors
 
 
+MARKER_ALLOWANCE = 1024
+
+
+def check_capacity(space, record_size, pending, actors):
+    """Admission floor sampled on the verified backing, never a promise of allocation."""
+    # Allow an intent, then a terminal observation, settlement and proof
+    # for each outstanding actor and the next one. Also protect space for
+    # cleanup, post, job close and the independently committed decision.
+    slots = 1 + 3 * (actors + 1) + 4
+    needed = pending + slots * record_size + MARKER_ALLOWANCE
+    if space.f_frsize <= 0 or space.f_bavail * space.f_frsize < needed:
+        raise runtime_errors.CheckError("Insufficient job storage for pending evidence and closure")
+    # Some filesystems supply no finite inode count. Where one is exposed,
+    # require one possible handover plus one decision inode.
+    if space.f_files and space.f_favail < 2:
+        raise runtime_errors.CheckError("Insufficient free inodes for job history and decision")
+
+
 def part_name(root, index):
     """Derive the next name locally. No record can select another directory."""
     return Path(root).with_suffix(".part-%08d.jsonl" % index).name

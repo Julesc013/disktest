@@ -78,3 +78,33 @@ class FinalObservationTests(unittest.TestCase):
         self.assertNotIn("post", flow._stage_attempts)
         self.assertFalse(out.final_health)
         self.assertNotEqual(out.disposition, "pass")
+
+    def test_adverse_and_unavailable_have_distinct_receipts(self):
+        for name, state in (("medium-error", "current"), ("diagnostic-command-gap", "attempted-unavailable"),
+                            ("identity-change", "prohibited")):
+            with self.subTest(name=name):
+                out, _, _ = self.observe(name)
+                self.assertEqual(getattr(out, "final_observation", {}).get("state"), state)
+                if state != "current":
+                    self.assertTrue(out.final_observation["reason"])
+
+    def test_ledger_rejects_a_later_barrier_or_mutated_final_value(self):
+        out, sim, flow = self.observe("sata-hdd")
+        self.assertNotIn("post", flow.missing_requirements())
+        late = {"argv": ["blockdev", "--flushbufs", flow.device.path]}
+        with patch.object(sim, "observations", list(sim.observations) + [late]):
+            self.assertIn("post", flow.missing_requirements())
+        out.final_health["temperature"] = 99
+        self.assertIn("post", flow.missing_requirements())
+
+    def test_authorized_detach_barriers_precede_final_source(self):
+        with patch.object(subprocess, "Popen", side_effect=AssertionError("Simulation only")):
+            out, sim, _, flow = session("sas-hdd", remove="scsi", hotplug_confirmed=True, slot="MOCK-1")
+        self.assertEqual(out.disposition, "pass")
+        self.assertIn("remove", out.completed)
+        key = flow.evidence._stages["post"]["details"]["health_source_id"]
+        observed = next(i for i, row in enumerate(sim.observations) if row["command_id"] == key)
+        barriers = [i for i, row in enumerate(sim.observations) if row["argv"][0] == "sg_sync"]
+        self.assertTrue(barriers)
+        self.assertLess(max(barriers), observed)
+        self.assertTrue(any(row["argv"][0] == "sg_start" for row in sim.observations[observed+1:]))

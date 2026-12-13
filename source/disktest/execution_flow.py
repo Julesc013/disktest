@@ -1376,8 +1376,11 @@ class Execution:
         cmd = surface_recovery.incident_subread(original.argv, self.device.logical, start, length)
         with self.controller_turn(item):
             # Admission follows the wait. A queue slot grants no fresh budget.
-            self.fault_budget.charge(item)
             route.deadline_monotonic = time.monotonic() + self.fault_budget.remaining(item)
+            self.recovery.require_eligible(route)
+            if self.runner.firmware_actor or self.runner.stop_reason or self.runner.quit_confirmed or self.ui.audit_failed:
+                raise dispatch.RecoveryDenied("Probe blocked by firmware, stop request or evidence loss")
+            self.fault_budget.charge(item)
             self.incident_notice(item, "checking", "Verifying the affected read range", next_action="Fresh exact read")
             result = self.recovery.dispatch(route, cmd,
                 lambda: self.runner.run(cmd, timeout=self.fault_budget.request(item, 600)),

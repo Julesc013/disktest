@@ -134,3 +134,41 @@ class DeferredReadTests(unittest.TestCase):
                      (0, 1024, 0, 0, 512), (0, 1024, False, 512, 512)):
             with self.assertRaises(ValueError):
                 pending_work.deferred_read(*args)
+
+
+class AdvisoryDuringRecoveryTests(unittest.TestCase):
+    def test_isolated_firmware_alarm_preserves_recovered_read_and_post(self):
+        for schedule in ("F", "FFF"):
+            with self.subTest(schedule=schedule):
+                class Returning(ReadFaultRunner):
+                    def fault_at_location(self):
+                        return self.failures < len(schedule)
+
+                control, cold, _, _ = session("nvme-ssd", runner_class=Returning)
+                hot, runner, _, flow = session("nvme-temperature", runner_class=Returning)
+                self.assertEqual(control.disposition, "pass")
+                self.assertEqual(hot.disposition, "pass", hot.failures)
+                self.assertEqual(runner.read_attempts, cold.read_attempts)
+                self.assertEqual(hot.completed, control.completed)
+                self.assertTrue(flow.evidence.current_post())
+                self.assertEqual(hot.final_health["critical_warning"], 2)
+                self.assertEqual(hot.final_health["media_errors"], 0)
+                self.assertFalse(hot.thermal_fault)
+                self.assertTrue(hot.warnings)
+
+    def test_independent_warning_or_guard_never_inherits_advisory_disposition(self):
+        for changed in (dict(critical_warning=6), dict(media_errors=1), {}):
+            with self.subTest(changed=changed):
+                class Adverse(ReadFaultRunner):
+                    def telemetry(self, advance=True):
+                        report = super().telemetry(advance)
+                        if getattr(self, "failures", 0):
+                            report["nvme_smart_health_information_log"].update(changed)
+                        return report
+
+                out, runner, _, _ = session("nvme-temperature", runner_class=Adverse,
+                                            max_temperature=0 if changed else 70, cooldown_seconds=0)
+                self.assertFalse(out.internal_errors)
+                self.assertNotEqual(out.disposition, "pass")
+                if not changed:
+                    self.assertFalse(runner.read_attempts)

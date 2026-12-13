@@ -8,7 +8,7 @@ import tempfile
 import unittest
 import zipfile
 
-ROOT = Path(__file__).resolve().parents[2]
+ROOT = Path(__file__).resolve().parents[3]
 SPEC = importlib.util.spec_from_file_location("companion_install", ROOT / "install.py")
 installer = importlib.util.module_from_spec(SPEC)
 sys.modules[SPEC.name] = installer
@@ -21,7 +21,7 @@ class CompanionInstallationTests(unittest.TestCase):
         self.addCleanup(self.temp.cleanup)
         self.prefix = Path(self.temp.name) / "products ü with spaces"
         self.python = str(Path(sys.executable).resolve())
-        self.package = ROOT / "companions/lsblk-auto-2.0.zip"
+        self.package = ROOT / "releases/alsblk/2.0.0/lsblk-auto-2.0.zip"
 
     def apply(self, planner, products):
         with installer.Transaction(self.prefix) as transaction:

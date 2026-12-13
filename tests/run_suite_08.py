@@ -20,6 +20,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "tools"))
+from build_release import adaptive_input
 from source_metadata import runtime_files, runtime_binding
 
 
@@ -119,7 +120,7 @@ def revision():
                  if path.is_file())
     paths.add(ROOT / "docs" / "PHYSICAL_QUALIFICATION_TEMPLATE.json")
     return {str(path.relative_to(ROOT)): hashlib.sha256(path.read_bytes()).hexdigest()
-            for path in sorted(paths)}
+            for path in sorted(paths) if not adaptive_input(path.relative_to(ROOT))}
 
 
 def input_hash_groups(before):

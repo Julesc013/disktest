@@ -15,7 +15,7 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2] / "source/alsblk"
 loader = importlib.machinery.SourceFileLoader('lsblk_auto_candidate', str(ROOT / 'lsblk-auto.py'))
 spec = importlib.util.spec_from_loader(loader.name, loader)
 auto = importlib.util.module_from_spec(spec)

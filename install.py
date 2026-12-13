@@ -1574,7 +1574,7 @@ def main(argv=None):
                 shells = requested_shells(getattr(args, product.replace("-", "_") + "_shell"), product,
                                           planner, args.bashrc, args.zshrc)
                 if product == "lsblk-auto":
-                    planner.install_companion(package or source / "companions/lsblk-auto-2.0.zip", interpreter, shells)
+                    planner.install_companion(package or source / "releases/alsblk/2.0.0/lsblk-auto-2.0.zip", interpreter, shells)
                 else:
                     resetting = args.action == "reset"
                     planner.install_disktest(source, interpreter, "" if args.native_inventory or resetting else args.provider,

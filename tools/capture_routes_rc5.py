@@ -285,7 +285,7 @@ def run_capture(destination, text_only=False):
         if bashrc.read_bytes()!=sentinel or zshrc.read_bytes()!=sentinel or entry.exists():
             raise RuntimeError("Shell uninstall failed to retain unrelated profile content")
 
-        managed_variants(execute,run,root,installer,source_archive,old,entry_fixture,ROOT/"companions/lsblk-auto-2.0.zip")
+        managed_variants(execute,run,root,installer,source_archive,old,entry_fixture,ROOT/"releases/alsblk/2.0.0/lsblk-auto-2.0.zip")
         venv = root/"venv"
         p = run([sys.executable, "-m", "venv", venv], timeout=120)
         if p.returncode:

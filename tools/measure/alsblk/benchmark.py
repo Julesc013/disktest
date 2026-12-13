@@ -19,7 +19,7 @@ import tempfile
 import time
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[3] / "source/alsblk"
 
 
 def load(path, name):
@@ -83,7 +83,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--baseline', type=Path)
     parser.add_argument('--baseline-config', type=Path)
-    parser.add_argument('--output', type=Path, default=ROOT/'validation/performance.json')
+    parser.add_argument('--output', type=Path, default=Path("evidence/alsblk/performance.json"))
     args = parser.parse_args()
     if bool(args.baseline) != bool(args.baseline_config):
         parser.error('supply both baseline paths or neither')

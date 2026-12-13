@@ -25,7 +25,7 @@ import termios
 import time
 import traceback
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2] / "source/alsblk"
 CONFIG = """MARGIN 1
 PADDING 1
 FALLBACK_WIDTH 120
@@ -209,7 +209,7 @@ def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--target',type=Path,default=ROOT/'lsblk-auto.py')
     parser.add_argument('--test-deps',type=Path)
-    parser.add_argument('--output',type=Path,default=ROOT/'validation/independent_live_results.json')
+    parser.add_argument('--output',type=Path,default=Path("evidence/alsblk/independent_live_results.json"))
     args=parser.parse_args()
     if args.test_deps:sys.path.insert(0,str(args.test_deps))
     try:import pyte

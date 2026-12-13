@@ -26,7 +26,7 @@ import termios
 import traceback
 
 ROOT = Path(__file__).resolve().parent
-DEFAULT_TARGET = ROOT.parent / "lsblk-auto.py"
+DEFAULT_TARGET = ROOT.parents[1] / "source/alsblk/lsblk-auto.py"
 CONFIG = """MARGIN 1
 PADDING 1
 FALLBACK_WIDTH 120
@@ -383,7 +383,7 @@ def tests(rig):
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--target", type=Path, default=DEFAULT_TARGET)
-    parser.add_argument("--output", type=Path, default=ROOT.parent / "validation" / "independent_process_results.json")
+    parser.add_argument("--output", type=Path, default=Path("evidence/alsblk/independent_process_results.json"))
     args = parser.parse_args()
     results = []
     target = args.target.resolve()

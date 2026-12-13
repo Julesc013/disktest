@@ -21,22 +21,22 @@ SUPPORT_ARCHIVE = "Adaptive-LSBLK-2.0.0-installer.zip"
 def build(root, output):
     root, output = Path(root).resolve(), Path(output).resolve()
     commit = clean_snapshot(root)
-    metadata = verify(root / "companions")
+    metadata = verify(root)
     tree = git(root, "rev-parse", commit + "^{tree}").decode().strip()
     def committed(name):
         data = git(root, "show", commit + ":" + name)
         if data != (root / name).read_bytes():
             raise PackageError("Companion input differs from committed source: " + name)
         return data
-    original = committed("companions/" + ARCHIVE)
+    original = committed("releases/alsblk/2.0.0/" + ARCHIVE)
     if digest(original) != ARCHIVE_SHA256:
         raise PackageError("Original companion archive identity changed")
     payload = {
         "install.py": committed("install.py"),
-        "README.md": committed("companions/README.md"),
+        "README.md": committed("docs/alsblk/README.md"),
         "docs/INSTALLATION.md": committed("docs/INSTALLATION.md"),
-        "companions/" + ARCHIVE: original,
-        "companions/adaptive-lsblk-2.0.0.json": committed("companions/adaptive-lsblk-2.0.0.json"),
+        "releases/alsblk/2.0.0/" + ARCHIVE: original,
+        "releases/alsblk/2.0.0/adaptive-lsblk-2.0.0.json": committed("releases/alsblk/2.0.0/adaptive-lsblk-2.0.0.json"),
     }
     manifest = {"schema": 1, "product": "adaptive-lsblk", "package_version": VERSION,
                 "runtime_version": "2.0", "tag": TAG, "commit": commit, "tree": tree,

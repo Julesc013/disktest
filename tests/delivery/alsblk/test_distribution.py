@@ -11,7 +11,7 @@ import unittest
 from unittest import mock
 import zipfile
 
-ROOT = Path(__file__).resolve().parents[2]
+ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(ROOT / "tools"))
 import build_companion as builder
 import qualify_companion as qualifier
@@ -23,7 +23,8 @@ class CompanionDistributionTests(unittest.TestCase):
         self.addCleanup(self.temp.cleanup)
         self.root = Path(self.temp.name) / "repo"
         self.root.mkdir()
-        shutil.copytree(ROOT / "companions", self.root / "companions")
+        for family in ("releases/alsblk", "source/alsblk", "docs/alsblk"):
+            shutil.copytree(ROOT / family, self.root / family)
         for name in ("install.py", "docs/INSTALLATION.md"):
             target = self.root / name
             target.parent.mkdir(parents=True, exist_ok=True)
@@ -41,7 +42,7 @@ class CompanionDistributionTests(unittest.TestCase):
         second, again = builder.build(self.root, two)
         self.assertEqual(first, second)
         self.assertEqual(files, again)
-        self.assertEqual(files[builder.ARCHIVE], (ROOT / "companions" / builder.ARCHIVE).read_bytes())
+        self.assertEqual(files[builder.ARCHIVE], (ROOT / "releases/alsblk/2.0.0" / builder.ARCHIVE).read_bytes())
         self.assertEqual(first["runtime_version"], "2.0")
         self.assertFalse(first["make_latest"])
         with zipfile.ZipFile(io.BytesIO(files[builder.SUPPORT_ARCHIVE])) as archive:
@@ -49,7 +50,7 @@ class CompanionDistributionTests(unittest.TestCase):
             self.assertFalse(any(name.endswith("/disktest.py") for name in names))
             self.assertFalse(any("/original/" in name for name in names))
             self.assertIn("Adaptive-LSBLK-2.0.0-installer/install.py", names)
-            self.assertEqual(archive.read("Adaptive-LSBLK-2.0.0-installer/companions/" + builder.ARCHIVE), files[builder.ARCHIVE])
+            self.assertEqual(archive.read("Adaptive-LSBLK-2.0.0-installer/releases/alsblk/2.0.0/" + builder.ARCHIVE), files[builder.ARCHIVE])
 
     def test_extracted_support_installs_only_the_companion(self):
         output = Path(self.temp.name) / "assets"
@@ -73,7 +74,7 @@ class CompanionDistributionTests(unittest.TestCase):
         with self.assertRaisesRegex(builder.PackageError, "uncommitted"):
             builder.build(self.root, Path(self.temp.name) / "assets")
         self.git("checkout", "--", "install.py")
-        runtime = self.root / "companions/adaptive-lsblk-2.0/lsblk-auto.py"
+        runtime = self.root / "source/alsblk/lsblk-auto.py"
         runtime.write_bytes(runtime.read_bytes() + b"\n# changed renderer\n")
         self.git("add", ".")
         self.git("-c", "user.name=Synthetic fixture", "-c", "user.email=fixture@example.invalid", "commit", "-qm", "Deliberately invalid frozen source")

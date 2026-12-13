@@ -15,7 +15,7 @@ import sys
 
 import independent_golden as golden
 
-ORACLE = Path(__file__).with_name("independent_unicode.json")
+ORACLE = Path(__file__).resolve().parents[2] / "tests/fixtures/alsblk/independent_unicode.json"
 
 
 def generate(source, config):
@@ -61,7 +61,7 @@ def main():
     parser.add_argument("--generate", type=Path)
     parser.add_argument("--baseline-config", type=Path)
     parser.add_argument("--target", type=Path, default=golden.ROOT / "lsblk-auto.py")
-    parser.add_argument("--output", type=Path, default=golden.ROOT / "validation/independent_unicode_results.json")
+    parser.add_argument("--output", type=Path, default=Path("evidence/alsblk/independent_unicode_results.json"))
     args = parser.parse_args()
     if args.generate:
         if not args.baseline_config:

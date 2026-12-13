@@ -16,7 +16,7 @@ from pathlib import Path, PurePosixPath
 import re
 import zipfile
 
-from build_release import git, read_git_blobs, PackageError
+from build_release import adaptive_input, git, read_git_blobs, PackageError
 from source_metadata import runtime_binding_from_hashes
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -159,7 +159,7 @@ def inventory_catalog(expected, lane_methods):
 
 
 def classify_reference(reference, catalog):
-    if reference.startswith("companions/tests/"):
+    if reference.startswith("companions/tests/") or adaptive_input(reference):
         return {"kind": "independent_companion", "scope": "Not executed by DiskTest suite receipt"}
     if reference.startswith("tests/"):
         path, separator, name = reference.partition(":")

@@ -10,7 +10,8 @@ import sys
 import time
 import unittest
 
-from build_release import atomic_write, clean_snapshot, digest
+from source_metadata import runtime_files
+from build_release import ALSBLK_INPUTS, atomic_write, clean_snapshot, digest
 from verify_companion import verify
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -22,11 +23,13 @@ def inputs(root):
     paths = {root / "install.py"}
     paths.update(root / "tests" / name for name in INTEGRATION_TESTS)
     paths.update((root / "tools").glob("*.py"))
-    paths.update(path for path in (root / "companions").rglob("*")
-                 if path.is_file() and "__pycache__" not in path.parts)
+    for prefix in ALSBLK_INPUTS:
+        paths.update(path for path in (root / prefix).rglob("*")
+                     if path.is_file() and "__pycache__" not in path.parts)
     # Companion installation integration positively references the independently
     # selected DiskTest source; include those bytes without claiming its suite ran.
-    paths.add(root / "disktest.py")
+    paths.update(runtime_files(root))
+    paths.add(root / "docs/INSTALLATION.md")
     paths.add(root / "tests/run_suite_08.py")
     return {path.relative_to(root).as_posix(): digest(path.read_bytes()) for path in sorted(paths)}
 
@@ -34,8 +37,8 @@ def inputs(root):
 def suite(root):
     root = Path(root)
     result = unittest.TestSuite()
-    groups = [(root / "companions/tests", "test_*.py"),
-              (root / "companions/adaptive-lsblk-2.0/tests", "test_lsblk_auto.py")]
+    groups = [(root / name, "test_*.py") for name in
+              ("tests/alsblk", "tests/delivery/alsblk", "tests/integration/alsblk")]
     groups.extend((root / "tests", name) for name in INTEGRATION_TESTS)
     for directory, pattern in groups:
         result.addTests(unittest.TestLoader().discover(str(directory), pattern=pattern, top_level_dir=str(directory)))
@@ -54,7 +57,7 @@ def qualify(root):
     root = Path(root).resolve()
     commit = clean_snapshot(root)
     before = inputs(root)
-    verify(root / "companions")
+    verify(root)
     spec = importlib.util.spec_from_file_location("companion_receipts", root / "tests/run_suite_08.py")
     receipts = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(receipts)

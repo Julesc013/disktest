@@ -18,22 +18,23 @@ def digest(data):
 
 def verify(root):
     root = Path(root)
-    metadata = json.loads((root / "adaptive-lsblk-2.0.0.json").read_text(encoding="utf-8"))
+    release = root / "releases/alsblk/2.0.0"
+    metadata = json.loads((release / "adaptive-lsblk-2.0.0.json").read_text(encoding="utf-8"))
     expected = {"schema": 1, "product": "adaptive-lsblk", "package_version": "2.0.0",
                 "runtime_version": "2.0", "tag": "adaptive-lsblk-v2.0.0",
                 "archive": "lsblk-auto-2.0.zip", "directory": "adaptive-lsblk-2.0",
                 "original_archive_sha256": ARCHIVE_SHA256, "runtime_sha256": RUNTIME_SHA256}
     if any(metadata.get(key) != value for key, value in expected.items()):
         raise ValueError("Frozen component identity changed")
-    archive_path = root / metadata["archive"]
+    archive_path = release / metadata["archive"]
     if archive_path.is_symlink() or digest(archive_path.read_bytes()) != ARCHIVE_SHA256:
         raise ValueError("Original companion archive changed")
     records = {record["path"]: record for record in metadata["files"]}
     if len(records) != 30 or len(metadata["files"]) != 30:
         raise ValueError("Frozen member catalog changed")
-    frozen = root / metadata["directory"]
+    frozen = root / "source/alsblk"
     actual = {path.relative_to(frozen).as_posix() for path in frozen.rglob("*") if path.is_file()}
-    if actual != set(records):
+    if frozen.is_symlink() or actual != {"lsblk-auto.py", "lsblk-auto.example.conf"}:
         raise ValueError("Unexpected or missing frozen component members")
     with zipfile.ZipFile(archive_path) as archive:
         infos = [item for item in archive.infolist() if not item.is_dir()]
@@ -47,7 +48,7 @@ def verify(root):
             data = archive.read(info)
             record = records[info.filename]
             path = frozen.joinpath(*name.parts)
-            if path.is_symlink() or path.read_bytes() != data:
+            if info.filename in actual and (path.is_symlink() or path.read_bytes() != data):
                 raise ValueError("Frozen member changed: " + info.filename)
             if len(data) != record["bytes"] or digest(data) != record["sha256"]:
                 raise ValueError("Frozen member identity changed: " + info.filename)
@@ -58,7 +59,7 @@ def verify(root):
 
 def main():
     try:
-        metadata = verify(Path(__file__).resolve().parent.parent / "companions")
+        metadata = verify(Path(__file__).resolve().parent.parent)
     except (OSError, ValueError, KeyError, zipfile.BadZipFile) as error:
         print("Companion verification failed: " + str(error), file=sys.stderr)
         return 1

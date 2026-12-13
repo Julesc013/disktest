@@ -13,6 +13,7 @@ import sys
 from pathlib import Path
 
 from qualification_catalog import CASES, CHECKS
+from build_release import adaptive_input
 from source_metadata import runtime_declarations, runtime_binding, verify_runtime_binding
 
 
@@ -40,6 +41,8 @@ def test_catalog(root):
     found = {}
     directory = root / "tests"
     for path in sorted(directory.rglob("test*.py")):
+        if adaptive_input(path.relative_to(root)):
+            continue
         relative = path.relative_to(directory).with_suffix("")
         if not all(part.isidentifier() for part in relative.parts):
             raise QualificationError("Unimportable test module: " + str(relative))
@@ -104,12 +107,14 @@ def build_report(root, receipt, receipt_sha256):
         current = {str(path.relative_to(root)) for path in (root / directory).rglob("*.py")}
         if directory == "tools":
             current.update(str(path.relative_to(root)) for path in (root / directory).rglob("*.sh"))
+        current = {name for name in current if not adaptive_input(name)}
         require(set(receipt[field]) == current,
                 "Receipt does not bind the complete current " + directory + " source tree")
     fixtures = receipt.get("fixture_and_config_hashes")
     require(isinstance(fixtures, dict), "Fixture/config hashes are missing")
     fixture_paths = {str(path.relative_to(root)) for path in (root / "tests/fixtures").rglob("*")
-                     if path.is_file() and path.suffix != ".py" and "__pycache__" not in path.parts}
+                     if path.is_file() and not adaptive_input(path.relative_to(root))
+                     and path.suffix != ".py" and "__pycache__" not in path.parts}
     fixture_paths.update(name for name in ("policy.example.json", "preferences.example.json")
                          if (root / name).is_file())
     require(set(fixtures) == fixture_paths, "Receipt does not bind the complete fixture/config inputs")

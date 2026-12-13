@@ -336,7 +336,7 @@ class ProductTests(InstallFixture):
         shutil.copyfile(ROOT / "tools/disktest_launcher.py", self.source / "tools/disktest_launcher.py")
         shutil.copyfile(ROOT / "disktest_core/inventory_custody.py", self.source / "tools/inventory_custody.py")
         self.python = str(Path(sys.executable).resolve())
-        self.companion = ROOT / "companions/lsblk-auto-2.0.zip"
+        self.companion = ROOT / "releases/alsblk/2.0.0/lsblk-auto-2.0.zip"
 
     def apply(self, planner, products=("disktest",)):
         with installer.Transaction(self.prefix) as transaction:

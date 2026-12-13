@@ -26,7 +26,7 @@ Optional JSON preferences, policy and settings-recovery files are data inputs, n
 | `disktest_core/inventory_entry.py`, `startup_inventory.py`, `journal_setup.py` | Canonical lightweight advisory request, bounded provider/selector and protected journal opening/segments | On the applicable invocation route |
 | `disktest_core/observation_store.py` | Canonical retained observations and detached on-demand report snapshots | Yes; no permanently duplicated report history |
 | `tools/disktest_launcher.py` | Optional installed entry point and bounded advisory inventory | Only through that entry point; direct engine invocation remains supported |
-| `install.py` and `companions/` | Explicit staged product installation and independently frozen optional renderer | Installer only when requested; no startup installation or update |
+| `install.py` and `releases/alsblk/` | Explicit staged product installation and independently frozen optional renderer | Installer only when requested; no startup installation or update |
 | An explicitly selected preferences file | Display, recovery, timing, temperature safeguards, and read-performance defaults | Only when requested |
 | An explicitly selected policy file | Source-labelled restrictions, obligations, and specialist routes | Only when requested |
 | A matching `.recovery.json` beside enabled logs, or selected with `--recover` | Validated settings and historical stage context for a new run | Only through bounded discovery and an interactive restoration decision; no imported coverage or authority |
@@ -247,7 +247,9 @@ The pure selector and proof rules depend on domain types. The coordinator passes
 
 ### Code, tests and records outside the package
 
-| Current paths | Proposed home and disposition |
+The Adaptive LSBLK move is implemented. The independent runtime lives under `source/alsblk/`. The former expanded snapshot is preserved as 30 byte-checked members of the original ZIP. Use `docs/alsblk/README.md` in the full checkout for the independent suite and distribution. The paths below record the migration baseline.
+
+| Previous paths | Proposed home and disposition |
 | --- | --- |
 | `companions/adaptive-lsblk-2.0/{lsblk-auto.py,lsblk-auto.example.conf}` | Start `source/alsblk/` with the exact runtime and example. Retain the independent `lsblk-auto` command. DiskTest can use the optional external provider without importing its code. Ship future Adaptive changes under their own new version. |
 | `companions/tests/` and the nine files in the frozen `tests/` | Move install integration to `tests/integration/`, archive/distribution checks to `tests/delivery/`, maintained renderer checks to `tests/alsblk/`, golden data to `tests/fixtures/alsblk/` and standalone measurements to `tools/measure/`. Keep the original tests reproducible from the archive in an isolated temporary layout. Their loaders currently expect a sibling runtime. |

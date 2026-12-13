@@ -54,6 +54,14 @@ def clean_snapshot(root, expected_commit=None):
     return commit
 
 
+ALSBLK_INPUTS = ("source/alsblk/", "releases/alsblk/", "tests/alsblk/", "tests/fixtures/alsblk/",
+                 "tests/delivery/alsblk/", "tests/integration/alsblk/", "docs/alsblk/", "tools/measure/alsblk/")
+
+
+def adaptive_input(path):
+    return PurePosixPath(path).as_posix().startswith(ALSBLK_INPUTS)
+
+
 def public_path(name):
     parts = PurePosixPath(name).parts
     if (not parts or name.startswith("/") or "\\" in name or
@@ -65,7 +73,7 @@ def public_path(name):
     if (parts[0] == "docs" and "receipts" in parts[1:-1]
             and name.endswith((".zip", ".gz", ".xz", ".zst"))):
         return False
-    return (not name.startswith(ARCHIVED_GALLERIES) and not EXCLUDED_PARTS.intersection(parts) and not name.endswith((".pyc", ".pyo")) and
+    return (not adaptive_input(name) and not name.startswith(ARCHIVED_GALLERIES) and not EXCLUDED_PARTS.intersection(parts) and not name.endswith((".pyc", ".pyo")) and
             (name in ROOT_FILES or parts[0] in PUBLIC_DIRS))
 
 

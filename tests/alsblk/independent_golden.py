@@ -19,8 +19,8 @@ import sys
 import tempfile
 import time
 
-ROOT = Path(__file__).resolve().parents[1]
-GOLDEN = Path(__file__).with_name("independent_golden.json")
+ROOT = Path(__file__).resolve().parents[2] / "source/alsblk"
+GOLDEN = Path(__file__).resolve().parents[2] / "tests/fixtures/alsblk/independent_golden.json"
 
 
 def digest(data):
@@ -206,7 +206,7 @@ def main():
     parser.add_argument("--generate", type=Path)
     parser.add_argument("--baseline-config", type=Path)
     parser.add_argument("--target", type=Path, default=ROOT/"lsblk-auto.py")
-    parser.add_argument("--output", type=Path, default=ROOT/"validation/independent_golden_results.json")
+    parser.add_argument("--output", type=Path, default=Path("evidence/alsblk/independent_golden_results.json"))
     args = parser.parse_args()
     if args.generate:
         if not args.baseline_config:

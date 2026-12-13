@@ -371,7 +371,7 @@ def commit_decision(history, execution, journals):
     if not journals or any(not item.closed_cleanly or item.failed for item in journals):
         raise runtime_errors.CheckError("A required journal has no synchronized closing receipt")
     result = result_model.outcome_assessment(out)
-    if result.disposition == "pass" and not execution.evidence.current_post():
+    if result.disposition == "pass" and (not execution.evidence.current_post() or not out.final_observation.get("health_source_id")):
         raise runtime_errors.CheckError("Cannot commit acceptance without current final health")
     record = {"schema": 1, "job_id": history.job_id, "job_sha256": history.digest,
               "plan_sha256": history.approved_plan_digest, "epoch": history.target_epoch,

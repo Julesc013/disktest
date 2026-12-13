@@ -108,7 +108,7 @@ class FinalHealthContinuityTests(unittest.TestCase):
                 outcome, runner, engine, output = self.run_session((key,))
                 self.assertTrue(runner.full_read, "fault must occur after a real simulated full-range workload")
                 self.assertEqual(outcome.read_bytes, engine.device.size)
-                self.assertTrue(outcome.verdict.startswith("HOLD"), outcome.verdict + "\n" + output)
+                self.assertTrue(outcome.verdict.startswith("DISKTEST ERROR"), outcome.verdict + "\n" + output)
                 self.assertFalse(outcome.media_failed)
                 self.assertTrue(any(key in line and "comparable before/after" in line
                                     for line in outcome.warnings))
@@ -116,7 +116,7 @@ class FinalHealthContinuityTests(unittest.TestCase):
     def test_combined_field_loss_does_not_become_zero_or_a_media_failure(self):
         outcome, runner, engine, output = self.run_session(FIELDS)
         self.assertTrue(runner.full_read)
-        self.assertTrue(outcome.verdict.startswith("HOLD"), outcome.verdict)
+        self.assertTrue(outcome.verdict.startswith("DISKTEST ERROR"), outcome.verdict)
         self.assertFalse(outcome.media_failed)
         for key in FIELDS:
             self.assertTrue(any(key in line and "comparable before/after" in line for line in outcome.warnings))

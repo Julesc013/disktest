@@ -932,22 +932,24 @@ class EvidenceLedger:
             transfer_required is True and item in intended_system_pending))
         findings = tuple(item["id"] for item in self.open_findings())
         out = self.outcome
-        if out.stopped_unsafe:
+        if out.session_failures or out.internal_errors:
+            verdict, disposition = "DISKTEST ERROR — INTERNAL ERROR", "error-incomplete"
+        elif out.session_interrupted or out.disposition == "interrupted":
+            verdict, disposition = "DISKTEST ERROR — INTERRUPTED", "interrupted"
+        elif out.stopped_unsafe:
             verdict, disposition = "STOPPED UNSAFE", "stopped-unsafe"
         elif out.media_failed:
             verdict, disposition = "FAIL DRIVE", "fail-drive"
         elif out.thermal_fault:
-            verdict, disposition = "HOLD INCOMPLETE — THERMAL", "hold-thermal"
+            verdict, disposition = "DISKTEST ERROR — THERMAL", "error-thermal"
         elif out.path_fault:
-            verdict, disposition = "HOLD CONNECTION", "hold-connection"
+            verdict, disposition = "DISKTEST ERROR — CONNECTION", "error-connection"
         elif profile == "inventory":
             verdict = ("STOP — DIAGNOSTICS ONLY" if transfer_required is True
-                       else "HOLD — DIAGNOSTICS ONLY")
-            disposition = "stop-diagnostics" if transfer_required is True else "hold-diagnostics"
+                       else "DISKTEST ERROR — DIAGNOSTICS ONLY")
+            disposition = "stop-diagnostics" if transfer_required is True else "error-diagnostics"
         elif missing or blocking_notices or findings:
-            interrupted = out.disposition == "interrupted"
-            verdict = "HOLD INCOMPLETE" + (" — INTERRUPTED" if interrupted else "")
-            disposition = "interrupted" if interrupted else "hold-incomplete"
+            verdict, disposition = "DISKTEST ERROR — INCOMPLETE", "error-incomplete"
         elif transfer_required is True:
             verdict, disposition = "STOP — LOCAL CHECKS COMPLETED", "stop-local"
         else:

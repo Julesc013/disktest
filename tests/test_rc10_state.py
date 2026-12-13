@@ -85,11 +85,11 @@ class RC10StateTests(unittest.TestCase):
         from threading import Barrier
 
         cases = [("read-resume", 0, "pass", "PASS")] * 3 + [
-            ("crc-error", 3, "hold-connection", "HOLD CONNECTION"),
+            ("crc-error", 3, "error-connection", "DISKTEST ERROR — CONNECTION"),
             ("write-growing-fault", 2, "fail-drive", "FAIL DRIVE"),
             ("emc-520", 4, None, "STOP"),
             ("identity-change", 2, "stopped-unsafe", "STOPPED UNSAFE"),
-            ("cancel", 130, "interrupted", "HOLD INCOMPLETE")]
+            ("cancel", 130, "interrupted", "DISKTEST ERROR — INCOMPLETE")]
         activity, debug, jobs = (self.root / name for name in ("orders", "debug", "jobs"))
         activity.mkdir(mode=0o700)
         prior = activity / "QA0001_SIMVENDOR_SIMULATED_WORKSHOP_SSD_SIM-READ-RESUME.log.txt"

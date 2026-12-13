@@ -677,8 +677,8 @@ class ResultProjectionTests(unittest.TestCase):
         cases = (('pass', 'Required tests completed', 0),
                  ('fail-drive', 'Drive failed required checks', 2),
                  ('stopped-unsafe', 'target safety needs attention', 2),
-                 ('hold-thermal', 'temperature needs attention', 3),
-                 ('hold-connection', 'connection needs attention', 3),
+                 ('error-thermal', 'temperature needs attention', 3),
+                 ('error-connection', 'connection needs attention', 3),
                  ('interrupted', 'Testing interrupted', 130))
         for code, expected, status in cases:
             with self.subTest(code=code):
@@ -701,7 +701,7 @@ class ResultProjectionTests(unittest.TestCase):
         out.partial_io_unknown = True
         out.mutation_attempted = True
         out.final_state = 'temporary metadata may remain'
-        out.assessment = result_model.OutcomeAssessment('HOLD INCOMPLETE — INTERRUPTED', ('read',), (), (), 'interrupted', 130)
+        out.assessment = result_model.OutcomeAssessment('DISKTEST ERROR — INTERRUPTED', ('read',), (), (), 'interrupted', 130)
         out.stage_results = [{'key': 'short', 'status': 'INTERRUPTED', 'elapsed': 2.0}]
         exe.summary()
         text = exe.ui.stream.getvalue()

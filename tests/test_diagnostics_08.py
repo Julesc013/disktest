@@ -268,7 +268,7 @@ class Kernel08(unittest.TestCase):
         runner.simulated = False
         with mock.patch.object(ex, "optional", return_value=models.CommandResult(["journalctl"], 0, "sdz: I/O error\n")):
             ex.kernel_evidence()
-        self.assertEqual(ex.conclude(), "HOLD CONNECTION")
+        self.assertEqual(ex.conclude(), "DISKTEST ERROR — CONNECTION")
         self.assertFalse(ex.outcome.media_failed)
 
     def test_repeated_kernel_read_does_not_duplicate_findings(self):
@@ -337,9 +337,9 @@ class ScopedAssessment08(unittest.TestCase):
         out.warnings += ["Known optional issue", "Different unexplained problem"]
         f, proof = self.captured_equivalent(ex, "Known optional issue")
         ex.resolve_finding(f, "Proven equivalent", proof)
-        self.assertEqual(ex.conclude(), "HOLD INCOMPLETE")
+        self.assertEqual(ex.conclude(), "DISKTEST ERROR — INCOMPLETE")
         out, runner, text, ex = session(step_overrides={"zero": "off"})
-        self.assertEqual(ex.conclude(), "HOLD INCOMPLETE")
+        self.assertEqual(ex.conclude(), "DISKTEST ERROR — INCOMPLETE")
         self.assertIn("zero", out.required_missing)
 
     def test_evidenced_closed_notice_does_not_block_already_approved_detach(self):
@@ -409,7 +409,7 @@ class ScopedAssessment08(unittest.TestCase):
         out, runner, text, ex = session("sata-ssd", runner_class=NoRead)
         self.assertIn("post", out.completed)
         self.assertIn("read", out.required_missing)
-        self.assertEqual(out.verdict, "HOLD INCOMPLETE")
+        self.assertEqual(out.verdict, "DISKTEST ERROR — INCOMPLETE")
         self.assertIn("continuing independent", text.lower())
 
     def test_capability_error_during_write_never_retried_or_continued(self):

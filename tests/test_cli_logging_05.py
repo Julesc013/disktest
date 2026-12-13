@@ -111,7 +111,8 @@ class LoggingCLITests(unittest.TestCase):
         evidence = files[0].read_text()
         self.assertIn("Available diagnostics and testing restrictions", evidence)
         self.assertIn("Permission denied", evidence)
-        self.assertIn("NOT STARTED", evidence)
+        self.assertIn("DISKTEST ERROR", evidence)
+        self.assertIn("Not started", evidence)
         self.assertIn(b'"exit_status": 4', stream_bytes(files[0]))
         self.assertFalse(runners[0].payload_mutations)
 

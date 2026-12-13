@@ -109,21 +109,21 @@ class OutcomeAssessment:
             return Verdict.FAIL
         if self.disposition.startswith('stop') or self.disposition == 'inventory':
             return Verdict.STOP
-        return Verdict.HOLD
+        return Verdict.ERROR
 
 
 class Verdict(str, Enum):
     PASS = 'PASS'
     FAIL = 'FAIL'
     STOP = 'STOP'
-    HOLD = 'HOLD'
+    ERROR = 'DISKTEST ERROR'
 
 
 DISPOSITION_EXITS = {
     "pass": 0, "stop-diagnostics": 4, "stop-local": 4, "inventory": 4,
     "interrupted": 130, "incomplete": 130,
-    "hold-incomplete": 3, "hold-diagnostics": 3, "hold-thermal": 3,
-    "hold-connection": 3, "limited": 3,
+    "error-incomplete": 3, "error-diagnostics": 3, "error-thermal": 3,
+    "error-connection": 3, "limited": 3,
     "stopped-unsafe": 2, "fail-drive": 2, "failure": 2,
 }
 

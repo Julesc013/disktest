@@ -139,7 +139,7 @@ class UnifiedWorkshop085(unittest.TestCase):
         outcome, workflow, runner, text = complete("hpe-hdd", brand="HPE 3PAR",
             full_write_required="yes",
             step_overrides={key: "on" for key in operation_catalog.ACTIVE_OPERATIONS})
-        self.assertEqual(outcome.verdict, "HOLD INCOMPLETE", text)
+        self.assertEqual(outcome.verdict, "DISKTEST ERROR — INCOMPLETE", text)
         self.assertTrue({"zero", "compare"} <= set(outcome.required_missing))
         self.assertEqual(outcome.read_bytes, workflow.device.size)
         self.assertEqual([step.key for step in workflow.plan], ["baseline", "read", "post"])

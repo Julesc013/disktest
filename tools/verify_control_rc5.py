@@ -653,7 +653,7 @@ def extra_frame_witness(kind, role, viewport, prefix, text_only=False):
         'stage': ('Stage complete: baseline','Next action [Continue]'),
         'back': ('Already completed work cannot be undone','existing plan only.','Stage complete: baseline'),
         'resumed': ('Stage complete: short','Next action [Continue]'),
-        'rejected': ('Redirect','HOLD'),
+        'rejected': ('Redirect','DISKTEST ERROR'),
         'paused': ('Worker state: paused.','Task states: T=','Resume this run [No]'),
         'held': ('Worker state: kernel-blocked.','Task states: D=','Modelled kernel-blocked observation'),
         'review': ('No returns to Resume; no work restarts.','Resume this run [No]'),

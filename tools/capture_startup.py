@@ -864,7 +864,7 @@ def recovery_fixture(runtime, directory, level="debug"):
     log.open(source_log, lambda fd, info: stat.S_ISDIR(info.st_mode))
     try:
         journal = runtime.RecoveryJournal(log, runner, device, config)
-        outcome = runtime.Outcome(verdict="HOLD INCOMPLETE — INTERRUPTED", disposition="interrupted", completed=["baseline"],
+        outcome = runtime.Outcome(verdict="DISKTEST ERROR — INTERRUPTED", disposition="interrupted", completed=["baseline"],
             mutation_attempted=True, partial_io_unknown=True,
             stage_results=[{"key": "baseline", "title": "Synthetic prior baseline", "status": "COMPLETE", "elapsed": 1.0}])
         if not journal.checkpoint("interrupted", "zero", outcome, "Synthetic previous-process interruption"):

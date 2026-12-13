@@ -141,7 +141,7 @@ def main():
                     if signal_mode not in ("pause-default", "pause-eof", "pause-term", "receipt-unresolved"):
                         raise
                     ui.result("Inventory stopped; no target selected", str(error),
-                              "No replacement provider or target work is permitted in this run.", verdict="NOT STARTED / HOLD")
+                              "No replacement provider or target work is permitted in this run.", verdict="DISKTEST ERROR")
                 else:
                     if signal_mode in ("pause-default", "pause-eof", "pause-term", "receipt-unresolved"):
                         raise RuntimeError("A stopped or unresolved fixture continued")

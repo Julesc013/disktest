@@ -366,7 +366,7 @@ class EndToEndModelTests(unittest.TestCase):
     def test_discard_failure_is_not_hidden_as_a_successful_qualification(self):
         ex, runner, probe = execution("ssd", "discard-fault", disk(media="ssd"), discard=True)
         result = ex.execute()
-        self.assertEqual(result.verdict, "HOLD INCOMPLETE")
+        self.assertEqual(result.verdict, "DISKTEST ERROR — INCOMPLETE")
         self.assertIn("discard", result.required_missing)
         self.assertIn("discard", " ".join(result.limitations))
         self.assertIn("post", result.completed)

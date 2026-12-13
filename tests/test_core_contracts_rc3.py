@@ -283,7 +283,7 @@ class FailureFinalizationRC3Tests(unittest.TestCase):
                 mock.patch.object(execution.evidence, "assess", side_effect=ValueError("synthetic assessment fault")), \
                 mock.patch.object(execution, "summary") as summary:
             outcome = execution.execute()
-        self.assertEqual(outcome.disposition, "hold-incomplete")
+        self.assertEqual(outcome.disposition, "error-incomplete")
         self.assertEqual(outcome.internal_errors[0]["phase"], "assessment")
         summary.assert_called_once_with()
         self.assertTrue(any(call.kwargs.get("status") for call in checkpoint.call_args_list))

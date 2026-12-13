@@ -506,7 +506,7 @@ class OptionalSmartApprovalTests(unittest.TestCase):
         self.assertFalse(ex.config.accept_optional_smart_gap)
         # Retain the baseline SMART command, without starting any workload.
         self.assertEqual(runner.history, [command_builders.smart_command(ex.device)])
-        self.assertTrue(ex.conclude().startswith("HOLD"))
+        self.assertTrue(ex.conclude().startswith("DISKTEST ERROR"))
 
     def test_explicit_acceptance_keeps_the_limitation_and_all_other_gates(self):
         ex, runner, probe, gap = self.make_execution(True)
@@ -523,7 +523,7 @@ class OptionalSmartApprovalTests(unittest.TestCase):
         self.assertIn(gap, ex.outcome.limitations)
         self.assertFalse(ex.config.accept_optional_smart_gap)
         self.assertFalse(runner.history)
-        self.assertTrue(ex.conclude().startswith("HOLD"))
+        self.assertTrue(ex.conclude().startswith("DISKTEST ERROR"))
 
     def test_fresh_gap_cannot_broaden_existing_mutation_permission(self):
         ex, runner, probe, gap = self.make_execution(False, initial_gap=False)

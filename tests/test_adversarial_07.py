@@ -118,7 +118,7 @@ class AbsoluteHealth07(unittest.TestCase):
         with self.assertRaises(runtime_errors.CheckError):
             ex.check_health_delta(health)
         self.assertFalse(ex.outcome.media_failed)
-        self.assertEqual(ex.conclude(), 'HOLD INCOMPLETE — THERMAL')
+        self.assertEqual(ex.conclude(), 'DISKTEST ERROR — THERMAL')
 
     def test_vendor_specific_attribute_199_is_not_assumed_to_be_link_crc(self):
         ex, _, _ = execution(profile='read')
@@ -248,7 +248,7 @@ class InterruptedMutation07(unittest.TestCase):
                         barriers.index(hardware_barrier))
         self.assertIn('front', outcome.required_missing)
         self.assertNotIn('front', outcome.completed)
-        self.assertEqual(outcome.verdict, 'HOLD INCOMPLETE')
+        self.assertEqual(outcome.verdict, 'DISKTEST ERROR — INCOMPLETE')
 
     def test_failed_persistence_after_skip_prevents_all_later_mutations(self):
         from test_evidence_07 import session
@@ -271,7 +271,7 @@ class InterruptedMutation07(unittest.TestCase):
                        if argv[0] == 'fio' and '--rw=write' in argv)
         self.assertFalse(any(command_contracts.command_effect(argv) in ('metadata', 'payload-write', 'deallocate')
                              for argv in runner.history[skipped + 1:]))
-        self.assertEqual(outcome.verdict, 'HOLD CONNECTION')
+        self.assertEqual(outcome.verdict, 'DISKTEST ERROR — CONNECTION')
         self.assertEqual(outcome.full_written_bytes, 0)
         self.assertEqual(outcome.persisted_bytes, 0)
         self.assertIn('front', outcome.required_missing)

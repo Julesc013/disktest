@@ -198,7 +198,7 @@ class ReadAdmissionTests(unittest.TestCase):
 
                     out, runner, _, workflow = session("hpe-hdd", runner_class=Damaged)
                     self.assertEqual(runner.altered_backend, "dd")
-                    self.assertEqual(out.disposition, "hold-incomplete")
+                    self.assertEqual(out.disposition, "error-incomplete")
                     self.assertFalse(out.media_failed)
                     self.assertIn("read", out.required_missing)
                     self.assertEqual(len(runner.read_attempts), occurrence)

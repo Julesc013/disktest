@@ -136,7 +136,7 @@ def route_rules(version):
                 "DiskTest reset apply", "Status: committed", "User data and external products retained", version)),
             "managed-rc10-job-cancel": ("synthetic-installed-workload", 130, "stdout", (
                 "SIMULATION - no real device access", "Job history:", "historical evidence; settings only; fresh procedure approval required",
-                "HOLD — Testing interrupted; coverage is incomplete", "Full readback: not established")),
+                "DISKTEST ERROR — Testing interrupted; coverage is incomplete", "Full readback: not established")),
             "managed-rc10-job-inspect": ("historical-inspection", 0, "stdout", (
                 "Historical job — no target accessed", "State: closed", "Outstanding native intents: 0", "Outstanding local intents: 0",
                 "read / read: 0 earlier accepted; 0 last-recorded not invalidated; 2147484160 without historical proof (bytes)",

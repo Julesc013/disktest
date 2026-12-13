@@ -89,7 +89,7 @@ class DiagnosticException084(unittest.TestCase):
                 self.assertEqual(record["confirmation_method"], "yes-no")
                 result = execution_flow.Execution(device, approved, runner, probe, ui).execute()
                 self.assertEqual(result.full_written_bytes, device.size)
-                self.assertEqual(result.verdict, "HOLD INCOMPLETE")
+                self.assertEqual(result.verdict, "DISKTEST ERROR — INCOMPLETE")
 
     def test_first_discovery_recovers_current_activity_independently_of_missing_health(self):
         for scenario, smart_queries in (("diagnostic-gap", 1), ("diagnostic-command-gap", 2)):
@@ -112,7 +112,7 @@ class DiagnosticException084(unittest.TestCase):
         self.assertIn("zero", result.required_missing)
         self.assertIn("short", result.required_missing)
         self.assertIsNone(result.final_health["passed"])
-        self.assertEqual(result.verdict, "HOLD INCOMPLETE")
+        self.assertEqual(result.verdict, "DISKTEST ERROR — INCOMPLETE")
 
     def test_unknown_command_gap_does_not_silently_authorize_read_or_write(self):
         device, config, runner, probe, ui = setup("diagnostic-command-gap", allow_destructive=True, yes=True)
@@ -132,7 +132,7 @@ class DiagnosticException084(unittest.TestCase):
                 self.assertEqual(result.full_written_bytes, device.size, ui.stream.getvalue())
                 self.assertEqual(result.persisted_bytes, device.size)
                 self.assertEqual(result.compared_bytes, constants.GIB)
-                self.assertEqual(result.verdict, "HOLD INCOMPLETE")
+                self.assertEqual(result.verdict, "DISKTEST ERROR — INCOMPLETE")
                 self.assertIn("short", result.required_missing)
                 self.assertTrue(result.limitations)
                 self.assertFalse(any(a[0] == "smartctl" and "-t" in a or a[0] == "blkdiscard" for a in runner.history))
@@ -154,7 +154,7 @@ class DiagnosticException084(unittest.TestCase):
         # the unique union, leaving only the initial one-MiB prefix untouched.
         self.assertEqual(result.written_bytes, device.size - constants.MIB)
         self.assertEqual(result.compared_bytes, device.size - constants.MIB)
-        self.assertEqual(result.verdict, "HOLD INCOMPLETE")
+        self.assertEqual(result.verdict, "DISKTEST ERROR — INCOMPLETE")
         self.assertNotIn("short", result.completed)
         self.assertEqual(plan_model.plan_name(plan_model.derive_policy(device, config).profile, device, plan_model.build_plan(device, config)),
                          "SSD procedure - verified sample writes and full read")
@@ -177,7 +177,7 @@ class DiagnosticException084(unittest.TestCase):
         self.assertEqual(result.read_bytes, device.size, ui.stream.getvalue())
         self.assertGreater(result.written_bytes, 0)
         self.assertEqual(result.full_written_bytes, 0)
-        self.assertEqual(result.verdict, "HOLD INCOMPLETE")
+        self.assertEqual(result.verdict, "DISKTEST ERROR — INCOMPLETE")
 
     def test_unknown_or_active_sense_never_becomes_an_override(self):
         for state in ("active", "unknown"):
@@ -431,7 +431,7 @@ class DiagnosticException084(unittest.TestCase):
         grant(device, config)
         result = execution_flow.Execution(device, config, runner, probe, ui).execute()
         self.assertEqual(result.full_written_bytes, device.size, ui.stream.getvalue())
-        self.assertEqual(result.verdict, "HOLD INCOMPLETE")
+        self.assertEqual(result.verdict, "DISKTEST ERROR — INCOMPLETE")
         self.assertFalse(any(item["category"] == "diagnostic-health" for item in result.findings))
 
     def test_autodetected_sat_route_remains_equivalent_when_selected_explicitly(self):
@@ -445,7 +445,7 @@ class DiagnosticException084(unittest.TestCase):
             result = execution_flow.Execution(device, config, runner, probe, ui).execute()
             with self.subTest(native_type=native_type):
                 self.assertEqual(result.full_written_bytes, device.size, ui.stream.getvalue())
-                self.assertEqual(result.verdict, "HOLD INCOMPLETE")
+                self.assertEqual(result.verdict, "DISKTEST ERROR — INCOMPLETE")
                 self.assertTrue(any("-d" in argv and native_type in argv for argv in runner.history))
 
     def test_fallback_health_is_checked_during_cooling_before_work_resumes(self):
@@ -510,7 +510,7 @@ class DiagnosticException084(unittest.TestCase):
         plan_model.approve_plan(refreshed, config)
         result = execution_flow.Execution(refreshed, config, runner, probe, ui).execute()
         self.assertEqual(result.full_written_bytes, refreshed.size, ui.stream.getvalue())
-        self.assertEqual(result.verdict, "HOLD INCOMPLETE")
+        self.assertEqual(result.verdict, "DISKTEST ERROR — INCOMPLETE")
 
     def test_discovery_adverse_fallback_cannot_be_overwritten_by_clean_retry(self):
         for operation in ("post", "refresh_partitions", "investigate"):
@@ -636,7 +636,7 @@ class DiagnosticException084(unittest.TestCase):
         result = execution_flow.Execution(device, config, runner, probe, ui).execute()
         self.assertEqual(result.full_written_bytes, device.size, ui.stream.getvalue())
         self.assertIn(limitation, result.limitations)
-        self.assertEqual(result.verdict, "HOLD INCOMPLETE")
+        self.assertEqual(result.verdict, "DISKTEST ERROR — INCOMPLETE")
 
     def test_ordinary_temperature_movement_does_not_change_scoped_cause(self):
         device, config, runner, probe, ui = setup(allow_destructive=True)
@@ -651,7 +651,7 @@ class DiagnosticException084(unittest.TestCase):
         runner.telemetry = varied
         result = execution_flow.Execution(device, config, runner, probe, ui).execute()
         self.assertEqual(result.full_written_bytes, device.size, ui.stream.getvalue())
-        self.assertEqual(result.verdict, "HOLD INCOMPLETE")
+        self.assertEqual(result.verdict, "DISKTEST ERROR — INCOMPLETE")
 
 
 if __name__ == "__main__":

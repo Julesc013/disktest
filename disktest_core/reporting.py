@@ -30,7 +30,7 @@ from . import text_formatting
 from . import version as version_module
 
 
-QUALIFICATION_SCHEMA_VERSION = 1
+QUALIFICATION_SCHEMA_VERSION = 2
 
 
 QUALIFICATION_MAX_BYTES = 16 * constants.MIB
@@ -134,11 +134,11 @@ def result_guidance(device, config, policy, outcome, command_result=None):
     if disposition == "fail-drive":
         return ("FAIL — Drive failed required checks", reason,
                 "Keep this drive out of service. Give the recorded media/health failures to the workshop owner for the failure disposition.")
-    if disposition == "hold-thermal":
-        return ("HOLD — Testing incomplete: temperature needs attention", reason,
+    if disposition == "error-thermal":
+        return ("DISKTEST ERROR — Testing incomplete: temperature needs attention", reason,
                 "Check cooling and the drive's reported temperature on this bench. Obtain a fresh clear health report before restarting the missing checks.")
-    if disposition == "hold-connection":
-        return ("HOLD — Testing incomplete: connection needs attention", reason,
+    if disposition == "error-connection":
+        return ("DISKTEST ERROR — Testing incomplete: connection needs attention", reason,
                 "Check this drive's cable, power and controller using a known-good isolated connection. Repeat the affected checks; a path error alone does not identify failed media.")
     if disposition in ("stop-diagnostics", "stop-local"):
         routes = policy_rules.routing_decision(device, config)["routes"]
@@ -193,9 +193,9 @@ def result_guidance(device, config, policy, outcome, command_result=None):
     else:
         action = "Give the recorded findings to the workshop owner for acceptance review before releasing this drive."
     title = ("STOP — Testing stopped: target safety needs attention" if disposition == "stopped-unsafe" else
-             "HOLD — Testing interrupted; coverage is incomplete" if disposition == "interrupted" else
-             "HOLD — Diagnostics collected; testing is still required" if policy.profile == "inventory" else
-             "HOLD — Not qualified for release")
+             "DISKTEST ERROR — Testing interrupted; coverage is incomplete" if disposition == "interrupted" else
+             "DISKTEST ERROR — Diagnostics collected; testing is still required" if policy.profile == "inventory" else
+             "DISKTEST ERROR — Not qualified for release")
     return title, reason, action
 
 

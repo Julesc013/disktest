@@ -291,7 +291,7 @@ class EvidenceLedgerTests(unittest.TestCase):
                 ledger = evidence_ledger.EvidenceLedger(out, capacity)
                 result = ledger.assess({"read"}, "read")
                 self.assertEqual(result.required_missing, ("read",))
-                self.assertEqual(result.verdict, "HOLD INCOMPLETE")
+                self.assertEqual(result.verdict, "DISKTEST ERROR — INCOMPLETE")
 
     def test_limited_step_and_missing_persistence_preserve_original_requirements(self):
         out = result_model.Outcome(completed=["zero:limited", "read"], full_written_bytes=4096,
@@ -314,7 +314,7 @@ class EvidenceLedgerTests(unittest.TestCase):
 
     def test_disposition_precedence_for_all_safety_flag_combinations(self):
         names = ("stopped_unsafe", "media_failed", "thermal_fault", "path_fault")
-        verdicts = ("STOPPED UNSAFE", "FAIL DRIVE", "HOLD INCOMPLETE — THERMAL", "HOLD CONNECTION")
+        verdicts = ("STOPPED UNSAFE", "FAIL DRIVE", "DISKTEST ERROR — THERMAL", "DISKTEST ERROR — CONNECTION")
         for flags in itertools.product((False, True), repeat=4):
             with self.subTest(flags=flags):
                 out = result_model.Outcome(completed=["read"], read_bytes=4096,

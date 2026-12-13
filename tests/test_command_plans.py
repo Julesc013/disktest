@@ -265,7 +265,7 @@ class NvmeCapability(unittest.TestCase):
         probe = dc.SimProbe(runner, ui)
         dev = probe.discover(runner.device.path, False)
         result = dc.Execution(dev, synthetic_config(), runner, probe, ui).execute()
-        self.assertEqual(result.disposition, 'hold-incomplete')
+        self.assertEqual(result.disposition, 'error-incomplete')
         self.assertTrue({'short', 'long'} <= set(result.required_missing))
         self.assertEqual(result.read_bytes, dev.size)
         self.assertFalse(any(argv[:2] in (['nvme', 'device-self-test'], ['nvme', 'self-test-log']) for argv in runner.history))

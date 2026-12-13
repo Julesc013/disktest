@@ -122,7 +122,7 @@ class RC10TerminalTests(unittest.TestCase):
             'range_start': 0, 'range_bytes': 8192})
         stream.emit('coverage.invalidated', {'step': 'read', 'kind': 'read',
             'range_start': 4096, 'range_bytes': 4096})
-        terminal = stream.emit('stage.terminal', {'key': 'read', 'status': 'HOLD',
+        terminal = stream.emit('stage.terminal', {'key': 'read', 'status': 'DISKTEST ERROR',
             'title': 'Full read', 'attempted': True, 'elapsed': 1.0})
         body = events.render_event(terminal, 'normal')
         self.assertIn('4 KiB / 8 KiB confirmed (50.00%)', body)
@@ -250,7 +250,7 @@ class RC10TerminalTests(unittest.TestCase):
                         ui.events.start_command('fixture', ['probe','synthetic'], simulated=True, normal_visibility='report')
                         ui.events.native_bytes('fixture', 'stderr', b'Escaped native \x1b[31m\n')
                         ui.events.finish_command('fixture', {'status':1,'actor_state':'terminated','simulated':True})
-                        ui.result('HOLD - incomplete coverage','Unresolved range','Review evidence',verdict='HOLD')
+                        ui.result('DISKTEST ERROR - incomplete coverage','Unresolved range','Review evidence',verdict='DISKTEST ERROR')
                         log.close()
                         records = [e.as_dict() for e in captured]
                         self.assertEqual(ui.stream.getvalue(), ''.join(events.project_events(records, display)))
@@ -266,6 +266,6 @@ class RC10TerminalTests(unittest.TestCase):
                                         if json.loads(row)['kind'] == 'command.output']
                                 self.assertEqual(b''.join(base64.b64decode(row['data']) for row in native), b'Escaped native \x1b[31m\n')
                             else:
-                                for fact in ('I-one','I-two','HOLD - incomplete coverage','4 KiB / 8 KiB confirmed'):
+                                for fact in ('I-one','I-two','DISKTEST ERROR - incomplete coverage','4 KiB / 8 KiB confirmed'):
                                     self.assertIn(fact, contents)
                                 self.assertEqual(contents.count('Result\n'), 1)

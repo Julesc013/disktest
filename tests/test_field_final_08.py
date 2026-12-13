@@ -216,7 +216,7 @@ class CompletedFieldAssessment08(unittest.TestCase):
         for record in COMPLETED["cases"]:
             with self.subTest(serial=record["serial"]):
                 receipt, ex = project_completed_log(record)
-                self.assertEqual(receipt["before_scoped_event_closure"], "HOLD INCOMPLETE")
+                self.assertEqual(receipt["before_scoped_event_closure"], "DISKTEST ERROR — INCOMPLETE")
                 self.assertTrue(receipt["conditional_verdict"].startswith("PASS"))
                 self.assertEqual(ex.outcome.required_missing, [])
                 self.assertEqual(ex.outcome.full_written_bytes, 0)

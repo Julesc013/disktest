@@ -258,7 +258,7 @@ def qualify_installed_jobs(entry, installed_root, parent, environment, require):
         debug_sha = debug_record(before_debug, expected_exit, True)
         return path, inspect_job(path, scenario, expected_exit, disposition, raw, debug_sha)
     _, recovered = automated("read-resume", 0, "pass", "PASS — Recovered")
-    old, interrupted = automated("cancel", 130, "interrupted", "HOLD — Testing interrupted; coverage is incomplete")
+    old, interrupted = automated("cancel", 130, "interrupted", "DISKTEST ERROR — Testing interrupted; coverage is incomplete")
     original = old.read_bytes()
     prompt_arguments = ["--simulate", "cancel", "--recover", str(old), *options]
     def review(start):
@@ -276,7 +276,7 @@ def qualify_installed_jobs(entry, installed_root, parent, environment, require):
             return {"exit": status, "settings_adopted": True, "fresh_start_approved": False, "new_job_created": False,
                     "old_job_unchanged": True, "transcript_sha256": sha(raw), "private_debug_sha256": debug_sha}
         path = only_new(jobs, "*.job.jsonl", before_jobs, "Actual installed fresh Start creates a different historical job")
-        require(path != old and "HOLD — Testing interrupted; coverage is incomplete" in text,
+        require(path != old and "DISKTEST ERROR — Testing interrupted; coverage is incomplete" in text,
                 "Fresh approved restart executes the same deterministic interruption, not imported coverage")
         result = inspect_job(path, "cancel", 130, "interrupted", raw, debug_sha)
         require(result["job_id"] != interrupted["job_id"] and result["target_epoch"] != interrupted["target_epoch"],

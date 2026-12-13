@@ -97,7 +97,7 @@ class SpecialistReadTests(unittest.TestCase):
                 out, work, runner, _text = complete("sun-disk", **changes)
                 self.assertEqual(out.read_bytes, work.device.size)
                 self.assertTrue(required <= set(out.required_missing))
-                self.assertEqual(out.disposition, "hold-incomplete")
+                self.assertEqual(out.disposition, "error-incomplete")
                 assert_preserved(self, runner, out)
 
     def test_site_firmware_and_write_obligations_survive_read_cap(self):
@@ -150,7 +150,7 @@ class SpecialistReadTests(unittest.TestCase):
         self.assertEqual(out.read_bytes, 0)
         self.assertIn("read", out.required_missing)
         self.assertNotIn("long", {step.key for step in work.plan})
-        self.assertEqual(out.disposition, "hold-incomplete")
+        self.assertEqual(out.disposition, "error-incomplete")
         assert_preserved(self, runner, out)
 
     def test_direct_operation_and_payload_boundaries_reject_forbidden_work(self):
@@ -204,8 +204,8 @@ class SpecialistReadTests(unittest.TestCase):
                 work.policy.acceptance_gaps.append(gap)
                 out.limitations.append(gap)
                 self.assertNotIn(gap, work.policy.intended_system_gaps)
-                self.assertEqual(work.conclude(), "HOLD INCOMPLETE")
-                self.assertEqual(out.disposition, "hold-incomplete")
+                self.assertEqual(work.conclude(), "DISKTEST ERROR — INCOMPLETE")
+                self.assertEqual(out.disposition, "error-incomplete")
                 self.assertIn(gap, out.assessment.open_notices)
                 self.assertEqual(out.required_missing, [])
 
@@ -216,10 +216,10 @@ class SpecialistReadTests(unittest.TestCase):
         self.assertEqual(result.disposition, "stop-local")
         self.assertEqual(result.exit_code, 4)
         out.limitations.append("A separate unresolved native warning")
-        self.assertEqual(ledger.assess({"baseline", "read", "post"}, "read", True).disposition, "hold-incomplete")
+        self.assertEqual(ledger.assess({"baseline", "read", "post"}, "read", True).disposition, "error-incomplete")
         out.limitations.clear()
         out.read_bytes = 0
-        self.assertEqual(ledger.assess({"baseline", "read", "post"}, "read", True).disposition, "hold-incomplete")
+        self.assertEqual(ledger.assess({"baseline", "read", "post"}, "read", True).disposition, "error-incomplete")
 
 
 if __name__ == "__main__":

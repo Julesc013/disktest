@@ -326,7 +326,7 @@ class StartAndRuntimeBoundaryTests(unittest.TestCase):
         ex.plan = [models.Step("zero", "Synthetic already-approved write stage", True)]
         runner.run.side_effect = runtime_errors.CheckError("Required executable disappeared after preflight")
         outcome = ex.execute()
-        self.assertEqual(outcome.verdict, "HOLD INCOMPLETE")
+        self.assertEqual(outcome.verdict, "DISKTEST ERROR — INCOMPLETE")
         self.assertEqual(ex.policy.profile, "hdd")
         self.assertEqual(runner.run.call_count, 1)
         argv = runner.run.call_args[0][0]

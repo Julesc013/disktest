@@ -9,15 +9,19 @@ python3 disktest.py --simulate nvme-4kn --job-checked --allow-destructive --yes 
 
 For an interactive run, Options → Display and recording → Qualification report selects the destination before testing. After an ordinary completed interactive run, the visible Save report action can export the retained result. Done is the safe default at that completed view; Details shows the retained summary and never issues a new device query. A session already closing after a signal or confirmed quit does not open another optional prompt.
 
-**Known development limitation.** On [8bc8d3f](0.9.0/rc10/CONTINUATION-AUDIT.md#publication-before-mandatory-close), a simulated private Debug close failure left a schema-1 report marked `pass` while the process reported incomplete delivery. Do not use that file alone to authorize release. Verify the mandatory records and actual process outcome. The [single decision contract](0.9.0/rc10/README.md#durable-evidence-and-one-decision) is pending implementation.
+**Decision boundary.** The [earlier delivery failure](0.9.0/rc10/CONTINUATION-AUDIT.md#publication-before-mandatory-close) could leave a passing schema-1 export after failed Debug closure. Keep historical records unchanged. For a current qualification, closing the job file prepares a result. The operator file and private Debug journal must also close successfully. A separate private `job-ID.job.decision.json` beside `job-ID.job.jsonl` binds the job chain, synchronized journal hashes, approved procedure, target epoch, evidence digest and result. The CLI verifies this record before showing the result or writing the optional export. Decision files and journals can contain sensitive metadata. Protect them together.
+
+Use `disktest job inspect /absolute/path/job-ID.job.jsonl --json` on the original job path. A missing current decision leaves the job incomplete. A changed digest or a mismatched identity prevents verification. Inspection of the decision checks its relationship to the job chain. It does not reread every external journal or authenticate records against deliberate rewriting by their owner. Never use a pending file to issue another operation or decide that a drive can be removed.
 
 ## Format and authority
 
-The format is `document_type: disktest-qualification`, `schema_version: 1`. Consumers must check both fields. This is separate from the existing doctor JSON stream and the private settings-recovery format. A report cannot be used to restore approval, resume workers, grant coverage or authorize another target. No new JSON stream is emitted on standard output. Help, doctor, plan-only and other information-only calls do not become qualification runs. A plan-only or unstarted target session has no procedure assessment to export and creates no qualification file.
+The format is `document_type: disktest-qualification`, `schema_version: 2`. Consumers must check both fields. This is separate from the existing doctor JSON stream and the private settings-recovery format. A report cannot be used to restore approval, resume workers, grant coverage or authorize another target. No new JSON stream is emitted on standard output. Help, doctor, plan-only and other information-only calls do not become qualification runs. A plan-only or unstarted target session has no procedure assessment to export and creates no qualification file.
 
 The `assessment` object is the same immutable assessment used by terminal results and the existing exit mapping. It includes a stable disposition code, exit code, friendly verdict, missing required work and open finding identifiers. The report also contains the selected profile and approved-plan digest, target identity and geometry, observed utility identities, actual observation IDs and capture times, recovery events, stage results, causes, final layout and native activity state. Coverage counts and interval endpoints are exact integer bytes in the exposed logical address space; a reported transfer percentage is not substituted for accepted coverage.
 
 Runtime file bytes are hashed before execution when a destination is selected, and again at export. A changed hash is explicitly disclosed. A late save has no invented pre-execution source observation. These file observations do not claim resistance to a privileged actor changing an already running process.
+
+Schema 2 exposes `decision_id` for an executed qualification, `final_observation` with the disposition of final health and `temperature_events` for advisory episodes. A diagnostics-only inventory has no qualification decision ID. `assessment.public_verdict` is PASS, FAIL, STOP or DISKTEST ERROR. Historical schema 1 may contain HOLD. Exits alone do not determine a drive verdict. For example, a safety stop and a confirmed drive failure can both exit 2. Only a committed PASS authorizes technical acceptance. Separate site approval still applies.
 
 ## Canonical dispositions and exit mapping
 
@@ -28,11 +32,12 @@ The engine's `DISPOSITION_EXITS`, `OutcomeAssessment` and `outcome_exit` define 
 | `pass` | 0 | Required tests completed; use the recorded work order for separate deployment/company acceptance. |
 | `fail-drive` | 2 | Attributable device/media evidence fails required checks; preserve the findings for the workshop's failure disposition. |
 | `stopped-unsafe` | 2 | A current safety/identity/use condition stopped work; establish current target and activity before reviewing a fresh plan. |
-| `hold-thermal` | 3 | Thermal qualification remains incomplete; obtain the required fresh clear evidence. |
-| `hold-connection` | 3 | Relevant path/transport evidence prevents qualification; inspect the named connection and repeat affected checks on an approved path. |
-| `hold-diagnostics` | 3 | Local observations/access permit diagnostic collection but not active qualification; resolve the stated condition or review an offered eligible scope. |
-| `hold-incomplete` | 3 | Required work or evidence is absent or unresolved; completed partial work stays recorded. |
-| `transfer-diagnostics` | 4 | An established specialist route or unsupported native format needs a compatible system; preserve the current format/protection configuration. |
+| `error-thermal` | 3 | Thermal qualification remains incomplete; obtain the required fresh clear evidence. |
+| `error-connection` | 3 | Relevant path/transport evidence prevents qualification; inspect the named connection and repeat affected checks on an approved path. |
+| `error-diagnostics` | 3 | Local observations/access permit diagnostic collection but not active qualification; resolve the stated condition or review an offered eligible scope. |
+| `error-incomplete` | 3 | Required work or evidence is absent or unresolved; completed partial work stays recorded. |
+| `stop-diagnostics` | 4 | An established specialist route or unsupported native format needs a compatible system; preserve the current format/protection configuration. |
+| `stop-local` | 4 | Local checks completed and the intended system still requires separate acceptance. |
 | `interrupted` | 130 | The procedure was interrupted with incomplete coverage; review effects and current activity before another approved run. |
 | `inventory` | 4 | Retained compatibility code for an inventory-only historical `Outcome`; it supplies no active-test qualification. |
 | `limited` | 3 | Retained compatibility code for a historical limited result; it does not imply complete required evidence. |

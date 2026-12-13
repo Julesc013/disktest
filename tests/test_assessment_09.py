@@ -11,8 +11,8 @@ from test_qualification_083 import complete
 class CanonicalAssessmentTests(unittest.TestCase):
     def test_explicit_dispositions_preserve_exit_contract(self):
         fixtures = {"pass": 0, "inventory": 4, "stop-diagnostics": 4,
-                    "hold-diagnostics": 3, "incomplete": 130, "interrupted": 130,
-                    "limited": 3, "hold-connection": 3, "hold-incomplete": 3,
+                    "error-diagnostics": 3, "incomplete": 130, "interrupted": 130,
+                    "limited": 3, "error-connection": 3, "error-incomplete": 3,
                     "fail-drive": 2, "stopped-unsafe": 2, "failure": 2}
         for disposition, expected in fixtures.items():
             with self.subTest(disposition=disposition):
@@ -39,10 +39,10 @@ class CanonicalAssessmentTests(unittest.TestCase):
     def test_canonical_flags_and_requirements_agree_with_exit(self):
         cases = (({"stopped_unsafe": True}, "stopped-unsafe", 2),
                  ({"media_failed": True}, "fail-drive", 2),
-                 ({"thermal_fault": True}, "hold-thermal", 3),
-                 ({"path_fault": True}, "hold-connection", 3),
+                 ({"thermal_fault": True}, "error-thermal", 3),
+                 ({"path_fault": True}, "error-connection", 3),
                  ({"disposition": "interrupted"}, "interrupted", 130),
-                 ({}, "hold-incomplete", 3))
+                 ({}, "error-incomplete", 3))
         for flags, expected, status in cases:
             with self.subTest(flags=flags):
                 outcome = result_model.Outcome(**flags)

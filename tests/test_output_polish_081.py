@@ -30,7 +30,7 @@ class ObservationPresentationTests(unittest.TestCase):
         exe, runner, _ = execution(profile="hdd", max_temperature=45, cooldown_seconds=0)
         exe.device.health["temperature"] = 45
         outcome = exe.execute()
-        self.assertEqual(outcome.verdict, "HOLD INCOMPLETE — THERMAL")
+        self.assertEqual(outcome.verdict, "DISKTEST ERROR — THERMAL")
         self.assertFalse(outcome.partial_io_unknown)
         self.assertFalse(outcome.mutation_attempted)
         self.assertFalse(any(row[0] in ("dd", "parted", "wipefs", "mkfs.ext4") for row in runner.history))

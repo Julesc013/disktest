@@ -43,10 +43,10 @@ Review the destination and type `APPLY` to install. Enter cancels. Check the ins
 | --- | --- |
 | **PASS** | Required checks completed. Apply any separate deployment criteria. |
 | **FAIL** | Evidence established a drive fault. Keep it out of service. |
-| **HOLD** | Evidence is incomplete or uncertain. Follow the stated next step. |
+| **DISKTEST ERROR** | DiskTest could not complete or deliver the requested assessment. Keep the evidence and investigate the reported cause. |
 | **STOP** | The current setup or target cannot proceed safely under this procedure. |
 
-The screen and optional activity file have independent detail levels. The activity file defaults to off. `--no-log` still keeps private diagnostic and job records. Redact identifiers and personal paths before [reporting a problem](https://github.com/Julesc013/disktest/issues).
+For a qualification, wait for the result after **Finalizing evidence**. A completed step or a prepared job file cannot release stock. The screen and optional activity file have independent detail levels. The activity file defaults to off. `--no-log` still keeps private diagnostic and job records. Redact identifiers and personal paths before [reporting a problem](https://github.com/Julesc013/disktest/issues).
 
 [Procedure and parallel testing](docs/WORKSHOP_PROCEDURE.md) · [Recovery](docs/RUN_RECOVERY.md) · [Settings and logs](docs/SETTINGS_AND_POLICY.md) · [Diagnostics](docs/DIAGNOSTICS_AND_LIMITS.md) · [Architecture](docs/ARCHITECTURE.md) · [Roadmap](docs/ROADMAP.md)
 

@@ -79,7 +79,7 @@ def audit_job(config, device, policy, ui):
         help_text="Confirm the order, physical part, intended system and required coverage. Yes confirms all four checks; No asks whether to quit. If unsure, choose No. Back returns to the preceding input. This check does not start the procedure.")
     config.job_check = "yes" if answer == "yes" else "no"
     if config.job_check != "yes":
-        ui.result("HOLD — Not started", "The required work-order checks were not confirmed.",
+        ui.result("STOP — Not started", "The required work-order checks were not confirmed.",
                   "Resolve the QO/part match and intended test system with the workshop/Logistics owner, then restart.",
                   verdict="NOT STARTED — work-order checks unresolved; no test was run")
         return False
@@ -774,7 +774,7 @@ def edit_steps(config, device, ui, parent_label="Review"):
             reason = row.reason if row.state in ("BLOCKED", "UNSUPPORTED", "PROHIBITED") or row.reason.startswith("requires") else ""
             selection = config.step_overrides.get(row.key, "auto")
             ui.operation(index, row.state, "%s [%s: %s]" % (row.title, row.key, selection), row.required, reason)
-        ui.text("* Required evidence. Turning a required test off leaves HOLD INCOMPLETE.", role="warning")
+        ui.text("* Required evidence. Turning a required test off leaves DISKTEST ERROR — INCOMPLETE.", role="warning")
         ui.menu_item(0, "Back to " + parent_label)
         choice = ui.question("Step", "0", tuple(str(n) for n in range(len(rows) + 1)) + ("done",),
             actions=(terminal_ui.UIAction("0", "Back", "0", ("done",)),) + tuple(terminal_ui.UIAction(str(index), row.title, str(index)) for index, row in enumerate(rows, 1)),

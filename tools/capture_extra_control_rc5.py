@@ -137,7 +137,7 @@ def capture_extra(case, destination, render_frame, printable):
                 offset += len(line)
                 event = json.loads(line)
                 guidance = event.get('payload', {}).get('result_guidance', {})
-                if (event.get('kind') == 'message' and guidance.get('verdict') == 'HOLD'
+                if (event.get('kind') == 'message' and guidance.get('verdict') == 'DISKTEST ERROR'
                         and 'Redirect debug stdout' in guidance.get('why', '')):
                     witnessed.append(offset)
             if len(witnessed) != 1:

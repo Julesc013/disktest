@@ -86,10 +86,10 @@ class SemanticDisplayTests(unittest.TestCase):
         ui.text('ERASES current contents', role='danger')
         ui.field('Serial', 'SN-CHECK-001', role='strong')
         ui.say('Equivalent read-only alternative selected', 'RECOVERY')
-        ui.verdict('HOLD INCOMPLETE', 'warning')
+        ui.verdict('DISKTEST ERROR — INCOMPLETE', 'warning')
         evidence = ''.join(text for _, text in log.rows)
         self.assertNotIn('\x1b', evidence)
-        for expected in ('SN-CHECK-001', 'Equivalent read-only alternative selected', 'FINAL CONCLUSION — HOLD INCOMPLETE'):
+        for expected in ('SN-CHECK-001', 'Equivalent read-only alternative selected', 'FINAL CONCLUSION — DISKTEST ERROR — INCOMPLETE'):
             self.assertIn(expected, evidence)
         self.assertIn('\x1b[1;35m', stream.getvalue())
 
@@ -102,7 +102,7 @@ class SemanticDisplayTests(unittest.TestCase):
                 ui.field('Serial', 'LONG-ID-' * 12, role='strong')
                 ui.say('Resolved an optional diagnostic incompatibility', 'RECOVERY')
                 ui.operation(5, 'OFF', 'Extended internal self-test')
-                ui.verdict('HOLD INCOMPLETE', 'warning')
+                ui.verdict('DISKTEST ERROR — INCOMPLETE', 'warning')
                 outputs.append(SGR.sub('', stream.getvalue()))
         self.assertEqual(*outputs)
 
@@ -180,10 +180,10 @@ class SemanticPTYTests(unittest.TestCase):
                 terminal = Terminal(40, 25)
                 try:
                     ui = terminal_ui.UI('auto', terminal.stream)
-                    ui.verdict('HOLD INCOMPLETE', 'warning')
+                    ui.verdict('DISKTEST ERROR — INCOMPLETE', 'warning')
                     out = terminal.read()
                     self.assertNotIn('\x1b', out)
-                    self.assertIn('HOLD INCOMPLETE', ' '.join(out.split()))
+                    self.assertIn('DISKTEST ERROR — INCOMPLETE', ' '.join(out.split()))
                 finally:
                     terminal.close()
 

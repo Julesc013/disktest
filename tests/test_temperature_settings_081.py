@@ -181,7 +181,7 @@ class TemperaturePresentationTests(unittest.TestCase):
 
     def test_summary_reports_off_and_retains_the_observed_peak(self):
         exe, runner, probe = execution()
-        exe.outcome.verdict = "HOLD INCOMPLETE"
+        exe.outcome.verdict = "DISKTEST ERROR — INCOMPLETE"
         exe.observe_temperatures([47.5])
         exe.summary()
         compact = " ".join(exe.ui.stream.getvalue().split())

@@ -200,7 +200,7 @@ class FirmwareThermalEvidenceTests(unittest.TestCase):
         runner.warning = 0
         ex.record_thermal_health(health_observation.decode_health(probe.smart(ex.device)[0]), final=True)
         self.assertTrue(ex.outcome.thermal_fault)
-        self.assertEqual(ex.conclude(), "HOLD INCOMPLETE — THERMAL")
+        self.assertEqual(ex.conclude(), "DISKTEST ERROR — THERMAL")
 
     def test_thermal_resolution_closes_only_its_exact_notice(self):
         ex, runner, probe = thermal_session()
@@ -244,7 +244,7 @@ class ThermalProcedureTests(unittest.TestCase):
         ex.post()
         self.assertFalse(ex.outcome.media_failed)
         self.assertFalse(any("current failure" in note for note in ex.outcome.failures))
-        self.assertTrue(ex.conclude().startswith("HOLD"))
+        self.assertTrue(ex.conclude().startswith("DISKTEST ERROR"))
 
     def test_existing_firmware_test_wait_accepts_exact_thermal_only_status_off(self):
         ex, runner, probe = thermal_session()

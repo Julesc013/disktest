@@ -53,7 +53,7 @@ class ReadOnlyExecutionTests(unittest.TestCase):
                 self.assertEqual(runner.payload_mutations, 0)
                 self.assertTrue(all(command_contracts.command_effect(argv) not in ("metadata", "payload-write", "deallocate", "detach") for argv in runner.history))
                 if scenario != "unknown-media":
-                    self.assertTrue(result.verdict.startswith("HOLD"))
+                    self.assertTrue(result.verdict.startswith("DISKTEST ERROR"))
                     self.assertTrue(result.required_missing)
                 else:
                     self.assertTrue(result.verdict.startswith("PASS"), ui.stream.getvalue())

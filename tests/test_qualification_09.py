@@ -54,7 +54,7 @@ class QualificationReports(unittest.TestCase):
         self.assertEqual((code, data['assessment']['exit_code']), (0, 0))
         self.assertEqual(data['assessment']['disposition'], result_model.outcome_assessment(execution.outcome).disposition)
         self.assertEqual(data['document_type'], 'disktest-qualification')
-        self.assertEqual(data['schema_version'], 1)
+        self.assertEqual(data['schema_version'], 2)
         self.assertTrue(data['simulated'])
         self.assertEqual(stat.S_IMODE(destination.stat().st_mode), 0o600)
         self.assertEqual((destination.stat().st_uid, destination.stat().st_gid), (os.geteuid(), os.getegid()))
@@ -84,7 +84,7 @@ class QualificationReports(unittest.TestCase):
 
     def test_failed_held_interrupted_transfer_and_pass_agree_with_real_cli(self):
         cases = (('sata-ssd', 0, 'pass'), ('medium-error', 2, 'fail-drive'),
-                 ('crc-error', 3, 'hold-connection'), ('cancel', 130, 'interrupted'),
+                 ('crc-error', 3, 'error-connection'), ('cancel', 130, 'interrupted'),
                  ('emc-520', 4, 'stop-diagnostics'))
         for scenario, code, disposition in cases:
             with self.subTest(scenario=scenario):

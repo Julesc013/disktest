@@ -14,7 +14,7 @@ class RC10SummaryCompaction(unittest.TestCase):
         exe.outcome.stage_results = [
             {'key': first.key, 'status': 'COMPLETE', 'elapsed': 0.2},
             {'key': second.key, 'status': 'STOPPED', 'elapsed': 1.1}]
-        exe.outcome.assessment = result_model.OutcomeAssessment('HOLD', (second.key,), (), (), 'hold-incomplete', 3)
+        exe.outcome.assessment = result_model.OutcomeAssessment('DISKTEST ERROR', (second.key,), (), (), 'error-incomplete', 3)
         before = copy.deepcopy(exe.outcome)
         exe.summary()
         prose = exe.ui.stream.getvalue()

@@ -309,7 +309,7 @@ class OptionalDiagnosticExecutionTests(unittest.TestCase):
         self.assertEqual(runner.run.call_count, 3)
         self.assertTrue(ex.outcome.warnings)
         self.assertTrue(any(item["state"] == "unresolved" for item in ex.outcome.findings))
-        self.assertEqual(ex.conclude(), "HOLD INCOMPLETE")
+        self.assertEqual(ex.conclude(), "DISKTEST ERROR — INCOMPLETE")
 
     def test_warning_in_successful_alternative_still_holds_progression(self):
         ex, runner, _ = self.execution([self.result(1, "unknown option -H"), self.result(0, "WARNING: unexplained controller response")])
@@ -325,7 +325,7 @@ class OptionalDiagnosticExecutionTests(unittest.TestCase):
         self.assertTrue(ex.outcome.warnings)
         self.assertTrue(ex.outcome.path_fault)
         self.assertTrue(any(item["state"] == "unresolved" for item in ex.outcome.findings))
-        self.assertEqual(ex.conclude(), "HOLD CONNECTION")
+        self.assertEqual(ex.conclude(), "DISKTEST ERROR — CONNECTION")
 
     def test_later_access_error_cannot_erase_an_observed_path_fault(self):
         ex, runner, _ = self.execution([self.result(1, "Permission denied")])
@@ -334,7 +334,7 @@ class OptionalDiagnosticExecutionTests(unittest.TestCase):
             ex.optional(["nvme", "id-ctrl", "/dev/nvme999", "-H"])
         self.assertEqual(runner.run.call_count, 1)
         self.assertTrue(ex.outcome.path_fault)
-        self.assertEqual(ex.conclude(), "HOLD CONNECTION")
+        self.assertEqual(ex.conclude(), "DISKTEST ERROR — CONNECTION")
 
     def test_signal_timeout_and_truncation_never_trigger_retry(self):
         for flags in ({"interrupted": True}, {"timed_out": True}):

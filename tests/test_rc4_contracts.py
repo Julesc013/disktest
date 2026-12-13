@@ -260,7 +260,7 @@ class CompleteEventTests(unittest.TestCase):
         ui.output = "debug"
         ui.machine_stream = ui.stream
         # Debug output has one underlying card record with structured context.
-        ui.result("Incomplete", "Synthetic observation", "Review the drive", verdict="HOLD INCOMPLETE")
+        ui.result("Incomplete", "Synthetic observation", "Review the drive", verdict="DISKTEST ERROR — INCOMPLETE")
         rows = [json.loads(row) for row in ui.stream.getvalue().splitlines()]
         decisions = [row["payload"]["result_guidance"] for row in rows if "result_guidance" in row["payload"]]
         self.assertEqual(len(decisions), 1)

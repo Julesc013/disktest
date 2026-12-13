@@ -143,9 +143,9 @@ class ActionableResultTests(unittest.TestCase):
         return result
 
     def test_missing_health_names_the_problem_and_local_access_checks(self):
-        title, why, action = self.guidance("diagnostic-gap", "hold-incomplete",
+        title, why, action = self.guidance("diagnostic-gap", "error-incomplete",
                                           "Current overall health is unavailable", ("short",))
-        self.assertEqual(title, "HOLD — Not qualified for release")
+        self.assertEqual(title, "DISKTEST ERROR — Not qualified for release")
         self.assertIn("overall health is unavailable", why)
         self.assertIn("smartctl access", action)
         self.assertIn("controller passthrough", action)
@@ -167,7 +167,7 @@ class ActionableResultTests(unittest.TestCase):
         self.assertIn("DiskTest does not unlock", action)
 
     def test_path_fault_retains_error_and_is_not_claimed_as_failed_media(self):
-        title, why, action = self.guidance("sata-hdd", "hold-connection",
+        title, why, action = self.guidance("sata-hdd", "error-connection",
                                           "Device cache synchronization failed: Input/output error")
         self.assertIn("connection needs attention", title)
         self.assertIn("Input/output error", why)
@@ -179,8 +179,8 @@ class ActionableResultTests(unittest.TestCase):
         log = MemoryLog()
         log.active = False
         exe.ui.log = log
-        exe.outcome.verdict = "HOLD INCOMPLETE"
-        exe.outcome.disposition = "hold-incomplete"
+        exe.outcome.verdict = "DISKTEST ERROR — INCOMPLETE"
+        exe.outcome.disposition = "error-incomplete"
         exe.outcome.required_missing = ["read"]
         exe.outcome.failures = ["Final read stopped at the recorded target offset"]
         exe.summary()
@@ -189,7 +189,7 @@ class ActionableResultTests(unittest.TestCase):
         self.assertIn("Why: Final read stopped at the recorded target offset", output)
         self.assertIn("Next:", output)
         self.assertNotIn("FINAL CONCLUSION", output)
-        self.assertNotIn("HOLD INCOMPLETE", output)
+        self.assertNotIn("DISKTEST ERROR — INCOMPLETE", output)
         self.assertIn("Not qualified for release", "".join(text for _, text in log.rows))
 
     def test_complete_actionable_result_is_recorded_before_terminal_failure(self):
@@ -203,18 +203,18 @@ class ActionableResultTests(unittest.TestCase):
         with mock.patch.object(sys, "stderr", io.StringIO()), self.assertRaises(runtime_errors.CheckError):
             ui.result("Testing incomplete", "The target connection disappeared.",
                       "Check the target's cable and power before selecting it again.",
-                      verdict="HOLD CONNECTION", target="/dev/SYNTHETIC")
+                      verdict="DISKTEST ERROR — CONNECTION", target="/dev/SYNTHETIC")
         first = log.rows[0][1]
         self.assertIn("Result", first)
         for value in ("Testing incomplete", "target connection disappeared", "cable and power"):
             self.assertIn(value, first)
-        self.assertEqual(captured[0].as_dict()["payload"]["result_guidance"]["verdict"], "HOLD CONNECTION")
+        self.assertEqual(captured[0].as_dict()["payload"]["result_guidance"]["verdict"], "DISKTEST ERROR — CONNECTION")
 
     def test_failed_command_uses_observed_error_instead_of_long_argv(self):
         device = simulation.simulated_device("sata-hdd")
         config = models.Config()
         policy = plan_model.derive_policy(device, config)
-        outcome = result_model.Outcome(verdict="HOLD CONNECTION", disposition="hold-connection", path_fault=True,
+        outcome = result_model.Outcome(verdict="DISKTEST ERROR — CONNECTION", disposition="error-connection", path_fault=True,
                              failures=["Command failed with status 1: sg_sync /dev/SYNTHETIC"])
         command = models.CommandResult(["sg_sync", "/dev/SYNTHETIC"], 1,
                                     stderr="Device cache synchronization failed: Input/output error\n")
@@ -236,7 +236,7 @@ class ActionableResultTests(unittest.TestCase):
         self.assertEqual(code, 3)
         self.assertEqual(len(outcomes), 1)
         outcome = outcomes[0]
-        self.assertEqual(outcome.verdict, "HOLD CONNECTION")
+        self.assertEqual(outcome.verdict, "DISKTEST ERROR — CONNECTION")
         self.assertIn("zero", outcome.required_missing)
         self.assertEqual(outcome.full_written_bytes, 0)
         self.assertGreater(outcome.written_bytes, outcome.persisted_bytes)

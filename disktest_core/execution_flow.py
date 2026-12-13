@@ -2509,7 +2509,7 @@ class Execution:
             self.outcome.partial_io_unknown |= active_step is not None and self._stage_host_io_attempted
             if self.outcome.mutation_attempted and self.outcome.partial_io_unknown:
                 self.outcome.final_state += "; interrupted operation: partial changes possible; no rollback"
-            self.outcome.verdict = "HOLD INCOMPLETE — INTERRUPTED"
+            self.outcome.verdict = "DISKTEST ERROR — INTERRUPTED"
             self.outcome.disposition = "interrupted"
             self.outcome.failures.append(getattr(self.runner, "stop_reason", "") or str(exc) or "Operator interruption")
             if isinstance(exc, runtime_errors.OperatorQuit) or getattr(self.runner, "quit_confirmed", False):
@@ -2568,11 +2568,11 @@ class Execution:
             except Exception as exc:
                 self.internal_failure(exc, "assessment")
                 # An unsuccessful assessment cannot manufacture a device PASS.
-                self.outcome.verdict = "HOLD INCOMPLETE — INTERNAL ERROR"
-                self.outcome.disposition = "hold-incomplete"
+                self.outcome.verdict = "DISKTEST ERROR — INTERNAL ERROR"
+                self.outcome.disposition = "error-incomplete"
                 self.outcome.assessment = result_model.OutcomeAssessment(self.outcome.verdict,
                     tuple(self.outcome.required_missing), (), tuple(self.outcome.failures),
-                    "hold-incomplete", 3)
+                    "error-incomplete", 3)
             self.finalize_execution(procedure_finished, active_step)
         return self.outcome
 

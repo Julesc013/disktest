@@ -53,7 +53,7 @@ class ExactReplayTests(unittest.TestCase):
             def available(self, name):
                 return name != "fio" and super().available(name)
         out, runner, text, workflow = session("read-resume", runner_class=DDOnly, preserve_data=True)
-        self.assertEqual(out.disposition, "hold-incomplete", text)  # Preservation leaves destructive requirements unperformed.
+        self.assertEqual(out.disposition, "error-incomplete", text)  # Preservation leaves destructive requirements unperformed.
         self.assertIn("read", out.completed)
         self.assertNotIn("read", out.required_missing)
         ranges = self.extents(runner, workflow, "read")
@@ -74,7 +74,7 @@ class ExactReplayTests(unittest.TestCase):
 
     def test_local_write_fault_is_read_only_diagnosed_retaining_uncertainty(self):
         out, runner, _, workflow = session("write-local-fault")
-        self.assertEqual(out.disposition, "hold-connection")
+        self.assertEqual(out.disposition, "error-connection")
         ranges = self.extents(runner, workflow, "zero")
         self.assertEqual(len(ranges), 1)  # No unqualified terminal-only mutation retry.
         reads = self.extents(runner, workflow, "read")
@@ -124,7 +124,7 @@ class ExactReplayTests(unittest.TestCase):
                     return self.command_finished(models.CommandResult(list(argv), 1, stdout=report, stderr=evidence), provenance)
                 return super().run(argv, **kwargs)
         out, runner, text, workflow = session("sata-ssd", runner_class=AmbiguousRead)
-        self.assertEqual(out.disposition, "hold-incomplete", text)
+        self.assertEqual(out.disposition, "error-incomplete", text)
         ranges = self.extents(runner, workflow, "read")
         self.assertLessEqual(len(ranges), 4)  # Independent disjoint probe may also fail.
         self.assertEqual(ranges[1], ranges[2])

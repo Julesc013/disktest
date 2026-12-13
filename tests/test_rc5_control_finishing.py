@@ -163,7 +163,7 @@ def work(device, config, sim, probe, ui):
         except Cancelled as exc:
             ui.event("fixture.autonomous-hold", {"reason": str(exc), "modelled_only": True,
                 "firmware_still_recorded": runner.firmware_actor is not None, "later_command_count": len(runner.history)}, "debug")
-            return result_model.Outcome(verdict="HOLD INCOMPLETE — INTERRUPTED", disposition="interrupted", session_interrupted=True)
+            return result_model.Outcome(verdict="DISKTEST ERROR — INTERRUPTED", disposition="interrupted", session_interrupted=True)
         raise AssertionError("Expected protected quit from firmware hold fixture")
     if variant == "kernel":
         previous = process_supervision.owned_group_states
@@ -211,8 +211,8 @@ def work(device, config, sim, probe, ui):
         except CheckError as exc:
             ui.event("fixture.later-held", {"reason": str(exc)}, "debug")
     if variant in ("skip", "timeout"):
-        return result_model.Outcome(verdict="HOLD INCOMPLETE", disposition="hold-incomplete")
-    return result_model.Outcome(verdict="HOLD INCOMPLETE — INTERRUPTED", disposition="interrupted", session_interrupted=True)
+        return result_model.Outcome(verdict="DISKTEST ERROR — INCOMPLETE", disposition="error-incomplete")
+    return result_model.Outcome(verdict="DISKTEST ERROR — INTERRUPTED", disposition="interrupted", session_interrupted=True)
 execution_flow.execute = work
 raise SystemExit(engine.main(sys.argv[1:]))
 ''' % (str(ROOT), str(ROOT / 'tests'), variant)

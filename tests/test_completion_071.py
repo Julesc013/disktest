@@ -248,7 +248,7 @@ class CompletionPresentationAndSettingsTests(unittest.TestCase):
 
     def test_disposition_leads_detail_and_compact_footer_ends_it(self):
         exe, runner, probe = execution()
-        exe.outcome.verdict = "HOLD INCOMPLETE"
+        exe.outcome.verdict = "DISKTEST ERROR — INCOMPLETE"
         exe.outcome.required_missing = ["read"]
         exe.summary()
         output = exe.ui.stream.getvalue()
@@ -265,7 +265,7 @@ class CompletionPresentationAndSettingsTests(unittest.TestCase):
         exe, runner, probe = execution()
         runner.history = [["dd", "--version"]]
         runner.command_seconds, runner.paused_seconds = 12.5, 3.0
-        exe.outcome.verdict = "HOLD INCOMPLETE"
+        exe.outcome.verdict = "DISKTEST ERROR — INCOMPLETE"
         exe.summary()
         self.assertEqual(exe.outcome.command_seconds, 12.5)
         self.assertEqual(exe.outcome.paused_seconds, 3)

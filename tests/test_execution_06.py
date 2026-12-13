@@ -581,7 +581,7 @@ class WholeRangeQualificationTests(unittest.TestCase):
         ex, runner, _ = model_execution("hdd")
         ex.zero = mock.Mock()
         outcome = ex.execute()
-        self.assertEqual(outcome.verdict, "HOLD INCOMPLETE")
+        self.assertEqual(outcome.verdict, "DISKTEST ERROR — INCOMPLETE")
         self.assertEqual(outcome.full_written_bytes, 0)
         self.assertEqual(outcome.full_compared_bytes, 0)
         self.assertIn("zero", outcome.required_missing)

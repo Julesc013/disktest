@@ -7,7 +7,7 @@ import dataclasses
 import unittest
 from unittest import mock
 
-from disktest import command_builders, command_contracts, disk_health
+from disktest import command_builders, disk_health
 from disktest import evidence_ledger, execution_flow, models, operation_catalog
 from disktest import plan_model, policy_rules, result_model, runtime_errors, simulation
 from support.workflow import complete, environment
@@ -21,15 +21,7 @@ def branded_runner(brand, base=simulation.SimRunner):
     return BrandedRunner
 
 
-def assert_preserved(test, runner, outcome):
-    test.assertEqual(outcome.written_bytes, 0)
-    test.assertEqual(outcome.persisted_bytes, 0)
-    test.assertFalse(outcome.mutation_attempted)
-    for argv in runner.history:
-        test.assertEqual(command_contracts.command_effect(argv), "observe", argv)
-        test.assertNotIn(argv[0], ("parted", "mkfs.ext4", "mke2fs", "blkdiscard", "sg_start", "sg_sync"), argv)
-        test.assertFalse(argv[0] == "smartctl" and ("-t" in argv or "--test" in argv), argv)
-        test.assertFalse(argv[:2] == ["nvme", "device-self-test"], argv)
+from support.preservation import assert_preserved
 
 
 class SpecialistReadTests(unittest.TestCase):

@@ -6,9 +6,9 @@ from unittest import mock
 
 from disktest import command_output, disk_health, health_observation, linux_discovery, models
 from disktest import plan_model, transcript
-from test_recovery_06 import Queue
-from test_smart_field_084 import capture, device, parsed, reply, OPTIONAL
-from test_scsi_sense_051 import fixed_sense, sense_hex
+from support.scsi_smart import Queue
+from support.scsi_statistics import capture, device, parsed, reply, OPTIONAL
+from support.scsi_sense import fixed_sense, sense_hex
 
 TEMPERATURE_SETTING = "Temperature Warning:  Disabled or Not Supported"
 

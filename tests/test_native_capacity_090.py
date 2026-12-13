@@ -14,8 +14,8 @@ from disktest import plan_model
 from disktest import runtime_errors
 
 from support.linux_probe import LinuxFixture
-from test_recovery_06 import parsed, scsi
-from test_smart_recovery_051 import evidence as ata_evidence
+from support.scsi_smart import parsed, scsi
+from support.ata_smart import evidence as ata_evidence
 
 
 INVALID_COUNTS = (None, False, True, 0, -1, "131072", 131072.0, [], {}, 2 ** 64)

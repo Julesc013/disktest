@@ -9,13 +9,13 @@ from unittest import mock
 from disktest import admission, command_contracts, command_output, completion_checks, disk_health
 from disktest import execution_flow, health_observation, linux_discovery, models, operator_review, plan_model
 from disktest import runtime_errors, simulation, terminal_ui
-from test_identity_051 import ata_translation
+from support.ata_identity import ata_translation
 from support.linux_probe import LinuxFixture
 from support.workflow import environment
-from test_recovery_06 import Queue
-from test_scsi_sense_051 import fixed_sense, sense_hex, install_sense_fixture
-from test_smart_field_084 import capture, device as scsi_device, reply
-from test_smart_recovery_051 import evidence, result, synthetic_device
+from support.scsi_smart import Queue
+from support.scsi_sense import fixed_sense, sense_hex, install_sense_fixture
+from support.scsi_statistics import capture, device as scsi_device, reply
+from support.ata_smart import evidence, result, synthetic_device
 
 MODEL = "SYNTHETIC-ATA-11-EXTENDED"
 ERC = "SCT Error Recovery Control command not supported"

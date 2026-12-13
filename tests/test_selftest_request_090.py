@@ -16,8 +16,8 @@ from disktest import engine, execution_flow, models, operator_review
 from disktest import plan_model, runtime_errors, saved_settings, settings
 from disktest import version as version_module
 from support.workflow import environment
-from test_recovery_085 import encode_record
-from test_specialist_read_090 import assert_preserved
+from support.saved_record import encode_record
+from support.preservation import assert_preserved
 
 
 def recorded_settings(device, config):

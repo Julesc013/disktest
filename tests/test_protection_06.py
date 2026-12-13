@@ -4,7 +4,7 @@ import unittest
 
 from disktest import disk_health
 
-from test_field_06 import capture
+from support.field_capture import capture
 
 
 class ProtectionObservationTests(unittest.TestCase):

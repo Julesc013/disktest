@@ -26,7 +26,7 @@ from disktest import simulation
 from disktest import terminal_ui
 from disktest import version
 
-from test_plan_07 import fixture
+from support.geometry import fixture
 
 
 class CanonicalSettingsRC3Tests(unittest.TestCase):

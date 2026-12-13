@@ -11,8 +11,8 @@ sys.path.insert(0, str(ROOT / "source"))
 sys.path.insert(0, str(ROOT / "tests"))
 from disktest import models, plan_model, storage_state, version
 from source_metadata import runtime_binding
-from test_field_08 import CATALOG, REPLAY, project_case, replay_capture
-from test_field_final_08 import COMPLETED, project_completed_log
+from support.field_replay import CATALOG, REPLAY, project_case, replay_capture
+from support.completed_logs import COMPLETED, project_completed_log
 
 
 def main():

@@ -9,7 +9,7 @@ from unittest import mock
 from disktest import command_builders, command_contracts, models, operation_catalog
 from disktest import operator_review, plan_model, runtime_errors, saved_settings
 from disktest import settings, simulation, terminal_ui
-from test_remedies_09 import environment
+from support.workflow import environment
 from disktest import execution_flow
 
 

@@ -21,8 +21,8 @@ from disktest import runtime_errors
 from disktest import simulation
 from disktest import storage_state
 
-from test_smart_recovery_051 import evidence, result, synthetic_device, QueueRunner
-from test_recovery_06 import scsi, reply, parsed, device as scsi_device, Queue
+from support.ata_smart import evidence, result, synthetic_device, QueueRunner
+from support.scsi_smart import scsi, reply, parsed, device as scsi_device, Queue
 from support.workflow import session
 
 

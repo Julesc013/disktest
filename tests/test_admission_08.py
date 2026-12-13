@@ -29,7 +29,7 @@ from disktest import runtime_errors
 from disktest import settings as settings_module
 
 from support.linux_probe import LinuxFixture
-from test_plan_07 import fixture
+from support.geometry import fixture
 
 
 def chosen(device, config=None):

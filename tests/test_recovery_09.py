@@ -1,6 +1,4 @@
 """Shared recovery policy, reservations and actual synthetic fallback branches."""
-import io
-import dataclasses
 import json
 import unittest
 from unittest import mock
@@ -10,7 +8,6 @@ import sys
 import time
 from disktest import command_builders
 from disktest import command_contracts
-from disktest import command_runner
 from disktest import disk_health
 from disktest import dispatch
 from disktest import execution_flow
@@ -20,34 +17,12 @@ from disktest import operator_review
 from disktest import recovery_control
 from disktest import runtime_errors
 from disktest import simulation
-from disktest import terminal_ui
 
 from support.workflow import environment
-import test_remedies_09 as remedies
-import test_smart_recovery_051 as smart
+from support import remedies as remedies
+from support import ata_smart as smart
 from support.linux_probe import LinuxFixture
-
-
-class FixtureRunner(command_runner.Runner):
-    simulated = True
-    def __init__(self, interactive=False):
-        super().__init__(terminal_ui.UI("never", io.StringIO()))
-        self.interactive = interactive
-        self.history = []
-        self.active = None
-
-    def run(self, argv, **kwargs):
-        self.history.append(list(argv))
-        return self.capture_fixture(models.CommandResult(list(argv), 0))
-
-    def capture_fixture(self, result):
-        # Journal fixture below enters the live-only decision branch, while
-        # its explicitly synthetic terminal provenance performs no native I/O.
-        previous, self.simulated = self.simulated, True
-        try:
-            return self.command_finished(result, self.command_started(result.argv))
-        finally:
-            self.simulated = previous
+from support.question_runner import FixtureRunner
 
 
 class RecoveryPolicyTests(unittest.TestCase):
@@ -94,7 +69,7 @@ class RecoveryPolicyTests(unittest.TestCase):
         for mode, retries, interactive, answer, expected in cases:
             with self.subTest(mode=mode, retries=retries, interactive=interactive, answer=answer):
                 with mock.patch.object(subprocess, "Popen", side_effect=AssertionError("No native I/O")):
-                    device, config, runner, probe, ui = environment("nvme-ssd", remedies.RemedyRegressionTests.optional_runner(""),
+                    device, config, runner, probe, ui = environment("nvme-ssd", remedies.RemedyFixture.optional_runner(""),
                                                                    recovery=mode, retries=retries)
                     workflow = execution_flow.Execution(device, config, runner, probe, ui)
                     runner.interactive = interactive

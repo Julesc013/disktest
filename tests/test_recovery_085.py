@@ -30,12 +30,7 @@ from disktest import terminal_ui
 from disktest import version as version_module
 
 
-
-def encode_record(record):
-    canonical = json.dumps(record, sort_keys=True, separators=(",", ":"),
-                           ensure_ascii=True, allow_nan=False).encode("ascii")
-    return json.dumps({"record": record, "sha256": hashlib.sha256(canonical).hexdigest()},
-                      sort_keys=True, ensure_ascii=True).encode("ascii")
+from support.saved_record import encode_record
 
 
 class Recovery085(unittest.TestCase):

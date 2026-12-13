@@ -36,8 +36,8 @@ from disktest import simulation
 from disktest import version
 from support.paths import ROOT
 from support.linux_probe import LinuxFixture
-from test_smart_recovery_051 import evidence as ata_evidence
-from test_scsi_sense_051 import fixed_sense, sense_hex
+from support.ata_smart import evidence as ata_evidence
+from support.scsi_sense import fixed_sense, sense_hex
 
 
 SEAGATE = "ST16000NM002J-2TW133"

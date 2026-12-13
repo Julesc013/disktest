@@ -29,7 +29,7 @@ from disktest import version as version_module
 
 from support.question_pty import QuestionPTY
 from support.host_model import execution
-from test_recovery_085 import encode_record
+from support.saved_record import encode_record
 
 
 class ShortPromptTests(unittest.TestCase):

@@ -21,8 +21,8 @@ from disktest import plan_model
 from disktest import runtime_errors
 from disktest import storage_state
 
-from test_capabilities_05 import device, config, execution
-from test_field_06 import CASES, capture
+from support.tool_availability import device, config, execution
+from support.field_capture import CASES, capture
 from support.host_model import execution as model_execution
 
 
@@ -438,7 +438,7 @@ class FreshBindingTests(unittest.TestCase):
                         ex.checked_smart(final=final)
 
     def test_cached_core_history_loss_after_a_clean_gate_blocks_final_conclusion(self):
-        from test_recovery_06 import Queue, reply, scsi, SCSI_CAUSES
+        from support.scsi_smart import Queue, reply, scsi, SCSI_CAUSES
         dev, initial = normalized_field("scsi_hdd_pi")
         dev.health = health_observation.decode_health(initial)
         bad = scsi()

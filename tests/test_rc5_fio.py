@@ -13,7 +13,7 @@ from unittest import mock
 from disktest import command_builders, command_contracts, command_output, command_runner
 from disktest import models, terminal_ui
 from support.workflow import complete
-import test_remedies_09 as remedy_fixtures
+from support import remedies as remedy_fixtures
 from test_runtime_090 import fio_tool
 
 PREFIX = ("fio: pid=12345, err=1/file:engines/io_uring.c:1914, "
@@ -31,7 +31,7 @@ class FioRC5Recovery(unittest.TestCase):
                     result.stdout = PREFIX + "\n" + body
                     result.stderr = ""
                 outcome, workflow, runner, text = complete("async-fallback",
-                    remedy_fixtures.RemedyRegressionTests.async_runner(transform), read_engine="io_uring",
+                    remedy_fixtures.RemedyFixture.async_runner(transform), read_engine="io_uring",
                     tool_features={"fio_version": "fio-3.39", "fio_engines": ["psync", "io_uring"],
                                    "fio_thread": True, "fio_status_interval": True})
                 self.assertEqual(len(runner.injected), 1, text)

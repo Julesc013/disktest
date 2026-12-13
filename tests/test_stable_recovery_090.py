@@ -15,7 +15,7 @@ from disktest import constants, events, execution_flow, journal, models
 from disktest import result_model, runtime_errors, saved_settings
 from disktest import version as version_module
 from support.workflow import environment
-from test_recovery_085 import encode_record
+from support.saved_record import encode_record
 
 
 REVIEWED_HISTORY = ("0.8.5", "0.9.0-rc.1", "0.9.0-rc.2", "0.9.0-rc.3",

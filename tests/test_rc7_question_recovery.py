@@ -4,7 +4,7 @@ import pathlib
 import tempfile
 import unittest
 from disktest import command_builders, dispatch, models, recovery_control, settings, simulation
-from test_recovery_09 import FixtureRunner
+from support.question_runner import FixtureRunner
 
 
 class QuestionRecovery(unittest.TestCase):

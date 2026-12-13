@@ -19,7 +19,7 @@ from disktest import saved_settings
 from disktest import simulation
 from disktest import terminal_ui
 
-from test_recovery_085 import encode_record
+from support.saved_record import encode_record
 
 
 class RecoveryFlow085(unittest.TestCase):

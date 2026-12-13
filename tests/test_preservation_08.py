@@ -17,7 +17,7 @@ from disktest import security
 from disktest import simulation
 from disktest import terminal_ui
 
-from test_field_06 import capture
+from support.field_capture import capture
 
 
 class CommandPreservationTests(unittest.TestCase):

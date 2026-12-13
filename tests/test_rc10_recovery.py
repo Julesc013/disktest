@@ -163,7 +163,7 @@ class ReadAdmissionTests(unittest.TestCase):
 
 class ReadAttributionTests(unittest.TestCase):
     def test_field_ssd_geometries_recover_without_omitting_selective_health(self):
-        from test_field_08 import CATALOG
+        from support.field_replay import CATALOG
         # Derive only geometry/protocol from the anonymized field catalogue.
         # Healthy simulated endpoints and the transient EIO are test inputs.
         cases = {(r["protocol"], r["logical_bytes"], r["physical_bytes"])

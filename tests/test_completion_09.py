@@ -230,7 +230,7 @@ class CompletionContractTests(unittest.TestCase):
                 self.assertEqual(short["completion"]["state"], "completed")
 
     def test_cooling_uses_verified_native_discovery_without_rewriting_capture_context(self):
-        from test_exceptions_084 import setup
+        from support.exceptions import setup
         phase = [False]
         def temperature(obj):
             obj["temperature"] = {"current": 35 if phase[0] else 65}

@@ -178,3 +178,160 @@ The local [four-process CLI harness](../../../tools/validate_cli08.py#L192-L215)
 A separate measurement launched eight independent copies of that simulated CLI case at a common barrier with a 300-second external observation limit. All passed in 89.5–102.1 seconds. Each had an independently closed journal with 4,104 consecutive entries and 117 checkpoint starts covering a simulated 2,000,000,000,000 bytes. The eight processes overlapped for 89.5 seconds. The largest observed interval between successive checkpoint starts in any of the eight was 2.34 seconds rounded. This longer observation preserves the original failures. It demonstrates neither real throughput nor controller behaviour.
 
 Retain the [earlier mixed batches](OVERNIGHT.md#eight-jobs-at-a-time) separately. T10-46 and T10-49 must distinguish time in the queue, actual stalls, healthy progress and a failed observer. Capture a timeout record even when a worker has to be stopped, settle every child and keep all peer results. Do not resolve the defect just by extending the test deadline.
+
+## Revision 2 baseline
+
+**13 December 2026 AEDT · [8bc8d3f](https://github.com/Julesc013/disktest/tree/8bc8d3f343358383264dc0b350f855dddc0b032d) · Python 3.12.16.** The [23-job workflow](https://github.com/Julesc013/disktest/actions/runs/49089739647) and [preflight](https://github.com/Julesc013/disktest/actions/runs/49089739663) passed on this input. These tests use the original expectations. Run each block below from the pinned repository root as an ordinary user. No target hardware or live client data is required.
+
+**Existing evidence.** Rechecked the private RC9 derived indexes against the [workshop analysis](SOURCE-AUDIT-AND-VALIDATION.md#1-evidence-reconciliation). Nine sessions account for 8,181 events, 538 command lifecycles and 1,076 recorded stream checks. Of 11 stage terminals, six completed, four stopped at baseline and one stopped at read. There was no post terminal. The indexes report matched sizes and hashes. This check did not re-decode the original streams. Keep the eight wizard jobs separate from the doctor call. Retain the [synthetic extent counterpart](../../../tests/test_rc10_field_extent.py) for the verified 208 GiB prefix and disputed 92 MiB.
+
+**Separate synthetic archive.** Checked the sizes and SHA-256 of all 51 CLI text captures against the retained `e317223324dd842e88b3600c8127aa95881e1432` manifest. The result cards showed 22 PASS, 3 FAIL, 5 STOP and 21 HOLD. The archive and the current simulation share the thermal split below. These logged outcomes are historical evidence, never a new classification oracle. No private log, captured identifier or original command is needed in the public fixtures.
+
+**Fresh post replay.** The [51-case and late-read probe](#a-stale-final-source-after-new-work) repeated the 41 complete with source, two limited without source and eight unattempted results, including all three FAIL cases. Two later diagnostic reads again produced 32 °C in the cited source and 39 °C in the mutable result. The two controls remained at 32 °C. This discrepancy concerns observation identity irrespective of the measured value.
+
+### Accounting for the ten missing post proofs
+
+On the same simulated inputs, five of the eight cases with no post attempt still populated `outcome.final_health`. [Read-only investigation](../../../disktest_core/execution_flow.py#L2444-L2508) can set that field before further diagnostics. Presence alone does not prove identity, completeness or ordering. For reproduction, add `print(name, phase, bool(out.final_health), out.disposition)` after the `phase` assignment in the [existing loop](#a-stale-final-source-after-new-work). The last column is the required T10-44 test, not a conclusion that a live command was safe.
+
+| Fixture | Last observed stage result | Final field populated | Required disposition of the post obligation |
+| --- | --- | --- | --- |
+| `medium-error` | Read stopped | No | Keep the pending-sector evidence. Settle the read, test compatible ranges, then collect current health even on a confirmed failure. |
+| `ata-pending` | No stage result | Yes | Preserve the adverse initial count. Bind any permitted fresh final observation explicitly. Identify each restricted workload independently. |
+| `write-growing-fault` | Zero stopped | Yes | Retain new adverse evidence. Reconcile the partial effect and collect again after all material work. Never clear growth by rewriting. |
+| `write-local-fault` | Zero stopped | Yes | Track disputed bytes, isolate path and target evidence, and finish authorized work before binding post. A diagnostic snapshot gives no write credit. |
+| `flush-error` | Zero stopped | Yes | Preserve the persistence gap. Collect post after the final barrier investigation. A clean report cannot settle a failed flush. |
+| `diagnostic-command-gap` | No stage result | No | Try every admitted independent health role. Record attempted but unavailable with its receipts if none succeeds. A command error alone is no device restriction. |
+| `cancel` | Read interrupted | Yes | [The fixture interrupts a child](../../../disktest_core/simulation.py#L311-L314). Test a settled interruption separately from confirmed operator quit. Resume eligible work in the first case. In the second, respect withdrawn permission and record what was prohibited. |
+| `identity-change` | Prepare stopped | No | Fence immediately. Record post prohibited on the replacement and retain the last original observation and any unsettled effects. |
+| `nvme-permission-denied` | Post limited | Yes | Seek permitted same-scope health sources without escalation. Report missing mandatory evidence separately from authorized inventory. |
+| `usb-limited` | Post limited | Yes | Use supported bridge roles only. Retain diagnostic limitations if complete same-device proof remains unavailable. |
+
+For any reused observation, prove that it satisfies every post predicate and follows the last material action. Recollect on a valid binding if that proof fails. An empty final field, a changed path and a limited diagnostic result are different evidence states.
+
+### Thermal decisions
+
+Ran the six fixtures below twice with zero waiting to isolate the guard. On this runtime `0` means off and `None` selects auto. Zero cooling is an explicit test override. All six off-mode jobs had a post source. Compare [the legacy expectation](../../../tools/validate_cli08.py#L44-L45) with [R10-31–32](README.md#bench-temperature).
+
+| Simulated cases | Peak | Guard off | Explicit auto, no waiting |
+| --- | ---: | --- | --- |
+| `sata-hdd`, `sata-ssd`, `nvme-ssd` | 32 °C | All PASS, no thermal warnings | All PASS |
+| `hot-hdd` | 65 °C | PASS, 2,147,484,160 persisted bytes, zero thermal warning entries | Thermal HOLD, no post source |
+| `hot-ssd` | 85 °C | PASS, 2,147,484,160 read bytes, zero thermal warning entries | Thermal HOLD, no post source |
+| `nvme-temperature` | 88 °C | Thermal HOLD, 2,147,484,160 read bytes, two identical thermal warning entries | Thermal HOLD, no post source |
+
+[The simulator](../../../disktest_core/simulation.py#L237-L246) sets `passed=false`, a thermal-only `critical_warning=2` and [smartctl status 8](../../../disktest_core/simulation.py#L275-L281). [Execution](../../../disktest_core/execution_flow.py#L244-L275) sets a global flag even with the guard off. [Assessment](../../../disktest_core/evidence_ledger.py#L900-L913) and [approved removal](../../../disktest_core/execution_flow.py#L2049-L2054) consult it. The two entries are in the outcome list, not a count of independent events. Review [incident proof](../../../disktest_core/evidence_ledger.py#L486-L495) and [correction gates](../../../disktest_core/local_remedy.py#L164-L183) too. These are source dependencies. The narrow correction route excludes NVMe. No removal or corrective write was demonstrated by this thermal probe.
+
+The decoder-only control injects a conflicting selected SCSI metric. Both temperature fields and the verify counter produced a generic contradiction warning. [Discovery](../../../disktest_core/linux_discovery.py#L119-L137) ordinarily supplements absent roles. This constructed input tests the decoder in isolation. It does not establish that discovery produced the conflict in a live job.
+
+```sh
+PYTHONPATH=tests:. python3 -B - <<'PY'
+from unittest.mock import patch
+from test_evidence_07 import session
+from disktest_core import result_model, health_observation, disk_health
+
+with patch("subprocess.Popen", side_effect=AssertionError("simulation only")):
+    for name in ("sata-hdd", "hot-hdd", "sata-ssd", "hot-ssd", "nvme-ssd", "nvme-temperature"):
+        for guard in (0, None):
+            out, runner, _, ex = session(name, max_temperature=guard, cooldown_seconds=0)
+            assert runner.simulated and not out.internal_errors
+            print(name, guard, out.disposition, result_model.outcome_exit(out), out.peak_temperature,
+                  out.thermal_fault, out.read_bytes, out.persisted_bytes,
+                  ex.evidence._stages.get("post",{}).get("details",{}).get("health_source_id","-"),
+                  [w for w in out.warnings if "temperatur" in w.lower()], len(out.warnings))
+for key, val in (("temperature",33),("temperature_trip",61),("scsi_uncorrected_verify",3)):
+    data = {"temperature":{"current":32,"drive_trip":60},"scsi_error_counter_log":{"verify":{"total_uncorrected_errors":0}},
+            "smart_status":{"passed":True}}
+    base = health_observation.decode_health(data)
+    after = health_observation.decode_health(dict(data, _disktest_scsi_metrics={key: val}))
+    print(key, disk_health.compare_health(base, after))
+PY
+```
+
+### Settings restoration
+
+[The restoration function](../../../disktest_core/saved_settings.py#L302-L355) preserved current Ask, zero retries and zero regions. In three independently constructed proposals it replaced explicitly selected temperature settings with historical choices in **both directions**. Off became 61 °C, Auto became off and 60 °C became off. It also replaced cooling 0 → 900 s, stall 120 → 300 s, target watch 5 → 15 s, firmware polling 28 → 30 s, workload timeout 1,200 → automatic and self-test timeout 900 → automatic. Approval and destructive authority remained cleared. This is a proposed settings change before [fresh review](../../../disktest_core/engine.py#L152-L210), not a demonstrated unapproved dispatch.
+
+With no selection and with an explicit `fault_regions=32`, the [template](../../../disktest_core/settings.py#L510-L538) produced identical preferences containing 32 and the [recovery serializer](../../../disktest_core/saved_settings.py#L128-L149) produced identical records omitting `fault_limits`. Neither representation distinguishes intent. This matters when the new Auto policy stops using an inherited lifetime region cap.
+
+```sh
+PYTHONPATH=tests:. python3 -B - <<'PY'
+from disktest_core import models, saved_settings, settings
+from test_rc10_restore_limits import RestoreLimitTests
+
+case = RestoreLimitTests()
+case.setUp()
+for selected, prior in (("off", 61), ("auto", 0), ("60", 0)):
+    now = case.cli(max_temperature=selected, cooldown_seconds=0, retries=0,
+                   stall_seconds=120, watch_seconds=5, timeout=1200, selftest_timeout=900,
+                   poll_seconds=28, fault_regions=0, recovery="ask")
+    old = case.record(max_temperature=prior)
+    result = saved_settings.restore_recovery_settings(now, case.device, old)
+    print(selected, [(k, getattr(now,k),getattr(result,k), result._selection_origins.get(k)) for k in sorted(now._selection_origins)])
+    assert not result.approved_plan_digest and not result.allow_destructive
+a, b = models.Config(), models.Config()
+settings.record_origin(b,"fault_regions","invocation")
+for fn in (lambda c: settings.preference_template(c, {}, set(c._selection_origins)),
+           saved_settings.recovery_settings):
+    x, y = fn(a), fn(b)
+    print(x == y, x.get("preferences", {}).get("fault_regions"), x.get("fault_limits"))
+PY
+```
+
+### Publication before mandatory close
+
+Extended the observation in [the current close test](../../../tests/test_rc10_job_finalization.py) to capture the ordered terminal output and inspect any exported assessment. Each row used a fresh temporary directory and the simulated SATA SSD. The injected exceptions are software tests. No actual power loss or storage-device failure was induced.
+
+| Injected cut | Visible terminal results in order | Last job record | JSON assessment | Process exit |
+| --- | --- | --- | --- | ---: |
+| None | PASS | `job.close` | `pass` | 0 |
+| Before appending `job.close` | PASS then HOLD | `stage.terminal` | No file | 2 |
+| Before writing the private Debug closing event | PASS then HOLD | `job.close` | `pass` | 2 |
+
+[Execution returns before job close and report delivery](../../../disktest_core/engine.py#L917-L930). [Invocation journal closure](../../../disktest_core/engine.py#L1043-L1068) can still change the exit and emit a second result. The Debug case leaves an apparently passing export after a mandatory delivery failure. This is a demonstrated contradiction in publication, not evidence of a defective simulated drive. Test [the new commit boundary](README.md#durable-evidence-and-one-decision) against all three controls.
+
+```sh
+PYTHONPATH=tests:. python3 -B - <<'PY'
+import json, subprocess, sys
+from test_rc10_state import RC10StateTests, ROOT
+
+script = """
+import sys
+from unittest.mock import patch
+sys.path.insert(0, sys.argv[1])
+from disktest_core import engine, job_history, journal, runtime_errors
+append = job_history.JobHistory._append
+close = journal.EvidenceLog._write_close_content
+def job(self, kind, payload, **options):
+    if sys.argv[2] == "job" and kind == "job.close":
+        raise runtime_errors.CheckError("Injected job.close failure")
+    return append(self, kind, payload, **options)
+def debug(self):
+    if sys.argv[2] == "debug" and self.role == "internal-debug":
+        raise runtime_errors.CheckError("Injected Debug close failure")
+    return close(self)
+with patch.object(job_history.JobHistory, "_append", job), patch.object(journal.EvidenceLog, "_write_close_content", debug):
+    sys.exit(engine.main(sys.argv[3:]))
+"""
+for cut in ("none", "job", "debug"):
+    case = RC10StateTests()
+    case.setUp()
+    try:
+        report = case.root / "report.json"
+        command = [sys.executable, "-I", "-S", "-B", "-c", script, str(ROOT), cut,
+                   "--simulate", "sata-ssd", "--yes", "--job-checked", "--allow-destructive",
+                   "--no-log", "--color", "never", "--report", str(report)]
+        run = subprocess.run(command, cwd=case.root, env=case.env, stdout=subprocess.PIPE,
+                             stderr=subprocess.STDOUT, text=True, timeout=90)
+        rows = [s for s in run.stdout.splitlines() if s.startswith(("PASS", "HOLD", "Result:", "LOG FINALIZATION FAILED", "Required job state failed"))]
+        saved = json.loads(report.read_text())["assessment"]["disposition"] if report.exists() else "-"
+        tip = [json.loads(f.read_text().splitlines()[-1])["kind"] for f in case.root.rglob("*.job.jsonl")]
+        print(cut, run.returncode, saved, tip, rows,flush=True)
+        assert cut == "none" or "Injected " in run.stdout
+    finally:
+        case.doCleanups()
+PY
+```
+
+### Capacity review
+
+[Job history](../../../disktest_core/job_history.py#L23-L25) caps individual records at 512 KiB, a file at 128 MiB and its count at 100,000. [Append](../../../disktest_core/job_history.py#L150-L169) refuses a record over any bound. [The location check](../../../disktest_core/job_history.py#L182-L196) also tests available space on physical runs. A long investigation could reach an internal limit with free disk space remaining. This is a source-based risk. No exhaustion time or physical limit was measured. Retain bounded parsing and test rollover and close capacity under T10-56.

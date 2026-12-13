@@ -4,6 +4,8 @@
 
 This is the human-readable procedure implemented by the supplied runtime. It is one procedure with operation-specific applicability. Exact commands are generated from the measured device and available backends; open **Details** in Review, or use the retained **commands** action, to inspect them. A manual substitution must satisfy the same identity, range, effect and evidence requirements. The [qualification status](0.9.0/QUALIFICATION-STATUS.md) distinguishes software evidence from the named bench and operator work still required.
 
+**Before using this development build.** Review [restored limits](0.9.0/rc10/CONTINUATION-AUDIT.md#settings-restoration) before approving a job. An early PASS or exported assessment can precede a failed mandatory close. Check the [known delivery failure](QUALIFICATION_REPORT.md#optional-qualification-reports) and keep incomplete cases out of stock. The [RC10 overhaul](0.9.0/rc10/README.md) remains open.
+
 ## Configuration that must remain intact
 
 The received configuration is the baseline to preserve, unless a separate authorized specialist process establishes otherwise. Received state is not proof of original factory state. Disktest does not low-level format, change logical block length, enable/disable PI, replace encryption keys, unlock, set passwords, reset security, sanitize or change namespaces.

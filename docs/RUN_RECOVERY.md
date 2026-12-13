@@ -14,6 +14,8 @@ DiskTest distinguishes a paused owned worker, a recoverable native interruption 
 
 Startup inventory preferences are invocation-only. The reviewed saved-run recovery field schema does not serialize or reapply them, and older recordings retain their original selection meanings.
 
+**Review restored settings.** In the integrated RC10 source a historical proposal can replace current guard and deadline selections. Verify the effective limits before approval. See the [reproduction](0.9.0/rc10/CONTINUATION-AUDIT.md#settings-restoration) and [planned precedence](0.9.0/rc10/README.md#defaults-and-side-effects).
+
 ## Recover a settled surface interruption
 
 ### Brief ownership contention

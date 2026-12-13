@@ -73,6 +73,8 @@ An explicit `--self-test short`, `long` or `both` creates a current result requi
 
 ## Temperature configuration
 
+**Current limitation.** The integrated runtime can still withhold qualification on an isolated NVMe temperature flag with safeguards off. Historical settings can replace explicitly chosen guards and timers in the proposed restoration. Check the effective values before Start. [Revision 2](0.9.0/rc10/README.md#bench-temperature) requires warning-only behaviour in off mode and [preservation of current choices](0.9.0/rc10/README.md#defaults-and-side-effects). Both changes await implementation.
+
 Use **Options → Run behaviour → Temperature safeguards** from Review. The field retains its current value until an edit is accepted. `off` leaves temperature control disabled and skips the cooling-budget question. `auto` or a positive Celsius number enables the guard and exposes the cumulative cooling budget. A settings change is included in the reviewed plan fingerprint.
 
 The CLI equivalents are `--max-temperature off`, `--max-temperature auto`, and `--max-temperature 65`. The last number is an example operator limit, not a recommendation for every model. `--cooldown-seconds 0` suppresses idle waiting when an enabled guard trips; it does not disable the threshold. The guard does not change drive firmware thresholds, cooling, PI, encryption or security settings.

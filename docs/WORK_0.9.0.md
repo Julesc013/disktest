@@ -1,8 +1,30 @@
 # DiskTest 0.9.0 development and crash-recovery checkpoint
 
+## 13 December 2026 AEDT — final RC10 planning revision
+
+**Resume here.** [Revision 2](0.9.0/rc10/README.md) is the controlling plan. Follow the [acceptance register](0.9.0/rc10/README.md#acceptance-register) and [implementation order](0.9.0/rc10/README.md#implementation-and-release-order). R10-31–38 and T10-51–58 extend the existing obligations. All new behaviour is open. A thermal-only warning is advisory by default through final assessment. Continue useful approved work without a whole-job expiry and investigate every production DISKTEST ERROR. Preserve effect limits, fresh post, a single committed result and the independent release gates.
+
+**Reviewed input.** [8bc8d3f343358383264dc0b350f855dddc0b032d](https://github.com/Julesc013/disktest/commit/8bc8d3f343358383264dc0b350f855dddc0b032d) passed [23 Verify jobs](https://github.com/Julesc013/disktest/actions/runs/49089739647) and [publication preflight](https://github.com/Julesc013/disktest/actions/runs/49089739663). The [pinned audit and runnable probes](0.9.0/rc10/CONTINUATION-AUDIT.md#revision-2-baseline) reproduce missed and stale post, a persistent isolated thermal HOLD, lost current guard and timer choices, early PASS on job close failure and a passing report that remained available after a Debug close failure. Historical indexes and archived synthetic transcripts were checked separately. No private material was imported.
+
+**Local checks.** Python 3.12.16 passed 222 focused methods without skips on the reviewed input. Run the following from the repository root as an ordinary account. The existing tests describe legacy behaviour. Use the [new fixture expectations](0.9.0/rc10/CONTINUATION-VALIDATION.md#revision-2-fixtures) for corrective work.
+
+```sh
+PYTHONPATH=tests:. python3 -B -m unittest -v \
+    test_temperature_core_081 test_temperature_settings_081 test_health_continuity_081 \
+    test_settings_083 test_rc10_restore_limits test_stable_recovery_090 test_rc7_firmware_history \
+    test_rc10_field_extent test_rc10_job_finalization test_rc10_history_serialization \
+    test_rc10_history_transport test_rc10_history_inspection test_rc10_local_remedy \
+    test_rc10_proofs test_rc10_recovery test_rc10_stage_recovery test_rc10_state \
+    test_rc10_summary_compaction test_field_final_08 test_rc7_surface_recovery test_rc9_reader_recovery
+```
+
+**Next commit.** Fetch current dev and verify the remote SHA. Use the [checkpoint protocol](0.9.0/rc10/CHECKPOINTS.md) to preserve a failing T10-44 witness on a work branch. Port the [late-read probe](0.9.0/rc10/CONTINUATION-AUDIT.md#a-stale-final-source-after-new-work) into a focused test beside `test_rc10_proofs.py`. Assert that every eligible adverse case attempts post and that the selected source follows the last material operation. Include unchanged, cancelled and changed-target controls. Require agreement across stage proof, assessment and delivered views. Capture both T10-57 close failures before changing result delivery, then the thermal and settings pairs. Do not weaken the existing validators to obtain passing tests.
+
+This single documentation change leaves runtime, fixtures, installer, readiness register, main, tags and releases unchanged. Check the containing commit’s own hosted runs separately. T10-43–58, elapsed endurance, G1–G9 review, exact-candidate qualification and delivery, the post-publication workshop pilot and G11 stable work remain open.
+
 ## 13 December 2026 AEDT — unified specification, revision 1
 
-**Resume here.** The [RC10 specification](0.9.0/rc10/README.md) is the single decision and implementation entry point. Earlier drafts retain supporting detail. Update [R10-23–30 and T10-43–50](0.9.0/rc10/README.md#acceptance-register) with each affected change. The implementation remains open. This planning commit changes documentation only and confers no new authority or release readiness.
+**Revision 1 checkpoint.** The [RC10 specification](0.9.0/rc10/README.md) is the single decision and implementation entry point. Earlier drafts retain supporting detail. Update [R10-23–30 and T10-43–50](0.9.0/rc10/README.md#acceptance-register) with each affected change. The implementation remains open. This planning commit changes documentation only and confers no new authority or release readiness.
 
 **Tested input.** [6b1fd6d](https://github.com/Julesc013/disktest/commit/6b1fd6d94d75650b87f509eb1a870383e3fecb16), [Verify](https://github.com/Julesc013/disktest/actions/runs/49081578230) and [preflight](https://github.com/Julesc013/disktest/actions/runs/49081578254). The hosted run passed all 23 jobs under the legacy expectations. The local standard four-process CLI run timed out twice on the simulated Dell case. Serial and longer eight-process observations passed separately. The cause of the local timing difference remains open. See [health and concurrency evidence](0.9.0/rc10/CONTINUATION-AUDIT.md#final-health-and-shared-load).
 

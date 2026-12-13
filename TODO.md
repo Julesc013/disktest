@@ -7,9 +7,11 @@
 - [x] Characterize the existing control flow on all 51 built-in scenarios, 78 scripted cases and 1,536 eight-hit input schedules. Preserve the results as an engineering baseline.
 - [x] Reproduce round, deadline and region exhaustion, fail-without-post cases and eight-process handover gaps. The [engineering review](docs/0.9.0/rc10/OVERNIGHT.md) is a plan and measurements of the uncorrected program.
 - [x] Reproduce [missing and stale final health](docs/0.9.0/rc10/CONTINUATION-AUDIT.md#final-health-and-shared-load) and distinguish local harness timeouts from actual hardware failures.
-- [ ] Preserve failing T10-43–46 traces first. Verify the original and changed-target controls, late health source, relapse, and shared-controller attribution.
+- [x] Reproduce the [thermal, restored-settings and publication defects](docs/0.9.0/rc10/CONTINUATION-AUDIT.md#revision-2-baseline) and reconcile the private indexes and historical CLI captures. These findings are open for repair.
+- [ ] Preserve T10-44 as the first failing test. Capture T10-57, T10-51–53 and the remaining T10-43–46 and T10-55 controls before changing their respective owners.
+- [ ] Implement the [bench temperature and defaults contract](docs/0.9.0/rc10/README.md#bench-temperature). Verify guard-off parity, explicit guards, restored choices and permitted side effects under T10-51–54.
 - [ ] Replace forward-only scheduling, verify every reachable stage after failure, and prove final health is fresh before any terminal result. Keep stricter effect and custody rules.
-- [ ] Exercise T10-47–49 across durable effects, final publication, UI, timeouts, long shifts and controller contention. Revisit every unclassified job.
+- [ ] Exercise T10-47–49 and T10-55–58 across durable effects, one committed result, UI, capacity, deadlines, long shifts and controller contention. Investigate every production error and retain its prevention test.
 - [ ] Apply T10-50 in [release order](docs/0.9.0/rc10/README.md#implementation-and-release-order). Review and seal, verify the exact candidate and its downloads, then do the physical workshop pilot before stable.
 
 - [x] Reject malformed transfer evidence, bind fio file, direction and extent, and accept a properly re-proved selective SCSI recovery. Include transient, persistent and misleading controls.
@@ -31,7 +33,7 @@ See the [current recovery checkpoint](docs/WORK_0.9.0.md) for actual qualificati
 - [ ] W6a: guided trusted installer, one schema/path resolver, persistent preferences, independent paths and maintenance integrated. Actual isolated ordinary-account installed synthetic qualification/review/restart and eight parallel cases passed at the recorded tree; exact c0adea1 isolated administrator passed; final reviewed candidate, physical and unassisted operator acceptance remain open.
 - [ ] W6b: styled keyboard focus, precise incident/status/result and independent sinks integrated; current representative screen review passed 82/82 and 434 actual bindings in the recorded intermediate source. Exact c0adea1 software screen revalidation passed; the broader semantic redundancy and actual operator acceptance remain open; 643→0 scoped duplicate words, −3.01% total Normal / −19.44% summary in 13 exact corrected cases.
 - [ ] W7 — review the [current evidence](docs/0.9.0/rc10/SOFTWARE-REVIEW-2026-12-13.md), including both sets of conflicting fio reports, the native test results and timing observations. Cross-check G1–G9 independently, seal the reviewed source and repeat the exact verification. Earlier [qualification results](docs/0.9.0/QUALIFICATION-STATUS.md) remain bound to their inputs.
-- [ ] W8 — after the prerelease, run the authorized overnight and parallel pilot. Record company acceptance criteria, including any explicitly approved treatment of new remaps or defect growth. Review every failed or held case before stable.
+- [ ] W8 — after the prerelease, run the authorized overnight and parallel pilot. Record company acceptance criteria, including any explicitly approved treatment of new remaps or defect growth. Review every discrepancy, delivery failure and historical HOLD before stable.
 - [ ] W9: complete the independent candidate review, seal and publish through the guarded candidate workflow, then verify all public assets. Preserve main and stable.
 - [ ] W10: complete applicable G11 stable acceptance and qualify actual stable source.
 

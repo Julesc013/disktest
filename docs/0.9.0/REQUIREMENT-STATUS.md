@@ -1,6 +1,6 @@
 # DiskTest 0.9 live requirement and evidence map
 
-**RC10 entry point.** Use the [unified specification and acceptance register](rc10/README.md#acceptance-register) for the current overhaul and [qualification status](QUALIFICATION-STATUS.md) for tested inputs. The earlier tables and CSV retain the interpretation and evidence from their original revisions.
+**RC10 entry point.** Use the [unified specification and acceptance register](rc10/README.md#acceptance-register) for the current overhaul and [qualification status](QUALIFICATION-STATUS.md) for tested inputs. Revision 2 adds R10-31–38 and [T10-51–58](rc10/CONTINUATION-VALIDATION.md#revision-2-fixtures) for temperature, settings, side effects, continued progress, storage, result consistency and production errors. The earlier tables and CSV retain the interpretation and evidence from their original revisions.
 
 ## Earlier RC6 work and published RC5 disposition — 9 December 2026
 

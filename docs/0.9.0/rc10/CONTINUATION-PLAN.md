@@ -92,7 +92,7 @@ The containment loop has a separate supervisor clock. A deadline triggers escala
 
 The scheduler evaluates new work in this order.
 
-1. **Contain and settle.** Handle operator stop, target loss, new consumers, unsafe temperature, journal integrity and live actors first. Keep observation and cleanup under the appropriate independent guards.
+1. **Contain and settle.** Handle operator stop, target loss, new consumers, a binding thermal guard or independent protection action, journal integrity and live actors first. Keep observation and cleanup under the appropriate independent guards.
 2. **Preserve volatile evidence.** Record raw status, offsets, counters, time and epoch, quick health where safe, kernel correlation and witnesses before they expire. Revalidate after any wait or probe that may change binding.
 3. **Resolve questions that unblock work.** Prioritize a safe barrier needed to settle a previous mutation, a decisive query that changes the legal action set, or a current fault that could make later actions unsafe. No competing launch while earlier ownership is unknown.
 4. **Run other approved work.** Prefer the original healthy order. Select approved independent reads, diagnostics or an eligible conditional self-test when they do not overlap a conflicting effect, destroy evidence or violate firmware idleness. Use interval gaps and generation constraints, not just stage names.
@@ -127,7 +127,7 @@ while True:
     return commit_required_records_then_render(candidate)
 ```
 
-An implementation must bound reconciliation as well. If independent checking rejects the same unchanged scheduler state twice, retain the conflict and terminate the execution as a software fault without manufacturing a disk result. This is a consistency check on the application, separate from any drive retry policy.
+Compare the state and reasons when the independent checker disagrees. Repair a missing action when its preconditions can be proved. If the same inconsistency returns without any meaningful change, preserve both decisions and invoke [fault handling](README.md#keep-working-while-evidence-can-change). Never hide the discrepancy behind a retry count or a drive verdict.
 
 ## 3. Eligibility, termination and evidence of exhaustion
 
@@ -195,7 +195,7 @@ Build a cause set for each incident. Label observations by target, source, time,
 | SCSI, SAS or FC | Check current sense, additional sense codes, command scope, ready state, self-test history insertion, background status, grown defects, error counters and PHY changes. Determine whether the problem is media, unsupported request, protection, link or another operation. | Readiness alone cannot prove idle. An unchanged history or stale progress cannot establish a completed test. A byte length is not a defect count. |
 | NVMe | Bind controller, namespace, LBA format and permitted evidence. Separate controller-wide health, critical flags, temperature and prior endurance from namespace-specific failures. Check controller resets and correlated events. | A controller count cannot by itself condemn one namespace. Never run competing maintenance or reset a shared controller to obtain clarity. |
 | Link, bridge, cable, controller, power or host contention | Check identity, host errors in the same time window, resets, counters, consumer changes, other jobs' independently attributable controller events and a same-target control read when safe. Watch for a quiet interval and fresh revalidation. | A shared event can quarantine a path without blaming all its drives. No automatic host reset, driver reload, privilege escalation or use of another disk as a write control. No new path binding without identity and exclusive authority. |
-| Temperature warning | Respect configured limits and mandatory firmware warnings. Settle the current workload, monitor valid temperature and warning sources, check release hysteresis and stability, then revalidate before resuming. | Unknown or worsening temperature remains restricted. An explicit disabled discretionary threshold cannot clear a real device alarm. A sensor alarm alone cannot establish a media defect. |
+| Temperature warning | Apply [the bench policy](README.md#bench-temperature) at every gate. Separate an observation, a warning, an explicit protection setting and a device action. Retain raw sensor and status evidence. | Off preserves all otherwise eligible work, including recovery and post. Only an enabled guard or independent restriction can constrain execution. A thermal warning alone never changes qualification. |
 | Confirmed media change | Compare original, pre-remedy, post-remedy and final snapshots. Require comparable counters, scope and independent current attribution. Separate present, recurring, progressive and historical conditions. | A qualifying hard failure remains a failure even if later reads pass. Preserve unresolved site acceptance for a new remap or defect when policy gives no allowance. Do not keep rewriting until a counter disappears. |
 
 ### Decision examples
@@ -253,7 +253,7 @@ Record a versioned header with parent job references, policy and plan identity. 
 | Terminal record and completion receipt both valid | Open read-only job history and offer export. A new test is a new job. |
 | Truncation, missing sequence, wrong owner or unknown schema | Quarantine disputed state, preserve the verified prefix as historical context and show the specific refusal. No elevation of authority or progress. |
 
-Serialize final publication. First settle obligations, obtain fresh final evidence, settle workers and validate required storage. Prepare the assessment without emitting PASS. Persist the closing evidence and verify the mandatory close receipt, account for resource-release errors, then publish the single result. Optional report or operator-file delivery needs its own status. Do not rerun hardware because an export failed. If a required sink is full, unavailable or no longer safely off target, suspend new effects, contain existing work and report the execution fault through the remaining trustworthy channel.
+Use the [single durable decision](README.md#durable-evidence-and-one-decision). A stage summary, job close or serialized assessment is provisional until every required close succeeds and the decision commits. Reconcile interrupted publication independently of device recovery. Report optional copy failures without repeating hardware.
 
 ## 8. Operator experience
 

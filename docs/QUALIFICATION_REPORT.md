@@ -9,6 +9,8 @@ python3 disktest.py --simulate nvme-4kn --job-checked --allow-destructive --yes 
 
 For an interactive run, Options → Display and recording → Qualification report selects the destination before testing. After an ordinary completed interactive run, the visible Save report action can export the retained result. Done is the safe default at that completed view; Details shows the retained summary and never issues a new device query. A session already closing after a signal or confirmed quit does not open another optional prompt.
 
+**Known development limitation.** On [8bc8d3f](0.9.0/rc10/CONTINUATION-AUDIT.md#publication-before-mandatory-close), a simulated private Debug close failure left a schema-1 report marked `pass` while the process reported incomplete delivery. Do not use that file alone to authorize release. Verify the mandatory records and actual process outcome. The [single decision contract](0.9.0/rc10/README.md#durable-evidence-and-one-decision) is pending implementation.
+
 ## Format and authority
 
 The format is `document_type: disktest-qualification`, `schema_version: 1`. Consumers must check both fields. This is separate from the existing doctor JSON stream and the private settings-recovery format. A report cannot be used to restore approval, resume workers, grant coverage or authorize another target. No new JSON stream is emitted on standard output. Help, doctor, plan-only and other information-only calls do not become qualification runs. A plan-only or unstarted target session has no procedure assessment to export and creates no qualification file.

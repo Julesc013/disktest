@@ -1,5 +1,7 @@
 # Recovery contract
 
+The table describes existing route bounds. Use [the RC10 scheduling contract](rc10/README.md#keep-working-while-evidence-can-change) and [bench temperature rules](rc10/README.md#bench-temperature) for the overhaul. No route deadline closes the entire job by itself.
+
 Recovery answers the unresolved question rather than spending a shared command quota. A route retains its original failure, target epoch, operator decision and deadline across compatible adapters. Foreign receipts, repeated syntax cycles, unresolved workers and changed targets cannot re-enter that route. The controller records each attempt; attempt counts are evidence, not an invocation-wide permission budget.
 
 | Question | Useful actions | Bound |

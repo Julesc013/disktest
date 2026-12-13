@@ -18,6 +18,8 @@ Before submitting a change:
 4. Update user-facing documentation when behavior or defaults change.
 5. State exactly which checks ran, which were skipped, and what remains unverified.
 
+For [revision 2 cases](docs/0.9.0/rc10/CONTINUATION-VALIDATION.md#revision-2-fixtures), capture the original settings and effective plan, every material effect, pending work, observation IDs and ordered output through mandatory close. Keep the [baseline reproductions](docs/0.9.0/rc10/CONTINUATION-AUDIT.md#revision-2-baseline) tied to their input. Review the failed case and its successful control together.
+
 ## Run the software suite
 
 From the repository root:

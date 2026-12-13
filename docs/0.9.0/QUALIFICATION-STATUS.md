@@ -2,7 +2,7 @@
 
 ## RC10 unified acceptance open · 13 December 2026 AEDT
 
-Use the [specification and test register](rc10/README.md#acceptance-register) for current work. [6b1fd6d](https://github.com/Julesc013/disktest/actions/runs/49081578230) passed the existing hosted matrix. The [new observations](rc10/CONTINUATION-AUDIT.md#final-health-and-shared-load) include missing final stages, conflicting final sources and two local four-process timeouts. T10-43–50 and the implementation are open. The [work log](../WORK_0.9.0.md) gives the repeatable commands and first corrective slice. A successful workflow on this documentation revision cannot qualify the proposed behaviour.
+Use [revision 2 and its acceptance register](rc10/README.md#acceptance-register). The [8bc8d3f workflow](https://github.com/Julesc013/disktest/actions/runs/49089739647) passed the old expectations. The [fresh audit](rc10/CONTINUATION-AUDIT.md#revision-2-baseline) reproduced incomplete and inconsistent post evidence, thermal qualification vetoes, restored settings overriding current selections and premature PASS output. A late Debug close failure also left a passing simulated export. T10-43–58 remain open. See the [work log](../WORK_0.9.0.md) for exact checks. A green documentation build does not qualify the proposed runtime.
 
 ## Earlier RC10 unattended completion review · 13 December 2026 AEDT
 

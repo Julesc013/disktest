@@ -101,7 +101,8 @@ def verify_wave(wave, number, meta):
         started, exited = read(work / "started.json"), read(work / "exited.json")
         scenario, code, verdict = next(row for row in CASES if row[0] == request["scenario"])
         require(meta["started"] <= request["registered"] <= started["monotonic"] <= exited["monotonic"]
-                and started["pid"] == exited["pid"] and exited["status"] == code, "Unsettled or unexpected exit")
+                and started["pid"] == exited["pid"] and exited["status"] == code,
+                "Unsettled or unexpected exit for " + request["id"] + ". Inspect its console.txt.")
         private(work / "state")
         private(work / "state/disktest")
         private(work / "state/disktest/jobs")
@@ -211,7 +212,10 @@ def main():
     args = parser.parse_args()
     os.umask(0o077)
     require(os.geteuid() != 0, "Use an ordinary account")
-    root = args.directory.absolute()
+    require(args.directory.name not in ("", ".", ".."), "Choose a named output directory")
+    # Resolve the caller's parent only. Creation stays exclusive and an
+    # existing final symlink cannot redirect an inspection.
+    root = args.directory.parent.resolve(strict=True) / args.directory.name
     if not args.inspect:
         require(1 <= args.width <= 16 and 0 <= args.seconds <= 604800 and args.interval >= 1,
                 "Invalid shift width, duration or interval")

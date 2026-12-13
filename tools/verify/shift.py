@@ -52,15 +52,21 @@ def private(directory):
             and not info.st_mode & 0o077, "Expected a private owned directory")
 
 
-def read(path):
+def bounded_bytes(path):
     info = path.lstat()
     require(stat.S_ISREG(info.st_mode) and info.st_uid == os.geteuid() and info.st_nlink == 1
             and 0 < info.st_size <= 16 * 1024 ** 2, "Invalid receipt file")
-    return value_parsing.strict_json_loads(path.read_text(encoding="utf-8"))
+    return path.read_bytes()
 
 
-def roster(number, width, registered):
-    return [dict(id="QO%06d%02d" % (number, i), registered=registered,
+def read(path):
+    return value_parsing.strict_json_loads(bounded_bytes(path).decode("utf-8"))
+
+
+def roster(number, width, registered, token):
+    require(isinstance(token, str) and len(token) == 16 and
+            all(c in "0123456789abcdef" for c in token), "Invalid run identifier")
+    return [dict(id="QO%s%06d%02d" % (token, number, i), registered=registered,
                  scenario=CASES[((number-1) * width + i) % len(CASES)][0]) for i in range(width)]
 
 
@@ -91,7 +97,7 @@ def verify_wave(wave, number, meta):
     private(wave)
     requests = read(wave / "requests.json")
     require(isinstance(requests, list) and requests and requests == roster(
-        number, meta["width"], requests[0]["registered"]), "Changed or missing launch roster")
+        number, meta["width"], requests[0]["registered"], meta["token"]), "Changed or missing launch roster")
     require({p.name for p in wave.iterdir()} == {"requests.json"} | {r["id"] for r in requests},
             "Unregistered or missing worker")
     jobs, witnesses, receipts = {}, [], []
@@ -111,7 +117,13 @@ def verify_wave(wave, number, meta):
         report = job_history.inspect_job(job, journal_setup.log_operator_identity(),
                                          simulated=True, include_sample=False)
         decision = report["decision"]
-        export = read(work / "qualification.json")
+        raw = bounded_bytes(work / "qualification.json")
+        export = value_parsing.strict_json_loads(raw.decode("utf-8"))
+        console = b" ".join(bounded_bytes(work / "console.txt").split())
+        require(decision and console.count(b"Decision ID: ") == 1 and
+                b"Decision ID: " + decision["decision_id"].encode("ascii") in console and
+                b"| SHA256 " + hashlib.sha256(raw).hexdigest().encode("ascii") in console,
+                "Displayed decision or delivered document digest differs")
         require(decision and report["header"]["simulated"] is True and export["simulated"] is True
                 and report["header"]["source"]["runtime_tree_sha256"] == meta["runtime"]
                 and export["runtime"]["source_at_export"]["runtime_tree_sha256"] == meta["runtime"]
@@ -150,7 +162,7 @@ def verify_wave(wave, number, meta):
 def collect(root, seconds, width, interval):
     root.mkdir(mode=0o700)
     sync_dir(root.parent)
-    meta = dict(started=time.monotonic(), seconds=seconds, width=width, interval=interval,
+    meta = dict(token=os.urandom(8).hex(), started=time.monotonic(), seconds=seconds, width=width, interval=interval,
                 runtime=runtime_binding(ROOT)["runtime_tree_sha256"])
     save(root / "shift.json", meta)
     stop = meta["started"] + seconds
@@ -159,7 +171,7 @@ def collect(root, seconds, width, interval):
         number += 1
         wave = root / ("%06d" % number)
         wave.mkdir(mode=0o700)
-        requests = roster(number, width, time.monotonic())
+        requests = roster(number, width, time.monotonic(), meta["token"])
         save(wave / "requests.json", requests)
         sync_dir(root)
         require(shutil.disk_usage(root).free >= (width * 16 + 64) * 1024 ** 2,

@@ -10,7 +10,7 @@ from . import runtime_errors
 from . import surface_recovery
 
 
-def final_observation_order(observations, source_id):
+def final_observation_order(observations, source_id, *, detached=False):
     """Return one-based receipt positions. Passive queries do not reopen post."""
     last = position = 0
     for index, row in enumerate(observations, 1):
@@ -23,10 +23,11 @@ def final_observation_order(observations, source_id):
             continue
         name = Path(argv[0]).name
         if (name in ("dd", "fio", "e2fsck", "parted", "sfdisk", "mke2fs", "mkfs.ext4",
-                     "sg_sync", "sg_unmap", "blkdiscard", "partprobe", "sg_start")
+                     "sg_sync", "sg_unmap", "blkdiscard", "partprobe")
+                or name == "sg_start" and not detached
                 or name == "wipefs" and "--all" in argv
                 or name == "smartctl" and "-t" in argv
-                or name == "nvme" and argv[1:2] in (["device-self-test"], ["flush"], ["dsm"])
+                or name == "nvme" and len(argv) > 1 and argv[1] in ("device-self-test", "flush", "dsm")
                 or name == "blockdev" and ("--flushbufs" in argv or "--rereadpt" in argv)
                 or name == "hdparm" and "-F" in argv):
             last = index

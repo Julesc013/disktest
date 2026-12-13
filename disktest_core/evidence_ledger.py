@@ -57,6 +57,7 @@ class EvidenceLedger:
         self._completion_by_id = {}
         self._range_sources = set()
         self._stages = {}
+        self._post_values = None
         self.not_before = time.monotonic()
 
     def bind(self, runner, target):
@@ -859,6 +860,9 @@ class EvidenceLedger:
         row = {"id": "E%04d" % (len(self._completions) + 1), "kind": "stage", "step": key,
             "predicate": predicate, "target_epoch": self.target.epoch, "limited": limited,
             "source_observation_ids": identifiers, "details": copy.deepcopy(details), "time": self.timestamp()}
+        if key == "post" and details.get("health_source_id"):
+            self._post_values = copy.deepcopy(self.outcome.final_health)
+            row["details"]["generation"] = len(self._effects)
         self._stages[key] = copy.deepcopy(row)
         self._completion_by_id[row["id"]] = row
         self._completions.append(row)
@@ -867,12 +871,37 @@ class EvidenceLedger:
             self.runner.ui.event("stage.accepted", row, "debug")
         return copy.deepcopy(row)
 
+    def current_post(self):
+        post = self._stages.get("post")
+        if not post or not self.strict or not self._post_values:
+            return False
+        details = post["details"]
+        if (post["target_epoch"] != self.target.epoch or details.get("generation") != len(self._effects)
+                or self._post_values != self.outcome.final_health):
+            return False
+        source = details.get("health_source_id")
+        if not source or source not in post["source_observation_ids"]:
+            return False
+        position, material = completion_checks.final_observation_order(
+            self.runner.observations, source, detached="remove" in self._stages)
+        return (position > material and position == details.get("source_sequence")
+                and material == details.get("last_material_sequence"))
+
+    def post_receipt(self, attempted, reason):
+        if self.current_post():
+            post = self._stages["post"]
+            return dict(post["details"], state="current", target_epoch=post["target_epoch"])
+        return {"state": "attempted-unavailable" if attempted else "prohibited",
+                "reason": str(reason), "target_epoch": self.target.epoch if self.target else ""}
+
     def missing_requirements(self, required, ignore_remove=False):
         if self.strict:
             self.publish_completion()
         complete = {key for key in self.outcome.completed if ":" not in key}
         required = set(required) - ({"remove"} if ignore_remove else set())
         missing = required - complete
+        if self.strict and "post" in required and not self.current_post():
+            missing.add("post")
         def exact_capacity(value):
             return type(value) is int and type(self.capacity) is int and self.capacity > 0 and value == self.capacity
         checks = (("zero", exact_capacity(self.outcome.full_written_bytes) and exact_capacity(self.outcome.persisted_bytes)),

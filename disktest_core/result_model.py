@@ -21,6 +21,7 @@ class Outcome:
     partial_io_unknown: bool = False
     stage_results: List[Dict[str, Any]] = field(default_factory=list)
     final_health: Dict[str, Any] = field(default_factory=dict)
+    final_observation: Dict[str, Any] = field(default_factory=dict)
     diagnostic_notes: List[str] = field(default_factory=list)
     optional_gaps: List[str] = field(default_factory=list)
     full_written_bytes: int = 0

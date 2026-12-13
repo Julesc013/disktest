@@ -342,12 +342,15 @@ def step_command_rows(device, config, key, policy=None, steps=None):
         add(command_builders.discard_command(target, device), "Deallocate the explicit approved byte range after testing; no zeroout or native bypass")
         barriers(target)
     elif key == "post":
+        if steps and any(row.key == "remove" for row in steps):
+            barriers(target)
         add(command_builders.smart_command(device), "Compare final health/error evidence with the baseline")
         diagnostics()
         add(command_builders.kernel_interval_command(command_builders.PLAN_KERNEL_SINCE, config.command_backends.get("kernel", "journalctl")), "Inspect kernel messages from this run",
             "Live runs only, when the selected kernel-log utility is available; unavailable evidence stays a limitation", True)
     elif key == "remove":
-        barriers(target)
+        if steps is None:
+            barriers(target)
         if device.media == "hdd":
             add(command_builders.stop_command(device), "Stop the mapped SCSI disk before approved removal")
         add(None, "Recheck disk sequence and close inherited data descriptors after completed flushes")
@@ -424,7 +427,7 @@ def command_plan(device, config, policy, steps=None):
                         step_command_rows(device, config, "preflight", policy, steps))]
     envelope = local_remedy_envelope(device, config, policy, steps)
     for step in steps:
-        rows = step_command_rows(device, config, step.key, policy)
+        rows = step_command_rows(device, config, step.key, policy, steps)
         if step.key == "read" and envelope:
             domain, ceiling = local_remedy_disclosure(envelope)
             rows.append(command_builders.CommandRow(None, "Conditional local zero write, both persistence barriers, read-only zero-pattern comparison and three distinct exact reads. " + domain + " " + ceiling, "Only after current attributed medium read error, same-block reproduction, unchanged health, verified cleanup, fresh reviewed authority and required durable history"))

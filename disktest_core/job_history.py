@@ -34,6 +34,7 @@ EVENTS = {
     "stage.start": "stage.start",
     "stage.terminal": "stage.terminal",
     "stage.accepted": "stage.accepted",
+    "health.final": "health.final",
     "coverage.accepted": "coverage.accepted",
     "coverage.invalidated": "coverage.invalidated",
     "finding.created": "finding.created",
@@ -370,6 +371,8 @@ def commit_decision(history, execution, journals):
     if not journals or any(not item.closed_cleanly or item.failed for item in journals):
         raise runtime_errors.CheckError("A required journal has no synchronized closing receipt")
     result = result_model.outcome_assessment(out)
+    if result.disposition == "pass" and not execution.evidence.current_post():
+        raise runtime_errors.CheckError("Cannot commit acceptance without current final health")
     record = {"schema": 1, "job_id": history.job_id, "job_sha256": history.digest,
               "plan_sha256": history.approved_plan_digest, "epoch": history.target_epoch,
               "facts_sha256": decision_facts(execution),
@@ -378,8 +381,7 @@ def commit_decision(history, execution, journals):
               "journals": [{"role": item.role, "bytes": item.bytes_written,
                             "sequence": item.last_synchronized_sequence,
                             "sha256": item.content_digest.hexdigest()} for item in journals],
-              "post": next((row["details"] for row in out.completion_records
-                            if row["kind"] == "stage" and row["step"] == "post"), None)}
+              "post": out.final_observation}
     record["decision_id"] = hashlib.sha256(canonical(record)).hexdigest()
     raw = canonical(record) + b"\n"
     if len(raw) > RECORD_LIMIT:

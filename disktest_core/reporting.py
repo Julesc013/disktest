@@ -458,6 +458,7 @@ def qualification_report(execution, exported_source, late=False):
         "causes": {"findings": copy.deepcopy(out.findings), "failures": list(out.failures),
                    "warnings": list(out.warnings), "limitations": list(out.limitations), "optional_gaps": list(out.optional_gaps)},
         "final_health": copy.deepcopy(out.final_health),
+        "final_observation": copy.deepcopy(out.final_observation),
         "changes": {"mutation_attempted": out.mutation_attempted, "partial_io_unknown": out.partial_io_unknown,
                     "final_layout": out.final_state},
         "activity": result_model.result_activity(out, runner, getattr(execution, "last_result", None)),

@@ -58,6 +58,7 @@ class Execution:
         self._stage_attempts = set()
         self._observation_admitted = False
         self._post_only = False
+        self._removal_flushed = False
         self._investigated_windows = set()
         self._stage_terminals = set()
         self._stage_host_io_attempted = False
@@ -1609,6 +1610,9 @@ class Execution:
 
     def post(self):
         """One post obligation may require several independent observations."""
+        if not self._post_only and any(step.key == "remove" for step in self.plan):
+            self.prepare_removal()
+        previous = None
         while True:
             obj, issues, source = self._post_sample()
             if not self._post_only:
@@ -1618,6 +1622,9 @@ class Execution:
                 self.runner.observations, identifier) if identifier else (0, 0))
             if not identifier or position > material:
                 break
+            if position == previous:
+                raise runtime_errors.CheckError("A repeated stale observation cannot establish final health")
+            previous = position
             self.ui.event("health.superseded", {"source": identifier, "sequence": position,
                           "last_material": material}, "debug")
             self.outcome.final_health = {}
@@ -1809,6 +1816,30 @@ class Execution:
         if count_other:
             self.outcome.diagnostic_notes.append("%s kernel fault/reset event(s) identify another device/path; retained as context, not attributed to this disk" % count_other)
 
+    def prepare_removal(self):
+        """Settle barriers before post. The subsequent detach keeps its own live gate."""
+        if (self.config.remove != "scsi" or not self.config.hotplug_confirmed or not self.config.slot
+                or self.device.protocol == "nvme" or not self.device.sg or self.outcome.stopped_unsafe
+                or self.outcome.media_failed or self.outcome.thermal_fault or self.outcome.path_fault
+                or self.open_notices() or self.open_findings() or set(self.missing_requirements(True)) - {"post"}):
+            return
+        remove = next(row for row in self.plan if row.key == "remove")
+        previous = self.active_step
+        try:
+            self.active_step = remove
+            self.gate()
+            self.flush()
+            self._removal_flushed = True
+        except (runtime_errors.Cancelled, runtime_errors.IdentityConflict, runtime_errors.TargetStateStop,
+                runtime_errors.AuthorityConflict, runtime_errors.SupervisionError):
+            raise
+        except runtime_errors.CheckError as exc:
+            if self.runner.active is not None or self.runner.blocked_reason or self.ui.audit_failed:
+                raise
+            self.outcome.failures.append("Removal barrier unproved: " + str(exc))
+        finally:
+            self.active_step = previous
+
     def detach(self):
         if self.policy.allowed_operations and "remove" not in self.policy.allowed_operations:
             raise runtime_errors.AuthorityConflict("Detach is outside the derived preservation scope")
@@ -1816,8 +1847,9 @@ class Execution:
             raise runtime_errors.CheckError("Automatic USB/PCI/NVMe removal is not implemented without verified shared-unit ownership; use platform removal procedure")
         if not self.config.hotplug_confirmed or not self.config.slot or self.device.protocol == "nvme" or not self.device.sg:
             raise runtime_errors.CheckError("SCSI removal requires explicit hotplug confirmation, recorded slot and mapped generic endpoint")
+        if not self._removal_flushed or not self.evidence.current_post():
+            raise runtime_errors.CheckError("Removal requires settled barriers followed by current final health")
         self.gate()
-        self.flush()
         if self.device.media == "hdd":
             self.required(command_builders.stop_command(self.device), timeout=120)
         if not self.runner.simulated and value_parsing.read_text(Path(self.device.sys_path) / "diskseq") != self.device.diskseq:
@@ -2479,6 +2511,13 @@ class Execution:
                 except (runtime_errors.CheckError, OSError, ValueError) as exc:
                     self.internal_failure(exc, "stage terminal evidence")
             try:
+                reasons = self.outcome.failures or self.outcome.limitations or self.outcome.warnings
+                self.outcome.final_observation = self.evidence.post_receipt("post" in self._stage_attempts,
+                    reasons[-1] if reasons else "Final health lacks a current attributable observation")
+                if self.outcome.final_observation["state"] != "current":
+                    self.outcome.final_health = {}
+                if not self.ui.audit_failed:
+                    self.ui.event("health.final", self.outcome.final_observation, "debug")
                 self.outcome.verdict = self.conclude()
             except Exception as exc:
                 self.internal_failure(exc, "assessment")
@@ -2659,7 +2698,6 @@ class Execution:
                     if verified:
                         try:
                             self.evidence.source(followup)
-                            from . import completion_checks
                             completion_checks.validate_range_completion("read", start, length, [followup],
                                 {"endpoint": self.target(), "parent_endpoint": self.target(), "base_offset": 0,
                                  "extent": self.device.size}, self.evidence.target)

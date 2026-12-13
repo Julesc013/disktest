@@ -78,3 +78,23 @@ A fresh run of `python3 -B tools/validate_cli08.py --output-dir /tmp/disktest-cl
 - `write-growing-fault` reported new pending media and failed. A later success must never silently discard that fact. `discard-error` retained prior test evidence but left the selected final operation unproved. Its destructive effect must be reconciled separately.
 
 The historical source includes a workshop-shaped [ENODATA reproduction](../../../tests/test_rc10_field_extent.py) with 13 previously accepted 16 GiB extents and a 92 MiB observation in the fourteenth. Preserve the verified 208 GiB. A progress count inside the failed request supplies no additional completion. This audit used the repository's sanitized tests and prior aggregate evidence, without newly processing raw customer logs.
+
+## Exhaustive eight-request input sweep
+
+The follow-up sweep used all 256 strings of length eight over S and F for each of the same six device and signal pairs. Its observation model is deliberately narrow. Each letter controls the next request touching the same suspected byte. All other commands retain their ordinary simulated behaviour. The first implementation of the sweep used three separate Python processes and preserved scenario order. No physical device was involved.
+
+```sh
+python3 -B tests/probe_rc10_continuation.py --sweep
+```
+
+The output has 1,536 rows, SHA-256 `3cc61167074e549d28b24e8623740c8059db2ab5b180a2ddab027fc957e60569`. For reproduction classify the unreached suffix using `schedule[len(observed_hits):]`. Count observed paths by the tuple of scenario, signal and observed hits. That leaves 11 hitting-request patterns per pair and 66 distinct combinations. Many scripts are observationally identical. The input count is not the number of different failure mechanisms.
+
+| Observations reached | Disposition | Scripted inputs | What remained |
+| --- | --- | ---: | --- |
+| S | PASS | 768 | Normal first read. The other seven scripted hits were never required. Exclude these rows from recovery analysis. |
+| FSSS, FFSSS, FSFSSS | PASS | 168 | In 150 the unobserved suffix contains at least one F. In 18 it contains only S. |
+| FFF, FSSF, FSFF, FFSF, FSFSF, FFSSF, FSFSSF | HOLD | 600 | In 42 the unobserved suffix contains only S. In 558 at least one further F was scheduled. |
+
+Among the 600 HOLD rows, 288 retained a 4 MiB gap and completed post. The other 312 retained no accepted read-stage bytes and did not complete post. All 936 PASS rows had zero missing read bytes and post completion. No injected schedule set the media failure flag or spent an incident write. None of those counts establishes a real device failure rate.
+
+**How to use these results.** The 42 all-success suffixes are concrete opportunities to demonstrate renewed investigation. Verify actual eligibility and budget for each, including whether there is enough budget to finish the required proof. The other 558 held schedules cannot be declared permanently bad from that prefix. The 150 later scripted failures are challenges for delayed rechecking, not 150 proven false positives. A new classifier must not read the future script, retry indefinitely or create a rule that always probes exactly eight times. Retain a separate known-good and known-bad ground truth model for actual false-positive and false-negative testing.

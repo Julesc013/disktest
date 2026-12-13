@@ -6,6 +6,8 @@ letter controls one read intersecting LOCATION. Unspecified later hits succeed.
 An asterisk repeats the failure indefinitely. Successful native operations
 outside the injected location still come from the existing simulator.
 """
+import argparse
+import itertools
 import json
 from pathlib import Path
 import sys
@@ -60,6 +62,16 @@ def observations():
             yield observe(scenario, "F", "EIO", **settings)
 
 
+def sweep():
+    """Enumerate inputs in stable order, including any suffix never reached."""
+    for scenario in SCENARIOS:
+        for signal in ("EIO", "short"):
+            for schedule in itertools.product("SF", repeat=8):
+                yield observe(scenario, "".join(schedule), signal)
+
+
 if __name__ == "__main__":
-    for row in observations():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--sweep", action="store_true", help="Run 1,536 eight-hit schedules")
+    for row in sweep() if parser.parse_args().sweep else observations():
         print(json.dumps(row, sort_keys=True, separators=(",", ":")))

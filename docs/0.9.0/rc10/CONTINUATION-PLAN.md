@@ -4,6 +4,8 @@
 
 **Release decision.** Keep RC10 in development. A successfully tested incomplete result proves that the program refused false credit. It does not prove that the investigation was complete. Before publication, demonstrate correct continuation as well as safe rejection. Keep the real workshop trial after the candidate and before stable. Preserve main, prior packages and the current open readiness register.
 
+[Implementation sequence, 51-case review and release criteria](CONTINUATION-VALIDATION.md) · [Eight-request sweep](CONTINUATION-AUDIT.md#exhaustive-eight-request-input-sweep) · [Prior software qualification](QUALIFICATION-a508242.md)
+
 ## 1. Operator contract
 
 The operator should start one authorized job, leave it running, and normally return to a supported decision. When a fault occurs the program owns the follow-up. If a test fails, establish what actually ran, where it ran, what it proved and what questions remain. Look for a shared or external cause, test independent areas, revisit suspect ones, perform only approved corrections, verify their effects, complete the remaining procedure and reassess. All of these activities are part of the same job.

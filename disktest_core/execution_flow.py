@@ -2513,6 +2513,9 @@ class Execution:
             self.outcome.disposition = "interrupted"
             self.outcome.failures.append(getattr(self.runner, "stop_reason", "") or str(exc) or "Operator interruption")
             if isinstance(exc, runtime_errors.OperatorQuit) or getattr(self.runner, "quit_confirmed", False):
+                # An idle-boundary quit has no worker to set this flag.
+                # Retain it through mandatory closure and suppress later menus.
+                self.runner.quit_confirmed = True
                 self.outcome.diagnostic_notes.append("Quit confirmed; no additional optional investigation was started. Completed evidence is retained.")
             elif (isinstance(exc, runtime_errors.SessionStopped) or getattr(self.runner, "stop_reason", "")
                   or isinstance(exc, runtime_errors.TerminationRequested)):

@@ -320,9 +320,14 @@ class QualificationReports(unittest.TestCase):
         _, _, first = self.run_fixture()
         _, _, second = self.run_fixture()
         self.assertNotEqual(first.decision["decision_id"], second.decision["decision_id"])
-        second.qualification_record = first.qualification_record
-        with self.assertRaisesRegex(runtime_errors.CheckError, "decision"):
-            reporting.qualification_report(second, provenance.source_identity())
+        from dataclasses import replace
+        # Separate identity and content checks. Relabelling the exact same
+        # bytes must fail even when their prepared digest still matches.
+        for candidate in (first.qualification_record, replace(second.qualification_record,
+                          decision_id=first.decision["decision_id"])):
+            second.qualification_record = candidate
+            with self.assertRaisesRegex(runtime_errors.CheckError, "decision"):
+                reporting.qualification_report(second, provenance.source_identity())
 
     def test_optional_snapshot_limit_never_changes_the_committed_outcome(self):
         destination = self.base / "too-large.json"

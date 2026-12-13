@@ -85,6 +85,15 @@ class DeferredReadTests(unittest.TestCase):
         def observe(ledger, finding, state, evidence):
             halves = evidence["subdivision_ids"]
             failures = evidence["prior_failure_ids"]
+            # Reject a reversed prefix against dispatch order before using
+            # either disputed failure to reconstruct a parent observation.
+            with patch.object(ledger, "source", wraps=ledger.source) as sources:
+                with self.assertRaises(runtime_errors.CheckError):
+                    validate(ledger, finding, state, dict(evidence, prior_failure_ids=failures[::-1]))
+                for call in sources.call_args_list:
+                    argument = call.args[0]
+                    identifier = getattr(getattr(argument, "provenance", None), "command_id", argument)
+                    self.assertNotIn(identifier, failures)
             for damaged in (
                 dict(evidence, subdivision_ids=[]),
                 dict(evidence, subdivision_ids=halves[::-1]),

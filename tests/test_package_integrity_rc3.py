@@ -7,7 +7,7 @@ import unittest
 from unittest import mock
 import zipfile
 
-import test_release_packaging_082 as package_fixture
+from support import package as package_fixture
 
 builder = package_fixture.builder
 
@@ -17,11 +17,11 @@ import verify_release08 as verifier
 
 
 class PackageIntegrityRC3Tests(unittest.TestCase):
-    setUp = package_fixture.ReleasePackagingTests.setUp
-    git = package_fixture.ReleasePackagingTests.git
-    write = package_fixture.ReleasePackagingTests.write
-    commit = package_fixture.ReleasePackagingTests.commit
-    build = package_fixture.ReleasePackagingTests.build
+    setUp = package_fixture.PackageFixture.setUp
+    git = package_fixture.PackageFixture.git
+    write = package_fixture.PackageFixture.write
+    commit = package_fixture.PackageFixture.commit
+    build = package_fixture.PackageFixture.build
 
     def test_nested_checksum_is_payload_and_missing_or_extra_file_is_rejected(self):
         self.write("docs/receipts/SHA256SUMS", "An ordinary retained receipt.\n")

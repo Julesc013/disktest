@@ -13,7 +13,7 @@ from unittest import mock
 
 from disktest import (command_builders, command_runner, constants, models,
                            process_supervision, runtime_errors, storage_state, terminal_ui)
-from test_enterprise_071 import TargetTree, block_record, synthetic_path_stats
+from support.target_tree import TargetTree, block_record, synthetic_path_stats
 
 
 def opener(tree, pid=41001, flags="02104000"):

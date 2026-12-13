@@ -7,9 +7,7 @@ import contextlib
 import io
 import os
 from pathlib import Path
-import shutil
 import signal
-import subprocess
 import sys
 import tempfile
 import time
@@ -24,12 +22,11 @@ from disktest import command_runner
 from disktest import constants
 from disktest import models
 from disktest import capabilities
-from disktest import plan_model
 from disktest import process_supervision
 from disktest import runtime_errors
 from disktest import terminal_ui
 
-from test_enterprise_071 import TargetTree, synthetic_path_stats, block_record
+from support.target_tree import TargetTree, synthetic_path_stats, block_record
 
 
 def fixture_runner():
@@ -46,16 +43,7 @@ def fixture_runner():
     return runner
 
 
-def fio_tool():
-    root = os.environ.get('DISKTEST_NATIVE_TOOL_ROOT', '')
-    private = Path(root) / 'usr/bin/fio' if root else None
-    value = str(private) if private and private.exists() else shutil.which('fio', path=constants.SAFE_PATH)
-    if not value:
-        raise unittest.SkipTest('Native Flexible I/O Tester is unavailable')
-    version = subprocess.run([value, '--version'], capture_output=True, text=True, timeout=5)
-    if version.returncode or not version.stdout.startswith('fio-'):
-        raise unittest.SkipTest('The executable named fio is not Flexible I/O Tester')
-    return value
+from support.fio import fio_tool
 
 
 class ProcessContract090Tests(unittest.TestCase):

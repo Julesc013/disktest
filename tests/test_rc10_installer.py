@@ -19,7 +19,7 @@ import unittest
 from unittest import mock
 import zipfile
 
-from test_install_090 import installer, ROOT
+from support.installation import installer, ROOT
 
 
 class RC10InstallerTests(unittest.TestCase):

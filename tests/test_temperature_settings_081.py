@@ -27,7 +27,7 @@ from disktest import storage_state
 from disktest import terminal_ui
 from disktest import value_parsing
 
-from test_enterprise_071 import TargetTree
+from support.target_tree import TargetTree
 from support.invocation import invoke
 from support.host_model import execution
 

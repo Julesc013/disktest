@@ -36,3 +36,13 @@ class FixtureOwnership(unittest.TestCase):
                 for line, name in case_imports(path.read_text(encoding="utf-8")):
                     found.append((str(path.relative_to(root)), line, name))
         self.assertEqual(len(found), 0, "%d cross-case imports. First five %r" % (len(found), found[:5]))
+
+    def test_capture_receipts_bind_the_helpers_executed_after_extraction(self):
+        import capture_control_rc5
+        import verify_control_rc5
+        import verify_route_gallery_rc5
+        controls = {"tests/support/worker_pty.py", "tests/support/control_pty.py", "tests/support/paths.py"}
+        routes = {"tests/support/local_correction.py", "tests/support/read_faults.py", "tests/support/linux_probe.py"}
+        self.assertEqual(set(capture_control_rc5.INPUTS), set(verify_control_rc5.INPUTS))
+        self.assertFalse(controls - set(verify_control_rc5.INPUTS))
+        self.assertFalse(routes - set(verify_route_gallery_rc5.INPUTS))

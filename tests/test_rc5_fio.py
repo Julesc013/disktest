@@ -14,7 +14,7 @@ from disktest import command_builders, command_contracts, command_output, comman
 from disktest import models, terminal_ui
 from support.workflow import complete
 from support import remedies as remedy_fixtures
-from test_runtime_090 import fio_tool
+from support.fio import fio_tool
 
 PREFIX = ("fio: pid=12345, err=1/file:engines/io_uring.c:1914, "
           "func=io_queue_init, error=Operation not permitted")

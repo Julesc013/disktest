@@ -53,7 +53,7 @@ root = Path(sys.argv[1])
 sys.path.insert(0,str(root))
 sys.path.insert(0,str(root/'tests'))
 from run_suite_08 import EvidenceTestResult,revision
-from test_runtime_090 import fio_tool
+from support.fio import fio_tool
 expected=Path(os.environ["DISKTEST_NATIVE_TOOL_ROOT"])/"usr/bin/fio"
 selected=Path(fio_tool()).resolve()
 assert selected==expected.resolve(), "Native methods did not resolve the source-built private fio"

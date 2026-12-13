@@ -21,8 +21,8 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
 import release_readiness as readiness
 from build_historical import RECOVERED
-from test_current_publication_083 import COMMIT, REPOSITORY, synthetic_local, publication
-from test_product_publication_090 import ProductGitHub
+from support.publication import COMMIT, REPOSITORY, synthetic_local, publication
+from support.product import ProductGitHub
 
 
 class ReleaseReadinessTests(unittest.TestCase):

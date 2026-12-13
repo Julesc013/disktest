@@ -11,7 +11,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools"))
 import source_metadata
 import verify_route_gallery_rc5 as verifier
 from verify_route_gallery_rc5 import verify_observation
-from test_rc5_control_verification import fixture_png
+from support.frames import fixture_png
 
 
 class RouteObservationTests(unittest.TestCase):

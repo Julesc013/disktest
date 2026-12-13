@@ -9,7 +9,7 @@ import json
 from pathlib import Path
 import time
 
-from test_rc5_control_finishing import BASE, ControlPTY, worker_source
+from support.control_pty import BASE, ControlPTY, worker_source
 
 
 from control_finishing_spec import KINDS, SCOPE

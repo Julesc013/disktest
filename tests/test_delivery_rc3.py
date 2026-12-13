@@ -21,7 +21,7 @@ from package_fixtures import ROOT, make_package, commit_package
 
 sys.path.insert(0, str(ROOT / "tools"))
 from build_formats import build_formats
-import test_install_090 as install_tests
+from support import installation as install_tests
 installer = install_tests.installer
 
 

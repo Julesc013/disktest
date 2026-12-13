@@ -1,5 +1,4 @@
 """Installer mutations are isolated to temporary owned prefixes and startup files."""
-import importlib.util
 import contextlib
 import json
 import io
@@ -8,29 +7,11 @@ from pathlib import Path
 import subprocess
 import shutil
 import sys
-import tempfile
 import unittest
 from unittest import mock
 import zipfile
 
-ROOT = Path(__file__).resolve().parent.parent
-SPEC = importlib.util.spec_from_file_location("install090", ROOT / "install.py")
-installer = importlib.util.module_from_spec(SPEC)
-sys.modules[SPEC.name] = installer
-SPEC.loader.exec_module(installer)
-
-
-class InstallFixture(unittest.TestCase):
-    def setUp(self):
-        self.temp = tempfile.TemporaryDirectory(prefix="disktools-install-")
-        self.addCleanup(self.temp.cleanup)
-        self.root = Path(self.temp.name)
-        self.prefix = self.root / "prefix ü with spaces"
-        self.prefix.mkdir()
-
-    def action(self, name, data, product="disktest"):
-        path = self.prefix / name
-        return installer.Action(path, data, 0o644, installer.file_hash(path), product, "test")
+from support.installation import ROOT, installer, InstallFixture
 
 
 class TransactionTests(InstallFixture):

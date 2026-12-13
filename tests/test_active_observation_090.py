@@ -23,7 +23,7 @@ from disktest import process_supervision
 from disktest import runtime_errors
 from disktest import terminal_ui
 
-from test_native_runtime_090 import required_engine, reads, direct_target_open
+from support.native_reads import required_engine, reads, direct_target_open
 from runner_fixtures import fixture_runner
 
 

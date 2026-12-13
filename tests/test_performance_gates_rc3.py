@@ -5,7 +5,7 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-import test_performance_tooling_083 as performance_tests
+from support import profile as performance_tests
 
 profile = performance_tests.profile
 
@@ -63,7 +63,7 @@ class PerformanceGateTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             (root / "run.py").write_text('VERSION = "0.9.0-rc.3"\n')
-            fixture = performance_tests.ProfileReceiptTests()
+            fixture = performance_tests.ProfileFixture()
             with mock.patch.object(profile, "baseline_source", return_value=fixture.fake_baseline("0.9.0-rc.2")), \
                     mock.patch.object(profile, "measure", side_effect=fixture.fake_measure):
                 measured = profile.profile(root, repeats=10)

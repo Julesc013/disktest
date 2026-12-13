@@ -16,7 +16,7 @@ import termios
 import time
 import unittest
 
-from test_install_090 import InstallFixture, ROOT, installer
+from support.installation import InstallFixture, ROOT, installer
 
 
 class ShellAdoptionTests(InstallFixture):

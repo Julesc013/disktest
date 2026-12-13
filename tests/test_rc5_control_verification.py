@@ -31,11 +31,7 @@ def encoded(value):
     return (json.dumps(value, sort_keys=True) + '\n').encode('utf-8')
 
 
-def fixture_png(columns):
-    def chunk(kind, data):
-        return struct.pack('!I', len(data)) + kind + data + struct.pack('!I', zlib.crc32(kind + data))
-    return (b'\x89PNG\r\n\x1a\n' + chunk(b'IHDR', struct.pack('!IIBBBBB', columns, 40, 8, 0, 0, 0, 0)) +
-            chunk(b'IDAT', zlib.compress((b'\0' + b' ' * columns) * 40)) + chunk(b'IEND', b''))
+from support.frames import fixture_png
 
 
 def fixture_frame(role, kind, pid, columns):

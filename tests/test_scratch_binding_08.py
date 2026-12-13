@@ -14,7 +14,7 @@ from disktest import runtime_errors
 from disktest import storage_state
 
 from support.host_model import execution
-from test_enterprise_071 import TargetTree, block_record, synthetic_os_stats
+from support.target_tree import TargetTree, block_record, synthetic_os_stats
 
 
 class ScratchEffectBoundaryTests(unittest.TestCase):

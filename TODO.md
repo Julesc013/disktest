@@ -2,9 +2,12 @@
 
 ## RC10 — corrective engineering program (integrated development; qualification open)
 
-**Next work** follows the [new procedure design](docs/0.9.0/rc10/CONTINUATION-PLAN.md), [baseline reproductions](docs/0.9.0/rc10/CONTINUATION-AUDIT.md) and [acceptance programme](docs/0.9.0/rc10/CONTINUATION-VALIDATION.md). Keep RC10 unpublished until investigation and resumption have been tested inside the job. A green baseline matrix does not demonstrate this new requirement.
+**Next work** starts with [the unattended operating contract and U01–U12](docs/0.9.0/rc10/OVERNIGHT.md), then the [new procedure design](docs/0.9.0/rc10/CONTINUATION-PLAN.md), [baseline reproductions](docs/0.9.0/rc10/CONTINUATION-AUDIT.md) and [acceptance programme](docs/0.9.0/rc10/CONTINUATION-VALIDATION.md). Keep RC10 unpublished until investigation and resumption have been tested inside the job. A green baseline matrix does not demonstrate this new requirement.
 
 - [x] Characterize the existing control flow on all 51 built-in scenarios, 78 scripted cases and 1,536 eight-hit input schedules. Preserve the results as an engineering baseline.
+- [x] Reproduce round, deadline and region exhaustion, fail-without-post cases and eight-process handover gaps. The [engineering review](docs/0.9.0/rc10/OVERNIGHT.md) is a plan and measurements of the uncorrected program.
+- [ ] Remove accidental lifetime limits from default read investigation. Keep explicit restrictions, independent effect limits and native supervision. Account for every pending range after a fault, even on a drive with a confirmed disqualification.
+- [ ] Score every requested and admitted job, resumable or blocked. Run U01–U12 with C01–C18, including the overnight and weekend workloads. Keep simulated and elapsed coverage separate.
 - [ ] Write independent failing traces for late recovery, delayed relapse, actor settlement and premature finality before any production changes.
 - [ ] Implement the iterative coordinator and attempt-level journal, exact disjoint interval retention, deferred return, safe equivalent probes and independently checked exhaustion.
 - [ ] Extend all fourteen operation paths, durable finalization, status and interruption handling. Preserve existing scope, strict policy choices, prior evidence and worker custody.

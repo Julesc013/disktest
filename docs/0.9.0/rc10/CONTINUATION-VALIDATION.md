@@ -2,9 +2,11 @@
 
 **13 December 2026 AEDT.** Read the [source audit](CONTINUATION-AUDIT.md) and [design](CONTINUATION-PLAN.md) first. This is a test specification and work plan. The observed columns and cited historical receipts describe existing execution. All new acceptance conditions remain to be proved.
 
+**Overnight extension.** Apply [U01–U12 and independent scoring](OVERNIGHT.md#5-implementation-sequence-and-release-checks) across this matrix. Every requested job remains in the batch statistics. Only PASS and FAIL classify a drive. Adverse findings require completion of all reachable safe work.
+
 ## 1. Redesign the existing scenario tests
 
-The [old result oracle](../../../tools/validate_cli08.py) is useful for detecting unintended changes. Retain it with the old revision. Introduce a second, independently authored expectation for the action history, missing evidence, forbidden effects and reason for termination. A HOLD is correct only if the fixture really withholds the external prerequisite and every permitted route was exhausted. For each recoverable case generate a twin that supplies the missing fact later in the same job and a counterexample that makes it unsafe to continue. Do not relabel all old HOLDs as expected PASS.
+The [old result oracle](../../../tools/validate_cli08.py) is useful for detecting unintended changes. Retain it with the old revision. Introduce a second, independently authored expectation for the action history, missing evidence, forbidden effects and reason for termination. An externally blocked control must withhold a real prerequisite and exhaust every permitted route. It may demonstrate safe refusal. It cannot earn credit as a completed drive qualification. For each recoverable case generate a twin that supplies the missing fact later in the same job and a counterexample that makes it unsafe to continue. Do not relabel all old HOLDs as expected PASS.
 
 ### Every existing HOLD
 
@@ -83,7 +85,7 @@ Use independent fixture facts and an expected transition table. Do not derive th
 | C13 | Shared controller errors on two jobs, events on other disks, path replacement, transient reader, new writer or mounted child | Correctly scope evidence and protect ownership. Continue independent work on an unaffected target. |
 | C14 | Worker stops producing output, observer stalls, repeated identical status, interrupted wait and signal during cleanup | A controllable worker settles within its contract. Unknown custody remains contained and visibly unresolved. No contradictory “safe to disconnect” message. |
 | C15 | Every applicable stage returns each modeled failure and later recovers, including failure during post and remove | An unresolved attempt keeps its obligation open. Exactly one final stage result and one job result. No stale final snapshot after new work. |
-| C16 | Inject a safe untried action, a newly due timer or a missing reason into an otherwise terminal assessment | The independent checker rejects premature HOLD. Also reject PASS with a missing byte, FAIL with only host evidence and STOP without an applicable restriction. |
+| C16 | Inject a safe untried action, a newly due timer or a missing reason into an otherwise terminal assessment | The independent checker rejects a premature handoff, a renamed HOLD and a premature FAIL with reachable work still pending. Also reject PASS with a missing byte, FAIL with only host evidence and STOP without an applicable restriction. |
 | C17 | Stop, Ask, Auto, noninteractive mode, lost terminal, zero or stricter budgets | Do not manufacture authority. Safe independent work continues wherever the explicit instructions allow it. Confirmed cancellation ends discretionary work. |
 | C18 | Power-loss equivalents, torn records, out-of-order sequence, evidence-volume loss, log writes that fail after apparent completion, mismatched boot or epoch | No early public PASS, no resumed stale token, no effect replay from missing evidence. Optional export failure cannot repeat the drive test. |
 
@@ -95,7 +97,7 @@ Use independent fixture facts and an expected transition table. Do not derive th
 4. **Disposable native files.** Repeat actual GNU dd and fio with sentinels, alignment and odd remainders, known patterns, reads shorter than requested, process death after partial output, contradictory stream status, delayed barriers and independent neighbouring-byte verification. Verify final file contents with a separate reader. A mocked errno tests handling. It does not constitute an observed hardware fault.
 5. **Kernel faults where available.** Only in an explicitly isolated disposable guest use a synthetic mapping backed by a disposable file for read failures clearing on write, persistent, growing, delayed and ambiguous I/O. Preserve independent sentinels and worker evidence. Detect lack of isolation or a suitable kernel and report the gap. No host administration or physical device substitution. The previous local environment did not provide this lane.
 6. **Concurrency.** Start one, two, eight and sixteen simulated jobs. Include three same-order and same-serial jobs, aliases to the same target, independent drives sharing a controller and unrelated controllers. Exercise simultaneous interrupt, rotating logs, low space, lock contention, pending old workers and two terminal sessions. Require one owner per target, unique journals, no cross-attribution or starvation and no abandonment of independent devices.
-7. **Soak and failure containment.** Advance virtual time through a full shift, midnight, monotonic deadline edges and clock changes. Run a proposed eight-hour wall-clock software soak in an isolated environment when available. Include intermittent faults, large histories, partial output and periodic pauses. Compare real and virtual results separately. Repeat the existing 100,000-observation stress case and check retained memory, descriptor count, growing journal size, CPU and responsiveness. A run that has not completed has no passing receipt.
+7. **Soak and failure containment.** Advance virtual time through a full shift, midnight, monotonic deadline edges and clock changes. Exercise the 12-hour and 63-hour scenarios in U12, then measure actual elapsed software soaks in isolation. Report the exact durations achieved. Include intermittent faults, large histories, partial output and periodic pauses. Compare real and virtual results separately. Repeat the existing 100,000-observation stress case and check retained memory, descriptor count, growing journal size, CPU and responsiveness. A run that has not completed has no passing receipt.
 8. **UI and installation.** Exercise simple user, custom and portable installs, administrator lifecycle in isolation, four package entries, RC4 and RC9 transitions, spaces, Unicode and quoting, relocated directories, existing files, export failures, missing utilities and partial upgrades. Capture first use, Auto incident, progress, pause, return, cancellation and final results at 40, 60, 80, 100 and 120 columns. Test plain output and colour, resizing, every supported display/recording pair, append and display history, interrupted paths and immutable Debug reconstruction. Recalculate screen coverage after adding screens.
 
 ## 3. Order of work and ownership
@@ -133,7 +135,7 @@ The [original fourteen test families](POSTMORTEM-AND-PLAN.md#test-specification-
 
 ## 4. Measurements and release decision
 
-The primary goal is fewer unnecessary operator interventions while preserving correctness. Measure these independently. A raw HOLD percentage can be reduced by unsafe acceptance, inappropriate STOP or omitted work.
+Require correct classification and complete reachable work without manual recovery on every resolvable unattended fixture. Measure these independently. A raw HOLD percentage can be reduced by unsafe acceptance, inappropriate STOP or omitted work.
 
 | Measurement | Definition and proposed release rule |
 | --- | --- |

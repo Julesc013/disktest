@@ -4,6 +4,8 @@
 
 **Recommendation.** Remove lifetime attempt counts as the default reason for abandoning a recoverable read or a safe continuation. Make ordinary coverage the responsibility of the whole job. Keep deadlines on individual workers, rate limits on repeated questions and explicit limits on effects. When one attempt ends, DiskTest must decide what to do next for the same job. It owes the operator a completed procedure, a substantiated drive failure, or a specific account of why it could not do its job. Count the last case as an unsuccessful job even when refusing to guess was correct.
 
+**Measured result.** The [three-setting replay](#changing-the-exposed-controls-did-not-move-the-result) returned identical recorded behaviour in all 1,536 matched cases. [Six eight-process batches](#eight-jobs-at-a-time) each had three unclassified jobs. [The proposed acceptance cases](#new-acceptance-cases) measure unattended completion separately from correct classification.
+
 ## 1. What a round actually buys today
 
 A round is a unit of accounting inside one particular fault handler. It can pay for **one attempt to check one interval**, including a healthy interval beside a suspect one. It can also pay for a conditional corrective write. It does not mean a whole-drive pass, a complete investigation, a minute, or a promised number of retries.
@@ -50,7 +52,7 @@ There are more independent exits. [Optional syntax fallback](../../../disktest_c
 
 ### New counterexamples
 
-Python 3.12.16, reviewed source above. The following controls isolate separate mechanisms. They do not model a physical failure or validate a revised implementation.
+Python 3.12.16, reviewed source above. The following controls isolate separate mechanisms. Tests used `session` from [test_evidence_07](../../../tests/test_evidence_07.py) or `incidents.Budget` directly. They do not model a physical failure or validate a revised implementation.
 
 1. **A control that changes something.** With `retries` set to 0, 1, 2 and 5, both `read-resume` and `write-resume` were interrupted at zero and passed after exactly one replacement in the other three runs. At zero the write retained 16 GiB of persisted coverage. That supports keeping checkpoint recovery for proven interruptions.
 2. **A control that changes effort without finishing the job.** For `write-local-fault` the same values produced one, two, two and two diagnostic dd reads. All four ended in HOLD CONNECTION. All four `flush-error` runs also held. Neither a read nor a retry setting supplies a missing write or a failed persistence acknowledgement.
@@ -61,7 +63,7 @@ The previous plan proposed retaining the old ceilings for an initial comparison.
 
 ## 2. The missing requirement is completion, including on a failing drive
 
-A qualifying run has two independent questions. **What could the drive actually do?** and **Did DiskTest complete the requested work?** A real drive failure can coexist with incomplete execution. An interrupted job can have useful coverage. A drive with a malfunctioning controller can remain unclassified even when every local option has been tried. Show all three facts separately. Include the intended-system or return-to-stock rule alongside them.
+A qualifying run has two independent questions. **What could the drive actually do?** **Did DiskTest complete the requested work?** A real drive failure can coexist with incomplete execution. An interrupted job can have useful coverage. A drive with a malfunctioning controller can remain unclassified even when every local option has been tried. Show all three facts separately. Include the intended-system or return-to-stock rule alongside them.
 
 I checked eleven simulated sessions against the same source using the stage ledger. The three existing drive-FAIL fixtures all lack a completed `post` stage. Merely obtaining the expected failure label misses this distinction.
 
@@ -79,7 +81,7 @@ All these simulated devices are 2,147,484,160 bytes. Zero stage credit means no 
 
 ### Revised public contract
 
-This section replaces the proposed terminal HOLD in the [first continuation design](CONTINUATION-PLAN.md), its suggestion that the program may abandon useful coverage once the drive has failed, and any conflicting scoring in the [first validation plan](CONTINUATION-VALIDATION.md). Keep the fourteen stage contracts, authority checks and existing observations. The fields below are a proposed schema, not current CLI output.
+This section replaces the proposed terminal HOLD in the [first continuation design](https://github.com/Julesc013/disktest/blob/4bffa91be1f3d604ea84f6f6e0abb76a90a07ef1/docs/0.9.0/rc10/CONTINUATION-PLAN.md), its suggestion that the program may abandon useful coverage once the drive has failed, and any conflicting scoring in the [first validation plan](https://github.com/Julesc013/disktest/blob/4bffa91be1f3d604ea84f6f6e0abb76a90a07ef1/docs/0.9.0/rc10/CONTINUATION-VALIDATION.md). Keep the fourteen stage contracts, authority checks and existing observations. The fields below are a proposed schema, not current CLI output.
 
 | Field | Meaning |
 | --- | --- |
@@ -337,3 +339,68 @@ for _ in range(3):
     print("Overlapped", max(r[2] for r in rows) < min(r[3] for r in rows))
 PY
 ```
+
+### Changing the exposed controls did not move the result
+
+I replayed all 256 eight-hit schedules for each of three drives and two signals under three configurations, **4,608 executions of 1,536 distinct input schedules**. They produced 66 different combinations of device, signal and observed hit pattern per configuration. The scripts use the same suspect address and the same approved simulator session as the [original audit](CONTINUATION-AUDIT.md#exhaustive-eight-request-input-sweep). Each configuration ran in its own process.
+
+| Auto configuration | Inputs | PASS | HOLD | Changed probe records versus default |
+| --- | ---: | ---: | ---: | ---: |
+| Default | 1,536 | 936 | 600 | Reference |
+| Only `retries=0` | 1,536 | 936 | 600 | 0 |
+| `retries=5` and all five `fault_*` settings at their maximum | 1,536 | 936 | 600 | 0 |
+
+After normalizing only the input `options` field to an empty object, the ordered JSON Lines streams were byte-identical. Each SHA-256 was `3cc61167074e549d28b24e8623740c8059db2ab5b180a2ddab027fc957e60569`. This includes reached hits, attempted read ranges, current read-stage proof, incident counters, post status, missing steps, media flag, disposition and exit. It does not cover every internal log entry. None of these runs spent an incident write. The short simulator runs do not test elapsed performance or the maximum time available on a real disk.
+
+Of the 768 scripts starting with a fault in each configuration, 168 passed and 600 held. Of those held, 288 retained a 4 MiB gap and completed post, and 312 retained no current main-read bytes and lacked post. For 42 held inputs every remaining scripted hit would succeed. For 150 recovered passes an unobserved recurrence remained in the script. These observations support both persistent follow-up and a stronger challenge to apparent recovery. They cannot establish false-positive or false-negative rates.
+
+This also exposes a presentation defect. [The current setting](../../../disktest_core/settings.py#L98-L99) says zero forbids repeats. The [fault-observation exception](../../../disktest_core/recovery_control.py#L228-L245) can still repeat identical range confirmations. The interrupted-work controls above prove that this setting has an effect elsewhere. Explain scope in the review, settings, CLI help and migration tests. Never advertise a lifetime retry count as a way to finish the disk.
+
+```sh
+PYTHONPATH=tests:. python3 -B - <<'PY'
+import collections, hashlib, itertools, json
+from probe_rc10_continuation import SCENARIOS, observe
+from disktest_core import incidents
+
+for options in ({}, {"retries": 0}, dict(incidents.LIMITS, retries=5)):
+    sha = hashlib.sha256()
+    counts = collections.Counter()
+    for drive, signal in itertools.product(SCENARIOS, ("EIO", "short")):
+        for bits in itertools.product("SF", repeat=8):
+            row = observe(drive, "".join(bits), signal, **options)
+            counts[row["disposition"]] += 1
+            row["options"] = {}
+            sha.update((json.dumps(row, sort_keys=True, separators=(",", ":")) + "\n").encode())
+    print(options, counts, sha.hexdigest())
+PY
+```
+
+To reproduce the deadline and region findings without waiting, inject the monotonic clock used by the existing accounting class.
+
+```sh
+python3 -B - <<'PY'
+from disktest_core import incidents, models
+for options in ({}, incidents.LIMITS):
+    t = [0]
+    budget = incidents.Budget(models.Config(**options), clock=lambda: t[0])
+    first = budget.incident("epoch", 0, 4096, 2**30)
+    with budget.investigation(first):
+        budget.charge(first)
+        budget.request(first, 600)
+        t[0] += 1
+    for t[0] in (899, 900, 1799, 1800, 3600, 43200, 226800):
+        print(t[0], budget.remaining(first), budget.available(first), budget.total)
+    budget = incidents.Budget(models.Config(**options), clock=lambda: 0)
+    limit = budget.limits["fault_regions"]
+    for n in range(1, limit + 2):
+        current = budget.incident("epoch", 4096 * (n - 1), 4096, 2**30)
+        if n == 1:
+            first = current
+        if n >= limit:
+            print(n, budget.available(current), budget.available(first))
+PY
+```
+
+### What would change the release decision?
+
+Show the corrected code finishing the recoverable twins without human intervention and rejecting the adverse twins for the right reasons. Show the actual sequence, attempted and certified ranges, diagnostic attribution, forbidden-effect checks and reaction to loss of custody. Reconcile every unclassified job. Repeat on the packaged integrated candidate before publishing. The existing green workflow cannot supply that evidence for new behaviour. Keep the [development checkpoint](../../WORK_0.9.0.md) current.

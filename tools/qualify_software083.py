@@ -38,14 +38,24 @@ def literal_version(root):
 def test_catalog(root):
     """Resolve exact test IDs without importing runtime or executing tests."""
     found = {}
-    for path in sorted((root / "tests").glob("test*.py")):
+    directory = root / "tests"
+    for path in sorted(directory.rglob("test*.py")):
+        relative = path.relative_to(directory).with_suffix("")
+        if not all(part.isidentifier() for part in relative.parts):
+            raise QualificationError("Unimportable test module: " + str(relative))
+        for parent in path.parents:
+            if parent == directory:
+                break
+            if not (parent / "__init__.py").is_file():
+                raise QualificationError("Test package would be missed by discovery: " + str(parent))
+        module = ".".join(relative.parts)
         tree = ast.parse(path.read_text(encoding="utf-8"))
         for node in tree.body:
             if not isinstance(node, ast.ClassDef):
                 continue
             for method in node.body:
                 if isinstance(method, ast.FunctionDef) and method.name.startswith("test_"):
-                    test_id = path.stem + "." + node.name + "." + method.name
+                    test_id = module + "." + node.name + "." + method.name
                     if test_id in found:
                         raise QualificationError("Duplicate test declaration: " + test_id)
                     found[test_id] = str(path.relative_to(root))

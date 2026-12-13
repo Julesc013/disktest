@@ -15,11 +15,19 @@ from disktest_core import engine
 from disktest_core import execution_flow
 from test_foundation import ROOT
 
+sys.path.insert(0, str(ROOT / "tools"))
 
-def cli(*args, input_text=None, cwd=None):
+
+def cli(*args, input_text=None, cwd=None, supervised=False):
     arguments = list(args)
     if not any(arg.split("=", 1)[0] in ("--log", "--log-level", "--no-log", "--help", "--version") for arg in arguments):
         arguments.append("--no-log")
+    if supervised:
+        from validate_cli08 import supervise_case
+        result, evidence = supervise_case([sys.executable, str(ROOT / "disktest.py")] + arguments)
+        if evidence["timed_out"]:
+            raise AssertionError("Simulation exceeded the independent hard deadline: " + str(evidence))
+        return result
     return subprocess.run([sys.executable, str(ROOT / "disktest.py")] + arguments,
                           input=input_text, text=True, capture_output=True, cwd=cwd or str(ROOT), timeout=15)
 
@@ -52,7 +60,7 @@ class CLITests(unittest.TestCase):
                     "--self-test", "both", "--color", "never", "--recovery", "auto"]
             if name == "discard-error":
                 args.append("--discard")
-            return case, cli(*args)
+            return case, cli(*args, supervised=True)
         with concurrent.futures.ThreadPoolExecutor(max_workers=5) as pool:
             for case, result in pool.map(run_case, cases):
                 with self.subTest(scenario=case[0]):

@@ -9,7 +9,10 @@ import ast
 import concurrent.futures
 import hashlib
 import json
+import os
 import platform
+import signal
+import time
 import re
 import subprocess
 import sys
@@ -178,6 +181,43 @@ def check_cli_result(name, returncode, buffer, *, version=None):
     return ok
 
 
+def supervise_case(argv, warning=30.0, hard=300.0, cwd=ROOT):
+    """Supervise one isolated synthetic process and preserve slow or incomplete traces."""
+    if not 0 < warning < hard:
+        raise ValueError("Simulation warning must precede the hard deadline")
+    started = time.monotonic()
+    evidence = {"warning_seconds": warning, "hard_seconds": hard, "timed_out": False, "warnings": []}
+    check = started + warning
+    high_water = 0
+    with subprocess.Popen(argv, stdout=subprocess.PIPE, stderr=subprocess.PIPE, stdin=subprocess.DEVNULL,
+                          cwd=str(cwd), start_new_session=True) as process:
+        while True:
+            try:
+                stdout, stderr = process.communicate(timeout=max(0.001, min(check, started + hard) - time.monotonic()))
+                break
+            except subprocess.TimeoutExpired as exc:
+                now = time.monotonic()
+                # Output volume and repeated heartbeats are not stage progress.
+                records = {line.strip() for line in (exc.output or b"").splitlines()
+                           if line.strip().startswith((b"Accepted coverage:", b"Accepted stage evidence:"))}
+                evidence["warnings"].append({"elapsed_seconds": round(now - started, 3),
+                    "distinct_proofs": len(records), "new_proof": len(records) > high_water})
+                high_water = max(high_water, len(records))
+                if now >= started + hard:
+                    evidence["timed_out"] = True
+                    # This session contains only our simulator and its child writers.
+                    try:
+                        os.killpg(process.pid, signal.SIGKILL)
+                    except ProcessLookupError:
+                        pass
+                    stdout, stderr = process.communicate()
+                    break
+                check = now + warning
+    evidence["elapsed_seconds"] = round(time.monotonic() - started, 3)
+    return subprocess.CompletedProcess(argv, process.returncode, stdout.decode("utf-8", "replace"),
+                                       stderr.decode("utf-8", "replace")), evidence
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--output-dir', type=Path, required=True)
@@ -196,14 +236,17 @@ def main():
                 '--accept-optional-smart-gap', '--color', 'never', '--progress', 'plain', '--output', 'verbose']
         if name == 'discard-error':
             argv.append('--discard')
-        completed = subprocess.run(argv, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
-                                   text=True, timeout=30, cwd=str(ROOT))
+        try:
+            completed, supervision = supervise_case(argv)
+        except OSError as exc:
+            completed = subprocess.CompletedProcess(argv, None, "", "Simulation launch failed: " + str(exc))
+            supervision = {"timed_out": False, "launch_error": str(exc)}
         buffer = completed.stdout + ('\nSTDERR:\n' + completed.stderr if completed.stderr else '')
         path = destination / (name + '.txt')
         path.write_text(buffer)
         expected_code, expected_text = EXPECTED[name]
-        ok = check_cli_result(name, completed.returncode, buffer, version=version)
-        return {'scenario': name, 'argv': argv, 'expected_exit': expected_code,
+        ok = not supervision["timed_out"] and check_cli_result(name, completed.returncode, buffer, version=version)
+        return {'scenario': name, 'argv': argv, 'supervision': supervision, 'expected_exit': expected_code,
                 'expected_disposition': expected_text, 'actual_exit': completed.returncode,
                 'status': 'passed' if ok else 'failed', 'buffer': path.name,
                 'buffer_sha256': sha(path), 'bytes': path.stat().st_size}

@@ -15,7 +15,8 @@ from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "source"))
-from test_rc10_recovery import LOCATION, ReadFaultRunner, session
+from support.read_faults import LOCATION, ReadFaultRunner
+from support.workflow import session
 from disktest import result_model
 
 SCENARIOS = ("hpe-hdd", "sata-ssd", "nvme-ssd")

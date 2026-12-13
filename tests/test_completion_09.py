@@ -289,10 +289,6 @@ class FindingLifecycleTests(unittest.TestCase):
                 ledger.finding("path-or-media", "Native path fault", state=state, resolution="ignore")
 
 
-if __name__ == "__main__":
-    unittest.main()
-
-
 class CauseBoundNoticeTests(unittest.TestCase):
     """T10-59. Published labels carry no authority to close findings."""
 
@@ -353,3 +349,7 @@ class CauseBoundNoticeTests(unittest.TestCase):
         self.assertIs(self.ledger.warning_for_command("C1"), first)
         issue("C1")
         self.assertIsNone(self.ledger.warning_for_command("C1"))
+
+
+if __name__ == "__main__":
+    unittest.main()

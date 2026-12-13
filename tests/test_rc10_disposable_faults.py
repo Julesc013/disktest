@@ -7,7 +7,7 @@ import unittest
 
 from disktest import process_supervision, runtime_errors
 from support.workflow import session
-from test_rc10_recovery import ReadFaultRunner
+from support.read_faults import ReadFaultRunner
 
 
 BLOCK = 4096

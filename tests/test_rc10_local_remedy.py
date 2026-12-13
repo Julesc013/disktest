@@ -17,7 +17,7 @@ from unittest import mock
 from disktest import capabilities, execution_flow, job_history, models
 from disktest import plan_model, terminal_ui
 from disktest import simulation
-from test_rc10_recovery import LOCATION, ReadFaultRunner, read_span
+from support.read_faults import LOCATION, ReadFaultRunner, read_span
 
 
 BOOT = "a" * 32

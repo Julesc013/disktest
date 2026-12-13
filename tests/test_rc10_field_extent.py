@@ -4,7 +4,7 @@ import json
 
 from disktest import command_builders, command_contracts, models, simulation, surface_recovery
 from support.workflow import session
-from test_rc10_recovery import read_span
+from support.read_faults import read_span
 
 
 GIB = 1024**3
@@ -48,7 +48,7 @@ def make_fault_runner(capacity, logical, *, wrong_endpoint=False):
 
 class FieldExtentTests(unittest.TestCase):
     def test_historical_geometries_separate_preserved_read_proof_from_drive_acceptance(self):
-        from test_rc10_recovery import MixedRead, PersistentRead, ReadFaultRunner, ShortRead
+        from support.read_faults import MixedRead, PersistentRead, ReadFaultRunner, ShortRead
         # Distinct protocol/media/logical/physical tuples in issue 12's derived
         # observations. Zero represents absent physical geometry. No real ID,
         # native target, capacity, health verdict or approval is imported.

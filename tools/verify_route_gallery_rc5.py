@@ -160,7 +160,7 @@ INPUTS = ("tools/capture_routes_rc5.py", "tools/verify_route_gallery_rc5.py",
           "tests/generate_previews_06.py", "tests/generate_mock_buffers.py", "tools/source_metadata.py",
           "tools/validation_lanes.py")
 if VERSION == "0.9.0-rc.10":
-    INPUTS += ("tools/capture_rc10_correction.py", "tests/test_rc10_local_remedy.py", "tests/test_rc10_recovery.py", "tests/test_evidence_07.py")
+    INPUTS += ("tools/capture_rc10_correction.py", "tests/test_rc10_local_remedy.py", "tests/support/read_faults.py")
 
 
 def digest(raw):

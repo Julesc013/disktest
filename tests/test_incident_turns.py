@@ -53,7 +53,7 @@ class IncidentTurnTests(unittest.TestCase):
 
     def test_real_synthetic_read_reaches_late_region_but_cannot_expand_a_selected_limit(self):
         from disktest import execution_flow
-        from test_rc10_recovery import ReadFaultRunner
+        from support.read_faults import ReadFaultRunner
         for explicit in (False, True):
             with self.subTest(explicit=explicit):
                 device, config, runner, probe, ui = environment("hpe-hdd", ReadFaultRunner)

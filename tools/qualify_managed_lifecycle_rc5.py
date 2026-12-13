@@ -194,6 +194,7 @@ def qualify_installed_jobs(entry, installed_root, parent, environment, require):
             if row["sha256"] != chain:
                 raise RuntimeError("Installed job record digest differs")
         header, close = rows[0]["payload"], rows[-1]["payload"]
+        decision = json.loads(path.with_suffix(".decision.json").read_text())
         starts = [r["payload"]["key"] for r in rows if r["kind"] == "stage.start"]
         capacity = (18 if scenario == "read-resume" else 2) * 1024**3 + 512
         require(rows[0]["kind"] == "job.open" and rows[-1]["kind"] == "job.close" and
@@ -202,7 +203,9 @@ def qualify_installed_jobs(entry, installed_root, parent, environment, require):
                 header["authority_reusable"] is False and header["coverage_reusable"] is False and
                 starts and starts[0] == "baseline" and all(r["payload"].get("simulated") is True for r in rows if r["kind"] == "command.launch") and
                 all(r["payload"].get("provenance", {}).get("simulated") is True for r in rows if r["kind"] == "observation.terminal") and
-                close["execution_returned"] is True and close["disposition"] == disposition and
+                close["execution_returned"] is True and close["disposition"] == "prepared" and
+                decision["job_sha256"] == chain and decision["journals"][0]["sha256"] == debug_sha and
+                decision["result"]["disposition"] == disposition and decision["result"]["exit_code"] == expected_exit and
                 close["partial_io_unknown"] is (expected_exit == 130) and not close["outstanding_commands"] and
                 not close["outstanding_local_io"] and close["worker_observed_active"] is False and
                 close["authority_reusable"] is False and close["coverage_reusable"] is False,
@@ -229,7 +232,7 @@ def qualify_installed_jobs(entry, installed_root, parent, environment, require):
         reads = [r for r in report["historical_coverage"] if r["step"] == r["kind"] == "read"]
         require(report["status"] == "closed" and report["job_id"] == header["job_id"] and
                 report["records_verified"] == len(rows) and report["last_sha256"] == chain and
-                report["closure"] == close and report["target_accessed"] is False and
+                report["closure"] == close and report["decision"] == decision and report["target_accessed"] is False and
                 report["operation_authorization"] is False and report["accepted_runtime_coverage"] is False and
                 not report["torn_tail"] and not report["outstanding_commands"] and not report["outstanding_local_io"] and
                 len(reads) == 1 and reads[0]["historical_intervals"] == merged and

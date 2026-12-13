@@ -2130,7 +2130,10 @@ class Execution:
         """Save restart selections after the primary evidence is synchronized."""
         journal = self.recovery_journal
         if journal is not None and journal.enabled:
-            journal.checkpoint(status=status, stage=stage, outcome=self.outcome, message=message)
+            snapshot = self.outcome
+            if status != "running" and getattr(self.ui, "defer_result", False):
+                snapshot = dataclasses.replace(snapshot, verdict="PENDING DECISION")
+            journal.checkpoint(status=status, stage=stage, outcome=snapshot, message=message)
         else:
             log_backing.checkpoint_log(self.ui, self.device, self.runner)
         if journal is not None and not journal.enabled and journal.path and journal.failure_reason != self._recovery_notice:

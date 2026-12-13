@@ -385,6 +385,13 @@ def qualification_report(execution, exported_source, late=False):
     recovery record, or supplies authority. Native bodies are not reconstructed.
     """
     out, runner, config, device = execution.outcome, execution.runner, execution.base_config, execution.device
+    decision = getattr(execution, "decision", None)
+    if decision is not None:
+        from . import job_history
+        if decision["facts_sha256"] != job_history.decision_facts(execution):
+            raise runtime_errors.CheckError("Qualification evidence changed after decision")
+    elif getattr(execution.ui, "defer_result", False):
+        raise runtime_errors.CheckError("Qualification cannot be exported before decision")
     assessment = result_model.outcome_assessment(out)
     names = ("read_bytes", "written_bytes", "compared_bytes", "persisted_bytes", "full_written_bytes", "full_compared_bytes")
     counts = {name: getattr(out, name) for name in names}
@@ -421,6 +428,7 @@ def qualification_report(execution, exported_source, late=False):
                "logical", "physical", "major_minor", "diskseq", "controller", "nsid", "sg", "protection", "security")}
     target["context"] = dataclasses.asdict(context) if dataclasses.is_dataclass(context) else None
     return {
+        "decision_id": decision["decision_id"] if decision else None,
         "document_type": "disktest-qualification", "schema_version": QUALIFICATION_SCHEMA_VERSION,
         "exported_utc": evidence_ledger.EvidenceLedger.timestamp(), "simulated": bool(runner.simulated),
         "runtime": {"program": "DiskTest", "version": version_module.VERSION, "python": sys.version.split()[0],

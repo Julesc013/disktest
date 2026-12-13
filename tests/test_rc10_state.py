@@ -112,7 +112,6 @@ class RC10StateTests(unittest.TestCase):
         logs = set(activity.glob("*.log.txt")) - {prior}
         self.assertEqual(len(logs), len(cases))
         runs, serials = set(), []
-        verdicts = {"SIM-" + name.upper(): verdict for name, _, _, verdict in cases}
         for path in activity.glob("*.recovery.json"):
             record = json.loads(path.read_text())["record"]
             serial = record["identity"]["serial"]
@@ -122,7 +121,7 @@ class RC10StateTests(unittest.TestCase):
             self.assertGreater(record["log"]["bytes_synced"], 0)
             self.assertLessEqual(record["log"]["bytes_synced"], log.stat().st_size)
             self.assertIn(serial, log.read_text())
-            self.assertTrue(record["summary"]["verdict"].startswith(verdicts[serial]))
+            self.assertEqual(record["summary"]["verdict"], "PENDING DECISION")
             runs.add(record["run_id"])
             serials.append(serial)
         self.assertFalse(logs)
@@ -137,7 +136,11 @@ class RC10StateTests(unittest.TestCase):
             self.assertEqual(opened["job_id"], closed["job_id"])
             ids.add(opened["job_id"])
             epochs.add(opened["target"]["epoch"])
-            dispositions.append((opened["identity"]["serial"], closed["disposition"]))
+            decision = json.loads(path.with_suffix(".decision.json").read_text())
+            self.assertEqual(decision["job_id"], opened["job_id"])
+            self.assertEqual(decision["job_sha256"], last["sha256"])
+            self.assertEqual(closed["disposition"], "prepared")
+            dispositions.append((opened["identity"]["serial"], decision["result"]["disposition"]))
             for key in ("outstanding_commands", "outstanding_local_io", "authority_reusable", "coverage_reusable"):
                 self.assertFalse(closed[key])
         expected = [("SIM-" + name.upper(), d) for name, _, d, _ in cases if d]
@@ -202,7 +205,11 @@ class RC10StateTests(unittest.TestCase):
             self.assertNotIn(header["target"]["epoch"], epochs)
             job_ids.add(header["job_id"]); epochs.add(header["target"]["epoch"])
             times.append((header["created_unix"], close["closed_unix"]))
-            observed[serial] = (close["disposition"], path)
+            decision = json.loads(path.with_suffix(".decision.json").read_text())
+            self.assertEqual(decision["job_id"], header["job_id"])
+            self.assertEqual(decision["job_sha256"], previous)
+            self.assertEqual(close["disposition"], "prepared")
+            observed[serial] = (decision["result"]["disposition"], path)
             self.assertFalse(close["outstanding_commands"] or close["outstanding_local_io"])
             self.assertFalse(close["authority_reusable"] or close["coverage_reusable"])
         self.assertEqual({serial: row[0] for serial, row in observed.items()},

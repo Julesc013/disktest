@@ -1072,6 +1072,11 @@ def _main(argv=None):
                 if not hasattr(execution, "prepared_card") or execution.outcome.session_failures:
                     raise runtime_errors.CheckError("Procedure finalization incomplete")
                 execution.closed_debug = internal
+                if history is not None:
+                    from . import job_history
+                    journals = [internal] + ([current_log] if current_log.path else [])
+                    execution.decision = job_history.commit_decision(history, execution, journals)
+                    ui.field("Decision ID", execution.decision["decision_id"], minimum="verbose")
                 ui.defer_result = False
                 ui.result(**execution.prepared_card)
                 finish_qualification_delivery(config, runner, ui)

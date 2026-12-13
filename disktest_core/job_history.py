@@ -107,6 +107,8 @@ class JobHistory:
         try:
             journal_setup.open_protected_log(self.file, self.path, self.identity, runner,
                                              device, prepare=True, persistent=True)
+            directory_info = os.fstat(self.file.directory_fd)
+            self.parent_identity = (directory_info.st_dev, directory_info.st_ino)
             self.file.status_observer = lambda: status_board.snapshot(runner)
             self.enabled = True
             # No authority can be recovered from this document; it identifies
@@ -287,8 +289,8 @@ class JobHistory:
                     "outstanding_commands": sorted(self.commands),
                     "outstanding_local_io": sorted(self.local_actors),
                     "worker_observed_active": self.runner.active is not None,
-                    "disposition": getattr(outcome, "disposition", "incomplete"),
-                    "verdict": getattr(outcome, "verdict", "INCOMPLETE"),
+                    "disposition": "prepared" if outcome is not None else "incomplete",
+                    "decision_required": True,
                     "partial_io_unknown": bool(getattr(outcome, "partial_io_unknown", True)),
                     "mutation_attempted": bool(getattr(outcome, "mutation_attempted", False)),
                     "closed_unix": time.time(),
@@ -310,6 +312,119 @@ class JobHistory:
         if not self.closed_cleanly and not self.ui.log_failed:
             self._failed(runtime_errors.CheckError("Mandatory job history closure was not synchronized"))
         return self.closed_cleanly
+
+
+def decision_facts(execution):
+    """Bind the same result, target and evidence for every later projection."""
+    from . import result_model
+    out, config = execution.outcome, execution.base_config
+    result = result_model.outcome_assessment(out)
+    material = {"order": config.order_ref, "plan": config.approved_plan_digest,
+                "policy": config.policy_digest, "identity": execution.device.identity(),
+                "proof": out.completion_records, "health": out.final_health,
+                "assessment": dataclasses.asdict(result), "current": out.current_coverage,
+                "coverage": out.coverage, "stages": out.stage_results, "findings": out.findings,
+                "counts": [out.read_bytes, out.written_bytes, out.compared_bytes,
+                           out.persisted_bytes, out.full_written_bytes, out.full_compared_bytes]}
+    return hashlib.sha256(canonical(material)).hexdigest()
+
+
+def _read_decision(parent, name, identity, header, chain):
+    """Inspect a sibling through the same held directory, never a path from a record."""
+    try:
+        fd = os.open(name, os.O_RDONLY | os.O_NONBLOCK | os.O_CLOEXEC | os.O_NOFOLLOW, dir_fd=parent)
+    except FileNotFoundError:
+        return None
+    try:
+        info = os.fstat(fd)
+        if (not stat.S_ISREG(info.st_mode) or info.st_nlink != 1 or info.st_uid != identity["uid"]
+                or stat.S_IMODE(info.st_mode) != 0o600 or not 0 < info.st_size <= RECORD_LIMIT):
+            raise runtime_errors.CheckError("Invalid decision file identity or size")
+        raw = os.read(fd, RECORD_LIMIT + 1)
+        after = os.stat(name, dir_fd=parent, follow_symlinks=False)
+        if (len(raw) != info.st_size or not os.path.samestat(after, info) or after.st_ctime_ns != info.st_ctime_ns):
+            raise runtime_errors.CheckError("Decision changed during inspection")
+        record = json.loads(raw, object_pairs_hook=_pairs)
+        if not isinstance(record, dict):
+            raise runtime_errors.CheckError("Invalid decision record")
+        digest = record.pop("decision_id", None)
+        if (digest != hashlib.sha256(canonical(record)).hexdigest() or record.get("schema") != 1
+                or record.get("job_id") != header["job_id"] or record.get("job_sha256") != chain
+                or record.get("plan_sha256") != header["reviewed_plan_sha256"]
+                or record.get("epoch") != header["target"]["epoch"]):
+            raise runtime_errors.CheckError("Decision digest or job binding differs")
+        return dict(record, decision_id=digest)
+    finally:
+        os.close(fd)
+
+
+def commit_decision(history, execution, journals):
+    """Only a synchronized, closed and verified prefix may reach the final name."""
+    from . import process_supervision, result_model
+    out = execution.outcome
+    if (not history.closed_cleanly or history.commands or history.local_actors
+            or history.runner.active is not None or history.runner.blocked_reason
+            or out.session_failures or out.internal_errors
+            or history.approved_plan_digest != execution.base_config.approved_plan_digest):
+        raise runtime_errors.CheckError("Cannot commit disputed job or worker state")
+    if not journals or any(not item.closed_cleanly or item.failed for item in journals):
+        raise runtime_errors.CheckError("A required journal has no synchronized closing receipt")
+    result = result_model.outcome_assessment(out)
+    record = {"schema": 1, "job_id": history.job_id, "job_sha256": history.digest,
+              "plan_sha256": history.approved_plan_digest, "epoch": history.target_epoch,
+              "facts_sha256": decision_facts(execution),
+              "result": {"disposition": result.disposition, "exit_code": result_model.outcome_exit(out),
+                         "verdict": result.public_verdict.value, "category": result.pass_category},
+              "journals": [{"role": item.role, "bytes": item.bytes_written,
+                            "sequence": item.last_synchronized_sequence,
+                            "sha256": item.content_digest.hexdigest()} for item in journals],
+              "post": next((row["details"] for row in out.completion_records
+                            if row["kind"] == "stage" and row["step"] == "post"), None)}
+    record["decision_id"] = hashlib.sha256(canonical(record)).hexdigest()
+    raw = canonical(record) + b"\n"
+    if len(raw) > RECORD_LIMIT:
+        raise runtime_errors.CheckError("Decision exceeds the bounded record size")
+    path = Path(history.path).with_suffix(".decision.json")
+    identity = history.identity
+
+    def publish():
+        def guard(parent, status):
+            if status.st_uid != identity["uid"] or (status.st_dev, status.st_ino) != history.parent_identity:
+                raise runtime_errors.CheckError("Job directory changed before decision")
+            backing = log_backing.log_directory_guard(parent, status, history.device, simulated=history.runner.simulated)
+            if not isinstance(backing, dict) or backing.get("volatile"):
+                raise runtime_errors.CheckError("Final decision requires persistent host storage")
+            return backing
+
+        staged = HistoryFile(isolated=False)
+        parent = None
+        try:
+            staged.open(str(path) + ".pending", guard, owner=(identity["uid"], identity["gid"]))
+            parent = os.dup(staged.directory_fd)
+            staged.append(raw)
+            if not staged.close():
+                raise runtime_errors.CheckError("Decision contents did not synchronize")
+            header = {"job_id": history.job_id, "target": {"epoch": history.target_epoch},
+                      "reviewed_plan_sha256": history.approved_plan_digest}
+            if _read_decision(parent, staged.filename, identity, header, history.digest) != record:
+                raise runtime_errors.CheckError("Staged decision verification failed")
+            # Never replace an existing decision. A double link is incomplete
+            # until the temporary name is gone and the directory is durable.
+            os.link(staged.filename, path.name, src_dir_fd=parent, dst_dir_fd=parent, follow_symlinks=False)
+            os.unlink(staged.filename, dir_fd=parent)
+            os.fsync(parent)
+            if _read_decision(parent, path.name, identity, header, history.digest) != record:
+                raise runtime_errors.CheckError("Decision readback failed")
+            return record["decision_id"]
+        finally:
+            if parent is not None:
+                os.close(parent)
+            staged.close()
+
+    committed = process_supervision.supervised_io("Commit qualification decision", publish, timeout=30.0)
+    if committed != record["decision_id"]:
+        raise runtime_errors.CheckError("Decision acknowledgement differs")
+    return record
 
 
 def _boot_id(simulated):
@@ -676,12 +791,16 @@ def inspect_job(path, identity, *, device=None, simulated=False, include_sample=
                 raise runtime_errors.CheckError("Selected job filename disagrees with the historical ID")
             clean = bool(closure and not torn and not commands and not local
                          and closure.get("execution_returned") and not closure.get("worker_observed_active"))
+            decision = None
+            if clean and closure.get("decision_required") is True:
+                decision = _read_decision(parent, path.with_suffix(".decision.json").name, identity, header, digest)
+                clean = decision is not None
             reviewed_coverage = historical.summarize(include_intervals=include_sample)
             return {"schema_version": SCHEMA, "report_type": "historical_job_inspection",
                     "job_id": header["job_id"], "path": str(path),
                     "status": "closed" if clean else "incomplete",
                     "records_verified": sequence, "last_sha256": digest,
-                    "torn_tail": torn, "header": header, "closure": closure,
+                    "torn_tail": torn, "header": header, "closure": closure, "decision": decision,
                     "updated_unix": updated_unix, "bytes_verified": verified_bytes,
                     "historical_stage_terminals": stage_terminals, "active_stage": active_stage,
                     "mutation_may_have_been_attempted": mutation_attempted,
@@ -710,6 +829,7 @@ def settings_record(report, now=None):
     if not isinstance(header, dict) or report.get("operation_authorization") is not False:
         raise runtime_errors.CheckError("Settings recovery requires an inspected historical job")
     closure = report.get("closure") or {}
+    result = (report.get("decision") or {}).get("result", closure)
     created, updated = header["created_unix"], report["updated_unix"]
     if (type(created) not in (int, float) or type(updated) not in (int, float) or
             not 0 <= created <= updated <= (time.time() if now is None else now)):
@@ -717,8 +837,8 @@ def settings_record(report, now=None):
     stages = report["historical_stage_terminals"]
     plan = [step["key"] for step in header["plan"]]
     clean = report["status"] == "closed"
-    status = ("running" if not clean else "finished" if closure.get("disposition") == "pass"
-              else "interrupted" if closure.get("disposition") == "interrupted" else "stopped")
+    status = ("running" if not clean else "finished" if result.get("disposition") == "pass"
+              else "interrupted" if result.get("disposition") == "interrupted" else "stopped")
     # This is an in-memory adapter to the old settings validator, not a
     # fabricated legacy sidecar. The old log count asserts no synchronization
     # or accepted runtime ranges.
@@ -729,7 +849,7 @@ def settings_record(report, now=None):
             "policy_digest": header["policy_sha256"], "status": status,
             "stage": report["active_stage"], "stages": stages, "plan_keys": plan,
             "summary": {
-                "verdict": text_formatting.safe_text(closure.get("verdict", "INCOMPLETE"))[:1024],
+                "verdict": text_formatting.safe_text(result.get("verdict", "INCOMPLETE"))[:1024],
                 "message": "Historical verified prefix only; old effects, coverage and authority are not resumed.",
                 "partial_io_unknown": not clean or closure.get("partial_io_unknown") is not False,
                 "mutation_attempted": bool(report["mutation_may_have_been_attempted"])},

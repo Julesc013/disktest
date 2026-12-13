@@ -159,6 +159,7 @@ class EvidenceLog:
         self.buffered_bytes = 0
         self._prelude = []
         self.bytes_written = 0
+        self.content_digest = hashlib.sha256()
         self._file_identity = None
         self._owner = None
         self.directory_observation = {}
@@ -461,6 +462,7 @@ class EvidenceLog:
             self._worker_request("write", data)
         else:
             self._write_bytes_direct(data)
+        self.content_digest.update(data)
 
     def _write_bytes_and_sync(self, data):
         """One acknowledged append and durability boundary, on the held file.
@@ -477,6 +479,7 @@ class EvidenceLog:
                 self._write_bytes_direct(data)
                 self._verify_file_direct()
                 os.fsync(self.fd)
+            self.content_digest.update(data)
             self.last_synchronized_sequence = self.last_written_sequence
         except (OSError, ValueError) as exc:
             self._fail(str(exc), exc)

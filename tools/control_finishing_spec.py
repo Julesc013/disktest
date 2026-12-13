@@ -13,5 +13,5 @@ KINDS = {
     'debug-recovery-no-80x40': ('recovery-declined', 80, ('choice', 'conclusion')),
     'debug-recovery-strict-80x40': ('recovery-strict', 80, ('strict', 'continuation', 'conclusion')),
 }
-INPUTS = ('tools/capture_extra_control_rc5.py', 'tools/control_finishing_spec.py', 'tests/test_rc5_control_finishing.py')
+INPUTS = ('tools/capture_extra_control_rc5.py', 'tools/control_finishing_spec.py', 'tests/test_rc5_control_finishing.py', 'tests/support/control_pty.py')
 SCOPE = 'Actual CLI/control and owned test subprocesses; synthetic device or modelled actor only; no physical hardware qualification'

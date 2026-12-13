@@ -42,7 +42,7 @@ CASES = tuple((name + '-%sx40' % columns, kind, columns, 40)
               for name, kind in (('native-dd', 'dd_direct'), ('native-stalled-dd', 'dd_read_stall'),
                                  ('continuing-boundary', 'boundary'))
               for columns in (80, 100)) + (('native-stalled-dd-plain-80x40', 'dd_read_stall', 80, 40),) + tuple((name, kind, columns, 40) for name, (kind, columns, _) in EXTRA_CASES.items())
-INPUTS = ('tools/capture_control_rc5.py', 'tests/test_runner_07.py',
+INPUTS = ('tools/capture_control_rc5.py', 'tests/test_runner_07.py', 'tests/support/worker_pty.py', 'tests/support/paths.py',
           'tests/runtime_fixture.py', 'tests/runner_fixtures.py',
           'tests/generate_previews_07.py', 'tests/generate_previews_06.py',
           'tests/generate_mock_buffers.py', 'tools/source_metadata.py') + EXTRA_INPUTS

@@ -24,7 +24,7 @@ VERSION = '0.9.0-rc.5'
 DIRECTORY = Path('docs/0.9.0/rc5/control-gallery')
 CAPACITY = 8 * 1024 * 1024
 MAX_ARTIFACT = 8 * 1024 * 1024
-INPUTS = frozenset(('tools/capture_control_rc5.py', 'tests/test_runner_07.py',
+INPUTS = frozenset(('tools/capture_control_rc5.py', 'tests/test_runner_07.py', 'tests/support/worker_pty.py', 'tests/support/paths.py',
     'tests/runtime_fixture.py', 'tests/runner_fixtures.py',
     'tests/generate_previews_07.py', 'tests/generate_previews_06.py',
     'tests/generate_mock_buffers.py', 'tools/source_metadata.py') + EXTRA_INPUTS)
@@ -748,7 +748,11 @@ def _verify_control_gallery(root, version, directory=None):
             all(manifest.get(key) == value for key, value in expected.items()),
             'Control runtime binding has an invalid internal digest')
     inputs = manifest.get('generator_inputs')
-    require(isinstance(inputs, dict) and set(inputs) == INPUTS and all(hash_value(value) for value in inputs.values()),
+    # Frozen RC5 records predate extraction. Only a historical inspection
+    # can accept that exact older set. Live captures must bind the helpers.
+    legacy = INPUTS - {"tests/support/worker_pty.py", "tests/support/paths.py", "tests/support/control_pty.py"}
+    require(isinstance(inputs, dict) and (set(inputs) == INPUTS or not current and set(inputs) == legacy)
+            and all(hash_value(value) for value in inputs.values()),
             'Control generator input set/hashes are incomplete')
     if current:
         require(expected == runtime_binding(root), 'Control capture does not bind the complete current runtime')

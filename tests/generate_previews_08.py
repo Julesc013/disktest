@@ -85,7 +85,7 @@ def capture_inputs():
     """Bind the recorder, terminal renderer and native fixture to the captures."""
     paths = ('tests/generate_previews_08.py', 'tests/generate_previews_07.py',
              'tests/generate_previews_06.py', 'tests/generate_mock_buffers.py',
-             'tests/test_runner_07.py')
+             'tests/test_runner_07.py', 'tests/support/worker_pty.py', 'tests/support/paths.py')
     return {name: hashlib.sha256((capture.ROOT / name).read_bytes()).hexdigest()
             for name in paths}
 

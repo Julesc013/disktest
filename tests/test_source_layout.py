@@ -1,0 +1,43 @@
+"""T10-61. Independent product inventory and bootstrap expectations."""
+from pathlib import Path
+import subprocess
+import sys
+import tempfile
+import unittest
+
+from build_release import public_path
+from source_metadata import runtime_files
+
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+class SourceLayoutTests(unittest.TestCase):
+    def test_authored_runtime_is_the_only_disktest_product_source(self):
+        package = ROOT / "source/disktest"
+        self.assertTrue((package / "engine.py").is_file())
+        self.assertFalse((ROOT / "disktest_core").exists())
+        files = [p for p in package.rglob("*") if p.is_file() and "__pycache__" not in p.parts]
+        self.assertCountEqual(runtime_files(ROOT), files + [ROOT / "disktest.py"])
+        self.assertTrue(all(public_path(p.relative_to(ROOT).as_posix()) for p in files))
+        for name in ("source/alsblk/lsblk-auto.py", "source/unrelated/__init__.py",
+                     "source/disktest2/engine.py", "disktest_core/engine.py"):
+            self.assertFalse(public_path(name))
+
+    def test_source_bootstrap_takes_authored_modules_from_the_reviewed_directory(self):
+        program = """
+import pathlib, runpy, sys
+root = pathlib.Path(sys.argv[1])
+sys.argv = [str(root / "disktest.py"), "--version"]
+try:
+    runpy.run_path(sys.argv[0], run_name="__main__")
+except SystemExit as exc:
+    assert exc.code == 0
+module = sys.modules["disktest.bootstrap"]
+assert pathlib.Path(module.__file__).resolve() == root / "source/disktest/bootstrap.py"
+assert "disktest_core" not in sys.modules
+"""
+        with tempfile.TemporaryDirectory() as cwd:
+            result = subprocess.run([sys.executable, "-I", "-S", "-B", "-c", program, str(ROOT)],
+                                    cwd=cwd, capture_output=True, text=True, timeout=20)
+        self.assertEqual(result.returncode, 0, result.stderr)

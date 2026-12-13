@@ -200,8 +200,9 @@ class LoggingCLITests(unittest.TestCase):
         self.assertIn("Pre-work health", screen)
         self.assertIn("PASS", screen)
         self.assertIn("SMART overall-health self-assessment", stream_bytes(path).decode(errors="replace"))
-        self.assertIn("Result", evidence)
-        self.assertIn("Next:", evidence)
+        self.assertIn("Finalizing evidence", evidence)
+        self.assertNotIn("PASS — Required tests completed", evidence)
+        self.assertIn("Required tests completed", screen)
         self.assertIn("journal.close", evidence)
         self.assertTrue(runners[0].full_read)
         self.assertIn("short", screen)
@@ -216,11 +217,12 @@ class LoggingCLITests(unittest.TestCase):
         self.assertIn(b'"jobs":', stream_bytes(screen))
         self.assertNotIn('"jobs":', evidence)
         self.assertNotIn('"ata_smart_attributes":', evidence)
-        self.assertIn("PASS", evidence)
-        self.assertIn("Coverage:", evidence)
+        self.assertIn("Completed work", evidence)
+        self.assertIn("Logical reads:", evidence)
         self.assertNotIn("  $ ", evidence)
-        self.assertIn("Result", evidence)
-        self.assertIn("Next:", evidence)
+        self.assertIn("Finalizing evidence", evidence)
+        self.assertNotIn("PASS — Required tests completed", evidence)
+        self.assertIn("Required tests completed", screen)
 
     def test_existing_explicit_file_is_preserved_and_no_workflow_starts(self):
         path = self.base / "keep.log.txt"
@@ -297,7 +299,7 @@ class LoggingCLITests(unittest.TestCase):
                 ["--simulate", "sata-ssd", "--yes", "--job-checked", "--allow-destructive", "--log", str(path)])
         self.assertEqual(code, 2, screen + errors)
         self.assertFalse(runners[0].payload_mutations)
-        self.assertIn("Result: HOLD — Evidence incomplete", errors)
+        self.assertIn("Result: DISKTEST ERROR — Evidence incomplete", errors)
         self.assertNotIn("Log saved and synchronized", screen)
 
     def test_close_failure_overrides_success_exit_and_saved_claim(self):
@@ -311,8 +313,8 @@ class LoggingCLITests(unittest.TestCase):
                 ["--simulate", "sata-ssd", "--yes", "--job-checked", "--allow-destructive", "--log", str(path)])
         self.assertEqual(code, 2, screen + errors)
         self.assertTrue(runners[0].full_read)
-        self.assertIn("Required tests completed", screen)
-        self.assertIn("Result: HOLD — Evidence incomplete", errors)
+        self.assertNotIn("Required tests completed", screen)
+        self.assertIn("Result: DISKTEST ERROR — Evidence incomplete", errors)
         self.assertIn("Why:", errors)
         self.assertIn("Next:", errors)
         self.assertNotIn("Log saved and synchronized", screen)

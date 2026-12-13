@@ -10,7 +10,7 @@ import io
 import json
 import unittest
 from unittest import mock
-from disktest_core import health_observation
+from disktest_core import execution_flow, health_observation
 from disktest_core import command_builders
 from disktest_core import command_contracts
 from disktest_core import command_output
@@ -296,13 +296,38 @@ class ScopedAssessment08(unittest.TestCase):
             models.CommandResult(argv, 0, json.dumps(document)), ex.runner.command_started(argv)))
         return finding, dict(command_contracts.command_evidence(alternative), remedy="compatibility", range_start=0, range_bytes=ex.device.logical)
 
-    def test_resolved_event_retained_without_false_hold(self):
-        out, runner, text, ex = session()
+    def before_post(self, notice):
+        # An equivalent fio read is material work. Preserve the original
+        # closure test with a genuinely subsequent final observation.
+        observations = []
+        original = execution_flow.Execution.post
+
+        def post(flow):
+            flow.outcome.warnings.append(notice)
+            finding, proof = self.captured_equivalent(flow, notice)
+            self.assertIn(notice, flow.open_notices())
+            self.assertFalse(flow.conclude().startswith("PASS"))
+            flow.resolve_finding(finding, "Equivalent required evidence collected", proof)
+            observations.append(finding)
+            original(flow)
+
+        with mock.patch.object(execution_flow.Execution, "post", post):
+            out, _, _, flow = session()
+        self.assertTrue(flow.evidence.current_post())
+        return out, flow, observations[0]
+
+    def test_equivalent_work_after_post_prevents_release_even_when_notice_closed(self):
+        out, _, _, flow = session()
         notice = "Known optional command incompatibility"
         out.warnings.append(notice)
-        finding, proof = self.captured_equivalent(ex, notice)
-        self.assertEqual(ex.conclude(), "HOLD INCOMPLETE")
-        ex.resolve_finding(finding, "Equivalent required evidence collected", proof)
+        finding, proof = self.captured_equivalent(flow, notice)
+        flow.resolve_finding(finding, "Equivalent observation captured too late", proof)
+        self.assertIn("post", flow.missing_requirements())
+        self.assertFalse(flow.conclude().startswith("PASS"))
+
+    def test_resolved_event_retained_without_false_hold(self):
+        notice = "Known optional command incompatibility"
+        out, ex, finding = self.before_post(notice)
         self.assertTrue(ex.conclude().startswith("PASS"))
         self.assertEqual(len(finding["events"]), 2)
         self.assertIn(notice, out.warnings)
@@ -318,11 +343,8 @@ class ScopedAssessment08(unittest.TestCase):
         self.assertIn("zero", out.required_missing)
 
     def test_evidenced_closed_notice_does_not_block_already_approved_detach(self):
-        out, runner, text, ex = session()
         notice = "Optional command capability resolved with equivalent evidence"
-        out.warnings.append(notice)
-        finding, proof = self.captured_equivalent(ex, notice)
-        ex.resolve_finding(finding, "Equivalent required observation captured", proof)
+        out, ex, finding = self.before_post(notice)
         ex.required_steps.add("remove")
         self.assertEqual(ex.open_notices(), [])
         with mock.patch.object(ex, "detach") as detach:

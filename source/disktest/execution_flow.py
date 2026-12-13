@@ -1294,7 +1294,7 @@ class Execution:
                                      and item.start <= start < start + length <= item.end else ())
         info = {"id": item.identifier, "state": state, "reason": reason,
                 "range_start": item.start, "range_bytes": item.end - item.start,
-                "round": item.rounds, "round_limit": self.fault_budget.limits["fault_rounds"],
+                "round": item.rounds, "round_limit": self.fault_budget.round_limit(item),
                 "remaining_seconds": self.fault_budget.remaining(item)}
         info.update(extra)
         self.ui.event("incident.transition", info, "debug")
@@ -1314,7 +1314,7 @@ class Execution:
                "holes_bytes": max(0, self.device.size - confirmed) if kind else 0}
         if item and item.state not in ("recovered", "remediated"):
             row.update(incident_id=item.identifier, reason=item.reason, round=item.rounds,
-                       round_limit=self.fault_budget.limits["fault_rounds"],
+                       round_limit=self.fault_budget.round_limit(item),
                        remaining_seconds=self.fault_budget.remaining(item),
                        next_action=getattr(self, "_probe_wait", "") or "Complete bounded verification before continuing")
             if item.state == "correcting" and item.correction_range:
@@ -1474,7 +1474,7 @@ class Execution:
         self.record_range("read", scope.offset, scope.length, result, target)
         self._stage_sources.append(result)
 
-    def deferred_validation(self, item, route, original, recipe, plan, target, accepted, stable, probes):
+    def deferred_validation(self, item, route, original, recipe, plan, target, accepted, stable, probes, branch_failures):
         """Change the question once after two failed exact confirmations.
 
         Outside reads immediately earn only their own intervals. Neither half
@@ -1499,17 +1499,29 @@ class Execution:
                 or not self.runner.simulated and getattr(self, "_kernel_observation", None) is None):
             self.incident_notice(item, "unresolved", "Path or generation changed before deferred validation")
             return False
-        for offset, count in plan.subdivisions:
+        pending = list(plan.subdivisions)
+        covered = True
+        while pending:
+            offset, count = pending.pop(0)
             if not self.fault_budget.eligibility(item).allowed:
                 return False
             result, valid = self.fault_read_attempt(item, route, original, offset, count)
             self.ui.event("incident.subdivision", {"id": item.identifier,
                 "source": result.provenance.command_id, "range_start": offset,
                 "range_bytes": count, "exact": valid, "generation": recipe.generation}, "debug")
-            if not valid:
-                break
-            probes.append(result)
-        if len(probes) == len(plan.subdivisions):
+            if valid:
+                probes.append(result)
+                continue
+            branch_failures.append(result)
+            children = pending_work.split_read(offset, count, self.device.logical)
+            if not children or not self.fault_budget.refine_read(
+                    item, result.provenance.command_id, offset, count, self.device.logical):
+                covered = False
+                continue
+            self.incident_notice(item, "deferred", "Inspect both halves of the failed probe",
+                origin=result.provenance.command_id, subdivisions=children, generation=recipe.generation)
+            pending[:0] = children
+        if covered:
             for _ in range(incidents.STABILITY):
                 if not self.fault_budget.eligibility(item).allowed:
                     return False
@@ -1588,7 +1600,7 @@ class Execution:
                         break
                 else:
                     stable.append(result)
-            probes = []
+            probes, branch_failures = [], []
             remainder = ((scope.offset, start - scope.offset),
                          (start + length, scope.offset + scope.length - start - length))
             if len(stable) < incidents.STABILITY:
@@ -1604,7 +1616,7 @@ class Execution:
                             < len(plan.subdivisions) + incidents.STABILITY + 3):
                     self.incident_notice(item, "unresolved", "No eligible independent verification sequence remains")
                     return self.continue_read_holes(item, route, original, scope, start, length, target)
-                if not self.deferred_validation(item, route, original, recipe, plan, target, accepted, stable, probes):
+                if not self.deferred_validation(item, route, original, recipe, plan, target, accepted, stable, probes, branch_failures):
                     return False
                 remainder = (plan.control,)
             # Reserve a disjoint receipt between the last confirmation and
@@ -1650,6 +1662,7 @@ class Execution:
                         "separation_id": separator, "challenge_id": result.provenance.command_id,
                         "prior_failure_ids": [r.provenance.command_id for r in failed],
                         "subdivision_ids": [r.provenance.command_id for r in probes],
+                        "failed_subdivision_ids": [r.provenance.command_id for r in branch_failures],
                         "stable_ids": [r.provenance.command_id for r in stable],
                         "accepted_ids": [r.provenance.command_id for r in accepted],
                         "health_ids": [pre_health.provenance.command_id, post_health.provenance.command_id],

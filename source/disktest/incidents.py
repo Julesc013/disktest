@@ -11,7 +11,7 @@ LIMITS = {"fault_rounds": 10, "fault_write_rounds": 10, "fault_incident_seconds"
           "fault_regions": 64, "fault_total_seconds": 14400}
 STABILITY = 3
 MAX_SUBREQUESTS = 64
-READ_CEILINGS = ("fault_incident_seconds", "fault_total_seconds", "fault_regions")
+READ_CEILINGS = ("fault_rounds", "fault_incident_seconds", "fault_total_seconds", "fault_regions")
 DEFAULTS = {item.name: item.default for item in fields(models.ProcedureSelections) if item.name in LIMITS}
 
 
@@ -40,6 +40,7 @@ class Incident:
     correction_range: tuple = ()
     windows: list = field(default_factory=list)
     trend: str = "initial"
+    refinements: list = field(default_factory=list)
     ordinal: int = 0
 
 
@@ -116,13 +117,43 @@ class Budget:
         bounded = write or item.writes > 0 or "fault_regions" in self.restrictions
         return not bounded or item.ordinal <= self.limits["fault_regions"]
 
+    def round_limit(self, item, write=False):
+        self._require_live(item)
+        count = self.limits["fault_rounds"]
+        if not (write or item.writes or "fault_rounds" in self.restrictions):
+            count += 2 * len(item.refinements)
+        return min(count, MAX_SUBREQUESTS)
+
+    def refine_read(self, item, identifier, start, count, logical):
+        """Charge a distinct pair of questions on one descending fault path.
+
+        This cannot renew an explicit limit, fund a correction, revisit the
+        same extent or branch into a second unrelated failure tree.
+        """
+        self._require_live(item)
+        if (item.writes or "fault_rounds" in self.restrictions or self.entered is None
+                or self.round_limit(item) + 2 > MAX_SUBREQUESTS
+                or not self.eligibility(item).allowed or not identifier
+                or not item.sources or item.sources[-1] != identifier
+                or any(key == identifier for key, _, _ in item.refinements)
+                or any(type(v) is not int for v in (start, count, logical))
+                or logical <= 0 or count < 2 * logical or start % logical or count % logical):
+            return False
+        lo, hi = item.start, item.end
+        if item.refinements:
+            _, lo, hi = item.refinements[-1]
+        if not (lo <= start and start + count <= hi and count < hi - lo):
+            return False
+        item.refinements.append((identifier, start, start + count))
+        return True
+
     def eligibility(self, item, write=False):
         remaining = self.remaining(item, write=write)
         if not self._region_allowed(item, write):
             return dispatch.Eligibility("region-limit", "Region exceeds the approved investigation scope")
         if remaining <= 0:
             return dispatch.Eligibility("deadline", "Investigation time allowance exhausted")
-        if item.rounds >= self.limits["fault_rounds"]:
+        if item.rounds >= self.round_limit(item, write):
             return dispatch.Eligibility("round-limit", "Investigation round allowance exhausted")
         if write and item.writes >= self.limits["fault_write_rounds"]:
             return dispatch.Eligibility("write-limit", "Correction round allowance exhausted")

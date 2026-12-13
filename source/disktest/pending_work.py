@@ -59,6 +59,17 @@ class DeferredRead:
     control: Tuple[int, int]
 
 
+def split_read(lo, size, logical):
+    """Two strictly smaller aligned questions, or no possible split."""
+    if (any(type(n) is not int for n in (lo, size, logical)) or logical <= 0 or
+            lo < 0 or size <= 0 or lo % logical or size % logical):
+        raise ValueError("Invalid read subdivision")
+    if size == logical:
+        return ()
+    first = size // logical // 2 * logical
+    return ((lo, first), (lo + first, size - first))
+
+
 def deferred_read(offset, count, start, length, logical):
     """Partition a settled request. The two probes confer no coverage.
 
@@ -71,15 +82,11 @@ def deferred_read(offset, count, start, length, logical):
             or not 0 <= offset <= start < start + length <= offset + count):
         raise ValueError("Unaligned or out-of-scope deferred read")
 
-    def split(lo, size):
-        first = size // logical // 2 * logical
-        return ((lo, first), (lo + first, size - first))
-
     if length < 2 * logical or count - length < 2 * logical:
         return None
     left, right = start - offset, offset + count - start - length
     if left and right:
         advance, control = (offset, left), (start + length, right)
     else:
-        advance, control = split(offset if left else start + length, count - length)
-    return DeferredRead(advance, split(start, length), control)
+        advance, control = split_read(offset if left else start + length, count - length, logical)
+    return DeferredRead(advance, split_read(start, length, logical), control)

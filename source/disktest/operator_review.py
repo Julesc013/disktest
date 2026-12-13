@@ -303,6 +303,9 @@ def print_plan(device, config, policy, steps, ui, commands=False, proposal=False
                          ("Selected limits apply to " + limits if limits else
                           "Queue delay and later regions do not expire earlier observations."),
                          role="secondary", minimum="normal")
+            if "fault_rounds" not in restrictions:
+                ui.field("Read subdivisions", "A failed probe can add two smaller read-only checks. "
+                         "Only one nested range can be split, down to one logical block.", minimum="normal")
             ui.field("Fault investigation", "%d rounds (%d local write rounds max, if approved), correction limits %d regions, %d s/region / %d s total" %
                      (config.fault_rounds, min(config.fault_rounds, config.fault_write_rounds), config.fault_regions,
                       config.fault_incident_seconds, config.fault_total_seconds), role="secondary", minimum="normal")

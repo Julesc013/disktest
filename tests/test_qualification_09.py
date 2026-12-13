@@ -37,12 +37,14 @@ class QualificationReports(unittest.TestCase):
         self.base = Path(self.temp.name)
 
     def run_fixture(self, scenario='nvme-4kn', extra=()):
-        stream, log = io.StringIO(), journal_store.EvidenceLog()
-        ui = terminal_ui.UI('never', stream, output='concise', log=log)
-        self.addCleanup(log.close)
+        # The invocation, including mandatory closure, owns result delivery.
+        stream = io.StringIO()
         args = ['--simulate', scenario, '--job-checked', '--allow-destructive', '--yes',
                 '--no-log', '--color', 'never', '--output', 'readable'] + list(extra)
-        code = engine._run_main(args, ui)
+        with contextlib.redirect_stdout(stream), contextlib.redirect_stderr(io.StringIO()), \
+                mock.patch.object(engine, "_run_main", wraps=engine._run_main) as invocation:
+            code = engine._main(args)
+        ui = invocation.call_args.args[1]
         return code, ui, getattr(ui, 'completed_execution', None)
 
     def test_new_private_report_matches_assessment_source_and_exact_coverage(self):
@@ -71,11 +73,14 @@ class QualificationReports(unittest.TestCase):
         self.assertGreater(len(data['observations']), 10)
         self.assertTrue(all(item['kind'] == 'synthetic' for item in data['observations']))
         self.assertEqual(len({item['id'] for item in data['observations']}), len(data['observations']))
-        self.assertTrue(data['retention']['earlier_native_detail_unavailable'])
+        self.assertEqual(data['decision_id'], execution.decision['decision_id'])
+        self.assertEqual(data['retention']['native_log']['state'], 'synchronized-and-closed')
+        self.assertFalse(data['retention']['earlier_native_detail_unavailable'])
         self.assertFalse(data['retention']['full_native_bodies_embedded'])
         self.assertNotIn('document_type', ui.stream.getvalue())
         self.assertEqual(ui.report_delivery['sha256'], hashlib.sha256(destination.read_bytes()).hexdigest())
-        self.assertFalse(ui.log.active)
+        self.assertIsNone(ui.log)
+        self.assertTrue(execution.closed_debug.closed_cleanly)
 
     def test_failed_held_interrupted_transfer_and_pass_agree_with_real_cli(self):
         cases = (('sata-ssd', 0, 'pass'), ('medium-error', 2, 'fail-drive'),
@@ -174,7 +179,8 @@ class QualificationReports(unittest.TestCase):
         self.assertEqual(delivery['status'], 'saved')
         report = json.loads(path.read_text())
         self.assertTrue(report['retention']['late_save'])
-        self.assertTrue(report['retention']['earlier_native_detail_unavailable'])
+        self.assertFalse(report['retention']['earlier_native_detail_unavailable'])
+        self.assertFalse(report['retention']['full_native_bodies_embedded'])
         self.assertIsNone(report['runtime']['source_before_execution'])
         self.assertEqual(execution.runner.history, history)
         self.assertIs(result_model.outcome_assessment(execution.outcome), assessment)
@@ -269,6 +275,16 @@ class QualificationReports(unittest.TestCase):
         with self.assertRaisesRegex(runtime_errors.CheckError, 'exact nonnegative integer'):
             reporting.qualification_report(execution, provenance.source_identity())
 
+    def test_a_late_edit_to_order_or_final_health_cannot_relabel_a_pass(self):
+        _, _, execution = self.run_fixture()
+        source = provenance.source_identity()
+        with mock.patch.object(execution.base_config, "order_ref", "ANOTHER"):
+            with self.assertRaisesRegex(runtime_errors.CheckError, "changed after decision"):
+                reporting.qualification_report(execution, source)
+        execution.outcome.final_health["temperature"] = 99
+        with self.assertRaisesRegex(runtime_errors.CheckError, "changed after decision"):
+            reporting.qualification_report(execution, source)
+
     def test_change_drive_resets_report_destination_and_retained_export_context(self):
         config = models.Config(simulate='sata-hdd', report_path=str(self.base / 'first.json'))
         ui = terminal_ui.UI('never', io.StringIO(), log=journal_store.EvidenceLog())
@@ -298,9 +314,9 @@ class QualificationReports(unittest.TestCase):
         for token, answer in (('Device:', '1\r'), ('Does this model and serial', 'yes\r'),
                               ('Brand/OEM on the physical', '\r'), ('Are all these work-order', 'yes\r'),
                               ('Start this procedure', 'yes\r')):
-            process.wait(token)
+            process.wait(token, seconds=20)
             process.send(answer)
-        process.wait('Completed run')
+        process.wait('Completed run', seconds=60)
         process.send('s\r')
         process.wait('Report destination')
         process.send('\r')
@@ -325,9 +341,9 @@ class QualificationReports(unittest.TestCase):
         for token, answer in (('Device:', '1\r'), ('Does this model and serial', 'yes\r'),
                               ('Brand/OEM on the physical', '\r'), ('Are all these work-order', 'yes\r'),
                               ('Start this procedure', 'yes\r')):
-            process.wait(token)
+            process.wait(token, seconds=20)
             process.send(answer)
-        process.wait('Completed run')
+        process.wait('Completed run', seconds=60)
         process.send('s\r')
         process.wait('Report destination')
         process.send(str(path) + '\r')

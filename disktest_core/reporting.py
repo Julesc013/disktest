@@ -385,6 +385,11 @@ def qualification_report(execution, exported_source, late=False):
     recovery record, or supplies authority. Native bodies are not reconstructed.
     """
     out, runner, config, device = execution.outcome, execution.runner, execution.base_config, execution.device
+    assessment = result_model.outcome_assessment(out)
+    names = ("read_bytes", "written_bytes", "compared_bytes", "persisted_bytes", "full_written_bytes", "full_compared_bytes")
+    counts = {name: getattr(out, name) for name in names}
+    if any(type(value) is not int or value < 0 for value in counts.values()):
+        raise runtime_errors.CheckError("Qualification coverage must contain exact nonnegative integer bytes")
     decision = getattr(execution, "decision", None)
     if decision is not None:
         from . import job_history
@@ -392,11 +397,6 @@ def qualification_report(execution, exported_source, late=False):
             raise runtime_errors.CheckError("Qualification evidence changed after decision")
     elif getattr(execution.ui, "defer_result", False):
         raise runtime_errors.CheckError("Qualification cannot be exported before decision")
-    assessment = result_model.outcome_assessment(out)
-    names = ("read_bytes", "written_bytes", "compared_bytes", "persisted_bytes", "full_written_bytes", "full_compared_bytes")
-    counts = {name: getattr(out, name) for name in names}
-    if any(type(value) is not int or value < 0 for value in counts.values()):
-        raise runtime_errors.CheckError("Qualification coverage must contain exact nonnegative integer bytes")
     ranges = copy.deepcopy(out.coverage)
     current_ranges = copy.deepcopy(out.current_coverage)
     for intervals in list(ranges.values()) + list(current_ranges.values()):

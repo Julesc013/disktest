@@ -115,6 +115,8 @@ def route_rules(version):
         rules.pop("review-change-target", None)
     if version == "0.9.0-rc.10":
         rules.update({
+            "config-valid": ("target-free", 0, "stdout",
+                ("no device selected", "8 (preference file)", "no procedure or prior approval")),
             "rc10-correction-witness": ("synthetic-correction", 0, "stdout", (
                 "SYNTHETIC LOCAL CORRECTION FIXTURE", "Proposed procedure (not yet approved)",
                 "Conditional write domain", "parent bytes 0 through 2147484159 inclusive (2147484160 bytes)",
@@ -202,6 +204,10 @@ def verify_observation(name, status, stdout, stderr, version=None):
         schema = 4 if version == "0.9.0-rc.10" else 3 if text_transcripts(version) else 2
         require(type(doc["schema_version"]) is int and doc["schema_version"] == schema
                 and isinstance(doc["preferences"], dict), "Invalid preference template")
+        if version == "0.9.0-rc.10":
+            expected = dict(read_depth=8, operator_log_dir="", internal_debug_dir="",
+                            recovery_state_dir="", qualification_report_dir="")
+            require(doc["preferences"] == expected, "Preference journey lost or added an explicit setting")
     if scope == "synthetic-observation":
         require(b"Stage 1/" not in stdout, "Inspect/plan started a qualification workload")
     return raw

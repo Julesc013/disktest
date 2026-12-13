@@ -201,7 +201,9 @@ class RC10DeliveryTests(unittest.TestCase):
         self.assertEqual(current["managed-rc10-job-cancel"][1], 130)
 
     def test_rc10_route_requires_schema4_and_rejects_stale_templates(self):
-        current = json.dumps({"schema_version": 4, "preferences": {}}, indent=2) + "\n"
+        values = dict(read_depth=8, operator_log_dir="", internal_debug_dir="",
+                      recovery_state_dir="", qualification_report_dir="")
+        current = json.dumps({"schema_version": 4, "preferences": values}, indent=2) + "\n"
         self.assertEqual(route_verifier.verify_observation("config-template", 0, current.encode(), b"", version=RC10), current.encode())
         old = current.replace("schema_version\": 4", "schema_version\": 3")
         with self.assertRaises(ValueError):

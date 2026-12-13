@@ -137,7 +137,11 @@ def run_capture(destination, text_only=False):
             execute("doctor-controlled-"+mode, base[:-1]+[entry_fixture,"doctor-"+mode,selected],
                     frame_anchors=(("tools", b"not installed"),) if mode=="human" else ())
         execute("config-show", base+["config", "show"]+no)
-        template = execute("config-template", base+["config", "template", "--no-log"])
+        # RC10 templates preserve explicit choices only. Round-trip an
+        # actual queue setting and reset all four paths to account defaults.
+        profile = ["--read-depth", "8", "--operator-log-dir", "", "--internal-debug-dir", "",
+                   "--recovery-state-dir", "", "--qualification-report-dir", ""] if VERSION == "0.9.0-rc.10" else []
+        template = execute("config-template", base+["config", "template", "--no-log"]+profile)
         pref = root/"preferences.json"; pref.write_bytes(template.stdout)
         execute("config-valid", base+["config", "validate", "--preferences-file", pref]+no)
         invalid = root/"invalid.json"; invalid.write_text('{"schema_version":2,"preferences":{"read_depth":-1}}\n')

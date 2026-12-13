@@ -2378,7 +2378,7 @@
             "[baseline: auto]",
             "PROHIBITED One full zero write with persistence [zero: auto]",
             "OFF One full logical read [read: off]",
-            "Turning a required test off leaves HOLD INCOMPLETE"
+            "Turning a required test off leaves DISKTEST ERROR — INCOMPLETE"
           ]
         }
       ],
@@ -2855,7 +2855,7 @@
           "tokens": [
             "Evidence log failed",
             "No later workload is authorized",
-            "Result: HOLD — Evidence incomplete"
+            "Result: DISKTEST ERROR — Evidence incomplete"
           ]
         }
       ],
@@ -3664,7 +3664,7 @@
           "case": "managed-rc10-job-cancel",
           "frame": "managed-rc10-job-cancel-result.png",
           "tokens": [
-            "HOLD — Testing interrupted; coverage is incomplete",
+            "DISKTEST ERROR — Testing interrupted; coverage is incomplete",
             "Full readback: not established",
             "Still required"
           ]
@@ -3791,7 +3791,7 @@
           "frame": "journal-fault-final-close-sync-conclusion.png",
           "tokens": [
             "LOG FINALIZATION FAILED",
-            "Result: HOLD — Evidence incomplete",
+            "Result: DISKTEST ERROR — Evidence incomplete",
             "Keep the partial log"
           ]
         },
@@ -3801,7 +3801,7 @@
           "frame": "journal-fault-segment-close-sync-conclusion.png",
           "tokens": [
             "Evidence log failed",
-            "Result: HOLD — Evidence incomplete",
+            "Result: DISKTEST ERROR — Evidence incomplete",
             "Keep the partial log"
           ]
         }
@@ -3816,6 +3816,15 @@
           "case": "output-debug",
           "frame": "output-debug-conclusion.png",
           "tokens": [
+            "\"decision_id\":",
+            "\"result_guidance\":"
+          ]
+        },
+        {
+          "catalog": "startup",
+          "case": "output-debug",
+          "frame": "output-debug-finish.png",
+          "tokens": [
             "\"kind\":\"invocation.finish\"",
             "\"exit_before_delivery\":0"
           ]
@@ -3826,7 +3835,7 @@
           "frame": "debug-rejected-80x40-rejected.png",
           "tokens": [
             "Redirect",
-            "HOLD"
+            "DISKTEST ERROR"
           ]
         },
         {
@@ -3924,6 +3933,15 @@
           "catalog": "startup",
           "case": "output-debug",
           "frame": "output-debug-conclusion.png",
+          "tokens": [
+            "\"decision_id\":",
+            "\"result_guidance\":"
+          ]
+        },
+        {
+          "catalog": "startup",
+          "case": "output-debug",
+          "frame": "output-debug-finish.png",
           "tokens": [
             "\"kind\":\"invocation.finish\""
           ]

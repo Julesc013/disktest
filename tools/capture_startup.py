@@ -296,7 +296,7 @@ def cases():
     for verbosity in ("concise", "normal", "verbose", "debug"):
         if verbosity == "debug":
             add("output-debug", rows=24, interactive=False, expected=0, redirected=True,
-                extra=("--output", "debug"), images=("conclusion",))
+                extra=("--output", "debug"), images=("finish", "conclusion"))
         else:
             add("output-" + verbosity, rows=24, script=settings,
                 extra=("--output", verbosity), images=("settings", "start", "conclusion"))
@@ -828,6 +828,16 @@ def frame_offsets(raw, prompts):
         end = raw.find(b"\n", protected)
         if end >= 0:
             frames["protected-open"] = end + 1
+    # The invocation ends before journal closure. The independently
+    # committed result can fill the whole terminal after this event.
+    if raw.startswith(b"{") and b'"kind":"invocation.finish"' in raw:
+        end = 0
+        for line in raw.splitlines(keepends=True):
+            end += len(line)
+            if b'"kind":"invocation.finish"' in line and json.loads(line).get("kind") == "invocation.finish":
+                if "finish" in frames:
+                    raise RuntimeError("Multiple invocation endings in one capture")
+                frames["finish"] = end
     frames["conclusion"] = len(raw)
     return frames
 

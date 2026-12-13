@@ -27,6 +27,37 @@ The writer changes files before 100,000 records or 128 MiB per file. A record re
 
 The live intent check estimates required space for pending bytes, active actors, a new request, closure and the decision. It also checks available inodes when the filesystem reports a finite count. Other writers can still consume that space. The check supplies no exclusive reservation. Segmentation currently applies to job records. It does not guarantee enough space for separate activity and Debug files or for arbitrarily large individual records.
 
+### Checking a batch handover
+
+From a development checkout, run the following offline check as the ordinary owner of the retained job files. Supply a previously collected roster and an independent account of custody. The tool opens only job histories and their associated decisions. It sends no device commands.
+
+```sh
+python3 -I -S -B tools/verify/handover.py /absolute/private/jobs < handover.json
+```
+
+The input is a UTF-8 JSON object up to 2 MiB. The three fields are required. The example shows one externally reported loss before a receipt could be collected. Use actual request and job identities from the original roster. Changing the example to a real job ID does not establish a loss.
+
+```json
+{
+  "requests": [{"id": "first"}],
+  "observations": [
+    {"id": "first", "job_id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "custody": "lost", "witness": "exercise-1"}
+  ],
+  "investigations": {
+    "first": {
+      "incident": "exercise-1", "first_divergence": "process disappeared",
+      "containment": "isolate work", "owner": "exercise reviewer", "next": "reconcile process custody"
+    }
+  }
+}
+```
+
+Each request has a unique `id`. A new attempt adds a row with `retry_of` referencing an earlier request and a distinct job. Give each observed request one 32-character lowercase hexadecimal `job_id`, one `witness` and a `custody` of `settled`, `active`, `lost` or `unknown`. Active work needs a supervisor, a `next_check` and an incomplete job. A STOP needs a verified decision and an independent `restriction` of `authority`, `procedure` or `safety`. The observer supplies these assertions. This offline reader cannot establish their truth or freshness.
+
+Missing or unknown custody stays unaccounted. Conflicts or invalid job evidence are disputed. A witnessed loss with no decision counts once as an automation error. Missing investigation fields appear in `investigation_gaps`. Each error stays in `open_errors` until the five investigation fields in the example plus `cause`, `prevention` and `retest` are populated. Check those references independently. A valid audit prints a JSON report and exits 1 for gaps or open errors, otherwise 0. A rejected input fails without a report. No exit, report or historical coverage authorizes operations, clears a batch for stock or approves release.
+
+**Interruption evidence.** A command with recorded intent stays outstanding until a matching settlement proves its state. A successful historical observation needs an ordered admission and launch, matching arguments, one target epoch and matching terminal status. An explicit refusal before launch is distinct from an uncertain spawn. An unrecognized local worker terminal state cannot clear custody. A partial history remains historical even when some of its individual observations were successful.
+
 ## Format and authority
 
 The format is `document_type: disktest-qualification`, `schema_version: 2`. Consumers must check both fields. This is separate from the existing doctor JSON stream and the private settings-recovery format. A report cannot be used to restore approval, resume workers, grant coverage or authorize another target. No new JSON stream is emitted on standard output. Help, doctor, plan-only and other information-only calls do not become qualification runs. A plan-only or unstarted target session has no procedure assessment to export and creates no qualification file.

@@ -14,6 +14,10 @@
 - [x] T10-43–44 · Retain reviewed diagnostics after corroborated initial ATA rejection and preserve both target identities on a replacement refusal.
 - [x] T10-57 · Bind the prepared assessment to the job chain. Reconcile a lost publisher reply without a second publication. Reject altered decision, missing receipt and changed-mode controls.
 - [ ] Extend T10-43–46 and T10-55 to delayed observation, many regions, relapse and shared-controller pressure. Complete T10-44 and T10-57 across all interruptions and delivery routes.
+- [x] R10-27 / T10-47 · Replay seven synthetic interruption prefixes, reject missing, reordered and mismatched dispatch records, and preserve uncertain actor custody.
+- [ ] R10-27 / T10-47 · Reconcile the remaining effect boundaries, worker survival, persistence, crash and restart cases on the frozen input. Never replay a write from historical authority.
+- [x] R10-38 / T10-58 · [Reconcile an external roster](docs/QUALIFICATION_REPORT.md#checking-a-batch-handover) with independent custody and retained decisions. Keep the initial failed request after a successful retry.
+- [ ] R10-38 / T10-58 · Capture requests independently before launch, verify live supervisors and reconcile cause, containment, prevention and retest evidence in production.
 - [x] R10-39 / T10-59 · Close the original warning occurrence by finding and source command. Retain independent notices with identical human text.
 - [ ] R10-39 / T10-59 · Reconcile the [worker handoff](docs/0.9.0/rc10/CONTINUATION-PLAN.md#integration-handoff) against live work. Freeze the approved rows, shadow decisions, explain divergences and retire competing logic as each replacement takes over.
 - [x] R10-29, R10-40 · Preserve slow CLI cases and reconcile nested software test discovery with independently collected IDs.

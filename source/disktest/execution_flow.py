@@ -1297,6 +1297,10 @@ class Execution:
                 "round": item.rounds, "round_limit": self.fault_budget.round_limit(item),
                 "remaining_seconds": self.fault_budget.remaining(item)}
         info.update(extra)
+        if item.linked:
+            info.update(trend=item.trend, linked_incidents=[
+                {"id": row.identifier, "trend": row.trend, "range_start": row.start,
+                 "range_bytes": row.end - row.start} for row in item.linked])
         self.ui.event("incident.transition", info, "debug")
         self.current_incident = item
 
@@ -1497,7 +1501,7 @@ class Execution:
         sample = incidents.Sample(0, 0, result.provenance.command_id, "exact" if valid else "error")
         window = incidents.Window(recipe, number, (sample,), separation)
         item.windows.append(window)
-        item.trend = incidents.trend(item.windows, disqualified=self.outcome.media_failed)
+        item.trend = item.observed_trend(disqualified=self.outcome.media_failed)
         self.ui.event("incident.window-observed", {"id": item.identifier, "number": number,
             "sample": dataclasses.asdict(sample), "counts": incidents.exposure_counts(window),
             "trend": item.trend}, "debug")

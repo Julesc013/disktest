@@ -146,6 +146,31 @@ class AdmissionTests(unittest.TestCase):
         self.assertEqual(merged.sources, ["source-I001", "source-I002", "source-I003"])
         self.assertFalse(b.eligibility(merged, write=True).allowed)
 
+    def test_new_observations_cannot_silently_drop_a_linked_relapse_from_the_transition(self):
+        from types import SimpleNamespace
+        from unittest.mock import patch
+        from disktest import execution_flow
+        flow = execution_flow.Execution(*environment("hpe-hdd"))
+        epoch = flow.evidence.target.epoch
+        budget = flow.fault_budget
+        first = budget.incident(epoch, 0, 4096, 16384)
+        second = budget.incident(epoch, 8192, 4096, 16384)
+        second.trend = "relapse"
+        merged = budget.incident(epoch, 2048, 8192, 16384)
+        recipe = incidents.Exposure(epoch, "path", 1, "read", "direct", "steady", 512, ((0, 4096),))
+        clean = [(SimpleNamespace(provenance=SimpleNamespace(command_id=x)), True) for x in ("A", "B")]
+        with patch.object(flow, "fault_read_attempt", side_effect=clean), patch.object(flow.ui, "event") as event:
+            flow.check_suspect_range(merged, None, None, recipe)
+            flow.check_suspect_range(merged, None, None, recipe, "disjoint")
+            flow.incident_notice(merged, "unresolved", "Independent attribution remains open")
+        self.assertEqual(incidents.trend(first.windows), "stable-candidate")
+        self.assertEqual(merged.trend, "relapse")
+        name, data, level = event.call_args.args
+        self.assertEqual((name, level, data["id"], data["trend"]),
+                         ("incident.transition", "debug", first.identifier, "relapse"))
+        self.assertEqual(data["linked_incidents"], [{"id": second.identifier, "range_start": 8192,
+                                                     "range_bytes": 4096, "trend": "relapse"}])
+
     def test_foreign_copied_and_absorbed_incidents_cannot_spend(self):
         import copy
         first = incidents.Budget(models.Config())

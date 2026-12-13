@@ -27,6 +27,18 @@ def read_restrictions(config):
 
 
 
+@dataclass(frozen=True)
+class LinkedObservations:
+    """Retired comparison series. Numbers remain local to the original recipe."""
+    identifier: str
+    start: int
+    end: int
+    trend: str
+    sources: tuple
+    windows: tuple
+    refinements: tuple
+
+
 @dataclass
 class Incident:
     identifier: str
@@ -46,6 +58,26 @@ class Incident:
     trend: str = "initial"
     refinements: list = field(default_factory=list)
     ordinal: int = 0
+    linked: List[LinkedObservations] = field(default_factory=list)
+
+    def observed_trend(self, *, disqualified=False):
+        current = trend(self.windows, disqualified=disqualified)
+        if not self.linked:
+            return current
+        # Overlap joins resource accounting, never populations or rates.
+        signals = {current, self.trend, *(row.trend for row in self.linked)}
+        if "adverse" in signals:
+            return "adverse"
+        return "relapse" if "relapse" in signals else "incomparable"
+
+    def retain_series(self, other):
+        inherited = {source for row in other.linked for source in row.sources}
+        self.linked.append(LinkedObservations(
+            other.identifier, other.start, other.end, other.trend,
+            tuple(s for s in other.sources if s not in inherited),
+            tuple(other.windows), tuple(other.refinements)))
+        self.linked.extend(other.linked)
+        self.trend = self.observed_trend()
 
 
 class Budget:
@@ -73,6 +105,7 @@ class Budget:
             # under the first region's cheaper allowance.
             item.ordinal = max(r.ordinal for r in overlaps)
             for other in overlaps[1:]:
+                item.retain_series(other)
                 item.rounds += other.rounds
                 item.writes += other.writes
                 item.subrequests += other.subrequests
@@ -153,6 +186,8 @@ class Budget:
 
     def eligibility(self, item, write=False):
         remaining = self.remaining(item, write=write)
+        if write and item.linked:
+            return dispatch.Eligibility("merged-evidence", "Joined regions lack a single isolated correction proof")
         if not self._region_allowed(item, write):
             return dispatch.Eligibility("region-limit", "Region exceeds the approved investigation scope")
         if remaining <= 0:
@@ -173,7 +208,7 @@ class Budget:
         The native gate sees the write round and first request already spent.
         """
         self._require_live(item)
-        if (type(siblings) is not int or siblings not in (1, 2) or
+        if (item.linked or type(siblings) is not int or siblings not in (1, 2) or
                 item.writes != int(charged) or self.entered is None or
                 not self._region_allowed(item, True) or self.remaining(item, write=True) <= 0):
             return False

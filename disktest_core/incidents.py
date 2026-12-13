@@ -1,15 +1,25 @@
 """Bounded incident accounting. No target authority is created here."""
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, fields
 import contextlib
 import time
 from typing import List
 
-from . import runtime_errors
+from . import models, runtime_errors
 
 LIMITS = {"fault_rounds": 10, "fault_write_rounds": 10, "fault_incident_seconds": 1800,
           "fault_regions": 64, "fault_total_seconds": 14400}
 STABILITY = 3
 MAX_SUBREQUESTS = 64
+READ_CEILINGS = ("fault_incident_seconds", "fault_total_seconds", "fault_regions")
+DEFAULTS = {item.name: item.default for item in fields(models.ProcedureSelections) if item.name in LIMITS}
+
+
+def read_restrictions(config):
+    """An explicitly chosen number remains binding even at the old default."""
+    origins = getattr(config, "_selection_origins", {})
+    return tuple(key for key in READ_CEILINGS if config.recovery != "auto"
+                 or key in origins or getattr(config, key) != DEFAULTS[key])
+
 
 
 @dataclass
@@ -29,11 +39,13 @@ class Incident:
     correction_range: tuple = ()
     windows: list = field(default_factory=list)
     trend: str = "initial"
+    ordinal: int = 0
 
 
 class Budget:
     """One overlapping-region/run-wide budget, including elapsed guard time."""
     def __init__(self, config, clock=time.monotonic):
+        self.restrictions = read_restrictions(config)
         self.limits = {k: getattr(config, k) for k in LIMITS}
         if any(type(v) is not int or not 0 <= v <= LIMITS[k] for k,v in self.limits.items()):
             raise runtime_errors.CheckError("Fault-recovery limits exceed their bounded contract")
@@ -60,7 +72,7 @@ class Budget:
             return item
         self.opened += 1
         item = Incident("I%03d" % self.opened, epoch, start, end,
-                        self.clock() + self.limits["fault_incident_seconds"])
+                        self.clock() + self.limits["fault_incident_seconds"], ordinal=self.opened)
         self.regions.append(item)
         return item
 
@@ -75,14 +87,23 @@ class Budget:
             self.total += max(0.0, self.clock() - self.entered)
             self.entered = None
 
-    def remaining(self, item):
+    def remaining(self, item, write=False):
         now = self.clock()
         elapsed = max(0.0, now - self.entered) if self.entered is not None else 0.0
-        return max(0.0, min(item.deadline - now,
-                            self.limits["fault_total_seconds"] - self.total - elapsed))
+        # A supervised Auto observation can be scheduled after an arbitrarily
+        # long queue delay. Never refresh a correction or selected ceiling.
+        bounded = write or item.writes > 0
+        remaining = self.limits["fault_incident_seconds"]
+        if bounded or "fault_incident_seconds" in self.restrictions:
+            remaining = min(remaining, item.deadline - now)
+        if bounded or "fault_total_seconds" in self.restrictions:
+            remaining = min(remaining, self.limits["fault_total_seconds"] - self.total - elapsed)
+        return max(0.0, remaining)
 
     def available(self, item, write=False):
-        return (self.opened <= self.limits["fault_regions"] and self.remaining(item) > 0
+        bounded = write or item.writes > 0 or "fault_regions" in self.restrictions
+        return ((not bounded or item.ordinal <= self.limits["fault_regions"])
+                and self.remaining(item, write=write) > 0
                 and item.rounds < self.limits["fault_rounds"]
                 and (not write or item.writes < self.limits["fault_write_rounds"])
                 and item.subrequests < MAX_SUBREQUESTS)

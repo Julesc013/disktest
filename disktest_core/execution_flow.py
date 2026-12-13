@@ -1330,6 +1330,9 @@ class Execution:
         """Dispatch one bounded same-effect read, with no recursive recovery."""
         cmd = surface_recovery.incident_subread(original.argv, self.device.logical, start, length)
         self.fault_budget.charge(item)
+        # Each authorized observation still has a finite dispatch deadline.
+        # Explicit incident and run bounds are charged across all such turns.
+        route.deadline_monotonic = time.monotonic() + self.fault_budget.remaining(item)
         self.incident_notice(item, "checking", "Verifying the affected read range", next_action="Fresh exact read")
         result = self.recovery.dispatch(route, cmd,
             lambda: self.runner.run(cmd, timeout=self.fault_budget.request(item, 600)),

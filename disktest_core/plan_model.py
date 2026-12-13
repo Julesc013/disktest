@@ -8,6 +8,7 @@ from . import admission
 from . import command_builders
 from . import constants
 from . import disk_health
+from . import incidents
 from . import models
 from . import operation_catalog
 from . import policy_rules
@@ -684,6 +685,7 @@ def plan_fingerprint(device, config, policy=None, steps=None):
         "steps": [dataclasses.asdict(step) for step in steps],
         "local_remedy_envelope": local_remedy_envelope(device, config, policy, steps),
         "parameters": models.material_parameters(config),
+        "read_restrictions": incidents.read_restrictions(config),
         "overrides": config.step_overrides, "step_parameters": config.step_parameters,
         "backends": config.command_backends, "tool_features": config.tool_features,
         "commands": [[row.argv for row in stage.rows] for stage in command_plan(device, config, policy, steps)],

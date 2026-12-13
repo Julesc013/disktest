@@ -294,7 +294,16 @@ def print_plan(device, config, policy, steps, ui, commands=False, proposal=False
         elif config.recovery == "stop":
             ui.text("Stop recovery is selected. Optional recovery and ownership waits are disabled.", role="warning")
         if config.recovery != "stop" and any(step.key in ("read", "zero", "compare", "front", "tail") for step in steps):
-            ui.field("Fault investigation", "%d rounds (%d local write rounds max, if approved), %d regions; %d s/region / %d s total" %
+            from . import incidents
+            restrictions = incidents.read_restrictions(config)
+            if config.recovery == "auto":
+                limits = ", ".join(name.replace("fault_", "").replace("_", " ") + "=" + str(getattr(config, name))
+                                   for name in restrictions)
+                ui.field("Read investigation", "Each request is supervised. " +
+                         ("Selected limits apply to " + limits if limits else
+                          "Queue delay and later regions do not expire earlier observations."),
+                         role="secondary", minimum="normal")
+            ui.field("Fault investigation", "%d rounds (%d local write rounds max, if approved), correction limits %d regions, %d s/region / %d s total" %
                      (config.fault_rounds, min(config.fault_rounds, config.fault_write_rounds), config.fault_regions,
                       config.fault_incident_seconds, config.fault_total_seconds), role="secondary", minimum="normal")
         limit, reason = disk_health.temperature_limit(device, config)

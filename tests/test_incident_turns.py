@@ -50,3 +50,32 @@ class IncidentTurnTests(unittest.TestCase):
         self.assertFalse(b.available(regions[0]))
         with self.assertRaises(runtime_errors.CheckError):
             b.request(regions[0], 10)
+
+    def test_real_synthetic_read_reaches_late_region_but_cannot_expand_a_selected_limit(self):
+        from disktest_core import execution_flow
+        from test_rc10_recovery import ReadFaultRunner
+        for explicit in (False, True):
+            with self.subTest(explicit=explicit):
+                device, config, runner, probe, ui = environment("hpe-hdd", ReadFaultRunner)
+                if explicit:
+                    settings.record_origin(config, "fault_regions", "invocation")
+                    plan_model.approve_plan(device, config)
+                flow = execution_flow.Execution(device, config, runner, probe, ui)
+                now = [1.]
+
+                class Delayed(incidents.Budget):
+                    def incident(self, *args):
+                        region = super().incident(*args)
+                        if len(self.regions) == 33:
+                            now[0] += 901
+                        return region
+
+                flow.fault_budget = Delayed(config, clock=lambda: now[0])
+                for index in range(32):
+                    flow.fault_budget.incident(flow.evidence.target.epoch, index * 4096, 4096, device.size)
+                outcome = flow.execute()
+                self.assertFalse(outcome.internal_errors)
+                self.assertEqual(len(flow.fault_budget.regions), 33)
+                self.assertEqual("read" in outcome.completed, not explicit)
+                self.assertIn("post", outcome.completed)
+                self.assertFalse(any("if=/dev/zero" in argv for argv in runner.history))

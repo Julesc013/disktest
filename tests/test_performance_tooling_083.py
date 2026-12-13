@@ -90,6 +90,24 @@ class ProfileBoundaryTests(unittest.TestCase):
                 with self.assertRaisesRegex(profile.ProfileError, "reviewed immutable"):
                     profile.baseline_source(ROOT, "v0.8.5")
 
+    def test_historical_git_reader_is_independent_of_the_current_package_filter(self):
+        import build_release
+        files = {"disktest.py": b"historical launcher", "disktest_core/version.py": b"old version",
+                 "disktest_core/engine.py": b"old engine"}
+        objects = {name: str(i) * 40 for i, name in enumerate(files, 1)}
+        blobs = {objects[name]: content for name, content in files.items()}
+        listing = b"".join(("100644 blob %s\t%s\0" % (oid, name)).encode() for name, oid in objects.items())
+        with mock.patch.object(build_release, "git", return_value=listing), \
+                mock.patch.object(build_release, "read_git_blobs", return_value=blobs):
+            self.assertEqual(profile.read_baseline_files(ROOT, "a" * 40), files)
+        for path in ("run.py", "source/disktest/version.py", "disktest_core/../escape.py",
+                     "disktest_core/__pycache__/engine.pyc", "disktest_core/tool.sh"):
+            extra = ("100644 blob %s\t%s\0" % (objects["disktest.py"], path)).encode()
+            with self.subTest(path=path), mock.patch.object(build_release, "git", return_value=listing + extra), \
+                    mock.patch.object(build_release, "read_git_blobs", return_value=blobs), \
+                    self.assertRaises(profile.ProfileError):
+                profile.read_baseline_files(ROOT, "a" * 40)
+
     def test_packaged_baseline_binds_every_member_not_only_the_launcher(self):
         # Use a disposable synthetic package to prove the binding independently
         # of whether a downloaded source ZIP contains a Git checkout.

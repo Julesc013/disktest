@@ -313,6 +313,8 @@ class JobHistory:
                 decision_record.check_target(data["payload"], self.target_epoch, data["target_epoch"])
                 payload["observed_epoch"] = data["target_epoch"]
                 payload["target_epoch"] = self.target_epoch
+            if kind == "local.settled":
+                _check_local_terminal(payload)
             if kind in ("command.intent", "local.intent"):
                 # The independent directory guard is followed immediately
                 # by the durable append. Its writer rechecks the held file
@@ -601,6 +603,43 @@ def _complement(intervals, start, end):
     return missing
 
 
+@dataclasses.dataclass
+class _HistoricalCommand:
+    """Keep dispatch context only until the matching actor settles."""
+    epoch: str
+    argv: list
+    phase: str = "intent"
+    observation: tuple = ()
+
+    def advance(self, kind, payload):
+        if payload.get("target_epoch") != self.epoch:
+            raise runtime_errors.CheckError("Historical command crossed target epochs")
+        if kind == "command.admitted" and self.phase == "intent":
+            self.phase = "admitted"
+            return
+        if kind == "command.launch" and self.phase == "admitted":
+            self.phase = "launched"
+            return
+        if kind not in ("observation.terminal", "command.settled"):
+            raise runtime_errors.CheckError("Historical command admission or launch is out of order")
+        state, status = payload.get("actor_state"), payload.get("status")
+        if type(status) is not int or state not in ("terminated", "not-launched", "unobserved"):
+            raise runtime_errors.CheckError("Historical command has an invalid terminal state")
+        if kind == "observation.terminal":
+            if (self.phase == "observed" or payload.get("argv") != self.argv
+                    or (state == "terminated") != (self.phase == "launched")):
+                raise runtime_errors.CheckError("Historical observation disagrees with command or launch")
+            self.observation = state, status
+            self.phase = "observed"
+        elif self.observation != (state, status):
+            raise runtime_errors.CheckError("Historical settlement lacks its matching terminal observation")
+
+
+def _check_local_terminal(payload):
+    if payload.get("status") not in ("completed", "not-completed", "not-launched"):
+        raise runtime_errors.CheckError("Local worker settlement has an unknown state")
+
+
 class HistoricalCoverage:
     """Reconcile historical receipt references without trusting old effects.
 
@@ -779,8 +818,8 @@ def inspect_job(path, identity, *, device=None, simulated=False, include_sample=
             sequence, digest, torn = 0, INITIAL_HASH, False
             header, closure, historical = None, None, None
             final_health = post_proof = None
-            commands, local = set(), set()
-            seen_commands, seen_local, launched = set(), set(), set()
+            commands, local = {}, set()
+            seen_commands, seen_local = set(), set()
             accepted, verified_bytes = 0, 0
             coverage_events, stage_terminals = [], []
             active_stage = ""
@@ -833,24 +872,24 @@ def inspect_job(path, identity, *, device=None, simulated=False, include_sample=
                         key = payload.get("command_id")
                         if not isinstance(key, str) or not key or key in seen_commands:
                             raise runtime_errors.CheckError("Job command intent identity is invalid")
-                        commands.add(key)
+                        argv = payload.get("argv")
+                        if not isinstance(argv, list) or not argv or any(not isinstance(v, str) for v in argv):
+                            raise runtime_errors.CheckError("Job command intent arguments are invalid")
+                        commands[key] = _HistoricalCommand(payload.get("target_epoch"), argv)
                         seen_commands.add(key)
-                    elif kind == "command.launch":
+                    elif kind in ("command.admitted", "command.launch", "observation.terminal", "command.settled"):
                         key = payload.get("command_id")
-                        if key not in commands or key in launched:
-                            raise runtime_errors.CheckError("Job launch lacks a unique intent")
-                        launched.add(key)
+                        if not isinstance(key, str) or key not in commands:
+                            raise runtime_errors.CheckError("Job command evidence lacks an outstanding intent")
+                        commands[key].advance(kind, payload)
+                        if kind == "observation.terminal":
+                            historical.observation(payload, commands)
+                        elif kind == "command.settled":
+                            historical.settle(payload)
+                            if payload["actor_state"] in ("terminated", "not-launched"):
+                                del commands[key]
                     elif kind == "target.context":
                         historical.target(payload)
-                    elif kind == "observation.terminal":
-                        historical.observation(payload, commands)
-                    elif kind == "command.settled":
-                        key = payload.get("command_id")
-                        if key not in commands:
-                            raise runtime_errors.CheckError("Job settlement lacks an outstanding intent")
-                        historical.settle(payload)
-                        if payload.get("actor_state") in ("terminated", "not-launched"):
-                            commands.remove(key)
                     elif kind == "local.intent":
                         key = payload.get("activity_id")
                         if not isinstance(key, str) or not key or key in seen_local:
@@ -861,6 +900,7 @@ def inspect_job(path, identity, *, device=None, simulated=False, include_sample=
                         key = payload.get("activity_id")
                         if key not in local:
                             raise runtime_errors.CheckError("Local settlement lacks an outstanding intent")
+                        _check_local_terminal(payload)
                         local.remove(key)
                     elif kind == "health.final":
                         final_health = payload

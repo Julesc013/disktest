@@ -91,3 +91,18 @@ class HistoryCustodyTests(unittest.TestCase):
         for status in ("reaping", "", None):
             with self.subTest(status=status), self.assertRaises(runtime_errors.CheckError):
                 self.inspect(rows + [{"kind": "local.settled", "payload": {"activity_id": "pending", "status": status}}])
+
+    def test_prelaunch_refusal_and_uncertain_spawn_have_different_custody(self):
+        for actor in ("not-launched", "unobserved"):
+            rows = self.records[:self.index["command.intent"] + 1]
+            if actor == "unobserved":
+                rows.append(self.records[self.index["command.admitted"]])
+            for kind in ("observation.terminal", "command.settled"):
+                terminal = copy.deepcopy(self.records[self.index[kind]])
+                terminal["payload"].update(status=125, actor_state=actor, complete=False)
+                rows.append(terminal)
+            with self.subTest(actor=actor):
+                report = self.inspect(rows)
+                self.assertEqual(self.key in report["outstanding_commands"], actor == "unobserved")
+                self.assertFalse(report["accepted_runtime_coverage"] or report["operation_authorization"])
+                self.assertIsNone(report["decision"])

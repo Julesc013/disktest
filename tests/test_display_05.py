@@ -300,6 +300,18 @@ class LiveProgressTests(unittest.TestCase):
         self.assertEqual(len(screen.getvalue().splitlines()), 4)
         self.assertIn("finished", screen.getvalue())
 
+    def test_observed_count_can_refresh_at_the_runner_heartbeat_interval(self):
+        ui = terminal_ui.UI("never", self.terminal.stream)
+        with mock.patch.object(time, "monotonic", return_value=100):
+            ui.transfer(100, 1000, 1, force=True)
+        with mock.patch.object(time, "monotonic", return_value=100.2):
+            ui.heartbeat("too soon", transfer_quiet=.3)
+        with mock.patch.object(time, "monotonic", return_value=100.5):
+            ui.heartbeat("100/1000 B reported; result pending", transfer_quiet=.3)
+        output = self.terminal.read()
+        self.assertNotIn("too soon", output)
+        self.assertIn("100/1000 B reported; result pending", output)
+
     def test_recent_transfer_observation_suppresses_duplicate_waiting_heartbeat(self):
         ui = terminal_ui.UI("never", self.terminal.stream)
         with mock.patch.object(time, "monotonic", return_value=100):

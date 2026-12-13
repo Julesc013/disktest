@@ -51,3 +51,12 @@ assert "disktest_core" not in sys.modules
                                 capture_output=True, text=True, timeout=20)
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(Path(result.stdout.strip()).resolve(), ROOT / "source/disktest/__init__.py")
+
+    def test_correction_capture_runs_in_isolation_outside_checkout(self):
+        with tempfile.TemporaryDirectory() as cwd:
+            result = subprocess.run([sys.executable, "-I", "-S", "-B",
+                                     str(ROOT / "tools/capture_rc10_correction.py")],
+                                    cwd=cwd, capture_output=True, text=True, timeout=30)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("Verified correction range", result.stdout)
+        self.assertIn("original incident retained", result.stdout)

@@ -14,7 +14,15 @@ DiskTest distinguishes a paused owned worker, a recoverable native interruption 
 
 Startup inventory preferences are invocation-only. The reviewed saved-run recovery field schema does not serialize or reapply them, and older recordings retain their original selection meanings.
 
-**Review restored settings.** In the integrated RC10 source a historical proposal can replace current guard and deadline selections. Verify the effective limits before approval. See the [reproduction](0.9.0/rc10/CONTINUATION-AUDIT.md#settings-restoration) and [planned precedence](0.9.0/rc10/README.md#defaults-and-side-effects).
+**Review restored settings.** Current explicit guard and recovery selections take priority over historical suggestions. Check the [effective values and their origins](0.9.0/rc10/README.md#defaults-and-side-effects) before approval. Old records may lack selection origins.
+
+## A read fails repeatedly
+
+A settled generic read error or credible short transfer can leave a suspected interval inside a larger unproved request. A byte count alone earns no coverage. DiskTest can recheck that interval using the same operation and prove the surrounding bytes independently. A comparison still needs current persisted data and the original expected pattern.
+
+If the first two confirmations both fail, DiskTest checks whether a different read is useful and permitted. It can prove one outside range, revalidate the path and health, then test the suspect range in two aligned pieces. These probes earn no coverage. Recovery still requires three fresh whole-range confirmations, an independent outside control, a later exact challenge and matching health and command records. The sequence needs enough room for both outside checks and enough remaining allowance. It cannot authorize a write.
+
+With a persistent failure or a relapse, look for the unverified interval and the last successful independent work. A clean sibling cannot clear the gap. A selected recovery limit still applies. An isolated NVMe firmware temperature indication is advisory with guards off, including during this verification. Other health failures and explicit thermal protection still apply.
 
 ## Recover a settled surface interruption
 

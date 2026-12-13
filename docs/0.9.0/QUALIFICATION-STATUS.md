@@ -1,6 +1,10 @@
 # DiskTest 0.9.0 candidate qualification status
 
-## RC10 continuation requirements open · 13 December 2026 AEDT
+## RC10 unattended completion open · 13 December 2026 AEDT
+
+[Baseline 4bffa91](https://github.com/Julesc013/disktest/actions/runs/49056930920) passed its existing software workflow. The [overnight review](rc10/OVERNIGHT.md) reproduces premature exits across the full range of incident round settings and shows why classifying a drive alone does not establish coverage. Unclassified jobs and unexamined reachable intervals remain operational failures. The new unattended coordinator, U01–U12, elapsed soak and subsequent candidate qualification are open. No hardware credit is claimed.
+
+## Earlier RC10 continuation requirements · 13 December 2026 AEDT
 
 [Integrated a508242](rc10/QUALIFICATION-a508242.md) passed the previous software qualification including all nine Python suites and the twelve userspaces. The new [investigation audit](rc10/CONTINUATION-AUDIT.md) shows that some cases stop before useful follow-up, and that one late failure can leave valid independent observations without stage credit. Apply the [new acceptance tests](rc10/CONTINUATION-VALIDATION.md) to the revised execution model. A planning or characterization commit cannot close these requirements. G1–G9 remain open. The physical evaluation follows prerelease publication.
 

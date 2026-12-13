@@ -58,6 +58,10 @@ flowchart TD
 
 The diagram describes decision flow, not automatic permission to repeat a command. Every recovery branch has its own permitted effects and evidence conditions. Unknown write effects, changed identity, active consumers, or surviving workers do not take the normal continuation route.
 
+The procedure registry distinguishes proof from order. An approved row carries its successful prerequisites and a separate `after` tuple of applicable earlier operations that must have settled. The two scratch consumers can settle independently. Teardown follows both, including failed consumers. Final health follows material work and precedes any approved detach. The scheduler resolves equal choices in catalogue order. A separate check rejects a normal dispatch or omission inconsistent with the pending set, current evidence or proof obligations before the handler runs.
+
+Shared test setup lives in `tests/support/`. Test modules own expectations. Static discovery and actual discovery must agree on the complete ID set, and the fixture ownership tests check case imports and the inputs to the terminal capture receipts.
+
 Interactive and argument-based invocations enter the same planner and executor. Public users do not choose an internal `hdd`, `ssd`, `metadata`, or `inventory` profile. Those names describe an automatically derived procedure family inside the code. Editing a step changes the proposed plan; it does not rewrite the facts about the disk or prove a skipped requirement.
 
 ## 3. The objects and their authority

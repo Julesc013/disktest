@@ -2,6 +2,14 @@
 
 The RC10 job-history route records supervised intent, actor settlement and exact accepted/invalidation evidence in a private persistent off-target file independent of optional activity logging. Restart remains deliberately settings-only. [The broader incident recovery specification](0.9.0/rc10/RECOVERY-AND-VERDICTS.md) and the current qualification receipts remain the authority on the completeness of individual remediation routes.
 
+### Sharing a controller
+
+When the Linux device path identifies a common adapter, participating jobs take turns issuing incident probes on that adapter. Live transfers on other adapters continue independently. The waiting job keeps observing its own target and must pass its own custody and dispatch checks after admission. A queue position grants no device authority. An inherited worker ticket can remain occupied after the parent exits. Inspect the worker before attempting to take over the device. Never delete a live ticket to accelerate another job.
+
+The adapter key comes from the nearest PCI ancestor or a local SCSI host in the system device path. An unavailable key leaves controller sharing unknown. This mechanism does not pace ordinary transfers, establish which device caused a fault or arbitrate other hosts and unrelated programs.
+
+### Recovering an operation
+
 DiskTest distinguishes a paused owned worker, a recoverable native interruption within an approved invocation, and a new process restoring old settings. Each has a different evidence and authority boundary.
 
 | Situation | Available action | What carries forward |

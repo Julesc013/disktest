@@ -25,14 +25,18 @@
 - [ ] R10-39 / T10-59 · Reconcile the [worker handoff](docs/0.9.0/rc10/CONTINUATION-PLAN.md#integration-handoff) against live work. Freeze the approved rows, shadow decisions, explain divergences and retire competing logic as each replacement takes over.
 - [x] R10-29, R10-40 · Preserve slow CLI cases and reconcile nested software test discovery with independently collected IDs.
 - [x] R10-40 / T10-60 · Extract shared workflow and failed-read stimuli. Preserve independent case expectations.
-- [ ] R10-40 / T10-60 · Extract remaining shared fixtures and prove case and receipt continuity before retiring old runners, duplicate cases and generators.
+- [x] R10-40 / T10-60 · Remove 127 imports from case modules, preserve all 2,640 existing IDs during extraction and include the new support paths in capture verification.
+- [ ] R10-40 / T10-60 · Reconcile the integrated capture receipts before retiring old runners, duplicate cases and generators.
+- [x] T10-43–44, T10-59 · Bind settlement order separately from prerequisite proof and check the proposed dispatch before calling a handler.
+- [x] T10-46 · Queue incident probes on a shared adapter and revalidate before spending a round. Exercise abandoned tickets, inheritance and separate queues.
 - [x] R10-41 / T10-61 · Move Adaptive LSBLK into `source/alsblk/` with an independent archive, tests and qualification inputs. Verify frozen members and independent ownership.
 - [x] R10-41 / T10-61 · Move the DiskTest package and its consumers into `source/disktest/`, replace the checkout launcher with `run.py` and retain the `disktest` command.
 - [ ] R10-41 / T10-61 · Apply the [path map](docs/ARCHITECTURE.md#target-layout) to the remaining tools, archives and maintained docs. Coordinate each path change with its package, installer, workflow and verification consumers. [Structural acceptance](docs/0.9.0/rc10/CONTINUATION-VALIDATION.md#structural-acceptance).
 - [ ] Implement the [bench temperature and defaults contract](docs/0.9.0/rc10/README.md#bench-temperature). Verify guard-off parity, explicit guards, restored choices and permitted side effects under T10-51–54.
 - [ ] Replace forward-only scheduling, verify every reachable stage after failure, and prove final health is fresh before any terminal result. Keep stricter effect and custody rules.
 - [x] T10-55–56 · Preserve incident ownership and merged ceilings, repeat checks after Ask, roll job history before per-file limits and verify the chain before release of a result.
-- [ ] T10-56 · Complete competing-writer reservation, bounded replay indexes and tests across boot and independent journal limits.
+- [x] T10-56 · Reserve independent job closure space before admitting live work. Check simultaneous allocations, sparse allocation, ENOSPC and descriptor release.
+- [ ] T10-56 · Exercise competing writers during actual close, bounded replay indexes, boot changes and independent journal limits.
 - [ ] Exercise T10-47–49 and T10-55–58 across durable effects, one committed result, UI, capacity, deadlines, long shifts and controller contention. Investigate every production error and retain its prevention test.
 - [ ] Apply T10-50 in [release order](docs/0.9.0/rc10/README.md#implementation-and-release-order). Review and seal, verify the exact candidate and its downloads, then do the physical workshop pilot before stable.
 

@@ -27,7 +27,9 @@ Inspect the original `job-ID.job.jsonl` even when the directory also contains `j
 
 The writer changes files before 100,000 records or 128 MiB per file. A record remains limited to 512 KiB. The synchronized `job.segment` record identifies the next part by number. The next record continues the same sequence and digest chain. The inspector derives each sibling name from the root, verifies its identity and content, and carries outstanding actors and interval evidence across the boundary. `segments_verified` counts the files inspected. Missing or substituted parts prevent acceptance. A torn final record can yield an incomplete verified prefix without authority to repeat an effect.
 
-The live intent check estimates required space for pending bytes, active actors, a new request, closure and the decision. It also checks available inodes when the filesystem reports a finite count. Other writers can still consume that space. The check supplies no exclusive reservation. Segmentation currently applies to job records. It does not guarantee enough space for separate activity and Debug files or for arbitrarily large individual records.
+Each live job reserves 4,195,328 bytes for closure before admitting work. The job directory needs a verified local filesystem supporting Linux anonymous files (`O_TMPFILE`) and real allocation (`posix_fallocate`). DiskTest checks allocated blocks, keeps the unnamed file open across segments and releases it as closing starts. If the reserve cannot be established, use a suitable persistent off-target job directory. Simulations do not reserve those blocks.
+
+Each intent also checks current space for pending bytes, active actors, new work, closure and the decision, plus available inodes where the filesystem reports a finite count. Other writers can consume space after release. The reserve covers neither the separate activity and Debug streams nor arbitrary record growth.
 
 ### Checking a batch handover
 

@@ -113,6 +113,30 @@ class ReviewOptionFinishingTests(unittest.TestCase):
         self.assertIn('conditional', output)
         self.assertEqual(config, before)
 
+    def test_operation_details_keep_the_coverage_summary_without_prior_scrollback(self):
+        for case, expected in (("sata-ssd", "Requires verified samples + full read"),
+                               ("sata-hdd", "Full zero write"), ("hpe-hdd", "Full logical read"),
+                               ("emc-520", None)):
+            with self.subTest(case=case):
+                device = simulation.simulated_device(case)
+                config = models.Config()
+                policy = plan_model.derive_policy(device, config)
+                steps = plan_model.build_plan(device, config, policy)
+                plan = self.stream()
+                details = self.stream()
+                with mock.patch.object(plan, "field", wraps=plan.field) as original:
+                    operator_review.print_plan(device, config, policy, steps, plan)
+                with mock.patch.object(details, "field", wraps=details.field) as current, \
+                        mock.patch.object(plan_model, "build_plan", side_effect=AssertionError("recompiled")):
+                    operator_review.print_operation_details(device, config, policy, details)
+                values = [c.args[1] for c in current.call_args_list if c.args[0] == "Coverage"]
+                self.assertEqual(values, [c.args[1] for c in original.call_args_list if c.args[0] == "Coverage"])
+                if expected is None:
+                    self.assertEqual(values, [])
+                else:
+                    self.assertEqual(len(values), 1)
+                    self.assertIn(expected, values[0])
+
     def test_ineligible_step_edit_is_not_a_new_selection(self):
         device = simulation.simulated_device('sata-ssd')
         config = models.Config(job_check='yes', allow_destructive=True, approved_plan_digest='reviewed')

@@ -192,3 +192,53 @@ with patch.object(job_history.JobHistory, "_append", job), patch.object(journal.
                         {"target_epoch": "replacement"}, {"state": "attempted-unavailable"}):
             with self.subTest(changed=changed), self.assertRaises(runtime_errors.CheckError):
                 decision_record.check_target(dict(refusal, **changed), "original", "replacement")
+
+    def test_disputed_delivery_reuses_only_a_verified_existing_decision(self):
+        # Discard the actual publisher response after its process settled.
+        # The replacement check cannot invoke the operation or publisher twice.
+        script = r"""
+import os, pathlib, sys
+from unittest.mock import patch
+sys.path.insert(0, sys.argv[1] + "/source")
+from disktest import engine, process_supervision, runtime_errors
+original = process_supervision.supervised_io
+calls = []
+def supervise(name, callback, *args, **kwargs):
+    if name != "Commit qualification decision":
+        return original(name, callback, *args, **kwargs)
+    calls.append(name)
+    if len(calls) != 1:
+        raise AssertionError("Decision publisher replayed")
+    if sys.argv[2] == "before":
+        raise runtime_errors.CheckError("Unavailable before publishing")
+    receipt = original(name, callback, *args, **kwargs)
+    if sys.argv[2] == "damaged":
+        path, = pathlib.Path(os.environ["XDG_STATE_HOME"]).rglob("*.job.decision.json")
+        path.chmod(0o640)
+    raise runtime_errors.CheckError("No publisher acknowledgement")
+with patch.object(process_supervision, "supervised_io", supervise):
+    status = engine.main(sys.argv[3:])
+assert len(calls) == 1
+sys.exit(status)
+"""
+        for cut in ("lost", "before", "damaged"):
+            with self.subTest(cut=cut):
+                directory = self.root / cut
+                directory.mkdir(mode=0o700)
+                env = dict(self.env, XDG_STATE_HOME=str(directory / "state"))
+                result = subprocess.run([sys.executable, "-I", "-S", "-B", "-c", script,
+                    str(fixtures.ROOT), cut, "--simulate", "sata-ssd", "--yes", "--job-checked",
+                    "--allow-destructive", "--no-log", "--color", "never", "--no-preferences"],
+                    cwd=directory, env=env, text=True, capture_output=True, timeout=90)
+                self.assertEqual(len(list(directory.rglob("*.job.jsonl"))), 1)
+                records = list(directory.rglob("*.job.decision.json"))
+                self.assertEqual(len(records), int(cut != "before"))
+                if cut == "lost":
+                    self.assertEqual(result.returncode, 0, result.stderr + result.stdout[-1000:])
+                    self.assertIn(json.loads(records[0].read_text())["decision_id"], result.stdout)
+                    self.assertIn("acknowledgement recovered", result.stdout + result.stderr)
+                    self.assertNotIn("DISKTEST ERROR", result.stdout + result.stderr)
+                else:
+                    self.assertEqual(result.returncode, 2, result.stderr + result.stdout[-1000:])
+                    self.assertIn("DISKTEST ERROR", result.stdout + result.stderr)
+                    self.assertNotRegex(result.stdout + result.stderr, r"(?m)^(?:Result: )?PASS\b")

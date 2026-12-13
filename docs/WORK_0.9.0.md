@@ -2,6 +2,8 @@
 
 ## 14 December 2026 AEDT — first RC10 execution and evidence changes
 
+**First integration.** At `a2682eb` the Dell simulation exceeded the batch deadline. The concurrent full suite also exposed the short CLI deadline and assertions about premature log publication and late replacement reads. [T10-49 and T10-60 changes](https://github.com/Julesc013/disktest/commit/d74c7323be4d69de88fa88b79dae946e2ea455e6) retain each case and check package-qualified method IDs. Static and discovered sets agreed at 2,534 methods on that input. The four-worker CLI replay passed 51/51 on runtime tree `39394507c085a54fadef54c07c1b5b5c56b73a0da8c4e27ae21bca4bf83f5f04` under Python 3.12.16. Dell took 74.185 seconds and triggered two warnings. The 300-second hard limit is for synthetic harness containment only. The [projection controls](https://github.com/Julesc013/disktest/commit/6e107aa2a6546348ede1124a76372ee29218fc03) retain pre- and post-observation replacement cases. Inspect the containing dev workflow before crediting the first integration. No readiness gate has been sealed.
+
 **Resume from the live tip.** Base `75ff83f`, tested runtime [a2682eb](https://github.com/Julesc013/disktest/tree/a2682ebe04539b7e2efaf182fe7adf4704d2b549). Compare `dev` with `work/rc10/close-evidence` before editing. R10-23–24, 31–33, 37 and 39 are partial. [The register](0.9.0/rc10/README.md#acceptance-register) remains open. Do not promote from these checks.
 
 | Witness and repair | Local Python 3.12.16 evidence |

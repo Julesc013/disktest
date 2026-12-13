@@ -38,6 +38,8 @@
 - [ ] R10-40 / T10-60 · Reconcile the integrated capture receipts before retiring old runners, duplicate cases and generators.
 - [x] T10-43–44, T10-59 · Bind settlement order separately from prerequisite proof and check the proposed dispatch before calling a handler.
 - [x] T10-46 · Queue incident probes on a shared adapter and revalidate before spending a round. Exercise abandoned tickets, inheritance and separate queues.
+- [x] T10-45, T10-55 · Preserve independent observations and adverse trends when a new interval bridges two existing incidents. Refuse pooled local authority.
+- [x] T10-46 · [Measure real process queueing](docs/QUALIFICATION_REPORT.md#measuring-controller-queue-pressure) at 1, 2, 8 and 16 workers with synthetic drives. Retain raw times and test altered records.
 - [x] R10-41 / T10-61 · Move Adaptive LSBLK into `source/alsblk/` with an independent archive, tests and qualification inputs. Verify frozen members and independent ownership.
 - [x] R10-41 / T10-61 · Move the DiskTest package and its consumers into `source/disktest/`, replace the checkout launcher with `run.py` and retain the `disktest` command.
 - [ ] R10-41 / T10-61 · Apply the [path map](docs/ARCHITECTURE.md#target-layout) to the remaining tools, archives and maintained docs. Coordinate each path change with its package, installer, workflow and verification consumers. [Structural acceptance](docs/0.9.0/rc10/CONTINUATION-VALIDATION.md#structural-acceptance).

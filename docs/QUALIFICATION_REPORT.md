@@ -79,6 +79,19 @@ The runner fixes the simulator choices and expected results before launch. Each 
 
 This check measures repeated software jobs under host load. It does not establish continuous physical transfer, firmware or controller recovery, live production custody, resilience to deliberate rewriting of every receipt or approval for release.
 
+### Measuring controller queue pressure
+
+Run the following commands from a Linux source checkout. The first exercises all nine combinations of 1, 2, 8 and 16 workers sharing one, two or separate queues. The second selects the single most contended configuration. Each line of output is an independent JSON result.
+
+```sh
+python3 -I -S -B tools/verify/probe_pressure.py
+python3 -I -S -B tools/verify/probe_pressure.py --width 16 --groups 1
+```
+
+The [experiment](../tools/verify/probe_pressure.py) runs separate Linux processes with private host files. It connects the production controller queue to simulated HPE recovery. It times admission, deliberate pauses of 75 ms for the first worker and 7 ms for the others, six diagnostic turns per job, and the next ticket after settlement. The first wait starts at the synchronised barrier. The report includes the runtime hash, raw monotonic times, poll count, median, nearest-rank p95, maximum delay, longest revisit interval, process CPU, peak memory and terminal size. Group numbers are synthetic.
+
+The verifier rejects an overlapping same-controller interval, a missing or crossed worker, incorrect ticket order, incomplete read coverage or missing current post. Different groups can overlap. The times depend on the host. They establish neither a hardware performance threshold nor physical controller behaviour. For controlled scheduling and mutation checks use `PYTHONPATH=source:tests:tools:. python3 -B -m unittest test_controller_pacing test_shift_clock`.
+
 ## Format and authority
 
 The format is `document_type: disktest-qualification`, `schema_version: 2`. Consumers must check both fields. This is separate from the existing doctor JSON stream and the private settings-recovery format. A report cannot be used to restore approval, resume workers, grant coverage or authorize another target. No new JSON stream is emitted on standard output. Help, doctor, plan-only and other information-only calls do not become qualification runs. A plan-only or unstarted target session has no procedure assessment to export and creates no qualification file.

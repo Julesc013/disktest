@@ -425,10 +425,18 @@ class QualificationRecord:
         if not self.decision_id or not self.details:
             raise runtime_errors.CheckError("No committed details for this decision")
         view = json.loads(self.details)
-        methods = {"section": ui.section, "field": ui.field, "text": ui.text, "say": ui.say}
         with ui.detail_level("concise"):
             for name, args, options in view["rows"]:
-                methods[name](*args, **options)
+                if name == "section":
+                    ui.section(*args, **options)
+                elif name == "field":
+                    ui.field(*args, **options)
+                elif name == "text":
+                    ui.text(*args, **options)
+                elif name == "say":
+                    ui.say(*args, **options)
+                else:
+                    raise runtime_errors.CheckError("Unknown committed detail row")
         ui.result(**view["card"], decision_id=self.decision_id)
 
     def digest(self):

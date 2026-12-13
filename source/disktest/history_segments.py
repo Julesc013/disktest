@@ -9,13 +9,38 @@ from . import runtime_errors
 MARKER_ALLOWANCE = 1024
 
 
+def closure_bytes(record_size):
+    return 8 * record_size + MARKER_ALLOWANCE
+
+
+def reserve_space(parent, count):
+    """Hold real blocks on this filesystem without creating a public name."""
+    if type(count) is not int or count <= 0:
+        raise runtime_errors.CheckError("Invalid job closure reserve")
+    fd = None
+    try:
+        fd = os.open(".", os.O_TMPFILE | os.O_RDWR | os.O_CLOEXEC, 0o600, dir_fd=parent)
+        os.posix_fallocate(fd, 0, count)
+        info = os.fstat(fd)
+        if (not stat.S_ISREG(info.st_mode) or info.st_nlink or info.st_dev != os.fstat(parent).st_dev
+                or info.st_size != count or info.st_blocks * 512 < count):
+            raise runtime_errors.CheckError("Job closure allocation is sparse, named or on another filesystem")
+        held, fd = fd, None
+        return held
+    except (OSError, AttributeError) as exc:
+        raise runtime_errors.CheckError("Cannot reserve job closure space on this backing. "
+            "Use a separate persistent local filesystem with anonymous file and allocation support: " + str(exc)) from exc
+    finally:
+        if fd is not None:
+            os.close(fd)
+
+
 def check_capacity(space, record_size, pending, actors):
     """Admission floor sampled on the verified backing, never a promise of allocation."""
     # Allow an intent, then a terminal observation, settlement and proof
     # for each outstanding actor and the next one. Also protect space for
     # cleanup, post, job close and the independently committed decision.
-    slots = 1 + 3 * (actors + 1) + 4
-    needed = pending + slots * record_size + MARKER_ALLOWANCE
+    needed = pending + closure_bytes(record_size) + 3 * actors * record_size
     if space.f_frsize <= 0 or space.f_bavail * space.f_frsize < needed:
         raise runtime_errors.CheckError("Insufficient job storage for pending evidence and closure")
     # Some filesystems supply no finite inode count. Where one is exposed,

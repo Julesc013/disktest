@@ -85,6 +85,7 @@ class HistoryFile(journal.EvidenceLog):
 class JobHistory:
     _part = 0
     _part_start = 0
+    reservation = None
 
     def __init__(self, device, config, policy, plan, runner):
         self.runner, self.device, self.ui = runner, device, runner.ui
@@ -117,6 +118,8 @@ class JobHistory:
             directory_info = os.fstat(self.file.directory_fd)
             self.parent_identity = (directory_info.st_dev, directory_info.st_ino)
             self.file.status_observer = lambda: status_board.snapshot(runner)
+            if self.needs_reservation():
+                self.reserve_closure()
             self.enabled = True
             # No authority can be recovered from this document; it identifies
             # the source and exact review that bounded the original work.
@@ -134,6 +137,7 @@ class JobHistory:
                 "version": version.VERSION,
                 "decision_binding": "prepared-v1",
                 "segment_binding": "linked-v1",
+                "closure_reserve_bytes": history_segments.closure_bytes(RECORD_LIMIT) if self.reservation is not None else 0,
                 "source": provenance.source_identity(),
                 "target": dataclasses.asdict(runner.target_context),
                 "identity": identity,
@@ -158,7 +162,37 @@ class JobHistory:
                 self.file.close()
             except BaseException:
                 pass
+            finally:
+                self.release_reservation()
             raise runtime_errors.CheckError("Required job state could not be established: " + str(exc)) from exc
+
+    def needs_reservation(self):
+        return not self.runner.simulated
+
+    def reserve_closure(self):
+        """Reserve one job's closing allowance independently of live admission."""
+        if self.reservation is not None:
+            return
+        from . import process_supervision
+        parent = self.file.directory_fd
+        count = history_segments.closure_bytes(RECORD_LIMIT)
+
+        def allocate():
+            self._verified_directory(parent, os.fstat(parent))
+            fd = history_segments.reserve_space(parent, count)
+            return count, (fd,)
+
+        received, (fd,) = process_supervision.supervised_io(
+            "Reserve job closure space", allocate, pass_fds=(parent,), descriptor_count=1)
+        if received != count:
+            os.close(fd)
+            raise runtime_errors.CheckError("Job closure allocation was not acknowledged")
+        self.reservation = fd
+
+    def release_reservation(self):
+        fd, self.reservation = self.reservation, None
+        if fd is not None:
+            os.close(fd)
 
     def _failed(self, exc):
         self.enabled = False
@@ -344,6 +378,9 @@ class JobHistory:
         self.ui.events.remove_sink(self.accept_event)
         closure_written = False
         try:
+            # Give the blocks back only after the last dispatch. No file or
+            # job can inherit the reservation through a saved setting.
+            self.release_reservation()
             if self.enabled:
                 execution = getattr(self.ui, "completed_execution", None)
                 if (outcome is not None and getattr(execution, "outcome", None) is outcome

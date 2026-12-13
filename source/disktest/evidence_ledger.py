@@ -14,6 +14,7 @@ from . import command_output
 from . import completion_checks
 from . import disk_health
 from . import health_observation
+from . import incidents
 from . import dispatch
 from . import models
 from . import result_model
@@ -655,15 +656,16 @@ class EvidenceLedger:
         # diagnostic half as a full-window validation.
         prior = evidence.get("prior_failure_ids", ())
         probes = evidence.get("subdivision_ids", ())
+        failed_splits = evidence.get("failed_subdivision_ids", ())
         need(all(isinstance(ids, (list, tuple)) and all(isinstance(i, str) and i for i in ids)
-                 for ids in (prior, probes)), "invalid attempt ledger")
+                 for ids in (prior, probes, failed_splits)), "invalid attempt ledger")
         routes = [r for r in controller.routes.values() if r.kind == "fault-observation"
                   and r.original_command == original_record["command_id"] and r.target_epoch == self.target.epoch]
         need(len(routes) == 1, "missing or competing incident route")
         route = routes[0]
         actual = [r.command_id for r in controller.dispatch_receipts.values()
                   if r.route_id == route.identifier and r.entered]
-        listed = [*prior, *probes, *stable_ids, *accepted_ids]
+        listed = [*prior, *failed_splits, *probes, *stable_ids, *accepted_ids]
         need(len(set(listed)) == len(listed) == len(actual) == route.attempts
              and set(listed) == set(actual) and actual[:len(prior)] == list(prior)
              and actual[-1] == challenge, "attempts differ from the admitted request history")
@@ -674,22 +676,30 @@ class EvidenceLedger:
                  and surface_recovery.incident_read_eligible(source, self.target.logical),
                  "prior observation was not a settled generic failure on this window")
             extra_records.append(record)
-        if len(prior) >= 2 or probes:
+        if len(prior) >= 2 or probes or failed_splits:
             advance = [i for i in accepted_ids if i not in (separator, challenge)]
-            need(len(prior) == len(probes) == 2 and len(advance) == 1
-                 and actual == [*prior, *advance, *probes, *stable_ids, separator, challenge],
+            observed_probes = actual[len(prior)+1:-(len(stable_ids)+2)]
+            need(len(prior) == 2 and len(probes) == 2 + len(failed_splits) and len(advance) == 1
+                 and actual == [*prior, *advance, *observed_probes, *stable_ids, separator, challenge]
+                 and [i for i in observed_probes if i in probes] == list(probes)
+                 and [i for i in observed_probes if i in failed_splits] == list(failed_splits),
                  "deferred proof lacks ordered independent work")
+            need(not failed_splits or "fault_rounds" not in incidents.read_restrictions(controller.config),
+                 "refinement exceeds the selected investigation rounds")
             outside, _ = recovered_read(advance[0])
             need(outside.offset + outside.length <= window or outside.offset >= window + window_bytes,
                  "deferred work overlaps the suspect range")
-            cursor = window
-            for identifier in probes:
-                piece, record = recovered_read(identifier)
-                need(piece.offset == cursor and 0 < piece.length < window_bytes,
-                     "subdivision is repeated, incomplete or out of order")
-                cursor += piece.length
+            attempts = []
+            for identifier in observed_probes:
+                if identifier in failed_splits:
+                    source, piece, record = owned_read(identifier, successful=False)
+                    need(surface_recovery.incident_read_eligible(source, self.target.logical),
+                         "failed subdivision lacks a settled generic read receipt")
+                else:
+                    piece, record = recovered_read(identifier)
+                attempts.append((piece.offset, piece.length, identifier in probes))
                 extra_records.append(record)
-            need(cursor == window + window_bytes, "subdivisions do not cover the deferred window")
+            completion_checks.verify_subdivision(window, window_bytes, self.target.logical, attempts)
         else:
             need(actual[len(prior):len(prior)+3] == list(stable_ids),
                  "the first confirmations are not consecutive")

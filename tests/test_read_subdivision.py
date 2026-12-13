@@ -2,7 +2,7 @@
 import unittest
 from unittest.mock import patch
 
-from disktest import evidence_ledger, execution_flow, plan_model, runtime_errors, settings
+from disktest import completion_checks, evidence_ledger, execution_flow, plan_model, runtime_errors, settings
 from support.read_faults import LOCATION, ReadFaultRunner
 from support.workflow import environment
 
@@ -31,7 +31,7 @@ class ReadSubdivision(unittest.TestCase):
         return out, engine
 
     def test_later_recovery_needs_strictly_smaller_probes_before_whole_proof(self):
-        for scenario in ("hpe-hdd", "sata-ssd", "nvme-ssd"):
+        for scenario in ("hpe-hdd", "sata-ssd", "nvme-ssd", "nvme-4kn"):
             for short in (False, True):
                 for count in (4, 12):
                     with self.subTest(scenario=scenario, short=short, failures=count):
@@ -41,7 +41,10 @@ class ReadSubdivision(unittest.TestCase):
                         self.assertEqual(flow.evidence.stage_current_ranges("read", "read"), ((0, flow.device.size),))
                         incident, = flow.fault_budget.regions
                         self.assertEqual(incident.rounds, 10 + 2 * (count - 3))
-                        self.assertEqual(len(flow.runner.read_attempts), incident.rounds + 1)
+                        self.assertEqual(incident.rounds, len(set(incident.sources)))
+                        tail = [] if scenario == "hpe-hdd" else [(2147483648, flow.device.logical)]
+                        self.assertEqual(flow.runner.read_attempts[incident.rounds + 1:], tail)
+                        self.assertEqual(flow.runner.read_attempts[0], (0, 2147483648 if tail else flow.device.size))
                         at_fault = [n for lo, n in flow.runner.read_attempts if lo <= LOCATION < lo + n]
                         self.assertEqual(at_fault[-4:], [4194304] * 4)
                         self.assertTrue(all(a > b for a, b in zip(at_fault[2:-5], at_fault[3:-4])))
@@ -65,6 +68,16 @@ class ReadSubdivision(unittest.TestCase):
         self.assertLessEqual(len(flow.runner.read_attempts), 65)
         self.assertEqual(flow.evidence.stage_current_ranges("read", "read"),
                          ((0, LOCATION), (LOCATION + 4194304, flow.device.size)))
+
+    def test_odd_right_branch_is_a_partition_but_independent_second_fault_is_not(self):
+        good = [(512, 1024, True), (1536, 1536, False), (1536, 512, True), (2048, 1024, True)]
+        completion_checks.verify_subdivision(512, 2560, 512, good)
+        distinct = [(512, 1024, False), (512, 512, True), (1024, 512, True)] + good[1:]
+        for broken in (good[::-1], good[1:], good[:-1], good + good[-1:], distinct,
+                       good[:2] + [(1536, 1024, True), (2560, 512, True)],
+                       [(512, 1024, 1)] + good[1:]):
+            with self.assertRaises(runtime_errors.CheckError):
+                completion_checks.verify_subdivision(512, 2560, 512, broken)
 
     def test_closure_cannot_hide_or_reorder_a_failed_subdivision(self):
         validate = evidence_ledger.EvidenceLedger.validate_incident_read_recovery

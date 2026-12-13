@@ -10,6 +10,35 @@ from . import runtime_errors
 from . import surface_recovery
 
 
+def verify_subdivision(start, length, logical, attempts):
+    """Rebuild a complete binary partition from actual dispatches, in blocks.
+
+    Failed interior nodes identify smaller questions. Successful leaves must
+    tile their exact parent, in order. At most one descent may contain faults.
+    """
+    if (any(type(n) is not int for n in (start, length, logical)) or logical <= 0
+            or start < 0 or length < logical * 2 or start % logical or length % logical):
+        raise runtime_errors.CheckError("Invalid subdivision window")
+    root = (start // logical, (start + length) // logical)
+    stack, previous = [root], root
+    for offset, count, success in [(start, length, False), *attempts]:
+        if not stack:
+            raise runtime_errors.CheckError("Unexpected extra diagnostic subdivision")
+        lo, hi = stack.pop()
+        if (type(success) is not bool or type(offset) is not int or type(count) is not int
+                or (offset, count) != (lo * logical, (hi - lo) * logical)):
+            raise runtime_errors.CheckError("Diagnostic subdivision differs from its exact parent")
+        if success:
+            continue
+        if not previous[0] <= lo < hi <= previous[1] or hi - lo < 2:
+            raise runtime_errors.CheckError("A separate failure or unresolved logical block remains")
+        previous = (lo, hi)
+        mid = (lo + hi) // 2
+        stack.extend([(mid, hi), (lo, mid)])
+    if stack:
+        raise runtime_errors.CheckError("Missing diagnostic subdivision")
+
+
 def verify_selection(decision, step, reviewed, settled, completed, restricted, current_post):
     """Reject an impossible proposal without choosing a replacement action."""
     pending = set(reviewed) - settled

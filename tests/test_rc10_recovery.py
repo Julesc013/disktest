@@ -398,3 +398,45 @@ class ReadAttributionTests(unittest.TestCase):
         self.assertNotEqual(out.disposition, "pass")
         self.assertIn("read", out.required_missing)
         self.assertFalse(workflow.evidence.stage_current_ranges("read", "read"))
+
+
+class ChallengeContinuityTests(unittest.TestCase):
+    def run_series(self, series):
+        class Scheduled(ReadFaultRunner):
+            attempts = 0
+
+            def fault_at_location(self):
+                self.attempts += 1
+                return series[self.attempts - 1:self.attempts] == "F"
+
+        outcome, runner, _, workflow = session("hpe-hdd", runner_class=Scheduled)
+        self.assertFalse(outcome.internal_errors)
+        self.assertIn("post", outcome.completed)
+        self.assertFalse(any("if=/dev/zero" in argv for argv in runner.history))
+        return outcome, runner, workflow
+
+    def test_late_relapse_retains_both_independently_verified_siblings(self):
+        outcome, runner, workflow = self.run_series("FSSF")
+        self.assertNotEqual(outcome.disposition, "pass")
+        self.assertNotIn("read", outcome.completed)
+        self.assertEqual(runner.attempts, 4)
+        self.assertEqual(workflow.evidence.stage_current_ranges("read", "read"),
+                         ((0, LOCATION), (LOCATION + 4194304, workflow.device.size)))
+        self.assertIn("read", outcome.required_missing)
+        self.assertEqual(workflow.fault_budget.regions[0].trend, "relapse")
+
+    def test_early_relapse_cannot_be_erased_by_a_run_of_identical_retries(self):
+        outcome, _, workflow = self.run_series("FSF")
+        self.assertNotEqual(outcome.disposition, "pass")
+        self.assertIn("read", outcome.required_missing)
+        self.assertEqual(workflow.fault_budget.regions[0].trend, "relapse")
+
+    def test_clean_challenge_has_a_separate_receipt_between_confirmations(self):
+        outcome, runner, workflow = self.run_series("F")
+        self.assertEqual(outcome.disposition, "pass")
+        proof, = [event["evidence"] for finding in outcome.findings for event in finding["events"]
+                  if event.get("evidence", {}).get("remedy") == "incident-read-recovery"]
+        order = [row["command_id"] for row in runner.observations]
+        self.assertLess(order.index(proof["stable_ids"][1]), order.index(proof["separation_id"]))
+        self.assertLess(order.index(proof["separation_id"]), order.index(proof["stable_ids"][2]))
+        self.assertEqual(workflow.fault_budget.regions[0].trend, "stable-candidate")

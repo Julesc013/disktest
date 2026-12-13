@@ -185,6 +185,26 @@ class ReleaseEvidenceGateTests(unittest.TestCase):
                   "cases": [row]}
         return report, buffer
 
+    def test_qualification_must_bind_one_closed_history_and_final_observation_per_cli_result(self):
+        report, buffer = self.cli_fixture()
+        report["version"] = "0.9.0-rc.10"
+        identifier, job = "b" * 64, "d" * 32
+        buffer.write_text("Job state: /fixture/job-" + job + ".job.jsonl | history\n" +
+                          buffer.read_text() + "  Decision ID: " + identifier + "\n")
+        row = report["cases"][0]
+        evidence = dict(job_id=job, decision_id=identifier, job_sha256="a" * 64, debug_sha256="c" * 64,
+                        post="current", status="closed", verdict="FAIL", exit_code=2)
+        row.update(history=evidence, bytes=buffer.stat().st_size,
+                   buffer_sha256=hashlib.sha256(buffer.read_bytes()).hexdigest())
+        with mock.patch.object(assembly, "runtime_metadata", return_value=(report["version"], ("medium-error",))):
+            validate_cli(report, self.root, self.root, "a" * 64, "3.12")
+            for changed in (None, dict(status="incomplete"), dict(job_id="0" * 32),
+                            dict(decision_id="0" * 64), dict(debug_sha256="bad"),
+                            dict(post="prohibited"), dict(verdict="PASS"), dict(exit_code=False)):
+                row["history"] = dict(evidence, **changed) if changed else None
+                with self.subTest(changed=changed), self.assertRaises(ReceiptError):
+                    validate_cli(report, self.root, self.root, "a" * 64, "3.12")
+
     def test_cli_expected_result_cannot_be_redefined_by_the_receipt(self):
         report, _buffer = self.cli_fixture()
         with mock.patch.object(assembly, "runtime_metadata", return_value=("0.8.3", ("medium-error",))):

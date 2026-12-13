@@ -94,6 +94,58 @@ class AdmissionTests(unittest.TestCase):
         with self.assertRaises(runtime_errors.CheckError):
             budget.request(last, 30)
 
+    def test_bridged_history_keeps_all_windows_without_pooling_or_write_authority(self):
+        for changes, expected in ((("exact", "error"), "relapse"), (("exact", "exact"), "incomparable")):
+            with self.subTest(changes=changes):
+                b = incidents.Budget(models.Config())
+                first = b.incident("epoch", 0, 4096, 24576)
+                last = b.incident("epoch", 8192, 4096, 24576)
+                for item, hits in ((first, ("exact", "exact")), (last, changes)):
+                    recipe = incidents.Exposure(item.epoch, "path", 1, "read", "direct", "steady", 512,
+                                                 ((item.start, 4096),))
+                    for i, status in enumerate(hits):
+                        command = "%s-%d" % (item.identifier, i)
+                        item.sources.append(command)
+                        item.windows.append(incidents.Window(recipe, i, (incidents.Sample(0, 0, command, status),),
+                                                             separation="control-" + command if i else ""))
+                    item.trend = incidents.trend(item.windows)
+                merged = b.incident("epoch", 2048, 8192, 24576)
+                self.assertEqual(merged.trend, expected)
+                self.assertTrue(b.eligibility(merged).allowed)
+                self.assertFalse(b.eligibility(merged, write=True).allowed)
+                with b.investigation(merged):
+                    self.assertFalse(b.can_finish_correction(merged, 2))
+                self.assertEqual(len(merged.windows), 2)
+                witness, = merged.linked
+                self.assertEqual((witness.identifier, witness.start, witness.end), (last.identifier, 8192, 12288))
+                self.assertEqual(witness.windows, tuple(last.windows))
+                self.assertEqual(witness.sources, tuple(last.sources))
+                last.windows.clear()
+                last.sources.clear()
+                self.assertEqual(len(witness.windows), 2)
+                self.assertEqual(len(witness.sources), 2)
+                self.assertEqual(merged.observed_trend(), expected)
+                self.assertEqual(merged.observed_trend(disqualified=True), "adverse")
+                with self.assertRaises(runtime_errors.CheckError):
+                    b.eligibility(last)
+                other_epoch = b.incident("replacement", 2048, 8192, 24576)
+                self.assertFalse(other_epoch.linked)
+                self.assertEqual(other_epoch.trend, "initial")
+
+    def test_nested_bridges_do_not_drop_an_already_retired_source(self):
+        b = incidents.Budget(models.Config())
+        a, b1, c = [b.incident("epoch", pos, 1024, 16384) for pos in (0, 4096, 8192)]
+        for item in (a, b1, c):
+            item.sources.append("source-" + item.identifier)
+        c.trend = "adverse"
+        b.incident("epoch", 4608, 4096, 16384)
+        merged = b.incident("epoch", 512, 4096, 16384)
+        self.assertEqual(merged.trend, "adverse")
+        self.assertEqual(merged.observed_trend(), "adverse")
+        self.assertEqual({row.identifier for row in merged.linked}, {b1.identifier, c.identifier})
+        self.assertEqual(merged.sources, ["source-I001", "source-I002", "source-I003"])
+        self.assertFalse(b.eligibility(merged, write=True).allowed)
+
     def test_foreign_copied_and_absorbed_incidents_cannot_spend(self):
         import copy
         first = incidents.Budget(models.Config())

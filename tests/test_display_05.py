@@ -300,6 +300,16 @@ class LiveProgressTests(unittest.TestCase):
         self.assertEqual(len(screen.getvalue().splitlines()), 4)
         self.assertIn("finished", screen.getvalue())
 
+    def test_no_transfer_does_not_force_redraw_on_every_short_probe(self):
+        ui = terminal_ui.UI("never", self.terminal.stream)
+        with mock.patch.object(time, "monotonic", return_value=100):
+            ui.heartbeat("initial wait", transfer_quiet=.1)
+        with mock.patch.object(time, "monotonic", return_value=100.2):
+            ui.heartbeat("later wait", transfer_quiet=.1)
+        output = self.terminal.read()
+        self.assertIn("initial wait", output)
+        self.assertNotIn("later wait", output)
+
     def test_observed_count_can_refresh_at_the_runner_heartbeat_interval(self):
         ui = terminal_ui.UI("never", self.terminal.stream)
         with mock.patch.object(time, "monotonic", return_value=100):

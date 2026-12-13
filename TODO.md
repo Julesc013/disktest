@@ -12,9 +12,11 @@
 - [x] Reproduce the [thermal, restored-settings and publication defects](docs/0.9.0/rc10/CONTINUATION-AUDIT.md#revision-2-baseline) and reconcile the private indexes and historical CLI captures. The first repairs and remaining gaps are in the [work log](docs/WORK_0.9.0.md).
 - [x] Preserve T10-44 first, then T10-57 and T10-51–53. Repair the demonstrated final health, mandatory close, advisory heat and restore cases.
 - [ ] Extend T10-43–46 and T10-55 to delayed observation, many regions, relapse and shared-controller pressure. Complete T10-44 and T10-57 across all interruptions and delivery routes.
+- [x] R10-39 / T10-59 · Close the original warning occurrence by finding and source command. Retain independent notices with identical human text.
 - [ ] R10-39 / T10-59 · Reconcile the [worker handoff](docs/0.9.0/rc10/CONTINUATION-PLAN.md#integration-handoff) against live work. Freeze the approved rows, shadow decisions, explain divergences and retire competing logic as each replacement takes over.
 - [x] R10-29, R10-40 · Preserve slow CLI cases and reconcile nested software test discovery with independently collected IDs.
-- [ ] R10-40 / T10-60 · Extract shared fixtures and prove case and receipt continuity before retiring old runners, duplicate cases and generators.
+- [x] R10-40 / T10-60 · Extract shared workflow and failed-read stimuli. Preserve independent case expectations.
+- [ ] R10-40 / T10-60 · Extract remaining shared fixtures and prove case and receipt continuity before retiring old runners, duplicate cases and generators.
 - [x] R10-41 / T10-61 · Move Adaptive LSBLK into `source/alsblk/` with an independent archive, tests and qualification inputs. Verify frozen members and independent ownership.
 - [x] R10-41 / T10-61 · Move the DiskTest package and its consumers into `source/disktest/`, replace the checkout launcher with `run.py` and retain the `disktest` command.
 - [ ] R10-41 / T10-61 · Apply the [path map](docs/ARCHITECTURE.md#target-layout) to the remaining tools, archives and maintained docs. Coordinate each path change with its package, installer, workflow and verification consumers. [Structural acceptance](docs/0.9.0/rc10/CONTINUATION-VALIDATION.md#structural-acceptance).

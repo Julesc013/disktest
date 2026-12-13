@@ -431,6 +431,8 @@ def decision_facts(execution):
                 "coverage": out.coverage, "stages": out.stage_results, "findings": out.findings,
                 "counts": [out.read_bytes, out.written_bytes, out.compared_bytes,
                            out.persisted_bytes, out.full_written_bytes, out.full_compared_bytes]}
+    if hasattr(execution, "qualification_sha256"):
+        material["qualification_sha256"] = execution.qualification_sha256
     return hashlib.sha256(canonical(material)).hexdigest()
 
 

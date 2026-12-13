@@ -378,25 +378,83 @@ def choose_report_destination(config, device, ui, runner=None):
         ui.text("Report setting unchanged; no file created.")
 
 
-def qualification_report(execution, exported_source, late=False):
-    """Versioned public projection of retained facts and the shared assessment.
-
-    This function never runs a device query, evaluates a new verdict, imports a
-    recovery record, or supplies authority. Native bodies are not reconstructed.
-    """
-    out, runner, config, device = execution.outcome, execution.runner, execution.base_config, execution.device
-    assessment = result_model.outcome_assessment(out)
+def _coverage_counts(out):
     names = ("read_bytes", "written_bytes", "compared_bytes", "persisted_bytes", "full_written_bytes", "full_compared_bytes")
     counts = {name: getattr(out, name) for name in names}
     if any(type(value) is not int or value < 0 for value in counts.values()):
         raise runtime_errors.CheckError("Qualification coverage must contain exact nonnegative integer bytes")
+    return counts
+
+
+def _compact(value):
+    return json.dumps(value, ensure_ascii=True, sort_keys=True, allow_nan=False,
+                      separators=(",", ":")).encode("ascii")
+
+
+@dataclasses.dataclass(frozen=True)
+class QualificationRecord:
+    """A detached result. A prepared record cannot be projected before commit."""
+    contents: bytes
+    commands: bytes
+    error: str = ""
+    decision_id: str = ""
+
+    def digest(self):
+        return hashlib.sha256(_compact([hashlib.sha256(self.contents).hexdigest(),
+                                        hashlib.sha256(self.commands).hexdigest(), self.error])).hexdigest()
+
+    def project(self, exported_source, late=False, preflight_source=None):
+        if not self.decision_id:
+            raise runtime_errors.CheckError("Qualification cannot be exported before decision")
+        if self.error:
+            raise runtime_errors.CheckError(self.error)
+        import zlib
+        document = json.loads(self.contents)
+        document["observations"] = json.loads(zlib.decompress(self.commands))
+        document["decision_id"] = self.decision_id
+        document["exported_utc"] = evidence_ledger.EvidenceLedger.timestamp()
+        runtime = document["runtime"]
+        initial = runtime["source_before_execution"]
+        reference = initial or preflight_source
+        runtime["source_at_export"] = copy.deepcopy(exported_source)
+        runtime["source_sha256_unchanged_since_preflight"] = (
+            reference.get("sha256") == exported_source.get("sha256") if reference else None)
+        document["retention"]["late_save"] = bool(late)
+        native = document["retention"]["native_log"]
+        if native["state"] == "final-synchronization-pending":
+            native["state"] = "synchronized-and-closed"
+        return document
+
+
+def qualification_report(execution, exported_source, late=False):
+    """Check live integrity for the caller. Only the sealed record supplies facts."""
+    from . import job_history
     decision = getattr(execution, "decision", None)
-    if decision is not None:
-        from . import job_history
-        if decision["facts_sha256"] != job_history.decision_facts(execution):
-            raise runtime_errors.CheckError("Qualification evidence changed after decision")
-    elif getattr(execution.ui, "defer_result", False):
-        raise runtime_errors.CheckError("Qualification cannot be exported before decision")
+    record = getattr(execution, "qualification_record", None)
+    if not decision or not record or record.decision_id != decision["decision_id"]:
+        raise runtime_errors.CheckError("Qualification needs its own committed decision")
+    _coverage_counts(execution.outcome)
+    if (record.digest() != execution.qualification_sha256 or
+            decision["facts_sha256"] != job_history.decision_facts(execution)):
+        raise runtime_errors.CheckError("Qualification evidence changed after decision")
+    preflight = execution.base_config._report_preflight or {}
+    return record.project(exported_source, late, preflight.get("source"))
+
+
+def prepare_qualification(execution):
+    """Freeze the optional export before preparing the mandatory job digest."""
+    try:
+        return _freeze_qualification(execution)
+    except (runtime_errors.CheckError, ValueError, TypeError, OverflowError, ImportError) as exc:
+        # Delivery is optional. Never rebuild from a changed execution later.
+        return QualificationRecord(b"", b"", "Qualification snapshot unavailable: " + str(exc))
+
+
+def _freeze_qualification(execution):
+    import zlib
+    out, runner, config, device = execution.outcome, execution.runner, execution.base_config, execution.device
+    assessment = result_model.outcome_assessment(out)
+    counts = _coverage_counts(out)
     ranges = copy.deepcopy(out.coverage)
     current_ranges = copy.deepcopy(out.current_coverage)
     for intervals in list(ranges.values()) + list(current_ranges.values()):
@@ -404,9 +462,20 @@ def qualification_report(execution, exported_source, late=False):
                any(type(value) is not int for value in interval) or not 0 <= interval[0] < interval[1] <= device.size
                for interval in intervals):
             raise runtime_errors.CheckError("Qualification coverage contains an invalid exact byte interval")
-    observations = copy.deepcopy(getattr(runner, "observations", []))
-    tools, seen = [], set()
-    for observation in observations:
+    # Encode one detached observation at a time. Never materialize a second
+    # list of command dictionaries until the operator actually asks for it.
+    tools, seen, missing_raw = [], set(), False
+    encoder = zlib.compressobj(level=1)
+    commands = bytearray(encoder.compress(b"["))
+    used = 2
+    for index, observation in enumerate(getattr(runner, "observations", ())):
+        item = _compact(observation)
+        used += len(item) + bool(index)
+        if used > QUALIFICATION_MAX_BYTES:
+            raise runtime_errors.CheckError("Qualification observations exceed the document limit")
+        commands.extend(encoder.compress((b"," if index else b"") + item))
+        if observation.get("raw_reference", {}).get("retention") != "debug-log-and-result":
+            missing_raw = True
         provenance = observation.get("provenance")
         if not isinstance(provenance, dict):
             continue
@@ -418,28 +487,26 @@ def qualification_report(execution, exported_source, late=False):
             seen.add(key)
     log = getattr(execution, "closed_debug", None) or recording.debug_log(execution.ui) or getattr(execution.ui, "log", None)
     recorded = bool(log is not None and getattr(log, "path", ""))
-    native_unavailable = not recorded or any(item.get("raw_reference", {}).get("retention") != "debug-log-and-result" for item in observations)
-    preflight = config._report_preflight or {}
-    initial_source = copy.deepcopy(preflight.get("source"))
-    continuous = (initial_source.get("sha256") == exported_source.get("sha256")) if initial_source else None
+    commands.extend(encoder.compress(b"]"))
+    commands.extend(encoder.flush())
+    native_unavailable = not recorded or missing_raw
+    initial_source = (config._report_preflight or {}).get("source")
     context = getattr(runner, "target_context", None)
     target = {name: copy.deepcopy(getattr(device, name)) for name in
               ("path", "model", "serial", "wwn", "firmware", "protocol", "transport", "media", "size",
                "logical", "physical", "major_minor", "diskseq", "controller", "nsid", "sg", "protection", "security")}
     target["context"] = dataclasses.asdict(context) if dataclasses.is_dataclass(context) else None
-    return {
-        "decision_id": decision["decision_id"] if decision else None,
+    document = {
         "document_type": "disktest-qualification", "schema_version": QUALIFICATION_SCHEMA_VERSION,
-        "exported_utc": evidence_ledger.EvidenceLedger.timestamp(), "simulated": bool(runner.simulated),
+        "simulated": bool(runner.simulated),
         "runtime": {"program": "DiskTest", "version": version_module.VERSION, "python": sys.version.split()[0],
                     "platform": sys.platform, "kernel_release": os.uname().release,
-                    "source_before_execution": initial_source, "source_at_export": copy.deepcopy(exported_source),
-                    "source_sha256_unchanged_since_preflight": continuous},
+                    "source_before_execution": initial_source},
         "session": {"id": config._target_session_id or getattr(runner, "invocation_id", ""),
                     "started_utc": getattr(execution, "started_utc", ""), "finished_utc": getattr(execution, "finished_utc", ""),
-                    "internal_errors": copy.deepcopy(out.internal_errors),
+                    "internal_errors": out.internal_errors,
                     "failures": list(out.session_failures),
-                    "finalization": copy.deepcopy(out.finalization_report),
+                    "finalization": out.finalization_report,
                     "exit_code": result_model.outcome_exit(out)},
         "target": target, "tools": tools,
         "procedure": {"profile": execution.policy.profile, "policy_sha256": config.policy_digest,
@@ -453,22 +520,22 @@ def qualification_report(execution, exported_source, late=False):
         "coverage": {"counts": counts, "intervals": ranges, "current_intervals": current_ranges,
                      "interval_semantics": "accepted historical phase coverage; current_intervals exclude superseded bytes",
                      "address_space": "exposed logical bytes"},
-        "stages": copy.deepcopy(out.stage_results),
+        "stages": out.stage_results,
         "completion_records": copy.deepcopy(getattr(out, "completion_records", [])),
-        "causes": {"findings": copy.deepcopy(out.findings), "failures": list(out.failures),
+        "causes": {"findings": out.findings, "failures": list(out.failures),
                    "warnings": list(out.warnings), "limitations": list(out.limitations), "optional_gaps": list(out.optional_gaps)},
-        "final_health": copy.deepcopy(out.final_health),
-        "final_observation": copy.deepcopy(out.final_observation),
-        "temperature_events": copy.deepcopy(out.temperature_events),
+        "final_health": out.final_health,
+        "final_observation": out.final_observation,
+        "temperature_events": out.temperature_events,
         "changes": {"mutation_attempted": out.mutation_attempted, "partial_io_unknown": out.partial_io_unknown,
                     "final_layout": out.final_state},
         "activity": result_model.result_activity(out, runner, getattr(execution, "last_result", None)),
         "timing": {"elapsed_seconds": max(0.0, getattr(execution, "finished_monotonic", time.monotonic()) - execution.started),
                    "native_subprocess_seconds": out.command_seconds, "controlled_pause_seconds": out.paused_seconds,
                    "firmware_active_seconds": None},
-        "observations": observations, "observation_events": copy.deepcopy(getattr(runner, "observation_events", [])),
-        "recovery_events": copy.deepcopy(out.recovery_events),
-        "retention": {"late_save": bool(late), "full_native_bodies_embedded": False,
+        "observation_events": getattr(runner, "observation_events", []),
+        "recovery_events": out.recovery_events,
+        "retention": {"full_native_bodies_embedded": False,
                       "earlier_native_detail_unavailable": native_unavailable,
                       "native_log": {"path": log.path if recorded else None, "level": getattr(log, "level", None) if recorded else None,
                                      "state": "failed-or-incomplete" if recorded and (getattr(log, "failed", False) or execution.ui.log_failed) else
@@ -480,6 +547,10 @@ def qualification_report(execution, exported_source, late=False):
                         "Logical-address coverage does not certify future reliability, inaccessible media, sanitization or end-to-end protection tags.",
                         "Software/synthetic evidence does not substitute for physical-media or human qualification."],
     }
+    contents = _compact(document)
+    if len(contents) + used > QUALIFICATION_MAX_BYTES:
+        raise runtime_errors.CheckError("Qualification evidence exceeds the document limit")
+    return QualificationRecord(contents, bytes(commands))
 
 
 def save_qualification_report(execution, destination, late=False):

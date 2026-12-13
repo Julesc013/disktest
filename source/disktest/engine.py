@@ -919,6 +919,10 @@ def _run_main(argv=None, ui=None):
                     execution_started = True
                     ui.defer_result = True
                     outcome = execution_flow.execute(device, config, runner, probe, ui)
+                    completed = getattr(ui, "completed_execution", None)
+                    if completed is not None and completed.outcome is outcome:
+                        completed.qualification_record = reporting.prepare_qualification(completed)
+                        completed.qualification_sha256 = completed.qualification_record.digest()
                     # Neither a prepared card nor a synchronized job prefix
                     # is a verdict. Invocation sinks are still outstanding.
                     if history is not None and not history.close(outcome):
@@ -1086,7 +1090,12 @@ def _main(argv=None):
                     raise runtime_errors.CheckError("No job prefix for decision")
                 from . import job_history
                 journals = [internal] + ([current_log] if current_log.path else [])
+                prepared = getattr(execution, "qualification_record", None)
+                if not prepared or prepared.decision_id or prepared.digest() != execution.qualification_sha256:
+                    raise runtime_errors.CheckError("Missing or changed prepared qualification record")
                 execution.decision = job_history.commit_decision(history, execution, journals)
+                execution.qualification_record = dataclasses.replace(
+                    prepared, decision_id=execution.decision["decision_id"])
                 ui.defer_result = False
                 ui.result(**execution.decision["card"], decision_id=execution.decision["decision_id"])
                 finish_qualification_delivery(config, runner, ui)

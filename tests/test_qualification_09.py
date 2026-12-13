@@ -324,6 +324,29 @@ class QualificationReports(unittest.TestCase):
         with self.assertRaisesRegex(runtime_errors.CheckError, "decision"):
             reporting.qualification_report(second, provenance.source_identity())
 
+    def test_optional_snapshot_limit_never_changes_the_committed_outcome(self):
+        destination = self.base / "too-large.json"
+        with mock.patch.object(reporting, "QUALIFICATION_MAX_BYTES", 32):
+            code, ui, execution = self.run_fixture(extra=("--report", str(destination)))
+        self.assertEqual(code, 0)
+        self.assertEqual(execution.decision["result"]["verdict"], "PASS")
+        self.assertEqual(ui.report_delivery["status"], "failed")
+        self.assertIn("document limit", ui.report_delivery["reason"])
+        self.assertFalse(destination.exists())
+        with self.assertRaisesRegex(runtime_errors.CheckError, "document limit"):
+            reporting.qualification_report(execution, provenance.source_identity())
+
+    def test_pending_and_damaged_record_cannot_supply_a_report(self):
+        from dataclasses import replace
+        _, _, execution = self.run_fixture()
+        record = execution.qualification_record
+        source = provenance.source_identity()
+        with self.assertRaisesRegex(runtime_errors.CheckError, "before decision"):
+            replace(record, decision_id="").project(source)
+        execution.qualification_record = replace(record, contents=b"{}")
+        with self.assertRaisesRegex(runtime_errors.CheckError, "changed after decision"):
+            reporting.qualification_report(execution, source)
+
     def test_a_late_edit_to_order_or_final_health_cannot_relabel_a_pass(self):
         _, _, execution = self.run_fixture()
         source = provenance.source_identity()

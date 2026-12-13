@@ -19,6 +19,14 @@ Use `disktest job inspect /absolute/path/job-ID.job.jsonl --json` on the origina
 
 If the publisher exits without delivering its acknowledgement, DiskTest can verify the existing decision through a second supervised inspection. The files must still be in the verified directory and the result must match exactly. A recovered acknowledgement appears in the post-close receipt. A pending sibling, wrong permissions, conflicting evidence or missing decision prevents this recovery. Keep the full job and original journals for investigation. This check cannot authenticate a fully rewritten set of files or establish physical power-loss durability.
 
+### Keeping a long job together
+
+Inspect the original `job-ID.job.jsonl` even when the directory also contains `job-ID.job.part-00000001.jsonl` and later parts. Copy the entire set, including the matching decision and the original journals. Keep private ownership, filenames and permissions unchanged. An individual part is never a standalone result. Automatic suggestions use a bounded scan, so explicit inspection can be necessary.
+
+The writer changes files before 100,000 records or 128 MiB per file. A record remains limited to 512 KiB. The synchronized `job.segment` record identifies the next part by number. The next record continues the same sequence and digest chain. The inspector derives each sibling name from the root, verifies its identity and content, and carries outstanding actors and interval evidence across the boundary. `segments_verified` counts the files inspected. Missing or substituted parts prevent acceptance. A torn final record can yield an incomplete verified prefix without authority to repeat an effect.
+
+The live intent check estimates required space for pending bytes, active actors, a new request, closure and the decision. It also checks available inodes when the filesystem reports a finite count. Other writers can still consume that space. The check supplies no exclusive reservation. Segmentation currently applies to job records. It does not guarantee enough space for separate activity and Debug files or for arbitrarily large individual records.
+
 ## Format and authority
 
 The format is `document_type: disktest-qualification`, `schema_version: 2`. Consumers must check both fields. This is separate from the existing doctor JSON stream and the private settings-recovery format. A report cannot be used to restore approval, resume workers, grant coverage or authorize another target. No new JSON stream is emitted on standard output. Help, doctor, plan-only and other information-only calls do not become qualification runs. A plan-only or unstarted target session has no procedure assessment to export and creates no qualification file.

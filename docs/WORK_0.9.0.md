@@ -1,5 +1,15 @@
 # DiskTest 0.9.0 development and crash-recovery checkpoint
 
+## 14 December 2026 AEDT — incident ownership and long job records
+
+**Hosted finding.** [Verify on f0cfb40](https://github.com/Julesc013/disktest/actions/runs/49125286515) passed 21 jobs, failed Python 3.12.16 at screen S06 and skipped assembly. [Preflight](https://github.com/Julesc013/disktest/actions/runs/49125286506) passed. The failing lane had passed 2,583 regression methods and captured 131 startup sessions with 1,238 prompts and 418 views. The screen register still expected obsolete labels, a preference origin absent from the selected defaults and the invocation end in the later decision viewport. At `9893517` seven checks reproduced the capture gaps. At [776d1bf](https://github.com/Julesc013/disktest/tree/776d1bf7afa78bde61bf0b0de6381b2513c98b94) all 46 focused checks passed. The template journey now explicitly selects queue depth 8 and four directory resets. The live Debug capture separately retained the earlier invocation and later decision. Static and discovered catalogues agree on 2,598 tests. Check the next integrated hosted run before crediting delivery.
+
+**T10-55 and T10-59.** Witnesses `afe0b4b` and `5fd2d2d` exposed retired incident spending, region-limit renewal after joining ranges, and stale conditions after interactive approval. The explicit eligibility checks and fresh gates in `2dcd745` and `064e048` passed 88 methods across seven related modules. No new effect was permitted.
+
+**T10-56 and T10-57.** On `7b31bfc`, reducing the job writer to 37 records or 96 KiB caused a healthy simulation to stop. [Linked history](QUALIFICATION_REPORT.md#keeping-a-long-job-together) at `ede9e08` passed 45 storage, execution and identity tests. The free-space and inode controls at `d24bf7c` reproduced three false admissions. After `ec28f89`, all 49 methods passed, including both eight-process batches. At `6c9443e` all four forced handover methods passed, including filename collision and removal of a predecessor after close. The checks used Python 3.12.16, synthetic commands and disposable regular files.
+
+**Next.** Reconcile the full workflow, especially the two Debug views, configuration provenance and extracted distribution. Keep shared-controller supervision, multi-writer capacity reservation, bounded historical indexes, durable deferred attempts, production handover and physical evidence open. The [controlling register](0.9.0/rc10/README.md#acceptance-register) distinguishes partial work from qualification.
+
 ## 14 December 2026 AEDT — decision validation and continued diagnostics
 
 **Integration input.** [Verify on 0030c00](https://github.com/Julesc013/disktest/actions/runs/49122846001) passed 21 jobs. The Python 3.12.16 lane passed 2,571 regression methods and all 51 CLI cases, then failed a startup journey. Assembly was skipped. [Preflight](https://github.com/Julesc013/disktest/actions/runs/49122846022) passed. `356fb0a` reproduced six false prompts after a destination echo. `b2d572a` passed 23 terminal tests. Recheck the entire startup matrix and the exact integration's own Verify run.

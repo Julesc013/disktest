@@ -1125,10 +1125,14 @@ class UI:
         if not final:
             self._last_transfer_at = time.monotonic()
 
-    def heartbeat(self, value, force=False, display_text=None):
-        if not force and self._last_transfer_at is not None and time.monotonic() - self._last_transfer_at < 15:
+    def heartbeat(self, value, force=False, display_text=None, *, transfer_quiet=15.0):
+        if not force and self._last_transfer_at is not None and time.monotonic() - self._last_transfer_at < transfer_quiet:
             return
-        self.progress(value if display_text is None else display_text, force=force, log_text=value)
+        # A runner requesting sub-second status has already paced each
+        # observation. A second one-second throttle could hide every update
+        # between two genuine native counts.
+        self.progress(value if display_text is None else display_text,
+                      force=force or transfer_quiet < 1, log_text=value)
 
     @staticmethod
     def panel(label, choices=(), default="", escape="back", show_choices=True, input_hint=""):

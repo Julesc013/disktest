@@ -9,7 +9,7 @@ import sys
 import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
-sys.path[:0] = [str(ROOT), str(ROOT / "tests")]
+sys.path[:0] = [str(ROOT / "source"), str(ROOT / "tests"), str(ROOT)]
 from test_rc10_local_remedy import run_medium
 
 

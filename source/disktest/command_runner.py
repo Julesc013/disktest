@@ -1635,7 +1635,7 @@ class Runner:
                     full_status = self._heartbeat_text(snapshot, name)
                     self.ui._refresh_terminal()
                     self.ui.heartbeat(full_status, display_text=self._heartbeat_display(snapshot, name, self.ui.width - 1)
-                                      if self.ui.live else None)
+                                      if self.ui.live else None, transfer_quiet=self.heartbeat)
                     last_heartbeat = now
             code = proc.wait()
         except BaseException as exc:

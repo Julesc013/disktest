@@ -9,6 +9,9 @@
 - [x] Reproduce [missing and stale final health](docs/0.9.0/rc10/CONTINUATION-AUDIT.md#final-health-and-shared-load) and distinguish local harness timeouts from actual hardware failures.
 - [x] Reproduce the [thermal, restored-settings and publication defects](docs/0.9.0/rc10/CONTINUATION-AUDIT.md#revision-2-baseline) and reconcile the private indexes and historical CLI captures. These findings are open for repair.
 - [ ] Preserve T10-44 as the first failing test. Capture T10-57, T10-51–53 and the remaining T10-43–46 and T10-55 controls before changing their respective owners.
+- [ ] R10-39 / T10-59 · Reconcile the [worker handoff](docs/0.9.0/rc10/CONTINUATION-PLAN.md#integration-handoff) against live work. Freeze the approved rows, shadow decisions, explain divergences and retire competing logic as each replacement takes over.
+- [ ] R10-40 / T10-60 · Extract shared fixtures, unify discovery and prove case and receipt continuity before retiring old runners, duplicate cases and generators.
+- [ ] R10-41 / T10-61 · Apply the [path map](docs/ARCHITECTURE.md#target-layout) to `source/disktest/`, `source/alsblk/`, tools, archives and maintained docs. Coordinate each path change with its package, installer, workflow and verification consumers. [Structural acceptance](docs/0.9.0/rc10/CONTINUATION-VALIDATION.md#structural-acceptance).
 - [ ] Implement the [bench temperature and defaults contract](docs/0.9.0/rc10/README.md#bench-temperature). Verify guard-off parity, explicit guards, restored choices and permitted side effects under T10-51–54.
 - [ ] Replace forward-only scheduling, verify every reachable stage after failure, and prove final health is fresh before any terminal result. Keep stricter effect and custody rules.
 - [ ] Exercise T10-47–49 and T10-55–58 across durable effects, one committed result, UI, capacity, deadlines, long shifts and controller contention. Investigate every production error and retain its prevention test.

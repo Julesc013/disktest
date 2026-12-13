@@ -19,6 +19,10 @@ DiskTest has one Linux application and one adaptive procedure, delivered as comp
 
 Historical planning/failed attempts remain in the [RC5 dossier](0.9.0/rc5/README.md). RC7–RC9 publications remain frozen. RC9 failed workshop acceptance; RC10 corrective planning supersedes it. Do not promote stable until actual applicable field/operator and stable acceptance are established. Physical acceptance remains separate from prerelease publication. Each new candidate still requires its own applicable software and delivery evidence. The [stable protocol](0.9.0/STABLE-ACCEPTANCE.md) defines the mandatory external gate. A synthetic PASS, userspace image or full automated suite is not a physical acceptance or a guarantee of no future defects.
 
+## Incremental architecture work
+
+Before the RC10 software freeze, follow the [replacement order](0.9.0/rc10/README.md#incremental-replacement). The [architecture map](ARCHITECTURE.md#target-layout) assigns one decision path to DiskTest, an independent source root to Adaptive LSBLK and one shared test tree. The [structural cases](0.9.0/rc10/CONTINUATION-VALIDATION.md#structural-acceptance) cover retiring obsolete code, tests and delivery paths. Evaluate breaking changes on their effects on recovery, operator intent and maintainability. Keep the deployed contract visible until the replacement ships.
+
 ## First practical qualification
 
 Use the exact release package, a named approved bench and the [physical template](PHYSICAL_QUALIFICATION_TEMPLATE.json). Keep native logs, target-free doctor output, exact version/hash, identity, geometry, actual permitted effect, operator decision, outcomes and deviations. The template contains 19 cases/190 checks; execute the applicable named observation, not an inferred pass.

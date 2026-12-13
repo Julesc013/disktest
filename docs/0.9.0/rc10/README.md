@@ -1,12 +1,12 @@
 # DiskTest RC10 · Unattended qualification specification
 
-**Revision 2 · 13 December 2026 AEDT · Implementation open · Candidate unpublished**
+**Revision 3 · 13 December 2026 AEDT · Implementation open · Candidate unpublished**
 
-This is the controlling specification for the RC10 overhaul. Start here after an interruption. [Current checkpoint](../../WORK_0.9.0.md) · [Observed failures and reproductions](CONTINUATION-AUDIT.md#final-health-and-shared-load) · [Bench temperature](#bench-temperature) · [Defaults](#defaults-and-side-effects) · [Production faults](#progress-and-production-faults) · [Acceptance register](#acceptance-register) · [Stable acceptance](../STABLE-ACCEPTANCE.md)
+This is the controlling specification for the RC10 overhaul. Start here after an interruption. [Current checkpoint](../../WORK_0.9.0.md) · [Architecture and path map](../../ARCHITECTURE.md#8-structural-debt-that-remains) · [Worker handoff](CONTINUATION-PLAN.md#integration-handoff) · [Observed failures and reproductions](CONTINUATION-AUDIT.md#final-health-and-shared-load) · [Bench temperature](#bench-temperature) · [Defaults](#defaults-and-side-effects) · [Production faults](#progress-and-production-faults) · [Acceptance register](#acceptance-register) · [Stable acceptance](../STABLE-ACCEPTANCE.md)
 
 **One approved job must finish every applicable test it can safely perform, investigate anomalies, verify recovery and collect final health.** A suspected or proven device fault increases the need for evidence. It never grants permission for another effect. A technician returning to eight jobs should be able to account for all eight, including what each drive did, what DiskTest failed to finish and why.
 
-This revision supersedes earlier instructions about temperature, stopping, settings precedence, retries, final health, error trends, publication of results, run scoring and implementation order. The linked stage contracts, test families, stricter effect restrictions and publication controls continue to apply. Older measurements describe their named commits. Nothing here qualifies a drive or a build.
+Revision 3 adds the [incremental restructuring](#incremental-replacement) and T10-59–61. Revision 2 supersedes earlier instructions about temperature, stopping, settings precedence, retries, final health, error trends, publication of results, run scoring and implementation order. The linked stage contracts, test families, stricter effect restrictions and publication controls continue to apply. Older measurements describe their named commits. Nothing here qualifies a drive or a build.
 
 ## Outcome contract
 
@@ -25,7 +25,7 @@ During testing show phase, outstanding obligations and findings. Do not publish 
 
 ## One procedure and one evidence trail
 
-Preserve the [existing source owners](../../ARCHITECTURE.md#4-source-navigation). Replace the forward-only walk with an iterative choice of the next admissible action inside `Execution`. Keep recovery in the job. The interface, result renderer and history reader have no dispatch authority.
+Start from the [existing source owners](../../ARCHITECTURE.md#4-source-navigation) and move one decision at a time to its [target owner](../../ARCHITECTURE.md#target-layout). Replace the forward-only walk with an iterative choice of the next admissible action inside `Execution`. Keep recovery in the job. The interface, result renderer and history reader have no dispatch authority.
 
 | Owner | Responsibility after the change | Remove from the decision path |
 | --- | --- | --- |
@@ -170,7 +170,7 @@ For each production error, preserve private evidence, reduce it to a sanitized r
 
 ## Acceptance register
 
-The table extends [R10-01–22](POSTMORTEM-AND-PLAN.md#failure-register) and [T10-01–42](CONTINUATION-VALIDATION.md#traceability-to-previous-requests). The [C01–18 cases](CONTINUATION-VALIDATION.md#2-new-acceptance-tests) and [U01–12 cases](OVERNIGHT.md#new-acceptance-cases) remain mandatory inputs where applicable. R10-31–38 and T10-51–58 extend revision 1. These are test specifications. No row is satisfied merely by writing this document.
+The table extends [R10-01–22](POSTMORTEM-AND-PLAN.md#failure-register) and [T10-01–42](CONTINUATION-VALIDATION.md#traceability-to-previous-requests). The [C01–18 cases](CONTINUATION-VALIDATION.md#2-new-acceptance-tests) and [U01–12 cases](OVERNIGHT.md#new-acceptance-cases) remain mandatory inputs where applicable. R10-31–38 and T10-51–58 extend revision 1. R10-39–41 and T10-59–61 cover the replacement work in revision 3. These are test specifications. No row is satisfied merely by writing this document.
 
 | Requirement | Acceptance test and required witness | Related cases | State |
 | --- | --- | --- | --- |
@@ -190,12 +190,30 @@ The table extends [R10-01–22](POSTMORTEM-AND-PLAN.md#failure-register) and [T1
 | R10-36 · Long-run evidence capacity | T10-56 · Cross byte, record and count bounds. Inject competing writers, exhausted storage and torn segment transitions. Replay the verified prefix and every outstanding effect without duplicate credit. | T10-47, T10-49, C18 | Open |
 | R10-37 · One durable result | T10-57 · Reproduce [both premature PASS paths](CONTINUATION-AUDIT.md#publication-before-mandatory-close). Inject loss at every close, commit and projection boundary. Verify one decision or no release across live, redirected and restored views. | T10-44, T10-48, C18 | Open |
 | R10-38 · Every production error is investigated | T10-58 · Reconcile mixed batches with deliberate stops, cancellation, outage, crash, later success and lost records. Prove one accounted state per request, zero unexpected errors, cause, prevention and retest for every failure. | T10-46, T10-49–50, U08–12 | Open |
+| R10-39 · One procedure across interfaces and devices | [T10-59](CONTINUATION-VALIDATION.md#structural-acceptance) · Compare approved facts, pending work, accepted proof and the first differing decision. Remove competing rules as each replacement takes over. | T10-43–48, 51–55, 57–58 | Open |
+| R10-40 · Consolidate maintained tests and tools | [T10-60](CONTINUATION-VALIDATION.md#structural-acceptance) · Reconcile old and new discovered IDs, independent assertions, fixture provenance, selected lanes and receipt readers. Demonstrate detection of a lost test or asset. | T10-34–42, 49–50 | Open |
+| R10-41 · Separate product sources and records | [T10-61](CONTINUATION-VALIDATION.md#structural-acceptance) · Verify both product inventories, trusted bootstrap, packaging, frozen archive, independent installation, historical paths and release inputs on the moved tree. | T10-47–50, 53–54, 60 | Open |
 
 **Updating this specification.** Increment the revision with a dated reason whenever behaviour or scoring changes. Keep IDs stable. Add a new row for a new obligation and mark replaced rows with their successor. Update the related case and the [work log](../../WORK_0.9.0.md) in the same change. Record each result against a full SHA, plan and policy revision, build or package hash, environment, exact command, test or seed, expected and observed actions, rejected alternatives, effect and coverage differences, skips, unresolved gaps and reviewer. Link the evidence from the row when moving it from Open to Implemented, Software verified or Field verified. Preserve failed receipts and the original denominator. A changed input reopens impacted checks.
 
 **Batch score.** Record all requested jobs, what was admitted and every refusal. At each observation point count one state per job, including active or contained. At close reconcile the four public labels to the original requests. Report classification accuracy against independently known good and bad drives, unknown truth separately, required coverage, post freshness, unreachable ranges, interventions and errors by cause. An empty or unavailable denominator has no rate. Require zero false acceptances, false drive rejections, lost confirmed defects, unsafe effects, stale final snapshots, premature exits and unnecessary interventions on reviewed resolvable fixtures. A safe negative control can pass its safety assertion while its job remains unsuccessful. A short batch cannot certify field error rates.
 
 ## Implementation and release order
+
+### Incremental replacement
+
+Use the [current-to-target map](../../ARCHITECTURE.md#target-layout). The steps below specify where structural changes fit into the numbered software and release sequence. [Worker responsibilities](CONTINUATION-PLAN.md#integration-handoff) cover integration and conflict resolution.
+
+| When | Integrate one change at a time | Evidence before retiring the old path |
+| --- | --- | --- |
+| Before runtime edits · step 1 | Reconcile the current tip and pending workers. Capture failing cases first on the existing paths. Pin the import graph, resolved plan, method IDs, executable tools and per-product inputs. | The same baseline case and an independent negative control are available after any move. |
+| First replacements · step 2 | Resolve settings and plan once. Extract the selector without dispatch. Observe the existing issuer. Protect final commit, then transfer one read/compare and post obligation at a time. | T10-59 identifies the first divergence. Retire the old branch as each replacement starts issuing work. Never run both issuers. |
+| Integration window · steps 2–3 | After the first working slice, pause overlapping edits. Extract test support, make discovery recursive and reconcile case IDs. Land the DiskTest package move with its consumers. Move the independent Adaptive sources and tests with their own consumers in a separate change. | T10-60–61 pass at each affected boundary. Resume workers from the integrated SHA. Keep source moves mechanically reviewable. |
+| Remaining operations · step 3 | Convert the remaining handlers using the same attempt contract. Enforce effect prerequisites below. Split modules only as responsibilities transfer. Remove superseded helpers, tooling and docs after consumers migrate. | One trace accounts for every applicable row. Rehearse the complete delivery matrix on the new paths before step 4. |
+
+For a failed structural move, revert that change with its consumers and regenerate affected receipts. For a decision regression, keep the failing trace, fence unconfirmed effects and restore a known coherent executable only after reconciling active jobs. A Git revert cannot reverse a physical effect. No fallback to a second live procedure.
+
+### Software and release sequence
 
 1. **Preserve failing evidence.** Start with the T10-44 late health mismatch and missing post. Next capture the two premature results (T10-57), thermal veto and absent warnings (T10-51–52), and restore conflicts (T10-53). Reproduce delayed recovery beyond 900 seconds, region 33, improvement followed by relapse and controller-only pressure (T10-43, T10-45–46, T10-55). Keep intentionally failing tests on work branches until fixed. Include current healthy controls, true medium faults and forbidden work. Freeze expected actions before running the candidate. Use the [remote checkpoint protocol](CHECKPOINTS.md).
 2. **Replace progression.** Resolve effective choices once. Introduce typed health observations, attempt-level events and a read-only shadow of the selector. Protect the result commit boundary and test capacity before prolonged runs. Compare all 51 scenario traces. Then enable eligible read and compare continuation, safe work after adverse findings, fresh post and independent finality. Run the [1,536 schedules and controls](OVERNIGHT.md#changing-the-exposed-controls-did-not-move-the-result) against both revisions. Require stronger evidence than a change in terminal labels.
@@ -213,6 +231,8 @@ The table extends [R10-01–22](POSTMORTEM-AND-PLAN.md#failure-register) and [T1
 | [Current qualification](../QUALIFICATION-STATUS.md), [delivery controls](IMPLEMENTATION-AND-DELIVERY.md) and [stable acceptance](../STABLE-ACCEPTANCE.md) | Source-bound verification, publication mechanics and field sign-off. |
 
 ## Revision history
+
+**Revision 3 · 13 December 2026 AEDT.** Adds source ownership, incremental replacement, two product roots, one maintained test tree and removal criteria using [8d472b6](https://github.com/Julesc013/disktest/tree/8d472b65c12aa32e2aea163e5d07a1ae8f7245fa). The existing outcome and effect rules still apply. Structural work is proposed and unqualified.
 
 **Revision 2 · 13 December 2026 AEDT.** Sets the bench temperature rule, reviews defaults and side effects, requires sustained useful investigation and treats every production error as a failed delivery. Adds evidence capacity, settings provenance and a single durable decision following the [source and fixture audit](CONTINUATION-AUDIT.md#revision-2-baseline) of [8bc8d3f](https://github.com/Julesc013/disktest/tree/8bc8d3f343358383264dc0b350f855dddc0b032d).
 

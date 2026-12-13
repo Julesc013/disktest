@@ -14,7 +14,7 @@ from disktest import process_supervision
 from disktest import runtime_errors
 from disktest import terminal_ui
 from runner_fixtures import fixture_runner
-from test_runner_07 import PtySession
+from support.worker_pty import PtySession
 
 
 class NativeStatusTests(unittest.TestCase):

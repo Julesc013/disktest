@@ -26,8 +26,8 @@ from disktest import reporting
 from disktest import result_model
 from disktest import runtime_errors
 from disktest import terminal_ui
-from test_foundation import ROOT
-from test_ui_09 import QuestionPTY
+from support.paths import ROOT
+from support.question_pty import QuestionPTY
 
 
 class QualificationReports(unittest.TestCase):

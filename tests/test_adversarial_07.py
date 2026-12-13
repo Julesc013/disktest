@@ -19,7 +19,7 @@ from disktest import models
 from disktest import plan_model
 from disktest import runtime_errors
 
-from test_workflow import disk, execution
+from support.host_model import disk, execution
 
 
 class AbsoluteHealth07(unittest.TestCase):

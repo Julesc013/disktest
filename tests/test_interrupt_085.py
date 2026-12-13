@@ -21,9 +21,9 @@ from disktest import runtime_errors
 from disktest import simulation
 from disktest import terminal_ui
 
-from test_probe import LinuxFixture
-from test_runner_07 import PtySession
-from test_workflow import disk, execution
+from support.linux_probe import LinuxFixture
+from support.worker_pty import PtySession
+from support.host_model import disk, execution
 
 
 class PendingDecisionTests(unittest.TestCase):

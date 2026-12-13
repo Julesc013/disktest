@@ -25,7 +25,7 @@ sys.path.insert(0, str(ROOT / "source"))
 sys.path.insert(0, str(ROOT / 'tests'))
 sys.path.insert(0, str(ROOT / 'tools'))
 from source_metadata import runtime_binding, runtime_declarations
-from test_runner_07 import PtySession
+from support.worker_pty import PtySession
 from capture_extra_control_rc5 import capture_extra
 from control_finishing_spec import KINDS as EXTRA_CASES, INPUTS as EXTRA_INPUTS
 import generate_previews_07 as renderer

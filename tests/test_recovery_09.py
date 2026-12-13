@@ -25,7 +25,7 @@ from disktest import terminal_ui
 from support.workflow import environment
 import test_remedies_09 as remedies
 import test_smart_recovery_051 as smart
-from test_probe import LinuxFixture
+from support.linux_probe import LinuxFixture
 
 
 class FixtureRunner(command_runner.Runner):

@@ -22,8 +22,8 @@ from disktest import plan_model
 from disktest import runtime_errors
 from disktest import terminal_ui
 
-from test_probe import LinuxFixture
-from test_workflow import ModelProbe, ModelRunner
+from support.linux_probe import LinuxFixture
+from support.host_model import ModelProbe, ModelRunner
 
 
 PATH = "/dev/sdz"

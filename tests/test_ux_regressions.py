@@ -1,19 +1,14 @@
 """Transcript-driven UX checks; all disk data are synthetic, no block I/O."""
 import contextlib
-import copy
 import io
 import os
-from pathlib import Path
-import subprocess
-import sys
 import shlex
 import unittest
-from journal_fixtures import events, messages, stream_bytes
+from journal_fixtures import events, stream_bytes
 from unittest import mock
 
 import shutil
 from disktest import command_output
-from disktest import command_runner
 from disktest import constants
 from disktest import engine
 from disktest import execution_flow
@@ -23,30 +18,7 @@ from disktest import operator_review
 from disktest import runtime_errors
 from disktest import simulation
 from disktest import terminal_ui
-from test_foundation import ROOT
-
-
-def invoke(args, choose=None):
-    out, prompts, runners = io.StringIO(), [], []
-    real_runner = simulation.SimRunner
-    def factory(*a, **kw):
-        result = real_runner(*a, **kw)
-        runners.append(result)
-        return result
-    def answer(prompt):
-        prompts.append(prompt)
-        if len(prompts) > 30:
-            raise AssertionError('Unbounded prompt loop: ' + repr(prompts))
-        if prompt.startswith('Does this model'):
-            return 'yes'
-        if prompt.startswith('Quit this run?'):
-            return 'yes'  # These transcript cases deliberately finish their selected stop.
-        value = choose(prompt, prompts) if choose else ''
-        return '1' if prompt.startswith('Device') and not value else value
-    with contextlib.redirect_stdout(out), mock.patch('builtins.input', side_effect=answer), \
-            mock.patch.object(simulation, 'SimRunner', side_effect=factory):
-        code = engine.main(args)
-    return code, out.getvalue(), prompts, runners
+from support.invocation import invoke
 
 
 class TranscriptUX(unittest.TestCase):

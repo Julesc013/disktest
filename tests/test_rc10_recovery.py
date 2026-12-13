@@ -138,7 +138,7 @@ class ReadAdmissionTests(unittest.TestCase):
                     self.assertFalse(any("if=/dev/zero" in a for a in runner.history))
 
     def test_untrustworthy_fio_short_compare_never_borrows_full_write_or_later_reads(self):
-        from test_rc10_stage_recovery import StageFaultRunner
+        from support.stage_faults import StageFaultRunner
         for read, written, error in ((None, 0, 0), (False, 0, 0), (0, 512, 0), (0, 0, 5), (2**62, 0, 0)):
             with self.subTest(read=read, written=written, error=error):
                 class Damaged(StageFaultRunner):

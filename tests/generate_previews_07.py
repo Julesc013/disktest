@@ -301,7 +301,7 @@ def capture_case(name, case, runtime):
 
 
 def capture_native():
-    from test_runner_07 import PtySession
+    from support.worker_pty import PtySession
     receipts=[]
     test=unittest.TestCase()
     for kind in ('dd','fio_stream'):

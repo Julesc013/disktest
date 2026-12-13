@@ -12,8 +12,8 @@ from unittest import mock
 
 from disktest import events, journal, terminal_ui, text_formatting, transcript
 from runner_fixtures import fixture_runner
-from test_ui_09 import QuestionPTY
-from test_runner_07 import PtySession
+from support.question_pty import QuestionPTY
+from support.worker_pty import PtySession
 from generate_previews_06 import replay
 
 

@@ -6,7 +6,7 @@ from unittest import mock
 import sys
 from disktest import runtime_errors
 
-from test_workflow import execution
+from support.host_model import execution
 
 
 class ObservationPresentationTests(unittest.TestCase):

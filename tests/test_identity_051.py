@@ -16,7 +16,7 @@ from disktest import policy_rules
 from disktest import runtime_errors
 from disktest import terminal_ui
 
-from test_probe import LinuxFixture
+from support.linux_probe import LinuxFixture
 
 
 SEAGATE_MODEL = "ST16000NM002J-2TW133"

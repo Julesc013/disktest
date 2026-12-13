@@ -8,15 +8,12 @@ import errno
 import io
 import json
 import os
-from pathlib import Path
 import signal
 import subprocess
 import sys
-import tempfile
 import unittest
-from runner_fixtures import fixture_runner
 from unittest import mock
-from journal_fixtures import events, messages, stream_bytes
+from journal_fixtures import events, stream_bytes
 import shutil
 from disktest import command_builders
 from disktest import command_contracts
@@ -25,50 +22,15 @@ from disktest import constants
 from disktest import execution_flow
 from disktest import models
 from disktest import journal as journal_store
-from disktest import process_supervision
 from disktest import runtime_errors
-from disktest import simulation
 from disktest import terminal_ui
 
-from test_display_05 import Terminal
-from test_workflow import ModelRunner
+from support.display import Terminal
+from support.host_model import ModelRunner
+from support.pipeline import PipelineFixture
 
 
-class RunnerEvidencePipelineTests(unittest.TestCase):
-    def setUp(self):
-        self.directory = tempfile.TemporaryDirectory(prefix="disktest-output-fixture-")
-        self.root = Path(self.directory.name)
-        self.logs = []
-        self.counter = 0
-        self.addCleanup(self.directory.cleanup)
-        self.addCleanup(self.close_logs)
-
-    def close_logs(self):
-        for log in self.logs:
-            with contextlib.suppress(runtime_errors.CheckError, OSError):
-                log.close()
-
-    def script(self, body, name="fixture.py"):
-        self.counter += 1
-        parent = self.root / ("script-%s" % self.counter)
-        parent.mkdir()
-        path = parent / name
-        path.write_text("#!" + sys.executable + "\n" + body, encoding="utf-8")
-        path.chmod(0o700)
-        return str(path)
-
-    def pipeline(self, display="normal", log_level="debug", stream=None, heartbeat=0, log_class=None):
-        path = self.root / ("evidence-%s.log.txt" % len(self.logs))
-        log = (log_class or journal_store.EvidenceLog)(level=log_level)
-        # This guard authorizes only the ordinary disposable fixture directory.
-        log.open(path, lambda fd, st: st.st_dev == self.root.stat().st_dev)
-        self.logs.append(log)
-        screen = stream if stream is not None else io.StringIO()
-        ui = terminal_ui.UI("never", screen, output=display, log=log)
-        runner = fixture_runner(ui, heartbeat=heartbeat)
-        runner.ui.output = display
-        return runner, screen, log, path
-
+class RunnerEvidencePipelineTests(PipelineFixture):
     def test_normal_display_hides_json_but_default_debug_log_has_exact_body(self):
         body = json.dumps({"fixture": "JSON-EVIDENCE-UNIQUE", "large_integer": 9007199254740993}) + "\n"
         script = self.script("import sys\nsys.stdout.write(%r)\n" % body)

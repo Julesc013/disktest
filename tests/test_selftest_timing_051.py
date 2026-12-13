@@ -12,7 +12,7 @@ from disktest import runtime_errors
 from disktest import terminal_ui
 from disktest import value_parsing
 
-from test_probe import LinuxFixture
+from support.linux_probe import LinuxFixture
 
 
 class SelftestTimingTests(unittest.TestCase):

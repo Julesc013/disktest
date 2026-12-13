@@ -18,7 +18,7 @@ sys.path.insert(0, str(ROOT / "source"))
 sys.path.insert(0, str(ROOT / "tests"))
 from disktest import admission, command_runner, engine, journal, linux_discovery, models
 from disktest import operator_review, plan_model, runtime_errors, simulation, startup_inventory, terminal_ui
-from test_probe import LinuxFixture
+from support.linux_probe import LinuxFixture
 
 MODES = ("stable-empty", "stable-unavailable", "stable-malformed", "stale-retry", "change-target", "layout-signature",
          "layout-unknown", "layout-unrecognized", "system-root", "swap", "active-member", "namespace-unknown",

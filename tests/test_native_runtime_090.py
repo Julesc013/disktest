@@ -28,7 +28,7 @@ from disktest import ownership_locks
 from disktest import process_supervision
 from disktest import runtime_errors
 from disktest import terminal_ui
-from test_foundation import ROOT
+from support.paths import ROOT
 from test_runtime_090 import fio_tool
 
 

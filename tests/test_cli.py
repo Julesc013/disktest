@@ -2,7 +2,6 @@
 import concurrent.futures
 import contextlib
 import io
-import os
 from pathlib import Path
 import shutil
 import subprocess
@@ -13,23 +12,12 @@ from unittest import mock
 
 from disktest import engine
 from disktest import execution_flow
-from test_foundation import ROOT
+from support.paths import ROOT
 
 sys.path.insert(0, str(ROOT / "tools"))
 
 
-def cli(*args, input_text=None, cwd=None, supervised=False):
-    arguments = list(args)
-    if not any(arg.split("=", 1)[0] in ("--log", "--log-level", "--no-log", "--help", "--version") for arg in arguments):
-        arguments.append("--no-log")
-    if supervised:
-        from validate_cli08 import supervise_case
-        result, evidence = supervise_case([sys.executable, str(ROOT / "run.py")] + arguments)
-        if evidence["timed_out"]:
-            raise AssertionError("Simulation exceeded the independent hard deadline: " + str(evidence))
-        return result
-    return subprocess.run([sys.executable, str(ROOT / "run.py")] + arguments,
-                          input=input_text, text=True, capture_output=True, cwd=cwd or str(ROOT), timeout=15)
+from support.cli import cli
 
 
 class CLITests(unittest.TestCase):

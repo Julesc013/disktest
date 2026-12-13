@@ -23,7 +23,7 @@ from disktest import storage_state
 
 from test_capabilities_05 import device, config, execution
 from test_field_06 import CASES, capture
-from test_workflow import execution as model_execution
+from support.host_model import execution as model_execution
 
 
 def selected(dev=None, missing=(), **settings):

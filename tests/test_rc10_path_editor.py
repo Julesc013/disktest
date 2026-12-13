@@ -6,7 +6,7 @@ import unittest
 from unittest import mock
 
 from disktest import journal, models, operator_review, plan_model, simulation, terminal_ui
-from test_ui_09 import QuestionPTY
+from support.question_pty import QuestionPTY
 
 
 class RC10PathEditorTests(unittest.TestCase):

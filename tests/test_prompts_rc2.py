@@ -27,8 +27,8 @@ from disktest import terminal_ui
 from disktest import text_formatting
 from disktest import version as version_module
 
-from test_ui_09 import QuestionPTY
-from test_workflow import execution
+from support.question_pty import QuestionPTY
+from support.host_model import execution
 from test_recovery_085 import encode_record
 
 

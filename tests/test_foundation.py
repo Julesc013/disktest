@@ -20,7 +20,7 @@ import unittest
 from unittest import mock
 from runner_fixtures import fixture_runner
 
-ROOT = Path(__file__).resolve().parents[1]
+from support.paths import ROOT
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
     sys.path.insert(0, str(ROOT / "source"))
@@ -33,7 +33,6 @@ from disktest import ownership_locks
 from disktest import runtime_errors
 from disktest import terminal_ui
 from disktest import text_formatting
-
 
 
 class ParsingTests(unittest.TestCase):

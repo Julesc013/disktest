@@ -3,12 +3,12 @@ import hashlib
 import json
 import unittest
 
-import test_rc10_state as fixtures
+from support import state as fixtures
 
 
 class HistoryInspectionTests(unittest.TestCase):
-    setUp = fixtures.RC10StateTests.setUp
-    invoke = fixtures.RC10StateTests.invoke
+    setUp = fixtures.StateFixture.setUp
+    invoke = fixtures.StateFixture.invoke
     def test_exact_historical_intervals_and_invalidations(self):
         result = self.invoke("--simulate", "hpe-ssd", "--yes", "--job-checked",
                              "--allow-destructive", "--no-log", "--color", "never")

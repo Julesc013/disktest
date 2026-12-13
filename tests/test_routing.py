@@ -18,8 +18,8 @@ from disktest import plan_model
 from disktest import policy_rules
 from disktest import runtime_errors
 from disktest import simulation
-from test_foundation import ROOT
-from test_cli import cli
+from support.paths import ROOT
+from support.cli import cli
 
 
 def policy(effect=None, match=None):

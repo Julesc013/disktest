@@ -4,7 +4,7 @@ import subprocess
 import unittest
 from unittest.mock import patch
 
-import test_rc10_restore_limits as fixture
+from support import restore as fixture
 from disktest import saved_settings
 from support.workflow import session
 
@@ -44,9 +44,9 @@ class BenchTests(unittest.TestCase):
 
 
 class CurrentSettingsTests(unittest.TestCase):
-    setUp = fixture.RestoreLimitTests.setUp
-    record = fixture.RestoreLimitTests.record
-    cli = fixture.RestoreLimitTests.cli
+    setUp = fixture.RestoreFixture.setUp
+    record = fixture.RestoreFixture.record
+    cli = fixture.RestoreFixture.cli
 
     def test_restore_cannot_override_current_guard_or_supervision(self):
         for guard, prior in (("off", 61), ("auto", 0), ("60", 0)):

@@ -34,8 +34,8 @@ from disktest import linux_discovery
 from disktest import models
 from disktest import simulation
 from disktest import version
-from test_foundation import ROOT
-from test_probe import LinuxFixture
+from support.paths import ROOT
+from support.linux_probe import LinuxFixture
 from test_smart_recovery_051 import evidence as ata_evidence
 from test_scsi_sense_051 import fixed_sense, sense_hex
 

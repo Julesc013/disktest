@@ -14,7 +14,7 @@ from disktest import disk_health
 from disktest import models
 from disktest import plan_model
 
-from test_probe import LinuxFixture
+from support.linux_probe import LinuxFixture
 
 
 ROOT = Path(__file__).parent / "fixtures" / "field_08"

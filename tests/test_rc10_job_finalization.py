@@ -5,12 +5,12 @@ import subprocess
 import sys
 import unittest
 
-import test_rc10_state as fixtures
+from support import state as fixtures
 
 
 class JobFinalizationTests(unittest.TestCase):
-    setUp = fixtures.RC10StateTests.setUp
-    invoke = fixtures.RC10StateTests.invoke
+    setUp = fixtures.StateFixture.setUp
+    invoke = fixtures.StateFixture.invoke
 
     def test_failed_mandatory_job_close_prevents_pass_report_export(self):
         self.check_close_failure("job")

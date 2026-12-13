@@ -29,8 +29,8 @@ from disktest import runtime_errors
 from disktest import storage_state
 from disktest import terminal_ui
 
-from test_probe import LinuxFixture
-from test_workflow import disk
+from support.linux_probe import LinuxFixture
+from support.host_model import disk
 
 
 class TargetTree:

@@ -15,7 +15,7 @@ from disktest import plan_model
 from disktest import runtime_errors
 from disktest import terminal_ui
 
-from test_probe import LinuxFixture
+from support.linux_probe import LinuxFixture
 
 
 def sense_hex(data, ascii_column=False):

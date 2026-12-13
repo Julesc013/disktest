@@ -14,7 +14,7 @@ from disktest import models
 from disktest import plan_model
 from disktest import runtime_errors
 
-from test_probe import LinuxFixture
+from support.linux_probe import LinuxFixture
 
 
 ROOT = Path(__file__).parent / "fixtures" / "field_06"

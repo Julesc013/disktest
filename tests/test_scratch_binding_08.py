@@ -13,7 +13,7 @@ from disktest import models
 from disktest import runtime_errors
 from disktest import storage_state
 
-from test_workflow import execution
+from support.host_model import execution
 from test_enterprise_071 import TargetTree, block_record, synthetic_os_stats
 
 

@@ -28,7 +28,7 @@ from disktest import plan_model
 from disktest import runtime_errors
 from disktest import settings as settings_module
 
-from test_probe import LinuxFixture
+from support.linux_probe import LinuxFixture
 from test_plan_07 import fixture
 
 

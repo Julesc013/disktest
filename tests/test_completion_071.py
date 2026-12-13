@@ -24,7 +24,7 @@ from disktest import plan_model
 from disktest import runtime_errors
 from disktest import settings as settings_module
 
-from test_workflow import disk, execution
+from support.host_model import disk, execution
 
 
 class CoolingBoundaryTests(unittest.TestCase):

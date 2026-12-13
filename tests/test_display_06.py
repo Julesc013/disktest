@@ -21,8 +21,8 @@ from disktest import simulation
 from disktest import terminal_ui
 from disktest import text_formatting
 
-from test_display_05 import Terminal
-import test_execution_05 as pipeline_fixture
+from support.display import Terminal
+from support import pipeline as pipeline_fixture
 
 
 class ProgressFramingTests(unittest.TestCase):
@@ -54,7 +54,7 @@ class ProgressFramingTests(unittest.TestCase):
 
 class NativePipelineTests(unittest.TestCase):
     def setUp(self):
-        self.fixture = pipeline_fixture.RunnerEvidencePipelineTests(methodName="runTest")
+        self.fixture = pipeline_fixture.PipelineFixture(methodName="runTest")
         self.fixture.setUp()
         self.addCleanup(self.fixture.doCleanups)
 

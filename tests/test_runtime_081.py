@@ -1,7 +1,7 @@
 """0.8.1 runtime regressions using real PTYs and disposable processes only."""
 import unittest
 
-from test_runner_07 import PtySession
+from support.worker_pty import PtySession
 
 
 class BoundaryPauseInputTests(unittest.TestCase):

@@ -3,7 +3,7 @@ import copy
 import unittest
 
 from disktest import result_model
-from test_workflow import execution
+from support.host_model import execution
 
 
 class RC10SummaryCompaction(unittest.TestCase):

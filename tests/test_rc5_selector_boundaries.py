@@ -7,7 +7,7 @@ from unittest import mock
 from disktest import inventory_entry
 from disktest import admission, command_runner, engine, models, operator_review
 from disktest import runtime_errors, simulation, startup_inventory, terminal_ui
-from test_probe import LinuxFixture
+from support.linux_probe import LinuxFixture
 
 
 class SelectorBoundaries(unittest.TestCase):

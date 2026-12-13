@@ -1,40 +1,16 @@
 """Current recovery intent must survive adoption of historical selections."""
-import dataclasses
 import io
 import unittest
 from unittest import mock
 
 from disktest import (cli_schema, incidents, models, operator_review, plan_model,
                            saved_settings, settings, simulation, terminal_ui)
-from disktest import version as version_module
 
 
-class RestoreLimitTests(unittest.TestCase):
-    def setUp(self):
-        self.device = simulation.simulated_device("sata-hdd")
+from support.restore import RestoreFixture
 
-    def record(self, version="0.9.0-rc.10", **old):
-        config = models.Config(**old)
-        with mock.patch.object(version_module, "VERSION", version):
-            selections = saved_settings.recovery_settings(config)
-        return {"schema_version": 1, "document_type": "disktest-settings-recovery",
-                "program_version": version, "run_id": "1" * 32,
-                "started_unix": 100, "updated_unix": 101,
-                "identity": saved_settings.recovery_identity(self.device),
-                "settings": selections, "policy_digest": "", "status": "interrupted",
-                "stage": "read", "stages": [], "plan_keys": ["read"],
-                "summary": {"verdict": "", "message": "", "partial_io_unknown": False,
-                            "mutation_attempted": False},
-                "log": {"name": "synthetic.log", "bytes_synced": 0}}
 
-    def cli(self, **values):
-        parser = cli_schema.argument_parser()
-        flags = ["--" + name.replace("_", "-") + "=" + str(value) for name, value in values.items()]
-        args = parser.parse_args(flags)
-        config = dataclasses.replace(models.Config(), **{name: getattr(args, name) for name in values})
-        settings.explicit_selection_origins(config, parser, {f.split("=")[0] for f in flags})
-        return config
-
+class RestoreLimitTests(RestoreFixture):
     def test_new_explicit_limits_and_stop_or_ask_are_not_relaxed(self):
         old = {"recovery": "auto", "retries": 5, "fault_rounds": 10, "fault_write_rounds": 9,
                "fault_incident_seconds": 1800, "fault_regions": 64, "fault_total_seconds": 14400}

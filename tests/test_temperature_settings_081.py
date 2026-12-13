@@ -28,8 +28,8 @@ from disktest import terminal_ui
 from disktest import value_parsing
 
 from test_enterprise_071 import TargetTree
-from test_ux_regressions import invoke
-from test_workflow import execution
+from support.invocation import invoke
+from support.host_model import execution
 
 
 class TemperatureSettingsTests(unittest.TestCase):

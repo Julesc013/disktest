@@ -21,7 +21,7 @@ from disktest import simulation
 from disktest import terminal_ui
 from disktest import text_formatting
 
-from test_display_05 import MemoryLog, Terminal
+from support.display import MemoryLog, Terminal
 
 
 SGR = re.compile(r'\x1b\[[0-9;]*m')

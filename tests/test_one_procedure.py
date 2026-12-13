@@ -23,7 +23,7 @@ from disktest import runtime_errors
 from disktest import simulation
 from disktest import terminal_ui
 
-from test_ux_regressions import invoke
+from support.invocation import invoke
 
 
 def restrictive_document(effect, match=None):

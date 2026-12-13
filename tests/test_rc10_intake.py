@@ -10,7 +10,7 @@ from disktest import admission, command_contracts, command_output, completion_ch
 from disktest import execution_flow, health_observation, linux_discovery, models, operator_review, plan_model
 from disktest import runtime_errors, simulation, terminal_ui
 from test_identity_051 import ata_translation
-from test_probe import LinuxFixture
+from support.linux_probe import LinuxFixture
 from support.workflow import environment
 from test_recovery_06 import Queue
 from test_scsi_sense_051 import fixed_sense, sense_hex, install_sense_fixture

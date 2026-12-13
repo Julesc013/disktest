@@ -20,9 +20,9 @@ from disktest import simulation
 from disktest import terminal_ui
 from disktest import text_formatting
 
-from test_display_05 import MemoryLog, Terminal
-import test_execution_05 as pipeline_fixture
-from test_workflow import execution
+from support.display import MemoryLog, Terminal
+from support import pipeline as pipeline_fixture
+from support.host_model import execution
 
 
 class ReadableWidthTests(unittest.TestCase):
@@ -75,7 +75,7 @@ class ReadableWidthTests(unittest.TestCase):
 
 class BoundedNativeTests(unittest.TestCase):
     def setUp(self):
-        self.fixture = pipeline_fixture.RunnerEvidencePipelineTests(methodName="runTest")
+        self.fixture = pipeline_fixture.PipelineFixture(methodName="runTest")
         self.fixture.setUp()
         self.addCleanup(self.fixture.doCleanups)
 

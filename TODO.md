@@ -4,6 +4,8 @@
 
 **Start with the [unified specification](docs/0.9.0/rc10/README.md).** The [acceptance register](docs/0.9.0/rc10/README.md#acceptance-register) owns the requirements and evidence state. The [latest checkpoint](docs/WORK_0.9.0.md) identifies the current source and next failing cases. Earlier entries below retain their original scope.
 
+- [x] Migrate new terminal results and qualification exports to the four outcomes with separate cause and process codes. Preserve prior stored records.
+- [ ] Complete mixed-cause, recovery, controller and installation checks on the [current source](docs/WORK_0.9.0.md).
 - [x] Characterize the existing control flow on all 51 built-in scenarios, 78 scripted cases and 1,536 eight-hit input schedules. Preserve the results as an engineering baseline.
 - [x] Reproduce round, deadline and region exhaustion, fail-without-post cases and eight-process handover gaps. The [engineering review](docs/0.9.0/rc10/OVERNIGHT.md) is a plan and measurements of the uncorrected program.
 - [x] Reproduce [missing and stale final health](docs/0.9.0/rc10/CONTINUATION-AUDIT.md#final-health-and-shared-load) and distinguish local harness timeouts from actual hardware failures.

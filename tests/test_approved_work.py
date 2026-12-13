@@ -67,3 +67,44 @@ class PendingWorkTests(unittest.TestCase):
         result = pending_work.select(plan, {"zero"}, set())
         self.assertEqual((result.action, result.reasons), ("blocked", ("zero",)))
         self.assertEqual(pending_work.select(plan, {"zero", "compare"}, set()).key, "post")
+
+
+class ProcedureSelectionTests(unittest.TestCase):
+    """T10-43/59. No fallback loop may ignore a scheduling conflict."""
+
+    def test_premature_assess_or_cycle_cannot_dispatch_even_the_first_handler(self):
+        from disktest_core import pending_work
+        for action in ("assess", "conflict", "settle"):
+            with self.subTest(action=action):
+                run = execution_flow.Execution(*environment("sata-ssd"))
+                with patch.object(run, "next_work", return_value=pending_work.Decision(action)), \
+                        patch.object(run, "run_operation", wraps=run.run_operation) as dispatch:
+                    outcome = run.execute()
+                self.assertEqual(dispatch.call_count, 0)
+                self.assertTrue(outcome.internal_errors)
+                self.assertEqual(outcome.assessment.public_verdict.value, "DISKTEST ERROR")
+
+    def test_each_approved_obligation_has_one_traceable_disposition(self):
+        for scenario in ("ata-pending", "medium-error", "identity-change", "write-growing-fault", "sata-hdd"):
+            with self.subTest(scenario=scenario):
+                run = execution_flow.Execution(*environment(scenario))
+                rows = run.execute().stage_results
+                self.assertCountEqual([s.key for s in run.plan], [r["key"] for r in rows])
+                for row in rows:
+                    self.assertIs(row.get("attempted"), row["key"] in run._stage_attempts)
+                    if not row["attempted"]:
+                        self.assertTrue(row["reason"])
+                        self.assertNotIn(row["key"], run.outcome.completed)
+                if scenario == "identity-change":
+                    self.assertNotIn("post", run._stage_attempts)
+
+    def test_required_conditional_long_cannot_disappear_after_a_settled_read_failure(self):
+        run = execution_flow.Execution(*environment("medium-error"))
+        outcome = run.execute()
+        self.assertEqual(outcome.assessment.public_verdict.value, "FAIL")
+        self.assertNotIn("read", outcome.completed)
+        self.assertIn("long", run._stage_attempts)
+        self.assertIn("post", outcome.completed)
+        positions = [s["key"] for s in outcome.stage_results]
+        self.assertLess(positions.index("read"), positions.index("long"))
+        self.assertLess(positions.index("long"), positions.index("post"))

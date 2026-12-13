@@ -564,10 +564,10 @@ def cases():
     add("thermal-idle-wait", "hot-hdd", interactive=False, expected=3, columns=100,
         extra=("--max-temperature", "55", "--cooldown-seconds", "2", "--recovery", "auto"), images=("thermal-wait", "conclusion"),
         required=("No workload is running. Waiting for at least 3C of margin", "Bounded cooling did not establish sufficient thermal margin"))
-    add("thermal-cooling-decline", "hot-hdd", start="yes", expected=3, rows=65,
+    add("thermal-cooling-decline", "hot-hdd", start="yes", expected=130, rows=65,
         extra=("--max-temperature", "55", "--cooldown-seconds", "2", "--recovery", "ask"),
         script=(("Start this procedure", "yes"), ("Wait for cooling before this step", "no"), ("Quit this run", "yes")),
-        images=("conclusion",), required=("Wait at this idle boundary", "Temperature"))
+        images=("conclusion",), required=("Wait at this idle boundary", "Temperature", "Operator confirmed quit", "Testing interrupted"))
     bind("thermal-cooling-decline", **{"cooling-choice": select("Wait for cooling before this step"),
         "cooling-quit": select("Quit this run")})
     for media in ("hdd", "ssd"):
@@ -970,6 +970,8 @@ def capture_one(case, runtime, temporary, destination):
     for evidence in case.get("required", ()):
         if capture.old_gallery.normalize(evidence) not in capture.old_gallery.normalize(plain):
             raise RuntimeError("Missing branch evidence in " + case["name"] + ": " + evidence)
+    if case["name"] == "thermal-cooling-decline" and "Completed run" in plain:
+        raise RuntimeError("A confirmed temperature quit reopened the completed-run menu")
     if case["name"] == "hpe" and ("Full zero write: COMPLETE" in plain or "One full zero write with persistence" in plain):
         raise RuntimeError("Default HPE route unexpectedly selected or completed a full zero pass")
     if case["name"].startswith("prompt-retries-"):

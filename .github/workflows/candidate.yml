@@ -33,7 +33,7 @@ jobs:
         with:
           python-version: '3.12'
       - name: Source archive encoder
-        run: command -v zstd || (sudo apt-get update -qq && sudo apt-get install -y --no-install-recommends zstd)
+        run: command -v zstd || bash .github/ubuntu_packages.sh encoder
       - name: Rebuild exact candidate and bind all qualification receipts
         env:
           GH_TOKEN: ${{ github.token }}
@@ -81,7 +81,7 @@ jobs:
         with:
           python-version: '3.12'
       - name: Source archive encoder
-        run: command -v zstd || (sudo apt-get update -qq && sudo apt-get install -y --no-install-recommends zstd)
+        run: command -v zstd || bash .github/ubuntu_packages.sh encoder
       - name: Independently verify fresh public downloads and preserve RC5
         env:
           GH_TOKEN: ${{ github.token }}

@@ -38,7 +38,7 @@ jobs:
         with:
           python-version: '3.12'
       - name: Source archive encoder
-        run: command -v zstd || (sudo apt-get update -qq && sudo apt-get install -y --no-install-recommends zstd)
+        run: command -v zstd || bash .github/ubuntu_packages.sh encoder
       - name: Build verified release commit
         run: python -B tools/build_formats.py --output-dir dist
       - name: Preserve release validation receipts

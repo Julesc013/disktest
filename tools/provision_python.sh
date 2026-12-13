@@ -14,9 +14,7 @@ case "$version" in
   *) echo "No reviewed source fallback for $version" >&2; exit 2 ;;
 esac
 [[ "$prefix" == "$RUNNER_TEMP/"* && ! -e "$prefix" ]]
-sudo apt-get update -qq
-sudo apt-get install -y --no-install-recommends build-essential libssl-dev zlib1g-dev libbz2-dev \
-  libreadline-dev libsqlite3-dev libffi-dev liblzma-dev libncursesw5-dev uuid-dev xz-utils curl
+bash "$(dirname "$0")/../.github/ubuntu_packages.sh" python38
 build=$(mktemp -d "$RUNNER_TEMP/cpython-build-XXXXXX")
 trap 'rm -rf "$build"' EXIT
 archive="$build/Python-$version.tar.xz"

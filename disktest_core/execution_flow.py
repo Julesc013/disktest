@@ -1473,7 +1473,7 @@ class Execution:
                 self.device.logical, ((start, length),))
             accepted, stable, failures = [], [], 0
             failed = []
-            while len(stable) < 2 and self.fault_budget.available(item):
+            while len(stable) < incidents.STABILITY and self.fault_budget.available(item):
                 result, valid = self.check_suspect_range(item, route, original, recipe)
                 if not valid:
                     if item.trend == "relapse":
@@ -1485,7 +1485,7 @@ class Execution:
                         break
                 else:
                     stable.append(result)
-            if len(stable) < 2:
+            if len(stable) < incidents.STABILITY:
                 from . import local_remedy
                 if local_remedy.try_remedy(self, item, route, original, finding, failed, target, pre_health):
                     return True
@@ -1513,7 +1513,6 @@ class Execution:
             if not valid or item.trend != "stable-candidate":
                 self.incident_notice(item, "unresolved", "Later verification did not establish sustained recovery")
                 return scope.mode == "read" and self.retain_read_gap(item, start, length, scope.length - length)
-            stable.append(result)
             accepted.append(result)
             self.gate()
             post_health = getattr(self.probe, "last_smart_result", None)
@@ -1530,13 +1529,13 @@ class Execution:
             self._stage_sources = [r for r in self._stage_sources if r is not original]
             self.accept_replacement(result, target, scope.mode)
             evidence = {"remedy": "incident-read-recovery", "incident_id": item.identifier,
-                        "separation_id": separator,
+                        "separation_id": separator, "challenge_id": result.provenance.command_id,
                         "stable_ids": [r.provenance.command_id for r in stable],
                         "accepted_ids": [r.provenance.command_id for r in accepted],
                         "health_ids": [pre_health.provenance.command_id, post_health.provenance.command_id],
                         "kernel_id": kernel.provenance.command_id if kernel else "",
                         "range_start": start, "range_bytes": length}
-            self.resolve_finding(finding, "Three independent confirmations and all remaining exact read bytes were proved; original fault retained",
+            self.resolve_finding(finding, "Three exact confirmations, an independent control and a later challenge proved the full read range; original fault retained",
                                  evidence)
             self.incident_notice(item, "recovered", "Stable exact read and restored coverage verified; continuing original procedure")
             return True

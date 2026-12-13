@@ -553,8 +553,10 @@ class EvidenceLedger:
             need(isinstance(identifiers, (list, tuple)) and bool(identifiers)
                  and all(isinstance(identifier, str) and identifier for identifier in identifiers)
                  and len(set(identifiers)) == len(identifiers), name + " receipts are missing or duplicated")
-        need(len(stable_ids) == 3 and len(health_ids) == 2 and stable_ids[-1] in accepted_ids,
-             "three distinct stable checks, two health receipts and the final accepted stable read are required")
+        challenge = evidence.get("challenge_id")
+        need(len(stable_ids) == 3 and len(health_ids) == 2 and challenge in accepted_ids
+             and not set(stable_ids).intersection(accepted_ids),
+             "three distinct confirmations, two health receipts and a separate accepted challenge are required")
         started_after = original_record["provenance"]["finished_monotonic"]
         need(not any(effect["started"] >= started_after and self._overlap(start, length, effect)
                      for effect in self._effects),
@@ -596,7 +598,7 @@ class EvidenceLedger:
             return native, record
 
         stable_records = []
-        for identifier in stable_ids:
+        for identifier in (*stable_ids, challenge):
             observed, record = recovered_read(identifier)
             need((observed.offset, observed.length) == (window, window_bytes),
                  "stable check covered a different window")
@@ -605,19 +607,19 @@ class EvidenceLedger:
                  for a, b in zip(stable_records, stable_records[1:])),
              "stable checks are not sequential distinct observations")
         separator = evidence.get("separation_id")
-        need(isinstance(separator, str) and separator in accepted_ids and separator not in stable_ids,
+        need(isinstance(separator, str) and separator in accepted_ids and separator not in stable_ids and separator != challenge,
              "the later challenge needs a distinct accepted intervening read")
         control, receipt = recovered_read(separator)
         need((control.offset + control.length <= window or control.offset >= window + window_bytes)
-             and stable_records[1]["provenance"]["finished_monotonic"] <= receipt["provenance"]["started_monotonic"]
-             and receipt["provenance"]["finished_monotonic"] <= stable_records[2]["provenance"]["started_monotonic"],
+             and stable_records[-2]["provenance"]["finished_monotonic"] <= receipt["provenance"]["started_monotonic"]
+             and receipt["provenance"]["finished_monotonic"] <= stable_records[-1]["provenance"]["started_monotonic"],
              "the independent control must be disjoint and between validation and challenge")
         first_stable = stable_records[0]["provenance"]["started_monotonic"]
         last_stable = stable_records[-1]["provenance"]["finished_monotonic"]
         for row in self.runner._terminal_observations.values():
             provenance = row.get("provenance") or {}
             other_start, other_end = provenance.get("started_monotonic"), provenance.get("finished_monotonic")
-            if (row.get("command_id") in stable_ids or type(other_start) not in (int, float)
+            if (row.get("command_id") in (*stable_ids, challenge) or type(other_start) not in (int, float)
                     or type(other_end) not in (int, float) or other_start > last_stable or other_end < first_stable):
                 continue
             extent = surface_recovery.checked_extent(row.get("argv") or [], self.target.logical)

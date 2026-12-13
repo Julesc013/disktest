@@ -162,8 +162,8 @@ class ObligationWitnesses(unittest.TestCase):
         stable, intervening_sources = [], []
         # Fresh admitted commands may be byte-for-byte identical; the distinct
         # dispatch receipts and repeated reason establish three observations.
-        for index in range(3):
-            if index == 2:
+        for index in range(4):
+            if index == 3:
                 check = command_builders.read_range_command(self.device, self.device.path, 4096, 4096)
                 remainder = controller.dispatch(route, check, lambda: self.runner.run(check),
                                                 before_launch=lambda: None)
@@ -182,7 +182,8 @@ class ObligationWitnesses(unittest.TestCase):
         # through validation. Runner's native-result cache is weakly held.
         self.incident_sources = [original, pre, post, remainder] + stable + intervening_sources
         return finding, {"remedy":"incident-read-recovery", "incident_id":"synthetic-incident",
-            "stable_ids":[x.provenance.command_id for x in stable],
+            "stable_ids":[x.provenance.command_id for x in stable[:3]],
+            "challenge_id":last.provenance.command_id,
             "separation_id":remainder.provenance.command_id,
             "accepted_ids":[last.provenance.command_id, remainder.provenance.command_id],
             "health_ids":[pre.provenance.command_id,post.provenance.command_id], "kernel_id":"",
@@ -202,7 +203,9 @@ class ObligationWitnesses(unittest.TestCase):
 
     def test_incident_closure_refuses_missing_stale_or_wrong_scope_proof(self):
         finding, evidence = self.incident_chain()
-        for changed in (dict(evidence, separation_id=evidence["stable_ids"][-1]),
+        for changed in (dict(evidence, challenge_id=evidence["stable_ids"][-1]),
+                        dict(evidence, challenge_id=evidence["separation_id"]),
+                        dict(evidence, separation_id=evidence["stable_ids"][-1]),
                         dict(evidence, separation_id="unowned"),
                         dict(evidence, stable_ids=evidence["stable_ids"][:2]),
                         dict(evidence, stable_ids=[evidence["stable_ids"][0]] * 3),

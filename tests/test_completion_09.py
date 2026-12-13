@@ -291,3 +291,48 @@ class FindingLifecycleTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class CauseBoundNoticeTests(unittest.TestCase):
+    """T10-59. Published labels carry no authority to close findings."""
+
+    def setUp(self):
+        self.out = result_model.Outcome()
+        self.ledger = evidence_ledger.EvidenceLedger(self.out, 8192)
+        self.message = "Same wording from two diagnostic attempts"
+        self.first = self.ledger.finding("capability", "original", evidence={"notice": self.message})
+
+    def test_a_copied_label_cannot_dismiss_unrelated_evidence(self):
+        self.out.warnings.append(self.message)
+        self.out.failures.append(self.message)
+        self.out.limitations.append(self.message)
+        self.ledger.resolve(self.first, "first issue resolved", {"notice": self.message})
+        self.assertEqual(self.ledger.open_notices(), [self.message] * 3)
+        self.assertFalse(self.ledger.assess(set(), "read").verdict.startswith("PASS"))
+
+    def test_only_the_registered_occurrence_closes_even_after_reordering(self):
+        self.ledger.warn(self.first, self.message)
+        second = self.ledger.finding("capability", "repeat")
+        self.ledger.warn(second, self.message)
+        self.assertNotEqual(self.first["warning"]["id"], second["warning"]["id"])
+        self.out.warnings.reverse()
+        self.ledger.resolve(self.first, "first issue resolved")
+        self.assertEqual(self.ledger.open_notices(), [self.message])
+        self.assertIs(self.ledger.open_notices()[0], self.out.warnings[0])
+        self.ledger.resolve(second, "second issue resolved")
+        self.assertEqual(self.ledger.open_notices(), [])
+        self.assertEqual(self.out.warnings, [self.message] * 2)
+        self.out.warnings.append(self.out.warnings[0])
+        self.assertEqual(self.ledger.open_notices(), [self.message])
+
+    def test_no_forged_duplicate_or_retroactive_ownership(self):
+        with self.assertRaises(runtime_errors.CheckError):
+            self.ledger.warn(dict(self.first), self.message)
+        self.ledger.warn(self.first, self.message)
+        with self.assertRaises(runtime_errors.CheckError):
+            self.ledger.warn(self.first, self.message)
+        closed = self.ledger.finding("capability", "closed")
+        self.ledger.resolve(closed, "settled")
+        with self.assertRaises(runtime_errors.CheckError):
+            self.ledger.warn(closed, self.message)
+        self.assertEqual(self.out.warnings, [self.message])

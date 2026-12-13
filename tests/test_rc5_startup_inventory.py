@@ -174,6 +174,7 @@ class InventoryTests(unittest.TestCase):
         script = """
 import io,json,os,sys
 from unittest import mock
+sys.path.insert(0, sys.argv[2])
 from disktest import command_runner,inventory_entry,models,runtime_errors,startup_inventory,terminal_ui
 marker=sys.argv[1]
 ui=terminal_ui.UI('never',io.StringIO())
@@ -199,12 +200,15 @@ with mock.patch.object(startup_inventory,'ordinary_provider_context',return_valu
         for signum in (signal.SIGINT, signal.SIGTERM, signal.SIGHUP):
             with self.subTest(signal=signum.name):
                 marker = self.root / ("provider-ready-" + signum.name)
-                child = subprocess.Popen([sys.executable, "-B", "-c", script, str(marker)],
+                child = subprocess.Popen([sys.executable, "-I", "-S", "-B", "-c", script, str(marker), str(root / "source")],
                     cwd=str(root), stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
                 try:
                     deadline = time.monotonic() + 5
                     while not marker.exists() and child.poll() is None and time.monotonic() < deadline:
                         time.sleep(.02)
+                    if not marker.exists() and child.poll() is not None:
+                        _, stderr = child.communicate(timeout=8)
+                        self.fail("Inventory fixture exited before starting the provider: " + stderr)
                     self.assertTrue(marker.exists(), "provider never reached the observed start")
                     pid = marker.read_text()
                     self.assertTrue(pid.isdecimal())

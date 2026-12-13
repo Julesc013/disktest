@@ -24,7 +24,9 @@
 - [x] R10-27 / T10-47 · Replay seven synthetic interruption prefixes, reject missing, reordered and mismatched dispatch records, and preserve uncertain actor custody.
 - [ ] R10-27 / T10-47 · Reconcile the remaining effect boundaries, worker survival, persistence, crash and restart cases on the frozen input. Never replay a write from historical authority.
 - [x] R10-38 / T10-58 · [Reconcile an external roster](docs/QUALIFICATION_REPORT.md#checking-a-batch-handover) with independent custody and retained decisions. Keep the initial failed request after a successful retry.
-- [ ] R10-38 / T10-58 · Capture requests independently before launch, verify live supervisors and reconcile cause, containment, prevention and retest evidence in production.
+- [x] T10-46, T10-49, T10-55 · Verify ten late Auto queue admissions, eight selected time boundaries and four sustained-fault controls under virtual clock jumps.
+- [x] T10-49, T10-58 · [Witness a synthetic shift](docs/QUALIFICATION_REPORT.md#repeating-an-elapsed-software-check) from synchronized roster through independent inspection. Reject lost journals and crossed, missing or changed output.
+- [ ] R10-38 / T10-58 · Capture production requests independently before launch, verify live supervisors and reconcile cause, containment, prevention and retest evidence.
 - [x] R10-39 / T10-59 · Close the original warning occurrence by finding and source command. Retain independent notices with identical human text.
 - [ ] R10-39 / T10-59 · Reconcile the [worker handoff](docs/0.9.0/rc10/CONTINUATION-PLAN.md#integration-handoff) against live work. Freeze the approved rows, shadow decisions, explain divergences and retire competing logic as each replacement takes over.
 - [x] R10-29, R10-40 · Preserve slow CLI cases and reconcile nested software test discovery with independently collected IDs.

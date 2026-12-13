@@ -64,6 +64,21 @@ Missing or unknown custody stays unaccounted. Conflicts or invalid job evidence 
 
 **Interruption evidence.** A command with recorded intent stays outstanding until a matching settlement proves its state. A successful historical observation needs an ordered admission and launch, matching arguments, one target epoch and matching terminal status. An explicit refusal before launch is distinct from an uncertain spawn. An unrecognized local worker terminal state cannot clear custody. A partial history remains historical even when some of its individual observations were successful.
 
+### Repeating an elapsed software check
+
+Use an ordinary Linux account in a development checkout. Choose a new private output directory on a filesystem with room for every simulated job, console, export and journal. A zero-second request runs one complete wave. The second command rechecks the retained files without launching another simulation.
+
+```sh
+python3 -I -S -B tools/verify/shift.py ../shift-proof --width 8 --seconds 0
+python3 -I -S -B tools/verify/shift.py ../shift-proof --inspect
+```
+
+Use separate new directories and `--seconds 43200` or `--seconds 226800` for a 12-hour or 63-hour elapsed run. The default interval between completed waves is 1,800 seconds. Use `--interval SECONDS` to change it. A final wave may run past the requested minimum. Start with one wave to measure storage use on the host. Keep incomplete directories for diagnosis. Never reuse them for a new run.
+
+The runner fixes the simulator choices and expected results before launch. Each wave has a synchronized roster. An independent observer records child start and exit, checks the displayed decision and delivered digest, verifies current final health against the history and checks the Debug journal. A fresh inspection rejects missing work, duplicate identities, source changes and disagreement between these files. The ATA pending-sector control is expected to fail drive qualification. All other controls must pass. The duration comes from a monotonic clock and includes intervals between waves. The recorded RSS is the largest individual child observation. The byte count includes job histories and Debug journals only.
+
+This check measures repeated software jobs under host load. It does not establish continuous physical transfer, firmware or controller recovery, live production custody, resilience to deliberate rewriting of every receipt or approval for release.
+
 ## Format and authority
 
 The format is `document_type: disktest-qualification`, `schema_version: 2`. Consumers must check both fields. This is separate from the existing doctor JSON stream and the private settings-recovery format. A report cannot be used to restore approval, resume workers, grant coverage or authorize another target. No new JSON stream is emitted on standard output. Help, doctor, plan-only and other information-only calls do not become qualification runs. A plan-only or unstarted target session has no procedure assessment to export and creates no qualification file.

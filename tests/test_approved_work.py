@@ -108,3 +108,23 @@ class ProcedureSelectionTests(unittest.TestCase):
         positions = [s["key"] for s in outcome.stage_results]
         self.assertLess(positions.index("read"), positions.index("long"))
         self.assertLess(positions.index("long"), positions.index("post"))
+
+    def test_long_proof_requires_actual_firmware_and_preserves_disqualification(self):
+        run = execution_flow.Execution(*environment("medium-error"))
+        outcome = run.execute()
+        commands = run.runner.history
+        starts = [a for a in commands if a[0] == "smartctl" and "-t" in a and "long" in a]
+        self.assertEqual(len(starts), 1)
+        self.assertIn("long", outcome.completed)
+        self.assertNotIn("read", outcome.completed)
+        self.assertTrue(outcome.media_failed)
+        self.assertEqual(outcome.assessment.public_verdict.value, "FAIL")
+        self.assertTrue(run.evidence.current_post())
+
+    def test_independent_test_cannot_escape_operator_or_custody_fences(self):
+        for scenario, options in (("medium-error", {"self_test": "none"}), ("cancel", {}),
+                                  ("identity-change", {}), ("write-local-fault", {})):
+            with self.subTest(scenario=scenario):
+                run = execution_flow.Execution(*environment(scenario, **options))
+                run.execute()
+                self.assertFalse(any("-t" in a and "long" in a for a in run.runner.history))

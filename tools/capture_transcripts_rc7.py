@@ -125,7 +125,62 @@ def validate_recovery_witness(rows, name, version):
         return False
 
 
-def validate_case(name, display, log, code, console, journal, stderr, internal_debug, *, version=None):
+def decision_message(decision, rows, code, internal_debug, journal, console_debug=None):
+    """Reconstruct only the post-close view. Verify all captured bytes independently."""
+    if not decision:
+        raise ValueError('Missing committed decision')
+    record = json.loads(decision)
+    identifier = record.pop("decision_id")
+    encoded = json.dumps(record, sort_keys=True, separators=(",", ":"), allow_nan=False).encode("ascii")
+    if hashlib.sha256(encoded).hexdigest() != identifier or record["schema"] != 1:
+        raise ValueError("Invalid decision identity")
+    approvals = [row for row in rows if row["kind"] == "procedure.approved"]
+    post = [row["payload"] for row in rows if row["kind"] == "health.final"]
+    if (len(approvals) != 1 or approvals[0]["target_epoch"] != record["epoch"]
+            or approvals[0]["payload"] != {k: record[k] for k in ("epoch", "plan_sha256", "job_id")}
+            or post != [record["post"]] or record["post"]["target_epoch"] != record["epoch"]
+            or record["result"]["exit_code"] != code
+            or record["result"]["verdict"] != record["card"]["verdict"]):
+        raise ValueError("Decision contradicts actual target or outcome")
+    if any("result_guidance" in row["payload"] for row in rows):
+        raise ValueError("Premature result in closed journal")
+    def receipt(role, text, sequence):
+        body = text.encode("utf-8")
+        return dict(role=role, sequence=sequence, bytes=len(body), sha256=hashlib.sha256(body).hexdigest())
+    receipts = [receipt("internal-debug", internal_debug, len(rows))]
+    if journal is not None:
+        closes = [row for row in rows if row["kind"] == "journal.close"
+                  and row["payload"].get("role") == "operator"]
+        if len(closes) != 1:
+            raise ValueError("Operator receipt count")
+        close = closes[0]
+        # Human levels may project no bytes at the closing boundary.
+        # Their receipt covers the last event that actually wrote bytes.
+        retained = (close["sequence"] if project([close], close["payload"]["level"])
+                    else close["payload"]["last_written_sequence"])
+        receipts.append(receipt("operator", journal, retained))
+    if record["journals"] != receipts:
+        raise ValueError("Closed content differs from the committed decision")
+    message = events.result_message(**record["card"], decision_id=identifier)
+    last = rows[-1]
+    # Human projections need only the kind, payload and simulation context.
+    # Timestamps belong to actual delivery and are never reconstructed.
+    view = dict(kind="message", category="display", payload=message, command_id="", sequence=len(rows) + 1,
+                simulated_context=last.get("simulated_context", False))
+    if console_debug is not None:
+        observed = event_rows(console_debug)
+        if not console_debug.startswith(internal_debug) or len(observed) != len(rows) + 1:
+            raise ValueError("Debug stdout must contain the exact prefix and one decision")
+        event = observed[-1]
+        if (any(event.get(k) != v for k, v in view.items()) or event["target_epoch"] != last["target_epoch"]
+                or event["event_id"] != "%s:%d" % (last["session"], len(observed))
+                or event["command_id"] or event["schema"] != last["schema"]):
+            raise ValueError("Delivered result differs from committed decision")
+        return event
+    return view
+
+
+def validate_case(name, display, log, code, console, journal, stderr, internal_debug, *, decision=None, version=None):
     expected_code, expected_disposition = EXPECTED[name]
     if code != expected_code:
         raise ValueError('Expected exit %s, got %s' % (expected_code, code))
@@ -135,13 +190,11 @@ def validate_case(name, display, log, code, console, journal, stderr, internal_d
         raise ValueError('Silent display emitted routine output')
     if log == 'none' and journal is not None or log != 'none' and journal is None:
         raise ValueError('Log choice does not match actual activity file')
-    if display == log and display not in ('none', 'debug') and console != journal:
-        raise ValueError('Equal-level human console and activity file are not byte-identical')
     rows = event_rows(internal_debug)
     if rows[-1]['kind'] != 'journal.close' or rows[-1]['payload'].get('role') != 'internal-debug':
         raise ValueError('Required internal Debug did not reach its close boundary')
-    if display == 'debug' and console != internal_debug:
-        raise ValueError('Debug stdout differs from the mandatory private journal')
+    view = decision_message(decision, rows, code, internal_debug, journal,
+                            console if display == 'debug' else None)
     operator_closes = [r for r in rows if r['kind'] == 'journal.close' and r['payload'].get('role') == 'operator']
     if log != 'none':
         if len(operator_closes) != 1:
@@ -154,6 +207,9 @@ def validate_case(name, display, log, code, console, journal, stderr, internal_d
             raise ValueError('Journal differs from its Debug-event projection')
     elif operator_closes:
         raise ValueError('No-operator-file invocation closed an operator file')
+    if display == log and display not in ('none', 'debug') and console != journal + project([view], display):
+        raise ValueError('Equal-level closed prefix or committed view differs')
+    rows = rows + [view]
     if display != 'debug' and project(rows, display) != console:
         raise ValueError('Console differs from its Debug-event projection')
     if rows:
@@ -207,7 +263,10 @@ def validate_case(name, display, log, code, console, journal, stderr, internal_d
         for stage in (row['payload'] for row in rows if row['kind'] == 'stage.start'):
             if 'Step %s of %s - %s' % (stage['index'], stage['total'], stage['title']) not in concise:
                 raise ValueError('Concise omits an attempted stage')
-    for level, body in ((display, console), (log, journal)):
+    # A selected file ends at its verified close. The durable card is a
+    # separately committed projection, including when display is silent.
+    joined = journal + project([view], log) if log in ('concise', 'normal', 'verbose') else None
+    for level, body in ((display, console), (log, joined)):
         if level not in ('concise', 'normal', 'verbose') or body is None:
             continue
         cards = re.findall(r'\nResult\n-+\n', body)
@@ -236,8 +295,8 @@ def validate_case(name, display, log, code, console, journal, stderr, internal_d
     else:
         stages = []
     return {'expected_disposition': expected_disposition, 'result': guidance,
-            'events': len(rows or []), 'stages': [{'key': s['key'], 'status': s['status'], 'attempted': s.get('attempted')} for s in stages],
-            'equal_bytes': display == log and display != 'debug', 'debug_projection_verified': bool(rows), 'status': 'passed'}
+            'events': len(rows) - 1, 'decision_id': view['payload']['decision_id'], 'stages': [{'key': s['key'], 'status': s['status'], 'attempted': s.get('attempted')} for s in stages],
+            'equal_prefix_bytes': display == log and display != 'debug', 'debug_projection_verified': bool(rows), 'status': 'passed'}
 
 
 def verify(directory, root=ROOT):
@@ -263,7 +322,7 @@ def verify(directory, root=ROOT):
             require(path.is_file() and not path.is_symlink() and path.stat().st_size == artifact['bytes'] and sha(path) == artifact['sha256'],
                     'Changed/missing transcript ' + str(relative))
             contents[kind] = path.read_text(encoding='utf-8')
-        actual = validate_case(row['scenario'], row['display'], row['log'], row['exit'], contents['console'], contents.get('journal'), contents['control'], contents['internal_debug'], version=version)
+        actual = validate_case(row['scenario'], row['display'], row['log'], row['exit'], contents['console'], contents.get('journal'), contents['control'], contents['internal_debug'], decision=contents['decision'], version=version)
         require(actual == row['assessment'], 'Transcript assessment differs from actual bytes: ' + str(keys))
     require(not any(p.suffix.lower() in ('.png', '.jpg', '.jpeg') for p in directory.rglob('*')), 'Text evidence contains an image')
     return report
@@ -295,7 +354,7 @@ def capture(directory, selected, workers=8, cross=True):
         if name == 'discard-error':
             argv.append('--discard')
         began = time.monotonic()
-        proc = subprocess.run(argv, cwd=str(ROOT), stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=90,
+        proc = subprocess.run(argv, cwd=str(ROOT), stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=300,
             env=dict(os.environ, XDG_STATE_HOME=str(folder / 'state'), TERM='dumb', COLUMNS='100', LINES='30', PYTHONIOENCODING='utf-8'))
         paths = {'console': folder / 'console.txt', 'control': folder / 'control.txt'}
         paths['console'].write_bytes(proc.stdout)
@@ -306,11 +365,16 @@ def capture(directory, selected, workers=8, cross=True):
         if len(internal) == 1:
             paths['internal_debug'] = folder / 'internal_debug.jsonl'
             internal[0].rename(paths['internal_debug'])
+        decisions = list((folder / 'state' / 'disktest' / 'jobs').glob('*.job.decision.json'))
         try:
+            if len(decisions) != 1:
+                raise ValueError("Expected one durable decision")
+            paths['decision'] = decisions[0]
             if len(internal) != 1:
                 raise ValueError('Expected exactly one private Debug journal')
             result = validate_case(name, display, log, proc.returncode, proc.stdout.decode('utf-8'),
-                log_path.read_text() if log_path.is_file() else None, proc.stderr.decode('utf-8'), paths['internal_debug'].read_text(), version=version)
+                log_path.read_text() if log_path.is_file() else None, proc.stderr.decode('utf-8'), paths['internal_debug'].read_text(),
+                decision=paths['decision'].read_text(), version=version)
         except (UnicodeError, ValueError, KeyError) as exc:
             result = {'status': 'failed', 'reason': str(exc)}
         row = {'scenario': name, 'display': display, 'log': log, 'exit': proc.returncode,

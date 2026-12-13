@@ -904,17 +904,18 @@ def _run_main(argv=None, ui=None):
                     from . import execution_flow
                 except (ImportError, SyntaxError) as exc:
                     raise runtime_errors.CheckError("Execution source is incomplete or invalid; reinstall the complete trusted package. No workload started.") from exc
-                # Inventory-only diagnostics can be retained without a qualifying
-                # job or complete physical identity. Every approved qualification
-                # requires independent durable state before effects may start.
+                # Every approved procedure, including a restricted diagnostic
+                # run, owns a durable result. A history never grants authority.
                 history = None
                 outcome = None
                 try:
-                    if policy.profile != "inventory":
-                        from . import job_history
-                        history = job_history.JobHistory(device, config, policy, plan, runner)
-                        runner.job_history = history
-                        ui.field("Job state", history.path + " | independent, historical evidence only", minimum="verbose")
+                    from . import job_history
+                    history = job_history.JobHistory(device, config, policy, plan, runner)
+                    runner.job_history = history
+                    ui.event("procedure.approved", {"job_id": history.job_id,
+                        "plan_sha256": history.approved_plan_digest, "epoch": history.target_epoch}, "debug")
+                    ui.field("Job state", history.path + " | independent, historical evidence only", minimum="verbose")
+                    ui.field("Result after close", str(Path(history.path).with_suffix(".decision.json")), minimum="concise")
                     execution_started = True
                     ui.defer_result = True
                     outcome = execution_flow.execute(device, config, runner, probe, ui)
@@ -1081,13 +1082,13 @@ def _main(argv=None):
                 if not hasattr(execution, "prepared_card") or execution.outcome.session_failures:
                     raise runtime_errors.CheckError("Procedure finalization incomplete")
                 execution.closed_debug = internal
-                if history is not None:
-                    from . import job_history
-                    journals = [internal] + ([current_log] if current_log.path else [])
-                    execution.decision = job_history.commit_decision(history, execution, journals)
-                    ui.field("Decision ID", execution.decision["decision_id"], minimum="verbose")
+                if history is None:
+                    raise runtime_errors.CheckError("No job prefix for decision")
+                from . import job_history
+                journals = [internal] + ([current_log] if current_log.path else [])
+                execution.decision = job_history.commit_decision(history, execution, journals)
                 ui.defer_result = False
-                ui.result(**execution.prepared_card)
+                ui.result(**execution.decision["card"], decision_id=execution.decision["decision_id"])
                 finish_qualification_delivery(config, runner, ui)
             except (runtime_errors.CheckError, OSError, ValueError, KeyboardInterrupt) as exc:
                 failed = True

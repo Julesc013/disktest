@@ -1048,19 +1048,11 @@ class UI:
     def verdict(self, text, role):
         self.say('FINAL CONCLUSION — ' + str(text), role=role, minimum='concise')
 
-    def result(self, result, why, next_action, verdict='', role='warning', target='', next_command=None, facts=()):
-        """One decision card and one structured record, not two renderers."""
-        guidance = {'result': str(result), 'why': str(why), 'next': str(next_action),
-                    'target': str(target), 'verdict': str(verdict), 'facts': list(facts)}
-        if next_command:
-            guidance['next_argv'] = list(next_command)
-        rows = ['', 'Result', '------------', str(result)]
-        if target:
-            rows.append('  Target: ' + str(target))
-        rows.append('  Why: ' + str(why))
-        rows.extend('  %s: %s' % (label, value) for label, value in facts)
-        rows.append('  Next: ' + str(next_action))
-        self._message('\n'.join(rows) + '\n', role, minimum='concise', layout='result', fields={'result_guidance': guidance, 'control_required': True})
+    def result(self, result, why, next_action, verdict='', role='warning', target='', next_command=None, facts=(),
+               decision_id=''):
+        payload = events_module.result_message(result, why, next_action, verdict, role, target,
+                                               next_command, facts, decision_id)
+        self._message(payload["text"], role, minimum="concise", layout="result", fields=payload)
         if next_command:
             self.command(next_command)
 

@@ -233,6 +233,28 @@ class EventStream:
         return event
 
 
+def result_message(result, why, next_action, verdict='', role='warning', target='', next_command=None, facts=(), decision_id=""):
+    """One decision card and one structured record, not two renderers."""
+    guidance = {'result': str(result), 'why': str(why), 'next': str(next_action),
+                'target': str(target), 'verdict': str(verdict), 'facts': list(facts)}
+    if next_command:
+        guidance['next_argv'] = list(next_command)
+    rows = ['', 'Result', '------------', str(result)]
+    if target:
+        rows.append('  Target: ' + str(target))
+    rows.append('  Why: ' + str(why))
+    rows.extend('  %s: %s' % (label, value) for label, value in facts)
+    if decision_id:
+        rows.append("  Decision ID: " + decision_id)
+    rows.append('  Next: ' + str(next_action))
+    payload = {"layout": "result", "minimum": "concise", "role": role,
+               "text": text_formatting.safe_output("\n".join(rows) + "\n"),
+               "control_required": True, "result_guidance": guidance}
+    if decision_id:
+        payload["decision_id"] = decision_id
+    return payload
+
+
 def render_records(event, level):
     """Select one canonical sequence of styled logical records for both sinks.
 

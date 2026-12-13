@@ -373,7 +373,12 @@ def commit_decision(history, execution, journals):
     result = result_model.outcome_assessment(out)
     if result.disposition == "pass" and (not execution.evidence.current_post() or not out.final_observation.get("health_source_id")):
         raise runtime_errors.CheckError("Cannot commit acceptance without current final health")
-    record = {"schema": 1, "job_id": history.job_id, "job_sha256": history.digest,
+    # Freeze the view as part of the same digest. Native tuples become JSON
+    # arrays here so that the retained and read-back objects agree exactly.
+    card = json.loads(canonical(execution.prepared_card))
+    if card["verdict"] != result.public_verdict.value:
+        raise runtime_errors.CheckError("Prepared guidance differs from independent assessment")
+    record = {"schema": 1, "card": card, "job_id": history.job_id, "job_sha256": history.digest,
               "plan_sha256": history.approved_plan_digest, "epoch": history.target_epoch,
               "facts_sha256": decision_facts(execution),
               "result": {"disposition": result.disposition, "exit_code": result_model.outcome_exit(out),

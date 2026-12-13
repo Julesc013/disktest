@@ -96,14 +96,16 @@ class Budget:
             self.total += max(0.0, self.clock() - self.entered)
             self.entered = None
 
-    def remaining(self, item, write=False):
+    def remaining(self, item, write=False, *, action_seconds=None):
         self._require_live(item)
         now = self.clock()
         elapsed = max(0.0, now - self.entered) if self.entered is not None else 0.0
         # A supervised Auto observation can be scheduled after an arbitrarily
         # long queue delay. Never refresh a correction or selected ceiling.
         bounded = write or item.writes > 0
-        remaining = self.limits["fault_incident_seconds"]
+        # A specified transfer has its own finite supervision clock. The
+        # default observation turn must not shorten a long independent read.
+        remaining = self.limits["fault_incident_seconds"] if action_seconds is None else action_seconds
         if bounded or "fault_incident_seconds" in self.restrictions:
             remaining = min(remaining, item.deadline - now)
         if bounded or "fault_total_seconds" in self.restrictions:
@@ -138,11 +140,11 @@ class Budget:
     def request(self, item, max_seconds):
         # The final charged round can require several operations (a write,
         # barrier and comparison). Never debit another round for its settlement.
-        remaining = self.remaining(item)
         if not item.rounds or not self._region_allowed(item, False):
             raise runtime_errors.CheckError("Request lacks a charged in-scope investigation turn")
         if type(max_seconds) not in (int, float) or max_seconds <= 0 or not math.isfinite(max_seconds):
             raise runtime_errors.CheckError("A request needs a finite positive supervision interval")
+        remaining = self.remaining(item, action_seconds=max_seconds)
         if remaining <= 0 or item.subrequests >= MAX_SUBREQUESTS:
             raise runtime_errors.CheckError("Fault-recovery request or elapsed allowance exhausted")
         item.subrequests += 1

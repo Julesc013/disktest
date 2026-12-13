@@ -689,6 +689,10 @@ class Execution:
             if any(item not in existing for item in warnings):
                 raise runtime_errors.ReviewRequired("New or uncomparable health/counter evidence requires review before progression")
 
+    def transfer_timeout(self, length):
+        """Use the same reviewed workload clock for every exact transfer."""
+        return self.config.timeout or max(600.0, min(604800.0, length / float(constants.MIB) + 600.0))
+
     def required(self, argv, timeout=None, display=True, local_authority=None):
         command, effect = Path(argv[0]).name, command_contracts.command_effect(argv)
         mutates = effect in ("metadata", "payload-write", "deallocate")
@@ -711,7 +715,7 @@ class Execution:
         if timeout is None:
             scope = surface_recovery.checked_extent(argv, self.device.logical) if workload else None
             transfer_size = scope.length if scope is not None else self.device.size
-            timeout = self.config.timeout or (max(600.0, min(604800.0, transfer_size / float(constants.MIB) + 600.0)) if workload else 120.0)
+            timeout = self.transfer_timeout(transfer_size) if workload else (self.config.timeout or 120.0)
         generation = None
         if mutates:
             step = self.active_step.key if self.active_step is not None else "direct-operation"
@@ -1376,14 +1380,16 @@ class Execution:
         cmd = surface_recovery.incident_subread(original.argv, self.device.logical, start, length)
         with self.controller_turn(item):
             # Admission follows the wait. A queue slot grants no fresh budget.
-            route.deadline_monotonic = time.monotonic() + self.fault_budget.remaining(item)
+            seconds = self.transfer_timeout(length)
+            route.deadline_monotonic = time.monotonic() + self.fault_budget.remaining(item, action_seconds=seconds)
             self.recovery.require_eligible(route)
             if self.runner.firmware_actor or self.runner.stop_reason or self.runner.quit_confirmed or self.ui.audit_failed:
                 raise dispatch.RecoveryDenied("Probe blocked by firmware, stop request or evidence loss")
             self.fault_budget.charge(item)
             self.incident_notice(item, "checking", "Verifying the affected read range", next_action="Fresh exact read")
             result = self.recovery.dispatch(route, cmd,
-                lambda: self.runner.run(cmd, timeout=self.fault_budget.request(item, 600)),
+                lambda: self.runner.run(cmd, timeout=self.recovery.timeout(
+                    route, self.fault_budget.request(item, seconds))),
                 before_launch=self.gate, repeat_reason="Independent exact range confirmation")
         self.watch_target(force=True)
         item.sources.append(result.provenance.command_id)

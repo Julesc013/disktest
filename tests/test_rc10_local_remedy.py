@@ -8,9 +8,10 @@ import io
 import json
 import tempfile
 import unittest
+from unittest import mock
 from pathlib import Path
 
-from disktest import plan_model, terminal_ui
+from disktest import command_builders, incidents, plan_model, terminal_ui
 from support.read_faults import LOCATION
 from support.local_correction import BLOCK, run_medium
 
@@ -83,6 +84,48 @@ class LocalRemedyTests(unittest.TestCase):
                 out, runner, _, _, _ = self.run_case(**options)
                 self.assertEqual(runner.local_writes, [])
                 self.assertNotEqual(out.disposition, "pass")
+
+    def test_refuse_local_effect_before_intent_when_selected_rounds_cannot_cover_verification(self):
+        # Two failed checks, one isolated reproduction, one write, three
+        # exact confirmations and the two disjoint sides of the original read.
+        for n in range(4, 10):
+            with self.subTest(rounds=n):
+                out, runner, _, engine, records = self.run_case(fault_rounds=n)
+                self.assertIn("post", out.completed)
+                self.assertFalse(out.internal_errors)
+                self.assertLessEqual(engine.fault_budget.regions[0].rounds, n)
+                self.assertEqual(runner.local_writes, [(LOCATION, BLOCK)] if n == 9 else [])
+                self.assertEqual(sum(r["kind"] == "incident.local-authority" for r in records), int(n == 9))
+                self.assertEqual(out.disposition == "pass", n == 9)
+                if n < 9:
+                    self.assertIn("read", out.required_missing)
+
+    def test_exact_subrequest_budget_includes_both_barriers_and_comparison(self):
+        # At this address a full recovery requires nine rounds and twelve
+        # charged requests. A simulated exhausted pool cannot create intent.
+        for limit in (11, 12):
+            with self.subTest(requests=limit), mock.patch.object(incidents, "MAX_SUBREQUESTS", limit):
+                out, runner, _, engine, records = self.run_case()
+                self.assertIn("post", out.completed)
+                self.assertLessEqual(engine.fault_budget.regions[0].subrequests, limit)
+                self.assertEqual(runner.local_writes, [(LOCATION, BLOCK)] if limit == 12 else [])
+                self.assertEqual(sum(r["kind"] == "incident.local-authority" for r in records), int(limit == 12))
+                self.assertEqual(out.disposition == "pass", limit == 12)
+
+    def test_unavailable_exact_compare_is_detected_before_correction(self):
+        normal = command_builders.fio_commands
+
+        def without_compare(device, target, offset, size, mode, *args, **kwargs):
+            if mode == "compare" and (offset, size) == (LOCATION, BLOCK):
+                return []
+            return normal(device, target, offset, size, mode, *args, **kwargs)
+
+        with mock.patch.object(command_builders, "fio_commands", without_compare):
+            out, runner, _, _, records = self.run_case()
+        self.assertIn("post", out.completed)
+        self.assertNotEqual(out.disposition, "pass")
+        self.assertEqual(runner.local_writes, [])
+        self.assertFalse(any(r["kind"] == "incident.local-authority" for r in records))
 
     def test_barrier_compare_and_late_failure_cannot_qualify(self):
         for fault in ("barrier", "compare", "late", "post-telemetry"):

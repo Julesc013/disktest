@@ -312,9 +312,18 @@ def verify_review_events(name, rows, require):
         else:
             require(observed["planned_mutation"] is False, "Restricted fixture review acquired a planned mutation")
         if name.startswith("review-health-gap-"):
-            states = [row["payload"]["state"] for row in rows if row["kind"] == "recovery.transition"]
-            require(states == (["proposed", "accepted", "reserved", "attempted"] if name == "review-health-gap-recheck" else ["proposed"]),
-                    "Read-only recheck acceptance/refusal evidence changed")
+            transitions = [row["payload"] for row in rows if row["kind"] == "recovery.transition"]
+            states = [step["state"] for step in transitions]
+            if name == "review-health-gap-recheck":
+                require(states == ["proposed", "accepted", "reserved", "attempted"],
+                        "Read-only recheck acceptance evidence changed")
+            else:
+                require(states == ["proposed", "not-admitted"]
+                        and transitions[0].get("route_id")
+                        and transitions[0]["route_id"] == transitions[1].get("route_id")
+                        and all(step.get("route") == "setup-investigation" for step in transitions)
+                        and transitions[1].get("reason_code") == "disabled",
+                        "Read-only recheck lacks a matching disabled-route refusal")
 
 
 def verify_delivered_provider_events(rows, require, native_auto=False):

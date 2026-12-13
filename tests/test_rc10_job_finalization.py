@@ -164,3 +164,22 @@ with patch.object(job_history.JobHistory, "_append", job), patch.object(journal.
                 path.write_bytes(canonical(row) + b"\n")
                 with self.assertRaises(runtime_errors.CheckError):
                     inspect()
+
+    def test_replacement_retains_both_epochs_and_never_claims_post_on_the_new_drive(self):
+        result = self.invoke("--simulate", "identity-change", "--yes", "--job-checked",
+                             "--allow-destructive", "--no-log", "--color", "never")
+        self.assertEqual(result.returncode, 2, result.stderr)
+        job, = self.root.rglob("*.job.jsonl")
+        records = [json.loads(line) for line in job.read_text().splitlines()]
+        original = records[0]["payload"]["target"]["epoch"]
+        final, = [row["payload"] for row in records if row["kind"] == "health.final"]
+        self.assertEqual(final["state"], "prohibited")
+        self.assertEqual(final["target_epoch"], original)
+        self.assertNotEqual(final["observed_epoch"], original)
+        self.assertNotIn("health_source_id", final)
+        inspected = self.invoke("job", "inspect", str(job), "--json", "--no-log")
+        self.assertEqual(inspected.returncode, 0, inspected.stderr)
+        report = json.loads(inspected.stdout)
+        self.assertEqual(report["status"], "closed")
+        self.assertEqual(report["decision"]["result"]["verdict"], "STOP")
+        self.assertEqual(report["decision"]["post"]["target_epoch"], original)

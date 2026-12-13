@@ -108,6 +108,44 @@ class ControllerPacingTests(unittest.TestCase):
         self.assertEqual(flow.fault_budget.regions[0].rounds, len(entries))
         self.assertTrue(flow.evidence.current_post())
 
+    def test_front_of_queue_rechecks_promptly_and_stagnant_waiters_back_off(self):
+        # Deterministic queue positions, no timing assertions on the host.
+        waits = []
+        batches = []
+
+        class Queue:
+            fd = None
+
+            def __init__(self, *_):
+                self.ticket = "%020d" % (len(batches) + 1)
+                self.positions = iter([None, 8, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0])
+
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *_):
+                batches.append(tuple(waits))
+                waits.clear()
+
+            def ahead(self):
+                return next(self.positions)
+
+        with patch.object(ownership_locks, "probe_turn", Queue), \
+                patch("disktest.execution_flow.Execution.idle_wait", side_effect=lambda s, label: waits.append(s)):
+            outcome, runner, _, flow = session("hpe-hdd", runner_class=ReadFaultRunner)
+        self.assertEqual(outcome.disposition, "pass")
+        self.assertTrue(flow.evidence.current_post())
+        self.assertEqual(len(batches), len(runner.read_attempts) - 1)
+        for delays in batches:
+            self.assertEqual(len(delays), 11)
+            self.assertTrue(all(0 < seconds <= 0.25 for seconds in delays))
+            self.assertLess(delays[2], delays[1])
+            self.assertLess(delays[2], 0.05)
+            self.assertEqual(sorted(delays[2:]), list(delays[2:]))
+            self.assertEqual(delays[-1], 0.25)
+        self.assertNotEqual(batches[0][2], batches[1][2])
+        self.assertEqual(flow.fault_budget.regions[0].rounds, len(batches))
+
     def test_independent_processes_drain_after_a_waiter_exits_without_cleanup(self):
         script = """
 from pathlib import Path

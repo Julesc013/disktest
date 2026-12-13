@@ -11,7 +11,7 @@ import unittest
 from unittest import mock
 from pathlib import Path
 
-from disktest import command_builders, incidents, plan_model, terminal_ui
+from disktest import command_builders, incidents, local_remedy, operator_review, plan_model, terminal_ui
 from support.read_faults import LOCATION
 from support.local_correction import BLOCK, run_medium
 
@@ -127,6 +127,45 @@ class LocalRemedyTests(unittest.TestCase):
         self.assertEqual(runner.local_writes, [])
         self.assertFalse(any(r["kind"] == "incident.local-authority" for r in records))
 
+    def test_edge_needs_one_disjoint_control_and_review_shows_effective_attempts(self):
+        for total, allowed in ((7, 0), (8, 1)):
+            with self.subTest(rounds=total), mock.patch("support.read_faults.LOCATION", 0), \
+                    mock.patch("support.local_correction.LOCATION", 0):
+                out, runner, _, engine, records = self.run_case(fault_rounds=total)
+                self.assertEqual(runner.local_writes, [(0, BLOCK)] if allowed else [])
+                self.assertEqual(out.disposition == "pass", bool(allowed))
+                buf = io.StringIO()
+                operator_review.print_plan(engine.device, engine.base_config, engine.policy,
+                                           engine.plan, terminal_ui.UI("never", buf))
+                text = " ".join(buf.getvalue().split())
+                self.assertEqual("Conditional recovery" in text, bool(allowed))
+                self.assertIn("Local correction attempts per incident: %d" % allowed, text)
+                self.assertEqual(sum(r["kind"] == "incident.local-authority" for r in records), allowed)
+
+    def test_preflight_and_launch_require_exact_persistence_endpoints(self):
+        normal, check = command_builders.flush_commands, local_remedy.correction_checks
+        for change_at in (1, 2):
+            calls = []
+
+            def different_barrier(device, target, whole_target=None):
+                commands = normal(device, target, whole_target)
+                commands[0][-1] = "/dev/other-synthetic-disk"
+                return commands
+
+            def build(*args, **kwargs):
+                calls.append(kwargs.get("charged", False))
+                if len(calls) == change_at:
+                    with mock.patch.object(command_builders, "flush_commands", different_barrier):
+                        return check(*args, **kwargs)
+                return check(*args, **kwargs)
+
+            with self.subTest(change_at=change_at), mock.patch.object(local_remedy, "correction_checks", build):
+                out, runner, _, _, records = self.run_case()
+                self.assertEqual(calls, [False, True][:change_at])
+                self.assertEqual(runner.local_writes, [])
+                self.assertNotEqual(out.disposition, "pass")
+                self.assertEqual(sum(r["kind"] == "incident.local-authority" for r in records), change_at - 1)
+
     def test_barrier_compare_and_late_failure_cannot_qualify(self):
         for fault in ("barrier", "compare", "late", "post-telemetry"):
             with self.subTest(fault=fault):
@@ -146,8 +185,6 @@ class LocalRemedyTests(unittest.TestCase):
         self.assertIn("write", descriptions)
         self.assertIn("zero", descriptions)
 
-        import io
-        from disktest import operator_review
         target, cfg = engine.device, engine.base_config
         buf = io.StringIO()
         ui = terminal_ui.UI("never", buf, output="concise")

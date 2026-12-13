@@ -91,3 +91,35 @@ class BatchHandoverTests(unittest.TestCase):
         self.assertEqual(result["rows"][3]["state"], "disputed")
         self.assertEqual(result["investigation_gaps"], ["restricted", "cancelled", "crashed"])
         self.assertFalse(result["promotion_ready"])
+
+    def test_reject_orphan_and_ambiguous_input_before_reading_a_job(self):
+        for edit in (dict(id="orphan"), dict(job_id="../wrong"), dict(custody="succeeded")):
+            with self.subTest(edit=edit), self.assertRaises(ValueError):
+                reconcile(self.requests, self.observations[:-1] + [dict(self.observations[-1], **edit)],
+                          self.cases, lambda key: self.fail("consulted job before checking roster"))
+        with self.assertRaises(ValueError):
+            reconcile(self.requests, self.observations, {"orphan": {}}, self.jobs.get)
+        self.jobs["%032x" % 2]["decision"]["decision_id"] = "%064x" % 1
+        with self.assertRaises(ValueError):
+            self.run_audit()
+
+    def test_closed_with_activity_or_invalid_inspection_is_disputed(self):
+        key = self.observations[0]["job_id"]
+        for delta in (dict(target_accessed=True), dict(operation_authorization=True), dict(torn_tail=True),
+                      dict(decision=None), dict(outstanding_commands=["live"]), dict(job_id="other")):
+            self.jobs[key] = dict(self.job(key, "PASS", 1), **delta)
+            with self.subTest(delta=delta):
+                first = self.run_audit()["rows"][0]
+                self.assertEqual(first["state"], "disputed")
+                self.assertFalse(first["decision_id"])
+
+    def test_lost_claim_cannot_override_a_verified_receipt_or_unsupervised_job(self):
+        self.observations[0]["custody"] = "lost"
+        self.observations[4]["supervisor"] = ""
+        self.observations[-1]["witness"] = ""
+        result = self.run_audit()
+        self.assertEqual(result["investigation_gaps"], ["healthy", "slow", "crashed"])
+        self.assertEqual(result["counts"].get("DISKTEST ERROR"), 2)
+        self.assertEqual(result["open_errors"], ["cancelled", "tool"])
+        self.cases["cancelled"].update(cause="abort", prevention="safe pause", retest="cancel-1")
+        self.assertEqual(self.run_audit()["open_errors"], ["tool"])

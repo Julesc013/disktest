@@ -29,6 +29,36 @@ class RouteObservationTests(unittest.TestCase):
             verify_observation("config-valid", 0, b"Only settings are validated; no device selected", b"",
                                version="0.9.0-rc.10")
 
+    def test_disabled_setup_investigation_records_a_single_typed_refusal(self):
+        import copy
+        import subprocess
+        from selector_gallery_cases_rc5 import verify_review_events
+
+        tool = Path(__file__).resolve().parents[1] / "tools/capture_selector_fixture_rc5.py"
+        with tempfile.TemporaryDirectory() as cwd:
+            path = Path(cwd) / "fixture.events.jsonl"
+            result = subprocess.run([sys.executable, "-I", "-S", "-B", str(tool),
+                                     "health-gap-refused", "--events", str(path)], cwd=cwd,
+                                    capture_output=True, text=True, timeout=90)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            rows = [json.loads(line) for line in path.read_text().splitlines()]
+        events = [row for row in rows if row["kind"] == "recovery.transition"]
+        self.assertEqual([row["payload"]["state"] for row in events], ["proposed", "not-admitted"])
+        self.assertEqual(events[1]["payload"]["reason_code"], "disabled")
+        name = "review-health-gap-refused"
+        verify_review_events(name, rows, verifier.require)
+        for alteration in ({"reason_code": "declined"}, {"state": "attempted"},
+                           {"state": "reserved"}, {"route_id": "different"}):
+            changed = copy.deepcopy(rows)
+            changed[events[1]["sequence"] - 1]["payload"].update(alteration)
+            with self.subTest(alteration=alteration), self.assertRaises(ValueError):
+                verify_review_events(name, changed, verifier.require)
+        missing = [row for row in rows if row is not events[1]]
+        for sequence, row in enumerate(missing, 1):
+            row["sequence"] = sequence
+        with self.assertRaises(ValueError):
+            verify_review_events(name, missing, verifier.require)
+
     def test_machine_document_requires_single_document_and_no_target_access(self):
         valid = {"report_type": "host_capability_inventory", "target_accessed": False,
                  "operation_authorization": False}

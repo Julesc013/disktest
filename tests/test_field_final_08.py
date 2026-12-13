@@ -174,8 +174,8 @@ def project_completed_log(record):
     warning = re.search(r"Warning: (Other kernel fault/reset events occurred.*?)(?=\n  Next action:)", text, re.S)
     assert warning
     notice = " ".join(warning[1].split())
-    ex.outcome.warnings.append(notice)
     finding = ex.finding("kernel-attribution", notice, evidence={"notice": notice})
+    ex.evidence.warn(finding, notice)
     before_scope = ex.conclude()
     event_rows = [item for item in REPLAY["kernel_scope_replays"] if item["file"] == record["source_file"]]
     assert event_rows

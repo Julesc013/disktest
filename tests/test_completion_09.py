@@ -336,3 +336,20 @@ class CauseBoundNoticeTests(unittest.TestCase):
         with self.assertRaises(runtime_errors.CheckError):
             self.ledger.warn(closed, self.message)
         self.assertEqual(self.out.warnings, [self.message])
+
+    def test_command_owner_requires_unambiguous_observation_not_same_arguments(self):
+        def issue(command_id):
+            finding = self.ledger.finding("capability", "same command", evidence={
+                "argv": ["journalctl", "--dmesg"], "provenance": {"command_id": command_id}})
+            self.ledger.warn(finding, self.message)
+            return finding
+
+        first, second = issue("C1"), issue("C2")
+        self.assertIs(self.ledger.warning_for_command("C2"), second)
+        self.assertIsNone(self.ledger.warning_for_command(""))
+        self.assertIsNone(self.ledger.warning_for_command("unknown"))
+        self.ledger.resolve(second, "second command resolved")
+        self.assertIsNone(self.ledger.warning_for_command("C2"))
+        self.assertIs(self.ledger.warning_for_command("C1"), first)
+        issue("C1")
+        self.assertIsNone(self.ledger.warning_for_command("C1"))

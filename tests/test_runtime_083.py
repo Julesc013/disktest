@@ -325,9 +325,11 @@ class EvidenceLedgerTests(unittest.TestCase):
                 self.assertEqual(result.verdict, expected)
 
     def test_closure_of_one_notice_does_not_close_another_or_missing_requirement(self):
-        out = result_model.Outcome(warnings=["specific issue", "unrelated issue"])
+        out = result_model.Outcome()
         ledger = evidence_ledger.EvidenceLedger(out, 4096)
         finding = ledger.finding("capability", "specific issue", evidence={"notice": "specific issue"})
+        ledger.warn(finding, "specific issue")
+        out.warnings.append("unrelated issue")
         ledger.resolve(finding, "matching observation retained")
         result = ledger.assess({"read"}, "read")
         self.assertEqual(result.open_notices, ("unrelated issue",))

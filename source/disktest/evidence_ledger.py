@@ -22,6 +22,11 @@ from . import surface_recovery
 from . import storage_state
 
 
+class _FindingWarning(str):
+    """Distinct occurrence for the string-compatible presentation list."""
+    __slots__ = ()
+
+
 class EvidenceLedger:
     """Own findings, exact coverage and disposition independently of execution.
 
@@ -44,6 +49,7 @@ class EvidenceLedger:
         self._findings = []
         self._finding_views = []
         self._finding_by_view = {}
+        self._warning_owners = {}
         self._ranges = {}
         self._stage_ranges = {}
         self._current_stage_ranges = {}
@@ -292,6 +298,30 @@ class EvidenceLedger:
         if self.runner is not None:
             self.runner.ui.event('finding.created', item, 'debug')
         return item
+
+    def warn(self, finding, message):
+        """Attach exactly one warning to this live finding, independent of its label."""
+        record = self._owned_finding(finding)
+        if (record["state"] in self.CLOSED_STATES or "warning" in record
+                or not isinstance(message, str) or not message):
+            raise runtime_errors.CheckError("A warning requires a live finding without an existing warning")
+        occurrence = _FindingWarning(message)
+        warning = {"id": "W-" + record["id"], "finding_id": record["id"], "message": str(message)}
+        record["warning"] = warning
+        finding["warning"] = dict(warning)
+        self._warning_owners[id(occurrence)] = (occurrence, record)
+        self.outcome.warnings.append(occurrence)
+        if self.runner is not None:
+            self.runner.ui.event("finding.warning", dict(warning), "debug")
+
+    def warning_for_command(self, command_id):
+        """Return the sole open warning owner for an exact failed observation."""
+        if not command_id:
+            return None
+        matches = [view for view, record in zip(self._finding_views, self._findings)
+                   if "warning" in record and record["state"] not in self.CLOSED_STATES
+                   and record["source_observation_ids"] == [command_id]]
+        return matches[0] if len(matches) == 1 else None
 
     def resolve(self, finding, resolution, evidence=None, state="resolved"):
         self._owned_finding(finding)
@@ -925,15 +955,22 @@ class EvidenceLedger:
         return sorted(missing)
 
     def open_notices(self):
-        closed_messages = {str(item.get("evidence", {}).get("notice", "")) for item in self._findings
-                           if item.get("state") in self.CLOSURE_STATES and item.get("resolution")}
-        closed_messages.update(str(event.get("evidence", {}).get("notice", ""))
-            for item in self._findings for event in item.get("events", [])
-            if event.get("state") in self.CLOSURE_STATES and event.get("resolution"))
-        return [message for bucket in (self.outcome.failures, self.outcome.warnings, self.outcome.limitations)
-                for message in bucket if message not in closed_messages and
-                not (bucket is self.outcome.warnings and isinstance(message, disk_health.TemperatureAdvisory)
-                     and not self.outcome.thermal_fault)]
+        # Labels may be repeated in any bucket. Only the original occurrence
+        # can be settled, once, by the invocation that issued it.
+        pending = list(self.outcome.failures)
+        settled = set()
+        for message in self.outcome.warnings:
+            if isinstance(message, disk_health.TemperatureAdvisory) and not self.outcome.thermal_fault:
+                continue
+            owner = self._warning_owners.get(id(message))
+            if owner is not None and owner[0] is message:
+                record = owner[1]
+                if (record["id"] not in settled and record["state"] in self.CLOSURE_STATES
+                        and record["resolution"]):
+                    settled.add(record["id"])
+                    continue
+            pending.append(message)
+        return pending + list(self.outcome.limitations)
 
     def assess(self, required, profile, transfer_required=False, intended_system_pending=()):
         self.publish_findings()

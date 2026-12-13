@@ -271,8 +271,7 @@ class Execution:
                     self._firmware_thermal_finding = self.finding("firmware-temperature", disk_health.THERMAL_WARNING_NOTICE,
                         evidence={"critical_warning": 2, "notice": disk_health.THERMAL_WARNING_NOTICE,
                                   "safeguard_enabled": self.config.max_temperature != 0})
-                if disk_health.THERMAL_WARNING_NOTICE not in self.outcome.warnings:
-                    self.outcome.warnings.append(disk_health.THERMAL_WARNING_NOTICE)
+                    self.evidence.warn(self._firmware_thermal_finding, disk_health.THERMAL_WARNING_NOTICE)
             return
         finding = self._firmware_thermal_finding
         if (final and complete and finding is not None and finding.get("state") != "resolved"
@@ -656,7 +655,7 @@ class Execution:
         # and the independent evidence log still retain their observations.
         for bucket, messages in ((self.outcome.failures, failures), (self.outcome.warnings, warnings)):
             for message in messages:
-                if self.config.max_temperature == 0 and isinstance(message, disk_health.TemperatureAdvisory):
+                if isinstance(message, disk_health.TemperatureAdvisory):  # Owned by record_thermal_health.
                     continue
                 if message not in bucket:
                     self.ui.say("Health finding: " + message, "WARN")
@@ -843,7 +842,11 @@ class Execution:
                 self.evidence.transition(finding, "unresolved", "Compatible report did not close the original failure", command_contracts.command_evidence(result))
                 if kind != finding["category"]:
                     self.finding(kind, "Alternative diagnostic failed", evidence=command_contracts.command_evidence(result))
-            self.outcome.warnings.append("Supplementary diagnostic unresolved: " + shlex.join(argv))
+            message = "Supplementary diagnostic unresolved: " + shlex.join(argv)
+            if finding:
+                self.evidence.warn(finding, message)
+            else:
+                self.outcome.warnings.append(message)
             if kind in ("path-or-media", "timeout", "access"):
                 self.outcome.path_fault = self.outcome.path_fault or kind == "path-or-media"
                 raise runtime_errors.ReviewRequired("Diagnostic indicates a possible path/access fault; further workload is held: " + shlex.join(argv))
@@ -1699,7 +1702,8 @@ class Execution:
         old_crc, new_crc = self.baseline.get("attributes", {}).get("199"), final.get("attributes", {}).get("199")
         if type(old_crc) is int and type(new_crc) is int and new_crc > old_crc and health_observation.ata_counter_known(self.baseline, "199") and health_observation.ata_counter_known(final, "199"):
             self.outcome.path_fault = True
-        self.outcome.warnings.extend(w for w in warnings if w not in self.outcome.warnings)
+        self.outcome.warnings.extend(w for w in warnings if w not in self.outcome.warnings
+                                     and not isinstance(w, disk_health.TemperatureAdvisory))
         self.record_thermal_health(final, final=True,
             complete=bool(obj) and not any(issue not in disk_health.runtime_smart_issues_allowed(final, self.config)
                                           or issue == "current health failure" for issue in issues))
@@ -1789,7 +1793,7 @@ class Execution:
         result = self.optional(argv)
         if (structured and result and result.returncode != 0
                 and not command_contracts.compatibility_rejection(result, argv, runner=self.runner)):
-            original = argv
+            owner = self.evidence.warning_for_command(getattr(result.provenance, "command_id", None))
             argv = command_builders.kernel_interval_command(self.kernel_since, backend)
             route = self.recovery.route("kernel-syntax", result, repr(self.device.identity()),
                 "Collect the bounded kernel time interval after cursor syntax was rejected; clock-change limits remain explicit.")
@@ -1801,11 +1805,9 @@ class Execution:
             self.ui.say("Journal cursor query was rejected. Using the bounded time interval; event coverage may be incomplete after clock changes.", "RECOVERY")
             structured = False
             self.outcome.optional_gaps.append("Kernel cursor query unavailable; time-window fallback used with explicitly limited interval evidence")
-            if result and result.returncode == 0:
-                for finding in self.outcome.findings:
-                    if finding.get("evidence", {}).get("argv") == original and finding.get("state") in ("unresolved", "investigating"):
-                        self.resolve_finding(finding, "Equivalent bounded kernel report collected; cursor-specific limitation remains supplementary",
-                            dict(command_contracts.command_evidence(result), remedy="compatibility", notice="Supplementary diagnostic unresolved: " + shlex.join(original)))
+            if result and result.returncode == 0 and owner is not None:
+                self.resolve_finding(owner, "Equivalent bounded kernel report collected; cursor-specific limitation remains supplementary",
+                    dict(command_contracts.command_evidence(result), remedy="compatibility"))
         if not result or result.returncode != 0:
             return
         records, gaps = storage_state.kernel_records(result.stdout, context.get("boot_id", ""), context.get("start_us"), structured)
@@ -2761,7 +2763,8 @@ class Execution:
                 self.present_smart(obj, "Read-only investigation evidence")
                 failures, warnings = disk_health.compare_health(self.baseline, self.outcome.final_health)
                 self.outcome.failures += failures
-                self.outcome.warnings.extend(w for w in warnings if w not in self.outcome.warnings)
+                self.outcome.warnings.extend(w for w in warnings if w not in self.outcome.warnings
+                                     and not isinstance(w, disk_health.TemperatureAdvisory))
                 self.outcome.media_failed = self.outcome.media_failed or bool(failures)
                 self.record_thermal_health(self.outcome.final_health, final=True,
                     complete=not any(issue not in disk_health.runtime_smart_issues_allowed(self.outcome.final_health, self.config)

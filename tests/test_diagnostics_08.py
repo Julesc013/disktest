@@ -290,6 +290,7 @@ class ScopedAssessment08(unittest.TestCase):
         failed = ex.runner.command_finished(models.CommandResult(original, 1,
             stderr="fio: libaio: io_setup failed: Function not implemented"), ex.runner.command_started(original))
         finding = ex.finding("capability", notice, evidence=dict(command_contracts.command_evidence(failed), notice=notice))
+        ex.evidence.warn(finding, notice)
         route = ex.recovery.route("read-engine", failed, ex.evidence.target.epoch)
         document = {"jobs": [{"error": 0, "read": {"io_bytes": ex.device.logical}, "write": {"io_bytes": 0}}]}
         alternative = ex.recovery.dispatch(route, argv, lambda: ex.runner.command_finished(
@@ -303,7 +304,6 @@ class ScopedAssessment08(unittest.TestCase):
         original = execution_flow.Execution.post
 
         def post(flow):
-            flow.outcome.warnings.append(notice)
             finding, proof = self.captured_equivalent(flow, notice)
             self.assertIn(notice, flow.open_notices())
             self.assertFalse(flow.conclude().startswith("PASS"))
@@ -319,7 +319,6 @@ class ScopedAssessment08(unittest.TestCase):
     def test_equivalent_work_after_post_prevents_release_even_when_notice_closed(self):
         out, _, _, flow = session()
         notice = "Known optional command incompatibility"
-        out.warnings.append(notice)
         finding, proof = self.captured_equivalent(flow, notice)
         flow.resolve_finding(finding, "Equivalent observation captured too late", proof)
         self.assertIn("post", flow.missing_requirements())
@@ -334,7 +333,7 @@ class ScopedAssessment08(unittest.TestCase):
 
     def test_closure_never_hides_different_notice_or_missing_required_coverage(self):
         out, runner, text, ex = session()
-        out.warnings += ["Known optional issue", "Different unexplained problem"]
+        out.warnings.append("Different unexplained problem")
         f, proof = self.captured_equivalent(ex, "Known optional issue")
         ex.resolve_finding(f, "Proven equivalent", proof)
         self.assertEqual(ex.conclude(), "DISKTEST ERROR — INCOMPLETE")
@@ -359,7 +358,6 @@ class ScopedAssessment08(unittest.TestCase):
             with self.subTest(defect=defect):
                 out, runner, text, ex = session(**({"step_overrides": {"zero": "off"}} if defect == "coverage" else {}))
                 notice = "Optional resolved notice"
-                out.warnings.append(notice)
                 finding, proof = self.captured_equivalent(ex, notice)
                 ex.resolve_finding(finding, "Equivalent observation retained", proof)
                 ex.required_steps.add("remove")
@@ -380,7 +378,6 @@ class ScopedAssessment08(unittest.TestCase):
     def test_closed_notice_does_not_grant_removal_authorization(self):
         out, runner, text, ex = session()
         notice = "Optional resolved notice"
-        out.warnings.append(notice)
         finding, proof = self.captured_equivalent(ex, notice)
         ex.resolve_finding(finding, "Equivalent observation retained", proof)
         before = list(runner.history)

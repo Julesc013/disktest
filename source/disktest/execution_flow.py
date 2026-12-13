@@ -1425,6 +1425,7 @@ class Execution:
         # unproved interval and origin, with no independent launch or credit.
         other = self.fault_budget.incident(owner.epoch, start, length, self.device.size)
         other.sources.append(source)
+        self._stage_sources.append(result)
         reason = "Independent read remains unverified: bytes %d through %d" % (start, start + length - 1)
         self.finding("surface-count" if result.returncode == 0 else "path-or-media",
                      reason, evidence=command_contracts.command_evidence(result))
@@ -1461,17 +1462,31 @@ class Execution:
             self.record_range("read", offset, count, result, target)
             self._stage_sources.append(result)
             accepted += count
-        return self.retain_read_gap(item, start, length, accepted)
+        return self.retain_read_gap(item, route, start, length, accepted)
 
-    def retain_read_gap(self, item, start, length, accepted):
-        if not accepted:
+    def retain_read_gap(self, item, route, start, length, accepted):
+        # Whether the remaining obligations can proceed depends on actual
+        # settlement and fresh admission. Success on a sibling earns bytes
+        # only for that sibling. Zero credited bytes cannot cancel the tail.
+        if (item.epoch != self.evidence.target.epoch or item.writes or self.runner.active is not None
+                or self.runner.firmware_actor or self.runner.blocked_reason or self.runner.stop_reason
+                or self.runner.quit_confirmed or self.ui.audit_failed or self._topology_pending):
             return False
+        if not accepted:
+            receipts = [r for r in self.recovery.dispatch_receipts.values() if r.route_id == route.identifier]
+            if (route.decision is not True or route.kind != "fault-observation" or route.target_epoch != item.epoch
+                    or not receipts or len(receipts) != route.attempts
+                    or any(not r.entered or not r.settled or r.owner_id != self.recovery.identifier
+                           or r.invocation_id != self.runner.invocation_id or r.command_id not in item.sources
+                           for r in receipts)):
+                return False
         self.gate()
         self.kernel_evidence()
         if (self.outcome.path_fault or self.outcome.media_failed or self.outcome.stopped_unsafe
                 or not self.runner.simulated and getattr(self, "_kernel_observation", None) is None):
             return False
-        message = "Read extent remains unverified: bytes %d through %d; safe disjoint spans tested" % (start, start + length - 1)
+        message = "Read extent remains unverified: bytes %d through %d" % (start, start + length - 1)
+        message += "; safe disjoint spans tested" if accepted else "; no sibling earned coverage"
         self.outcome.limitations.append(message)
         self.incident_notice(item, "unresolved", message, next_action="Continue independent approved reads")
         return True
@@ -1664,7 +1679,7 @@ class Execution:
                 accepted.append(result)
             if len(stable) < incidents.STABILITY:
                 self.incident_notice(item, "unresolved", "Independent validation did not establish stability")
-                return scope.mode == "read" and self.retain_read_gap(item, start, length, bool(accepted))
+                return scope.mode == "read" and self.retain_read_gap(item, route, start, length, bool(accepted))
             if not accepted or not self.fault_budget.eligibility(item).allowed:
                 self.incident_notice(item, "unresolved", "No independent challenge control or remaining allowance")
                 return False
@@ -1672,7 +1687,7 @@ class Execution:
             result, valid = self.check_suspect_range(item, route, original, recipe, separator)
             if not valid or item.trend != "stable-candidate":
                 self.incident_notice(item, "unresolved", "Later verification did not establish sustained recovery")
-                return scope.mode == "read" and self.retain_read_gap(item, start, length, bool(accepted))
+                return scope.mode == "read" and self.retain_read_gap(item, route, start, length, bool(accepted))
             accepted.append(result)
             self.gate()
             post_health = getattr(self.probe, "last_smart_result", None)

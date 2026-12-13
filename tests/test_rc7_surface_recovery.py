@@ -126,7 +126,20 @@ class ExactReplayTests(unittest.TestCase):
         out, runner, text, workflow = session("sata-ssd", runner_class=AmbiguousRead)
         self.assertEqual(out.disposition, "error-incomplete", text)
         ranges = self.extents(runner, workflow, "read")
-        self.assertLessEqual(len(ranges), 4)  # Independent disjoint probe may also fail.
+        # RC10 continues both independent siblings. Neither of them is
+        # another retry of the 4 MiB suspect window. The original request
+        # ends before the separately approved final logical sector.
+        end = 2 * GIB
+        self.assertEqual([(r.offset, r.length) for r in ranges[:5]], [
+            (0, end), (512, 4 * MIB), (512, 4 * MIB), (0, 512),
+            (512 + 4 * MIB, end - 512 - 4 * MIB)])
+        self.assertEqual([(r.offset, r.length) for r in ranges[5:]], [(end, 512)] * 3)
+        self.assertFalse(workflow.evidence.stage_current_ranges("read", "read"))
+        self.assertIn("read:limited", out.completed)
+        self.assertIn("long", out.completed)
+        self.assertIn("post", out.completed)
+        self.assertTrue(workflow.evidence.current_post())
+        self.assertFalse(any(r.writes for r in workflow.fault_budget.regions))
         self.assertEqual(ranges[1], ranges[2])
         self.assertEqual((ranges[1].offset, ranges[1].length), (512, 4 * MIB))
         self.assertIn("read", out.required_missing)

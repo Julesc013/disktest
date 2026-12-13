@@ -1,6 +1,8 @@
 # DiskTest 0.9 live requirement and evidence map
 
-## Current RC6 work and published RC5 disposition — 9 December 2026
+**RC10 entry point.** Use the [unified specification and acceptance register](rc10/README.md#acceptance-register) for the current overhaul and [qualification status](QUALIFICATION-STATUS.md) for tested inputs. The earlier tables and CSV retain the interpretation and evidence from their original revisions.
+
+## Earlier RC6 work and published RC5 disposition — 9 December 2026
 
 The [RC5 integrated review](rc5/RC5-CLOSEOUT-20261208.md) adds RC5 disposition
 and review references to all 129 original [rows](requirement-status.csv) and

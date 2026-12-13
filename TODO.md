@@ -2,16 +2,15 @@
 
 ## RC10 — corrective engineering program (integrated development; qualification open)
 
-**Next work** starts with [the unattended operating contract and U01–U12](docs/0.9.0/rc10/OVERNIGHT.md), then the [new procedure design](docs/0.9.0/rc10/CONTINUATION-PLAN.md), [baseline reproductions](docs/0.9.0/rc10/CONTINUATION-AUDIT.md) and [acceptance programme](docs/0.9.0/rc10/CONTINUATION-VALIDATION.md). Keep RC10 unpublished until investigation and resumption have been tested inside the job. A green baseline matrix does not demonstrate this new requirement.
+**Start with the [unified specification](docs/0.9.0/rc10/README.md).** The [acceptance register](docs/0.9.0/rc10/README.md#acceptance-register) owns the requirements and evidence state. The [latest checkpoint](docs/WORK_0.9.0.md) identifies the current source and next failing cases. Earlier entries below retain their original scope.
 
 - [x] Characterize the existing control flow on all 51 built-in scenarios, 78 scripted cases and 1,536 eight-hit input schedules. Preserve the results as an engineering baseline.
 - [x] Reproduce round, deadline and region exhaustion, fail-without-post cases and eight-process handover gaps. The [engineering review](docs/0.9.0/rc10/OVERNIGHT.md) is a plan and measurements of the uncorrected program.
-- [ ] Remove accidental lifetime limits from default read investigation. Keep explicit restrictions, independent effect limits and native supervision. Account for every pending range after a fault, even on a drive with a confirmed disqualification.
-- [ ] Score every requested and admitted job, resumable or blocked. Run U01–U12 with C01–C18, including the overnight and weekend workloads. Keep simulated and elapsed coverage separate.
-- [ ] Write independent failing traces for late recovery, delayed relapse, actor settlement and premature finality before any production changes.
-- [ ] Implement the iterative coordinator and attempt-level journal, exact disjoint interval retention, deferred return, safe equivalent probes and independently checked exhaustion.
-- [ ] Extend all fourteen operation paths, durable finalization, status and interruption handling. Preserve existing scope, strict policy choices, prior evidence and worker custody.
-- [ ] Qualify the revised implementation with the complete fault, stress, interface and delivery matrix. Review G1–G9 independently, seal and verify the actual source, publish from dev and independently check the seven assets. Physical and operator trial follows candidate delivery and precedes stable.
+- [x] Reproduce [missing and stale final health](docs/0.9.0/rc10/CONTINUATION-AUDIT.md#final-health-and-shared-load) and distinguish local harness timeouts from actual hardware failures.
+- [ ] Preserve failing T10-43–46 traces first. Verify the original and changed-target controls, late health source, relapse, and shared-controller attribution.
+- [ ] Replace forward-only scheduling, verify every reachable stage after failure, and prove final health is fresh before any terminal result. Keep stricter effect and custody rules.
+- [ ] Exercise T10-47–49 across durable effects, final publication, UI, timeouts, long shifts and controller contention. Revisit every unclassified job.
+- [ ] Apply T10-50 in [release order](docs/0.9.0/rc10/README.md#implementation-and-release-order). Review and seal, verify the exact candidate and its downloads, then do the physical workshop pilot before stable.
 
 - [x] Reject malformed transfer evidence, bind fio file, direction and extent, and accept a properly re-proved selective SCSI recovery. Include transient, persistent and misleading controls.
 - [x] Exercise shared-name concurrency, worker loss after a partial write, a failed persistence acknowledgment, a real short EOF and temporary-file probes with injected EIO. Kernel fault injection remains environment-dependent.
@@ -36,7 +35,7 @@ See the [current recovery checkpoint](docs/WORK_0.9.0.md) for actual qualificati
 - [ ] W9: complete the independent candidate review, seal and publish through the guarded candidate workflow, then verify all public assets. Preserve main and stable.
 - [ ] W10: complete applicable G11 stable acceptance and qualify actual stable source.
 
-[RC10 master plan](docs/0.9.0/rc10/POSTMORTEM-AND-PLAN.md) · [Recovery and verdicts](docs/0.9.0/rc10/RECOVERY-AND-VERDICTS.md) · [Presentation and paths](docs/0.9.0/rc10/PRESENTATION-AND-PATHS.md) · [Audit and T10-15–42](docs/0.9.0/rc10/SOURCE-AUDIT-AND-VALIDATION.md). Published RC9 failed field acceptance; its software/publication receipt stays historical. See the [current integrated development checkpoint](docs/0.9.0/rc10/IMPLEMENTATION-STATUS-2026-12-12.md). Runtime version now identifies development RC10; no release or promotion yet.
+[Original RC9 postmortem](docs/0.9.0/rc10/POSTMORTEM-AND-PLAN.md) · [Recovery and verdicts](docs/0.9.0/rc10/RECOVERY-AND-VERDICTS.md) · [Presentation and paths](docs/0.9.0/rc10/PRESENTATION-AND-PATHS.md) · [Audit and T10-15–42](docs/0.9.0/rc10/SOURCE-AUDIT-AND-VALIDATION.md). Published RC9 failed field acceptance; its software/publication receipt stays historical. See the [12 December development checkpoint](docs/0.9.0/rc10/IMPLEMENTATION-STATUS-2026-12-12.md). Runtime version now identifies development RC10; no release or promotion yet.
 
 ## RC9 — field-correctness candidate
 

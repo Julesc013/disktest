@@ -1,6 +1,10 @@
 # DiskTest 0.9.0 candidate qualification status
 
-## RC10 unattended completion open · 13 December 2026 AEDT
+## RC10 unified acceptance open · 13 December 2026 AEDT
+
+Use the [specification and test register](rc10/README.md#acceptance-register) for current work. [6b1fd6d](https://github.com/Julesc013/disktest/actions/runs/49081578230) passed the existing hosted matrix. The [new observations](rc10/CONTINUATION-AUDIT.md#final-health-and-shared-load) include missing final stages, conflicting final sources and two local four-process timeouts. T10-43–50 and the implementation are open. The [work log](../WORK_0.9.0.md) gives the repeatable commands and first corrective slice. A successful workflow on this documentation revision cannot qualify the proposed behaviour.
+
+## Earlier RC10 unattended completion review · 13 December 2026 AEDT
 
 [Baseline 4bffa91](https://github.com/Julesc013/disktest/actions/runs/49056930920) passed its existing software workflow. The [overnight review](rc10/OVERNIGHT.md) reproduces premature exits across the full range of incident round settings and shows why classifying a drive alone does not establish coverage. Unclassified jobs and unexamined reachable intervals remain operational failures. The new unattended coordinator, U01–U12, elapsed soak and subsequent candidate qualification are open. No hardware credit is claimed.
 

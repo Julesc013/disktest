@@ -1,5 +1,7 @@
 # DiskTest RC10 · What ends an unattended job?
 
+**Supporting record.** The [unified specification](README.md) owns current decisions, priorities and acceptance status. This review preserves the counterexamples and U01–U12. Read the [subsequent final-health and timing results](CONTINUATION-AUDIT.md#final-health-and-shared-load) alongside the baseline.
+
 **Engineering review and proposed requirements · 13 December 2026 AEDT.** This is a planning record for the unpublished candidate. The [reviewed implementation](https://github.com/Julesc013/disktest/tree/4bffa91be1f3d604ea84f6f6e0abb76a90a07ef1) still has the limits below. The experiments use the existing simulated executor or its accounting class. No real drive was accessed. Keep the [earlier scheduling audit](CONTINUATION-AUDIT.md) for its original observations.
 
 **Recommendation.** Remove lifetime attempt counts as the default reason for abandoning a recoverable read or a safe continuation. Make ordinary coverage the responsibility of the whole job. Keep deadlines on individual workers, rate limits on repeated questions and explicit limits on effects. When one attempt ends, DiskTest must decide what to do next for the same job. It owes the operator a completed procedure, a substantiated drive failure, or a specific account of why it could not do its job. Count the last case as an unsuccessful job even when refusing to guess was correct.

@@ -1,6 +1,6 @@
 # DiskTest architecture and maintenance guide
 
-**RC10 development scope:** [Current corrective plan](0.9.0/rc10/POSTMORTEM-AND-PLAN.md) · [source audit](0.9.0/rc10/SOURCE-AUDIT-AND-VALIDATION.md) · [qualification status](0.9.0/QUALIFICATION-STATUS.md). The integrated development owners now include incident budgets, exact stage/content generation proof, independent durable job state, path resolution and semantic presentation. The plan is broader than the implemented/qualified scope; RC10 is not yet released. Preserve the existing authority owners; do not add a parallel decision system.
+**Implementation and target design.** This guide describes the current source. The [RC10 specification](0.9.0/rc10/README.md) governs the proposed overhaul. The [execution ownership table](0.9.0/rc10/README.md#one-procedure-and-one-evidence-trail), [baseline reproductions](0.9.0/rc10/CONTINUATION-AUDIT.md#final-health-and-shared-load) and [qualification status](0.9.0/QUALIFICATION-STATUS.md) separate intended changes from verified behaviour.
 
 This guide describes the authored [disktest_core package](../disktest_core), with [engine.py](../disktest_core/engine.py) as the workflow composition root. It uses searchable class and function names rather than line numbers, so ordinary edits do not invalidate navigation. The [diagnostics guide](DIAGNOSTICS_AND_LIMITS.md) explains what the evidence can establish; this document explains where those decisions happen and how to change them safely.
 
@@ -192,6 +192,8 @@ Do not add a model to a broad success allowlist to make a failing case pass. Fix
 `requests.normalize_request` chooses the command. `engine._run_main` validates the arguments and dispatches doctor, job inspection, configuration, step and scenario catalogs to `_run_helper`. A job needs exactly one nonblank ID or path. The systems catalog and policy validator use the policy loader before returning. Neither path starts a device procedure. Keep configuration events and the normal private journal on these paths.
 
 ## 8. Structural debt that remains
+
+**RC10 priority.** [Execution](../disktest_core/execution_flow.py) can leave the forward stage loop on an exception, collect terminal diagnostics and still never schedule `post`. Its `post()` can also initiate new investigative reads after sampling health. A late diagnostic gate can then change `outcome.final_health` while the ledger cites the earlier observation. Execution currently requests a summary before [the caller](../disktest_core/engine.py) closes mandatory history. Separate work selection, evidence collection, closure validation and publication in that order. Retain a single command issuer. See the [reproducible counterexample](0.9.0/rc10/CONTINUATION-AUDIT.md#final-health-and-shared-load) and [new completion rules](0.9.0/rc10/README.md#final-health-is-a-completion-requirement).
 
 The former monolithic engine namespace was decomposed into explicit module owners; storage qualification remains inherently complex. A structural test rejects cyclic relative imports and duplicated core owners. A shared runtime remains more important than arbitrary target file lengths.
 

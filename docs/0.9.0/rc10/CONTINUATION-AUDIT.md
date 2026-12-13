@@ -98,3 +98,83 @@ The output has 1,536 rows, SHA-256 `3cc61167074e549d28b24e8623740c8059db2ab5b180
 Among the 600 HOLD rows, 288 retained a 4 MiB gap and completed post. The other 312 retained no accepted read-stage bytes and did not complete post. All 936 PASS rows had zero missing read bytes and post completion. No injected schedule set the media failure flag or spent an incident write. None of those counts establishes a real device failure rate.
 
 **How to use these results.** The 42 all-success suffixes are concrete opportunities to demonstrate renewed investigation. Verify actual eligibility and budget for each, including whether there is enough budget to finish the required proof. The other 558 held schedules cannot be declared permanently bad from that prefix. The 150 later scripted failures are challenges for delayed rechecking, not 150 proven false positives. A new classifier must not read the future script, retry indefinitely or create a rule that always probes exactly eight times. Retain a separate known-good and known-bad ground truth model for actual false-positive and false-negative testing.
+
+## Final health and shared load
+
+**13 December 2026 AEDT · [6b1fd6d](https://github.com/Julesc013/disktest/tree/6b1fd6d94d75650b87f509eb1a870383e3fecb16) · Python 3.12.16.** These are baseline observations for the [unified specification](README.md#acceptance-register). Only the simulated runner was used for the health probes. A completed stage with an identifier does not by itself prove freshness.
+
+### Post coverage
+
+Replayed the 51 cases named in the CLI validator through the existing in-process simulation session. Every plan contained `post`. All exit codes matched the old expectations. The rows group cases by their legacy expected labels, with unsafe stop grouped under STOP.
+
+| Existing class | Cases | COMPLETE with health source ID | LIMITED without ID | Never entered post |
+| --- | ---: | ---: | ---: | ---: |
+| PASS | 22 | 22 | 0 | 0 |
+| FAIL | 3 | 0 | 0 | 3 |
+| HOLD including cancellation | 21 | 15 | 2 | 4 |
+| STOP including identity loss | 5 | 4 | 0 | 1 |
+| Total | 51 | 41 | 2 | 8 |
+
+The two limited cases were `nvme-permission-denied` and `usb-limited`. No post attempt was recorded for `medium-error`, `ata-pending`, `write-growing-fault`, `flush-error`, `diagnostic-command-gap`, `write-local-fault`, `cancel` or `identity-change`. Cancellation and target replacement must not issue unauthorized commands. Some other outcomes may have preflight restrictions or diagnostic samples outside the stage. Require an individual disposition and evidence for every case rather than assuming eight missed checks could all safely run.
+
+### A stale final source after new work
+
+The [post handler](https://github.com/Julesc013/disktest/blob/6b1fd6d94d75650b87f509eb1a870383e3fecb16/disktest_core/execution_flow.py#L1545-L1606) takes a SMART source, calls [addressed investigation](../../../disktest_core/execution_flow.py#L2587-L2607), and records the earlier source in stage proof. The [diagnostic gate](../../../disktest_core/execution_flow.py#L2520-L2546) can replace the mutable final-health value. In the synthetic CRC case below, a new address-bearing record triggered two diagnostic reads. The post proof still referenced a 32 °C observation while `outcome.final_health` reported 39 °C. Both controls stayed at 32 °C with no diagnostic rereads. This demonstrates inconsistent evidence selection inside a connection hold. It did not produce a false PASS. The temperature change is a test marker.
+
+Reproduce both observations from the pinned checkout. The assertions verify fixture isolation and report the baseline. Future acceptance must verify the action history and freshness of the selected source independently.
+
+```sh
+PYTHONPATH=tests:tools:. python3 -B - <<'PY'
+from collections import Counter
+import json
+from unittest.mock import patch
+from disktest_core import result_model, simulation
+from test_evidence_07 import session
+from validate_cli08 import EXPECTED
+
+class Late(simulation.SimRunner):
+    def telemetry(self, advance=True):
+        obj = super().telemetry(advance)
+        changed = self.bulk_written and self.scenario == "crc-error"
+        fault = {"error_number": 10, "error_description": "UNC at LBA = 0x20 = 32"}
+        obj["ata_smart_error_log"] = {"extended": {
+            "count": 10 if changed else 9, "table": [fault] if changed else []}}
+        if any(a[0] == "dd" and "of=/dev/null" in a for a in self.history):
+            obj["temperature"]["current"] = 39
+        return obj
+
+with patch("subprocess.Popen", side_effect=AssertionError("Simulation only")):
+    counts = Counter()
+    for name, (code, label) in EXPECTED.items():
+        out, runner, _, engine = session(name, accept_optional_smart_gap=True,
+                                          discard=name == "discard-error")
+        assert runner.simulated and not out.internal_errors
+        assert result_model.outcome_exit(out) == code
+        assert any(s.key == "post" for s in engine.plan)
+        proof = engine.evidence._stages.get("post", {}).get("details", {})
+        phase = next((r["status"] for r in out.stage_results if r["key"] == "post"), None)
+        group = "STOP" if label.startswith("STOP") else label.split()[0]
+        counts[group, phase, bool(proof.get("health_source_id"))] += 1
+        if "post" not in engine._stage_attempts:
+            print("No post attempt", name)
+    print(counts)
+    for name, cls in (("crc-error", simulation.SimRunner), ("sata-hdd", Late),
+                      ("crc-error", Late)):
+        out, runner, _, engine = session(name, runner_class=cls)
+        assert runner.simulated and not out.internal_errors
+        sid = engine.evidence._stages["post"]["details"]["health_source_id"]
+        source = runner._terminal_sources[sid]
+        reads = sum(a[0] == "dd" and "of=/dev/null" in a for a in runner.history)
+        print(name, cls.__name__, out.disposition, reads,
+              json.loads(source.stdout)["temperature"]["current"],
+              out.final_health["temperature"])
+PY
+```
+
+### Concurrency evidence and limitations
+
+The local [four-process CLI harness](../../../tools/validate_cli08.py#L192-L215) exceeded its unchanged 30-second subprocess deadline twice on the `nvme-legacy-dell` fixture. Last recorded checkpoint starts were 33 and 59 of 117. Both journals showed progress close to interruption. All 51 cases passed a separate serial comparison with the same per-case timeout and expected-output checks. The Dell case took 24.7 seconds in that comparison. The [hosted run](https://github.com/Julesc013/disktest/actions/runs/49081578230) passed all 23 jobs, including the same harness on Python 3.12.16. These results do not identify the cause of the local slowdown.
+
+A separate measurement launched eight independent copies of that simulated CLI case at a common barrier with a 300-second external observation limit. All passed in 89.5–102.1 seconds. Each had an independently closed journal with 4,104 consecutive entries and 117 checkpoint starts covering a simulated 2,000,000,000,000 bytes. The eight processes overlapped for 89.5 seconds. The largest observed interval between successive checkpoint starts in any of the eight was 2.34 seconds rounded. This longer observation preserves the original failures. It demonstrates neither real throughput nor controller behaviour.
+
+Retain the [earlier mixed batches](OVERNIGHT.md#eight-jobs-at-a-time) separately. T10-46 and T10-49 must distinguish time in the queue, actual stalls, healthy progress and a failed observer. Capture a timeout record even when a worker has to be stopped, settle every child and keep all peer results. Do not resolve the defect just by extending the test deadline.

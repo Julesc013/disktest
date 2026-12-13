@@ -1,6 +1,6 @@
 # Stable 0.9 acceptance and 1.0 design readiness
 
-**11 December 2026 (AEDT). Stable acceptance is open.** Use the [published candidate](https://github.com/Julesc013/disktest/releases) after independently verifying its exact release artifacts. RC8 was published and verified; RC9 follows the [field-correctness plan](rc9/PLAN.md). Record actual observations against the applicable rows of the [physical guide](../PHYSICAL_QUALIFICATION.md) and [19-case / 190-check template](../PHYSICAL_QUALIFICATION_TEMPLATE.json). The [completion plan](rc5/COMPLETION-PLAN.md) and [test plan](rc5/TEST-PLAN.md) retain the underlying acceptance requirements.
+**13 December 2026 AEDT · Stable acceptance open.** RC9 failed field acceptance. The [unified RC10 specification](rc10/README.md) and its software verification precede candidate delivery. G11 follows the independently verified [prerelease](https://github.com/Julesc013/disktest/releases) and requires evidence on the delivered bits. Record actual observations against the [physical guide](../PHYSICAL_QUALIFICATION.md) and [19-case, 190-check template](../PHYSICAL_QUALIFICATION_TEMPLATE.json). Retain the underlying [release controls](rc5/COMPLETION-PLAN.md) and [test plan](rc5/TEST-PLAN.md).
 
 ## 1. Declare the intended support envelope
 
@@ -34,7 +34,7 @@ The managed native-worker status now retains reported progress, shows output and
 
 ### Explicit stable recovery readers
 
-The explicit reader/producer mappings in `disktest_core/saved_settings.py` cover RC9 explicitly. The prepared 0.9.0 reader accepts its own records, RC1 through RC9 and 0.8.5 under their reviewed semantics. The prepared 1.0.0 reader also accepts its own records. Older readers reject unreviewed future producers. Rehearse these migrations with the distinct delivered packages before stable acceptance.
+The [explicit reader and producer mappings](../../disktest_core/saved_settings.py#L57-L104) include RC10. The prepared 0.9.0 reader accepts its own records, RC1 through RC10 and 0.8.5. The prepared 1.0.0 reader additionally accepts its own records. Older readers reject unreviewed future producers. Rehearse these migrations with the distinct delivered packages and test explicit restrictions, new fault-limit selections, interrupted jobs and unknown future schemas. A new stability policy needs its own migration and binding review.
 
 `tests/test_stable_recovery_090.py` exercises the actual producer, parser and restore path with patched version identities, synthetic targets and temporary journals. It covers own-version records, supported historical migrations, negative future/unknown cases, explicit log choices, current identity/policy binding, and the separation of settings from old approval and coverage. This is focused code evidence, not an executed stable/1.0 package lifecycle. The [retained receipt](rc5/receipts/stable-settings-workflow-20261207.json) records 61 passing focused methods, independent recovery/logging checks and workflow assertions. Run the same applicable contract against distinct delivered version bytes before stable acceptance.
 
@@ -68,7 +68,9 @@ Use the exact immutable candidate, its checksums and recorded full runtime ident
 | Remaining required classes | Required HDD/SSD/protocol/geometry and bridge/controller cells in the declared envelope | Each has its own actual observations; neighboring or simulated results cannot fill a row |
 | Interruption and ownership | Approved bounded Ctrl+C/resume/skip/confirmed quit; aliases and independently authorized parallel targets | Actual actor/custody state retained; no duplicate mutation, stale approval or cross-target evidence |
 | Delivery and environment | Real intended system installation and applicable booted rescue/security-policy route | Actual root/system, kernel/driver and persistent/volatile-log behavior; container evidence remains separate |
-| Result acceptance | Compare before/after facts, required coverage, raw records, report and intended-system expectations | Missing health/persistence/effects or unresolved cleanup remains HOLD/FAIL/transfer as appropriate |
+| Result acceptance | Match every prescribed operation and all five coverage categories to original evidence, final health source, assessment, report and intended system | No HOLD as a new result. No PASS with stale or missing mandatory facts. Preserve an attributed drive failure independently of any DiskTest error. |
+
+Apply [T10-43–50](rc10/README.md#acceptance-register) to the delivered candidate. Compare independently classified good, bad and recovered targets under matched exposures. Include an isolated control, shared-controller pressure and an unaffected controller. Keep all requested jobs in the denominator and identify unexplained omissions, stale post evidence, latency-driven misclassification and operator interventions. Each unresolved discrepancy needs a documented cause, action and retest. Preserve private evidence separately.
 
 Use naturally encountered faults or safely modelled software faults where physical fault injection would be unsafe. Do not deliberately overheat a drive, interrupt a controller unsafely, use production media, change sector/PI format, security keys or firmware, or manufacture a disconnect merely to fill a checklist. An unperformed physical fault case remains explicitly unperformed. Flush acknowledgement is not proof of power-loss persistence; a direct-I/O flag is not proof of every controller/cache behavior.
 
@@ -80,7 +82,7 @@ The existing UX plan suggests a small pilot of at least three first-time and two
 
 Observe target/serial selection, understanding destructive effects and missing requirements, adjusting settings/coverage, choosing display/log independently, Back/Help/quit navigation, changing drives, default-No decisions, pause/resume, skip/quit consequences, interpreting Result/Why/Next and finding/saving evidence. Record task success, assistance, wrong selections, confusion, time and comments. An assisted task is not counted as unassisted success.
 
-There must be no mistaken wrong-target approval, bypassed hard hold or silently expanded destructive scope. A critical failure blocks acceptance and requires an interface/contract fix plus affected retests. Noncritical confusion needs an explicit disposition. Screenshots and automated PTYs prove output behavior; they do not prove novice comprehension or ease of use.
+There must be no mistaken wrong-target approval, bypassed safety restriction or silently expanded destructive scope. A critical failure blocks acceptance and requires an interface/contract fix plus affected retests. Noncritical confusion needs an explicit disposition. Screenshots and automated PTYs prove output behavior; they do not prove novice comprehension or ease of use.
 
 ## 5. Acceptance, source changes and release
 

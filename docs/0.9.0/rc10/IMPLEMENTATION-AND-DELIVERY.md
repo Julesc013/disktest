@@ -1,5 +1,7 @@
 # DiskTest 0.9.0 RC10 implementation and delivery sequence
 
+**Supporting checklist.** The [unified specification](README.md) governs current work and supersedes the earlier restart order. Sections A–K preserve the original traceability and publication checks. Keep stricter authority, custody and evidence requirements.
+
 **Decision on 12 December 2026 AEDT.** Begin W2 implementation preparation from the latest verified dev tip. The runtime at the reviewed planning source `f2210f3574a416720df743e7ffc7269b1e252042` still matches the published RC9 runtime. No RC10 result, field acceptance or release is claimed. This plan specifies the order of work and resolves integration details for the [22 requirements and original T10-01–14](POSTMORTEM-AND-PLAN.md), [T10-15–42](SOURCE-AUDIT-AND-VALIDATION.md), [recovery](RECOVERY-AND-VERDICTS.md) and [operator and path](PRESENTATION-AND-PATHS.md) contracts. Those detailed controls continue to apply.
 
 ## 1. Starting position and working agreement
@@ -107,7 +109,7 @@ A synthetic positive case may use an established 4 KiB aligned region, two faile
 
 Replace the dependency shortcut that strips `:limited` with explicit satisfied, incomplete, superseded and unsafe predicates. Validate cleanup eligibility against actual topology separately from forward progression. Preserve worker ownership through pause, shared-controller hazards, terminal failure and interrupted finalization. Keep the existing bounded reader/settled-barrier remedies. A transient reader cannot justify reissuing an accepted write. Verify one registry row per operation and one injected failure at each dispatch, verification and cleanup boundary.
 
-Use typed finding IDs for closure. `EvidenceLedger.open_notices` currently associates closure by notice text. Two regions with identical messages must remain independent. Recompute active causes from validated observations and closures. Record initial, incident, post-remedy and final health with units and reset/wrap semantics. Preserve a separate underlying drive assessment when execution must stop. Retain the four public outcomes and existing exit contract. Add clean, recovered and remediated as PASS subtypes in `result_model`, event projections and reports. Only PASS releases a drive. A confirmed disqualifying change under the existing strict rule remains FAIL. Unknown acceptance applicability stays HOLD. A proven current safety restriction stops the affected work. A site tolerance for new defect history requires an actual scoped policy. Test explicit hypothetical allowances in isolation without shipping a permissive default.
+Use typed finding IDs for closure. `EvidenceLedger.open_notices` currently associates closure by notice text. Two regions with identical messages must remain independent. Recompute active causes from validated observations and closures. Record initial, incident, post-remedy and final health with units and reset/wrap semantics. Preserve a separate underlying drive assessment when execution must stop. Apply the [current outcome contract](README.md#outcome-contract) and test legacy exit compatibility. Add clean, recovered and remediated as PASS subtypes in `result_model`, event projections and reports. Only PASS releases a drive. A confirmed disqualifying change under the existing strict rule remains FAIL. Resolve unknown applicability before Start where possible. If still unresolved after all available checks, record a DiskTest error and withhold stock release. A proven current safety restriction stops the affected work. A site tolerance for new defect history requires an actual scoped policy. Test explicit hypothetical allowances in isolation without shipping a permissive default.
 
 ## 5. Configuration, installer and terminal
 
@@ -186,4 +188,4 @@ Use disposable files with sentinel data and independent byte-for-byte verificati
 
 ## Restart instruction
 
-Start at section 1 on the actual remote tip. Push the first independently failing selection witness and its real mismatch control before touching `operator_review.py`. Then integrate A through K in order, reporting each verified remote checkpoint, unresolved gate and next executable step. Keep pending work recoverable even while full CI runs.
+Read the latest [checkpoint](../../WORK_0.9.0.md) and the [implementation and release order](README.md#implementation-and-release-order) before editing. Verify dev and outstanding work refs, retain failing traces first and use [remote checkpoints](CHECKPOINTS.md).

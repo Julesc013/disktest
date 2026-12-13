@@ -1,6 +1,6 @@
 # RC10 continuation · Implementation order and acceptance tests
 
-**13 December 2026 AEDT.** Read the [source audit](CONTINUATION-AUDIT.md) and [design](CONTINUATION-PLAN.md) first. This is a test specification and work plan. The observed columns and cited historical receipts describe existing execution. All new acceptance conditions remain to be proved.
+**Case catalogue for the [unified specification](README.md).** Retain the observed baseline. Apply the [acceptance register](README.md#acceptance-register) to each row, especially T10-44 for post, T10-45 for recovery windows and T10-46 for load. Legacy HOLD describes input cases only. A safely refused negative control must never count as successful qualification.
 
 **Overnight extension.** Apply [U01–U12 and independent scoring](OVERNIGHT.md#5-implementation-sequence-and-release-checks) across this matrix. Every requested job remains in the batch statistics. Only PASS and FAIL classify a drive. Adverse findings require completion of all reachable safe work.
 

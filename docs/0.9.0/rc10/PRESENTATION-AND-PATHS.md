@@ -1,5 +1,7 @@
 # RC10 terminal readability, configurable paths and evidence custody
 
+**Current interface contract.** Follow the [unified outcome rules](README.md#outcome-contract). Keep active phases, confirmed findings, actual worker state and terminal results distinct.
+
 **Planned contract, 11 December 2026 AEDT; not RC9 runtime behavior.** Implements the operator requests in [R10-09 and R10-20–22](POSTMORTEM-AND-PLAN.md), complements [the recovery and verdict contract](RECOVERY-AND-VERDICTS.md), and preserves the canonical transcript, independent Adaptive LSBLK bytes, privacy, review and execution safety. Proposed settings/CLI below are implementation targets, not flags supported by RC9.
 
 ## 1. The operator's view
@@ -8,30 +10,19 @@ Priority is what the operator should notice, what just happened and what happens
 
 - Use one phase header, one stable progress/status region per actor, one incident heading and settled outcome per incident, and one final Result / Why / Next card. For a successful ordinary stage show the short result and evidence, e.g. "Sample verified · 1 GiB compared", not a second summary of everything just seen.
 - A single failed native request may generate multiple kernel and SMART explanations. Show one incident, affected logical range and confidence ("suspect range" versus "identified request"), type, result/recovery attempt, short delta or gap. Group the four kernel messages from one current medium-error request; separate mixed material causes. Move full argv, complete sense/native table, raw counters, provenance and prior context to appropriate Details/Verbose/Debug. Normal retains pertinent commands and results once. Original native streams remain exact in private Debug.
-- Standard short terms: Read failed; Checking region; Write + verify; Verified; Recovered — continuing; Confirmed media failure; Unresolved range; HOLD — incomplete; STOP — unsafe. Avoid generic FAIL for unsupported optional capabilities, or interim PASS for mere successful commands (use OK/Verified). Do not imply a verified region qualifies the whole drive.
+- Use plain activity labels such as Checking region, Verifying recovery and Continuing scan. Report a confirmed media finding as a finding while other work continues. Reserve PASS, FAIL, STOP and DISKTEST ERROR for the committed result. Display the exact reason for a restriction or incomplete job.
 - Preserve the full selected identity, exact scope including destructive local recovery, required coverage, consent, open safety conditions and action. Long identifiers and actual shell argv remain copyable without token breaking or ellipsis in dedicated rows. Shorten explanations rather than facts. Use labeled rows for distinct values and exact units rather than packing everything into one prose sentence.
 - Deduplicate by semantic IDs/roles, not matching prose or suppressing new faults. Changed values, repeated failures, new causes and revised assumptions remain visible. Keep plain terminals/noninteractive redirection useful.
 
-Illustrative layout, **not an executed capture**:
+Proposed example for the 208 GiB interrupted-read case. This is design copy only.
 
-```text
-Full read    208 GiB / 12.73 TiB confirmed
-  RECOVERY   Region 1 · read failed
-  Location   Suspect request window; checking
-  Check      2/10 rounds · reading region
-  Evidence   Current medium error; path stable
-  Next       Local write + compare (approved)
+> **Investigating · Full read · 208 GiB verified**
+>
+> The next request reported 92 MiB of progress before it failed. Those bytes still need verification.
+>
+> **Next action** — Check the affected interval and continue independent ranges. A later visit and fresh final health remain due.
 
-  VERIFIED   Region 1 · 3 stable checks
-  Health     Pending cleared; remap history retained
-  Next       Continue remaining read; final recheck
-
-Result:      HOLD — acceptance review
-Why:         All tested ranges readable; remap history
-Next:        Review site acceptance criteria
-```
-
-This hypothetical case represents unresolved policy acceptance, not a known strict-policy disqualifying delta. Where policy rejects confirmed growth the result is FAIL; where reviewed policy accepts stabilized remediation and all requirements are complete it is PASS — remediated. No template text determines a verdict.
+A missing site rule is a separate unresolved prerequisite. Apply any existing strict rejection. A completed recovery cannot erase a confirmed disqualification or automatically expand permission to write.
 
 ## 2. Focus, emphasis and terminal layout
 
@@ -42,7 +33,7 @@ Use semantic spans on one event/render model, not regex styling of native/user-c
 | Focused option / action | Bold foreground, optional bright cyan, visible focused marker | Explicit label and marker |
 | Main phase/question/key value | Bold section role; emphasize key value within line | Short labeled rows |
 | Verified result | Restrained bold green status/value | Verified / OK / final PASS |
-| Unresolved / limitation | Bold amber short status/action | HOLD / Unresolved / Warning |
+| Unresolved / limitation | Bold amber short status/action | DISKTEST ERROR / Unresolved / Warning |
 | Danger / prohibition / confirmed failure | Bold red status and consequence | STOP / FAIL / Destructive |
 | Activity / recovery | Cyan/magenta short status/attempt | Reading / Write + verify / Recovering |
 | Secondary context | Default/dim only when readable, timestamps, Help | Ordinary text, secondary ordering |
@@ -53,7 +44,7 @@ Use terminal-default foreground for high contrast on light/dark themes, not forc
 
 - The current focused option alone is bold/marked in keyboard mode. Arrows/Tab, mnemonics, repeat navigation, Back/Help, Esc, fast input and paste continue working. Default, deliberate Enter, quit-decline, input generation and buffer isolation are unchanged. Assert actual SGR spans and reconstructed visible screen, not only brackets in a string.
 - Check all five display × file levels, append/display history, widths 40/60/80/100/120/160/200, narrow height, resize during prompt/progress, UTF-8/wide/combining, ASCII/dumb fallback, dark/light themes, redirected and no-color. Same-level permanent logical facts agree, program ANSI absent from human files, exact Debug streams reconstruct. Retain mandatory semantic bindings and actual inspected terminal captures.
-- Measure fixed healthy, transient, multi-region, confirmed FAIL, path HOLD, specialist and setup fixtures. Compare message words/characters, incident/result counts, action visibility and prose-cell overflow; exclude exact command/identifier rows and sampled live progress. Target at least 25% fewer redundant human words in Normal fault/long-health-result fixtures versus the pinned baseline (engineering objective, not a reason to remove required evidence). Each incident/result is shown once per material state change. A concise fixture need not lose information.
+- Measure fixed healthy, transient, multi-region, confirmed FAIL, recovered and blocked paths, specialist and setup fixtures. Compare message words/characters, incident/result counts, action visibility and prose-cell overflow; exclude exact command/identifier rows and sampled live progress. Target at least 25% fewer redundant human words in Normal fault/long-health-result fixtures versus the pinned baseline (engineering objective, not a reason to remove required evidence). Each incident/result is shown once per material state change. A concise fixture need not lose information.
 - Show actual actor/phase status (working, diagnosing, waiting, paused, pending kernel custody, verifying, stopped); confirmed unique coverage versus in-flight/attempted, holes, retry time/count and remaining checks. Show ETA only from meaningful progress; no 100% completed or green result while holes, barriers or final health remain.
 
 ## 3. Independent configurable paths

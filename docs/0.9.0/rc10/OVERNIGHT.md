@@ -58,3 +58,124 @@ Python 3.12.16, reviewed source above. The following controls isolate separate m
 4. **One extra region affects all regions.** With the clock fixed, open adjacent, non-overlapping 4 KiB ranges in the same epoch. At 32 regions the first and last are available. On opening number 33 both are unavailable. The maximum reproduces at 64 and 65. This is a test of the actual budget class. The current procedure may stop earlier. A future work queue must survive this boundary without losing the first gap.
 
 The previous plan proposed retaining the old ceilings for an initial comparison. Retain them only to reproduce this baseline and to honour explicitly restricted jobs. They are unsuitable as the default completion policy for unattended work.
+
+## 2. The missing requirement is completion, including on a failing drive
+
+A qualifying run has two independent questions. **What could the drive actually do?** and **Did DiskTest complete the requested work?** A real drive failure can coexist with incomplete execution. An interrupted job can have useful coverage. A drive with a malfunctioning controller can remain unclassified even when every local option has been tried. Show all three facts separately. Include the intended-system or return-to-stock rule alongside them.
+
+I checked eleven simulated sessions against the same source using the stage ledger. The three existing drive-FAIL fixtures all lack a completed `post` stage. Merely obtaining the expected failure label misses this distinction.
+
+| Case | What happened in the executor | What the new tests must establish |
+| --- | --- | --- |
+| `medium-error` | Read stage stopped, zero accepted bytes in the main read stage. Earlier samples and metadata steps completed. | Capture current medium evidence, test its attribution, localize and account for remaining readable ranges. Determine whether the drive can complete the rest and collect fresh final evidence. |
+| `ata-pending` | Failure before a completed stage. No full zero write. | Distinguish a disqualifying baseline from a stale counter. Record whether admission occurred. Complete every permitted diagnostic. Never start a forbidden write to improve a coverage statistic. |
+| `write-growing-fault` | Media and path flags both set. Zero stage stopped, no current full-zero-stage persistence credit. | Preserve both findings. Prove what changed, test the path independently and account for all still-safe work. A genuine disqualification survives a recovered path. |
+| `write-local-fault` | A connection hold with no persisted zero-stage bytes. | Separate uncertain write effect, possible host issue and device condition. A diagnostic read cannot complete the original write. |
+| `crc-error` and `nvme-temperature` | The full zero persistence or read respectively was credited and post completed. The job still held. | Reopen just the path or warning question, wait where appropriate, revalidate affected evidence, refresh post and finish. No default full-disk restart. |
+| `diagnostic-command-gap` and `identity-change` | Missing evidence before any stage completed in the first. Identity stop during preparation in the second. | Move foreseeable omissions before Start. Always fence genuine replacement, even after admission. |
+| `sata-hdd`, `hpe-hdd` and `sata-ssd` | The first proved its full persisted zero write. The others proved the full main read. All three passed. | Leave healthy plans alone. Make the scope explicit. A persisted zero write does not also prove full readback. |
+
+All these simulated devices are 2,147,484,160 bytes. Zero stage credit means no accepted proof for that particular stage and proof kind. It says nothing about bytes that may already have been touched. The fixtures are small and some simulate failure by matching command shape. [For example](../../../disktest_core/simulation.py#L301-L366), the medium-error case can fail a fio request and a whole-device dd request differently. A changed request size can appear to fix a fixture without fixing anything. New faults must follow a physical hypothesis, target, time and range across tools, request sizes and process restarts.
+
+### Revised public contract
+
+This section replaces the proposed terminal HOLD in the [first continuation design](CONTINUATION-PLAN.md), its suggestion that the program may abandon useful coverage once the drive has failed, and any conflicting scoring in the [first validation plan](CONTINUATION-VALIDATION.md). Keep the fourteen stage contracts, authority checks and existing observations. The fields below are a proposed schema, not current CLI output.
+
+| Field | Meaning |
+| --- | --- |
+| `admission` | Eligible, explicitly restricted to a different scope, refused with the exact rule, or revoked after a material change. Preserve the original requested scope even if a narrower run is accepted. |
+| `drive_verdict` | PASS, FAIL or absent. Only PASS and FAIL are drive verdicts. Do not emit an intermediate final answer. |
+| `run_state` | Running, waiting for a named event, reconciling, paused, contained, completed, stopped by rule, externally blocked, cancelled, or execution error. A terminal blocked job is an unsuccessful unattended job. |
+| `coverage` | For each required operation, current proven intervals, confirmed failed intervals, indeterminate intervals, untouched intervals and excluded intervals with authority and reasons. Count unique bytes per proof kind, target and content generation. |
+| `stock_decision` | Apply the approved acceptance policy separately, including specialist scope and new media growth. No unclassified job can release stock. |
+
+**PASS.** Prove the entire required scope in the right generation, with a clean, demonstrated recovered or explicitly permitted remediated history. No skipped required operation, missing byte, unresolved contradiction, unverified mandatory history, or uncontrolled worker. Publish only after durable close. Preserve a recovered incident in the morning summary.
+
+**FAIL.** Require an applicable disqualification with current, attributable evidence. A repeatable host error alone is insufficient. On an adverse finding, immediately test the strongest competing explanation. Continue the approved reachable surface, independent diagnostics, verification and postconditions wherever safe. Keep the adverse evidence even while the rest is running. On completion distinguish a fully examined surface with confirmed bad intervals from an inaccessible remainder. Do not report that a failed byte was successfully read or written.
+
+**STOP.** Identify pre-existing sector, target-system, scope, security or use restrictions before an overnight start wherever possible. An admission check cannot predict a mid-job swap, mount, new writer or revoked authority. Fence the affected target immediately on those transitions. Keep STOP separate from FAIL and preserve any earlier conclusive evidence. A missing tool, exhausted counter, unsupported parser output or bug is not a new drive prohibition.
+
+**No drive verdict.** When both a healthy drive behind a dead controller and a dead drive behind a healthy controller would produce the same observations, no classifier can reliably choose PASS or FAIL. Try every approved way to distinguish them. If the only possible change is a physically independent path and none is available, record exactly that external dependency. A software bug, unhandled input or lost mandatory journal is an execution failure. A confirmed quit is cancellation. None is a third kind of drive. Never rebrand old HOLD as STOP, leave the job silently waiting forever or remove it from the denominator.
+
+Keep the [legacy exit mapping](../../../disktest_core/result_model.py#L120-L138) available during migration and publish a versioned structured result before changing consumers. Exit 2 currently conflates unsafe stop and drive failure. Exit 3 cannot indicate a qualified drive. An unresolved job needs a nonzero process status, a named failure owner, preserved intervals and the smallest missing external change. An old export may still spell that HOLD. The new supervisor must treat it as a failed completion and open a review record. Require an explicit mapping test for every legacy label and every display, log, machine and installed entry path.
+
+### The overnight objective
+
+| Morning result | How to score it |
+| --- | --- |
+| All requested work proved, correct PASS | Completed and classified. |
+| Correct FAIL, every applicable safe area accounted for and final checks complete | Completed and classified. Retain the exact failed ranges. |
+| Correct FAIL, device proved unable to continue | Classified, incomplete surface. Require proof that the missing work is physically unreachable or prohibited. Review the coverage loss. |
+| Correct classification but recoverable work left undone | Automation defect. Correct diagnosis alone is insufficient. |
+| Still running with measured forward progress | Report the work and remaining time honestly. Score separately at the promised observation point and follow to actual completion. |
+| No verdict, operator prompt, crash, lost authority, unsupported evidence, unexplained idle period or blocked infrastructure | Count each affected job in the original batch and attribute the cause. A correctly enforced safety stop can pass its safety assertion and still miss the operational objective. |
+
+Time is useful for planning the batch. It cannot decide the drive. At an **assumed** sustained 100 MB/s a decimal 64 GB pass takes 640 seconds. At 500 MB/s it takes 128 seconds. A decimal 8 TB pass at 150 MB/s takes about 14 hours 49 minutes and two such passes take about 29 hours 38 minutes. Those are transfer-only calculations, with no allowance for contention, health checks, synchronization or retries. Give the technician a throughput-based estimate that updates when drives share a path. A Friday 18:00 to Monday 09:00 test window in a week without a clock change is 63 hours. Neither an hour minimum nor completion by Monday follows from capacity alone.
+
+## 3. Replace attempt limits with an investigation that makes progress
+
+A job owns its outstanding work until resolved, excluded by a proven rule, made genuinely unreachable or deliberately cancelled. The default unattended read path has **no lifetime count of attempts, total number of regions or fixed elapsed allowance that can by itself terminate the job**. A native command still has a watchdog. A repeated question has a rate limit. A write has a precise effect limit. A planned observation has a due time and an expected discriminating fact. Review these policies together before Start.
+
+### Three separate controls
+
+1. **Coverage.** Store the remaining work as intervals with prerequisites. Completion of healthy siblings belongs to ordinary scanning and cannot spend the allowance for diagnosing a suspect address. A failed parent is split only on valid alignment. Prioritize broad, reliable progress before progressively narrowing faults. Preserve failed command output without accepting an unproved prefix. Always include the last logical block. Keep a due return record for every deferred interval.
+2. **Observation.** A few immediate confirmations can detect a short transient. On repeated failure, change the question. Compare adjacent controls, obtain fresh path and device observations, change to a proved equivalent reader, wait for a measured condition to clear or revisit after unrelated work. Dozens of observations can be reasonable. A new timestamp or process ID alone cannot create new evidence. Bound work per turn, per controller and per elapsed interval, then yield to the next job or question. Throttling must never delete pending work.
+3. **Effects.** Separate initial payload work, exact replay of a demonstrably settled interruption, a temporarily refused barrier, targeted correction, and optional endurance testing. A new request for one cannot authorize another. A failing observation does not enlarge approval. The existing one-use block correction stays limited until a separate, reviewable effect contract and fault tests support any extension.
+
+### Keep the long transfer moving
+
+The [current executor](../../../disktest_core/execution_flow.py#L2248-L2377) walks the stage list once. [Independent continuation](../../../disktest_core/execution_flow.py#L2072-L2093) admits a narrow capability rejection and explicitly declines media and path flags. This prevents a true adverse finding from being investigated under an appropriate narrower scope. Simply deleting those guards would also admit unsafe actions.
+
+Use one coordinator in the existing execution owner. It calls a pure next-action function after every settled attempt. The function can propose work, schedule a condition, record a proven prohibition or request reconciliation. Only the existing guarded dispatcher can issue a command. Keep one current owner of the target and one owner of accepted evidence.
+
+1. Revalidate target identity, active use, ownership, power and thermal evidence where available, outstanding worker and autonomous firmware activity. Capture volatile host and device evidence before it disappears.
+2. Record what command ran, the possible effects and the observed range. Classify the transport, tooling, medium, persistence and capture possibilities separately. Preserve simultaneous causes, especially a real medium failure during a controller reset.
+3. Identify the smallest set of obligations affected by those possibilities. Move disjoint valid results into the ledger immediately. Keep a failed comparison and its source data available for investigation. Never rewrite a mismatch to make it vanish.
+4. Resume the next safe aligned extent. When scope is uncertain, keep the original failed request unproved and split into independently checkable pieces. For a possible write, first reconcile effects and any barrier. Prove independence from the affected generation before launching another effect.
+5. Return on a real change of state, completion of another extent, recovery of the transport, cooling, a supported new observation or an elapsed stability interval. A due return must get service at the next compatible checkpoint. Never interrupt a healthy worker just to service a timer. New diagnostic failures create linked obligations, not nested executions.
+6. Verify through the original proof method or a reviewed equivalent. Reopen on a late relapse, re-evaluate severity and preserve earlier adverse history. Recompute final health after the last operation. Independently check for any untried useful action and any forgotten coverage, including on a proposed FAIL.
+
+The [GNU ddrescue algorithm](https://www.gnu.org/software/ddrescue/manual/ddrescue_manual.html) offers a useful precedent for recovering easy regions before difficult ones and tracking remaining ranges. DiskTest separately needs target identity, content generations, effects, comparison, persistence, diagnosis and acceptance. The [GNU dd manual](https://www.gnu.org/s/coreutils/manual/html_node/dd-invocation.html) describes continuing after read errors and padding missing input. A stream that reached its end can still contain a hole. Never qualify substituted bytes as verified original content. No extra executable dependency is proposed.
+
+### When to revisit a question
+
+Use the smallest condition that changes the decision. A correct answer can be available in seconds. There is no mandatory half-hour burn-in for a healthy target. A failed fast check opens an investigation. It cannot close the job.
+
+| What is unresolved | First action | What makes another attempt informative | When the question can close |
+| --- | --- | --- | --- |
+| A single localized error | Recheck custody, nearby controls and fresh error evidence, preserve the original range | A smaller aligned interval, a different approved reader or a later visit under stable conditions | Exact proof, accepted stability and no contradictory evidence, or independently confirmed disqualification |
+| A path looks unreliable | Correlate resets and counters with the affected worker, controller and peer jobs | Quiet interval, supported link recovery or newly available independently bound path | Path and affected proof revalidated, or exact external path change required |
+| Several devices stall together | Isolate path-wide work, stop a retry storm, preserve per-device state | Peers recover or the controller state changes. Use staggered checks | Resume each eligible target independently. Never turn the batch incident into several drive failures |
+| Entire address space appears inaccessible | Check both ends and separated controls where legal, current readiness, errors and independent telemetry | Same verified device under a demonstrably functioning path or a qualifying target-specific failure | Prove the catastrophic exception by attributed evidence. No-response alone leaves attribution open |
+| Unknown native output | Preserve raw owned streams and settings, distinguish read-only from possible mutation, try an independent supported proof route | A compatible capture or equivalent independent observation | Original receipt remains disputed. Restore only independently proved facts and retain a software defect record |
+| Slow recovery | Keep a named wake condition and clock domain. Continue other compatible work | A declared time sample for a transient hypothesis or a relevant state change | Re-admit on recovery, escalate on missed wake, or document the missing outside condition if no internal test remains |
+
+Use early and later observations. For test design, try a return after a different extent, then use 1, 5, 15 and 30 minutes from onset as sample points for an otherwise idle transient. A known longer event such as running firmware, a recovering reader or controller backoff has its own observations. Recheck as soon as the relevant fact changes. For a continuing testable condition, schedule further separated samples under a rate limit. These example times are experimental inputs. They confer no right to issue I/O and no expiry for a pending range.
+
+Every wait must name the changing fact, source, next observation, owner, last change, maximum interval without supervision and action on a missed observation. A wait that expires must wake the coordinator. It cannot close the disk, renew itself without a reason, abandon siblings or authorize new writes. Show actual elapsed time since verified progress. If a worker cannot be shown to have exited, remain visibly contained, keep the lease and prohibit overlapping work. Containment is an alarm and an unresolved job, never forward progress.
+
+### Why retries must never erase failure history
+
+Consider a deliberately unreliable hypothetical reader that independently succeeds half the time. Suppose a naive algorithm accepts the reader as soon as it sees three successive successes, ignoring everything before them. At three attempts the chance of seeing that streak is 12.5%. By ten attempts it is 50.78%, by thirty it is 90.78% and by sixty it is **99.25%**. The reader did not improve.
+
+This is a mathematical counterexample to changing the early break to unlimited retries until a clean streak. It is neither a drive failure estimate nor a measurement of DiskTest's current false PASS rate. The exact calculation tracks the numbers of strings without three successes that end in zero, one or two successes. Start at `(1, 0, 0)` and apply `(a, b, c) = (a + b + c, a, b)` once per observation. The answer is `1 - (a + b + c) / 2**n`. Exhaustive enumeration through length 13 matched this recurrence.
+
+Before a material incident can close, record the recovery hypothesis and required checks **before seeing their results**. Preserve the original failures, recurrence, scope and trends. Distinguish path stabilization, a tool defect, temporary unavailability, successful correction, target-attributed adverse change and unresolved cause. Keep the existing strict same-method proof where applicable. Require a separated challenge after intervening work, and relevant final health. Count a relapse against the incident even if many later hits succeed. A recurrence under unchanged conditions requires a stronger explanation or a different discriminating test. A genuine disqualification cannot be erased by rewriting its evidence. A repeated host symptom cannot become a drive failure by accumulation alone.
+
+Do not require an exact failed component where the evidence cannot name one. For example, report a correlated controller reset and a demonstrated recovery of every affected interval. Do not claim a particular cable was defective without proof. Keep weak historical warnings distinguishable from current hard evidence and site-specific acceptance decisions.
+
+### How hard to continue after a failure
+
+Test the suspected fault more thoroughly. First try to disprove it, then measure its extent and recurrence. An adverse finding increases the demand for independent evidence. It must not automatically veto all later work or turn a protected target into expendable media.
+
+| Operation | Automatic continuation under the approved plan | Prohibited shortcut |
+| --- | --- | --- |
+| Read or compare | Continue reachable intervals, localize gaps, compare expected data where valid, return after independent work, check the remainder and final health | Claim full coverage from a partial byte count, a SMART pass or a silent reader substitution |
+| Settled interrupted full write | Preserve the persisted prefix. Under the existing interruption contract resume only the approved remainder and allowed overlap. Prove persistence and any requested comparison again | Treat every I/O error as a clean interruption, or restart from zero merely for convenience |
+| Uncertain write or barrier | Fence possible effects. Reconstruct dispatch, settlement, proven interval and generation. Retry an eligible temporary barrier independently. Continue unaffected work when truly independent | Infer successful writes from zeros already present, mask writeback errors with a later flush or overwrite a disputed comparison |
+| Targeted correction | Require the reviewed exact block, current attributable evidence, intent, one-use authorization, independent readback of the expected pattern, persistence, adjacent controls, delayed stability and acceptance of the resulting health state | Turn generic EIO, a provisional FAIL, or an approval for one sample into authority for repeated destructive passes |
+| Deterioration or catastrophic loss | Keep testing unaffected areas under surviving authority. Prefer observations that can distinguish host, device and scope. Document inaccessible intervals, the exact reason and attempted controls | Call an untested area defective, issue destructive work to see if a path is alive, or continue after target custody is lost |
+
+For write failures the implementation needs an explicit replay classification. Keep three histories separate. A definitely unlaunched operation may be reconsidered under current approval. A demonstrably settled, repeatable action may be reissued only inside its versioned replay contract. A possible or unknown effect needs reconciliation and must never be blindly repeated. A reissued zero write can change flash wear, remapping and evidence even though the expected logical bytes are the same. [Linux write semantics](https://man7.org/linux/man-pages/man2/write.2.html), [synchronization errors](https://man7.org/linux/man-pages/man2/fsync.2.html) and [volatile cache control](https://docs.kernel.org/block/writeback_cache_control.html) constrain the evidence. [Micron's NAND endurance explanation](https://www.micron.com/about/micron-glossary/solid-state-drives) explains why an SSD can pass and still consume endurance.
+
+Preserve ordinary HDD, HPE full-read default, SSD, preserve-only and specialist rules. The [current correction envelope](../../../disktest_core/plan_model.py#L365-L395) is narrower than the general design. It requires, among other things, a specific read plan, ATA or SCSI, validated geometry, tools and a supported evidence path. Do not claim NVMe, full-zero or comparison correction is already covered. If additional write stress is ever supported, bind its exact maximum bytes, addresses, patterns, repeats, expected final state, persistence, verification, health limits and authorization before Start. Evaluate it independently. It is unnecessary for the first continuation fix.

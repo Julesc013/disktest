@@ -34,6 +34,10 @@ A settled generic read error or credible short transfer can leave a suspected in
 
 If the first two confirmations both fail, DiskTest checks whether a different read is useful and permitted. It can prove one outside range, revalidate the path and health, then test the suspect range in two aligned pieces. These probes earn no coverage. Recovery still requires three fresh whole-range confirmations, an independent outside control, a later exact challenge and matching health and command records. The sequence needs enough room for both outside checks and enough remaining allowance. It cannot authorize a write.
 
+In Auto, if a smaller diagnostic read also fails, DiskTest can divide that request in two again. Each new pair needs its own failed parent. Each child is strictly smaller and aligned. This follows one nested failure down to the logical block size. It never extends a write allowance or a selected round limit. Selecting ten rounds explicitly is binding even though the ordinary initial allowance is also ten. A route still has a 64-request guard.
+
+If a separate outside range fails, DiskTest records its entire unproved extent and command separately. A settled generic fault can leave another independent read available after current target and kernel checks. A mixed transport failure prevents that continuation. Neither range gains proof from the other.
+
 With a persistent failure or a relapse, look for the unverified interval and the last successful independent work. A clean sibling cannot clear the gap. A selected recovery limit still applies. An isolated NVMe firmware temperature indication is advisory with guards off, including during this verification. Other health failures and explicit thermal protection still apply.
 
 ## Recover a settled surface interruption

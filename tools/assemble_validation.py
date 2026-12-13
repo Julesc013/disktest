@@ -14,7 +14,7 @@ import sys
 import tempfile
 import zipfile
 
-from validate_cli08 import EXPECTED, check_cli_result, runtime_metadata
+from validate_cli08 import EXPECTED, check_cli_result, check_history, runtime_metadata
 from build_release import adaptive_input, build_release, git
 from qualify_software083 import test_catalog
 from source_metadata import runtime_binding, verify_runtime_binding
@@ -113,6 +113,7 @@ def validate_cli(report, directory, root, source_hash, python_version):
     names = [row.get("scenario") for row in rows]
     require(len(names) == len(scenarios) and set(names) == set(scenarios),
             "CLI receipt does not cover every scenario exactly once")
+    jobs, decisions = set(), set()
     for row in rows:
         expected_exit, expected_disposition = EXPECTED[row["scenario"]]
         argv = row.get("argv", [])
@@ -126,8 +127,17 @@ def validate_cli(report, directory, root, source_hash, python_version):
         buffer = contained(directory, row["buffer"])
         require(buffer.stat().st_size == row["bytes"] and digest(buffer) == row["buffer_sha256"],
                 "CLI captured output was changed or omitted: " + row["scenario"])
-        require(check_cli_result(row["scenario"], row["actual_exit"], buffer.read_text(encoding="utf-8"), version=version),
+        text = buffer.read_text(encoding="utf-8")
+        require(check_cli_result(row["scenario"], row["actual_exit"], text, version=version),
                 "Retained CLI output contradicts the expected outcome: " + row["scenario"])
+        if version != "0.8.3":  # Historical receipt fixture predates private job state.
+            history = row.get("history")
+            require(check_history(row["scenario"], history, text),
+                    "Historical evidence contradicts the expected outcome: " + row["scenario"])
+            require(history["job_id"] not in jobs and history["decision_id"] not in decisions,
+                    "CLI scenarios reused a job or decision")
+            jobs.add(history["job_id"])
+            decisions.add(history["decision_id"])
 
 
 def validate_package(report, suite_path, root, source_hash, version, python_version):

@@ -13,6 +13,7 @@ import os
 import platform
 import signal
 import time
+import tempfile
 import re
 import subprocess
 import sys
@@ -181,7 +182,7 @@ def check_cli_result(name, returncode, buffer, *, version=None):
     return ok
 
 
-def supervise_case(argv, warning=30.0, hard=300.0, cwd=ROOT):
+def supervise_case(argv, warning=30.0, hard=300.0, cwd=ROOT, *, env=None):
     """Supervise one isolated synthetic process and preserve slow or incomplete traces."""
     if not 0 < warning < hard:
         raise ValueError("Simulation warning must precede the hard deadline")
@@ -190,7 +191,7 @@ def supervise_case(argv, warning=30.0, hard=300.0, cwd=ROOT):
     check = started + warning
     high_water = 0
     with subprocess.Popen(argv, stdout=subprocess.PIPE, stderr=subprocess.PIPE, stdin=subprocess.DEVNULL,
-                          cwd=str(cwd), start_new_session=True) as process:
+                          cwd=str(cwd), env=env, start_new_session=True) as process:
         while True:
             try:
                 stdout, stderr = process.communicate(timeout=max(0.001, min(check, started + hard) - time.monotonic()))
@@ -218,6 +219,49 @@ def supervise_case(argv, warning=30.0, hard=300.0, cwd=ROOT):
                                        stderr.decode("utf-8", "replace")), evidence
 
 
+def check_history(name, history, buffer):
+    """Compare independent scenario expectations with retained CLI identifiers."""
+    if not isinstance(history, dict):
+        return False
+    code, label = EXPECTED[name]
+    verdict = next((v for v in ("PASS", "FAIL", "STOP", "DISKTEST ERROR") if label.startswith(v)), None)
+    post = {"identity-change": "prohibited", "nvme-permission-denied": "attempted-unavailable",
+            "usb-limited": "attempted-unavailable", "diagnostic-command-gap": "attempted-unavailable"}
+    return (history.get("status") == "closed" and history.get("post") == post.get(name, "current")
+            and type(history.get("exit_code")) is int and history["exit_code"] == code
+            and history.get("verdict") == verdict and verdict is not None
+            and all(isinstance(history.get(key), str) and re.fullmatch(r"[0-9a-f]{64}", history[key])
+                    for key in ("decision_id", "job_sha256", "debug_sha256"))
+            and re.findall(r"Decision ID: ([0-9a-f]{64})\b", buffer) == [history["decision_id"]]
+            and re.findall(r"Job state: [^\n]+/job-([0-9a-f]{32})\.job\.jsonl", buffer) == [history.get("job_id")])
+
+
+def inspect_case(script, state, env):
+    """Check one disposable run via the public reader, then hash its actual Debug bytes."""
+    job, = (state / "disktest/jobs").glob("*.job.jsonl")
+    debug, = (state / "disktest/logs").glob("session-*.jsonl")
+    inspection = subprocess.run([sys.executable, "-I", "-S", "-B", str(script), "job", "inspect",
+                                 str(job), "--json", "--no-log"], cwd=str(ROOT), env=env,
+                                stdin=subprocess.DEVNULL, capture_output=True, timeout=90)
+    if inspection.returncode:
+        raise ValueError("Historical inspection failed: " + inspection.stderr.decode("utf-8", "replace")[-400:])
+    report = json.loads(inspection.stdout)
+    decision = report["decision"]
+    if (not isinstance(decision, dict) or report["job_id"] != decision["job_id"]
+            or report["last_sha256"] != decision["job_sha256"] or report["target_accessed"] is not False
+            or report["operation_authorization"] is not False or report["accepted_runtime_coverage"] is not False):
+        raise ValueError("Job receipt lacks its exact non-authorizing decision")
+    raw = debug.read_bytes()
+    receipt = dict(role="internal-debug", sequence=len(raw.splitlines()), bytes=len(raw),
+                   sha256=hashlib.sha256(raw).hexdigest())
+    if decision["journals"] != [receipt]:
+        raise ValueError("Actual Debug journal differs from the decision")
+    return dict(job_id=report["job_id"], status=report["status"], decision_id=decision["decision_id"],
+                job_sha256=decision["job_sha256"], debug_sha256=receipt["sha256"],
+                post=decision["post"]["state"], verdict=decision["result"]["verdict"],
+                exit_code=decision["result"]["exit_code"])
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--output-dir', type=Path, required=True)
@@ -236,17 +280,27 @@ def main():
                 '--accept-optional-smart-gap', '--color', 'never', '--progress', 'plain', '--output', 'verbose']
         if name == 'discard-error':
             argv.append('--discard')
-        try:
-            completed, supervision = supervise_case(argv)
-        except OSError as exc:
-            completed = subprocess.CompletedProcess(argv, None, "", "Simulation launch failed: " + str(exc))
-            supervision = {"timed_out": False, "launch_error": str(exc)}
+        history = None
+        with tempfile.TemporaryDirectory(prefix="disktest-cli-") as folder:
+            state = Path(folder) / "state"
+            env = dict(os.environ, XDG_STATE_HOME=str(state), XDG_CONFIG_HOME=str(Path(folder) / "config"))
+            try:
+                completed, supervision = supervise_case(argv, env=env)
+            except OSError as exc:
+                completed = subprocess.CompletedProcess(argv, None, "", "Simulation launch failed: " + str(exc))
+                supervision = {"timed_out": False, "launch_error": str(exc)}
+            if not supervision["timed_out"] and completed.returncode is not None:
+                try:
+                    history = inspect_case(script, state, env)
+                except (OSError, KeyError, ValueError, TypeError, subprocess.TimeoutExpired) as exc:
+                    supervision["inspection_error"] = str(exc)
         buffer = completed.stdout + ('\nSTDERR:\n' + completed.stderr if completed.stderr else '')
         path = destination / (name + '.txt')
         path.write_text(buffer)
         expected_code, expected_text = EXPECTED[name]
-        ok = not supervision["timed_out"] and check_cli_result(name, completed.returncode, buffer, version=version)
-        return {'scenario': name, 'argv': argv, 'supervision': supervision, 'expected_exit': expected_code,
+        ok = (not supervision["timed_out"] and check_cli_result(name, completed.returncode, buffer, version=version)
+              and check_history(name, history, buffer))
+        return {'scenario': name, 'argv': argv, 'history': history, 'supervision': supervision, 'expected_exit': expected_code,
                 'expected_disposition': expected_text, 'actual_exit': completed.returncode,
                 'status': 'passed' if ok else 'failed', 'buffer': path.name,
                 'buffer_sha256': sha(path), 'bytes': path.stat().st_size}

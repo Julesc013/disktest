@@ -437,6 +437,15 @@ class ChallengeContinuityTests(unittest.TestCase):
         proof, = [event["evidence"] for finding in outcome.findings for event in finding["events"]
                   if event.get("evidence", {}).get("remedy") == "incident-read-recovery"]
         order = [row["command_id"] for row in runner.observations]
-        self.assertLess(order.index(proof["stable_ids"][1]), order.index(proof["separation_id"]))
-        self.assertLess(order.index(proof["separation_id"]), order.index(proof["stable_ids"][2]))
+        self.assertEqual(len(set(proof["stable_ids"])), 3)
+        self.assertLess(order.index(proof["stable_ids"][2]), order.index(proof["separation_id"]))
+        self.assertLess(order.index(proof["separation_id"]), order.index(proof["challenge_id"]))
+        self.assertNotIn(proof["challenge_id"], proof["stable_ids"])
         self.assertEqual(workflow.fault_budget.regions[0].trend, "stable-candidate")
+
+    def test_failure_after_three_exact_confirmations_is_observed(self):
+        outcome, runner, workflow = self.run_series("FSSSF")
+        self.assertEqual(runner.attempts, 5)
+        self.assertEqual(workflow.fault_budget.regions[0].trend, "relapse")
+        self.assertIn("read", outcome.required_missing)
+        self.assertNotEqual(outcome.disposition, "pass")

@@ -15,7 +15,7 @@ import zipfile
 from source_metadata import runtime_declarations
 
 
-VERSION = runtime_declarations(Path(__file__).resolve().parents[1] / "disktest.py")["VERSION"]
+VERSION = runtime_declarations(Path(__file__).resolve().parents[1] / "run.py")["VERSION"]
 
 
 def delivery_rules(version):
@@ -106,7 +106,7 @@ def extracted_and_portable(execute, root, base, archive, portable):
     # from a clean committed source; not an arbitrary downloaded archive.
     with zipfile.ZipFile(archive) as package:
         package.extractall(destination)
-    sources = list(destination.glob("*/disktest.py"))
+    sources = list(destination.glob("*/run.py"))
     if len(sources) != 1:
         raise RuntimeError("Delivered source has no unique entrypoint")
     extracted = base[:-1] + [sources[0]]

@@ -806,10 +806,14 @@ class Planner:
         launcher_path = source / "tools/disktest_launcher.py"
         if not launcher_path.is_file():
             launcher_path = source / "launcher.py"  # Existing managed version.
+        entries = [name for name in ("run.py", "disktest.py") if (source / name).is_file()]
+        if len(entries) != 1:
+            raise InstallError("Expected one DiskTest source entry")
+        entry = entries[0]
         if os.geteuid() == 0:
-            checked_path(source / "disktest.py")
+            checked_path(source / entry)
             checked_path(launcher_path)
-        runtime = read_file(source / "disktest.py")
+        runtime = read_file(source / entry)
         launcher = read_file(launcher_path)
         # Stage the installer belonging to the selected source. An older
         # running manager must not silently create a new-version manager
@@ -877,7 +881,7 @@ class Planner:
             selected = {"argv": [str(provider)], "ownership": "external"}
             self.external.append({"product": product, "kind": "inventory provider", "path": str(provider),
                                   "observed_sha256": file_hash(provider), "ownership": "external"})
-        launch_config = {"schema": launcher_schema, "engine": "disktest.py", "interpreter": interpreter,
+        launch_config = {"schema": launcher_schema, "engine": entry, "interpreter": interpreter,
                          "inventory": bool(inventory), "inventory_seconds": 10.0, "provider": selected}
         if launcher_schema == 2:
             launch_config["core_inventory"] = core_inventory
@@ -888,7 +892,7 @@ class Planner:
         if repair and base != previous.get("active_version_directory"):
             raise InstallError("Repair source or launcher selections differ from the recorded active version; choose its exact verified source")
         files = dict(self.load(product)["files"])
-        for name, data, mode in (("disktest.py", runtime, 0o644), ("launcher.py", launcher, 0o644),
+        for name, data, mode in ((entry, runtime, 0o644), ("launcher.py", launcher, 0o644),
                                  ("launcher.json", config, 0o644), ("install.py", installer, 0o644)):
             self.add(product, base + "/" + name, data, mode, "staged complete version", files, repair, replace_modified)
         for name, data in sorted(modules.items()):
@@ -1252,10 +1256,12 @@ def unpack_disktest(raw, destination, expected_version=None):
     if "RELEASE_MANIFEST.json" not in files or "SHA256SUMS" not in files:
         raise InstallError("DiskTest package has no release identity manifest")
     manifest = load_record(files["RELEASE_MANIFEST.json"])
+    entries = {"run.py", "disktest.py"}.intersection(files)
     if (not isinstance(manifest, dict) or type(manifest.get("schema")) is not int or manifest["schema"] != 1 or
-            not isinstance(manifest.get("files"), list) or "disktest.py" not in files or "install.py" not in files):
+            not isinstance(manifest.get("files"), list) or len(entries) != 1 or "install.py" not in files):
         raise InstallError("Unsupported DiskTest release manifest")
-    version = runtime_version(files.get("source/disktest/version.py", files.get("disktest_core/version.py", files.get("disktest.py", b""))))
+    entry = entries.pop()
+    version = runtime_version(files.get("source/disktest/version.py", files.get("disktest_core/version.py", files[entry])))
     if (manifest.get("version") != version or top != "DiskTest-" + version + "-python" or
             expected_version is not None and version != expected_version):
         raise InstallError("Package and selected runtime versions disagree")
@@ -1268,7 +1274,7 @@ def unpack_disktest(raw, destination, expected_version=None):
         if (record.get("sha256") != digest(files[name]) or type(record.get("bytes")) is not int or record.get("bytes") != len(files[name]) or
                 record.get("mode") not in ("100644", "100755")):
             raise InstallError("Package member identity differs: " + name)
-    if manifest.get("runtime_sha256") != digest(files["disktest.py"]):
+    if manifest.get("runtime_sha256") != digest(files[entry]):
         raise InstallError("Runtime hash differs from release identity")
     expected = "".join(digest(files[name]) + "  " + name + "\n" for name in sorted(files) if name != "SHA256SUMS").encode("utf-8")
     if files["SHA256SUMS"] != expected:

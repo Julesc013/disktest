@@ -53,7 +53,7 @@ jobs:
       - name: Build and exercise actual native AArch64 source and portable routes
         run: |
           set -euo pipefail
-          version=$(python3 -I -S -B disktest.py --version | cut -d ' ' -f 2)
+          version=$(python3 -I -S -B run.py --version | cut -d ' ' -f 2)
           python3 -B tools/build_formats.py --output-dir "$RUNNER_TEMP/disktest-exports"
           python3 -B tools/explore_platform_rc5.py --platform Linux --architecture aarch64 --portable "$RUNNER_TEMP/disktest-exports/DiskTest-${version}.pyz" --output evidence/native-probe.json
       - name: Retain architecture observations
@@ -92,7 +92,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          version=$(python3 -I -S -B "$GITHUB_WORKSPACE/disktest.py" --version | cut -d ' ' -f 2)
+          version=$(python3 -I -S -B "$GITHUB_WORKSPACE/run.py" --version | cut -d ' ' -f 2)
           mkdir -p evidence
           # This intentionally uses the hosted runner's existing toolchain;
           # no package/host changes or elevated commands in this refusal lane.

@@ -208,7 +208,7 @@ class SemanticPTYTests(unittest.TestCase):
         fcntl.ioctl(slave, termios.TIOCSWINSZ, struct.pack('HHHH', 50, 80, 0, 0))
         env = dict(os.environ, TERM='xterm-256color', PYTHONIOENCODING='utf-8')
         env.pop('NO_COLOR', None)
-        argv = [sys.executable, str(ROOT / 'disktest.py'), '--simulate', 'sata-hdd',
+        argv = [sys.executable, str(ROOT / 'run.py'), '--simulate', 'sata-hdd',
                 '--job-checked', '--allow-destructive', '--yes', '--no-log']
         process = subprocess.Popen(argv, stdin=slave, stdout=slave, stderr=slave, env=env, start_new_session=True)
         os.close(slave)

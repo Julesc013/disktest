@@ -19,7 +19,7 @@ ROOT = Path(__file__).resolve().parent.parent
 
 
 def revision():
-    paths = {ROOT / "disktest.py"}
+    paths = {ROOT / "run.py"}
     paths.update((ROOT / "tests").rglob("*.py"))
     paths.update(path for path in (ROOT / "tests" / "fixtures").rglob("*")
                  if path.is_file() and "__pycache__" not in path.parts)
@@ -60,11 +60,11 @@ def main():
         "unexpected_successes": [case.id() for case in result.unexpectedSuccesses],
         "suite_successful": result.wasSuccessful(),
         "source_tests_and_fixtures_unchanged": unchanged,
-        "source_sha256": before["disktest.py"],
+        "source_sha256": before["run.py"],
         "test_source_hashes": {name: digest for name, digest in before.items()
                                if name.startswith("tests/") and name.endswith(".py")},
         "fixture_and_config_hashes": {name: digest for name, digest in before.items()
-                                      if name != "disktest.py" and not name.endswith(".py")},
+                                      if name != "run.py" and not name.endswith(".py")},
         "changed_files": sorted(name for name in set(before) | set(after)
                                 if before.get(name) != after.get(name)),
         "status": "passed" if result.wasSuccessful() and unchanged else "failed",

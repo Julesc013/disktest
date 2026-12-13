@@ -87,7 +87,7 @@ def path_groups(root, commit):
         if "__pycache__" in parts or path.endswith((".pyc", ".pyo")):
             continue
         group = None
-        if path == "disktest.py" or path.startswith(("source/disktest/", "disktest_core/")):
+        if path in ("run.py", "disktest.py") or path.startswith(("source/disktest/", "disktest_core/")):
             group = "runtime_source_hashes"
         elif path.startswith("tests/") and path.endswith(".py"):
             group = "test_source_hashes"
@@ -119,7 +119,7 @@ def verify_suite(suite, expected):
             "Suite input hashes do not match the exact source commit")
     runtime = runtime_binding_from_hashes(expected["runtime_source_hashes"])
     require(all(suite.get(k) == v for k, v in runtime.items()) and
-            suite.get("source_sha256") == expected["runtime_source_hashes"].get("disktest.py"),
+            suite.get("source_sha256") == expected["runtime_source_hashes"].get("run.py", expected["runtime_source_hashes"].get("disktest.py")),
             "Suite runtime identity differs from exact source")
     rows = suite.get("test_outcomes")
     require(isinstance(rows, list) and bool(rows) and len(rows) == suite.get("test_methods_run"),

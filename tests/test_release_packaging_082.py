@@ -28,7 +28,7 @@ class ReleasePackagingTests(unittest.TestCase):
         self.git("init", "-q")
         self.git("config", "user.name", "DiskTest fixture")
         self.git("config", "user.email", "fixture@example.invalid")
-        self.write("disktest.py", 'VERSION = "0.8.2"\n')
+        self.write("run.py", 'VERSION = "0.8.2"\n')
         self.write("README.md", "# Synthetic release fixture\n")
         self.write("docs/guide.md", "Public guide.\n")
         self.write("tests/example.txt", "Synthetic fixture.\n")
@@ -37,8 +37,8 @@ class ReleasePackagingTests(unittest.TestCase):
         self.write("docs/private/source.txt", "EXCLUDED PRIVATE MATERIAL\n")
         self.write("unrelated.txt", "Not a package member.\n")
         self.git("add", ".")
-        self.git("update-index", "--chmod=+x", "disktest.py", "tools/runner.py")
-        os.chmod(str(self.root / "disktest.py"), 0o755)
+        self.git("update-index", "--chmod=+x", "run.py", "tools/runner.py")
+        os.chmod(str(self.root / "run.py"), 0o755)
         os.chmod(str(self.root / "tools/runner.py"), 0o755)
         self.commit()
 
@@ -137,8 +137,8 @@ class ReleasePackagingTests(unittest.TestCase):
                 self.assertEqual(len(data), record["bytes"])
                 self.assertEqual(hashlib.sha256(data).hexdigest(), record["sha256"])
                 self.assertEqual(archive.getinfo(prefix + name).external_attr >> 16, int(record["mode"], 8))
-            self.assertEqual(records["disktest.py"]["mode"], "100755")
-            self.assertEqual(manifest["runtime_sha256"], records["disktest.py"]["sha256"])
+            self.assertEqual(records["run.py"]["mode"], "100755")
+            self.assertEqual(manifest["runtime_sha256"], records["run.py"]["sha256"])
             sums = dict(line.split("  ", 1)[::-1] for line in archive.read(prefix + "SHA256SUMS").decode().splitlines())
             self.assertEqual(set(sums), set(records) | {"RELEASE_MANIFEST.json"})
             for name, value in sums.items():
@@ -194,7 +194,7 @@ class ReleasePackagingTests(unittest.TestCase):
         for version in ('"0.08.2"', '"0.8"', '"0.8.2-01"', '"0.8.2-rc..1"',
                         '__import__("builtins").print("DO NOT EXECUTE")'):
             with self.subTest(version=version):
-                self.write("disktest.py", "VERSION = " + version + "\n")
+                self.write("run.py", "VERSION = " + version + "\n")
                 self.commit()
                 with self.assertRaises(builder.PackageError):
                     self.build(expected_version=None)

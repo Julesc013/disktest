@@ -326,7 +326,7 @@ class Inventory(ast.NodeVisitor):
             self.record(node, api, receiver, "not-event-api")
         elif api == "print" and not receiver:
             self.record(node, api, receiver, "pre-event-entry" if self.path in (
-                "disktest.py", "source/disktest/bootstrap.py") else "unknown")
+                "run.py", "source/disktest/bootstrap.py") else "unknown")
         elif api == "write" and receiver in ("os", "sys.stderr", "sys.stdout", "stream"):
             site = (self.path, self.scope)
             route = {

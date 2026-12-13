@@ -42,7 +42,7 @@ def build_formats(root, output, expected_version=None):
     archive, source = build_release(root, output, expected_version)
     clean_snapshot(root, commit)
     prefix = "DiskTest-" + source["version"] + "-python/"
-    required = {"disktest.py", "disktest_build.py", "pyproject.toml", "README.md"}
+    required = {"run.py", "disktest_build.py", "pyproject.toml", "README.md"}
     with zipfile.ZipFile(archive) as bundle:
         # Installable source retains guides, tests, harnesses and review receipts.
         # Runtime formats need only authored modules and their build inputs;
@@ -53,7 +53,7 @@ def build_formats(root, output, expected_version=None):
     modules = {name: value for name, value in payload.items() if name.startswith("source/disktest/")}
     if "source/disktest/engine.py" not in modules:
         raise PackageError("Portable formats require the complete ordinary application package")
-    inputs = {"disktest.py": digest(payload["disktest.py"])}
+    inputs = {"run.py": digest(payload["run.py"])}
     inputs.update({name: digest(value) for name, value in sorted(modules.items())})
     binding = {"schema": 1, "files": inputs}
     provenance = {"schema": 1, "version": source["version"], "commit": source["commit"],
@@ -64,7 +64,7 @@ def build_formats(root, output, expected_version=None):
     with tempfile.TemporaryDirectory(prefix="disktest-format-source-") as temporary:
         stage = Path(temporary)
         for name, value in dict(modules, **{key: payload[key] for key in
-                ("disktest.py", "disktest_build.py", "pyproject.toml", "README.md")}).items():
+                ("run.py", "disktest_build.py", "pyproject.toml", "README.md")}).items():
             path = stage / name
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_bytes(value)
@@ -82,7 +82,7 @@ def build_formats(root, output, expected_version=None):
             sdist = output / backend.build_sdist(str(output))
         portable = output / ("DiskTest-" + source["version"] + ".pyz")
         pyz = {name[len("source/"):]: data for name, data in modules.items()}
-        pyz["__main__.py"] = payload["disktest.py"]
+        pyz["__main__.py"] = payload["run.py"]
         atomic_write(portable, b"#!/usr/bin/env python3\n" + backend.zip_bytes(pyz))
     files = {path.name: {"sha256": digest(path.read_bytes()), "bytes": path.stat().st_size}
              for path in (archive, portable, wheel, sdist)}

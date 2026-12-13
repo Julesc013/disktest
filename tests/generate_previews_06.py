@@ -2,7 +2,7 @@
 """Capture actual synthetic CLI sessions and render their terminal viewports.
 
 Development helper only: Pillow and a monospace font render PNG artifacts.
-The delivered disktest.py has no Pillow dependency. Every child is --simulate;
+The delivered run.py has no Pillow dependency. Every child is --simulate;
 the existing PTY harness supplies the actual prompts, command output and colors.
 No drive commands, identity values, conclusions or progress frames are drawn
 independently of those captured bytes. Resize history reflow is not emulated.
@@ -312,14 +312,14 @@ def main(argv=None):
                        (name, name, meta["columns"], meta["visible_rows"], meta["caption"])
                        for name, _, meta in artifacts if name.endswith(".png"))
              + "\n## Reproduce\n\nRun `python3 tests/generate_previews_06.py` from the package directory. "
-               "The development renderer needs Pillow and the DejaVu Sans Mono fonts; `disktest.py` itself needs neither. "
+               "The development renderer needs Pillow and the DejaVu Sans Mono fonts; `run.py` itself needs neither. "
                "`--check` runs captures and rendering in memory without writing artifacts. "
                "Generation rejects a source change during capture.\n")
     artifacts.append(("INDEX.md", index.encode(), {"kind": "preview-index"}))
     if hashlib.sha256(SCRIPT.read_bytes()).hexdigest() != source_hash:
         raise RuntimeError("Source changed during capture; no previews were written")
     manifest = {
-        "program": "disktest.py", "version": gallery.PROGRAM_VERSION, "program_sha256": source_hash,
+        "program": "run.py", "version": gallery.PROGRAM_VERSION, "program_sha256": source_hash,
         "actual_pty_invocations": len(captures), "real_storage_commands": 0,
         "scope": "Actual CLI and PTY; synthetic disk backend, responses, native timings and rates. No physical qualification.",
         "rendering": "PNG cell replay of captured UTF-8/SGR/CR/EL, fixed-width wrap. Not an OS screenshot or a full VT emulator. Resize history reflow is not modeled; complete raw bytes and resize offsets are retained.",

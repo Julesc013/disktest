@@ -10,8 +10,8 @@ def make_package(root):
     root = Path(root)
     package = root / "source/disktest"
     package.mkdir(parents=True)
-    entry = ROOT / "disktest.py"
-    shutil.copyfile(entry, root / "disktest.py")
+    entry = ROOT / "run.py"
+    shutil.copyfile(entry, root / "run.py")
     for name in ("__init__.py", "bootstrap.py", "provenance.py", "inventory_custody.py"):
         shutil.copyfile(ROOT / "source/disktest" / name, package / name)
     (package / "version.py").write_text('VERSION = "0.9.0-rc.3"\n')

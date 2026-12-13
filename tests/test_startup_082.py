@@ -128,7 +128,7 @@ class StartupTests(unittest.TestCase):
 
     def test_actual_simulated_start_defaults_to_no_without_running_workload(self):
         run = subprocess.run(
-            [sys.executable, str(ROOT / "disktest.py"), "--simulate", "sata-hdd",
+            [sys.executable, str(ROOT / "run.py"), "--simulate", "sata-hdd",
              "--interactive", "--no-log", "--output", "readable", "--color", "never"],
             input="1\nyes\n\nyes\n\nyes\n", text=True, capture_output=True, timeout=20,
             env=dict(os.environ, COLUMNS="80", LINES="24"))

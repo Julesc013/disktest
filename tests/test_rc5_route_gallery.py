@@ -97,7 +97,7 @@ class RouteGalleryCurrentSourceTests(unittest.TestCase):
         temporary = tempfile.TemporaryDirectory(prefix="disktest-route-gate-")
         self.addCleanup(temporary.cleanup)
         self.root = Path(temporary.name)
-        for name, text in {"disktest.py": "# synthetic source; never execute\n",
+        for name, text in {"run.py": "# synthetic source; never execute\n",
                            "source/disktest/__init__.py": "",
                            "source/disktest/engine.py": "raise RuntimeError('do not execute')\n"}.items():
             path = self.root / name
@@ -142,7 +142,7 @@ class RouteGalleryCurrentSourceTests(unittest.TestCase):
                     "managed_checks": {name: True for name in ("operator_file_preserved", "preview_no_prefix",
                                                                "fresh_uninstalled_status", "shell_profiles_preserved")},
                     "cases": [{"name": "source-version", "scope": "target-free", "exit_status": 0,
-                               "command": ["python3", "-I", "-S", "disktest.py", "--version"],
+                               "command": ["python3", "-I", "-S", "run.py", "--version"],
                                "files": files, "images": images}]}
         self.manifest = directory / "route-manifest.json"
         self.manifest.write_text(json.dumps(manifest))

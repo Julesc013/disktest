@@ -48,7 +48,7 @@ jobs:
         run: |
           set -euo pipefail
           bash tools/download_validation.sh "$GITHUB_RUN_ID" "$RUNNER_TEMP"
-          version=$(python -I -S -B disktest.py --version | cut -d ' ' -f 2)
+          version=$(python -I -S -B run.py --version | cut -d ' ' -f 2)
           python -B tools/assemble_validation.py \
             --evidence-root "$RUNNER_TEMP" \
             --archive "dist/DiskTest-${version}-python.zip" \
@@ -62,7 +62,7 @@ jobs:
           GH_REPO: ${{ github.repository }}
         run: |
           set -euo pipefail
-          version=$(python -I -S -B disktest.py --version | cut -d ' ' -f 2)
+          version=$(python -I -S -B run.py --version | cut -d ' ' -f 2)
           python -B tools/publish_release.py \
             --repo "$GH_REPO" \
             --directory dist \

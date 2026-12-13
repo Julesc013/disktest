@@ -17,7 +17,7 @@ class RuntimeSourceIdentityRC3Tests(unittest.TestCase):
         self.root = Path(self.temporary.name)
         self.package = self.root / "source/disktest"
         self.package.mkdir(parents=True)
-        (self.root / "disktest.py").write_text("# thin entrypoint\n")
+        (self.root / "run.py").write_text("# thin entrypoint\n")
         (self.package / "__init__.py").write_text("")
         (self.package / "version.py").write_text('VERSION = "0.9.0-rc.3"\n')
         (self.package / "engine.py").write_text('SCENARIOS = {"synthetic": "fixture"}\nraise RuntimeError("must never execute")\n')
@@ -28,15 +28,15 @@ class RuntimeSourceIdentityRC3Tests(unittest.TestCase):
             raise ValueError(message)
 
     def test_metadata_reads_package_authority_without_importing_code(self):
-        self.assertEqual(metadata.runtime_declarations(self.root / "disktest.py"),
+        self.assertEqual(metadata.runtime_declarations(self.root / "run.py"),
                          {"VERSION": "0.9.0-rc.3", "SCENARIOS": {"synthetic": "fixture"}})
         (self.package / "version.py").unlink()
         with self.assertRaisesRegex(RuntimeError, "incomplete"):
-            metadata.runtime_declarations(self.root / "disktest.py")
+            metadata.runtime_declarations(self.root / "run.py")
 
     def test_imported_module_mutation_addition_or_omission_invalidates_receipt(self):
         binding = metadata.runtime_binding(self.root)
-        expected_names = {"disktest.py", "source/disktest/__init__.py",
+        expected_names = {"run.py", "source/disktest/__init__.py",
                           "source/disktest/version.py", "source/disktest/engine.py"}
         self.assertEqual(set(binding["runtime_source_hashes"]), expected_names)
         for name in expected_names:
@@ -44,7 +44,7 @@ class RuntimeSourceIdentityRC3Tests(unittest.TestCase):
                              hashlib.sha256((self.root / name).read_bytes()).hexdigest())
         metadata.verify_runtime_binding(binding, self.root, self.require)
         with self.assertRaisesRegex(ValueError, "complete current runtime"):
-            metadata.verify_runtime_binding({"source_sha256": binding["runtime_source_hashes"]["disktest.py"]},
+            metadata.verify_runtime_binding({"source_sha256": binding["runtime_source_hashes"]["run.py"]},
                                             self.root, self.require)
         source = self.package / "engine.py"
         original = source.read_bytes()
@@ -62,7 +62,7 @@ class RuntimeSourceIdentityRC3Tests(unittest.TestCase):
         cache.mkdir()
         (cache / "engine.cpython-312.pyc").write_bytes(b"irrelevant cache")
         self.assertEqual(metadata.runtime_binding(self.root), expected)
-        (self.package / "escape").symlink_to(self.root / "disktest.py")
+        (self.package / "escape").symlink_to(self.root / "run.py")
         with self.assertRaisesRegex(RuntimeError, "symbolic link"):
             metadata.runtime_binding(self.root)
 

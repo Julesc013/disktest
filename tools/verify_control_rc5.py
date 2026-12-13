@@ -722,7 +722,7 @@ def verify_extra_case(case, artifact):
 def _verify_control_gallery(root, version, directory=None):
     """Return a scoped summary; never execute or open paths from command records."""
     root = Path(root).resolve()
-    require(runtime_declarations(root / 'disktest.py').get('VERSION') == version,
+    require(runtime_declarations(root / 'run.py').get('VERSION') == version,
             'Requested control version differs from the authored runtime')
     current = expanded(version)
     directory = Path(directory).resolve() if directory is not None else ordinary_path(root, DIRECTORY.as_posix())
@@ -737,11 +737,11 @@ def _verify_control_gallery(root, version, directory=None):
             manifest.get('scope') == 'Supplementary native-control gallery; not all registered screens',
             'Control manifest version, scope or completeness is invalid')
     hashes = manifest.get('runtime_source_hashes')
-    require(isinstance(hashes, dict) and 1 <= len(hashes) <= 1024 and 'disktest.py' in hashes and
+    require(isinstance(hashes, dict) and 1 <= len(hashes) <= 1024 and 'run.py' in hashes and
             all(hash_value(value) for value in hashes.values()), 'Control runtime hash catalog is malformed')
     for name in hashes:
         path = relative_path(name)
-        require(name == 'disktest.py' or name.startswith(('source/disktest/', 'disktest_core/')),
+        require(name == 'run.py' or name.startswith(('source/disktest/', 'disktest_core/')),
                 'Control runtime binding includes an unrelated source or capture output')
     expected = runtime_binding_from_hashes(hashes)
     require(type(manifest.get('runtime_source_schema')) is int and

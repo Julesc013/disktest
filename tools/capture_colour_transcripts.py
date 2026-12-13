@@ -74,7 +74,7 @@ def preview(directory, target, bundle):
     if any(directory.iterdir()):
         raise ValueError('Use a fresh capture directory')
     before = runtime_binding(ROOT)
-    version = runtime_declarations(ROOT / 'disktest.py')['VERSION']
+    version = runtime_declarations(ROOT / 'run.py')['VERSION']
     commit = subprocess.check_output(['git','rev-parse','HEAD'], cwd=str(ROOT), text=True).strip()
     rows, sections = [], []
     for scenario in CASES:
@@ -82,7 +82,7 @@ def preview(directory, target, bundle):
         for level in LEVELS:
             base = directory / (scenario + '-' + level)
             destination = base.with_suffix('.jsonl' if level == 'debug' else '.log')
-            argv = [sys.executable, '-I', '-S', '-B', str(ROOT/'disktest.py'), '--simulate',scenario,
+            argv = [sys.executable, '-I', '-S', '-B', str(ROOT/'run.py'), '--simulate',scenario,
                     '--yes','--job-checked','--allow-destructive','--accept-optional-smart-gap',
                     '--color','always','--progress','plain','--output',level,'--log-level',level,'--log',str(destination)]
             if scenario == 'discard-error':

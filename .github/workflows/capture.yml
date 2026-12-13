@@ -27,7 +27,7 @@ jobs:
       - name: Regenerate and independently verify the terminal journeys
         run: |
           set -euo pipefail
-          version=$(/usr/bin/python3 -I -S -B disktest.py --version | cut -d ' ' -f 2)
+          version=$(/usr/bin/python3 -I -S -B run.py --version | cut -d ' ' -f 2)
           if [[ "$(/usr/bin/python3 -B tools/validation_lanes.py --expanded)" == 'true' ]]; then
             # Reuse only still-exact runtime/generator/fixture captures. A
             # delivery-only edit does not invalidate their actual PTY bytes.
@@ -44,7 +44,7 @@ jobs:
                   raise ValueError(label)
           root=Path.cwd()
           version=current_version(root)
-          verify_startup_captures(root,version,digest(root/"disktest.py"),require)
+          verify_startup_captures(root,version,digest(root/"run.py"),require)
           verify_control_gallery(root,version)
           PY
             then
@@ -81,7 +81,7 @@ jobs:
               if not condition:
                   raise ValueError(description)
           metadata = json.loads((destination/"startup-manifest.json").read_text())
-          verify_startup_captures(Path.cwd(), metadata["program_version"], digest(Path("disktest.py")), require)
+          verify_startup_captures(Path.cwd(), metadata["program_version"], digest(Path("run.py")), require)
           print(metadata["summary"])
           control = Path(os.environ["RUNNER_TEMP"])/"control-gallery"
           if expanded(metadata["program_version"]):

@@ -42,7 +42,7 @@ def verify_startup(root, directory):
     from capture_startup import cases, frame_offsets, capture, require_decision_viewport, require_review_viewport
     from screen_prompts_rc5 import prompt_frames
     manifest = json.loads((directory / "startup-manifest.json").read_text(encoding="utf-8"))
-    version = runtime_declarations(root / "disktest.py")["VERSION"]
+    version = runtime_declarations(root / "run.py")["VERSION"]
     verify_runtime_binding(manifest, root, require)
     require(manifest["schema_version"] == 3 and manifest["program_version"] == version
             and manifest["complete_matrix"] is True and not manifest.get("failures")
@@ -65,7 +65,7 @@ def verify_startup(root, directory):
         require((row["scenario"], row["columns"], row["rows"], row["exit_status"]) ==
                 (case["scenario"], case["columns"], case["rows"], case["expected"]) and
                 "--simulate" in row["command"], "Wrong scenario, dimensions or exit: " + name)
-        require(row["source_sha256"] == sha(root / "disktest.py") and row["program_version"] == version,
+        require(row["source_sha256"] == sha(root / "run.py") and row["program_version"] == version,
                 "Wrong executable source for " + name)
         if case.get("journal_fault"):
             fixture = row.get("fault_fixture", {})
@@ -160,7 +160,7 @@ def verify_all(root, evidence):
     from verify_route_gallery_rc5 import verify_route_gallery
     from check_screen_coverage_rc5 import verify as verify_screens
     root, evidence = Path(root).resolve(), Path(evidence).resolve()
-    version = runtime_declarations(root / "disktest.py")["VERSION"]
+    version = runtime_declarations(root / "run.py")["VERSION"]
     matrix = verify_transcripts(evidence / "transcripts", root)
     startup = verify_startup(root, evidence / "startup")
     control_path = evidence / "control/control-manifest.json"
@@ -199,7 +199,7 @@ def verify_summary(root, version, record, require=require):
             and record.get("operator_qualified") is False and
             record.get("harness_sha256") == sha(root / "tools/verify_rc7_text.py"), "Missing/stale mandatory text acceptance")
     verify_runtime_binding(record, root, require)
-    declared, scenarios = runtime_metadata(root / "disktest.py")
+    declared, scenarios = runtime_metadata(root / "run.py")
     expected = {"transcripts": len(scenarios)*len(LEVELS) + len(LEVELS)*(len(LEVELS)-1),
                 "startup": len(cases()), "route": len(route_rules(version))}
     for name, total in expected.items():

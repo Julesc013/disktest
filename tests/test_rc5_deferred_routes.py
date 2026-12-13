@@ -29,7 +29,7 @@ class DeferredRouteTests(unittest.TestCase):
         env = dict(os.environ, TERM="dumb", NO_COLOR="1", COLUMNS="80",
                    LINES="50", LC_ALL="C", TZ="UTC")
         result = subprocess.run([sys.executable, "-I", "-S", "-B", "-c",
-                                 IMPORT_WITNESS, str(ROOT / "disktest.py")] + list(arguments),
+                                 IMPORT_WITNESS, str(ROOT / "run.py")] + list(arguments),
                                 cwd=str(cwd), env=env, text=True, capture_output=True,
                                 timeout=60)
         diagnostic = [line for line in result.stderr.splitlines()

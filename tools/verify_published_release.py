@@ -213,7 +213,7 @@ def smoke_entries(directory, manifest, version, root=ROOT):
                 require(not path.is_absolute() and ".." not in path.parts and "\\" not in name,
                         "Unsafe source archive member")
             archive.extractall(extracted)
-        source = extracted / ("DiskTest-" + version + "-python") / "disktest.py"
+        source = extracted / ("DiskTest-" + version + "-python") / "run.py"
         portable = directory / manifest["formats"]["pyz"]
         for label, entry in (("extracted source", source), ("public pyz", portable)):
             run(label + " version", [sys.executable, "-I", "-S", entry, "--version"], "disktest " + version)
@@ -290,7 +290,7 @@ def verify_publication(root, repository, commit, directory, preserve_receipt=Non
             "Repository must use owner/name form")
     require(isinstance(commit, str) and re.fullmatch(r"[0-9a-f]{40}", commit), "Exact release commit required")
     clean_snapshot(root, commit)
-    version = runtime_declarations(root / "disktest.py")["VERSION"]
+    version = runtime_declarations(root / "run.py")["VERSION"]
     tag = "v" + version
     client = client or GitHubCLI()
     release = client.api("repos/" + repository + "/releases/tags/" + tag)

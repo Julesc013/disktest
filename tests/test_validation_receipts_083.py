@@ -253,7 +253,7 @@ class AssembledArchiveBindingTests(unittest.TestCase):
         self.git("init", "-q")
         self.git("config", "user.name", "Synthetic fixture")
         self.git("config", "user.email", "fixture@example.invalid")
-        (self.root / "disktest.py").write_text('VERSION = "0.8.3"\n')
+        (self.root / "run.py").write_text('VERSION = "0.8.3"\n')
         (self.root / "README.md").write_text("# Synthetic package fixture\n")
         self.git("add", ".")
         self.git("commit", "-qm", "Synthetic committed fixture")

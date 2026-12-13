@@ -34,7 +34,8 @@ def candidate_version(root):
     """
     root = Path(root)
     source = (root / "source/disktest/version.py" if (root / "source/disktest/engine.py").is_file()
-              else root / "disktest.py")
+              else root / "disktest_core/version.py" if (root / "disktest_core/engine.py").is_file()
+              else root / "run.py")
     try:
         declarations = [node.value for node in ast.parse(source.read_text(encoding="utf-8")).body
                         if isinstance(node, ast.Assign) and
@@ -58,7 +59,9 @@ def candidate_version(root):
 
 def historical_runtime_digest(root):
     """Bind all selected historical runtime members under isolated stdlib."""
-    paths = [root / "disktest.py"] + [p for p in sorted((root / "disktest_core").rglob("*"))
+    current = (root / "source/disktest/engine.py").is_file()
+    package = root / ("source/disktest" if current else "disktest_core")
+    paths = [root / ("run.py" if current else "disktest.py")] + [p for p in sorted(package.rglob("*"))
         if p.is_file() and "__pycache__" not in p.parts and p.suffix not in (".pyc", ".pyo")]
     files = {p.relative_to(root).as_posix(): hashlib.sha256(p.read_bytes()).hexdigest() for p in paths}
     return hashlib.sha256(json.dumps({"schema":1,"files":files}, sort_keys=True,
@@ -402,7 +405,7 @@ def main():
             # Actual safe --version routes on the deliberately selected owned
             # installation inside this explicit disposable administrator guest.
             # Never launch an interactive device wizard or physical operation.
-            source_entry = prefix / active["active_version_directory"] / "disktest.py"
+            source_entry = prefix / active["active_version_directory"] / "run.py"
             isolated = [sys.executable,"-I","-S","-B",source_entry,"--version"]
             def guard(name, command, expected, text):
                 result=subprocess.run([str(value) for value in command],env=environment,cwd=str(root),

@@ -24,7 +24,7 @@ import termios
 import time
 
 ROOT = Path(__file__).resolve().parents[1]
-SCRIPT = ROOT / "disktest.py"
+SCRIPT = ROOT / "run.py"
 DEST = ROOT / "mock_buffers"
 SOURCE_SHA256 = hashlib.sha256(SCRIPT.read_bytes()).hexdigest()
 sys.path.insert(0, str(ROOT / "tools"))
@@ -291,7 +291,7 @@ def capture_interactive(title, scenario, extra, expected, responder, verifier,
         if changed_widths:
             capture += "\nObserved ioctl resize sequence: " + ", ".join("%s -> %s columns" % item for item in changed_widths) + "."
     CAPTURE_COUNTS["pty"] += 1
-    return header(title, ["python3", "disktest.py"] + options, output_mode(options), capture) + buffer + "\nPROCESS EXIT STATUS: %s\n" % code
+    return header(title, ["python3", "run.py"] + options, output_mode(options), capture) + buffer + "\nPROCESS EXIT STATUS: %s\n" % code
 
 
 def interactive_buffer():
@@ -412,7 +412,7 @@ def capture_case(title, scenario, expected, extra, required=(), job_checked=True
     options += list(extra)
     if "--log" not in options:
         options.append("--no-log")
-    command = ["python3", "disktest.py"] + options
+    command = ["python3", "run.py"] + options
     result = subprocess.run([sys.executable, str(SCRIPT)] + options, cwd=str(ROOT), capture_output=True,
                             text=True, timeout=15)
     if result.returncode != expected or "FINAL CONCLUSION" not in result.stdout or "Traceback" in result.stderr:
@@ -643,7 +643,7 @@ These are complete captures of **synthetic program runs**, not physical disk res
 
 ## How these files were captured
 
-The generator runs the delivered `disktest.py --simulate` through its shared procedure. Nine sessions use real pseudo-terminals; the resize example changes the PTY dimensions with `TIOCSWINSZ` at completed-stage boundaries. No physical storage command or device I/O is executed.
+The generator runs the delivered `run.py --simulate` through its shared procedure. Nine sessions use real pseudo-terminals; the resize example changes the PTY dimensions with `TIOCSWINSZ` at completed-stage boundaries. No physical storage command or device I/O is executed.
 
 The color/live examples have two forms. The `.ansi.txt` companion contains the exact captured PTY bytes, including colors and overwritten progress frames. Its printable `.txt` view removes SGR formatting and applies carriage-return/erase-line updates to logical lines. This small renderer does **not** reproduce a terminal emulator's font, physical autowrap or resize reflow. It does not fabricate a screenshot. Native tables and exact command lines can exceed a narrow window; generated prose wraps.
 

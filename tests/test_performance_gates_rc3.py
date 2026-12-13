@@ -62,7 +62,7 @@ class PerformanceGateTests(unittest.TestCase):
     def test_release_verifier_rejects_unapplied_and_forged_gate_results(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
-            (root / "disktest.py").write_text('VERSION = "0.9.0-rc.3"\n')
+            (root / "run.py").write_text('VERSION = "0.9.0-rc.3"\n')
             fixture = performance_tests.ProfileReceiptTests()
             with mock.patch.object(profile, "baseline_source", return_value=fixture.fake_baseline("0.9.0-rc.2")), \
                     mock.patch.object(profile, "measure", side_effect=fixture.fake_measure):

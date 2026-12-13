@@ -185,7 +185,7 @@ class RegisteredMatrix(unittest.TestCase):
                             settings.read_preferences_file(str(path))
             for schema in (1, 2):
                 path.write_text(json.dumps({'schema_version': schema, 'preferences': {'log_level': []}}))
-                run = subprocess.run([sys.executable, '-I', '-S', '-B', str(ROOT/'disktest.py'),
+                run = subprocess.run([sys.executable, '-I', '-S', '-B', str(ROOT/'run.py'),
                     'config', 'validate', '--json', '--no-log', '--preferences-file', str(path)],
                     capture_output=True, text=True, timeout=20,
                     env=dict(os.environ, XDG_STATE_HOME=str(Path(directory)/'state')))

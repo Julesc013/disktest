@@ -224,7 +224,7 @@ def main():
     options = parser.parse_args()
     destination = options.output_dir.resolve()
     destination.mkdir(parents=True, exist_ok=True)
-    script = ROOT / 'disktest.py'
+    script = ROOT / 'run.py'
     before = sha(script)
     runtime_before = runtime_binding(script.parent)
     harness_before = sha(Path(__file__))

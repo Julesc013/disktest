@@ -33,7 +33,7 @@ def main():
     with zipfile.ZipFile(pyz) as archive:
         binding = json.loads(archive.read("disktest/_build.json"))
         files = binding["runtime_source_hashes"]
-        if (not files or any(sha(archive.read("__main__.py" if name == "disktest.py" else name[len("source/"):])) != digest
+        if (not files or any(sha(archive.read("__main__.py" if name == "run.py" else name[len("source/"):])) != digest
                              for name, digest in files.items()) or sha(json.dumps({"schema":1,"files":files},
                              sort_keys=True,separators=(",",":")).encode()) != binding["runtime_tree_sha256"]):
             raise RuntimeError("Portable fixture requires the exact declared authored archive")

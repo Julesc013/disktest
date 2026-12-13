@@ -143,7 +143,7 @@ def require_preview_status(version, status, commit, require):
 
 def current_version(root):
     from source_metadata import runtime_declarations
-    return runtime_declarations(root / "disktest.py")["VERSION"]
+    return runtime_declarations(root / "run.py")["VERSION"]
 
 
 def main(argv=None):

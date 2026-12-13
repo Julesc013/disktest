@@ -48,7 +48,7 @@ class CompanionDistributionTests(unittest.TestCase):
         self.assertFalse(first["make_latest"])
         with zipfile.ZipFile(io.BytesIO(files[builder.SUPPORT_ARCHIVE])) as archive:
             names = archive.namelist()
-            self.assertFalse(any(name.endswith("/disktest.py") for name in names))
+            self.assertFalse(any(name.endswith("/run.py") for name in names))
             self.assertFalse(any("/original/" in name for name in names))
             self.assertIn("Adaptive-LSBLK-2.0.0-installer/install.py", names)
             self.assertEqual(archive.read("Adaptive-LSBLK-2.0.0-installer/releases/alsblk/2.0.0/" + builder.ARCHIVE), files[builder.ARCHIVE])

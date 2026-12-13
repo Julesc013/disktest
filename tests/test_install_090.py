@@ -332,7 +332,7 @@ class ProductTests(InstallFixture):
         super().setUp()
         self.source = self.root / "source"
         (self.source / "tools").mkdir(parents=True)
-        (self.source / "disktest.py").write_text("VERSION='0.9.0'\nimport sys,json\nprint(json.dumps(sys.argv[1:]))\nsys.exit(7)\n")
+        (self.source / "run.py").write_text("VERSION='0.9.0'\nimport sys,json\nprint(json.dumps(sys.argv[1:]))\nsys.exit(7)\n")
         shutil.copyfile(ROOT / "tools/disktest_launcher.py", self.source / "tools/disktest_launcher.py")
         shutil.copyfile(ROOT / "source/disktest/inventory_custody.py", self.source / "tools/inventory_custody.py")
         self.python = str(Path(sys.executable).resolve())
@@ -555,12 +555,12 @@ class ProductTests(InstallFixture):
         first = self.install()
         old = json.loads((self.prefix / "share/disktools/disktest.json").read_bytes())
         self.assertEqual(self.install()["status"], "unchanged")
-        with (self.source / "disktest.py").open("a") as stream:
+        with (self.source / "run.py").open("a") as stream:
             stream.write("# changed exact runtime identity\n")
         self.install()
         new = json.loads((self.prefix / "share/disktools/disktest.json").read_bytes())
         self.assertNotEqual(old["active_version_directory"], new["active_version_directory"])
-        self.assertTrue((self.prefix / old["active_version_directory"] / "disktest.py").is_file())
+        self.assertTrue((self.prefix / old["active_version_directory"] / "run.py").is_file())
         self.assertTrue(set(old["files"]).issubset(new["files"]))
 
     def test_startup_advisory_opt_out_and_reset_preserved_across_updates(self):
@@ -604,7 +604,7 @@ class ProductTests(InstallFixture):
     def test_modified_owned_runtime_blocks_update_and_uninstall_without_loss(self):
         self.install()
         manifest = installer.Planner(self.prefix).load("disktest")
-        path = self.prefix / manifest["active_version_directory"] / "disktest.py"
+        path = self.prefix / manifest["active_version_directory"] / "run.py"
         path.write_bytes(b"local edits")
         for action in (lambda: self.install(), lambda: installer.Planner(self.prefix).uninstall("disktest")):
             with self.assertRaisesRegex(installer.InstallError, "locally modified"):
@@ -711,7 +711,7 @@ class ProductTests(InstallFixture):
         self.assertEqual(pending["active_transaction"]["state"], "none-observed")
         self.assertEqual(pending["products"][0]["state"], "not-installed")
         # Repair the deliberately simulated source entry, then verify commit.
-        (self.source / "disktest.py").write_text("VERSION='0.9.0'\nimport sys\nprint('disktest '+VERSION)\n")
+        (self.source / "run.py").write_text("VERSION='0.9.0'\nimport sys\nprint('disktest '+VERSION)\n")
         applied = subprocess.run(arguments + ["--apply"], capture_output=True, text=True, timeout=10)
         self.assertEqual(applied.returncode, 0, applied.stderr)
         result = json.loads(applied.stdout)

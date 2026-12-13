@@ -36,7 +36,7 @@ class JournalPolicyTests(unittest.TestCase):
             resolve_log_level("0.9.0", explicit_path="/private/log", no_log=True)
 
     def test_real_run_produces_ordered_journal_and_only_private_debug_on_none(self):
-        entry = Path(__file__).resolve().parents[1] / "disktest.py"
+        entry = Path(__file__).resolve().parents[1] / "run.py"
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             log = root / "chosen.jsonl"
@@ -57,7 +57,7 @@ class JournalPolicyTests(unittest.TestCase):
             self.assertEqual(set(root.iterdir()), previous)
 
     def test_line_prompt_stays_on_control_tty_and_redirected_debug_is_strict_jsonl(self):
-        entry = Path(__file__).resolve().parents[1] / "disktest.py"
+        entry = Path(__file__).resolve().parents[1] / "run.py"
         with tempfile.TemporaryDirectory() as directory:
             machine = Path(directory) / "stdout.jsonl"
             with machine.open("wb") as output:

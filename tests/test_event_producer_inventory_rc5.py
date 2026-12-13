@@ -17,7 +17,7 @@ class EventProducerInventoryRC5(unittest.TestCase):
         temporary = tempfile.TemporaryDirectory(prefix="disktest-event-inventory-")
         self.addCleanup(temporary.cleanup)
         path = Path(temporary.name)
-        (path / "disktest.py").write_text(source, encoding="utf-8")
+        (path / "run.py").write_text(source, encoding="utf-8")
         return path
 
     def test_literal_nested_fields_and_mutated_local_shapes_are_distinct(self):
@@ -70,7 +70,7 @@ def example(ui, other, name):
         command = [sys.executable, "-B", str(ROOT / "tools/inventory_event_producers_rc5.py"),
                    "--root", str(root), "--verify", str(receipt), "--require-classified"]
         self.assertEqual(subprocess.run(command, capture_output=True, timeout=30).returncode, 0)
-        with (root / "disktest.py").open("a") as stream:
+        with (root / "run.py").open("a") as stream:
             stream.write("# source identity changed\n")
         second = producer_audit.inventory(root)
         self.assertNotEqual(first["runtime_tree_sha256"], second["runtime_tree_sha256"])

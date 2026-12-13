@@ -44,7 +44,7 @@ def measure(root):
     outcomes = {}
     for scenario in CASES:
         with tempfile.TemporaryDirectory(prefix='disktest-normal-synthetic-') as state:
-            argv = [sys.executable, '-B', str(root / 'disktest.py'), '--simulate', scenario, *ARGS]
+            argv = [sys.executable, '-B', str(root / 'run.py'), '--simulate', scenario, *ARGS]
             process = subprocess.run(argv, cwd=root, env=dict(os.environ, XDG_STATE_HOME=state),
                                      stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=30)
             text = process.stdout.decode('utf-8', 'strict')

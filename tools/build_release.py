@@ -22,7 +22,7 @@ MAX_FILE = 64 * 1024 * 1024
 MAX_EXPANDED_ARCHIVE = 128 * 1024 * 1024
 MAX_ARCHIVE_MEMBERS = 4096
 
-ROOT_FILES = frozenset(("disktest.py", "install.py", "README.md", "CONTRIBUTING.md", "CHANGELOG.md", "TODO.md",
+ROOT_FILES = frozenset(("run.py", "install.py", "README.md", "CONTRIBUTING.md", "CHANGELOG.md", "TODO.md",
                         "AGENTS.md", "pyproject.toml", "disktest_build.py",
                         "policy.example.json", "preferences.example.json"))
 PUBLIC_DIRS = frozenset(("docs", "tests", "tools"))
@@ -199,9 +199,9 @@ def build_release(root, output_dir, expected_version=None):
             modes[name] = mode
     blobs = read_git_blobs(root, objects.values())
     payload = {name: blobs[object_id] for name, object_id in objects.items()}
-    if not {"disktest.py", "README.md"}.issubset(payload):
-        raise PackageError("The committed release must contain disktest.py and README.md.")
-    version = release_version(payload.get("source/disktest/version.py", payload["disktest.py"]))
+    if not {"run.py", "README.md"}.issubset(payload):
+        raise PackageError("The committed release must contain run.py and README.md.")
+    version = release_version(payload.get("source/disktest/version.py", payload["run.py"]))
     if expected_version is not None and version != expected_version:
         raise PackageError("Expected version %s; committed runtime is %s." % (expected_version, version))
     package_name = "DiskTest-" + version + "-python"
@@ -216,7 +216,7 @@ def build_release(root, output_dir, expected_version=None):
 
     manifest = {
         "schema": 1, "version": version, "commit": commit, "tree": tree,
-        "runtime_sha256": digest(payload["disktest.py"]),
+        "runtime_sha256": digest(payload["run.py"]),
         "files": [{"path": name, "bytes": len(payload[name]),
                    "sha256": digest(payload[name]), "mode": modes[name]} for name in sorted(payload)],
         "scope": "Committed public source package; validation results are reported separately.",

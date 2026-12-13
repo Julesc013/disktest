@@ -20,7 +20,7 @@ class ProfileBoundaryTests(unittest.TestCase):
     def test_every_case_uses_a_synthetic_fixture_and_no_target_or_doctor(self):
         for case in profile.CASES:
             with self.subTest(case=case["id"]):
-                argv = profile.command_for(Path("disktest.py"), case)
+                argv = profile.command_for(Path("run.py"), case)
                 self.assertEqual(argv[1:3], ["-I", "-B"])
                 self.assertIn("--simulate", argv)
                 self.assertEqual(argv[argv.index("--simulate") + 1], case["scenario"])
@@ -169,7 +169,7 @@ class ProfileReceiptTests(unittest.TestCase):
             with self.subTest(version=version), tempfile.TemporaryDirectory() as temporary:
                 root = Path(temporary)
                 source = ('VERSION = %r\n' % version).encode()
-                (root / "disktest.py").write_bytes(source)
+                (root / "run.py").write_bytes(source)
                 with mock.patch.object(profile, "baseline_source", return_value=self.fake_baseline()), \
                         mock.patch.object(profile, "measure", side_effect=self.fake_measure):
                     report = profile.profile(root, repeats=1)
@@ -187,7 +187,7 @@ class ProfileReceiptTests(unittest.TestCase):
     def test_rc7_compares_recorded_work_and_requires_raw_witnesses(self):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
-            (root / "disktest.py").write_text('VERSION = "0.9.0-rc.7"\n')
+            (root / "run.py").write_text('VERSION = "0.9.0-rc.7"\n')
             def measured(script, case, role, comparable, timeout, cwd):
                 self.assertTrue(comparable)
                 argv = profile.recording_arguments(script, case, role, comparable)
@@ -233,7 +233,7 @@ class ProfileReceiptTests(unittest.TestCase):
     def test_receipt_verifier_rejects_stale_sources_forged_counts_and_contradictory_metrics(self):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
-            (root / "disktest.py").write_text('VERSION = "0.8.3"\n')
+            (root / "run.py").write_text('VERSION = "0.8.3"\n')
             with mock.patch.object(profile, "baseline_source", return_value=self.fake_baseline()), \
                     mock.patch.object(profile, "measure", side_effect=self.fake_measure):
                 report = profile.profile(root, repeats=2)

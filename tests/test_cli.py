@@ -24,11 +24,11 @@ def cli(*args, input_text=None, cwd=None, supervised=False):
         arguments.append("--no-log")
     if supervised:
         from validate_cli08 import supervise_case
-        result, evidence = supervise_case([sys.executable, str(ROOT / "disktest.py")] + arguments)
+        result, evidence = supervise_case([sys.executable, str(ROOT / "run.py")] + arguments)
         if evidence["timed_out"]:
             raise AssertionError("Simulation exceeded the independent hard deadline: " + str(evidence))
         return result
-    return subprocess.run([sys.executable, str(ROOT / "disktest.py")] + arguments,
+    return subprocess.run([sys.executable, str(ROOT / "run.py")] + arguments,
                           input=input_text, text=True, capture_output=True, cwd=cwd or str(ROOT), timeout=15)
 
 
@@ -82,7 +82,7 @@ class CLITests(unittest.TestCase):
                     self.skipTest(shell + " not installed")
                 command = 'exec "$1" "$2" --simulate sata-hdd --job-checked --allow-destructive --self-test short --yes --color never --no-log'
                 result = subprocess.run([executable, "-c", command, "disktest-shell-test", sys.executable,
-                                         str(ROOT / "disktest.py")], capture_output=True, text=True, timeout=15)
+                                         str(ROOT / "run.py")], capture_output=True, text=True, timeout=15)
                 self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
                 self.assertIn("Required tests completed", result.stdout)
 

@@ -43,7 +43,7 @@ from disktest import command_builders
 from disktest import constants
 from disktest import models
 from disktest import runtime_errors
-SOURCE_DIGEST = hashlib.sha256((PROJECT / "disktest.py").read_bytes()).hexdigest()
+SOURCE_DIGEST = hashlib.sha256((PROJECT / "run.py").read_bytes()).hexdigest()
 HARNESS_DIGEST = hashlib.sha256(Path(__file__).read_bytes()).hexdigest()
 STARTED_UTC = datetime.now(timezone.utc).isoformat(timespec="seconds")
 TOOLS = {name: shutil.which(name) or name for name in ("mkfs.ext4", "mke2fs", "e2fsck", "fio", "dd", "wipefs", "blkdiscard")}
@@ -318,7 +318,7 @@ if __name__ == "__main__":
         failure = {"type": type(exc).__name__, "message": str(exc), "traceback": traceback.format_exc()}
         raise
     finally:
-        unchanged = (hashlib.sha256((PROJECT / "disktest.py").read_bytes()).hexdigest() == SOURCE_DIGEST
+        unchanged = (hashlib.sha256((PROJECT / "run.py").read_bytes()).hexdigest() == SOURCE_DIGEST
                      and RUNTIME_BINDING == runtime_binding(PROJECT))
         harness_unchanged = hashlib.sha256(Path(__file__).read_bytes()).hexdigest() == HARNESS_DIGEST
         final_tools = executable_provenance()

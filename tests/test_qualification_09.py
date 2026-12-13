@@ -59,7 +59,7 @@ class QualificationReports(unittest.TestCase):
         self.assertEqual(stat.S_IMODE(destination.stat().st_mode), 0o600)
         self.assertEqual((destination.stat().st_uid, destination.stat().st_gid), (os.geteuid(), os.getegid()))
         source = data['runtime']['source_at_export']
-        self.assertEqual(source['runtime_source_hashes']['disktest.py'], hashlib.sha256((ROOT / 'disktest.py').read_bytes()).hexdigest())
+        self.assertEqual(source['runtime_source_hashes']['run.py'], hashlib.sha256((ROOT / 'run.py').read_bytes()).hexdigest())
         self.assertEqual(source['runtime_source_hashes']['source/disktest/engine.py'], hashlib.sha256((ROOT / 'source/disktest/engine.py').read_bytes()).hexdigest())
         self.assertEqual(source['sha256'], source['runtime_tree_sha256'])
         self.assertIs(data['runtime']['source_sha256_unchanged_since_preflight'], True)
@@ -89,7 +89,7 @@ class QualificationReports(unittest.TestCase):
         for scenario, code, disposition in cases:
             with self.subTest(scenario=scenario):
                 destination = self.base / (scenario + '.json')
-                result = subprocess.run([sys.executable, '-B', str(ROOT / 'disktest.py'), '--simulate', scenario,
+                result = subprocess.run([sys.executable, '-B', str(ROOT / 'run.py'), '--simulate', scenario,
                     '--job-checked', '--allow-destructive', '--yes', '--no-log', '--output', 'readable', '--color', 'never',
                     '--report', str(destination)], text=True, capture_output=True, cwd=self.base, timeout=20)
                 self.assertEqual(result.returncode, code, result.stdout[-1500:] + result.stderr)

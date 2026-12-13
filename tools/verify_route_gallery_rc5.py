@@ -12,7 +12,7 @@ from validation_lanes import expanded, text_transcripts
 from selector_gallery_cases_rc5 import PROVIDERS, PROVIDER_RULES, REVIEW_RULES, verify_additional_provider_events, verify_review_events
 
 DIRECTORY = Path("docs/0.9.0/rc5/route-gallery")
-VERSION = runtime_declarations(Path(__file__).resolve().parents[1] / "disktest.py")["VERSION"]
+VERSION = runtime_declarations(Path(__file__).resolve().parents[1] / "run.py")["VERSION"]
 
 
 def route_rules(version):
@@ -272,7 +272,7 @@ def verify_provider_events(name, raw, version=VERSION):
 
 def verify_route_gallery(root, version, directory=None):
     root = Path(root).resolve()
-    require(runtime_declarations(root / "disktest.py").get("VERSION") == version,
+    require(runtime_declarations(root / "run.py").get("VERSION") == version,
             "Requested route version differs from the authored runtime")
     if not expanded(version):
         return {"status": "not-applicable"}

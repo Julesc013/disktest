@@ -29,7 +29,7 @@ class RC10StateTests(unittest.TestCase):
                         XDG_CONFIG_HOME=str(self.root / "configuration"))
 
     def invoke(self, *args):
-        return subprocess.run([sys.executable, "-I", "-S", "-B", str(ROOT / "disktest.py"), *args],
+        return subprocess.run([sys.executable, "-I", "-S", "-B", str(ROOT / "run.py"), *args],
                               cwd=self.root, env=self.env, text=True,
                               capture_output=True, timeout=40)
 

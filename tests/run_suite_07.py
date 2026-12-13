@@ -19,7 +19,7 @@ ROOT = Path(__file__).resolve().parent.parent
 
 
 def revision():
-    paths = [ROOT / "disktest.py"] + sorted((ROOT / "tests").rglob("*.py"))
+    paths = [ROOT / "run.py"] + sorted((ROOT / "tests").rglob("*.py"))
     return {str(path.relative_to(ROOT)): hashlib.sha256(path.read_bytes()).hexdigest()
             for path in paths}
 
@@ -54,8 +54,8 @@ def main():
         "unexpected_successes": [case.id() for case in result.unexpectedSuccesses],
         "suite_successful": result.wasSuccessful(),
         "source_and_tests_unchanged": unchanged,
-        "source_sha256": before["disktest.py"],
-        "test_source_hashes": {name: digest for name, digest in before.items() if name != "disktest.py"},
+        "source_sha256": before["run.py"],
+        "test_source_hashes": {name: digest for name, digest in before.items() if name != "run.py"},
         "changed_files": sorted(name for name in set(before) | set(after) if before.get(name) != after.get(name)),
         "status": "passed" if result.wasSuccessful() and unchanged else "failed",
     }

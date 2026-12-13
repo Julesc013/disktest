@@ -19,7 +19,7 @@ ROOT = Path(__file__).resolve().parents[1]
 
 class DocumentedRoutes(unittest.TestCase):
     def invoke(self, args, directory, status=0):
-        result = subprocess.run([sys.executable, '-I', '-S', '-B', str(ROOT/'disktest.py')] + list(args),
+        result = subprocess.run([sys.executable, '-I', '-S', '-B', str(ROOT/'run.py')] + list(args),
             cwd=directory, env=dict(os.environ, XDG_STATE_HOME=str(Path(directory)/'state')),
             capture_output=True, text=True, timeout=30)
         self.assertEqual(result.returncode, status, result.stdout[-3000:] + result.stderr[-3000:])

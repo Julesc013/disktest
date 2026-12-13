@@ -18,7 +18,7 @@ class SourceLayoutTests(unittest.TestCase):
         self.assertTrue((package / "engine.py").is_file())
         self.assertFalse((ROOT / "disktest_core").exists())
         files = [p for p in package.rglob("*") if p.is_file() and "__pycache__" not in p.parts]
-        self.assertCountEqual(runtime_files(ROOT), files + [ROOT / "disktest.py"])
+        self.assertCountEqual(runtime_files(ROOT), files + [ROOT / "run.py"])
         self.assertTrue(all(public_path(p.relative_to(ROOT).as_posix()) for p in files))
         for name in ("source/alsblk/lsblk-auto.py", "source/unrelated/__init__.py",
                      "source/disktest2/engine.py", "disktest_core/engine.py"):
@@ -28,7 +28,7 @@ class SourceLayoutTests(unittest.TestCase):
         program = """
 import pathlib, runpy, sys
 root = pathlib.Path(sys.argv[1])
-sys.argv = [str(root / "disktest.py"), "--version"]
+sys.argv = [str(root / "run.py"), "--version"]
 try:
     runpy.run_path(sys.argv[0], run_name="__main__")
 except SystemExit as exc:

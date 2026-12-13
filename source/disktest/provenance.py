@@ -43,7 +43,7 @@ def source_identity():
                     raise ValueError("Duplicate or excessive portable source members")
                 seen.add(name)
                 if name == "__main__.py":
-                    name = "disktest.py"
+                    name = "run.py"
                 elif not name.startswith("disktest/") or name.endswith("/_build.json"):
                     continue
                 else:
@@ -67,9 +67,9 @@ def source_identity():
                 if len(entries) >= MAX_FILES:
                     raise ValueError("Application source inventory exceeds its bound")
                 entries["source/disktest/" + path.relative_to(package).as_posix()] = read_stable(path)
-        launcher = root / "disktest.py"
+        launcher = root / "run.py"
         if launcher.is_file():
-            entries["disktest.py"] = read_stable(launcher)
+            entries["run.py"] = read_stable(launcher)
         artifact = {"path": str(root), "bytes": sum(len(value) for value in entries.values()),
                     "route": "source-or-managed" if launcher.is_file() else "wheel"}
     hashes = {name: hashlib.sha256(value).hexdigest() for name, value in sorted(entries.items())}

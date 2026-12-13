@@ -272,7 +272,7 @@ def capture(index):
         if index == 6 and "end-to-end PI verification is not established" not in text:
             raise AssertionError("PI observation did not retain its qualification boundary")
     return ("CASE %s — %s\n%s\n\n" % (index, title, description) +
-            "Harness invocation: python3 disktest.py " + shlex.join(arguments) + "\n" +
+            "Harness invocation: python3 run.py " + shlex.join(arguments) + "\n" +
             "(The harness injects this case's fixtures; the same arguments alone use the stock simulation.)\n" +
             "--- Complete captured terminal session ---\n" + text +
             "--- End session; observed process return code: %s ---\n" % code +
@@ -281,7 +281,7 @@ def capture(index):
 
 
 def main():
-    program = ROOT / "disktest.py"
+    program = ROOT / "run.py"
     before = hashlib.sha256(program.read_bytes()).hexdigest()
     captures = [capture(index) for index in range(1, 9)]
     after = hashlib.sha256(program.read_bytes()).hexdigest()

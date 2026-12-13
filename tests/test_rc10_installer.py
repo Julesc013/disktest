@@ -38,7 +38,7 @@ class RC10InstallerTests(unittest.TestCase):
         self.unrelated.write_bytes(b"operator evidence")
 
     def runtime(self, version):
-        (self.source / "disktest.py").write_text("VERSION=%r\nprint('disktest '+VERSION)\n" % version)
+        (self.source / "run.py").write_text("VERSION=%r\nprint('disktest '+VERSION)\n" % version)
 
     def command(self, action, *extra, expected=0, managed=False):
         entry = ([str(self.prefix / "bin/disktest-manage")] if managed else
@@ -67,7 +67,7 @@ class RC10InstallerTests(unittest.TestCase):
         def sha(data):
             return hashlib.sha256(data).hexdigest()
         manifest = {"schema": 1, "version": version,
-                    "runtime_sha256": sha(files["disktest.py"]),
+                    "runtime_sha256": sha(files["run.py"]),
                     "files": [{"path": name, "sha256": sha(data), "bytes": len(data), "mode": "100644"}
                               for name, data in sorted(files.items())]}
         files["RELEASE_MANIFEST.json"] = json.dumps(manifest).encode("utf-8")
@@ -217,7 +217,7 @@ class RC10InstallerTests(unittest.TestCase):
         upgraded = self.command("upgrade", "--source", str(self.source), "--apply")
         self.assertTrue(upgraded["verified"])
         self.assertNotEqual(initial["active_version"], upgraded["active_version"])
-        self.assertTrue((self.prefix / prior / "disktest.py").is_file())
+        self.assertTrue((self.prefix / prior / "run.py").is_file())
 
     def test_direct_zip_requires_independently_selected_digest(self):
         archive, sha = self.archive()
@@ -320,7 +320,7 @@ class RC10InstallerTests(unittest.TestCase):
         self.assertTrue((Path(pending[0]) / "journal.json").is_file())
 
     def test_managed_waiting_process_is_observed_and_maintenance_deferred(self):
-        (self.source / "disktest.py").write_text(
+        (self.source / "run.py").write_text(
             "VERSION='0.9.0-rc.10'\nimport sys,time\n"
             "if '--fixture-wait' in sys.argv:\n    print('ready',flush=True)\n    time.sleep(20)\n"
             "else:\n    print('disktest '+VERSION)\n")

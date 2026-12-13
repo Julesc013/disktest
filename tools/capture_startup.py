@@ -924,7 +924,7 @@ def capture_one(case, runtime, temporary, destination):
         classification_path.write_text(json.dumps(document, indent=2) + "\n")
         extra += ["--policy-file", str(classification_path)]
     if case.get("redirected"):
-        command = [sys.executable, str(ROOT / "disktest.py"), "--simulate", case["scenario"],
+        command = [sys.executable, str(ROOT / "run.py"), "--simulate", case["scenario"],
                    "--yes", "--allow-destructive", "--job-checked", "--no-log"] + extra
         completed = subprocess.run(command, stdout=subprocess.PIPE, stderr=subprocess.PIPE if case["name"].startswith("output-debug") else subprocess.STDOUT, timeout=45,
             env=dict(os.environ, XDG_STATE_HOME=str(capture.DEST / "state"), TERM="xterm-256color", COLUMNS=str(case["columns"]), LINES=str(case["rows"])))
@@ -1167,7 +1167,7 @@ def main():
     capture.TEXT_ONLY = args.text_only
     destination = args.output.resolve()
     destination.mkdir(parents=True, exist_ok=True)
-    source, runtime = ROOT / "disktest.py", capture.load_runtime()
+    source, runtime = ROOT / "run.py", capture.load_runtime()
     before = digest(source)
     runtime_before = runtime_binding(ROOT)
     labels = [capture.BASE_PROMPT_PATTERN]

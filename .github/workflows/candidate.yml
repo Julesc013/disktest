@@ -42,7 +42,7 @@ jobs:
           set -euo pipefail
           python -B tools/build_formats.py --output-dir dist
           bash tools/download_validation.sh "$GITHUB_RUN_ID" "$RUNNER_TEMP"
-          version=$(python -I -S -B disktest.py --version | cut -d ' ' -f 2)
+          version=$(python -I -S -B run.py --version | cut -d ' ' -f 2)
           if [[ "$(python -B tools/validation_lanes.py --expanded)" == 'true' && "$(python -B tools/validation_lanes.py --text-transcripts)" != 'true' ]]; then
             python -B tools/check_screen_coverage_rc5.py --require-complete
           fi

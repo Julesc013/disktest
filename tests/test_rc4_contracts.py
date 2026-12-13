@@ -105,18 +105,18 @@ class CanonicalInputTests(unittest.TestCase):
             root = Path(folder)
             source = root / "source folder"
             source.mkdir()
-            shutil.copy2(ROOT / "disktest.py", source / "disktest.py")
+            shutil.copy2(ROOT / "run.py", source / "run.py")
             shutil.copytree(ROOT / "source/disktest", source / "source/disktest",
                             ignore=shutil.ignore_patterns("__pycache__"))
             wrapper = root / "test command"
             wrapper.write_text('#!/bin/sh\nexec "$DISKTEST_PYTHON" -I -S "$DISKTEST_SOURCE" "$@"\n')
             wrapper.chmod(0o700)
             env = dict(os.environ, XDG_STATE_HOME=str(root / "state"), DISKTEST_PYTHON=sys.executable,
-                       DISKTEST_SOURCE=str(source / "disktest.py"))
+                       DISKTEST_SOURCE=str(source / "run.py"))
             for arguments in (["--version"], ["catalog", "steps", "--no-log"],
                               ["inspect", "--simulate", "sata-ssd", "--no-log",
                                "--expect-model", "a different model with spaces"]):
-                direct = subprocess.run([sys.executable, "-I", "-S", str(source / "disktest.py")] + arguments,
+                direct = subprocess.run([sys.executable, "-I", "-S", str(source / "run.py")] + arguments,
                                         env=env, cwd=str(root), capture_output=True, text=True, timeout=20)
                 wrapped = subprocess.run([str(wrapper)] + arguments, env=env, cwd=str(root),
                                          capture_output=True, text=True, timeout=20)

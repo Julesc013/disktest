@@ -367,7 +367,7 @@ def verify_suite_outcomes(report, require):
 
 def verify(root, suite_report=None):
     root = root.resolve()
-    source = root / 'disktest.py'
+    source = root / 'run.py'
     source_hash = digest(source)
     version, _scenarios = runtime_metadata(source)
     checks = []
@@ -377,7 +377,7 @@ def verify(root, suite_report=None):
             raise AssertionError(message)
         checks.append(message)
 
-    required = ('README.md', 'disktest.py', 'policy.example.json',
+    required = ('README.md', 'run.py', 'policy.example.json',
                 'preferences.example.json', 'docs/ARCHITECTURE.md',
                 'docs/WORKSHOP_PROCEDURE.md', 'docs/SETTINGS_AND_POLICY.md',
                 'docs/DIAGNOSTICS_AND_LIMITS.md', 'docs/RECOVERY.md',
@@ -469,7 +469,7 @@ def verify(root, suite_report=None):
             require(path.is_file() and not path.is_symlink() and
                     path.stat().st_size == row['bytes'] and digest(path) == row['sha256'],
                     'Release manifest hash/size matches: ' + name)
-        require(bool(payload_names) and 'disktest.py' in payload_names,
+        require(bool(payload_names) and 'run.py' in payload_names,
                 'Release manifest includes the executable payload')
 
     checksum_status = verify_checksums(root, require)

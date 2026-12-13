@@ -102,7 +102,7 @@ def validate_suite(report, root, source_hash, python_version):
 
 def validate_cli(report, directory, root, source_hash, python_version):
     verify_runtime_binding(report, root, require)
-    version, scenarios = runtime_metadata(root / "disktest.py")
+    version, scenarios = runtime_metadata(root / "run.py")
     require(report.get("status") == "passed" and report.get("version") == version and
             report.get("source_sha256") == source_hash and report.get("source_unchanged") is True and
             report.get("harness_unchanged") is True and
@@ -165,7 +165,7 @@ def validate_archive(archive_path, root, version, commit):
         require(len(names) == len(set(names)), "Release ZIP contains duplicate members")
         manifest = json.loads(archive.read(prefix + "RELEASE_MANIFEST.json"))
         require(manifest.get("commit") == commit and manifest.get("version") == version and
-                manifest.get("runtime_sha256") == digest(root / "disktest.py") and
+                manifest.get("runtime_sha256") == digest(root / "run.py") and
                 manifest.get("physical_qualification") is False,
                 "Release ZIP is not the validated release commit")
         expected_names = {prefix + "RELEASE_MANIFEST.json", prefix + "SHA256SUMS"}
@@ -286,12 +286,12 @@ def validate_managed_lifecycle(report, root, version, commit, package):
 
 def assemble(root, evidence_root, versions, archive_path, commit, workflow_url):
     require(re.fullmatch(r"[0-9a-f]{40}", commit) is not None, "A full release commit is required")
-    version, _ = runtime_metadata(root / "disktest.py")
+    version, _ = runtime_metadata(root / "run.py")
     required = required_python(version)
     versions = list(required) if versions is None else list(versions)
     require(len(set(versions)) == len(versions) and set(versions) == set(required),
             "Exact reviewed stable interpreter matrix is required")
-    source_hash = digest(root / "disktest.py")
+    source_hash = digest(root / "run.py")
     receipt = {"schema": 3, **runtime_binding(root), "version": version, "commit": commit,
                "runtime_sha256": source_hash, "workflow_url": workflow_url,
                "scope": "Software regressions, simulated hardware and disposable regular files; no physical-drive qualification",

@@ -39,7 +39,7 @@ def main():
     if not hasattr(os, 'geteuid') or os.geteuid() == 0:
         parser.error('Only ordinary-account exploratory probes are permitted')
     before = runtime_binding(ROOT)
-    version = runtime_declarations(ROOT / 'disktest.py')['VERSION']
+    version = runtime_declarations(ROOT / 'run.py')['VERSION']
     commands = [
         ('version', ['--version']), ('help', ['--help']),
         ('catalog', ['catalog', 'steps', '--no-log']),
@@ -47,7 +47,7 @@ def main():
         ('synthetic-inspection', ['inspect', '--simulate', 'sata-ssd', '--yes', '--no-log', '--color', 'never']),
         ('synthetic-plan', ['--simulate', 'sata-ssd', '--plan-only', '--no-log', '--color', 'never']),
     ]
-    routes = [('source', ROOT / 'disktest.py')]
+    routes = [('source', ROOT / 'run.py')]
     portable_identity = None
     if args.portable:
         if not args.portable.is_file():

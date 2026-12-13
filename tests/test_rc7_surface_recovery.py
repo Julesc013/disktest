@@ -235,7 +235,7 @@ class DisposableAndConcurrentTests(unittest.TestCase):
             def exercise(pair):
                 scenario, code = pair
                 log = Path(directory) / (scenario+".log")
-                run = subprocess.run([sys.executable, "-I", "-S", "-B", str(ROOT/"disktest.py"),
+                run = subprocess.run([sys.executable, "-I", "-S", "-B", str(ROOT/"run.py"),
                     "--simulate", scenario, "--yes", "--job-checked", "--allow-destructive", "--color", "never",
                     "--progress", "plain", "--log-level", "debug", "--log", str(log)],
                     capture_output=True, text=True, timeout=120)

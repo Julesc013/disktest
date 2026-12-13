@@ -79,10 +79,10 @@ class SuccessorQualificationTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
             for version in ("0.9.0-rc.5", "0.9.0-rc.6", "0.9.0", "1.0.0"):
-                (root / "disktest.py").write_text(
+                (root / "run.py").write_text(
                     'VERSION = "' + version + '"\nraise AssertionError("must not execute")\n')
                 self.assertEqual(lifecycle.candidate_version(root), version)
-            (root / "disktest.py").write_text('VERSION = "0.9.0-rc.4"\n')
+            (root / "run.py").write_text('VERSION = "0.9.0-rc.4"\n')
             with self.assertRaises(ValueError):
                 lifecycle.candidate_version(root)
 

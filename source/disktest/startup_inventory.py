@@ -239,7 +239,7 @@ def external_receipt(argv, seconds):
     """Called only by Runner's isolated local-I/O worker."""
     from . import inventory_custody
     if (not argv or ("/" in argv[0] and not os.path.isabs(argv[0])) or
-            os.path.basename(argv[0]) in ("disktest", "disktest.py", "disktest.pyz", "disktest-inventory", "launcher.py")):
+            os.path.basename(argv[0]) in ("disktest", "run.py", "disktest.py", "disktest.pyz", "disktest-inventory", "launcher.py")):
         return {"status": "not-launched", "returncode": 127, "launched": False, "settled": True,
                 "truncated": False, "reason": "No usable, nonrecursive literal provider executable",
                 "streams": {"stdout": "", "stderr": ""}}

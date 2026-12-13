@@ -99,7 +99,7 @@ jobs:
         if: matrix.python == '3.12'
         run: |
           set -euo pipefail
-          version=$(python -I -S -B disktest.py --version | cut -d ' ' -f 2)
+          version=$(python -I -S -B run.py --version | cut -d ' ' -f 2)
           if [[ "$(python -B tools/validation_lanes.py --expanded)" != 'true' ]]; then echo 'Historical source predates the current lifecycle qualification'; exit 0; fi
           mkdir -p "$RUNNER_TEMP/rc4-install-source"
           git archive v0.9.0-rc.4 -- disktest.py disktest_core install.py tools/disktest_launcher.py | tar -x -C "$RUNNER_TEMP/rc4-install-source"
@@ -116,7 +116,7 @@ jobs:
       - name: Verify the extracted release package
         run: |
           set -euo pipefail
-          version=$(python -I -S -B disktest.py --version | cut -d ' ' -f 2)
+          version=$(python -I -S -B run.py --version | cut -d ' ' -f 2)
           python -m zipfile -e "dist/DiskTest-${version}-python.zip" "$RUNNER_TEMP/disktest-package"
           python -B tools/verify_release08.py \
             --root "$RUNNER_TEMP/disktest-package/DiskTest-${version}-python" \
@@ -216,7 +216,7 @@ jobs:
           set -euo pipefail
           python -B tools/build_formats.py --output-dir dist
           bash tools/download_validation.sh "$GITHUB_RUN_ID" "$RUNNER_TEMP"
-          version=$(python -I -S -B disktest.py --version | cut -d ' ' -f 2)
+          version=$(python -I -S -B run.py --version | cut -d ' ' -f 2)
           python -B tools/assemble_validation.py \
             --evidence-root "$RUNNER_TEMP" \
             --archive "dist/DiskTest-${version}-python.zip" \
@@ -231,7 +231,7 @@ jobs:
           sys.path.insert(0, str(Path.cwd() / "tools"))
           from publish_release import local_release
           from validate_cli08 import runtime_metadata
-          version, _ = runtime_metadata(Path("disktest.py"))
+          version, _ = runtime_metadata(Path("run.py"))
           result = local_release(Path.cwd(), Path("dist"), os.environ["GITHUB_SHA"],
                                  Path("docs") / ("RELEASE_" + version + ".md"))
           print("Complete publication inputs verified for " + result["tag"])

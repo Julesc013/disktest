@@ -44,7 +44,7 @@ def run_capture(destination, text_only=False):
         env = {"PATH": os.defpath, "HOME": str(home), "XDG_STATE_HOME": str(root/"state"),
                "LANG": "C.UTF-8", "LC_ALL": "C.UTF-8", "TERM": "dumb",
                "PYTHONDONTWRITEBYTECODE": "1", "PIP_NO_INDEX": "1", "PIP_DISABLE_PIP_VERSION_CHECK": "1"}
-        base = [sys.executable, "-I", "-S", "-B", str(ROOT/"disktest.py")]
+        base = [sys.executable, "-I", "-S", "-B", str(ROOT/"run.py")]
         no = ["--no-log", "--color", "never"]
         def run(args, *, timeout=90, extra_env=None, stdin_data=None):
             return subprocess.run([str(x) for x in args], **({"stdin":subprocess.DEVNULL} if stdin_data is None else {"input":stdin_data}),
@@ -123,8 +123,8 @@ def run_capture(destination, text_only=False):
         execute("source-version", base+["--version"])
         execute("source-noargs",base)
         incomplete = root/"incomplete"; incomplete.mkdir()
-        shutil.copyfile(ROOT/"disktest.py", incomplete/"disktest.py")
-        execute("source-incomplete", base[:-1]+[incomplete/"disktest.py", "--version"])
+        shutil.copyfile(ROOT/"run.py", incomplete/"run.py")
+        execute("source-incomplete", base[:-1]+[incomplete/"run.py", "--version"])
         execute("doctor-human", base+["doctor"]+no)
         execute("doctor-json", base+["doctor", "--json"]+no)
         execute("doctor-json-error", base+["doctor", "--json", "--output", "debug", "--no-log"])
@@ -191,7 +191,7 @@ def run_capture(destination, text_only=False):
                 "Delivered selector did not exercise the built exact portable archive")
         bad_pyz = root/"incomplete.pyz"
         with zipfile.ZipFile(bad_pyz, "w") as archive:
-            archive.writestr("__main__.py", (ROOT/"disktest.py").read_bytes())
+            archive.writestr("__main__.py", (ROOT/"run.py").read_bytes())
         execute("pyz-incomplete", base[:-1]+[bad_pyz, "--version"])
         pyz.chmod(0o700)
         empty_path = root/"no-interpreter"; empty_path.mkdir()

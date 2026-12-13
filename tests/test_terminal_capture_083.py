@@ -285,7 +285,7 @@ class TerminalCaptureIntegrityTests(unittest.TestCase):
                  self.artifact(name + ".png", PNG),
                  self.artifact(name + ".viewport.txt", b"source\n")]
         return {"name": name, "program_version": "0.8.3", "source_sha256": "a" * 64,
-            "command": ["python3", "disktest.py", "--simulate", "sata-hdd"],
+            "command": ["python3", "run.py", "--simulate", "sata-hdd"],
             "columns": 80, "rows": 50, "files": files, "prompts": [],
             "images": [{"file": name + ".png", "source_sha256": files[0]["sha256"],
                 "source_end_byte": 7, "viewport_sha256": files[3]["sha256"],

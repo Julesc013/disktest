@@ -30,7 +30,7 @@ def sha(path):
 
 
 def literal_version(root):
-    value = runtime_declarations(root / "disktest.py").get("VERSION")
+    value = runtime_declarations(root / "run.py").get("VERSION")
     if not isinstance(value, str):
         raise QualificationError("Runtime needs one literal VERSION")
     return value
@@ -92,7 +92,7 @@ def build_report(root, receipt, receipt_sha256):
     verify_runtime_binding(receipt, root, require)
     require(receipt.get("source_tests_and_fixtures_unchanged") is True,
             "Suite inputs changed during execution")
-    require(receipt.get("source_sha256") == sha(root / "disktest.py"),
+    require(receipt.get("source_sha256") == sha(root / "run.py"),
             "Runtime changed since suite execution")
     support = {"install.py": sha(root / "install.py")} if (root / "install.py").is_file() else {}
     require(receipt.get("support_source_hashes", {}) == support,
@@ -200,7 +200,7 @@ def build_report(root, receipt, receipt_sha256):
         "schema_version": 2, **runtime_binding(root), "version": literal_version(root),
         "document_type": "software_qualification_traceability",
         "generated_at_utc": datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="seconds"),
-        "status": "passed", "source_sha256": sha(root / "disktest.py"),
+        "status": "passed", "source_sha256": sha(root / "run.py"),
         "suite_report_sha256": receipt_sha256,
         "python_version": receipt.get("python_version"),
         "scope": "Executed software regressions mapped to a physical checklist; no physical results or company approvals",

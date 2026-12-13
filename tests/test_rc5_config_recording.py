@@ -20,7 +20,7 @@ class ConfigRecordingRC5(unittest.TestCase):
         self.env = dict(os.environ, XDG_STATE_HOME=str(self.base / "isolated-state"))
 
     def run_cli(self, argv, expected=0):
-        got = subprocess.run([sys.executable, "-I", "-S", "-B", str(ROOT / "disktest.py")] + argv,
+        got = subprocess.run([sys.executable, "-I", "-S", "-B", str(ROOT / "run.py")] + argv,
                              cwd=str(self.base), env=self.env, text=True, capture_output=True, timeout=30)
         self.assertEqual(got.returncode, expected, got.stderr + got.stdout[-2000:])
         return got

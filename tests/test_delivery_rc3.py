@@ -44,7 +44,7 @@ class DeliveryRC3Tests(unittest.TestCase):
 
     def test_source_pyz_and_installed_command_preserve_literal_arguments_and_status(self):
         expected = {"argv": self.arguments, "version": "0.9.0-rc.3", "isolated": True, "site_disabled": True}
-        source = self.run_entry(self.source / "disktest.py")
+        source = self.run_entry(self.source / "run.py")
         portable = self.run_entry(self.output / self.manifest["formats"]["pyz"])
         prefix = self.root / "managed ' prefix"
         plan = installer.Planner(prefix)
@@ -169,7 +169,7 @@ class DeliveryRC3Tests(unittest.TestCase):
         self.assertEqual(control.returncode, 0, control.stderr)
         self.assertTrue(marker.exists(), "unisolated hook positive control must actually execute")
         marker.unlink()
-        for entry in (self.source / "disktest.py", self.output / self.manifest["formats"]["pyz"]):
+        for entry in (self.source / "run.py", self.output / self.manifest["formats"]["pyz"]):
             result = self.run_entry(entry, [], environment)
             self.assertEqual(result.returncode, 0, result.stderr)
             self.assertFalse(marker.exists())
@@ -182,7 +182,7 @@ class DeliveryRC3Tests(unittest.TestCase):
         self.assertEqual(control.returncode, 0, control.stderr)
         self.assertEqual(marker.read_text(), "pth")
         marker.unlink()
-        result = self.run_entry(self.source / "disktest.py", [], environment, str(interpreter))
+        result = self.run_entry(self.source / "run.py", [], environment, str(interpreter))
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertFalse(marker.exists())
 
@@ -191,7 +191,7 @@ class DeliveryRC3Tests(unittest.TestCase):
         engine = self.source / "source/disktest/engine.py"
         engine.write_text("open(%r, 'w').write('bad')\n" % str(marker) + engine.read_text())
         self.source.chmod(0o777)
-        result = self.run_entry(self.source / "disktest.py", [])
+        result = self.run_entry(self.source / "run.py", [])
         if os.geteuid() == 0:
             self.assertEqual(result.returncode, 125, result.stderr)
             self.assertFalse(marker.exists())

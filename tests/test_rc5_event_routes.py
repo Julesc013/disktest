@@ -16,7 +16,7 @@ ROOT = Path(__file__).resolve().parents[1]
 
 def invoke(args, cwd):
     return subprocess.run(
-        [sys.executable, "-I", "-S", "-B", str(ROOT / "disktest.py")] + list(args),
+        [sys.executable, "-I", "-S", "-B", str(ROOT / "run.py")] + list(args),
         cwd=str(cwd), text=True, capture_output=True, timeout=60)
 
 

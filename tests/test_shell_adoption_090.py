@@ -24,7 +24,7 @@ class ShellAdoptionTests(InstallFixture):
         super().setUp()
         self.source = self.root / 'source'
         (self.source / 'tools').mkdir(parents=True)
-        (self.source / 'disktest.py').write_text("VERSION='0.9.0'\nimport sys,json\nprint('ENGINE:'+json.dumps(sys.argv[1:]),flush=True)\nsys.exit(7)\n")
+        (self.source / 'run.py').write_text("VERSION='0.9.0'\nimport sys,json\nprint('ENGINE:'+json.dumps(sys.argv[1:]),flush=True)\nsys.exit(7)\n")
         shutil.copyfile(ROOT / 'tools/disktest_launcher.py', self.source / 'tools/disktest_launcher.py')
         shutil.copyfile(ROOT / "source/disktest/inventory_custody.py", self.source / "tools/inventory_custody.py")
         self.startup = self.root / 'startup with spaces'

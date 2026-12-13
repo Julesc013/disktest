@@ -99,7 +99,7 @@ def _extract_members(archive, destination, version):
         if total > MAX_SOURCE_BYTES:
             raise ValueError("Expanded source archive exceeds bound")
         files[entry.name] = archive.extractfile(entry).read()
-    if not all(prefix + "/" + n in files for n in ("pyproject.toml", "PKG-INFO", "disktest_build.py", "disktest.py")):
+    if not all(prefix + "/" + n in files for n in ("pyproject.toml", "PKG-INFO", "disktest_build.py", "run.py")):
         raise ValueError("Incomplete source archive")
     destination.mkdir(mode=0o700)
     for name, data in files.items():

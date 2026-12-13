@@ -193,7 +193,7 @@ def qualify(assets, lane, image_id):
             raise ValueError("The install preview wrote to its prefix")
         command(install + ["--apply"])
         routes = {}
-        for route, entry in (("source", python + [source / "disktest.py"]),
+        for route, entry in (("source", python + [source / "run.py"]),
                              ("pyz", python + [portable]), ("managed", [prefix / "bin/disktest"])):
             reported = command(entry + ["--version"]).strip()
             if reported != "disktest " + version:

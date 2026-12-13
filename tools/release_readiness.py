@@ -230,7 +230,8 @@ def tracked_version(root, entries):
     # paths, and feed the common literal parser bytes from a safe regular-file
     # read. Never follow an unchecked runtime metadata symlink or FIFO.
     name = ("source/disktest/version.py" if "source/disktest/engine.py" in entries else
-            "disktest_core/version.py" if "disktest_core/engine.py" in entries else "disktest.py")
+            "disktest_core/version.py" if "disktest_core/engine.py" in entries else
+            "run.py" if "run.py" in entries else "disktest.py")
     require(name in entries, "Authored release version is not tracked")
     unused, raw = read_tracked(Path(root).resolve(), name, entries[name], retain=True)
     try:

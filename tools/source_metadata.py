@@ -62,8 +62,11 @@ def runtime_declarations(script):
 def runtime_files(root):
     """All application imports/resources, excluding caches and development tooling."""
     root = Path(root)
-    files = [root / "disktest.py"]
     package = package_directory(root)
+    legacy = (root / "disktest.py").is_file()
+    if legacy and ((root / "run.py").exists() or (root / "source/disktest").exists()):
+        raise RuntimeError("Ambiguous runtime entry points")
+    files = [root / ("disktest.py" if legacy else "run.py")]
     if package.exists():
         if package.is_symlink() or not package.is_dir():
             raise RuntimeError("Runtime package must be an ordinary directory")

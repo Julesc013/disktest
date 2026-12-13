@@ -91,7 +91,7 @@ class ControlGalleryVerificationTests(unittest.TestCase):
         if self.root.exists():
             shutil.rmtree(self.root)
         self.root.mkdir()
-        files = {'disktest.py': '# synthetic launcher; never execute\n',
+        files = {'run.py': '# synthetic launcher; never execute\n',
                  'source/disktest/__init__.py': '',
                  'source/disktest/version.py': 'VERSION = ' + repr(version) + '\n',
                  'source/disktest/engine.py': 'raise RuntimeError("fixture must not execute")\n'}

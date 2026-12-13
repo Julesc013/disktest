@@ -137,7 +137,7 @@ def input_hash_groups(before):
                                if name.startswith("tools/") and name.endswith((".py", ".sh"))},
         "document_hashes": {name: digest for name, digest in before.items() if name.startswith("docs/")},
         "fixture_and_config_hashes": {name: digest for name, digest in before.items()
-                                      if name != "disktest.py" and not name.endswith(".py")
+                                      if name != "run.py" and not name.endswith(".py")
                                       and not name.startswith(("docs/", "source/disktest/", "tools/"))},
     }
 
@@ -194,7 +194,7 @@ def main():
         "test_outcomes_complete_and_unique": complete,
         "suite_successful": result.wasSuccessful(),
         "source_tests_and_fixtures_unchanged": unchanged,
-        "source_sha256": before["disktest.py"],
+        "source_sha256": before["run.py"],
         **input_hash_groups(before),
         "changed_files": sorted(name for name in set(before) | set(after)
                                 if before.get(name) != after.get(name)),

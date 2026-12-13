@@ -3,7 +3,7 @@
 
 Every CLI case includes --simulate: no live hardware command is authorized.
 Optional --native adds Runner captures on disposable regular files (8 MiB).
-Pillow is development-only. Runtime disktest.py remains standard-library only.
+Pillow is development-only. Runtime run.py remains standard-library only.
 Rendered cells come exclusively from recorded PTY bytes, never invented output.
 """
 import argparse
@@ -32,7 +32,7 @@ import generate_mock_buffers as old_gallery
 from generate_previews_06 import TerminalCells, replay, BACKGROUND, FOREGROUND, FONT_ROOT, COLORS, BRIGHT
 
 ROOT = Path(__file__).resolve().parents[1]
-SCRIPT = ROOT / 'disktest.py'
+SCRIPT = ROOT / 'run.py'
 DEST = ROOT / 'previews_07'
 ANSI = re.compile(r'\x1b\[[?0-9;]*[A-Za-z]')
 BASE_PROMPT_PATTERN = old_gallery.PROMPT_LABEL.pattern
@@ -65,7 +65,7 @@ CASES = {
 
 
 def load_runtime():
-    if SCRIPT == ROOT / 'disktest.py':
+    if SCRIPT == ROOT / 'run.py':
         if str(ROOT) not in sys.path:
             sys.path.insert(0, str(ROOT))
             sys.path.insert(0, str(ROOT / "source"))
@@ -267,7 +267,7 @@ def capture_case(name, case, runtime):
     (DEST/(name+'.ansi.txt')).write_bytes(raw)
     heading=('ACTUAL EXECUTABLE OUTPUT / SYNTHETIC HARDWARE\n'
              'No live disk command was executed. Native device replies are deterministic fixtures.\n'
-             'The procedure, decisions, UI and verdict below were produced by disktest.py.\n'
+             'The procedure, decisions, UI and verdict below were produced by run.py.\n'
              'Command: '+shlex.join(args)+'\n\n')
     (DEST/(name+'.txt')).write_text(heading+plain+'\nPROCESS EXIT STATUS: '+str(code)+'\n',encoding='utf-8')
     frames.append(('conclusion',len(raw),'Conclusion / next action'))

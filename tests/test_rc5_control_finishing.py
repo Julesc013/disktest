@@ -48,7 +48,7 @@ class ControlPTY:
         self.buffer = b''
         self.status = None
         self.eof = False
-        entry = [sys.executable, '-I', '-S', '-B', str(ROOT / 'disktest.py')]
+        entry = [sys.executable, '-I', '-S', '-B', str(ROOT / 'run.py')]
         if fixture_source is not None:
             entry = [sys.executable, '-I', '-S', '-B', '-c', fixture_source]
         with self.machine.open('wb') as output:

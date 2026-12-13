@@ -55,7 +55,7 @@ class JournalBoundaryRC5(unittest.TestCase):
 
     def test_noninteractive_directory_only_explicit_path_holds_before_selection(self):
         path = self.root / "absent-directory"
-        command = [sys.executable, "-I", "-S", "-B", str(ROOT / "disktest.py"),
+        command = [sys.executable, "-I", "-S", "-B", str(ROOT / "run.py"),
                    "inspect", "--simulate", "sata-ssd", "--log", str(path) + "/"]
         result = subprocess.run(command, capture_output=True, text=True, timeout=30, cwd=self.root)
         self.assertEqual(result.returncode, 2, result.stdout + result.stderr)
@@ -156,7 +156,7 @@ class JournalBoundaryRC5(unittest.TestCase):
 
     def test_post_close_machine_receipt_is_outside_the_retained_file(self):
         path = self.root / "closed.jsonl"
-        command = [sys.executable, "-I", "-S", "-B", str(ROOT / "disktest.py"), "inspect",
+        command = [sys.executable, "-I", "-S", "-B", str(ROOT / "run.py"), "inspect",
                    "--simulate", "sata-ssd", "--log", str(path), "--log-level", "debug", "--output", "debug"]
         process = subprocess.run(command, capture_output=True, text=True, timeout=30, cwd=self.root)
         self.assertEqual(process.returncode, 0, process.stderr)
@@ -201,7 +201,7 @@ class JournalBoundaryRC5(unittest.TestCase):
 
     def test_target_free_scope_records_actual_mount_and_owner(self):
         path = self.root / "doctor.jsonl"
-        process = subprocess.run([sys.executable, "-I", "-S", "-B", str(ROOT / "disktest.py"),
+        process = subprocess.run([sys.executable, "-I", "-S", "-B", str(ROOT / "run.py"),
                    "doctor", "--json", "--log", str(path), "--log-level", "debug"], capture_output=True, text=True,
                    timeout=30, cwd=self.root)
         self.assertEqual(process.returncode, 0, process.stderr)

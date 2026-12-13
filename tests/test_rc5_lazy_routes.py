@@ -21,7 +21,7 @@ print('EXECUTOR_IMPORTED', 'disktest.execution_flow' in sys.modules)
 print('EXTERNAL_PROVIDER_IMPORTED', 'disktest.inventory_custody' in sys.modules)
 """
         result = subprocess.run([sys.executable, "-I", "-S", "-B", "-c", program,
-            str(ROOT / "disktest.py"), *arguments], text=True, capture_output=True, timeout=20)
+            str(ROOT / "run.py"), *arguments], text=True, capture_output=True, timeout=20)
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn("EXECUTOR_IMPORTED " + str(expected_module), result.stdout)
         self.assertIn("EXTERNAL_PROVIDER_IMPORTED False", result.stdout)

@@ -301,7 +301,7 @@ def main():
     if runtime_binding(ROOT) != before or any(digest(ROOT / name) != value for name, value in inputs.items()):
         raise RuntimeError('Runtime or capture inputs changed; retain as exploratory only and regenerate')
     manifest = {'schema_version': 2 if args.text_only else 1, **before, 'generator_inputs': inputs,
-                'program_version': runtime_declarations(ROOT / 'disktest.py')['VERSION'],
+                'program_version': runtime_declarations(ROOT / 'run.py')['VERSION'],
                 'captured_at': datetime.datetime.now(datetime.timezone.utc).isoformat(),
                 'method': 'Actual PTY bytes, product debug journals and separate machine JSONL, replayed into terminal cells',
                 'scope': 'Supplementary native-control gallery; not all registered screens',

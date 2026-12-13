@@ -37,7 +37,7 @@ in this attachment; publication does not pretend to recover those raw buffers.
     from qualify_software083 import build_report
     from profile_release083 import verify_report
     from validate_cli08 import EXPECTED, runtime_metadata
-    source_hash = digest((root / "disktest.py").read_bytes())
+    source_hash = digest((root / "run.py").read_bytes())
     require(isinstance(record, dict) and record.get("schema") in (2, 3) and
             record.get("version") == version and record.get("commit") == commit and
             record.get("runtime_sha256") == source_hash and
@@ -51,7 +51,7 @@ in this attachment; publication does not pretend to recover those raw buffers.
     interpreters = record.get("interpreters")
     require(isinstance(interpreters, dict) and set(interpreters) == set(required_python(version)),
             "Validation must contain the complete release interpreter matrix")
-    declared_version, scenarios = runtime_metadata(root / "disktest.py")
+    declared_version, scenarios = runtime_metadata(root / "run.py")
     require(declared_version == version, "Runtime version changed during validation")
     lanes = dict(interpreters)
     preview = preview_lane(version)
@@ -134,7 +134,7 @@ def local_release(root, directory, commit, notes):
     require(isinstance(commit, str) and re.fullmatch(r"[0-9a-f]{40}", commit),
             "The exact 40-character release commit is required")
     clean_snapshot(root, commit)
-    version = runtime_declarations(root / "disktest.py")["VERSION"]
+    version = runtime_declarations(root / "run.py")["VERSION"]
     notes = Path(notes).resolve()
     expected_notes = root / "docs" / ("RELEASE_" + version + ".md")
     require(notes == expected_notes, "Release notes must be the committed document for this version")

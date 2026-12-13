@@ -392,7 +392,7 @@ class CurrentLocalPreflightTests(unittest.TestCase):
         self.git("init", "-q")
         self.git("config", "user.name", "Synthetic Publication Test")
         self.git("config", "user.email", "publication@example.invalid")
-        (self.root / "disktest.py").write_text('VERSION = "0.8.3"\n')
+        (self.root / "run.py").write_text('VERSION = "0.8.3"\n')
         (self.root / "README.md").write_text("Synthetic package fixture\n")
         (self.root / "docs").mkdir()
         self.notes = self.root / "docs/RELEASE_0.8.3.md"
@@ -429,7 +429,7 @@ class CurrentLocalPreflightTests(unittest.TestCase):
         self.assertEqual(package["commit"], self.commit)
 
     def test_real_rc2_preflight_uses_requested_display_title_and_semantic_tag(self):
-        (self.root / "disktest.py").write_text('VERSION = "0.9.0-rc.2"\n')
+        (self.root / "run.py").write_text('VERSION = "0.9.0-rc.2"\n')
         previous = self.notes
         self.notes = self.root / "docs/RELEASE_0.9.0-rc.2.md"
         previous.rename(self.notes)
@@ -476,7 +476,7 @@ class CurrentLocalPreflightTests(unittest.TestCase):
                    "sha256": publication.digest(self.archive.read_bytes()),
                    "commit": self.commit, "tree": self.manifest["tree"]}
         base = {"schema": 2, "version": "0.8.3", "commit": self.commit,
-                "runtime_sha256": publication.digest((self.root / "disktest.py").read_bytes()),
+                "runtime_sha256": publication.digest((self.root / "run.py").read_bytes()),
                 "physical_qualification_performed": False, "package": package, "interpreters": {}}
         for field, value in (("schema", 1), ("version", "0.8.2"), ("commit", "b" * 40),
                              ("runtime_sha256", "0" * 64), ("package", {}),

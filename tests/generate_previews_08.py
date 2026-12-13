@@ -93,7 +93,7 @@ def capture_inputs():
 def write_index(destination, manifest):
     version = manifest['program_version']
     description = (
-        'These screens replay real PTY bytes emitted by disktest.py. Hardware '
+        'These screens replay real PTY bytes emitted by run.py. Hardware '
         'replies in the main cases are synthetic. Optional native cases use '
         'disposable regular files. They do not establish hardware qualification.'
     )

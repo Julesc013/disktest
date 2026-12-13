@@ -73,7 +73,7 @@ class ValidationLaneTests(unittest.TestCase):
     def test_publisher_independently_rejects_required_subset_and_missing_preview(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
-            source = root / "disktest.py"
+            source = root / "run.py"
             source.write_text("fixture\n")
             version, commit, package = self.version, "a" * 40, {"fixture": True}
             record = {"schema": 3, "version": version, "commit": commit,

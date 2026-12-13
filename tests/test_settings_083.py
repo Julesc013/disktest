@@ -81,7 +81,7 @@ class SettingsSchemaTests(unittest.TestCase):
             path = Path(directory) / "preferences.json"
             path.write_text(json.dumps({"schema_version": 1, "preferences": {"read_depth": 8}}))
             for options in (["--read-depth", "8"], ["--preferences-file", str(path)]):
-                result = subprocess.run([sys.executable, str(ROOT / "disktest.py"),
+                result = subprocess.run([sys.executable, str(ROOT / "run.py"),
                     "--simulate", "sata-ssd", "--plan-only", "--no-log", "--color", "never",
                     "--step-param", "read.read_engine=psync"] + options,
                     text=True, capture_output=True, timeout=20)
@@ -231,7 +231,7 @@ class ReviewJourneyTests(unittest.TestCase):
                                 self.assertIn(step.title, " ".join(output.split()))
 
     def journey(self, answers):
-        result = subprocess.run([sys.executable, str(ROOT / "disktest.py"),
+        result = subprocess.run([sys.executable, str(ROOT / "run.py"),
             "--simulate", "sata-hdd", "--interactive", "--no-log",
             "--output", "readable", "--color", "never"], input="\n".join(answers) + "\n",
             text=True, capture_output=True, timeout=20,

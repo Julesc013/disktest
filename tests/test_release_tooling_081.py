@@ -19,7 +19,7 @@ class RuntimeMetadataTests(unittest.TestCase):
             return tool.runtime_metadata(path)
 
     def test_actual_dictionary_registry_is_accepted(self):
-        version, scenarios = tool.runtime_metadata(ROOT / 'disktest.py')
+        version, scenarios = tool.runtime_metadata(ROOT / 'run.py')
         self.assertIsInstance(version, str)
         self.assertEqual(set(scenarios), set(tool.EXPECTED))
 

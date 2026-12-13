@@ -442,8 +442,8 @@ def verify_report(root, report, require_applied=False):
     require(isinstance(report, dict) and report.get("schema_version") == 3 and
             report.get("report_type") == "synthetic_process_performance" and report.get("status") in ("passed", "failed"),
             "Expected a schema-3 performance receipt")
-    current = (root / "disktest.py").read_bytes()
-    require(report.get("version") == literal_version(metadata_sources(root / "disktest.py")[0].read_bytes()),
+    current = (root / "run.py").read_bytes()
+    require(report.get("version") == literal_version(metadata_sources(root / "run.py")[0].read_bytes()),
             "Performance receipt version differs from the runtime")
     verify_runtime_binding(report, root, require)
     require(report.get("source_sha256") == digest(current), "Runtime changed since profiling")
@@ -474,12 +474,12 @@ def verify_report(root, report, require_applied=False):
     for row, expected in zip(rows, CASES):
         require(isinstance(row, dict) and row.get("id") == expected["id"] and
                 row.get("synthetic_scenario") == expected["scenario"] and
-                row.get("arguments") == command_for(Path("disktest.py"), expected)[5:] and
+                row.get("arguments") == command_for(Path("run.py"), expected)[5:] and
                 row.get("expected_exit") == expected["exit"] and row.get("expected_text") == list(expected["required"]),
                 "Performance case arguments/expectation changed")
         if comparable:
             require(row.get("arguments_by_source") == {
-                role: recording_arguments(Path("disktest.py"), expected, role, True, baseline_internal=text_transcripts(baseline["version"]))[5:]
+                role: recording_arguments(Path("run.py"), expected, role, True, baseline_internal=text_transcripts(baseline["version"]))[5:]
                 for role in ("baseline", "current")}, "Different raw recording arguments")
         expected_checks = set(validate_output(expected, {"actual_exit": expected["exit"],
             "timed_out": False, "output_complete": True}, "", ""))
@@ -556,8 +556,8 @@ def profile(root, reference=DEFAULT_BASELINE, repeats=10, timeout=30, apply_gate
         raise ProfileError("Per-process timeout must be from 1 through 120 seconds")
     if apply_gates and repeats < MIN_GATE_REPEATS:
         raise ProfileError("Applied performance gates require at least ten repetitions")
-    current = (root / "disktest.py").read_bytes()
-    version = literal_version(metadata_sources(root / "disktest.py")[0].read_bytes())
+    current = (root / "run.py").read_bytes()
+    version = literal_version(metadata_sources(root / "run.py")[0].read_bytes())
     runtime_before = runtime_binding(root)
     baseline = baseline_source(root, reference)
     harness_path = Path(__file__).resolve()
@@ -572,7 +572,7 @@ def profile(root, reference=DEFAULT_BASELINE, repeats=10, timeout=30, apply_gate
         for label, files in (("baseline", baseline["files"]), ("current", current_files)):
             directory = Path(temporary) / label
             directory.mkdir()
-            paths[label] = directory / "disktest.py"
+            paths[label] = directory / ("run.py" if label == "current" else "disktest.py")
             for name, data in files.items():
                 destination = directory / name
                 destination.parent.mkdir(parents=True, exist_ok=True)
@@ -606,14 +606,14 @@ def profile(root, reference=DEFAULT_BASELINE, repeats=10, timeout=30, apply_gate
             # Actual commands refer to removed temporary paths. Preserve portable
             # source roles plus their exact hashes instead of stale path names.
             rows.append({"id": case["id"], "synthetic_scenario": case["scenario"],
-                "arguments": command_for(Path("disktest.py"), case)[5:],
+                "arguments": command_for(Path("run.py"), case)[5:],
                 "expected_exit": case["exit"], "expected_text": list(case["required"]),
                 "warmups": warmups, "samples": samples, "summary": summary, "comparison": comparison})
             if comparable:
-                rows[-1]["arguments_by_source"] = {role: recording_arguments(Path("disktest.py"), case, role, True, baseline_internal=text_transcripts(baseline["version"]))[5:] for role in ("baseline", "current")}
+                rows[-1]["arguments_by_source"] = {role: recording_arguments(Path("run.py"), case, role, True, baseline_internal=text_transcripts(baseline["version"]))[5:] for role in ("baseline", "current")}
         copies_unchanged = (runtime_binding(paths["baseline"].parent) == baseline["binding"]
                             and runtime_binding(paths["current"].parent) == runtime_before)
-    source_unchanged = (digest((root / "disktest.py").read_bytes()) == digest(current)
+    source_unchanged = (digest((root / "run.py").read_bytes()) == digest(current)
                         and runtime_binding(root) == runtime_before)
     harness_unchanged = digest(harness_path.read_bytes()) == harness_hash
     success = source_unchanged and harness_unchanged and copies_unchanged and all(

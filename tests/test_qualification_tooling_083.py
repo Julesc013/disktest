@@ -24,7 +24,7 @@ class QualificationReceiptTests(unittest.TestCase):
         self.directory = tempfile.TemporaryDirectory(prefix="disktest-qualification-test-")
         self.addCleanup(self.directory.cleanup)
         self.root = Path(self.directory.name)
-        self.write("disktest.py", 'VERSION = "0.8.3"\n')
+        self.write("run.py", 'VERSION = "0.8.3"\n')
         # These miniature declared test methods deliberately do no work. Their
         # invented outcomes exist solely to test the receipt verifier's rules.
         methods = defaultdict(lambda: defaultdict(set))
@@ -55,7 +55,7 @@ class QualificationReceiptTests(unittest.TestCase):
             "schema": 2, "status": "passed", "suite_successful": True,
             "source_tests_and_fixtures_unchanged": True,
             "test_outcomes_complete_and_unique": True,
-            "source_sha256": qualification.sha(self.root / "disktest.py"),
+            "source_sha256": qualification.sha(self.root / "run.py"),
             "failure_entries": 0, "error_entries": 0, "unexpected_successes": [],
             "test_methods_run": len(ids),
             "test_outcomes": [{"test_id": name, "status": "passed"} for name in ids],
@@ -121,7 +121,7 @@ class QualificationReceiptTests(unittest.TestCase):
                 self.build(receipt)
 
     def test_stale_runtime_tests_tools_or_template_cannot_reuse_receipt(self):
-        paths = ("disktest.py", next(iter(self.receipt["test_source_hashes"])),
+        paths = ("run.py", next(iter(self.receipt["test_source_hashes"])),
                  "tools/qualification_catalog.py", qualification.TEMPLATE)
         for name in paths:
             original = (self.root / name).read_text()

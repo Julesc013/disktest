@@ -305,7 +305,7 @@ def verify(directory, root=ROOT):
         if not condition:
             raise ValueError(message)
     verify_runtime_binding(report, root, require)
-    version, scenarios = runtime_metadata(root / 'disktest.py')
+    version, scenarios = runtime_metadata(root / 'run.py')
     expected = {(s, level, level) for s in scenarios for level in LEVELS}
     expected |= {(REPRESENTATIVE, display, log) for display in LEVELS for log in LEVELS}
     rows = report['cases']
@@ -333,7 +333,7 @@ def capture(directory, selected, workers=8, cross=True):
     if any(directory.iterdir()):
         raise ValueError('Use a fresh transcript destination')
     before = runtime_binding(ROOT)
-    version, scenarios = runtime_metadata(ROOT / 'disktest.py')
+    version, scenarios = runtime_metadata(ROOT / 'run.py')
     targets = set(selected or scenarios)
     if not targets <= set(scenarios):
         raise ValueError('Unknown synthetic scenario')
@@ -346,7 +346,7 @@ def capture(directory, selected, workers=8, cross=True):
         folder = directory / name / ('display-' + display + '_log-' + log)
         folder.mkdir(parents=True)
         log_path = folder / ('activity.jsonl' if log == 'debug' else 'activity.log')
-        argv = [sys.executable, '-I', '-S', '-B', str(ROOT / 'disktest.py'), '--simulate', name,
+        argv = [sys.executable, '-I', '-S', '-B', str(ROOT / 'run.py'), '--simulate', name,
                 '--yes', '--job-checked', '--allow-destructive', '--accept-optional-smart-gap',
                 '--color', 'never', '--progress', 'plain', '--output', display, '--log-level', log]
         if log != 'none':

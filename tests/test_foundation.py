@@ -124,7 +124,7 @@ class ParsingTests(unittest.TestCase):
 
     def test_python38_syntax(self):
         # Syntax compatibility only; actual runtime in this test environment is separately reported.
-        ast.parse((ROOT / "disktest.py").read_text(), feature_version=(3, 8))
+        ast.parse((ROOT / "run.py").read_text(), feature_version=(3, 8))
 
     def test_progress_estimate_requires_observations_and_keeps_exact_totals(self):
         self.assertIn("ETA unknown", text_formatting.progress_text(0, 1024))

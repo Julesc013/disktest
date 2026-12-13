@@ -57,7 +57,7 @@ class ReleaseReadinessTests(unittest.TestCase):
 
     def prepare(self, version):
         self.version = version
-        self.write("disktest.py", 'VERSION = "%s"\n' % version)
+        self.write("run.py", 'VERSION = "%s"\n' % version)
         runtime_digest = readiness.runtime_binding(self.root)["runtime_tree_sha256"]
         rows = []
         for gate in readiness.required_gates(version):
@@ -213,7 +213,7 @@ class ReleaseReadinessTests(unittest.TestCase):
             self.check()
         self.seal()
         old = self.record["source"]
-        os.chmod(str(self.root / "disktest.py"), 0o755)
+        os.chmod(str(self.root / "run.py"), 0o755)
         self.commit()
         self.assertNotEqual(old, readiness.reviewed_inputs(self.root)[0])
         self.seal()
@@ -283,7 +283,7 @@ class ReleaseReadinessTests(unittest.TestCase):
 
     def test_tracked_symlink_is_rejected_even_after_commit(self):
         (self.root / "README.md").unlink()
-        (self.root / "README.md").symlink_to("disktest.py")
+        (self.root / "README.md").symlink_to("run.py")
         self.commit()
         with self.assertRaisesRegex(readiness.ReadinessError, "Nonregular tracked"):
             readiness.reviewed_inputs(self.root)
@@ -295,7 +295,7 @@ class ReleaseReadinessTests(unittest.TestCase):
             readiness.reviewed_inputs(self.root)
 
     def test_metadata_symlink_and_fifo_are_rejected_before_parser_or_cli_version_read(self):
-        path = self.root / "disktest.py"
+        path = self.root / "run.py"
         for kind in ("symlink", "fifo"):
             with self.subTest(kind=kind):
                 path.unlink()

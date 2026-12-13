@@ -19,7 +19,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output", required=True, type=Path)
     args = parser.parse_args()
-    report = {"version": version.VERSION, "source_sha256": hashlib.sha256((ROOT / "disktest.py").read_bytes()).hexdigest(),
+    report = {"version": version.VERSION, "source_sha256": hashlib.sha256((ROOT / "run.py").read_bytes()).hexdigest(),
               "scope": "Five anonymized captured responses in synthetic Linux state; explicit synthetic unavailable response for an uncaptured alternate; 22 conditional planner projections; three explicitly conditional final assessments from recorded text; no hardware workload or qualification",
               "raw_replays": [replay_capture(row) for row in REPLAY["raw_discovery_replays"]],
               "conditional_projections": [], "kernel_replay": [],

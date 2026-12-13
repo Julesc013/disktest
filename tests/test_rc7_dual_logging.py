@@ -31,7 +31,7 @@ class DualJournalCLI(unittest.TestCase):
         self.env = dict(os.environ, XDG_STATE_HOME=str(self.state))
 
     def invoke(self, *args):
-        return subprocess.run([sys.executable, "-I", "-S", "-B", str(ROOT / "disktest.py"), *args],
+        return subprocess.run([sys.executable, "-I", "-S", "-B", str(ROOT / "run.py"), *args],
                               env=self.env, cwd=self.root, capture_output=True, text=True, timeout=40)
 
     def internal(self):

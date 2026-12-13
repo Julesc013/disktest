@@ -90,7 +90,7 @@ class ActivityLifecycleTests(unittest.TestCase):
     def test_actual_synthetic_cli_every_attempt_has_one_terminal_and_conditional_not_attempted(self):
         for scenario in ("sas-hdd", "identity-change"):
             with self.subTest(scenario=scenario):
-                run = subprocess.run([sys.executable, "-B", str(ROOT / "disktest.py"),
+                run = subprocess.run([sys.executable, "-B", str(ROOT / "run.py"),
                     "--simulate", scenario, "--job-checked", "--allow-destructive", "--yes",
                     "--output", "debug", "--no-log"], text=True, capture_output=True, timeout=30)
                 records = [json.loads(line) for line in run.stdout.splitlines()]

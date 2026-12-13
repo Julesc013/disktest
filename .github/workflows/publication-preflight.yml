@@ -41,7 +41,7 @@ jobs:
           from publish_historical import GitHubCLI, release_record, verify_release_access
           from validate_cli08 import runtime_metadata
           repository = os.environ["GH_REPO"]
-          version, _ = runtime_metadata(Path("disktest.py"))
+          version, _ = runtime_metadata(Path("run.py"))
           tag = "v" + version
           client = GitHubCLI()
           repo = client.api("repos/" + repository)

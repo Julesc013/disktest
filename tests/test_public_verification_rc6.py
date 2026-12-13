@@ -199,7 +199,7 @@ class PublicVerificationRC6Tests(unittest.TestCase):
                 with self.subTest(change=change), mock.patch.dict(row, change):
                     with self.assertRaises(verification.PublicationError):
                         verification.preserve_previous(self.client, repository, receipt)
-            comparison["files"].append({"filename": "disktest.py", "status": "modified", "sha": "1" * 40})
+            comparison["files"].append({"filename": "run.py", "status": "modified", "sha": "1" * 40})
             with self.assertRaises(verification.PublicationError):
                 verification.preserve_previous(self.client, repository, receipt)
 
@@ -225,10 +225,10 @@ class PublicVerificationRC6Tests(unittest.TestCase):
                     dict(good, ahead_by=True), dict(good, behind_by=True),
                     dict(good, total_commits=True), dict(good, total_commits=2),
                     dict(good, files=[]), dict(good, files=None), dict(good, files=[None]),
-                    dict(good, files=[{"filename": "disktest.py", "status": "modified", "sha": "1" * 40}]),
-                    dict(good, files=good["files"] + [{"filename": "disktest.py", "status": "modified", "sha": "2" * 40}]),
+                    dict(good, files=[{"filename": "run.py", "status": "modified", "sha": "1" * 40}]),
+                    dict(good, files=good["files"] + [{"filename": "run.py", "status": "modified", "sha": "2" * 40}]),
                     dict(good, files=[dict(good["files"][0], status="renamed")]),
-                    dict(good, files=[dict(good["files"][0], previous_filename="disktest.py")]),
+                    dict(good, files=[dict(good["files"][0], previous_filename="run.py")]),
                     dict(good, files=[dict(good["files"][0], sha="invalid")]))
         for comparison in variants:
             with self.subTest(comparison=comparison):

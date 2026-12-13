@@ -84,7 +84,7 @@ def absolute_from(base, value):
 
 def load_config(path=None):
     base = Path(__file__).resolve().parent.parent
-    data = {"schema": SCHEMA, "engine": str(base / "disktest.py"),
+    data = {"schema": SCHEMA, "engine": str(base / "run.py"),
             "interpreter": sys.executable, "inventory": False, "core_inventory": "auto",
             "inventory_seconds": 10.0, "provider": None}
     if path is None:

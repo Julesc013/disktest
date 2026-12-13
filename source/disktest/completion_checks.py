@@ -10,6 +10,26 @@ from . import runtime_errors
 from . import surface_recovery
 
 
+def verify_selection(decision, step, reviewed, settled, completed, restricted, current_post):
+    """Reject an impossible proposal without choosing a replacement action."""
+    pending = set(reviewed) - settled
+    if (step.key not in pending or set(step.after) - settled
+            or step.key != "baseline" and "baseline" in pending
+            or step.key == "teardown" and pending.intersection(("front", "filesystem"))
+            or step.key == "post" and pending - {"post", "remove"}
+            or step.key == "remove" and pending - {"remove"}):
+        raise runtime_errors.SupervisionError("A required earlier operation is still pending")
+    restricted_step = restricted is not None and (step.key not in restricted or step.mutation)
+    missing = tuple(key for key in step.depends_on if key not in completed)
+    if step.key == "remove" and ("post" not in completed or not current_post):
+        missing += ("post",)
+    if decision.action == "blocked":
+        if not restricted_step and (not missing or missing != decision.reasons or pending.intersection(missing)):
+            raise runtime_errors.SupervisionError("Unsubstantiated omission of approved work")
+    elif restricted_step or missing:
+        raise runtime_errors.SupervisionError("Action lacks independent prerequisite proof")
+
+
 def final_observation_order(observations, source_id, *, detached=False):
     """Return one-based receipt positions. Passive queries do not reopen post."""
     last = position = 0

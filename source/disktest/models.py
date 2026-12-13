@@ -428,3 +428,4 @@ class Step:
     reason: str = ""
     handler: str = ""
     condition: str = ""
+    after: Tuple[str, ...] = ()

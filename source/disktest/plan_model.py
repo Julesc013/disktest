@@ -549,7 +549,8 @@ def operation_states(device, config, policy=None):
     policy = policy or derive_policy(device, config)
     if policy.profile == "inventory":
         return [models.Step("baseline", "Collect supported identity, capacity and diagnostics", required=True),
-                models.Step("post", "Report restrictions and observed health; no qualification", required=True)]
+                models.Step("post", "Report restrictions and observed health; no qualification", required=True,
+                            after=("baseline",))]
     defaults = _default_operation_keys(device, config, policy)
     required = plan_requirements(device, config, policy)
     selected = {key for key in defaults if config.step_overrides.get(key, "auto") != "off"}
@@ -632,6 +633,9 @@ def operation_states(device, config, policy=None):
             missing = [key for key in row.depends_on if by_key[key].state != "ON"]
             if missing:
                 row.state, row.reason = "OFF", "requires " + ", ".join(missing)
+    for row in rows:
+        if row.state == "ON":
+            row.after = tuple(key for key in operation_catalog.SETTLE_AFTER[row.key] if by_key[key].state == "ON")
     return rows
 
 

@@ -2,6 +2,8 @@
 from dataclasses import dataclass
 from typing import Tuple
 
+from . import operation_catalog
+
 
 @dataclass(frozen=True)
 class Decision:
@@ -22,23 +24,18 @@ def select(plan, settled, proved, *, host_pass=False, active=False, fence="",
         return Decision("settle")
     if fence:
         return Decision("prohibited", "post", (fence,))
-    pending = {step.key: step for step in plan if step.key not in settled}
-    if observe_only:
-        pending = {key: row for key, row in pending.items() if key == "post"}
+    reviewed = {step.key: step for step in plan}
+    if len(reviewed) != len(plan) or reviewed.keys() - operation_catalog.OPERATION_BY_KEY.keys():
+        return Decision("conflict", reasons=("invalid operation identity",))
+    pending = {key: reviewed[key] for key in operation_catalog.OPERATION_BY_KEY
+               if key in reviewed and key not in settled and (not observe_only or key == "post")}
     for key, step in pending.items():
-        if key == "post" and pending.keys() - {"post", "remove"}:
-            continue
-        if key == "remove" and pending.keys() - {"remove"}:
+        if any(previous in pending for previous in step.after):
             continue
         if restricted_to is not None and (key not in restricted_to or step.mutation):
             return Decision("blocked", key, ("confirmed media finding restricts work to approved diagnostics",))
-        if key == "teardown" and pending.keys() & {"front", "filesystem"}:
-            continue
-        if key == "long" and step.condition:
-            if pending.keys() & {"zero", "read", "compare"}:
-                continue
-            if host_pass:
-                return Decision("not-needed", key, ("host-coverage-complete",))
+        if key == "long" and step.condition and host_pass:
+            return Decision("not-needed", key, ("host-coverage-complete",))
         if any(dep in pending for dep in step.depends_on):
             continue
         missing = tuple(dep for dep in step.depends_on if dep not in proved)

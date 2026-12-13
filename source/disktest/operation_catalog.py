@@ -53,6 +53,18 @@ OPERATIONS = (
 OPERATION_BY_KEY = {item.key: item for item in OPERATIONS}
 
 
+# These are settlement barriers, independent of successful proof. The two
+# scratch consumers may settle independently. Cleanup waits for both, even
+# when a consumer failed. Host proof precedes fallback and final effects.
+PHASES = (("baseline",), ("short",), ("prepare",), ("front", "filesystem"),
+          ("teardown",), ("zero",), ("compare",), ("tail",), ("read",),
+          ("long",), ("discard",), ("post",), ("remove",))
+SETTLE_AFTER = {key: tuple(other for earlier in PHASES[:index] for other in earlier)
+                for index, phase in enumerate(PHASES) for key in phase}
+if tuple(SETTLE_AFTER) != tuple(OPERATION_BY_KEY):
+    raise ValueError("Operation order and registry disagree")
+
+
 ACTIVE_OPERATIONS = tuple(spec.key for spec in OPERATIONS if spec.effect != "observe")
 MUTATING_OPERATIONS = tuple(spec.key for spec in OPERATIONS
                             if spec.effect in ("metadata", "payload", "deallocate", "detach"))

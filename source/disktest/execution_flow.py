@@ -2666,6 +2666,8 @@ class Execution:
                         decision.key not in reviewed or decision.key in self._stage_terminals):
                     raise runtime_errors.SupervisionError("Unresolved or inconsistent work selection: " + str(decision))
                 step = reviewed[decision.key]
+                completion_checks.verify_selection(decision, step, reviewed, self._stage_terminals,
+                    self.outcome.completed, self._diagnostic_scope, step.key != "remove" or self.evidence.current_post())
                 if decision.action == "not-needed":
                     if not (step.key == "long" and step.condition == "host-coverage-incomplete"
                             and self.evidence.completed_host_pass()):
@@ -2681,10 +2683,6 @@ class Execution:
                     self.ui.say("Not run: " + reason, "WARN")
                     self.checkpoint_session()
                     continue
-                if any(key not in self.outcome.completed for key in step.depends_on):
-                    raise runtime_errors.SupervisionError("Selected operation lacks independently proved prerequisites")
-                if self._diagnostic_scope is not None and (step.mutation or step.key not in self._diagnostic_scope):
-                    raise runtime_errors.SupervisionError("Fault investigation cannot grant additional effects")
                 if step.condition:
                     if step.key != "long" or step.condition != "host-coverage-incomplete":
                         raise runtime_errors.CheckError("Unknown conditional operation; review a fresh procedure")

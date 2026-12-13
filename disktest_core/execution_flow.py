@@ -35,6 +35,7 @@ from . import operation_catalog
 from . import operator_review
 from . import ownership_locks
 from . import capabilities
+from . import pending_work
 from . import plan_model
 from . import policy_rules
 from . import recovery_control
@@ -2205,6 +2206,11 @@ class Execution:
         if self.runner.active is None and self.runner.reader_clear_check == self.clear_readers:
             self.runner.reader_clear_check = self._previous_observer_ports[2]
 
+    def next_work(self, **state):
+        proved = {key for key in self.outcome.completed if ":" not in key}
+        return pending_work.select(self.plan, self._stage_terminals, proved,
+            host_pass=self.evidence.completed_host_pass(), **state)
+
     def record_stage_start(self, step):
         """One reached attempt, before the code-owned effect handler."""
         if step.key in self._stage_attempts or step.key in self._stage_terminals:
@@ -2262,6 +2268,9 @@ class Execution:
             self.checkpoint_session()
             self.preflight()
             for index, step in enumerate(self.plan, 1):
+                decision = self.next_work()
+                self.ui.event("procedure.selection", dict(dataclasses.asdict(decision),
+                    reviewed=step.key, shadow=True), "debug")
                 plan_model.validate_approved_plan(self.device, self.base_config, self.policy, self.plan)
                 if step.condition:
                     if step.key != "long" or step.condition != "host-coverage-incomplete":

@@ -39,3 +39,31 @@ class ApprovedWorkTests(unittest.TestCase):
         config.timeout += 1
         with self.assertRaises(runtime_errors.AuthorityConflict):
             plan_model.validate_approved_plan(device, config)
+
+
+class PendingWorkTests(unittest.TestCase):
+    def decide(self, keys, settled=(), proved=(), **state):
+        from disktest_core import models, pending_work
+        plan = [models.Step(key, key) for key in keys]
+        return pending_work.select(plan, set(settled), set(proved), **state)
+
+    def test_final_and_cleanup_order_uses_settlement(self):
+        keys = ["post", "teardown", "front", "filesystem", "remove"]
+        self.assertEqual(self.decide(keys).key, "front")
+        self.assertEqual(self.decide(keys, ["front"]).key, "filesystem")
+        self.assertEqual(self.decide(keys, ["front", "filesystem"]).key, "teardown")
+        self.assertEqual(self.decide(keys, observe_only=True).key, "post")
+
+    def test_no_new_work_during_custody_loss_or_unsettled_actor(self):
+        self.assertEqual(self.decide(["post"], active=True).action, "settle")
+        self.assertEqual(self.decide(["post"], fence="replacement").action, "prohibited")
+        self.assertEqual(self.decide(["remove"], observe_only=True).action, "assess")
+        self.assertEqual(self.decide(["remove"]).action, "blocked")
+        self.assertEqual(self.decide(["post"], ["post"], ["post"], post_current=False).action, "refresh")
+
+    def test_settled_failed_zero_cannot_supply_compare(self):
+        from disktest_core import models, pending_work
+        plan = [models.Step("compare", "compare", depends_on=("zero",)), models.Step("post", "post")]
+        result = pending_work.select(plan, {"zero"}, set())
+        self.assertEqual((result.action, result.reasons), ("blocked", ("zero",)))
+        self.assertEqual(pending_work.select(plan, {"zero", "compare"}, set()).key, "post")

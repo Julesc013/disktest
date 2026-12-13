@@ -1,0 +1,52 @@
+"""Deterministic procedure selection. Decisions never authorize command execution."""
+from dataclasses import dataclass
+from typing import Tuple
+
+
+@dataclass(frozen=True)
+class Decision:
+    action: str
+    key: str = ""
+    reasons: Tuple[str, ...] = ()
+
+
+def select(plan, settled, proved, *, host_pass=False, active=False, fence="",
+           observe_only=False, post_current=True):
+    """Select one reviewed obligation, keeping settlement separate from proof.
+
+    The final observation follows all material operations. Removal needs
+    current post evidence. A restricted observation turn can never request
+    a replacement workload, a cleanup write or detach.
+    """
+    if active:
+        return Decision("settle")
+    if fence:
+        return Decision("prohibited", "post", (fence,))
+    pending = {step.key: step for step in plan if step.key not in settled}
+    if observe_only:
+        pending = {key: row for key, row in pending.items() if key == "post"}
+    for key, step in pending.items():
+        if key == "post" and pending.keys() - {"post", "remove"}:
+            continue
+        if key == "remove" and pending.keys() - {"remove"}:
+            continue
+        if key == "teardown" and pending.keys() & {"front", "filesystem"}:
+            continue
+        if key == "long" and step.condition:
+            if pending.keys() & {"zero", "read", "compare"}:
+                continue
+            if host_pass:
+                return Decision("not-needed", key, ("host-coverage-complete",))
+        if any(dep in pending for dep in step.depends_on):
+            continue
+        missing = tuple(dep for dep in step.depends_on if dep not in proved)
+        if key == "remove" and ("post" not in proved or not post_current):
+            missing += ("post",)
+        if missing:
+            return Decision("blocked", key, missing)
+        return Decision("attempt", key)
+    if pending:
+        return Decision("conflict", reasons=tuple(pending))
+    if not post_current and "post" in proved:
+        return Decision("refresh", "post")
+    return Decision("assess")

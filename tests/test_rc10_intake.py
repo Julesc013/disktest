@@ -11,7 +11,7 @@ from disktest_core import execution_flow, health_observation, linux_discovery, m
 from disktest_core import runtime_errors, simulation, terminal_ui
 from test_identity_051 import ata_translation
 from test_probe import LinuxFixture
-from test_qualification_083 import environment
+from support.workflow import environment
 from test_recovery_06 import Queue
 from test_scsi_sense_051 import fixed_sense, sense_hex, install_sense_fixture
 from test_smart_field_084 import capture, device as scsi_device, reply

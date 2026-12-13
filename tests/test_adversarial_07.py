@@ -222,7 +222,7 @@ class SafetyIsolation07(unittest.TestCase):
 
 class InterruptedMutation07(unittest.TestCase):
     def test_skipped_sample_gets_both_persistence_barriers_before_later_mutation(self):
-        from test_evidence_07 import session
+        from support.workflow import session
 
         class SkipFront(simulation.SimRunner):
             def run(self, argv, *args, **kwargs):
@@ -251,7 +251,7 @@ class InterruptedMutation07(unittest.TestCase):
         self.assertEqual(outcome.verdict, 'DISKTEST ERROR — INCOMPLETE')
 
     def test_failed_persistence_after_skip_prevents_all_later_mutations(self):
-        from test_evidence_07 import session
+        from support.workflow import session
 
         class SkipThenFlushFails(simulation.SimRunner):
             skipped_front = False
@@ -277,7 +277,7 @@ class InterruptedMutation07(unittest.TestCase):
         self.assertIn('front', outcome.required_missing)
 
     def test_skipping_layout_creation_does_not_start_further_layout_or_payload_work(self):
-        from test_evidence_07 import session
+        from support.workflow import session
 
         class SkipLayout(simulation.SimRunner):
             def run(self, argv, *args, **kwargs):

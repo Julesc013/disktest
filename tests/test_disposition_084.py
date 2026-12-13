@@ -16,7 +16,7 @@ from disktest_core import policy_rules
 from disktest_core import result_model
 from disktest_core import simulation
 
-from test_evidence_07 import session
+from support.workflow import session
 
 
 class DiagnosticDispositionTests(unittest.TestCase):

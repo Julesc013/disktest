@@ -2,7 +2,7 @@
 import unittest
 
 from disktest_core import evidence_ledger, result_model
-from test_evidence_07 import session
+from support.workflow import session
 
 
 class PublicOutcomeTests(unittest.TestCase):

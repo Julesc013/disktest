@@ -12,7 +12,7 @@ from unittest import mock
 
 from disktest_core import command_builders, command_contracts, command_output, command_runner
 from disktest_core import models, terminal_ui
-from test_qualification_083 import complete
+from support.workflow import complete
 import test_remedies_09 as remedy_fixtures
 from test_runtime_090 import fio_tool
 

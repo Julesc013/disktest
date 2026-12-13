@@ -3,7 +3,7 @@ import unittest
 import json
 
 from disktest_core import command_builders, command_contracts, models, simulation, surface_recovery
-from test_evidence_07 import session
+from support.workflow import session
 from test_rc10_recovery import read_span
 
 

@@ -23,7 +23,7 @@ from disktest_core import storage_state
 
 from test_smart_recovery_051 import evidence, result, synthetic_device, QueueRunner
 from test_recovery_06 import scsi, reply, parsed, device as scsi_device, Queue
-from test_evidence_07 import session
+from support.workflow import session
 
 
 class ScsiHealth08(unittest.TestCase):

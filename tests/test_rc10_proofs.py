@@ -11,7 +11,7 @@ from disktest_core import command_builders, command_contracts, constants
 from disktest_core import evidence_ledger, execution_flow, models, result_model
 from disktest_core import dispatch, recovery_control
 from disktest_core import runtime_errors, simulation, storage_state, terminal_ui
-from test_qualification_083 import complete, environment
+from support.workflow import complete, environment
 
 
 class ObligationWitnesses(unittest.TestCase):

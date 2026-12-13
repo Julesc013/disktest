@@ -10,7 +10,7 @@ from unittest import mock
 from disktest_core import command_builders, command_contracts, disk_health
 from disktest_core import evidence_ledger, execution_flow, models, operation_catalog
 from disktest_core import plan_model, policy_rules, result_model, runtime_errors, simulation
-from test_qualification_083 import complete, environment
+from support.workflow import complete, environment
 
 
 def branded_runner(brand, base=simulation.SimRunner):

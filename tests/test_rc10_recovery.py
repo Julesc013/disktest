@@ -3,7 +3,7 @@ import json
 import unittest
 
 from disktest_core import models, simulation
-from test_evidence_07 import session
+from support.workflow import session
 
 
 LOCATION = 1536 * 1024 * 1024

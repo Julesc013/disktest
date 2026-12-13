@@ -4,7 +4,7 @@ import unittest
 from unittest.mock import patch
 
 from disktest_core import execution_flow, plan_model, runtime_errors
-from test_qualification_083 import environment
+from support.workflow import environment
 
 
 class ApprovedWorkTests(unittest.TestCase):

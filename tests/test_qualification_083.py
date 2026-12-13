@@ -4,43 +4,18 @@ The backend is closed synthetic data. These tests never open a disk, and their
 results are software qualification evidence, not physical hardware results.
 """
 import copy
-import io
 import unittest
 
 from disktest_core import command_contracts
 from disktest_core import constants
 from disktest_core import execution_flow
-from disktest_core import models
 from disktest_core import operation_catalog
-from disktest_core import capabilities
 from disktest_core import plan_model
 from disktest_core import simulation
-from disktest_core import terminal_ui
-
+from support.workflow import complete, environment
 
 
 FAMILIES = ("sata-hdd", "sas-hdd", "sata-ssd", "nvme-ssd", "hpe-hdd", "sas-4kn-pi2")
-
-
-def environment(scenario, runner_type=simulation.SimRunner, **settings):
-    ui = terminal_ui.UI("never", io.StringIO(), output="concise", progress="plain")
-    runner = runner_type(scenario, ui)
-    probe = simulation.SimProbe(runner, ui)
-    device = probe.discover(runner.device.path, verbose=False)
-    config = models.Config(simulate=scenario, device=device.path,
-                       allow_destructive=True, job_check="yes", audited=True,
-                       log_level="none", expect_serial=device.serial, **settings)
-    capabilities.snapshot_tool_availability(config, device, runner)
-    policy = plan_model.derive_policy(device, config)
-    plan_model.approve_plan(device, config, policy)
-    return device, config, runner, probe, ui
-
-
-def complete(scenario, runner_type=simulation.SimRunner, **settings):
-    device, config, runner, probe, ui = environment(scenario, runner_type, **settings)
-    workflow = execution_flow.Execution(device, config, runner, probe, ui)
-    outcome = workflow.execute()
-    return outcome, workflow, runner, ui.stream.getvalue()
 
 
 class WorkshopSafetyMatrix(unittest.TestCase):

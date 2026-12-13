@@ -19,7 +19,7 @@ from disktest_core import evidence_ledger
 from disktest_core import result_model
 from disktest_core import simulation
 
-from test_qualification_083 import complete, environment
+from support.workflow import complete, environment
 
 
 def selected(device, config):

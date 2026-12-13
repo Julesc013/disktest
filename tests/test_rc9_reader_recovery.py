@@ -196,7 +196,7 @@ class NativeSettlement(unittest.TestCase):
 class ExtentCompletion(unittest.TestCase):
     def test_pure_temporary_host_barrier_repeat_never_repeat_payload(self):
         from disktest_core import simulation, surface_recovery
-        from test_evidence_07 import session
+        from support.workflow import session
         class BusyBarrier(simulation.SimRunner):
             failed = False
             def _run(inner, argv, **kwargs):
@@ -219,7 +219,7 @@ class ExtentCompletion(unittest.TestCase):
 
     def test_full_workshop_extent_shapes_and_remainder(self):
         from disktest_core import simulation, surface_recovery
-        from test_evidence_07 import session
+        from support.workflow import session
         # Invented capacities with the exact field extent counts, no order IDs
         # or original serials. Every native command is synthetic.
         for extent_count in (466, 233, 18, 105, 56):

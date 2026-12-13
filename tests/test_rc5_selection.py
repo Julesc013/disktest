@@ -7,7 +7,7 @@ from unittest import mock
 
 from disktest_core import execution_flow, models, operator_review, plan_model
 from disktest_core import runtime_errors, simulation, terminal_ui, usage
-from test_qualification_083 import environment
+from support.workflow import environment
 
 
 class SelectionRC5Tests(unittest.TestCase):

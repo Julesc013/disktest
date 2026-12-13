@@ -5,7 +5,7 @@ import unittest
 from disktest_core import evidence_ledger
 from disktest_core import result_model
 
-from test_qualification_083 import complete
+from support.workflow import complete
 
 
 class CanonicalAssessmentTests(unittest.TestCase):

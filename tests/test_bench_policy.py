@@ -6,7 +6,7 @@ from unittest.mock import patch
 
 import test_rc10_restore_limits as fixture
 from disktest_core import saved_settings
-from test_evidence_07 import session
+from support.workflow import session
 
 
 class BenchTests(unittest.TestCase):

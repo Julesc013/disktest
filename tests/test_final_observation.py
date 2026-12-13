@@ -6,7 +6,7 @@ import unittest
 from unittest.mock import patch
 
 from disktest_core import simulation
-from test_evidence_07 import session
+from support.workflow import session
 
 
 class LateRead(simulation.SimRunner):

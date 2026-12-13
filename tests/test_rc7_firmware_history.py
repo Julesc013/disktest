@@ -3,7 +3,7 @@ import copy
 import io
 import unittest
 from disktest_core import disk_health, execution_flow, models, runtime_errors, simulation, terminal_ui
-from test_qualification_083 import environment
+from support.workflow import environment
 
 
 def snapshot(rows):

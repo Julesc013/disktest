@@ -15,7 +15,7 @@ from unittest import mock
 from disktest_core import engine, execution_flow, models, operator_review
 from disktest_core import plan_model, runtime_errors, saved_settings, settings
 from disktest_core import version as version_module
-from test_qualification_083 import environment
+from support.workflow import environment
 from test_recovery_085 import encode_record
 from test_specialist_read_090 import assert_preserved
 

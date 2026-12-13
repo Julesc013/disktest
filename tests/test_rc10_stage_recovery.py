@@ -3,7 +3,7 @@ import json
 import unittest
 
 from disktest_core import command_contracts, constants, models, simulation, surface_recovery
-from test_evidence_07 import session
+from support.workflow import session
 
 
 class StageFaultRunner(simulation.SimRunner):

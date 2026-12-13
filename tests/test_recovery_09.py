@@ -22,7 +22,7 @@ from disktest_core import runtime_errors
 from disktest_core import simulation
 from disktest_core import terminal_ui
 
-from test_qualification_083 import environment
+from support.workflow import environment
 import test_remedies_09 as remedies
 import test_smart_recovery_051 as smart
 from test_probe import LinuxFixture

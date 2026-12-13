@@ -19,7 +19,7 @@ from disktest_core import runtime_errors
 from disktest_core import simulation
 from disktest_core import terminal_ui
 
-from test_qualification_083 import complete
+from support.workflow import complete
 
 
 class CompletionContractTests(unittest.TestCase):

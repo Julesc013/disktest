@@ -11,7 +11,7 @@ import unittest
 
 from disktest_core import command_builders, command_contracts, constants, models
 from disktest_core import result_model, runtime_errors, simulation, surface_recovery
-from test_evidence_07 import session
+from support.workflow import session
 
 
 ROOT = Path(__file__).resolve().parents[1]

@@ -599,8 +599,10 @@ class EvidenceLedger:
             need(source is not None, "unknown owned terminal source")
             return source, self.source(source, successful=True, since=after)
 
-        def recovered_read(identifier):
-            source, record = terminal(identifier)
+        def owned_read(identifier, successful=True):
+            source = self.runner._terminal_sources.get(identifier)
+            need(source is not None, "missing retained incident read")
+            record = self.source(source, successful=successful, since=started_after)
             native = surface_recovery.checked_extent(source.argv, self.target.logical)
             need(native is not None and native.mode == step and native.endpoint == scope["endpoint"]
                  and start <= native.offset < native.offset + native.length <= start + length,
@@ -619,6 +621,10 @@ class EvidenceLedger:
                       receipt.simulated is False and receipt.spawn_attempted is True and receipt.launched is True)
                  and controller.dispatch_receipts.get(receipt.reservation_id) == receipt,
                  "read receipt was not a settled admitted route of this incident")
+            return source, native, record
+
+        def recovered_read(identifier):
+            source, native, record = owned_read(identifier)
             completion_checks.validate_range_completion(step, native.offset, native.length, [source],
                                                          scope, self.target, step)
             if step == "compare":
@@ -644,6 +650,52 @@ class EvidenceLedger:
              and stable_records[-2]["provenance"]["finished_monotonic"] <= receipt["provenance"]["started_monotonic"]
              and receipt["provenance"]["finished_monotonic"] <= stable_records[-1]["provenance"]["started_monotonic"],
              "the independent control must be disjoint and between validation and challenge")
+        # Reconstruct the route from independent reservations. A closure
+        # cannot suppress a failure, select a favourable streak or credit a
+        # diagnostic half as a full-window validation.
+        prior = evidence.get("prior_failure_ids", ())
+        probes = evidence.get("subdivision_ids", ())
+        need(all(isinstance(ids, (list, tuple)) and all(isinstance(i, str) and i for i in ids)
+                 for ids in (prior, probes)), "invalid attempt ledger")
+        routes = [r for r in controller.routes.values() if r.kind == "fault-observation"
+                  and r.original_command == original_record["command_id"] and r.target_epoch == self.target.epoch]
+        need(len(routes) == 1, "missing or competing incident route")
+        route = routes[0]
+        actual = [r.command_id for r in controller.dispatch_receipts.values()
+                  if r.route_id == route.identifier and r.entered]
+        listed = [*prior, *probes, *stable_ids, *accepted_ids]
+        need(len(set(listed)) == len(listed) == len(actual) == route.attempts
+             and set(listed) == set(actual) and actual[:len(prior)] == list(prior)
+             and actual[-1] == challenge, "attempts differ from the admitted request history")
+        extra_records = []
+        for identifier in prior:
+            source, attempted, record = owned_read(identifier, successful=False)
+            need((attempted.offset, attempted.length) == (window, window_bytes)
+                 and surface_recovery.incident_read_eligible(source, self.target.logical),
+                 "prior observation was not a settled generic failure on this window")
+            extra_records.append(record)
+        if len(prior) >= 2 or probes:
+            advance = [i for i in accepted_ids if i not in (separator, challenge)]
+            need(len(prior) == len(probes) == 2 and len(advance) == 1
+                 and actual == [*prior, *advance, *probes, *stable_ids, separator, challenge],
+                 "deferred proof lacks ordered independent work")
+            outside, _ = recovered_read(advance[0])
+            need(outside.offset + outside.length <= window or outside.offset >= window + window_bytes,
+                 "deferred work overlaps the suspect range")
+            cursor = window
+            for identifier in probes:
+                piece, record = recovered_read(identifier)
+                need(piece.offset == cursor and 0 < piece.length < window_bytes,
+                     "subdivision is repeated, incomplete or out of order")
+                cursor += piece.length
+                extra_records.append(record)
+            need(cursor == window + window_bytes, "subdivisions do not cover the deferred window")
+        else:
+            need(actual[len(prior):len(prior)+3] == list(stable_ids),
+                 "the first confirmations are not consecutive")
+        ordered = [self.source(i, successful=False)["provenance"] for i in actual]
+        need(all(a["finished_monotonic"] <= b["started_monotonic"] for a, b in zip(ordered, ordered[1:])),
+             "recovery observations overlap or disagree with dispatch order")
         first_stable = stable_records[0]["provenance"]["started_monotonic"]
         last_stable = stable_records[-1]["provenance"]["finished_monotonic"]
         for row in self.runner._terminal_observations.values():
@@ -722,8 +774,8 @@ class EvidenceLedger:
                  "independent health/activity questions are unresolved")
             samples.append(health)
             health_records.append(record)
-        earliest_read = min(row["provenance"]["started_monotonic"] for row in stable_records + accepted_records)
-        latest_read = max(row["provenance"]["finished_monotonic"] for row in stable_records + accepted_records)
+        earliest_read = min(row["provenance"]["started_monotonic"] for row in stable_records + accepted_records + extra_records)
+        latest_read = max(row["provenance"]["finished_monotonic"] for row in stable_records + accepted_records + extra_records)
         need(health_records[0]["provenance"]["finished_monotonic"] <= earliest_read
              and latest_read <= health_records[-1]["provenance"]["started_monotonic"],
              "health observations do not bracket recovery")
@@ -737,7 +789,7 @@ class EvidenceLedger:
         kernel_id = evidence.get("kernel_id")
         if not kernel_id:
             need(kernel_id == "" and self.runner.simulated is True and original.provenance.simulated is True
-                 and all(row["provenance"]["simulated"] is True for row in stable_records + accepted_records + health_records),
+                 and all(row["provenance"]["simulated"] is True for row in stable_records + accepted_records + extra_records + health_records),
                  "live incident requires a complete structured kernel observation")
         else:
             source, record = terminal(kernel_id, health_records[-1]["provenance"]["finished_monotonic"])

@@ -121,3 +121,46 @@ with patch.object(job_history.JobHistory, "_append", job), patch.object(journal.
                         {"console": result.stdout.replace(saved["decision_id"], "0" * 64)}):
             with self.subTest(changes=tuple(changes)), self.assertRaises(ValueError):
                 replay(**changes)
+
+    def test_rehashed_decision_cannot_disagree_with_the_prepared_evidence(self):
+        import copy
+        import os
+        from disktest import job_history, runtime_errors
+
+        result = self.invoke("--simulate", "sata-ssd", "--yes", "--job-checked",
+                             "--allow-destructive", "--no-log", "--color", "never")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        job, = self.root.rglob("*.job.jsonl")
+        path = job.with_suffix(".decision.json")
+        original = json.loads(path.read_text())
+        account = dict(uid=os.getuid(), gid=os.getgid(), home=str(self.root))
+        inspect = lambda: job_history.inspect_job(job, account)
+        self.assertEqual(inspect()["decision"], original)
+        alterations = {
+            "no receipt": lambda row: row.update(journals=[]),
+            "operator only": lambda row: row["journals"][0].update(role="operator"),
+            "duplicate role": lambda row: row["journals"].append(dict(row["journals"][0])),
+            "false length": lambda row: row["journals"][0].update(bytes=False),
+            "malformed digest": lambda row: row["journals"][0].update(sha256="bad"),
+            "wrong verdict": lambda row: row["card"].update(verdict="FAIL"),
+            "wrong exit": lambda row: row["result"].update(exit_code=2),
+            "false exit": lambda row: row["result"].update(exit_code=False),
+            "relabelled proof": lambda row: row["result"].update(category="recovered"),
+            "invented advice": lambda row: row["card"].update(next_action="Unrelated instruction"),
+            "altered facts": lambda row: row.update(facts_sha256="f" * 64),
+            "old source": lambda row: row["post"].update(source_sequence=row["post"]["last_material_sequence"]),
+            "unrelated source": lambda row: row["post"].update(health_source_id="C404"),
+            "other epoch": lambda row: row["post"].update(target_epoch="previous"),
+            "missing post": lambda row: row.update(post={}),
+        }
+        for label, alter in alterations.items():
+            with self.subTest(label=label):
+                row = copy.deepcopy(original)
+                row.pop("decision_id")
+                alter(row)
+                canonical = lambda obj: json.dumps(obj, sort_keys=True, ensure_ascii=True,
+                                                   separators=(",", ":")).encode("ascii")
+                row["decision_id"] = hashlib.sha256(canonical(row)).hexdigest()
+                path.write_bytes(canonical(row) + b"\n")
+                with self.assertRaises(runtime_errors.CheckError):
+                    inspect()

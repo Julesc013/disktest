@@ -286,7 +286,15 @@ class ConditionalFirmware085(unittest.TestCase):
             with self.subTest(scenario=scenario):
                 device, config, _runner, _probe, _ui = environment(scenario)
                 self.assertNotIn("long", selected(device, config))
-        outcome, _workflow, runner, text = complete("ata-pending")
+
+    def test_confirmed_initial_media_rejection_retains_independent_firmware_scope(self):
+        outcome, workflow, runner, text = complete("ata-pending")
+        self.assertEqual(outcome.disposition, "fail-drive", text)
+        self.assertIn("long", outcome.completed, text)
+        self.assertEqual(len(long_commands(runner)), 1)
+        self.assertTrue(workflow.evidence.current_post())
+        self.assertFalse(outcome.mutation_attempted)
+        outcome, _workflow, runner, text = complete("ata-pending", step_overrides={"long": "off"})
         self.assertNotIn("long", outcome.completed, text)
         self.assertFalse(long_commands(runner))
 

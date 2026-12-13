@@ -587,6 +587,23 @@ def runtime_smart_issues_allowed(health, config, final=False):
     return allowed
 
 
+def isolated_ata_sector_rejection(health):
+    """Require a named current media counter and exclude every other cause."""
+    if (health.get("passed") is not True or health.get("invalid")
+            or not health.get("attribute_details") or health.get("critical_warning")):
+        return False
+    attributes = health.get("attributes", {})
+    affected = [key for key in ("197", "198") if type(attributes.get(key)) is int
+                and attributes[key] > 0 and health_observation.ata_counter_known(health, key)]
+    if not affected:
+        return False
+    # The common classifier must still find no other failures or review
+    # conditions when just these established counters are accounted for.
+    other = dict(health, attributes={**attributes, **dict.fromkeys(affected, 0)})
+    failures, warnings = compare_health(other, other)
+    return not failures and not warnings
+
+
 def absolute_health(health):
     """Current defects and acceptance questions remain visible even without a delta.
 

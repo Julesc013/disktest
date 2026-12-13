@@ -191,3 +191,28 @@ class InitialMediaRestrictionTests(unittest.TestCase):
         self.assertEqual(outcome.assessment.public_verdict.value, "FAIL")
         self.assertEqual(outcome.written_bytes, 0)
         self.assertIn("post", outcome.completed)
+
+    def test_untrusted_mixed_or_malformed_health_never_grants_diagnostic_scope(self):
+        from disktest import disk_health
+        run = execution_flow.Execution(*environment("ata-pending"))
+        baseline = run.baseline
+        self.assertTrue(disk_health.isolated_ata_sector_rejection(baseline))
+        for changed in ({"passed": False}, {"invalid": ["incomplete"]},
+                        {"attribute_details": {}}, {"critical_warning": 1},
+                        {"attributes": {**baseline["attributes"], "197": True}},
+                        {"attributes": {**baseline["attributes"], "187": 1}},
+                        {"attribute_details": {**baseline["attribute_details"],
+                                               "197": {"name": "Vendor_pending"}}},
+                        {"attribute_details": {**baseline["attribute_details"],
+                                               "5": {"name": "Reallocated", "when_failed": "now"}}}):
+            with self.subTest(changed=changed):
+                self.assertFalse(disk_health.isolated_ata_sector_rejection(dict(baseline, **changed)))
+
+    def test_operator_and_custody_restrictions_survive_confirmed_counter(self):
+        for flag in ("path_fault", "stopped_unsafe", "thermal_fault"):
+            with self.subTest(flag=flag):
+                run = execution_flow.Execution(*environment("ata-pending"))
+                setattr(run.outcome, flag, True)
+                outcome = run.execute()
+                self.assertFalse(any("-t" in argv for argv in run.runner.history))
+                self.assertFalse(outcome.mutation_attempted)

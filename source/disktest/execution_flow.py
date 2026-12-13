@@ -58,7 +58,8 @@ class Execution:
         self._stage_attempts = set()
         self._observation_admitted = False
         self._post_only = False
-        self._read_rejection = None
+        self._rejection_facts = None
+        self._diagnostic_scope = None
         self._removal_flushed = False
         self._investigated_windows = set()
         self._stage_terminals = set()
@@ -664,14 +665,14 @@ class Execution:
         unchanged_rejection = False
         if failures:
             self.outcome.media_failed = True
-            # A settled, investigated read already established the rejection.
-            # Only an independently approved firmware diagnostic may observe
-            # that same state again. No coverage or acceptance is restored.
+            # A rejection stays latched. Only the same unchanged condition
+            # can be observed again in the remaining approved diagnostic scope.
             facts = {k: v for k, v in health.items() if k != "temperature"}
-            unchanged_rejection = (self._read_rejection is not None and self.active_step is not None
-                and self.active_step.key == "long" and not self.active_step.mutation
+            step = self.active_step
+            unchanged_rejection = (self._diagnostic_scope is not None
+                and (step is None or (step.key in self._diagnostic_scope and not step.mutation))
                 and not self.outcome.path_fault and not self.outcome.stopped_unsafe
-                and facts == self._read_rejection and not health.get("invalid")
+                and facts == self._rejection_facts and not health.get("invalid")
                 and health.get("passed") is True)
             if not unchanged_rejection:
                 raise runtime_errors.MediaFinding(copy.deepcopy(facts))
@@ -2020,7 +2021,13 @@ class Execution:
                 self.runner.pass_fds.append(self.lock.acquire())
         self._observation_admitted = True
         self.wait_existing_selftest()
-        self.gate()
+        try:
+            self.gate()
+        except runtime_errors.MediaFinding as error:
+            self.restrict_initial_media(error)
+            # The first gate ended before the temperature and custody checks
+            # completed. Run the whole gate again before collecting baseline.
+            self.gate()
         obj = self.checked_smart(announce=True)
         self.baseline_obj = obj
         self._baseline_source = self.smart_source(obj)
@@ -2233,6 +2240,27 @@ class Execution:
         self.outcome.operation_states = reporting.operation_evidence_projection(self.device, self.base_config, self.policy, self.outcome)
         return assessment.verdict
 
+    def restrict_initial_media(self, error):
+        """Keep a corroborated rejection without granting a host workload."""
+        baseline = {key: value for key, value in self.baseline.items() if key != "temperature"}
+        if (self.device.protocol != "ata" or not self._observation_admitted
+                or self._stage_attempts or self.active_step is not None
+                or not self.outcome.media_failed or self.outcome.path_fault
+                or self.outcome.thermal_fault or self.outcome.stopped_unsafe or self.ui.audit_failed
+                or self._topology_pending or self.partition is not None or self.runner.active is not None
+                or self.runner.firmware_actor or self.runner.quit_confirmed or self.runner.stop_reason
+                or self.runner.blocked_reason or not disk_health.isolated_ata_sector_rejection(baseline)
+                or baseline != error.facts):
+            raise error
+        self._rejection_facts = error.facts
+        self._diagnostic_scope = frozenset(("baseline", "short", "long", "post"))
+        self._post_only = True
+        self.ui.event("procedure.media-restricted", {"rejection_retained": True,
+            "remaining_scope": [step.key for step in self.plan
+                                if step.key in self._diagnostic_scope and not step.mutation]}, "debug")
+        self.ui.say("Current media defect retained. Rechecking before the remaining approved diagnostics. "
+                    "Host writes, layout changes and removal are blocked.", "WARN")
+
     def retain_settled_read(self, step, error):
         """A rejected read may still owe an independent diagnostic self-test."""
         if (step.key != "read" or step.mutation or not self.outcome.media_failed
@@ -2257,7 +2285,8 @@ class Execution:
             raise error
         self.ui.event("procedure.read-rejected", {"command_id": receipt["command_id"],
             "remaining_scope": ["long", "post"], "rejection_retained": True}, "debug")
-        self._read_rejection = error.facts
+        self._rejection_facts = error.facts
+        self._diagnostic_scope = frozenset(("long", "post"))
         self._post_only = True
         return True
 
@@ -2520,7 +2549,7 @@ class Execution:
             while True:
                 plan_model.validate_approved_plan(self.device, self.base_config, self.policy, self.plan)
                 decision = self.next_work(active=bool(self.runner.active is not None or self.runner.firmware_actor),
-                    diagnostic_only=self._read_rejection is not None,
+                    restricted_to=self._diagnostic_scope,
                     post_current="remove" not in reviewed or "remove" in self._stage_terminals
                         or "post" not in self._stage_terminals or self.evidence.current_post())
                 self.ui.event("procedure.selection", dataclasses.asdict(decision), "debug")
@@ -2547,7 +2576,7 @@ class Execution:
                     continue
                 if any(key not in self.outcome.completed for key in step.depends_on):
                     raise runtime_errors.SupervisionError("Selected operation lacks independently proved prerequisites")
-                if self._read_rejection is not None and step.key not in ("long", "post"):
+                if self._diagnostic_scope is not None and (step.mutation or step.key not in self._diagnostic_scope):
                     raise runtime_errors.SupervisionError("Fault investigation cannot grant additional effects")
                 if step.condition:
                     if step.key != "long" or step.condition != "host-coverage-incomplete":

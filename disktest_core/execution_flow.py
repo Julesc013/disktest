@@ -662,16 +662,28 @@ class Execution:
                     self.ui.say("Health finding: " + message, "WARN")
                     bucket.append(message)
         self.record_thermal_health(health)
+        unchanged_rejection = False
         if failures:
             self.outcome.media_failed = True
-            raise runtime_errors.CheckError("New health/error evidence requires investigation before any further workload")
+            # A settled, investigated read already established the rejection.
+            # Only an independently approved firmware diagnostic may observe
+            # that same state again. No coverage or acceptance is restored.
+            facts = {k: v for k, v in health.items() if k != "temperature"}
+            unchanged_rejection = (self._read_rejection is not None and self.active_step is not None
+                and self.active_step.key == "long" and not self.active_step.mutation
+                and not self.outcome.path_fault and not self.outcome.stopped_unsafe
+                and facts == self._read_rejection and not health.get("invalid")
+                and health.get("passed") is True)
+            if not unchanged_rejection:
+                raise runtime_errors.MediaFinding(copy.deepcopy(facts))
         if disk_health.thermal_warning(health) and self.config.max_temperature != 0:
             self.outcome.thermal_fault = self._temperature_stopped = True
             raise runtime_errors.ReviewRequired("Active NVMe temperature-critical warning requires thermal investigation; no further workload is authorized")
         if warnings:
             # An unchanged pre-existing gap is retained evidence, not a new
             # fault. Admission separately controls which operations it permits.
-            existing = set(disk_health.compare_health(baseline, baseline)[1])
+            reference = health if unchanged_rejection else baseline
+            existing = set(disk_health.compare_health(reference, reference)[1])
             if self.config.max_temperature == 0 and disk_health.thermal_only_health(health):
                 existing.add(disk_health.THERMAL_WARNING_NOTICE)
             if any(item not in existing for item in warnings):
@@ -2181,7 +2193,7 @@ class Execution:
     def retain_settled_read(self, step, error):
         """A rejected read may still owe an independent diagnostic self-test."""
         if (step.key != "read" or step.mutation or not self.outcome.media_failed
-                or type(error) is not runtime_errors.CheckError or not self._observation_admitted
+                or not isinstance(error, runtime_errors.MediaFinding) or not self._observation_admitted
                 or self._topology_pending or self.partition is not None or self.ui.audit_failed
                 or self.outcome.stopped_unsafe or self.outcome.path_fault or self.outcome.thermal_fault
                 or self.runner.blocked_reason or self.runner.stop_reason or self.runner.quit_confirmed
@@ -2200,7 +2212,9 @@ class Execution:
                 or self.ui.audit_failed or self.runner.blocked_reason or self.runner.active is not None
                 or self.runner.firmware_actor or self.runner.stop_reason or self.runner.quit_confirmed):
             raise error
-        self._read_rejection = receipt["command_id"]
+        self.ui.event("procedure.read-rejected", {"command_id": receipt["command_id"],
+            "remaining_scope": ["long", "post"], "rejection_retained": True}, "debug")
+        self._read_rejection = error.facts
         self._post_only = True
         return True
 

@@ -9,6 +9,13 @@ class CheckError(Exception):
     """A failed safety gate or operation, never permission to continue writes."""
 
 
+class MediaFinding(CheckError):
+    """Keep the observed values separate from their human presentation."""
+    def __init__(self, facts):
+        super().__init__("New health/error evidence requires investigation before any further workload")
+        self.facts = facts
+
+
 class IdentityConflict(CheckError):
     """A reported identity contradicts the audited target; never a capability gap."""
     stop_kind = "identity-changed"

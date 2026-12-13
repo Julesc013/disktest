@@ -128,3 +128,20 @@ class ProcedureSelectionTests(unittest.TestCase):
                 run = execution_flow.Execution(*environment(scenario, **options))
                 run.execute()
                 self.assertFalse(any("-t" in a and "long" in a for a in run.runner.history))
+
+    def test_new_growth_before_diagnostic_prevents_start_without_hiding_first_failure(self):
+        run = execution_flow.Execution(*environment("medium-error"))
+        original = run.check_health_delta
+
+        def changed(health, baseline=None):
+            if run.active_step and run.active_step.key == "long":
+                health = dict(health, attributes={**health["attributes"], "197": 2})
+            return original(health, baseline)
+
+        with patch.object(run, "check_health_delta", changed):
+            outcome = run.execute()
+        self.assertNotIn("long", outcome.completed)
+        self.assertFalse(any("-t" in a and "long" in a for a in run.runner.history))
+        self.assertIn("post", outcome.completed)
+        self.assertEqual(outcome.assessment.public_verdict.value, "FAIL")
+        self.assertTrue(any("197 increased: 0 -> 2" in s for s in outcome.failures))

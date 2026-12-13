@@ -14,6 +14,7 @@ import zipfile
 ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(ROOT / "tools"))
 import build_companion as builder
+from build_release import public_path
 import qualify_companion as qualifier
 
 
@@ -51,6 +52,16 @@ class CompanionDistributionTests(unittest.TestCase):
             self.assertFalse(any("/original/" in name for name in names))
             self.assertIn("Adaptive-LSBLK-2.0.0-installer/install.py", names)
             self.assertEqual(archive.read("Adaptive-LSBLK-2.0.0-installer/releases/alsblk/2.0.0/" + builder.ARCHIVE), files[builder.ARCHIVE])
+
+    def test_disktest_source_keeps_the_two_products_independent(self):
+        for family in ("source", "releases", "docs", "tests", "tests/delivery",
+                       "tests/fixtures", "tests/integration", "tools/measure"):
+            members = [p for p in (ROOT / family / "alsblk").rglob("*") if p.is_file()]
+            self.assertTrue(members, family)
+            for item in members:
+                self.assertFalse(public_path(item.relative_to(ROOT).as_posix()), item)
+        self.assertTrue(public_path("tests/test_install_090.py"))
+        self.assertTrue(public_path("tools/verify_companion.py"))
 
     def test_extracted_support_installs_only_the_companion(self):
         output = Path(self.temp.name) / "assets"

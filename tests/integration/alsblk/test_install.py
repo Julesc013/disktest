@@ -54,7 +54,16 @@ class CompanionInstallationTests(unittest.TestCase):
         self.apply(planner, ["disktest", "lsblk-auto"])
         before = (self.prefix / "bin/lsblk-auto").read_bytes()
         disk = installer.Planner(self.prefix).load("disktest")
-        self.assertEqual(disk["provider"]["ownership"], "managed")
+        # The two products share a transaction, never an implicit choice
+        # of inventory executable. Check both receipt and launcher bytes.
+        self.assertIsNone(disk["provider"])
+        self.assertEqual(disk["core_inventory"], "auto")
+        self.assertFalse(disk["inventory"])
+        launch = self.prefix / disk["active_version_directory"] / "launcher.json"
+        self.assertIsNone(json.loads(launch.read_text())["provider"])
+        companion = installer.Planner(self.prefix).load("lsblk-auto")
+        self.assertIn("bin/lsblk-auto", companion["files"])
+        self.assertNotIn("bin/lsblk-auto", disk["files"])
         planner = installer.Planner(self.prefix)
         planner.uninstall("disktest")
         self.apply(planner, ["disktest"])

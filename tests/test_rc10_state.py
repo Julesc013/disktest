@@ -80,6 +80,22 @@ class RC10StateTests(unittest.TestCase):
         self.assertTrue(any(r["kind"] == "coverage.accepted" for r in records))
         self.assertEqual(jobs[0].stat().st_mode & 0o777, 0o600)
 
+    def test_unidentified_inventory_has_a_decision_without_recovery_identity(self):
+        from disktest_core import job_history, runtime_errors
+        result = self.invoke("--simulate", "usb-limited", "--yes", "--job-checked",
+                             "--allow-destructive", "--no-log", "--color", "never")
+        self.assertEqual(result.returncode, 3, result.stderr)
+        path, = self.root.rglob("*.job.jsonl")
+        report = json.loads(self.invoke("job", "inspect", str(path), "--json", "--no-log").stdout)
+        self.assertEqual(report["status"], "closed")
+        self.assertTrue(report["header"]["identity"]["diagnostic_only"])
+        self.assertIsNone(report["header"]["settings"])
+        self.assertFalse(report["accepted_runtime_coverage"])
+        self.assertFalse(report["operation_authorization"])
+        self.assertEqual(report["decision"]["result"]["verdict"], "DISKTEST ERROR")
+        with self.assertRaisesRegex(runtime_errors.CheckError, "no recoverable settings"):
+            job_history.settings_record(report)
+
     def test_concurrent_same_order_and_serial_never_cross_links_or_replaces_evidence(self):
         from concurrent.futures import ThreadPoolExecutor
         from threading import Barrier
@@ -87,7 +103,7 @@ class RC10StateTests(unittest.TestCase):
         cases = [("read-resume", 0, "pass", "PASS")] * 3 + [
             ("crc-error", 3, "error-connection", "DISKTEST ERROR — CONNECTION"),
             ("write-growing-fault", 2, "fail-drive", "FAIL DRIVE"),
-            ("emc-520", 4, None, "STOP"),
+            ("emc-520", 4, "stop-diagnostics", "STOP"),
             ("identity-change", 2, "stopped-unsafe", "STOPPED UNSAFE"),
             ("cancel", 130, "interrupted", "DISKTEST ERROR — INCOMPLETE")]
         activity, debug, jobs = (self.root / name for name in ("orders", "debug", "jobs"))

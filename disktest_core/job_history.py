@@ -114,14 +114,22 @@ class JobHistory:
             self.enabled = True
             # No authority can be recovered from this document; it identifies
             # the source and exact review that bounded the original work.
-            from . import saved_settings
+            if policy.profile == "inventory":
+                # The observed target epoch can bind diagnostic evidence even
+                # when a bridge exposes no stable drive or namespace identity.
+                identity = {"diagnostic_only": True, "serial": device.serial, "model": device.model}
+                settings = None
+            else:
+                from . import saved_settings
+                identity = saved_settings.recovery_identity(device)
+                settings = saved_settings.recovery_settings(config)
             self._append("job.open", {
                 "job_id": self.job_id,
                 "version": version.VERSION,
                 "source": provenance.source_identity(),
                 "target": dataclasses.asdict(runner.target_context),
-                "identity": saved_settings.recovery_identity(device),
-                "settings": saved_settings.recovery_settings(config),
+                "identity": identity,
+                "settings": settings,
                 "reviewed_plan_sha256": config.approved_plan_digest,
                 "conditional_local_effect": self.conditional_envelope,
                 "policy_sha256": config.policy_digest,
@@ -836,13 +844,18 @@ def settings_record(report, now=None):
     header = report.get("header")
     if not isinstance(header, dict) or report.get("operation_authorization") is not False:
         raise runtime_errors.CheckError("Settings recovery requires an inspected historical job")
+    if header.get("profile") == "inventory" or header.get("settings") is None:
+        raise runtime_errors.CheckError("Diagnostic-only history has no recoverable settings")
     closure = report.get("closure") or {}
     result = (report.get("decision") or {}).get("result", closure)
     created, updated = header["created_unix"], report["updated_unix"]
     if (type(created) not in (int, float) or type(updated) not in (int, float) or
             not 0 <= created <= updated <= (time.time() if now is None else now)):
         raise runtime_errors.CheckError("Job history settings timestamps are invalid")
-    stages = report["historical_stage_terminals"]
+    # Keep the richer attempted/reason fields in the inspection. The
+    # legacy selections validator accepts exactly these three fields.
+    stages = [{name: row[name] for name in ("key", "status", "elapsed")}
+              for row in report["historical_stage_terminals"]]
     plan = [step["key"] for step in header["plan"]]
     clean = report["status"] == "closed"
     status = ("running" if not clean else "finished" if result.get("disposition") == "pass"

@@ -1,7 +1,9 @@
 """Cooperative target and controller leases."""
+import contextlib
 import fcntl
 import hashlib
 import os
+import re
 import stat
 from pathlib import Path
 
@@ -121,3 +123,140 @@ class OwnershipSet:
                 errors.append(exc)
         if errors:
             raise runtime_errors.FinalizationError("One or more ownership leases could not be closed", errors) from errors[0]
+
+
+def controller_scope(device):
+    """Nearest kernel PCI endpoint, or an explicit local SCSI host.
+
+    This key can pace competing work. It cannot prove a cause, device identity
+    or permission. A shared upstream bridge is not a single controller.
+    """
+    parts = Path(device.sys_path).parts
+    if (parts[:3] != ("/", "sys", "devices") or ".." in parts
+            or "virtual" in parts or "SYNTHETIC" in parts):
+        return ""
+    for part in reversed(parts):
+        if re.fullmatch(r"[0-9a-fA-F]{4}:[0-9a-fA-F]{2}:[0-9a-fA-F]{2}\.[0-7]", part):
+            return part.lower()
+    return next((part for part in reversed(parts) if re.fullmatch(r"host[0-9]+", part)), "")
+
+
+def probe_turn(device, simulated):
+    key = controller_scope(device)
+    if simulated or not key:
+        return contextlib.nullcontext()
+    return ProbeTurn(key)
+
+
+class ProbeTurn:
+    """FIFO for a single diagnostic dispatch, separate from target ownership.
+
+    The boot-local directory mutex protects only nonblocking queue maintenance.
+    Each ticket remains live until its last inherited descriptor closes. No
+    elapsed timeout or PID comparison is evidence that an actor disappeared.
+    """
+    def __init__(self, key, directory="/run/drivecheck", require_root=True):
+        self.key = key
+        self.root = Path(directory)
+        self.uid = 0 if require_root else os.geteuid()
+        self.name = "probes-" + hashlib.sha256(key.encode()).hexdigest()
+        self.fd = self.parent = None
+        self.ticket = ""
+
+    def _directory(self, fd):
+        info = os.fstat(fd)
+        if not stat.S_ISDIR(info.st_mode) or info.st_uid != self.uid or info.st_mode & 0o022:
+            raise runtime_errors.CheckError("Unsafe controller queue directory")
+        return info.st_dev, info.st_ino
+
+    def __enter__(self):
+        if not self.key or os.geteuid() != self.uid:
+            raise runtime_errors.CheckError("Missing local controller or verified account")
+        flags = os.O_DIRECTORY | os.O_RDONLY | os.O_CLOEXEC | os.O_NOFOLLOW
+        root = os.open(self.root, flags)
+        try:
+            self._directory(root)
+            try:
+                os.mkdir(self.name, 0o700, dir_fd=root)
+            except FileExistsError:
+                pass
+            self.parent = os.open(self.name, flags, dir_fd=root)
+            try:
+                self._directory(self.parent)
+            except BaseException:
+                self.close()
+                raise
+        finally:
+            os.close(root)
+        return self
+
+    def _check_ticket(self, fd, name):
+        info = os.fstat(fd)
+        entry = os.stat(name, dir_fd=self.parent, follow_symlinks=False)
+        if (not stat.S_ISREG(info.st_mode) or info.st_uid != self.uid
+                or stat.S_IMODE(info.st_mode) != 0o600 or info.st_nlink != 1 or info.st_size
+                or (entry.st_dev, entry.st_ino) != (info.st_dev, info.st_ino)):
+            raise runtime_errors.CheckError("Untrusted controller probe ticket")
+
+    def ahead(self):
+        """Return the number waiting ahead, or None for a busy queue mutex."""
+        if (self.parent is None or os.readlink("/proc/self/fd/" + str(self.parent)) != str(self.root / self.name)
+                or self._directory(self.parent) != self._path_identity()):
+            raise runtime_errors.CheckError("Controller queue moved")
+        try:
+            fcntl.flock(self.parent, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError:
+            return None
+        try:
+            names = sorted(os.listdir(self.parent))
+            if any(not re.fullmatch("[0-9]{20}", name) for name in names):
+                raise runtime_errors.CheckError("Unknown controller queue entry")
+            if self.ticket and self.ticket not in names:
+                raise runtime_errors.CheckError("Missing controller probe ticket")
+            if self.fd is not None:
+                self._check_ticket(self.fd, self.ticket)
+            ahead = 0
+            flags = os.O_RDWR | os.O_NOFOLLOW | os.O_NONBLOCK | os.O_CLOEXEC
+            for name in names:
+                if name == self.ticket:
+                    break
+                other = os.open(name, flags, dir_fd=self.parent)
+                try:
+                    self._check_ticket(other, name)
+                    try:
+                        fcntl.flock(other, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                    except BlockingIOError:
+                        ahead += 1
+                    else:
+                        # Every participant has released this empty ticket.
+                        os.unlink(name, dir_fd=self.parent)
+                finally:
+                    os.close(other)
+            if not self.ticket:
+                sequence = int(names[-1]) + 1 if names and ahead else 1
+                if sequence >= 10 ** 20:
+                    raise runtime_errors.CheckError("Invalid controller ticket sequence")
+                self.ticket = "%020d" % sequence
+                self.fd = os.open(self.ticket, flags | os.O_CREAT | os.O_EXCL, 0o600, dir_fd=self.parent)
+                fcntl.flock(self.fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                self._check_ticket(self.fd, self.ticket)
+            return ahead
+        finally:
+            fcntl.flock(self.parent, fcntl.LOCK_UN)
+
+    def _path_identity(self):
+        info = os.stat(self.root / self.name, follow_symlinks=False)
+        return info.st_dev, info.st_ino
+
+    def close(self):
+        fd, self.fd = self.fd, None
+        parent, self.parent = self.parent, None
+        try:
+            if fd is not None:
+                os.close(fd)
+        finally:
+            if parent is not None:
+                os.close(parent)
+
+    def __exit__(self, *args):
+        self.close()

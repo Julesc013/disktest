@@ -1,6 +1,7 @@
 """R10-26. Cooperative admission on private host files, no devices."""
 from contextlib import ExitStack
 import os
+import select
 from pathlib import Path
 import subprocess
 import sys
@@ -106,3 +107,69 @@ class ControllerPacingTests(unittest.TestCase):
         self.assertEqual(len(waits), len(entries))
         self.assertEqual(flow.fault_budget.regions[0].rounds, len(entries))
         self.assertTrue(flow.evidence.current_post())
+
+    def test_independent_processes_drain_after_a_waiter_exits_without_cleanup(self):
+        script = """
+from pathlib import Path
+import os, sys, time
+sys.path.insert(0, sys.argv[1] + "/source")
+from disktest.ownership_locks import ProbeTurn
+with ProbeTurn('host2', directory=Path(sys.argv[2]), require_root=False) as t:
+    while (ahead := t.ahead()) is None:
+        time.sleep(0.003)
+    print(ahead, flush=True)
+    if sys.stdin.readline().strip() == 'exit':
+        os._exit(0)
+    end = time.monotonic() + 10
+    while t.ahead() != 0:
+        assert time.monotonic() < end
+        time.sleep(0.005)
+    with open(Path(sys.argv[2]) / 'order', 'a') as f:
+        f.write(sys.argv[3] + ' ')
+"""
+        with ExitStack() as stack:
+            procs = []
+            for i in range(8):
+                proc = stack.enter_context(subprocess.Popen(
+                    [sys.executable, "-I", "-S", "-B", "-c", script, str(Path(__file__).resolve().parents[1]),
+                     str(self.root), str(i)], text=True, stdin=subprocess.PIPE, stdout=subprocess.PIPE))
+                procs.append(proc)
+                self.assertTrue(select.select([proc.stdout], [], [], 10)[0])
+                self.assertEqual(proc.stdout.readline().strip(), str(i))
+            for i, proc in reversed(list(enumerate(procs))):
+                proc.stdin.write("exit\n" if i == 3 else "go\n")
+                proc.stdin.flush()
+            self.assertEqual([proc.wait(timeout=15) for proc in procs], [0] * len(procs))
+        self.assertEqual((self.root / "order").read_text().split(), list("0124567"))
+
+    def test_a_queue_return_must_not_clear_a_new_actor_or_acquire_effect_authority(self):
+        from disktest import execution_flow
+        from support.workflow import environment
+        flow = execution_flow.Execution(*environment("hpe-hdd", ReadFaultRunner))
+
+        class Lost:
+            fd = None
+            def __init__(self, *args):
+                self.first = True
+
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *args):
+                pass
+
+            def ahead(self):
+                if self.first:
+                    self.first = False
+                    return 1
+                return 0
+
+        def revoke(*args):
+            flow.runner.blocked_reason = "a worker remains unaccounted for"
+
+        with patch.object(ownership_locks, "probe_turn", Lost), patch.object(flow, "idle_wait", revoke):
+            outcome = flow.execute()
+        self.assertNotEqual(outcome.disposition, "pass")
+        self.assertEqual(len(flow.runner.read_attempts), 1)
+        self.assertEqual(flow.fault_budget.regions[0].rounds, 0)
+        self.assertFalse(any("if=/dev/zero" in a for a in flow.runner.history))

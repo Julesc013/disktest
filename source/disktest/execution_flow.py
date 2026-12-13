@@ -1312,7 +1312,7 @@ class Execution:
             row.update(incident_id=item.identifier, reason=item.reason, round=item.rounds,
                        round_limit=self.fault_budget.limits["fault_rounds"],
                        remaining_seconds=self.fault_budget.remaining(item),
-                       next_action="Complete bounded verification before continuing")
+                       next_action=getattr(self, "_probe_wait", "") or "Complete bounded verification before continuing")
             if item.state == "correcting" and item.correction_range:
                 row.update(correction_start=item.correction_range[0], correction_bytes=item.correction_range[1])
         return row
@@ -1330,17 +1330,58 @@ class Execution:
              "extent": self.device.size}, self.evidence.target)
         return scope
 
+    @contextlib.contextmanager
+    def controller_turn(self, item):
+        """Pace probes only. A turn never grants target or operation authority."""
+        started = time.monotonic()
+        with ownership_locks.probe_turn(self.device, self.runner.simulated) as turn:
+            if turn is None:
+                if not self.runner.simulated:
+                    self.ui.event("incident.controller", {"id": item.identifier, "state": "topology-unavailable"}, "debug")
+                yield
+                return
+            last_notice = None
+            try:
+                while True:
+                    ahead = turn.ahead()
+                    if ahead == 0:
+                        break
+                    allowed = self.fault_budget.eligibility(item)
+                    if not allowed.allowed:
+                        self.incident_notice(item, "unresolved", allowed.reason, reason_code=allowed.reason_code)
+                        raise dispatch.RecoveryDenied(allowed.reason)
+                    now = time.monotonic()
+                    self._probe_wait = "Waiting for a shared controller probe turn"
+                    if last_notice is None or now - last_notice >= 15:
+                        self.ui.event("incident.controller", {"id": item.identifier, "state": "queued",
+                            "ahead": ahead, "queue_seconds": now - started}, "debug")
+                        self.ui.progress(self._probe_wait + " | %.1fs elapsed | ETA unavailable" % (now - started))
+                        last_notice = now
+                    self.watch_target()
+                    self.idle_wait(min(0.25, self.fault_budget.remaining(item)), self._probe_wait)
+            finally:
+                self._probe_wait = ""
+            self.ui.event("incident.controller", {"id": item.identifier, "state": "admitted",
+                "queue_seconds": time.monotonic() - started, "scope": ownership_locks.controller_scope(self.device)}, "debug")
+            if turn.fd is not None:
+                self.runner.pass_fds.append(turn.fd)
+            try:
+                yield
+            finally:
+                if turn.fd is not None:
+                    self.runner.pass_fds.remove(turn.fd)
+
     def fault_read_attempt(self, item, route, original, start, length):
         """Dispatch one bounded same-effect read, with no recursive recovery."""
         cmd = surface_recovery.incident_subread(original.argv, self.device.logical, start, length)
-        self.fault_budget.charge(item)
-        # Each authorized observation still has a finite dispatch deadline.
-        # Explicit incident and run bounds are charged across all such turns.
-        route.deadline_monotonic = time.monotonic() + self.fault_budget.remaining(item)
-        self.incident_notice(item, "checking", "Verifying the affected read range", next_action="Fresh exact read")
-        result = self.recovery.dispatch(route, cmd,
-            lambda: self.runner.run(cmd, timeout=self.fault_budget.request(item, 600)),
-            before_launch=self.gate, repeat_reason="Independent exact range confirmation")
+        with self.controller_turn(item):
+            # Admission follows the wait. A queue slot grants no fresh budget.
+            self.fault_budget.charge(item)
+            route.deadline_monotonic = time.monotonic() + self.fault_budget.remaining(item)
+            self.incident_notice(item, "checking", "Verifying the affected read range", next_action="Fresh exact read")
+            result = self.recovery.dispatch(route, cmd,
+                lambda: self.runner.run(cmd, timeout=self.fault_budget.request(item, 600)),
+                before_launch=self.gate, repeat_reason="Independent exact range confirmation")
         self.watch_target(force=True)
         item.sources.append(result.provenance.command_id)
         # Exact success, a provable short transfer, and malformed evidence

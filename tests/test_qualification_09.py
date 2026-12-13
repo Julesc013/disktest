@@ -275,6 +275,55 @@ class QualificationReports(unittest.TestCase):
         with self.assertRaisesRegex(runtime_errors.CheckError, 'exact nonnegative integer'):
             reporting.qualification_report(execution, provenance.source_identity())
 
+    def test_committed_export_does_not_consume_live_supplementary_facts(self):
+        code, _, execution = self.run_fixture()
+        self.assertEqual(code, 0)
+        source = provenance.source_identity()
+        original = reporting.qualification_report(execution, source)
+        execution.outcome.warnings.append("AFTER CLOSE")
+        execution.outcome.final_state = "AFTER CLOSE"
+        execution.outcome.temperature_events.append({"injected": True})
+        execution.runner.observation_events.append({"injected": True})
+        first = original["observations"][0]["id"]
+        execution.runner._terminal_observations[first]["kind"] = "AFTER CLOSE"
+        execution.runner.state = "AFTER CLOSE"
+        later = reporting.qualification_report(execution, source, late=True)
+        for field in ("causes", "changes", "temperature_events", "observations",
+                      "observation_events", "activity"):
+            with self.subTest(field=field):
+                self.assertTrue(later[field] == original[field], field + " changed after close")
+        self.assertEqual(later["decision_id"], original["decision_id"])
+        self.assertTrue(later["retention"]["late_save"])
+
+    def test_detached_record_survives_execution_and_export_mutation(self):
+        code, ui, execution = self.run_fixture()
+        self.assertEqual(code, 0)
+        record = execution.qualification_record
+        decision = execution.decision["decision_id"]
+        source = provenance.source_identity()
+        ui.completed_execution = None
+        del execution, ui
+        first = record.project(source)
+        self.assertEqual(first["decision_id"], decision)
+        first["assessment"]["disposition"] = "edited"
+        first["observations"].clear()
+        first["runtime"]["source_at_export"].clear()
+        second = record.project(source, late=True)
+        self.assertEqual(second["assessment"]["disposition"], "pass")
+        self.assertGreater(len(second["observations"]), 10)
+        self.assertEqual(second["runtime"]["source_at_export"]["sha256"], source["sha256"])
+        self.assertTrue(second["retention"]["late_save"])
+        with self.assertRaises(AttributeError):
+            record.decision_id = "0" * 64
+
+    def test_record_cannot_be_transplanted_to_another_decision(self):
+        _, _, first = self.run_fixture()
+        _, _, second = self.run_fixture()
+        self.assertNotEqual(first.decision["decision_id"], second.decision["decision_id"])
+        second.qualification_record = first.qualification_record
+        with self.assertRaisesRegex(runtime_errors.CheckError, "decision"):
+            reporting.qualification_report(second, provenance.source_identity())
+
     def test_a_late_edit_to_order_or_final_health_cannot_relabel_a_pass(self):
         _, _, execution = self.run_fixture()
         source = provenance.source_identity()

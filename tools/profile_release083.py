@@ -118,7 +118,7 @@ def read_baseline_files(root, commit):
     """Read the exact authored runtime from Git without a mutable checkout."""
     # Import the existing checked batch reader only in the profiler. The
     # lightweight per-process resource collector never needs the build stack.
-    from build_release import git, read_git_blobs, public_path, PackageError
+    from build_release import git, read_git_blobs, PackageError
     objects = {}
     try:
         for entry in git(root, "ls-tree", "-rz", commit, "--", "disktest.py", "disktest_core").split(b"\0"):
@@ -129,8 +129,12 @@ def read_baseline_files(root, commit):
             name = raw_name.decode("utf-8")
             if kind != "blob" or mode not in ("100644", "100755"):
                 raise ProfileError("Baseline contains an unsupported runtime member")
-            if public_path(name):
-                objects[name] = object_id
+            # These pinned releases all used the original, flat package.
+            # Authorizing it here must never add it to a current distribution.
+            if (name != "disktest.py" and not re.fullmatch(r"disktest_core/[A-Za-z_][A-Za-z0-9_]*\.py", name)
+                    or name in objects):
+                raise ProfileError("Unexpected or duplicate historical runtime path")
+            objects[name] = object_id
         blobs = read_git_blobs(root, objects.values())
     except (PackageError, UnicodeError) as exc:
         raise ProfileError("Cannot read the exact baseline runtime tree: " + str(exc)) from exc

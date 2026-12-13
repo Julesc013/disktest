@@ -183,3 +183,12 @@ with patch.object(job_history.JobHistory, "_append", job), patch.object(journal.
         self.assertEqual(report["status"], "closed")
         self.assertEqual(report["decision"]["result"]["verdict"], "STOP")
         self.assertEqual(report["decision"]["post"]["target_epoch"], original)
+
+    def test_replacement_cannot_lend_a_health_source_even_to_a_refusal(self):
+        from disktest import decision_record, runtime_errors
+        refusal = {"target_epoch": "original", "state": "prohibited"}
+        decision_record.check_target(refusal, "original", "replacement")
+        for changed in ({"state": "current"}, {"health_source_id": "copied"},
+                        {"target_epoch": "replacement"}, {"state": "attempted-unavailable"}):
+            with self.subTest(changed=changed), self.assertRaises(runtime_errors.CheckError):
+                decision_record.check_target(dict(refusal, **changed), "original", "replacement")

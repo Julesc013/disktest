@@ -265,6 +265,12 @@ class JobHistory:
         if not self.enabled:
             return  # Original failure already blocks effects; preserve valid prefix.
         try:
+            if kind == "health.final":
+                # Keep the live event context distinct from the reviewed
+                # target whose final observation was refused.
+                decision_record.check_target(data["payload"], self.target_epoch, data["target_epoch"])
+                payload["observed_epoch"] = data["target_epoch"]
+                payload["target_epoch"] = self.target_epoch
             if kind in ("command.intent", "local.intent"):
                 # The independent directory guard is followed immediately
                 # by the durable append. Its writer rechecks the held file
@@ -840,7 +846,8 @@ def inspect_job(path, identity, *, device=None, simulated=False, include_sample=
                                           closure.get("prepared_sha256"))
                 clean = decision is not None
                 if clean:
-                    decision_record.match_health(decision["post"], final_health, post_proof, historical.observations)
+                    decision_record.match_health(decision["post"], final_health, post_proof,
+                                                 historical.observations, header["target"]["epoch"])
             reviewed_coverage = historical.summarize(include_intervals=include_sample)
             return {"schema_version": SCHEMA, "report_type": "historical_job_inspection",
                     "job_id": header["job_id"], "path": str(path),

@@ -52,12 +52,24 @@ def verify(record):
     return roles
 
 
-def match_health(post, final, proof, observations):
+def check_target(post, original, observed):
+    """A replacement can explain a refusal but can never supply health."""
+    if post.get("target_epoch") != original or not original or (
+            observed != original and (post.get("state") != "prohibited" or "health_source_id" in post)):
+        raise runtime_errors.CheckError("Final health crosses a target change")
+
+
+def match_health(post, final, proof, observations, original):
     """Reconcile the last final event with the accepted stage and its command."""
     if not post and final is None:
         return
-    if final is None or post != {key: value for key, value in final.items()
-                                 if key not in ("event_id", "time_utc", "monotonic_seconds")}:
+    if final is None:
+        raise runtime_errors.CheckError("Decision lacks a retained final observation")
+    observed = final.get("observed_epoch", final.get("target_epoch"))
+    check_target(post, original, observed)
+    fields = {key: value for key, value in final.items()
+              if key not in ("event_id", "time_utc", "monotonic_seconds", "observed_epoch")}
+    if post != fields:
         raise runtime_errors.CheckError("Decision differs from the retained final observation")
     if post.get("state") != "current":
         return

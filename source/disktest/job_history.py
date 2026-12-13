@@ -15,7 +15,7 @@ import re
 import stat
 import time
 
-from . import destinations, journal, journal_setup, log_backing, provenance
+from . import decision_record, destinations, journal, journal_setup, log_backing, provenance, recording
 from . import runtime_errors, status_board, version
 
 
@@ -39,6 +39,7 @@ EVENTS = {
     "coverage.invalidated": "coverage.invalidated",
     "finding.created": "finding.created",
     "finding.transition": "finding.transition",
+    "finding.warning": "finding.warning",
     "recovery.transition": "recovery.transition",
     "internal_io.start": "local.intent",
     "internal_io.terminal": "local.settled",
@@ -100,6 +101,7 @@ class JobHistory:
         self.conditional_envelope = plan_model.local_remedy_envelope(device, config, policy, plan)
         self.local_authorities = {}
         self.closed_cleanly = False
+        self.prepared_sha256 = None
         self.file = HistoryFile()
         directory = state_directory(config, self.identity, runner.simulated)
         self.path = str(directory / ("job-" + self.job_id + ".job.jsonl"))
@@ -126,6 +128,7 @@ class JobHistory:
             self._append("job.open", {
                 "job_id": self.job_id,
                 "version": version.VERSION,
+                "decision_binding": "prepared-v1",
                 "source": provenance.source_identity(),
                 "target": dataclasses.asdict(runner.target_context),
                 "identity": identity,
@@ -292,8 +295,14 @@ class JobHistory:
         closure_written = False
         try:
             if self.enabled:
+                execution = getattr(self.ui, "completed_execution", None)
+                if (outcome is not None and getattr(execution, "outcome", None) is outcome
+                        and hasattr(execution, "prepared_card")):
+                    roles = [item.role for item in recording.attached(self.ui) if item.path]
+                    self.prepared_sha256 = _prepared_digest(_proposal(self, execution), roles)
                 self._append("job.close", {
                     "job_id": self.job_id,
+                    "prepared_sha256": self.prepared_sha256,
                     "execution_returned": outcome is not None,
                     "outstanding_commands": sorted(self.commands),
                     "outstanding_local_io": sorted(self.local_actors),
@@ -338,7 +347,23 @@ def decision_facts(execution):
     return hashlib.sha256(canonical(material)).hexdigest()
 
 
-def _read_decision(parent, name, identity, header, chain):
+def _proposal(history, execution):
+    from . import result_model
+    out = execution.outcome
+    result = result_model.outcome_assessment(out)
+    return {"schema": 1, "job_id": history.job_id,
+            "plan_sha256": history.approved_plan_digest, "epoch": history.target_epoch,
+            "facts_sha256": decision_facts(execution),
+            "result": {"disposition": result.disposition, "exit_code": result_model.outcome_exit(out),
+                       "verdict": result.public_verdict.value, "category": result.pass_category},
+            "card": json.loads(canonical(execution.prepared_card)), "post": out.final_observation}
+
+
+def _prepared_digest(record, roles):
+    return hashlib.sha256(canonical(decision_record.prepared_fields(record, roles))).hexdigest()
+
+
+def _read_decision(parent, name, identity, header, chain, prepared):
     """Inspect a sibling through the same held directory, never a path from a record."""
     try:
         fd = os.open(name, os.O_RDONLY | os.O_NONBLOCK | os.O_CLOEXEC | os.O_NOFOLLOW, dir_fd=parent)
@@ -362,6 +387,9 @@ def _read_decision(parent, name, identity, header, chain):
                 or record.get("plan_sha256") != header["reviewed_plan_sha256"]
                 or record.get("epoch") != header["target"]["epoch"]):
             raise runtime_errors.CheckError("Decision digest or job binding differs")
+        roles = decision_record.verify(record)
+        if header.get("decision_binding") == "prepared-v1" and prepared != _prepared_digest(record, roles):
+            raise runtime_errors.CheckError("Decision differs from the independently prepared job")
         return dict(record, decision_id=digest)
     finally:
         os.close(fd)
@@ -381,20 +409,14 @@ def commit_decision(history, execution, journals):
     result = result_model.outcome_assessment(out)
     if result.disposition == "pass" and (not execution.evidence.current_post() or not out.final_observation.get("health_source_id")):
         raise runtime_errors.CheckError("Cannot commit acceptance without current final health")
-    # Freeze the view as part of the same digest. Native tuples become JSON
-    # arrays here so that the retained and read-back objects agree exactly.
-    card = json.loads(canonical(execution.prepared_card))
-    if card["verdict"] != result.public_verdict.value:
-        raise runtime_errors.CheckError("Prepared guidance differs from independent assessment")
-    record = {"schema": 1, "card": card, "job_id": history.job_id, "job_sha256": history.digest,
-              "plan_sha256": history.approved_plan_digest, "epoch": history.target_epoch,
-              "facts_sha256": decision_facts(execution),
-              "result": {"disposition": result.disposition, "exit_code": result_model.outcome_exit(out),
-                         "verdict": result.public_verdict.value, "category": result.pass_category},
-              "journals": [{"role": item.role, "bytes": item.bytes_written,
-                            "sequence": item.last_synchronized_sequence,
-                            "sha256": item.content_digest.hexdigest()} for item in journals],
-              "post": out.final_observation}
+    record = _proposal(history, execution)
+    record["job_sha256"] = history.digest
+    record["journals"] = [{"role": item.role, "bytes": item.bytes_written,
+                           "sequence": item.last_synchronized_sequence,
+                           "sha256": item.content_digest.hexdigest()} for item in journals]
+    roles = decision_record.verify(record)
+    if history.prepared_sha256 != _prepared_digest(record, roles):
+        raise runtime_errors.CheckError("Prepared result changed while closing evidence")
     record["decision_id"] = hashlib.sha256(canonical(record)).hexdigest()
     raw = canonical(record) + b"\n"
     if len(raw) > RECORD_LIMIT:
@@ -420,15 +442,15 @@ def commit_decision(history, execution, journals):
             if not staged.close():
                 raise runtime_errors.CheckError("Decision contents did not synchronize")
             header = {"job_id": history.job_id, "target": {"epoch": history.target_epoch},
-                      "reviewed_plan_sha256": history.approved_plan_digest}
-            if _read_decision(parent, staged.filename, identity, header, history.digest) != record:
+                      "reviewed_plan_sha256": history.approved_plan_digest, "decision_binding": "prepared-v1"}
+            if _read_decision(parent, staged.filename, identity, header, history.digest, history.prepared_sha256) != record:
                 raise runtime_errors.CheckError("Staged decision verification failed")
             # Never replace an existing decision. A double link is incomplete
             # until the temporary name is gone and the directory is durable.
             os.link(staged.filename, path.name, src_dir_fd=parent, dst_dir_fd=parent, follow_symlinks=False)
             os.unlink(staged.filename, dir_fd=parent)
             os.fsync(parent)
-            if _read_decision(parent, path.name, identity, header, history.digest) != record:
+            if _read_decision(parent, path.name, identity, header, history.digest, history.prepared_sha256) != record:
                 raise runtime_errors.CheckError("Decision readback failed")
             return record["decision_id"]
         finally:
@@ -679,6 +701,7 @@ def inspect_job(path, identity, *, device=None, simulated=False, include_sample=
                 raise runtime_errors.CheckError("Job record is not the intended account's bounded private regular file")
             sequence, digest, torn = 0, INITIAL_HASH, False
             header, closure, historical = None, None, None
+            final_health = post_proof = None
             commands, local = set(), set()
             seen_commands, seen_local, launched = set(), set(), set()
             accepted, verified_bytes = 0, 0
@@ -761,6 +784,10 @@ def inspect_job(path, identity, *, device=None, simulated=False, include_sample=
                         if key not in local:
                             raise runtime_errors.CheckError("Local settlement lacks an outstanding intent")
                         local.remove(key)
+                    elif kind == "health.final":
+                        final_health = payload
+                    elif kind == "stage.accepted" and payload.get("step") == "post":
+                        post_proof = payload
                     elif kind == "stage.start":
                         active_stage = payload.get("key", "")
                         mutation_attempted |= payload.get("mutation") is True
@@ -809,8 +836,11 @@ def inspect_job(path, identity, *, device=None, simulated=False, include_sample=
                          and closure.get("execution_returned") and not closure.get("worker_observed_active"))
             decision = None
             if clean and closure.get("decision_required") is True:
-                decision = _read_decision(parent, path.with_suffix(".decision.json").name, identity, header, digest)
+                decision = _read_decision(parent, path.with_suffix(".decision.json").name, identity, header, digest,
+                                          closure.get("prepared_sha256"))
                 clean = decision is not None
+                if clean:
+                    decision_record.match_health(decision["post"], final_health, post_proof, historical.observations)
             reviewed_coverage = historical.summarize(include_intervals=include_sample)
             return {"schema_version": SCHEMA, "report_type": "historical_job_inspection",
                     "job_id": header["job_id"], "path": str(path),

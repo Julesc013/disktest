@@ -103,13 +103,17 @@ class OutcomeAssessment:
     @property
     def public_verdict(self):
         """Four public drive decisions; internal cause/exit codes remain separate."""
-        if self.disposition == 'pass':
-            return Verdict.PASS
-        if self.disposition == 'fail-drive':
-            return Verdict.FAIL
-        if self.disposition.startswith('stop') or self.disposition == 'inventory':
-            return Verdict.STOP
-        return Verdict.ERROR
+        return public_verdict(self.disposition)
+
+
+def public_verdict(disposition):
+    if disposition == 'pass':
+        return Verdict.PASS
+    if disposition == 'fail-drive':
+        return Verdict.FAIL
+    if disposition.startswith('stop') or disposition == 'inventory':
+        return Verdict.STOP
+    return Verdict.ERROR
 
 
 class Verdict(str, Enum):

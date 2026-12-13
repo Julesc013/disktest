@@ -131,9 +131,16 @@ def prompt_reader(buffer):
     for match in reversed(list(re.finditer(
             r"Continue with these changes|After [a-z0-9_-]+: press Enter to continue", flat))):
         suffix = flat[match.end():]
-        if suffix == ":" or suffix.startswith(" [") and "[" not in suffix[2:]:
+        if suffix == ":" or re.fullmatch(r" \[[^\[\]]+\](?::| ?>)", suffix):
             return flat[match.start():]
-    return ORIGINAL_PROMPT_READER(buffer)
+    candidate = ORIGINAL_PROMPT_READER(buffer)
+    # The legacy matcher accepts any text after a default until the next
+    # opening bracket. An echo followed by a status ending in ':' can
+    # therefore look like the previous question. A completed default and
+    # delimiters followed by more content are never a live prompt.
+    if candidate and re.search(r"\] *(?::|>) +\S", candidate):
+        return None
+    return candidate
 
 
 def cases():

@@ -5,7 +5,7 @@ on:
     branches: [main]
     paths:
       # The authored version lives here; launcher/tooling edits alone do not publish.
-      - disktest_core/version.py
+      - source/disktest/version.py
   workflow_dispatch:
 
 permissions:

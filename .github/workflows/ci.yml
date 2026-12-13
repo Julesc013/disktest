@@ -63,6 +63,9 @@ jobs:
           sudo apt-get install -y --no-install-recommends fio e2fsprogs util-linux zsh
       - name: Source archive encoder
         run: command -v zstd || (sudo apt-get update -qq && sudo apt-get install -y --no-install-recommends zstd)
+      - name: Verify independent Adaptive LSBLK distribution and installer
+        if: matrix.python == '3.12'
+        run: python -B tools/qualify_companion.py --output "$RUNNER_TEMP/alsblk-validation.json"
       - name: Offline regression suite
         run: python -B tests/run_suite_08.py --report-json evidence/suite-${{ matrix.python }}.json
       - name: Reconcile all physical checklist items with executed software evidence

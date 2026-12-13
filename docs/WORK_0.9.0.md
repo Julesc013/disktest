@@ -1,5 +1,23 @@
 # DiskTest 0.9.0 development and crash-recovery checkpoint
 
+## 13 December 2026 AEDT — investigation must finish inside the procedure
+
+**Active work.** Read the [source and scheduling audit](0.9.0/rc10/CONTINUATION-AUDIT.md), [control flow and per-stage design](0.9.0/rc10/CONTINUATION-PLAN.md) and [implementation and test sequence](0.9.0/rc10/CONTINUATION-VALIDATION.md). The owner clarified that continuing safe investigation is a release requirement. The previous software matrix passed its own expectations. It did not test whether all available recovery actions had been exhausted. Do not publish on that evidence.
+
+[Baseline a508242](https://github.com/Julesc013/disktest/commit/a508242ff87987456cb3ad7bef53efe286c966e4), [probe 26b2b75](https://github.com/Julesc013/disktest/commit/26b2b757cf587975ef61f83d24584db734137783), [architecture and all fourteen operations 98adfb2](https://github.com/Julesc013/disktest/commit/98adfb2f00a5c1916e649077fea23488e3572fb1). The scheduling work adds a test-only probe and planning records. No runtime or approval changes. No physical test, release branch or tag. The earlier qualification report is preserved at its tested revision.
+
+The 51 CLI cases met their old expected labels. The focused run across all 19 RC10 test modules plus completion, recovery and evidence controls ran 252 methods, 251 passed and one native fio check was skipped. The 78 scripted rows and the separate 1,536 eight-hit schedules are characterization, not additional passing unit tests. The latter reduced to 66 observed device, signal and hit-pattern combinations. In 42 cases the job held with only successful scripted requests remaining. Another 150 passed after recovery with an unobserved later scripted failure. These are opportunities for investigation, not estimates of field accuracy.
+
+**Next executable work.** Commit red C01–C05 and C16–C17 action traces with independently specified expected transitions. Start with the HPE FFF gap, the FSSF delayed relapse and persistent and mixed-path controls. Separate a stage from an attempt. Add a pure pending-work model and apply it first to already approved read and compare paths. Prove all new finality conditions before advancing the independent G1–G9 review. Keep physical qualification after the candidate and before stable.
+
+## 13 December 2026 AEDT — a508242 software verification complete, independent review pending
+
+[Qualification report and 51-case matrix](0.9.0/rc10/QUALIFICATION-a508242.md) · [Exact dev commit](https://github.com/Julesc013/disktest/commit/a508242ff87987456cb3ad7bef53efe286c966e4) · [Verify](https://github.com/Julesc013/disktest/actions/runs/49005041670) · [Preflight](https://github.com/Julesc013/disktest/actions/runs/49005041725)
+
+Git tree `2b1de19b7c3fe99bd4ef8ee8342943eb95c8989f`, runtime SHA-256 `ee60de16f1d09b82fbbe8d2a7320abe4a27992f3f4638e47cc80737ebd97dcab`. All 23 verification jobs passed. Every Python lane passed 2,510 methods with zero skips. Verified 22 downloaded archive digests and rebuilt the 12,437,472-byte validation file byte for byte. Repeated both sets of 27 adverse controls, twelve GNU dd probes, 91 historical groups, 11 stress cases, 204 packaged scenario runs and guided setup. No timing advisories on this revision. Physical checks executed zero. The release register correctly rejected the unsealed input.
+
+This evidence follows the frozen dev commit on the review branch. Obtain an independent trace and disposition for each of G1–G9. Resolve any findings and integrate the reviewed files and release notes before computing a new fingerprint. Seal only the active register in the subsequent commit. Follow the [guarded publication procedure](0.9.0/rc10/IMPLEMENTATION-AND-DELIVERY.md#k-decision-and-exact-publication-sequence). The workshop pilot follows candidate delivery and remains required before stable.
+
 ## 13 December 2026 AEDT — fio job identity and counter reconciliation
 
 [Integrated 8e5be29](https://github.com/Julesc013/disktest/actions/runs/49003023725) passed all 23 hosted jobs. Every Python lane from 3.8 to the 3.16 preview passed 2,508 methods with no skips, including all 14 skipped locally. Twelve Linux userspaces, 67 native disposable-file checks, 149 administrator checks, 82 screen contracts and 434 frame bindings passed. The five-case profile passed without advisories. All 22 archive digests matched. Independent reconstruction from the 21 input archives and local ZIP reproduced the 12,470,334-byte validation file, SHA-256 `dda225dcd00801504cc7a9137c647d85a63e5ae7432d1d49b8876cc9e48d7fee`. The local ordinary-account lifecycle passed 145 checks. The [software review](0.9.0/rc10/SOFTWARE-REVIEW-2026-12-13.md) explains the four-route installation and CLI checks.

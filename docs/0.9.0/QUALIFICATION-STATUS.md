@@ -1,6 +1,10 @@
 # DiskTest 0.9.0 candidate qualification status
 
-## RC10 current qualification — 13 December 2026 AEDT
+## RC10 continuation requirements open · 13 December 2026 AEDT
+
+[Integrated a508242](rc10/QUALIFICATION-a508242.md) passed the previous software qualification including all nine Python suites and the twelve userspaces. The new [investigation audit](rc10/CONTINUATION-AUDIT.md) shows that some cases stop before useful follow-up, and that one late failure can leave valid independent observations without stage credit. Apply the [new acceptance tests](rc10/CONTINUATION-VALIDATION.md) to the revised execution model. A planning or characterization commit cannot close these requirements. G1–G9 remain open. The physical evaluation follows prerelease publication.
+
+## Earlier 13 December checkpoint · before a508242
 
 Use the [current software review](rc10/SOFTWARE-REVIEW-2026-12-13.md) and [development checkpoint](../WORK_0.9.0.md) to identify the runtime being qualified. [7404865](https://github.com/Julesc013/disktest/actions/runs/48984647912) failed an SSD timing threshold. [330db15](https://github.com/Julesc013/disktest/actions/runs/48998885393), [1df012c](https://github.com/Julesc013/disktest/actions/runs/49000989379) and [8e5be29](https://github.com/Julesc013/disktest/actions/runs/49003023725) each passed 23 hosted jobs. Additional inconsistent native reports exposed false passes after those runs. The shared decoder in [f8ab032](https://github.com/Julesc013/disktest/commit/f8ab03255ecb7c80b20f3e309d1d1fa5fa589dd0) needs its own integrated verification. Independent review and publication remain separate from software verification. Physical workshop evaluation follows candidate delivery and remains required before stable.
 

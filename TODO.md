@@ -2,7 +2,13 @@
 
 ## RC10 — corrective engineering program (integrated development; qualification open)
 
-**Current sequence**. Complete exact-source software qualification, independent review and the G1–G9 seal, then publish the reviewed candidate from dev and check its public downloads. W8 physical and operator evaluation follows the prerelease. Main and stable stay separate.
+**Next work** follows the [new procedure design](docs/0.9.0/rc10/CONTINUATION-PLAN.md), [baseline reproductions](docs/0.9.0/rc10/CONTINUATION-AUDIT.md) and [acceptance programme](docs/0.9.0/rc10/CONTINUATION-VALIDATION.md). Keep RC10 unpublished until investigation and resumption have been tested inside the job. A green baseline matrix does not demonstrate this new requirement.
+
+- [x] Characterize the existing control flow on all 51 built-in scenarios, 78 scripted cases and 1,536 eight-hit input schedules. Preserve the results as an engineering baseline.
+- [ ] Write independent failing traces for late recovery, delayed relapse, actor settlement and premature finality before any production changes.
+- [ ] Implement the iterative coordinator and attempt-level journal, exact disjoint interval retention, deferred return, safe equivalent probes and independently checked exhaustion.
+- [ ] Extend all fourteen operation paths, durable finalization, status and interruption handling. Preserve existing scope, strict policy choices, prior evidence and worker custody.
+- [ ] Qualify the revised implementation with the complete fault, stress, interface and delivery matrix. Review G1–G9 independently, seal and verify the actual source, publish from dev and independently check the seven assets. Physical and operator trial follows candidate delivery and precedes stable.
 
 - [x] Reject malformed transfer evidence, bind fio file, direction and extent, and accept a properly re-proved selective SCSI recovery. Include transient, persistent and misleading controls.
 - [x] Exercise shared-name concurrency, worker loss after a partial write, a failed persistence acknowledgment, a real short EOF and temporary-file probes with injected EIO. Kernel fault injection remains environment-dependent.

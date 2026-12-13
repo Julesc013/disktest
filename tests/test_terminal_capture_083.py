@@ -164,6 +164,18 @@ class TerminalPromptFramingTests(unittest.TestCase):
                     self.assertIn(result, (None, expected))
                     self.assertEqual(startup_capture.prompt_reader(raw.decode("utf-8")), expected)
 
+    def test_split_status_after_echo_cannot_reopen_an_answered_destination(self):
+        question = "Log destination [/tmp/drive.log.txt]: "
+        self.assertEqual(startup_capture.prompt_reader(question), question.strip())
+        echo = "/tmp/activity.log.txt\r\n"
+        status = ("Procedure for this drive\r\n  Temperature: off\r\n"
+                  "Recording destinations\r\n  Private Debug: active: /tmp/debug.jsonl\r\n")
+        for boundary in range(len(status) + 1):
+            with self.subTest(boundary=boundary):
+                self.assertIsNone(startup_capture.prompt_reader(question + echo + status[:boundary]))
+        new = "Start this procedure [No]: "
+        self.assertEqual(startup_capture.prompt_reader(question + echo + status + new), new.strip())
+
     def test_short_keyboard_question_is_ready_only_after_its_final_default_prompt(self):
         prefix = ("\x1b[?2004hArrows/Tab: focus | Enter: select | Esc: stay here\r\n"
                   "Yes [y] | > No [n] < | Options [o] | Details [d]\r\n")

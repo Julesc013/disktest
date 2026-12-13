@@ -219,3 +219,41 @@ with ProbeTurn('host2', directory=Path(sys.argv[2]), require_root=False) as t:
         self.assertEqual(len(flow.runner.read_attempts), 1)
         self.assertEqual(flow.fault_budget.regions[0].rounds, 0)
         self.assertFalse(any("if=/dev/zero" in a for a in flow.runner.history))
+
+
+class ProcessPressureTests(unittest.TestCase):
+    def test_timed_probe_evidence_rejects_missing_overlapping_and_reordered_admissions(self):
+        import copy
+        import importlib.util
+        from support.paths import ROOT
+        script = ROOT / "tools" / "verify" / "probe_pressure.py"
+        self.assertTrue(script.is_file(), "No repeatable process-pressure witness")
+        spec = importlib.util.spec_from_file_location("probe_pressure", script)
+        witness = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(witness)
+        result = subprocess.run([sys.executable, "-I", "-S", "-B", str(script), "--width", "2", "--groups", "1"],
+                                stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=150)
+        self.assertEqual(result.returncode, 0, result.stderr[-600:])
+        import json
+        report = json.loads(result.stdout)
+        self.assertFalse(report["physical_qualification"])
+        self.assertEqual((report["turns"], report["cleared_groups"]), (12, 1))
+        workers = report["workers"]
+        self.assertEqual(witness.score(2, 1, workers)["turns"], 12)
+        for failure in ("missing", "overlap", "borrowed", "reordered", "gap", "stale"):
+            changed = copy.deepcopy(workers)
+            rows = sorted([row for worker in changed for row in worker["turns"]], key=lambda row: row["start_ns"])
+            if failure == "missing":
+                changed[0]["turns"].pop()
+            elif failure == "overlap":
+                rows[0]["end_ns"] = rows[1]["start_ns"] + 1
+            elif failure == "borrowed":
+                changed[0]["turns"][1]["worker"] = 1
+            elif failure == "reordered":
+                rows[1]["ticket"] = rows[0]["ticket"] + 2
+            elif failure == "gap":
+                changed[0]["confirmed_read"] -= 512
+            else:
+                changed[0]["current_post"] = False
+            with self.subTest(failure=failure), self.assertRaises(ValueError):
+                witness.score(2, 1, changed)

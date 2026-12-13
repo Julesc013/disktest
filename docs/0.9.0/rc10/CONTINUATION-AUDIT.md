@@ -1,0 +1,80 @@
+# RC10 investigation audit
+
+**13 December 2026 AEDT · Reproduced on [a508242](https://github.com/Julesc013/disktest/tree/a508242ff87987456cb3ad7bef53efe286c966e4).** The working hypothesis was that the procedure sometimes gives up while useful, authorized tests remain. We reproduced this in the actual executor with scripted simulated drives. The production runtime has not changed in this audit. The [qualification report](QUALIFICATION-a508242.md) remains valid for the implementation and expectations it actually tested.
+
+## The decision that needs changing
+
+The earlier report treated withholding credit for 54 contradictory reports as a successful end state. That result establishes resistance to a false PASS. It leaves a second question unanswered. After withholding that credit, did the program check its own evidence, establish what happened, investigate the cause and finish every obligation it could still safely meet?
+
+The earlier [postmortem](POSTMORTEM-AND-PLAN.md) had already identified this class of problem in R10-13 through R10-19. RC10 now recovers some transient reads, handles selected barriers and can complete independent work in specific cases. The unresolved issue is who owns the next action after any of those particular handlers runs out of ideas.
+
+## Reproduction on three simulated devices
+
+Run from a clean checkout containing the [scheduling probe](../../../tests/probe_rc10_continuation.py). It drives the actual plan builder, executor and ledger using the existing simulated session and read-fault fixtures. It forbids subprocess creation. It has no device argument. No drive, original workshop command or physical fault is used.
+
+```sh
+python3 -B tests/probe_rc10_continuation.py
+```
+
+Ten schedules × three device cases × two fault types produce 60 rows. Six additional control settings on each device produce 18 more. Two complete repetitions produced byte-identical JSON Lines, SHA-256 `e595ae036897552f0d48d9e226d6adf1a0e770d4940e06815ff01d74a97f6f65`. The checksum describes the observed run. A corrected implementation should change it.
+
+The fixture drive has 2,147,484,160 bytes. The simulated fault is at byte 1,610,612,736. The fixtures are an HPE HDD, SATA SSD and NVMe SSD. F indicates injected generic EIO or a credible status-zero short transfer whenever the read intersects that address. S lets that request run normally. Unspecified later hits succeed. An asterisk fails every hit. An off-window request does not consume a letter. The application cannot see the schedule. The probe records which hits were reached, the requested ranges, stage-specific evidence, incident counters and disposition.
+
+| Injected sequence | Observed hitting requests | Result across six combinations | What this establishes |
+| --- | --- | --- | --- |
+| Clean | S | 6 PASS | Healthy controls reach the normal end. |
+| F | FSSS | 6 PASS | One transient error recovers. |
+| FF | FFSSS | 6 PASS | One unsuccessful confirmation can recover. |
+| FFF | FFF | 6 HOLD | The next hitting request would have succeeded in the fixture. None was sent. |
+| FFFF | FFF | 6 HOLD | The program never reaches the fourth injected error. |
+| FSF | FSFSSS | 6 PASS | A failure between early successes resets the streak. |
+| FSSF | FSSF | 6 HOLD | Failure on the later confirmation ends the route. All six miss the complete read obligation and none completes post-checks. |
+| FSSSF | FSSS | 6 PASS | The later scheduled recurrence remains unobserved. This exposes a limit of the sampling design. It does not prove a failure was ignored. |
+| FFSSF | FFSSF | 6 HOLD | A delayed failure after a prior failed confirmation also ends the route. |
+| Persistent | FFF | 6 HOLD | A generic persistent error is indistinguishable from FFF at the point where testing ends. |
+
+The 60 default rows split 30 PASS and 30 HOLD. The 18 controls also held. Stop mode and noninteractive Ask never authorize a replacement. Zero rounds, one round and zero total recovery time prevent sufficient reproof. Preserve mode can complete the read without satisfying the additional generic procedure requirements. None of the 78 rows set the media failure flag or spent an incident write. Normal authorized simulated procedure samples are distinct from an incident write. These deliberately selected inputs cannot estimate workshop failure rates.
+
+### What happens in the FFF case
+
+For HPE HDD reads and the two SSD EIO routes, four of six runs leave a single 4,194,304-byte hole. The HPE read proves [0, 1,610,612,736) and [1,614,807,040, 2,147,484,160). The SSD reader also handles its separate final 512 bytes. These four cases spend four of ten configured investigation rounds, execute the conditional extended self-test and post, and never put the hole back on the schedule. A fresh proof of that interval could change the verdict. A successful extended test on its own cannot close it.
+
+For the two SSD short-completion cases there is no explicit fio request address. The original 2 GiB command is the recheck scope. The application spends two rounds, stops before the final 512-byte request and leaves all 2,147,484,160 bytes of the read obligation unproved. The completed byte count cannot identify a defective sector or authorize a repair. The program can instead split and prove aligned read-only subranges independently where allowed.
+
+### What happens in the FSSF case
+
+The HPE path conducts two successful 4 MiB checks, reads both outside ranges and then encounters the final injected fault. It spends five rounds. The two SSD EIO paths also spend five. The two SSD short cases spend three and have no narrower window. All six finish with zero current read-stage coverage. For the four localized cases, successful surrounding results are held in a temporary list pending the final check. This describes withheld stage credit. It does not mean their raw observations disappeared. A redesign must retain independently valid subproofs and invalidate them only where later evidence demands it.
+
+### Why another fixed retry count cannot solve this
+
+FFF and persistent failure give exactly the same observed hitting requests. They require additional evidence to distinguish. Conversely FSSSF illustrates that no finite clean sequence can rule out all future faults. Raising the counter alone moves the boundary, may waste hours on an uninformative command and does nothing to fix early stage exit or missing continuation. Decide on new observations, changed conditions, remaining obligations and the cost and risk of each next action. A device verdict describes the agreed qualification criteria over the observations actually obtained.
+
+## Current source ownership and specific failure exits
+
+The links below pin the observations to the reviewed commit. Names and line references describe this revision only.
+
+| Owner | What already works | Where progress can be lost |
+| --- | --- | --- |
+| [Plan](https://github.com/Julesc013/disktest/blob/a508242ff87987456cb3ad7bef53efe286c966e4/disktest_core/plan_model.py#L632) and [operation registry](../../../disktest_core/operation_catalog.py) | One policy, trusted operation builders, approved plan digest, effects and prerequisites. | A list of first attempts does not represent unfinished intervals, changed prerequisites or deferred proof. |
+| [Execution loop](https://github.com/Julesc013/disktest/blob/a508242ff87987456cb3ad7bef53efe286c966e4/disktest_core/execution_flow.py#L2248) | Revalidates the plan, handles optional and conditional steps and records terminal events once. | The loop walks forward. A missing prerequisite is recorded as NOT RUN. Many exceptions leave the loop. A step key can only receive one terminal event, so simply jumping backward would corrupt stage semantics. |
+| [Independent continuation](https://github.com/Julesc013/disktest/blob/a508242ff87987456cb3ad7bef53efe286c966e4/disktest_core/execution_flow.py#L2072) | Specific read-only capability rejections can leave an unmet requirement and permit independent stages. | An unknown or partial effect, mixed fault or late proof gap has no corresponding general rescheduling path. Do not simply broaden this Boolean predicate. |
+| [Fault route](https://github.com/Julesc013/disktest/blob/a508242ff87987456cb3ad7bef53efe286c966e4/disktest_core/execution_flow.py#L1375) | Attempts same-mode reproof, conditional local correction, range completion, later verification and fresh health. | Two failed early confirmations break the local loop. A failed remainder or later confirmation returns before the accumulated replacements are recorded. |
+| [Hole handling](https://github.com/Julesc013/disktest/blob/a508242ff87987456cb3ad7bef53efe286c966e4/disktest_core/execution_flow.py#L1293) | Eligible disjoint reads can be credited. | Only the two sides of the current request are considered. A second bad span exits. There is no durable due time or queue entry for the original missing range. |
+| [Recovery routes](../../../disktest_core/recovery_control.py), [budget](../../../disktest_core/incidents.py), [local correction](../../../disktest_core/local_remedy.py) | Check permission, time, repeated commands, ownership, precise effects and write proof. | Limits and return types describe one local attempt. A declined or exhausted remedy can end investigation of a different question. A positive remaining count alone never authorizes a write. |
+| [Terminal investigation](https://github.com/Julesc013/disktest/blob/a508242ff87987456cb3ad7bef53efe286c966e4/disktest_core/execution_flow.py#L2421) | Checks custody, can investigate an address or health, gathers useful diagnostics. | Called after unwinding the procedure. An address route can short-circuit other queries. `diagnostic_reads` defaults to two, and success does not return the missing obligation to execution. |
+| [Proof and assessment](https://github.com/Julesc013/disktest/blob/a508242ff87987456cb3ad7bef53efe286c966e4/disktest_core/evidence_ledger.py#L884) | Strong individual completion checks and independent incident closure rules prevent invented credit. | Open notices can depend on matching message text. Global unsafe, media, thermal and path flags participate in a priority chain. The assessor has no proof that the action set is exhausted. |
+| [Delivery](../../../disktest_core/engine.py), [history](../../../disktest_core/job_history.py) and [reporting](../../../disktest_core/reporting.py) | Required history, separate optional export, settings-only recovery and human guidance exist. | The final summary is invoked in executor finalization, while required history closes in the caller. Several actionable instructions exist only as text. The first public definitive result needs a durable commit boundary. |
+
+The code already has the right owners for native work, identity, approvals and evidence. Preserve those owners. Introduce one scheduling decision between a settled observation and the next dispatch, and require independently checked reasons for finality.
+
+## Cross-check against the ordinary CLI
+
+A fresh run of `python3 -B tools/validate_cli08.py --output-dir /tmp/disktest-cli-baseline` reproduced 51 expected software results on the unchanged source. The set contains 22 PASS, 21 HOLD, three FAIL and five STOP. Twenty HOLDs use exit 3, the interrupted case uses 130, and identity STOP shares exit 2 with three FAILs. Those are fixture outcomes rather than a measured production distribution. The published [51-case table](QUALIFICATION-a508242.md#expected-outcomes-of-all-51-built-in-scenarios) contains the detailed labels.
+
+- `write-local-fault` issued two 4 MiB candidate rereads at 1 GiB after a failed zero write. It recommended checking the connection. The read results cannot reconstruct what the write changed or prove a cable defect. Treat the failed write and the possible path issue as separate questions.
+- `flush-error` displayed 2,147,484,160 written bytes and 1,073,741,824 persisted bytes in the aggregate. Disjoint earlier samples must never stand in for the missing barrier on the relevant zero-write generation.
+- `crc-error` observed a rise in ATA attribute 199 after the full zero write and barrier. A physical cable change cannot be automated. Fresh path, controller and affected-obligation assessment can be.
+- `nvme-temperature` displayed a complete logical read and an active temperature warning. The next action belongs to an automatic monitored cooldown and refreshed health decision whenever authorized.
+- `write-growing-fault` reported new pending media and failed. A later success must never silently discard that fact. `discard-error` retained prior test evidence but left the selected final operation unproved. Its destructive effect must be reconciled separately.
+
+The historical source includes a workshop-shaped [ENODATA reproduction](../../../tests/test_rc10_field_extent.py) with 13 previously accepted 16 GiB extents and a 92 MiB observation in the fourteenth. Preserve the verified 208 GiB. A progress count inside the failed request supplies no additional completion. This audit used the repository's sanitized tests and prior aggregate evidence, without newly processing raw customer logs.

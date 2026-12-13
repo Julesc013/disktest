@@ -1424,6 +1424,51 @@ class Execution:
         self.record_range("read", scope.offset, scope.length, result, target)
         self._stage_sources.append(result)
 
+    def deferred_validation(self, item, route, original, recipe, plan, target, accepted, stable, probes):
+        """Change the question once after two failed exact confirmations.
+
+        Outside reads immediately earn only their own intervals. Neither half
+        of a diagnostic split can stand in for a whole-window confirmation.
+        A failed probe still leaves the reserved independent work reachable.
+        """
+        mode = recipe.mode
+        start, length = recipe.ranges[0]
+        self.incident_notice(item, "deferred", "Verify independent bytes before returning to the gap",
+                             schedule=dataclasses.asdict(plan), generation=recipe.generation,
+                             origin=original.provenance.command_id, due_after="advance-and-revalidate")
+        result, valid = self.fault_read_attempt(item, route, original, *plan.advance)
+        if not valid:
+            self.incident_notice(item, "unresolved", "Independent read failed before the deferred check")
+            return False
+        self.accept_replacement(result, target, mode)
+        accepted.append(result)
+        self.gate()
+        self.kernel_evidence()
+        if (item.epoch != self.evidence.target.epoch or recipe.generation != self.evidence.generation
+                or self.outcome.path_fault or self.outcome.media_failed or self.outcome.stopped_unsafe
+                or not self.runner.simulated and getattr(self, "_kernel_observation", None) is None):
+            self.incident_notice(item, "unresolved", "Path or generation changed before deferred validation")
+            return False
+        for offset, count in plan.subdivisions:
+            if not self.fault_budget.eligibility(item).allowed:
+                return False
+            result, valid = self.fault_read_attempt(item, route, original, offset, count)
+            self.ui.event("incident.subdivision", {"id": item.identifier,
+                "source": result.provenance.command_id, "range_start": offset,
+                "range_bytes": count, "exact": valid, "generation": recipe.generation}, "debug")
+            if not valid:
+                break
+            probes.append(result)
+        if len(probes) == len(plan.subdivisions):
+            for _ in range(incidents.STABILITY):
+                if not self.fault_budget.eligibility(item).allowed:
+                    return False
+                result, valid = self.check_suspect_range(item, route, original, recipe)
+                if not valid:
+                    break
+                stable.append(result)
+        return True
+
     def recover_read_incident(self, original, finding, target):
         """Re-prove a settled read failure without inferring a media defect."""
         if (not self.active_step or self.active_step.key not in ("read", "compare")
@@ -1493,16 +1538,28 @@ class Execution:
                         break
                 else:
                     stable.append(result)
+            probes = []
+            remainder = ((scope.offset, start - scope.offset),
+                         (start + length, scope.offset + scope.length - start - length))
             if len(stable) < incidents.STABILITY:
                 from . import local_remedy
                 if local_remedy.try_remedy(self, item, route, original, finding, failed, target, pre_health):
                     return True
-                self.incident_notice(item, "unresolved", "Repeated exact recheck did not establish stability; no further identical read or unproven write would add independent evidence")
-                return self.continue_read_holes(item, route, original, scope, start, length, target)
-            # Re-prove every remaining byte of the failed native request.
-            # Independently settled work intervenes before the final recheck.
-            for s, n in ((scope.offset, start - scope.offset),
-                         (start + length, scope.offset + scope.length - start - length)):
+                plan = pending_work.deferred_read(scope.offset, scope.length, start, length, self.device.logical)
+                # Never turn a corrective attempt or an extra medium diagnosis
+                # into a generic read recovery. Keep explicitly selected limits.
+                if (plan is None or len(failed) != 2 or item.writes or item.rounds != len(failed)
+                        or item.trend != "persistent" or self.outcome.path_fault or self.outcome.media_failed
+                        or self.outcome.stopped_unsafe or self.fault_budget.limits["fault_rounds"] - item.rounds
+                            < len(plan.subdivisions) + incidents.STABILITY + 3):
+                    self.incident_notice(item, "unresolved", "No eligible independent verification sequence remains")
+                    return self.continue_read_holes(item, route, original, scope, start, length, target)
+                if not self.deferred_validation(item, route, original, recipe, plan, target, accepted, stable, probes):
+                    return False
+                remainder = (plan.control,)
+            # Reserve a disjoint receipt between the last confirmation and
+            # challenge even when subdivision failed and the gap must remain.
+            for s, n in remainder:
                 if n <= 0:
                     continue
                 if not self.fault_budget.eligibility(item).allowed:
@@ -1513,6 +1570,9 @@ class Execution:
                     return False
                 self.accept_replacement(result, target, scope.mode)
                 accepted.append(result)
+            if len(stable) < incidents.STABILITY:
+                self.incident_notice(item, "unresolved", "Independent validation did not establish stability")
+                return scope.mode == "read" and self.retain_read_gap(item, start, length, scope.length - length)
             if not accepted or not self.fault_budget.eligibility(item).allowed:
                 self.incident_notice(item, "unresolved", "No independent challenge control or remaining allowance")
                 return False
@@ -1538,6 +1598,8 @@ class Execution:
             self.accept_replacement(result, target, scope.mode)
             evidence = {"remedy": "incident-read-recovery", "incident_id": item.identifier,
                         "separation_id": separator, "challenge_id": result.provenance.command_id,
+                        "prior_failure_ids": [r.provenance.command_id for r in failed],
+                        "subdivision_ids": [r.provenance.command_id for r in probes],
                         "stable_ids": [r.provenance.command_id for r in stable],
                         "accepted_ids": [r.provenance.command_id for r in accepted],
                         "health_ids": [pre_health.provenance.command_id, post_health.provenance.command_id],

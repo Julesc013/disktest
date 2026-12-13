@@ -52,3 +52,37 @@ def select(plan, settled, proved, *, host_pass=False, active=False, fence="",
     if not post_current and "post" in proved:
         return Decision("refresh", "post")
     return Decision("assess")
+
+
+@dataclass(frozen=True)
+class DeferredRead:
+    """One independent advance, changed probe geometry and a later control."""
+    advance: Tuple[int, int]
+    subdivisions: Tuple[Tuple[int, int], ...]
+    control: Tuple[int, int]
+
+
+def deferred_read(offset, count, start, length, logical):
+    """Partition a settled request. The two probes confer no coverage.
+
+    Reserve distinct outside work on both sides of the verification sequence.
+    At an edge split the one available sibling instead. A single logical block
+    cannot supply two different probes. The caller still owes safe siblings.
+    """
+    if (any(type(n) is not int for n in (offset, count, start, length, logical))
+            or logical <= 0 or any(n % logical for n in (offset, count, start, length))
+            or not 0 <= offset <= start < start + length <= offset + count):
+        raise ValueError("Unaligned or out-of-scope deferred read")
+
+    def split(lo, size):
+        first = size // logical // 2 * logical
+        return ((lo, first), (lo + first, size - first))
+
+    if length < 2 * logical or count - length < 2 * logical:
+        return None
+    left, right = start - offset, offset + count - start - length
+    if left and right:
+        advance, control = (offset, left), (start + length, right)
+    else:
+        advance, control = split(offset if left else start + length, count - length)
+    return DeferredRead(advance, split(start, length), control)

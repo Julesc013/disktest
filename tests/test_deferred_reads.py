@@ -75,3 +75,62 @@ class DeferredReadTests(unittest.TestCase):
                 else:
                     self.assertIn("read", out.required_missing)
                     self.assertLessEqual(len(runner.read_attempts), 1 + options.get("fault_rounds", 0))
+
+    def test_verifier_reconstructs_entire_route_even_when_closure_omits_probes(self):
+        from disktest import evidence_ledger, runtime_errors
+
+        validate = evidence_ledger.EvidenceLedger.validate_incident_read_recovery
+        checked = []
+
+        def observe(ledger, finding, state, evidence):
+            halves = evidence["subdivision_ids"]
+            failures = evidence["prior_failure_ids"]
+            for damaged in (
+                dict(evidence, subdivision_ids=[]),
+                dict(evidence, subdivision_ids=halves[::-1]),
+                dict(evidence, subdivision_ids=halves[:1] * 2),
+                dict(evidence, subdivision_ids=evidence["stable_ids"][:2]),
+                dict(evidence, prior_failure_ids=failures[::-1]),
+                dict(evidence, prior_failure_ids=[], subdivision_ids=[]),
+                dict(evidence, prior_failure_ids=failures[:1]),
+            ):
+                try:
+                    validate(ledger, finding, state, damaged)
+                except runtime_errors.CheckError:
+                    checked.append("rejected")
+                else:
+                    checked.append("accepted")
+            return validate(ledger, finding, state, evidence)
+
+        with patch.object(evidence_ledger.EvidenceLedger, "validate_incident_read_recovery", observe):
+            out, _, _ = self.run_trace("hpe-hdd", "EIO", "FFF")
+        self.assertEqual(out.disposition, "pass")
+        self.assertEqual(checked, ["rejected"] * 7)
+
+    def test_complete_partition_even_at_odd_and_boundary_extents(self):
+        from disktest import pending_work
+        for logical in (512, 4096):
+            for blocks in range(2, 16):
+                for first in range(blocks):
+                    for last in range(first + 1, blocks + 1):
+                        offset = 7 * logical
+                        size = (last - first) * logical
+                        start = offset + first * logical
+                        plan = pending_work.deferred_read(offset, blocks * logical, start, size, logical)
+                        if min(last - first, blocks - last + first) < 2:
+                            self.assertIsNone(plan)
+                            continue
+                        self.assertIsNotNone(plan)
+                        pieces = (plan.advance, *plan.subdivisions, plan.control)
+                        observed = []
+                        for lo, count in pieces:
+                            self.assertEqual((lo % logical, count % logical), (0, 0))
+                            self.assertGreater(count, 0)
+                            observed.extend(range(lo, lo + count, logical))
+                        self.assertEqual(sorted(observed), list(range(offset, offset + blocks * logical, logical)))
+                        self.assertEqual(sum(n for _, n in plan.subdivisions), size)
+                        self.assertEqual(plan.subdivisions[0][0], start)
+        for args in ((0, 512, -512, 512, 512), (0, 1024, 512, 1024, 512), (1, 2048, 512, 512, 512),
+                     (0, 1024, 0, 0, 512), (0, 1024, False, 512, 512)):
+            with self.assertRaises(ValueError):
+                pending_work.deferred_read(*args)

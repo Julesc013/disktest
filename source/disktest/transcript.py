@@ -858,7 +858,9 @@ class NativeProjection:
             self.last_poll = (identity, fingerprint(fields), fingerprint(native))
             if previous_poll == self.last_poll:
                 return []
-            if previous_poll is None or previous and previous[0] == digests:
+            # A decoded change (such as temperature) can accompany text-only
+            # progress. Render both whenever the native response changes.
+            if previous_poll is None or previous_poll[0] != identity or previous_poll[2] != self.last_poll[2]:
                 return None
         if previous is None or view.purpose == "Final health read":
             return None

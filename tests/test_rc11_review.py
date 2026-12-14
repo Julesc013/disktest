@@ -181,6 +181,24 @@ class SurfaceAdmission(unittest.TestCase):
                         self.assertNotIn("tail", out.completed)
                         self.assertEqual(sum(e["step"] == "zero" for e in flow.evidence._effects), 1)
 
+    def test_full_persisted_footprint_without_stage_acceptance_cannot_replay(self):
+        flow = execution_flow.Execution(*environment("sata-hdd", surface_action="write"))
+        finish = flow.close_surface_recovery
+
+        def no_receipt(*args):
+            finish(*args)
+            if flow.active_step.key == "zero":
+                raise runtime_errors.SurfaceFinished("Stop before stage acceptance")
+        flow.close_surface_recovery = no_receipt
+        out = flow.execute()
+        self.assertEqual(out.disposition, "hold")
+        self.assertTrue(flow.evidence.current_host_pass("zero"))
+        self.assertNotIn("tail", out.completed)
+        flow.decision = {"decision_id": "5" * 64}
+        for action in ("change", "retry"):
+            with self.assertRaisesRegex(runtime_errors.CheckError, "stage completion"):
+                completion_actions.propose(flow, flow.runner, action, "read")
+
     def test_missing_write_and_persistence_pair_blocks_shortened_tail_and_fast(self):
         flow = execution_flow.Execution(*environment("sata-hdd", surface_action="write", surface_area="key"))
         record = flow.record_range

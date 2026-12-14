@@ -122,6 +122,8 @@ def restriction(execution, runner, *, change=False):
                   and step.key not in out.completed}
     if "zero" in incomplete and execution.evidence.shortened_zero == "not-started":
         incomplete.remove("zero")
+    if "zero" in incomplete and execution.evidence.shortened_zero == "full":
+        return "All zero-write ranges persisted. Review missing stage completion before further work."
     if "zero" in incomplete and execution.evidence.shortened_zero == "unverified":
         return "Reconcile the unverified zero-write effects before further work."
     if change and "zero" in incomplete and execution.evidence.needs_tail_sample() and "tail" in out.completed:

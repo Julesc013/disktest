@@ -115,28 +115,33 @@ class SmartSurface(unittest.TestCase):
         def delayed(advance=True):
             if advance and flow.runner.selftest_kind == 2 and flow.runner.selftest_active:
                 if not active:
-                    flow.runner.selftest_polls = -4
+                    flow.runner.selftest_polls = -5
                 active.append(True)
             obj = telemetry(advance)
             if flow.runner.selftest_active and len(active) >= 3:
-                obj["smartctl"]["output"] = [line.replace("90%", "80%") for line in obj["smartctl"]["output"]]
+                progress = "80%" if len(active) == 3 else "70%" if len(active) < 6 else "60%"
+                if len(active) >= 4:
+                    obj["temperature"]["current"] = 33
+                obj["smartctl"]["output"] = [line.replace("90%", progress) for line in obj["smartctl"]["output"]]
             return obj
         flow.runner.telemetry = delayed
         self.assertEqual(flow.execute().disposition, "pass-fast")
-        self.assertEqual(len(active), 6)
+        self.assertEqual(len(active), 7)
         projection = transcript.NativeProjection()
         polls = []
-        visible = set()
+        visible, text = set(), []
         for event in events:
             row = event.as_dict()
             if row["kind"] == "command.start" and row["payload"]["presentation_purpose"] == "Self-test poll":
                 polls.append(row["command_id"])
             blocks = projection.feed(row) or ()
+            text.extend(block.text for block in blocks)
             if any(block.layout == "command" and block.minimum == "verbose" for block in blocks):
                 visible.add(row["command_id"])
         # Short start, short completion. Long start, repeat, change,
-        # two more repeats and completion. All eight receipts stay in Debug.
-        self.assertEqual([key in visible for key in polls], [True, True, True, False, True, False, False, True])
+        # simultaneous temperature and text change, repeat, change, completion.
+        self.assertEqual([key in visible for key in polls], [True, True, True, False, True, True, False, True, True])
+        self.assertIn("70% of test remaining", "".join(text))
 
     def test_clock_only_refreshes_do_not_emit_evidence(self):
         ui = terminal_ui.UI("never", io.StringIO())

@@ -129,6 +129,20 @@ class ControlCaptureEvidenceTests(unittest.TestCase):
         self.assertEqual(result['returncode'], 0)
         self.assertEqual(result['actor_state'], 'terminated')
 
+    def test_progress_check_rejects_a_stall_regression_or_completed_worker(self):
+        for values, text, observed_at, reason in (
+                (['96', '96'], '', 3.1, 'No continuing worker progress'),
+                (['96', '95'], '', .2, 'went backwards'),
+                (['96', '97'], 'FINAL_RESULT {}', .2, 'finished before progress'),
+                (['96', '97'], '', 3.1, 'No continuing worker progress')):
+            with self.subTest(values=values, text=text):
+                session = mock.Mock(test=self, text=text)
+                session.counter.read_text.side_effect = values
+                # At 3.1 s even a new value cannot satisfy a 3 s deadline.
+                with mock.patch('support.worker_pty.time.monotonic', side_effect=[0., .1, observed_at, 3.2]), \
+                        self.assertRaisesRegex(AssertionError, reason):
+                    capture.PtySession.wait_for_counter_advance(session)
+
     def test_boundary_fixture_release_deadline_cannot_claim_success(self):
         session = capture.PtySession(self, mode='boundary', duration=.3,
                                      timeout=capture.COMMAND_TIMEOUT, controlled_release=True)

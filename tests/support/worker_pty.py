@@ -158,6 +158,21 @@ class PtySession:
             if not chunk: return
             self.buffer+=chunk
 
+    def wait_for_counter_advance(self, deadline=3):
+        """Require real progress while the continuing fixture is still held."""
+        end = time.monotonic() + deadline
+        first = int(self.counter.read_text())
+        while True:
+            remaining = end - time.monotonic()
+            if remaining <= 0:
+                self.test.fail('No continuing worker progress beyond %d before deadline' % first)
+            self.drain(min(.05, remaining))
+            current = int(self.counter.read_text())
+            self.test.assertGreaterEqual(current, first, 'Continuing worker counter went backwards')
+            if current > first and time.monotonic() <= end:
+                self.test.assertNotIn('FINAL_RESULT ', self.text, 'Worker finished before progress check')
+                return first, current
+
     def wait(self, token, deadline=8, after=None):
         # Later input generations deliberately discard queued answers. Wait for
         # the new prompt after an observed refresh, not a previous prompt or

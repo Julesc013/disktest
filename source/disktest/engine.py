@@ -1062,7 +1062,8 @@ def _main(argv=None):
                     item.close()
             except (runtime_errors.CheckError, OSError, ValueError, KeyboardInterrupt) as exc:
                 failed = True
-                ui._fallback("LOG FINALIZATION FAILED: " + str(exc) + "\n")
+                role = "private Debug journal" if item is internal else "operator log"
+                ui._fallback("LOG FINALIZATION FAILED: " + role + ": " + str(exc) + "\n")
             finally:
                 ui.events.remove_sink(item.accept_event)
         failed = failed or current_log.failed or log.failed or internal.failed or ui.log_failed or ui.output_failed

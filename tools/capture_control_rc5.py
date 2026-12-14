@@ -176,10 +176,13 @@ def capture_case(case, destination):
             if kind == 'boundary':
                 session.interrupt()
                 session.wait('Resume this run')
-                before = int(session.counter.read_text())
-                wait_for_status(session, log_path, lambda item: item.get('state') == 'waiting')
-                session.drain(.2)
-                check.assertGreater(int(session.counter.read_text()), before)
+                # A repeated snapshot can mean the child has not been
+                # scheduled yet. Require the same live PID in the open menu
+                # and a strictly newer counter before refreshing the frame.
+                wait_for_status(session, log_path, lambda item: item.get('state') == 'waiting'
+                                and item.get('control_open') and item.get('pid') == session.worker_pid
+                                and item.get('observed_task_states'))
+                session.wait_for_counter_advance()
                 frames.append(('continuing', len(session.buffer), 'Boundary control; worker continues'))
                 session.interrupt()
                 session.wait('Resume this run', after='Control remains open; refreshing observed status.')

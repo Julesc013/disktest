@@ -1,4 +1,5 @@
 """Source and installer help should be useful before requesting a target."""
+import json
 import os
 from pathlib import Path
 import subprocess
@@ -52,3 +53,34 @@ class EntryGuidance(unittest.TestCase):
         self.assertIn("APPLY", first)
         self.assertIn("status", first)
         self.assertNotIn("--apply", first)
+
+class SimulationGuidance(unittest.TestCase):
+    """The last screen may be the only part of a saved terminal buffer."""
+
+    def test_terminal_decision_and_history_retain_simulation_scope(self):
+        for scenario, code, verdict in (("sata-hdd", 0, "PASS"), ("ata-pending", 2, "FAIL")):
+            with self.subTest(scenario=scenario), tempfile.TemporaryDirectory() as temporary:
+                root = Path(temporary)
+                env = dict(os.environ, HOME=temporary, XDG_STATE_HOME=str(root / "state"),
+                           XDG_CONFIG_HOME=str(root / "config"), NO_COLOR="1")
+                report = root / "demo.json"
+                def run(*args):
+                    return subprocess.run([sys.executable, "-I", "-S", "-B", str(ROOT / "run.py"), *args],
+                                          cwd=root, env=env, text=True, capture_output=True, timeout=60)
+                completed = run("--simulate", scenario, "--yes", "--job-checked", "--allow-destructive",
+                                "--no-log", "--color", "never", "--report", str(report))
+                self.assertEqual(completed.returncode, code, completed.stderr)
+                job, = root.rglob("*.job.jsonl")
+                inspected = run("job", "inspect", str(job), "--json", "--no-log")
+                self.assertEqual(inspected.returncode, 0, inspected.stderr)
+                decision = json.loads(inspected.stdout)["decision"]
+                self.assertTrue(json.loads(report.read_text())["simulated"])
+                self.assertEqual(decision["card"]["verdict"], verdict)
+                card = completed.stdout.rsplit("\nResult\n", 1)[-1]
+                self.assertIn(decision["decision_id"], card)
+                self.assertIn("Target: SIMULATION", card)
+                self.assertTrue(decision["card"]["target"].startswith("SIMULATION"))
+                self.assertIn("No real drive", decision["card"]["next_action"])
+                self.assertIn(decision["card"]["next_action"], card)
+                self.assertNotIn("Return to stock", card)
+                self.assertNotIn("Keep this drive out of service", card)

@@ -2,7 +2,7 @@
 
 DiskTest is a Linux terminal application for testing storage drives. It identifies the selected drive, builds a procedure for its hardware and intended use, and reports what was verified, what failed and what still needs attention.
 
-[Downloads](https://github.com/Julesc013/disktest/releases) · [Quick start](docs/QUICKSTART.md) · [Installation](docs/INSTALLATION.md) · [Supported hardware and tools](docs/SUPPORT_MATRIX.md)
+[Downloads](https://github.com/Julesc013/disktest/releases) · [Quick start](docs/QUICKSTART.md) · [Installation](docs/INSTALLATION.md) · [Supported hardware and tools](docs/SUPPORT_MATRIX.md) · [All guides](docs/README.md)
 
 **A normal test can erase data, even when the full-drive step is a read.** Try the simulator first. Only test an authorized drive after checking its physical label, current use and proposed operations.
 

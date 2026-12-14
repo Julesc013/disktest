@@ -1,5 +1,13 @@
 # DiskTest 0.9.0 development and crash-recovery checkpoint
 
+## 14 December 2026 AEDT — current release work and guide index
+
+**T10-50 and T10-61.** The [current checklist](../TODO.md) separates engineering, independent review, prerelease verification and post-publication field work. It links the [entire previous checklist](https://github.com/Julesc013/disktest/blob/fccdbb5dcf94fff7c789bfa2eef52e39fdf33979/TODO.md) for historical receipts. The [guide index](README.md) directs operators and maintainers to the appropriate current document. The public Markdown check includes the new index.
+
+**Verification.** Six rendered documents passed 108 local path and fragment checks. The separate historical RC5 integrity checker could not resolve 16 old runtime paths in its completion register. All 16 current owners exist under `source/disktest/`. Reproduce this in isolation before adapting the reader. Preserve historical evidence bytes.
+
+**Restart.** The last runtime change is [fccdbb5d](https://github.com/Julesc013/disktest/commit/fccdbb5dcf94fff7c789bfa2eef52e39fdf33979). Verify the integrated revision through [hosted qualification](https://github.com/Julesc013/disktest/actions/workflows/ci.yml?query=branch%3Adev). Reconcile failures and scope limits against the [acceptance register](0.9.0/rc10/README.md#acceptance-register). The [source-bound register](0.9.0/rc5/RELEASE-READINESS.json) remains open. An independent review and exact-source seal precede candidate creation. No physical workshop or release decision is recorded here.
+
 ## 14 December 2026 AEDT — trial results and effective limits
 
 **T10-34, T10-50, T10-53 and T10-57.** [4b74e9d7](https://github.com/Julesc013/disktest/commit/4b74e9d7a57c30c599c2aafd9dbafa38df28fc78) captured simulation results with physical stock instructions. [bfa42571](https://github.com/Julesc013/disktest/commit/bfa425715f3b04abf522213032ca461c81140b51) exposed three contradictory review screens. The committed card now identifies the simulated target and gives practice guidance for a fictional PASS or FAIL. The active read restrictions and correction authority are distinct from dormant settings. All 198 focused methods passed across entry guidance, restore limits, readability, CLI, transcript, UI, review, qualification, finalization, correction, temperature, procedure, post and UX tests. The documented fictional HDD trial returned a simulation-labelled result.

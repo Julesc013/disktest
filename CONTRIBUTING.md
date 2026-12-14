@@ -4,6 +4,8 @@ DiskTest is a storage-testing tool with destructive operations. Changes must pre
 
 ## Development workflow
 
+Use the [release checklist](TODO.md) for open work and the [development checkpoint](docs/WORK_0.9.0.md) to resume an interrupted change. The [guide index](docs/README.md) separates operating instructions from developer and release evidence.
+
 Work on dev with focused commits. Publish an RC from its exact release/disktest-VERSION branch after candidate validation. Main is the stable publication route. Preserve published tags and asset bytes.
 
 The current runtime lives in `source/disktest/`. The engine composes the workflow. Import and test the actual module owner; do not establish a hidden monkey-patching or reexport contract. Keep the source launcher, executable pyz and managed entry on the common bootstrap. Use the authored package, installer, tests and source-identity tools together. Retain Python 3.8 coverage and record named Linux image results. [Current RC10 specification](docs/0.9.0/rc10/README.md) · [Acceptance register](docs/0.9.0/rc10/README.md#acceptance-register) · [Baseline evidence](docs/0.9.0/rc10/CONTINUATION-AUDIT.md#final-health-and-shared-load) · [Published RC6 status](docs/0.9.0/rc6/STATUS.md) · [Adopted RC5 contracts](docs/0.9.0/rc5/README.md) · [Current module owners](docs/ARCHITECTURE.md#4-source-navigation)

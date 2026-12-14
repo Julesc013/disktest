@@ -11,7 +11,7 @@ import re
 
 CURRENT = (
     "README.md", "AGENTS.md", "CONTRIBUTING.md", "CHANGELOG.md", "TODO.md",
-    "docs/ARCHITECTURE.md", "docs/DIAGNOSTICS_AND_LIMITS.md", "docs/INSTALLATION.md",
+    "docs/README.md", "docs/ARCHITECTURE.md", "docs/DIAGNOSTICS_AND_LIMITS.md", "docs/INSTALLATION.md",
     "docs/LAUNCHER.md", "docs/PERFORMANCE.md", "docs/PHYSICAL_QUALIFICATION.md",
     "docs/QUALIFICATION_REPORT.md", "docs/QUICKSTART.md", "docs/RECOVERY.md",
     "docs/ROADMAP.md", "docs/RUN_RECOVERY.md", "docs/SETTINGS_AND_POLICY.md",

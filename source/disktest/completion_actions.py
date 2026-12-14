@@ -16,6 +16,16 @@ ORDER_FACTS = ("platform", "target_system", "brand", "order_ref", "part_number",
 NEGATIVE_ATTESTATIONS = ("order_reviewed", "part_match", "system_match")
 
 
+def linked_identity(device):
+    """Keep the policy inputs a saved-settings lookup doesn't need."""
+    from . import saved_settings
+    facts = saved_settings.recovery_identity(device)
+    facts.update(vendor=device.vendor, transport=device.transport, rpm=device.rpm,
+                 kernel_vendor=device.kernel_identity.get("vendor", ""),
+                 kernel_model=device.kernel_identity.get("model", ""))
+    return facts
+
+
 @dataclasses.dataclass(frozen=True)
 class Review:
     arguments: tuple
@@ -27,10 +37,16 @@ class Review:
     unresolved: str = ""
 
     def check(self, device, config):
-        from . import saved_settings
-        if self.parent and (self.identity != saved_settings.recovery_identity(device)
-                            or config.policy_digest != self.policy):
+        if not self.parent:
+            return
+        if self.identity != linked_identity(device) or config.policy_digest != self.policy:
             raise runtime_errors.IdentityConflict("The target, format or policy differs from the previous decision. Start a separate test.")
+        from . import admission
+        prior = copy.copy(config)
+        for name, value in self.choices.items():
+            if name.startswith("expect_"):
+                setattr(prior, name, value)
+        admission.expect_identity(device, prior)
 
     def validate_scope(self, device, config):
         self.check(device, config)
@@ -171,6 +187,11 @@ def propose(execution, runner, action, selection=None):
         for key in ("read", "zero", "compare"):
             overrides.pop(key, None)
         values.update(surface_action=selection, surface_area="full", surface_cycles=1, surface_seconds=0)
+    elif "zero" in outstanding and config.surface_action in ("skip", "smart-long"):
+        # An unattempted order obligation must not silently propose another
+        # omission. It is still a new destructive plan with no approval.
+        values.update(surface_action="write-compare" if "compare" in outstanding else "write",
+                      surface_area="full", surface_seconds=0, surface_cycles=1, surface_minimum="full")
     elif action == "full" or "read" in outstanding:
         if config.surface_action in ("skip", "smart-long"):
             values["surface_action"] = "read"
@@ -179,7 +200,7 @@ def propose(execution, runner, action, selection=None):
     if execution.outcome.unsuccessful_firmware:
         unresolved = unresolved or execution.decision["decision_id"]
     return Review(tuple(args), execution.decision["decision_id"],
-                  saved_settings.recovery_identity(execution.device), config.policy_digest, values, outstanding, unresolved)
+                  linked_identity(execution.device), config.policy_digest, values, outstanding, unresolved)
 
 
 def confirm(execution, runner, action, ui):
@@ -205,6 +226,8 @@ def confirm(execution, runner, action, ui):
     if proposal.unresolved:
         ui.text("The prior firmware failure remains unresolved. A different surface test cannot clear it.", role="warning")
     ui.text("DiskTest released the drive. A new attempt will check identity and policy and repeat the reviewed procedure, including its prerequisites and final health. Earlier results remain in history.")
+    if proposal.choices.get("surface_action") in ("write", "write-compare"):
+        ui.text("The proposed attempt includes a destructive zero write. Check the area and verification before approval.", role="danger")
     if any(step.mutation for step in execution.plan):
         ui.text("Review all repeated writes and partition changes before Start. They may erase data.", role="danger")
     if ui.question("Review a fresh attempt", "no", ("yes", "no"),

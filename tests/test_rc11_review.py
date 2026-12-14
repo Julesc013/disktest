@@ -35,6 +35,16 @@ class LinkedReview(unittest.TestCase):
                 else:
                     self.assertFalse(any(step.mutation for step in plan_model.build_plan(flow.device, fresh)))
 
+    def test_reselect_after_rejection_keeps_vendor_and_policy_inputs(self):
+        _, flow, runner, _ = complete("sas-hdd", surface_action="skip")
+        flow.decision = {"decision_id": "2" * 64}
+        review = completion_actions.propose(flow, runner, "retry")
+        review.check(flow.device, models.Config())
+        for changes in (dict(vendor="EMC"), dict(transport="different"), dict(kernel_identity={"vendor": "SUN"})):
+            for _ in range(2):
+                with self.assertRaises(runtime_errors.IdentityConflict):
+                    review.check(dataclasses.replace(flow.device, **changes), models.Config())
+
     def test_retry_cannot_silently_repeat_a_skipped_required_pattern(self):
         for action in ("skip", "smart-long"):
             _, flow, runner, _ = complete("sata-hdd", full_compare=True, surface_action=action)

@@ -1002,6 +1002,9 @@ def _run_main(argv=None, ui=None):
                         config.exceptions = []
                         config._classification_review = {}
                         config.brand = original_brand
+                        # A rejected selection drops the editable draft. Reapply
+                        # the linked review on every fresh selection.
+                        config._retry_parent = ""
                         for name, value in original_expected.items():
                             setattr(config, name, value)
                         runner, probe = new_target_runtime(config, ui)

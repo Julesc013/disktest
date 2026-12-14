@@ -208,9 +208,15 @@ def print_evidence_destinations(config, ui, qualifying):
             role="secondary", minimum=minimum)
 
 
-def _print_coverage(device, policy, selected_keys, ui):
+def _print_coverage(device, config, policy, steps, ui):
     """Show the planned scope in both the summary and the standalone operation view."""
-    if policy.profile == "hdd":
+    selected_keys = {row.key for row in steps}
+    if config.surface_action in surface_work.NO_HOST or config.surface_area != "full":
+        target = plan_model.surface_request(device, config, policy, steps)
+        ui.field("Coverage", "Shortened surface work. " + ("FAST requires all remaining evidence." if
+                 target["effective_minimum"] == "fast" else
+                 "Full evidence remains required. A partial traversal cannot pass."), role="warning")
+    elif policy.profile == "hdd":
         full_size = "%s (%s bytes)" % (text_formatting.readable_bytes(device.size), format(device.size, ","))
         if "compare" in selected_keys:
             coverage = "Full zero write and readback comparison: " + full_size
@@ -295,12 +301,7 @@ def print_plan(device, config, policy, steps, ui, commands=False, proposal=False
             ui.text("Other permitted checks continue. Choose Read for host coverage.", role="secondary")
         elif device.selftest_supported is None:
             ui.text("Firmware support is unconfirmed. DiskTest will check before starting SMART Long.", role="warning")
-    if config.surface_action in surface_work.NO_HOST or config.surface_area != "full":
-        ui.field("Coverage", "Shortened surface work. " + ("FAST requires all remaining evidence." if
-                 plan_model.fast_allowed(device, config, policy) and "tail" in selected_keys else
-                 "Full evidence remains required. A partial traversal cannot pass."), role="warning")
-    else:
-        _print_coverage(device, policy, selected_keys, ui)
+    _print_coverage(device, config, policy, steps, ui)
     for row in states:
         if row.key in ("short", "long") and row.state == "UNSUPPORTED":
             ui.field("Self-test", "%s unsupported: %s" % (row.key, row.reason), role="warning")
@@ -369,7 +370,7 @@ def print_operation_details(device, config, policy, ui):
     ui.section("Operation scope and dependencies")
     ui.text("Selected preferences are not completed coverage. OFF, BLOCKED, UNSUPPORTED and PROHIBITED required work leaves an acceptance gap.", role="secondary")
     states = plan_model.operation_states(device, config, policy)
-    _print_coverage(device, policy, {row.key for row in states if row.state == "ON"}, ui)
+    _print_coverage(device, config, policy, [row for row in states if row.state == "ON"], ui)
     for index, row in enumerate(states, 1):
         selected = config.step_overrides.get(row.key, "auto")
         disposition = "required" if row.required else "optional"

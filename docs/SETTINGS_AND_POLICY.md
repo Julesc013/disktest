@@ -219,7 +219,7 @@ There is no general policy/acceptance waiver engine and no `--force`. Version 0.
 
 `--doctor` reports the host/tool environment without target I/O. The ordinary families are smartmontools, util-linux/lsblk/blockdev/wipefs, GNU dd, fio, sg3_utils, nvme-cli, hdparm, parted/partprobe, e2fsprogs and udev utilities; only operations needing an available validated tool are enabled. Missing `partprobe` may use the validated `blockdev` refresh path; `mkfs.ext4` may use `mke2fs` with the same restricted semantics. Known read-only diagnostic option incompatibilities may use supported alternatives. No tool is downloaded or installed by the runtime.
 
-Record actual command versions and results during qualification. Current candidate validation is described in [the candidate notes](RELEASE_0.9.0-rc.10.md) and [qualification status](0.9.0/QUALIFICATION-STATUS.md); historical receipts do not qualify later source or utility versions. Availability is not proof that every legacy/newer version has the same options. Runtime capability probes and closed argv contracts do not replace physical validation or a published supported-host matrix.
+Record actual command versions and results during qualification. Current candidate validation is described in [the candidate notes](RELEASE_0.9.0-rc.11.md) and [qualification status](0.9.0/QUALIFICATION-STATUS.md); historical receipts do not qualify later source or utility versions. Availability is not proof that every legacy/newer version has the same options. Runtime capability probes and closed argv contracts do not replace physical validation or a published supported-host matrix.
 
 
 ## RC10 incident budget

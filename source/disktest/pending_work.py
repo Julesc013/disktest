@@ -12,7 +12,7 @@ class Decision:
     reasons: Tuple[str, ...] = ()
 
 
-def select(plan, settled, proved, *, host_pass=False, active=False, fence="",
+def select(plan, settled, proved, *, host_pass=False, partial_write=False, active=False, fence="",
            observe_only=False, restricted_to=None, post_current=True):
     """Select one reviewed obligation, keeping settlement separate from proof.
 
@@ -34,6 +34,8 @@ def select(plan, settled, proved, *, host_pass=False, active=False, fence="",
             continue
         if restricted_to is not None and (key not in restricted_to or step.mutation):
             return Decision("blocked", key, ("confirmed media finding restricts work to approved diagnostics",))
+        if key == "tail" and step.condition == "settled-partial-write" and not partial_write:
+            return Decision("not-needed", key, ("no-settled-partial-write",))
         if key == "long" and step.condition and host_pass:
             return Decision("not-needed", key, ("host-coverage-complete",))
         if any(dep in pending for dep in step.depends_on):

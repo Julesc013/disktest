@@ -789,7 +789,7 @@ class SurfaceView:
             reason = payload.get("reason")
             if reason:
                 body += "  " + text_formatting.safe_output(reason) + "\n"
-        return Block(body, role="success" if status == "COMPLETE" and confirmed == self.total else "warning")
+        return Block(body, role="success" if total_verified or status == "SAMPLED" else "warning")
 
 
 class NativeProjection:

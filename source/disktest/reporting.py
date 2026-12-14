@@ -234,17 +234,17 @@ def summary_stages(ui, plan, stages, *, details=False):
     rows = {item['key']: item for item in stages}
     entries = [(step.title, rows.get(step.key, {})) for step in plan]
     states = {row.get('status', 'NOT RUN') for _, row in entries}
-    noteworthy = states - {'COMPLETE', 'NOT RUN', 'NOT NEEDED'}
+    noteworthy = states - {'COMPLETE', 'SAMPLED', 'NOT RUN', 'NOT NEEDED'}
     ui.section('Stage results', minimum='concise' if details or noteworthy else
                'normal' if states - {'COMPLETE'} else 'verbose')
     grouped = {'NOT RUN': [], 'NOT NEEDED': []}
     for title, row in entries:
         state = row.get('status', 'NOT RUN')
-        compact = state == 'COMPLETE' or state in grouped
+        compact = state in ('COMPLETE', 'SAMPLED') or state in grouped
         if not details and state in grouped:
             grouped[state].append(title)
         ui.text('  %s — %s (%.1fs)' % (state, title, row.get('elapsed', 0.0)),
-                role='success' if state == 'COMPLETE' else 'warning' if state in ('LIMITED', 'SKIPPED', 'INTERRUPTED', 'STOPPED') else 'secondary',
+                role='success' if state in ('COMPLETE', 'SAMPLED') else 'warning' if state in ('LIMITED', 'SKIPPED', 'INTERRUPTED', 'STOPPED') else 'secondary',
                 minimum='verbose' if compact and not details else 'concise')
     if not details:
         for state, titles in grouped.items():

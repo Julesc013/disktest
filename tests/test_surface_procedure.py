@@ -137,3 +137,34 @@ r.surface_session.full = True
                     self.assertFalse(result["skipped"])
                 finally:
                     session.close()
+
+
+class PartialOverwrite(unittest.TestCase):
+    def run_write(self, **options):
+        flow = execution_flow.Execution(*environment("sata-hdd", **options))
+        result = flow.execute()
+        self.assertTrue(flow.evidence.current_post())
+        self.assertFalse(result.internal_errors)
+        return flow, result
+
+    def test_sample_requires_settled_partial_write_and_never_changes_complete_zero_pattern(self):
+        flow, out = self.run_write(surface_area="key", surface_action="write")
+        self.assertEqual(out.disposition, "pass-fast")
+        self.assertNotIn("zero", out.completed)
+        self.assertIn("tail", out.completed)
+        self.assertEqual(out.full_written_bytes, 0)
+        self.assertIn("Partial zero overwrite", out.final_state)
+        self.assertEqual(next(step.condition for step in flow.plan if step.key == "tail"), "settled-partial-write")
+        _, full = self.run_write()
+        self.assertNotIn("tail", full.completed)
+        self.assertIn("zero", full.completed)
+        self.assertEqual(full.disposition, "pass")
+        self.assertIn("full exposed range zero-written", full.final_state)
+
+    def test_order_and_unapproved_tail_are_not_waived(self):
+        for options in (dict(surface_minimum="full"), dict(step_overrides={"tail": "off"})):
+            with self.subTest(options=options):
+                _, out = self.run_write(surface_area="key", **options)
+                self.assertEqual(out.disposition, "hold")
+                self.assertNotIn("tail", out.completed)
+                self.assertIn("zero", out.required_missing)

@@ -115,6 +115,7 @@ class Execution:
         self.active_step = None
         self._stage_sources = []
         self._stage_proof = None
+        self._sample_read_rate = 0
         self.recovery_journal = None
         self._recovery_notice = ""
         self.finalization = runtime_errors.FinalizationReport()
@@ -1252,8 +1253,11 @@ class Execution:
                 if mode == "compare" and read_recovery.recover(self, result, finding, target):
                     continue
                 raise
-            for line in command_output.fio_result_lines(data):
-                self.ui.text(line, minimum='verbose')
+            if mode == "sample":
+                self._sample_read_rate = surface_work.observed_read_rate(data, read_bytes) or self._sample_read_rate
+            if mode != "compare" or self.evidence.open_findings() or recoveries:
+                for line in command_output.fio_result_lines(data):
+                    self.ui.text(line, minimum='verbose')
             total_read += read_bytes
             absolute = scope.offset + (self.partition.start if self.partition is not None and target == self.part_target() else 0)
             self.record_range("compare", absolute, read_bytes, result, target)
@@ -1268,7 +1272,7 @@ class Execution:
             if total_read != size:
                 self.ui.say("Comparison incomplete at byte %s: %s / %s bytes compared, %s unverified" %
                             (offset, total_read, size, size - total_read), "WARN", minimum="concise")
-            else:
+            elif self.evidence.open_findings() or self.outcome.findings:
                 self.ui.say("Zero comparison verified for bytes %s through %s" %
                             (offset, offset + size - 1), "PASS", minimum="concise")
             return
@@ -2079,7 +2083,13 @@ class Execution:
         if step.key in ("zero", "read", "compare"):
             with self.surface_device_lock():
                 session = surface_session.SurfaceSession(step.key, self.config, self.runner, self.ui,
-                    self.evidence, self.device, plan_model.fast_allowed(self.device, self.base_config, self.policy))
+                    self.evidence, self.device, plan_model.fast_allowed(self.device, self.base_config, self.policy)
+                    and any(row.key == "tail" for row in self.plan))
+                if step.key == "read" and self.config.surface_area == "distributed":
+                    session.sample = surface_work.distributed_window(self.device.size, self.device.logical,
+                                                                    self._sample_read_rate, session.sample)
+                    self.ui.field("Distributed read", "%d bytes per window • %s" % (session.sample,
+                        "sized from the verified sample" if self._sample_read_rate else "no measured rate, using the reviewed sample limit"))
                 self.runner.surface_session = session
                 try:
                     handler(*spec.arguments)
@@ -2120,7 +2130,8 @@ class Execution:
     def tail_sample(self):
         length = min(self.config.sample_bytes, self.device.size) // self.device.logical * self.device.logical
         self.fio(self.target(), self.device.size - length, length, "sample")
-        self.outcome.final_state = "unpartitioned; verified tail sample payload remains; no sanitization claim"
+        prefix = "Partial zero overwrite. " if self.evidence.needs_tail_sample() else ""
+        self.outcome.final_state = prefix + "unpartitioned; verified tail sample payload remains; no sanitization claim"
         self.operation_proof("tail", "sample-integrity")
 
     def full_read(self):
@@ -2364,7 +2375,8 @@ class Execution:
     def next_work(self, **state):
         proved = {key for key in self.outcome.completed if ":" not in key}
         return pending_work.select(self.plan, self._stage_terminals, proved,
-            host_pass=self.evidence.completed_host_pass() or self.evidence.deliberate_finish(), **state)
+            host_pass=self.evidence.completed_host_pass() or self.evidence.deliberate_finish(),
+            partial_write=self.evidence.needs_tail_sample(), **state)
 
     def observe_after_stop(self, interrupted, started):
         """Only an already admitted, settled target can receive an observation turn."""
@@ -2510,6 +2522,11 @@ class Execution:
                 step = reviewed[decision.key]
                 completion_checks.verify_selection(decision, step, reviewed, self._stage_terminals,
                     self.outcome.completed, self._diagnostic_scope, step.key != "remove" or self.evidence.current_post())
+                if (decision.action == "not-needed" and step.key == "tail"
+                        and step.condition == "settled-partial-write" and not self.evidence.needs_tail_sample()):
+                    self.record_stage_terminal(step, "NOT NEEDED", reason="No eligible settled partial overwrite")
+                    self.checkpoint_session()
+                    continue
                 if decision.action == "not-needed":
                     if not (step.key == "long" and step.condition == "host-coverage-incomplete"
                             and (self.evidence.completed_host_pass() or self.evidence.deliberate_finish())):
@@ -2527,7 +2544,11 @@ class Execution:
                     self.ui.say("Not run: " + reason, "WARN")
                     self.checkpoint_session()
                     continue
-                if step.condition:
+                if step.condition == "settled-partial-write":
+                    if step.key != "tail" or not self.evidence.needs_tail_sample():
+                        raise runtime_errors.AuthorityConflict("Conditional tail sample lacks a settled partial overwrite")
+                    self.ui.say("Partial overwrite persisted. Running the reviewed final sample and comparison.")
+                elif step.condition:
                     if step.key != "long" or step.condition != "host-coverage-incomplete":
                         raise runtime_errors.CheckError("Unknown conditional operation; review a fresh procedure")
                     self.ui.text("No full host pass completed. Running the reviewed extended self-test fallback; missing host checks remain incomplete.", role="warning")
@@ -2554,10 +2575,14 @@ class Execution:
                 except runtime_errors.SurfaceFinished as exc:
                     self.evidence.shorten(step.key, plan_model.fast_allowed(self.device, self.base_config, self.policy))
                     self.outcome.skipped.append(step.key)
-                    self.record_stage_terminal(step, "SHORTENED", stage_started, str(exc))
+                    receipt = self.outcome.surface[step.key]
+                    sampled = receipt["area"] != "full" and receipt["completed"] and receipt["reason"] == "cycle goal"
+                    self.record_stage_terminal(step, "SAMPLED" if sampled else "SHORTENED", stage_started,
+                                               "Planned sample cycles complete" if sampled else str(exc))
                     if step.key == "zero":
                         self.outcome.final_state = "Partial zero overwrite. Only recorded persisted ranges are credited."
-                    self.ui.say("Surface test ended at a settled checkpoint. Remaining checks continue. " + str(exc))
+                    if not sampled:
+                        self.ui.say("Surface test ended at a settled checkpoint. Remaining checks continue.")
                     active_step = None
                     self.checkpoint_session()
                     continue
@@ -3037,6 +3062,7 @@ class Execution:
                 for requirement in entry["requirements"]:
                     ui.text(requirement)
         complete = len([key for key in out.completed if ":" not in key])
+        complete += sum(row.get("status") == "SAMPLED" for row in out.stage_results)
         not_needed = sum(row.get("status") == "NOT NEEDED" for row in out.stage_results)
         ui.field("Steps", "%s complete / %s planned%s | elapsed %.1fs" % (
             complete, len(self.plan), "; %s not needed" % not_needed if not_needed else "", getattr(self, "finished_monotonic", time.monotonic()) - self.started))

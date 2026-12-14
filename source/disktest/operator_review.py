@@ -257,7 +257,7 @@ def print_plan(device, config, policy, steps, ui, commands=False, proposal=False
         ui.text("%2d. %s%s: %s" % (i, "* " if step.required else "", state, step.title),
                 role="strong" if step.mutation else None, minimum="concise" if not ui.control_required else "concise")
         if step.condition == "host-coverage-incomplete":
-            ui.text("Only if the full host pass is incomplete.", "    ", role="secondary", minimum="concise")
+            ui.text("Only if the full host pass is incomplete. A deliberate finish skips this fallback.", "    ", role="secondary", minimum="concise")
     ui.text("* Required evidence; missing required checks prevent PASS.", role="secondary", minimum="concise")
     states = plan_model.operation_states(device, config, policy)
     unavailable = [row for row in states if row.state != "ON" and row.required]
@@ -299,8 +299,10 @@ def print_plan(device, config, policy, steps, ui, commands=False, proposal=False
         if row.key in ("short", "long") and row.state == "UNSUPPORTED":
             ui.field("Self-test", "%s unsupported: %s" % (row.key, row.reason), role="warning")
     if "teardown" in selected_keys:
-        ui.field("Finish", "No recognized partition/filesystem signatures" +
-            ("; verified tail sample remains" if "tail" in selected_keys and "discard" not in selected_keys else ""))
+        conditional = any(row.condition == "settled-partial-write" for row in steps)
+        suffix = (" • verified tail sample only after early finish" if conditional else
+                  " • verified tail sample remains" if "tail" in selected_keys and "discard" not in selected_keys else "")
+        ui.field("Finish", "No recognized partition/filesystem signatures" + suffix)
     if "discard" in selected_keys:
         ui.text("Final discard releases SSD blocks; it is not secure erase.", role="warning")
     if device.telemetry_limitations:

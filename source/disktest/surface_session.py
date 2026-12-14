@@ -7,7 +7,7 @@ from . import runtime_errors, surface_work
 class SurfaceSession:
     def __init__(self, stage, config, runner, ui, ledger, device, fast):
         self.runner, self.ui, self.ledger = runner, ui, ledger
-        self.fast = fast and stage == "read"
+        self.fast = fast and stage in ("read", "zero")
         self.device, self.sample = device, config.sample_bytes
         self.progress = surface_work.Progress(stage, config.surface_cycles, config.surface_seconds,
                                               config.surface_area, self.active_clock)
@@ -23,6 +23,7 @@ class SurfaceSession:
         p = self.progress
         issues = self.issues()
         grade = ("HOLD pending investigation" if issues else "FULL coverage earned" if self.full else
+                 "FAST coverage earned" if self.fast and p.completed else
                  "FAST possible" if self.fast else "Full proof pending")
         return [("Surface", "%s • %s • cycle %d • %d completed of %s" % (
                     p.stage, p.area, p.started, p.completed, p.cycles or "time only")),

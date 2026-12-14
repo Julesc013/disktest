@@ -97,3 +97,16 @@ class SurfaceContract(unittest.TestCase):
                             end = start + length
         arguments = (14000519643136, 4096, "distributed")
         self.assertNotEqual(work.ranges(*arguments, 1, 4194304), work.ranges(*arguments, 2, 4194304))
+
+    def test_distributed_read_uses_measured_sample_as_a_hint_only(self):
+        sample = 1024 ** 3
+        capacity = 14000519643136
+        rate = work.observed_read_rate({"jobs": [{"read": {"io_bytes": sample, "runtime": 5120}}]}, sample)
+        self.assertEqual(rate, 200 * 1024 ** 2)
+        window = work.distributed_window(capacity, 4096, rate, sample)
+        ranges = work.ranges(capacity, 4096, "distributed", 1, window)
+        seconds = sum(length for _, length in ranges) / rate
+        self.assertTrue(2698 <= seconds <= 2700)
+        self.assertEqual(work.distributed_window(capacity, 4096, 0, sample), sample)
+        for bad in (0, -1, 1, True, "1000", None):
+            self.assertEqual(work.observed_read_rate({"jobs": [{"read": {"io_bytes": sample, "runtime": bad}}]}, sample), 0)

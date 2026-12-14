@@ -97,7 +97,14 @@ class EvidenceLedger:
         if step not in ("read", "compare", "zero"):
             raise runtime_errors.CheckError("Only a host surface traversal can be shortened")
         self._shortened.add(step)
-        self._fast_order = permitted and self._shortened == {"read"}
+        writes = self.stage_current_ranges("zero", "write")
+        persisted = self.stage_current_ranges("zero", "persist")
+        self._fast_order = permitted and (self._shortened == {"read"} or
+            self._shortened == {"zero"} and bool(writes) and writes == persisted)
+
+    def needs_tail_sample(self):
+        return (self._shortened == {"zero"} and self._fast_order and self.deliberate_finish()
+                and not self.outcome.partial_io_unknown and not self.completed_host_pass())
 
     def deliberate_finish(self):
         return bool(self._shortened) and not self.open_findings() and not self.open_notices()
@@ -1089,7 +1096,8 @@ class EvidenceLedger:
     def assess(self, required, profile, transfer_required=False, intended_system_pending=()):
         self.publish_findings()
         missing = tuple(self.missing_requirements(required))
-        fast = missing == ("read",) and profile in ("hdd", "ssd") and self.fast_ready()
+        fast = (len(missing) == 1 and self._shortened == set(missing)
+                and profile in ("hdd", "ssd") and self.fast_ready())
         if fast:
             missing = ()
         notices = tuple(self.open_notices())

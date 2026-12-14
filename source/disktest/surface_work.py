@@ -47,6 +47,28 @@ def budget(config):
     return " or ".join(parts)
 
 
+def observed_read_rate(data, expected):
+    """Use a verified fio sample's read time for planning, never for credit."""
+    jobs = data.get("jobs", ()) if isinstance(data, dict) else ()
+    if not isinstance(jobs, list) or len(jobs) != 1 or not isinstance(jobs[0], dict):
+        return 0
+    read = jobs[0].get("read")
+    if not isinstance(read, dict) or read.get("io_bytes") != expected or expected < 16 * 1024 ** 2:
+        return 0
+    ms = read.get("runtime")
+    return expected * 1000 // ms if type(ms) is int and ms >= 100 else 0
+
+
+def distributed_window(size, logical, rate, fallback):
+    """Target 45 minutes of reads, capped at 1/4 capacity and 16 GiB per band."""
+    if type(rate) is not int or rate <= 0:
+        return fallback
+    limit = min(size // 256, 16 * 1024 ** 3)
+    target = min(limit, rate * 2700 // 64)
+    quantum = max(logical, 4 * 1024 ** 2)
+    return max(logical, target // quantum * quantum)
+
+
 def ranges(size, logical, area, cycle, sample):
     """Yield aligned (start, length) pairs without overlap or tail rounding.
 

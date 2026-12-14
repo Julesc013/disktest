@@ -321,6 +321,8 @@ def step_command_rows(device, config, key, policy=None, steps=None):
     elif key in ("zero", "compare", "read"):
         checkpoints = surface_work.ranges(device.size, device.logical, config.surface_area, 1, config.sample_bytes)
         shown = checkpoints if len(checkpoints) <= 2 else (checkpoints[0], checkpoints[-1])
+        if config.surface_area == "distributed" and key == "read":
+            add(None, "Distributed read only. Aim for 45 minutes using verified sample throughput. At most 64 windows of 16 GiB each and one quarter of capacity on ordinary drives. Sample commands below illustrate the fallback when no rate is available.")
         if config.surface_area != "full":
             add(None, "%s logical windows in cycle 1. First and last shown. Distributed interior offsets rotate." % len(checkpoints))
         elif len(checkpoints) > 2:
@@ -435,6 +437,9 @@ def command_plan(device, config, policy, steps=None):
         if step.key == "read" and envelope:
             domain, ceiling = local_remedy_disclosure(envelope)
             rows.append(command_builders.CommandRow(None, "Conditional local zero write, both persistence barriers, read-only zero-pattern comparison and three distinct exact reads. " + domain + " " + ceiling, "Only after current attributed medium read error, same-block reproduction, unchanged health, verified cleanup, fresh reviewed authority and required durable history"))
+        if step.condition == "settled-partial-write":
+            for row in rows:
+                row.condition = "Only after deliberate shortening with all earlier writes settled and persisted"
         if step.condition == "host-coverage-incomplete":
             for row in rows:
                 row.condition = "Only if no complete host read, persisted full write or comparison was recorded" + (
@@ -586,6 +591,13 @@ def operation_states(device, config, policy=None):
         selected.difference_update(surface_work.STAGES)
         if config.surface_action == "smart-long":
             selected.add("long")
+    # A partial zero write has no complete pattern obligation here. Review
+    # the sample now, but dispatch only after a deliberate settled shortening.
+    conditional_tail = ("zero" in selected and not selected.intersection(("read", "compare", "tail"))
+                        and config.step_overrides.get("tail", "auto") == "auto"
+                        and fast_allowed(device, config, policy))
+    if conditional_tail:
+        selected.add("tail")
     # The fallback is part of the reviewed scope, not an unapproved operation
     # invented after a command fails. Explicit requests remain unconditional.
     conditional_long = (config.surface_action not in surface_work.NO_HOST and config.self_test == "short" and "long" not in required
@@ -641,6 +653,10 @@ def operation_states(device, config, policy=None):
                 config.surface_area != "full" or config.surface_cycles != 1 or config.surface_seconds):
             rows[-1].title = "%s • %s • %s" % ({"read": "Logical read", "zero": "Zero write with persistence",
                 "compare": "Compare against zero"}[spec.key], config.surface_area, surface_work.budget(config))
+        if spec.key == "tail" and conditional_tail and state == "ON":
+            rows[-1].condition = "settled-partial-write"
+            rows[-1].title = "Only after early finish • write and verify a tail sample"
+            rows[-1].reason = "No extra tail write after a complete zero pass"
         if spec.key == "long" and config.surface_action == "smart-long":
             rows[-1].title = "SMART Long • extended firmware self-test"
         if spec.key == "long" and conditional_long and state == "ON":

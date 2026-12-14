@@ -90,7 +90,16 @@ class CommandPlans(unittest.TestCase):
                 config = synthetic_config(profile)
                 policy = dc.derive_policy(dev, config)
                 preview = dc.command_plan(dev, config, policy)
-                planned = [row.argv for stage in preview for row in stage.rows if row.argv and workload(row.argv)]
+                # These fixtures complete the entire write. Verify that
+                # no conditional sample leaks into their successful branch.
+                conditional = [row for stage in preview for row in stage.rows
+                               if row.condition and row.condition.startswith("Only after deliberate shortening")]
+                if profile == "hdd" and scenario in ("sata-hdd", "sas-hdd"):
+                    self.assertTrue(any(row.argv and row.argv[0] == "fio" for row in conditional))
+                else:
+                    self.assertFalse(conditional)
+                planned = [row.argv for stage in preview for row in stage.rows
+                           if row.argv and workload(row.argv) and row not in conditional]
                 part = dev.path + ('p1' if dev.protocol == 'nvme' else '1')
                 planned = [[arg.replace(dc.PLAN_SCRATCH_TARGET, part) for arg in argv] for argv in planned]
                 runner.history.clear()

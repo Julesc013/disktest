@@ -3,6 +3,7 @@ import argparse
 import concurrent.futures
 import hashlib
 import json
+import math
 import os
 from pathlib import Path
 import resource
@@ -93,22 +94,33 @@ def exercise(wave, request):
         save(work / "exited.json", dict(pid=proc.pid, status=status, monotonic=time.monotonic()))
 
 
-def verify_wave(wave, number, meta):
+def timestamp(value):
+    require(type(value) in (int, float) and 0 <= value < math.inf, "Invalid monotonic observation")
+    return value
+
+
+def verify_wave(wave, number, meta, earliest):
     private(wave)
     requests = read(wave / "requests.json")
-    require(isinstance(requests, list) and requests and requests == roster(
-        number, meta["width"], requests[0]["registered"], meta["token"]), "Changed or missing launch roster")
+    require(isinstance(requests, list) and requests, "Missing launch roster")
+    registered = timestamp(requests[0]["registered"])
+    require(registered >= earliest and requests == roster(number, meta["width"], registered, meta["token"]),
+            "Overlapping wave or changed launch roster")
     require({p.name for p in wave.iterdir()} == {"requests.json"} | {r["id"] for r in requests},
             "Unregistered or missing worker")
     jobs, witnesses, receipts = {}, [], []
+    last_exit = registered
     for request in requests:
         work = wave / request["id"]
         private(work)
         started, exited = read(work / "started.json"), read(work / "exited.json")
         scenario, code, verdict = next(row for row in CASES if row[0] == request["scenario"])
-        require(meta["started"] <= request["registered"] <= started["monotonic"] <= exited["monotonic"]
-                and started["pid"] == exited["pid"] and exited["status"] == code,
+        require(registered <= timestamp(started["monotonic"]) < timestamp(exited["monotonic"])
+                and type(started["pid"]) is type(exited["pid"]) is int
+                and started["pid"] == exited["pid"] > 0
+                and type(exited["status"]) is int and exited["status"] == code,
                 "Unsettled or unexpected exit for " + request["id"] + ". Inspect its console.txt.")
+        last_exit = max(last_exit, exited["monotonic"])
         private(work / "state")
         private(work / "state/disktest")
         private(work / "state/disktest/jobs")
@@ -156,7 +168,7 @@ def verify_wave(wave, number, meta):
                              retained_bytes=report["bytes_verified"] + info.st_size))
     audit = reconcile(requests, witnesses, {}, jobs.__getitem__)
     require(not audit["investigation_gaps"] and not audit["open_errors"], "Unresolved handover")
-    return receipts
+    return receipts, registered, last_exit
 
 
 def collect(root, seconds, width, interval):
@@ -165,8 +177,8 @@ def collect(root, seconds, width, interval):
     meta = dict(token=os.urandom(8).hex(), started=time.monotonic(), seconds=seconds, width=width, interval=interval,
                 runtime=runtime_binding(ROOT)["runtime_tree_sha256"])
     save(root / "shift.json", meta)
-    stop = meta["started"] + seconds
     number = 0
+    last_exit = meta["started"]
     while True:
         number += 1
         wave = root / ("%06d" % number)
@@ -178,11 +190,12 @@ def collect(root, seconds, width, interval):
                 "Insufficient free space for another synthetic wave")
         with concurrent.futures.ThreadPoolExecutor(max_workers=width) as pool:
             list(pool.map(lambda request: exercise(wave, request), requests))
-        verify_wave(wave, number, meta)
-        now = time.monotonic()
-        if now >= stop:
+        _, registered, last_exit = verify_wave(wave, number, meta, last_exit)
+        if number == 1:
+            stop = registered + seconds
+        if last_exit >= stop:
             break
-        time.sleep(min(interval, stop - now))
+        time.sleep(max(0, min(interval, stop - time.monotonic())))
     save(root / "closed.json", dict(waves=number, finished=time.monotonic(),
          max_child_rss_kib=resource.getrusage(resource.RUSAGE_CHILDREN).ru_maxrss))
 
@@ -190,24 +203,35 @@ def collect(root, seconds, width, interval):
 def inspect(root):
     private(root)
     meta, closed = read(root / "shift.json"), read(root / "closed.json")
-    elapsed = closed["finished"] - meta["started"]
+    last_exit = timestamp(meta["started"])
+    finished = timestamp(closed["finished"])
     count = closed["waves"]
-    require(type(count) is int and 1 <= count <= 999999 and 1 <= meta["width"] <= 16 and
-            elapsed >= meta["seconds"] >= 0 and meta["runtime"] == runtime_binding(ROOT)["runtime_tree_sha256"],
+    require(type(count) is int and 1 <= count <= 999999
+            and type(meta["width"]) is int and 1 <= meta["width"] <= 16
+            and type(meta["seconds"]) is int and 0 <= meta["seconds"] <= 604800
+            and type(meta["interval"]) is int and meta["interval"] >= 1
+            and type(closed["max_child_rss_kib"]) is int and closed["max_child_rss_kib"] >= 0
+            and meta["runtime"] == runtime_binding(ROOT)["runtime_tree_sha256"],
             "Wrong runtime or incomplete elapsed shift")
     expected = {"shift.json", "closed.json"} | {"%06d" % n for n in range(1, count + 1)}
     require({p.name for p in root.iterdir()} == expected, "Unexpected or missing wave")
     seen, ids, totals = set(), set(), {}
     retained, slowest = 0, 0
     for number in range(1, count + 1):
-        for row in verify_wave(root / ("%06d" % number), number, meta):
+        rows, registered, last_exit = verify_wave(root / ("%06d" % number), number, meta, last_exit)
+        if number == 1:
+            first_registration = registered
+        for row in rows:
             require(row["job"] not in seen and row["decision"] not in ids, "Duplicate job or decision")
             seen.add(row["job"])
             ids.add(row["decision"])
             totals[row["result"]] = totals.get(row["result"], 0) + 1
             retained += row["retained_bytes"]
             slowest = max(slowest, row["elapsed"])
-    return dict(complete=True, waves=count, jobs=len(seen), elapsed_seconds=elapsed,
+    # Closing or inspecting a directory hours later cannot extend the exercise.
+    require(first_registration + meta["seconds"] <= last_exit <= finished,
+            "Last observed worker exit must reach the deadline and precede closure")
+    return dict(complete=True, waves=count, jobs=len(seen), elapsed_seconds=last_exit - first_registration,
                 slowest_seconds=slowest, history_and_debug_bytes=retained, results=totals,
                 runtime=meta["runtime"], max_child_rss_kib=closed["max_child_rss_kib"],
                 physical_qualification=False, promotion_ready=False)
@@ -238,5 +262,5 @@ def main():
 if __name__ == "__main__":
     try:
         main()
-    except (OSError, ValueError, TypeError, KeyError, runtime_errors.CheckError) as error:
+    except (OSError, ValueError, TypeError, KeyError, IndexError, runtime_errors.CheckError) as error:
         sys.exit("Shift evidence incomplete: " + str(error))

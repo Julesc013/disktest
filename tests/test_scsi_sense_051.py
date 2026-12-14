@@ -44,6 +44,45 @@ class ScsiSenseStateTests(unittest.TestCase):
             with self.subTest(changes=changes):
                 self.assertIsNone(disk_health.scsi_sense_state(self.result(**changes))[0])
 
+    def test_skipped_stopped_or_unsettled_request_cannot_prove_idle(self):
+        for change in (dict(skipped=True), dict(stalled=True), dict(stop_kind="timeout"),
+                       dict(actor_state="running"), dict(actor_state="not-launched"),
+                       dict(cleanup_causes=[{"reason": "unresolved worker"}])):
+            with self.subTest(change=change):
+                observation = disk_health.scsi_activity_observation(self.result(**change))
+                self.assertIsNone(observation.running)
+                self.assertFalse(observation.complete)
+        observed = disk_health.scsi_activity_observation(self.result(actor_state="terminated"))
+        self.assertIs(observed.running, False)
+        self.assertTrue(observed.complete)
+
+    def test_partial_sense_key_specific_value_cannot_establish_idle(self):
+        for length in (16, 17):
+            data = fixed_sense()
+            data[7] = length - 8
+            data[15] = 0x80
+            for padding in (False, True):
+                with self.subTest(length=length, padding=padding):
+                    reply = data if padding else data[:length]
+                    observation = disk_health.scsi_activity_observation(self.result(reply))
+                    self.assertIsNone(observation.running)
+                    self.assertFalse(observation.complete)
+            with self.subTest(length=length, path="discovery"), LinuxFixture() as fixture:
+                install_sense_fixture(fixture, sense=data[:length])
+                device = fixture.probe.discover("sdz", verbose=False)
+                activity = fixture.probe.last_smart_query["activity_result"]
+                self.assertIsNone(activity["running"])
+                self.assertFalse(activity["complete"])
+                self.assertTrue(any("idle" in str(text).lower() for text in device.reasons))
+                self.assertFalse(any("-t" in argv for argv in fixture.runner.history))
+        complete = fixed_sense()
+        complete[15] = 0x80
+        observation = disk_health.scsi_activity_observation(self.result(complete))
+        self.assertTrue(observation.complete)
+        self.assertTrue(observation.sksv)
+        self.assertEqual(observation.progress_value, 0)
+        self.assertIsNone(observation.running)
+
     def test_sense_errors_deferred_and_invalid_formats_remain_unknown(self):
         for key, asc, ascq in ((1, 0, 0), (2, 4, 1), (6, 0x29, 0), (0, 0x5d, 0), (3, 0x11, 0)):
             with self.subTest(key=key, asc=asc):

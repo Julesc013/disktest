@@ -79,7 +79,10 @@ class StartupTests(unittest.TestCase):
         self.assertTrue(config.allow_destructive)
 
     def test_hdd_cannot_enable_ssd_discard_from_the_menu(self):
-        config, output, _ = self.menu(["1", "7", "0", "0"])
+        device = simulation.simulated_device("sata-hdd")
+        rows = operator_review.settings_rows(models.Config(), device, terminal_ui.UI("never", io.StringIO()))["coverage"]
+        self.assertNotIn("discard", [item.key for item in rows])
+        config, output, _ = self.menu(["1", str(len(rows) + 1), "0", "0"])
         self.assertFalse(config.discard)
         self.assertIn("Choose a displayed option; ? for help.", output)
         self.assertNotIn("Final SSD discard", output)

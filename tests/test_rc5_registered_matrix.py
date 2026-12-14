@@ -18,6 +18,7 @@ ROOT = Path(__file__).resolve().parents[1]
 # Every non-choice family has positive boundary representatives. Every
 # enumerated choice is derived from the actual registry, never a second list.
 BOUNDARIES = {
+    "surface_cycles": ("0", "1", "1000000"), "surface_seconds": ("0", "1", "31536000"),
     "sample_bytes": ("1", "512", "4KiB", "8MiB", str(2**63 - 1)),
     "scratch_bytes": ("32MiB", "1GiB", str(2**63 - 1)),
     "read_depth": ("0", "1", "64"),
@@ -41,6 +42,7 @@ BOUNDARIES = {
     "qualification_report_dir": ("", "~/Private folder", "/var/lib/disktest/private"),
 }
 INVALID = {
+    "surface_cycles": ("-1", "1.5", "1000001"), "surface_seconds": ("-1", "inf", "31536001"),
     "sample_bytes": ("0", "1.5MiB", str(2**63)),
     "scratch_bytes": ("0", "31MiB", "1.5GiB"),
     "read_depth": ("-1", "65", "1.0"),

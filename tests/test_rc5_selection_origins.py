@@ -17,6 +17,9 @@ from disktest import plan_model, runtime_errors, saved_settings, settings, simul
 # One representative accepted and rejected text per registered input family;
 # named range and cross-field controls remain in the existing focused suites.
 INPUTS = {
+    'surface_action': ('smart-long', 'erase'), 'surface_area': ('distributed', 'unknown'),
+    'surface_cycles': ('2', '1000001'), 'surface_seconds': ('7200', '31536001'),
+    'surface_minimum': ('full', 'nothing'),
     'self_test': ('both', 'unknown'), 'sample_bytes': ('8MiB', '0'),
     'scratch_bytes': ('64MiB', '1MiB'), 'read_engine': ('libaio', 'unknown'),
     'read_engine_policy': ('strict', 'unknown'), 'read_depth': ('4', '65'),

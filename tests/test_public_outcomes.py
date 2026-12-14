@@ -8,7 +8,7 @@ from support.workflow import session
 class PublicOutcomeTests(unittest.TestCase):
     def test_exact_terminal_vocabulary(self):
         self.assertEqual({item.value for item in result_model.Verdict},
-                         {"PASS", "FAIL", "STOP", "DISKTEST ERROR"})
+                         {"PASS", "PASS · FAST", "FAIL", "HOLD", "STOP", "DISKTEST ERROR"})
 
     def test_synthetic_session_projection_and_exit(self):
         for name, label, code in (("sata-ssd", "PASS", 0), ("medium-error", "FAIL", 2),

@@ -2,6 +2,10 @@
 
 Start with the [release checklist](../TODO.md) and [current qualification status](0.9.0/QUALIFICATION-STATUS.md). Fetch `origin/dev`, check for newer commits and preserve any unfinished work before editing. The [earlier work log](WORK_0.9.0_HISTORY.md) records the original investigations, source moves, installation changes and previous release decisions.
 
+## 14 December 2026 AEDT — RC10 published
+
+W7, G1 through G9, W9 and G10 completed for [the sealed release](0.9.0/rc10/receipts/publication-4b18af7/README.md). All seven public downloads passed verification. Resume with W8 controlled pilot evidence and preserve the released bytes. The later documentation commit must not be used as the release source.
+
 ## 14 December 2026 AEDT — Independent RC10 software review
 
 Six independent read-only reviewers approved [G1 through G9](0.9.0/rc10/reviewed-gates/) for controlled prerelease on [1d686faf](https://github.com/Julesc013/disktest/actions/runs/49215309249). The review covered journal and settings, identity, custody, operator controls and guides, distribution and environments, and integration. The private evidence archive SHA-256 is `4e1837616bb11d9220e24d89a6254d10f5243444476d1e49e04284b446089e4f`. Its earlier open decisions describe the state before this review.

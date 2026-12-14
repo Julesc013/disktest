@@ -1,10 +1,10 @@
 # DiskTest release checklist
 
-**0.9.0 RC10 is in development.** The current checkout is available for [simulation](docs/QUICKSTART.md). Use the [documentation index](docs/README.md) for operating instructions.
+**0.9.0 RC10 is [published for controlled workshop evaluation](docs/0.9.0/rc10/receipts/publication-4b18af7/README.md).** The current checkout is available for [simulation](docs/QUICKSTART.md). Use the [documentation index](docs/README.md) for operating instructions.
 
 [Requirements and acceptance register](docs/0.9.0/rc10/README.md#acceptance-register) · [Latest checkpoint](docs/WORK_0.9.0.md) · [Qualification status](docs/0.9.0/QUALIFICATION-STATUS.md) · [Release sequence](docs/0.9.0/rc10/IMPLEMENTATION-AND-DELIVERY.md#k-decision-and-exact-publication-sequence)
 
-## Before an RC10 release
+## RC10 review scope and follow-up
 
 Each row names the next evidence needed. Follow the linked register for individual cases. Keep a passing result tied to its source revision.
 
@@ -23,9 +23,9 @@ The [S64 recorded success checks](docs/0.9.0/rc10/screen-evidence.json) require 
 
 The [performance guide](docs/PERFORMANCE.md#rechecking-evidence-storage) retains the failed hosted SSD measurement. Check the new comparison under the same limits and keep both results.
 
-- [ ] **W7** Freeze one input. Reconcile the actual native and simulated runs, negative controls, supported userspaces, Python versions, paired performance, package builds and documentation. Resolve discrepancies and describe any untested cells.
-- [ ] **G1–G9** Obtain an independent [source and evidence review](docs/0.9.0/QUALIFICATION-STATUS.md#evidence-for-reviewers). Record the reviewed scope, bind the [readiness register](docs/0.9.0/rc5/RELEASE-READINESS.json) to the exact input and verify the separate seal commit.
-- [ ] **W9 and G10** After the verified seal, use the guarded candidate workflow. Verify the public tag, prerelease status, four payloads and three evidence files from fresh downloads. Preserve stable and earlier releases.
+- [x] **W7** Freeze one input. Reconcile the actual native and simulated runs, negative controls, supported userspaces, Python versions, paired performance, package builds and documentation. Resolve discrepancies and describe any untested cells.
+- [x] **G1–G9** Obtain an independent [source and evidence review](docs/0.9.0/QUALIFICATION-STATUS.md#evidence-for-reviewers). Record the reviewed scope, bind the [readiness register](docs/0.9.0/rc5/RELEASE-READINESS.json) to the exact input and verify the separate seal commit.
+- [x] **W9 and G10** After the verified seal, use the guarded candidate workflow. Verify the public tag, prerelease status, four payloads and three evidence files from fresh downloads. Preserve stable and earlier releases.
 
 ## After the prerelease
 

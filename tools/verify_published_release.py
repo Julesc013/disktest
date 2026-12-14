@@ -154,9 +154,12 @@ def verify_candidate_baseline(client, repository, root, snapshot_path):
     release = client.api("repos/" + repository + "/releases/tags/" + snapshot["tag"])
     for field, expected in (("id", snapshot["release_id"]), ("name", snapshot["title"]),
                             ("target_commitish", snapshot["commit"]), ("tag_name", snapshot["tag"]),
-                            ("published_at", snapshot["published_at"]), ("updated_at", snapshot["updated_at"]),
+                            ("published_at", snapshot["published_at"]),
                             ("prerelease", snapshot["prerelease"]), ("draft", snapshot["draft"])):
         require(release.get(field) == expected, snapshot["tag"] + " publication field changed: " + field)
+    if snapshot["tag"] != "v0.9.0-rc.10":
+        # RC10's two retained publication receipts record published_at only.
+        require(release.get("updated_at") == snapshot["updated_at"], "Previous release updated_at changed")
     require(digest(release["body"].encode()) == snapshot["body_sha256"], "Prior candidate release notes changed")
     actual = [{key: row.get(key) for key in ("name", "id", "label", "size", "digest")} for row in release["assets"]]
     require(sorted(actual, key=lambda r: r["name"]) == sorted(snapshot["assets"], key=lambda r: r["name"]),
@@ -183,10 +186,15 @@ def verify_rc9_baseline(client, repository, root):
     return verify_candidate_baseline(client, repository, root, "docs/0.9.0/rc10/receipts/rc9-public-baseline.json")
 
 
+def verify_rc10_baseline(client, repository, root):
+    return verify_candidate_baseline(client, repository, root, "docs/0.9.0/rc11/receipts/rc10-public-baseline.json")
+
+
 def preserved_candidates(client, repository, root, version):
     """Recheck each already-published workshop candidate in its historical scope."""
-    required = {"0.9.0-rc.8": (7,), "0.9.0-rc.9": (7, 8), "0.9.0-rc.10": (7, 8, 9)}.get(version, ())
-    functions = {7: verify_rc7_baseline, 8: verify_rc8_baseline, 9: verify_rc9_baseline}
+    required = {"0.9.0-rc.8": (7,), "0.9.0-rc.9": (7, 8), "0.9.0-rc.10": (7, 8, 9),
+                "0.9.0-rc.11": (7, 8, 9, 10)}.get(version, ())
+    functions = {7: verify_rc7_baseline, 8: verify_rc8_baseline, 9: verify_rc9_baseline, 10: verify_rc10_baseline}
     return {"preserved_rc%d" % n: functions[n](client, repository, root) for n in required}
 
 
@@ -254,7 +262,8 @@ def smoke_entries(directory, manifest, version, root=ROOT):
             for previous in ("0.9.0-rc.4", previous_version):
                 old = temporary / previous
                 old.mkdir()
-                archive = git(root, "archive", "v" + previous, "--", "disktest.py", "disktest_core", "install.py",
+                runtime = ("run.py", "source/disktest") if previous == "0.9.0-rc.10" else ("disktest.py", "disktest_core")
+                archive = git(root, "archive", "v" + previous, "--", *runtime, "install.py",
                               "tools/disktest_launcher.py")
                 subprocess.run(["tar", "-x", "-C", str(old)], input=archive, check=True, timeout=30)
                 historical.append(old)
@@ -270,11 +279,11 @@ def smoke_entries(directory, manifest, version, root=ROOT):
                     lifecycle["workshop_transition"]["from"] == previous_version and
                     lifecycle["workshop_transition"]["to"] == version,
                     "Downloaded prior-version transition evidence is not bound to the actual archive")
-            if version == "0.9.0-rc.10":
-                from validation_lanes import RC9_RUNTIME_SHA256
+            if version in ("0.9.0-rc.10", "0.9.0-rc.11"):
+                from validation_lanes import PREDECESSOR_RUNTIME
                 transition = lifecycle["workshop_transition"]
                 flags = transition.get("maintenance", {})
-                require(transition.get("historical_runtime_tree_sha256") == RC9_RUNTIME_SHA256 and
+                require(transition.get("historical_runtime_tree_sha256") == PREDECESSOR_RUNTIME[version] and
                         set(flags) == {"explicit_reinstall_verified", "missing_entry_repair_verified", "owned_reset_verified",
                                        "target_free_doctor_verified", "unrelated_operator_bytes_preserved"} and
                         all(value is True for value in flags.values()),
@@ -339,6 +348,7 @@ def verify_publication(root, repository, commit, directory, preserve_receipt=Non
             "Prior candidate preservation changed during verification")
     return {"schema": 1, "status": "passed", "preserved_rc7": candidates.get("preserved_rc7"),
             "preserved_rc8": candidates.get("preserved_rc8"), "preserved_rc9": candidates.get("preserved_rc9"),
+            "preserved_rc10": candidates.get("preserved_rc10"),
             "generated_at_utc": datetime.now(timezone.utc).isoformat(),
             "repository": repository, "version": version, "tag": tag, "commit": commit,
             "tree": git(root, "rev-parse", "HEAD^{tree}").decode("ascii").strip(),

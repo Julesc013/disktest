@@ -18,7 +18,7 @@ from validate_cli08 import EXPECTED, check_cli_result, check_history, runtime_me
 from build_release import adaptive_input, build_release, git
 from qualify_software083 import test_catalog
 from source_metadata import runtime_binding, verify_runtime_binding
-from validation_lanes import required_python, preview_lane, require_interpreter, require_preview_status, linux_images, expanded, baseline_commit, workshop_predecessor, RC9_RUNTIME_SHA256
+from validation_lanes import required_python, preview_lane, require_interpreter, require_preview_status, linux_images, expanded, baseline_commit, workshop_predecessor, PREDECESSOR_RUNTIME
 
 
 class ReceiptError(ValueError):
@@ -279,8 +279,8 @@ def validate_managed_lifecycle(report, root, version, commit, package):
         require(git(root, "rev-parse", "v" + previous + "^{commit}").decode().strip() == pinned and
                 hashlib.sha256(git(root, "show", "v" + previous + ":install.py")).hexdigest() == workshop["historical_installer_sha256"],
                 "Workshop lifecycle did not use the immutable prior installer")
-        if version == "0.9.0-rc.10":
-            require(workshop.get("historical_runtime_tree_sha256") == RC9_RUNTIME_SHA256,
+        if version in ("0.9.0-rc.10", "0.9.0-rc.11"):
+            require(workshop.get("historical_runtime_tree_sha256") == PREDECESSOR_RUNTIME[version],
                     "RC10 workshop transition did not bind the complete immutable RC9 runtime")
             maintenance = workshop.get("maintenance")
             required_maintenance = {"explicit_reinstall_verified", "missing_entry_repair_verified",
@@ -362,7 +362,7 @@ def assemble(root, evidence_root, versions, archive_path, commit, workflow_url):
     if text_transcripts(version):
         from verify_rc7_text import verify_all
         receipt["text_acceptance"] = verify_all(root, evidence_root / "validation-3.12/text-acceptance")
-        if version == "0.9.0-rc.10":
+        if version in ("0.9.0-rc.10", "0.9.0-rc.11"):
             require(receipt["text_acceptance"]["route"].get("installable_sha256") == receipt["package"]["sha256"],
                     "Current route captures used a different delivered ZIP")
     return receipt

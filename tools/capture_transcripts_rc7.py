@@ -53,7 +53,7 @@ def validate_recovery_witness(rows, name, version):
     Do not infer this subtype from headline wording, a generic exit zero,
     or a resolved finding concerning an unrelated command.
     """
-    if version != "0.9.0-rc.10" or name not in RECOVERED_SCENARIOS:
+    if version not in ("0.9.0-rc.10", "0.9.0-rc.11") or name not in RECOVERED_SCENARIOS:
         return True
     step = 'read' if name == 'read-resume' else 'zero'
     expected_kind = 'read' if step == 'read' else 'write'

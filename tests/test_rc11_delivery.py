@@ -2,6 +2,9 @@
 from pathlib import Path
 import subprocess
 import unittest
+import sys
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools"))
 
 from disktest import saved_settings, runtime_errors
 import profile_release083 as profiler
@@ -29,7 +32,6 @@ class RC11Delivery(unittest.TestCase):
             saved_settings.recovery_settings_semantics(RC11, RC10)
 
     def test_lifecycle_transition(self):
-        import sys
         help_text = subprocess.check_output([sys.executable, "-I", "-S", "-B",
             str(ROOT / "tools/qualify_managed_lifecycle_rc5.py"), "--help"], text=True)
         self.assertIn("--rc10-source", help_text)

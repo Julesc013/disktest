@@ -45,7 +45,7 @@ def verify(root, *, require_complete=False, text_evidence=None):
     ids = {row["screen_id"] for row in register}
     version = runtime_declarations(root / "run.py")["VERSION"] if text_evidence is not None else None
     from delivery_formats import format_schema
-    mapping = (Path("docs/0.9.0/rc10/screen-evidence.json" if version == "0.9.0-rc.10" else
+    mapping = (Path("docs/0.9.0/rc10/screen-evidence.json" if version in ("0.9.0-rc.10", "0.9.0-rc.11") else
                     "docs/0.9.0/rc9/screen-evidence.json" if version == "0.9.0-rc.9" else
                     "docs/0.9.0/rc8/screen-evidence.json" if format_schema(version) == 2 else
                     "docs/0.9.0/rc7/screen-evidence.json") if text_evidence is not None else MAP)

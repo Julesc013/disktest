@@ -118,7 +118,7 @@ in this attachment; publication does not pretend to recover those raw buffers.
     if text_transcripts(version):
         from verify_rc7_text import verify_summary
         verify_summary(root, version, record.get("text_acceptance"), require)
-        if version == "0.9.0-rc.10":
+        if version in ("0.9.0-rc.10", "0.9.0-rc.11"):
             require(record["text_acceptance"]["route"].get("installable_sha256") == package["sha256"],
                     "Current route captures used a different delivered ZIP")
 
@@ -304,7 +304,7 @@ def publish_preflighted(repository, local, source_branch, publish=False, client=
     # before exposing the complete draft, and after final publication.  The
     # independent public-download verifier repeats this after fresh downloads.
     preserved = None
-    if publish and local.get("product", "disktest") == "disktest" and local["version"] == "0.9.0-rc.10":
+    if publish and local.get("product", "disktest") == "disktest" and local["version"] in ("0.9.0-rc.10", "0.9.0-rc.11"):
         from verify_published_release import preserved_candidates
         preserved = preserved_candidates(client, repository, Path(local["root"]), local["version"])
 

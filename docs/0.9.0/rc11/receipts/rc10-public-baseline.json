@@ -1,0 +1,63 @@
+{
+  "assets": [
+    {
+      "digest": "sha256:e6016311e30bf647a106aa44591eeb0be22f5e7e66771365d5a20e938edb7b4e",
+      "id": 878292525,
+      "label": "DiskTest 0.9.0 RC 10 (manifest)",
+      "name": "DELIVERY_MANIFEST.json",
+      "size": 8718
+    },
+    {
+      "digest": "sha256:04d98506570cad6704bc06800c548079a8346c3fb2bff71aef380afac7d9122c",
+      "id": 878292780,
+      "label": "DiskTest 0.9.0 RC 10 (installable)",
+      "name": "DiskTest-0.9.0-rc.10-python.zip",
+      "size": 5335661
+    },
+    {
+      "digest": "sha256:d108d83e12862cb3ec54a6c231e43677273cadc82f1d28f3a2e88b36529851d3",
+      "id": 878293101,
+      "label": "DiskTest 0.9.0 RC 10 (portable)",
+      "name": "DiskTest-0.9.0-rc.10.pyz",
+      "size": 506073
+    },
+    {
+      "digest": "sha256:db9b12b0896af67c46b594da7048a25ef0ee898d24ae3704cd0b08db8ce21e89",
+      "id": 878293361,
+      "label": "DiskTest 0.9.0 RC 10 (checksums)",
+      "name": "SHA256SUMS",
+      "size": 555
+    },
+    {
+      "digest": "sha256:86def758de55af9ffd6a17427bf815ff9efed1f3a12116ac5640211448288b54",
+      "id": 878293596,
+      "label": "DiskTest 0.9.0 RC 10 (validation)",
+      "name": "VALIDATION.json",
+      "size": 13591268
+    },
+    {
+      "digest": "sha256:ad7c83f730f6100f5f3abc4cd1a1c4e1259b47b07b4c522dc7337cdbab7eb625",
+      "id": 878293881,
+      "label": "DiskTest 0.9.0 RC 10 (wheel)",
+      "name": "disktest-0.9.0rc10-py3-none-any.whl",
+      "size": 511882
+    },
+    {
+      "digest": "sha256:09d365f8e6f604a8ff7c22406e77788aae7e8cd029f1a83d3370cdd85d792200",
+      "id": 878294189,
+      "label": "DiskTest 0.9.0 RC 10 (source)",
+      "name": "disktest-0.9.0rc10.tar.zst",
+      "size": 361425
+    }
+  ],
+  "body_sha256": "f86f532243f01e8326665bc23d6768168ba7791ae377c8c43d065877a1347035",
+  "commit": "4b18af7caac9975563cf6ab84566b8ef85ec42b9",
+  "draft": false,
+  "latest_stable": "v0.8.5",
+  "main_commit": "367e59f98f16512a678aa194628821c87a4e5681",
+  "prerelease": true,
+  "published_at": "2026-12-14T06:58:49Z",
+  "release_id": 481220402,
+  "tag": "v0.9.0-rc.10",
+  "title": "DiskTest 0.9.0 RC 10"
+}

@@ -24,7 +24,7 @@ import time
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from validate_cli08 import emitted_synthetic_commands
-from validation_lanes import text_transcripts, workshop_followup, RC9_COMMIT, RC9_RUNTIME_SHA256
+from validation_lanes import text_transcripts, workshop_followup, RC9_COMMIT, RC9_RUNTIME_SHA256, RC10_COMMIT, RC10_RUNTIME_SHA256
 from source_metadata import (metadata_sources, runtime_files, runtime_binding,
                              runtime_binding_from_hashes, verify_runtime_binding)
 
@@ -53,6 +53,8 @@ REFERENCE_BASELINES["0.9.0-rc.7"] = ("002ef53ffe07167a6334713125ac702bafb2b03f",
 REFERENCE_BASELINES["0.9.0-rc.8"] = ("840b189a5555903ac989dfbb03f5909ce1127898",
     "1a8ae2b941e90e6ee3c0a15bcc8c76fbebb3943c7328658fea3930b21c7b2d20",
     "43fd7cfe7cb863fc0cdb91f12faa448148f4d943c6c41c9f29b9ad7db3fe6b55")
+REFERENCE_BASELINES["0.9.0-rc.10"] = (RC10_COMMIT,
+    "357d58ef72a3c4d1a55707657c793009d851ee5ffe5063468833081de87f9dba", RC10_RUNTIME_SHA256)
 REFERENCE_BASELINES["0.9.0-rc.9"] = (RC9_COMMIT,
     "1a8ae2b941e90e6ee3c0a15bcc8c76fbebb3943c7328658fea3930b21c7b2d20", RC9_RUNTIME_SHA256)
 DEFAULT_BASELINE = "v0.9.0-rc.4"
@@ -120,8 +122,10 @@ def read_baseline_files(root, commit):
     # lightweight per-process resource collector never needs the build stack.
     from build_release import git, read_git_blobs, PackageError
     objects = {}
+    launcher, package = (("run.py", "source/disktest") if commit == RC10_COMMIT
+                         else ("disktest.py", "disktest_core"))
     try:
-        for entry in git(root, "ls-tree", "-rz", commit, "--", "disktest.py", "disktest_core").split(b"\0"):
+        for entry in git(root, "ls-tree", "-rz", commit, "--", launcher, package).split(b"\0"):
             if not entry:
                 continue
             metadata, raw_name = entry.split(b"\t", 1)
@@ -129,16 +133,16 @@ def read_baseline_files(root, commit):
             name = raw_name.decode("utf-8")
             if kind != "blob" or mode not in ("100644", "100755"):
                 raise ProfileError("Baseline contains an unsupported runtime member")
-            # These pinned releases all used the original, flat package.
+            # The approved commit selects exactly one layout.
             # Authorizing it here must never add it to a current distribution.
-            if (name != "disktest.py" and not re.fullmatch(r"disktest_core/[A-Za-z_][A-Za-z0-9_]*\.py", name)
+            if (name != launcher and not re.fullmatch(re.escape(package) + r"/[A-Za-z_][A-Za-z0-9_]*\.py", name)
                     or name in objects):
                 raise ProfileError("Unexpected or duplicate historical runtime path")
             objects[name] = object_id
         blobs = read_git_blobs(root, objects.values())
     except (PackageError, UnicodeError) as exc:
         raise ProfileError("Cannot read the exact baseline runtime tree: " + str(exc)) from exc
-    if "disktest.py" not in objects:
+    if launcher not in objects:
         raise ProfileError("Baseline lacks its entry point")
     return {name: blobs[object_id] for name, object_id in objects.items()}
 
@@ -154,19 +158,20 @@ def baseline_source(root, reference):
     except (subprocess.CalledProcessError, subprocess.TimeoutExpired, OSError) as exc:
         raise ProfileError("Cannot read baseline from local Git. Fetch the selected published tag first: " + reference) from exc
     files = read_baseline_files(root, commit)
-    version = literal_version(files.get("disktest_core/version.py", files["disktest.py"]))
+    entry = "run.py" if "run.py" in files else "disktest.py"
+    version = literal_version(files["source/disktest/version.py"] if entry == "run.py" else files.get("disktest_core/version.py", files["disktest.py"]))
     if version not in REFERENCE_BASELINES:
         raise ProfileError("The comparison baseline must declare an approved published version: " +
                            ", ".join(REFERENCE_BASELINES))
     binding = runtime_binding_from_hashes({name: digest(data) for name, data in files.items()})
-    if (commit, digest(files["disktest.py"]), binding["runtime_tree_sha256"]) != REFERENCE_BASELINES[version]:
+    if (commit, digest(files[entry]), binding["runtime_tree_sha256"]) != REFERENCE_BASELINES[version]:
         raise ProfileError("The comparison baseline must match its reviewed immutable commit and complete runtime tree")
     return {"commit": commit, "version": version, "files": files, "binding": binding}
 
 
 def baseline_receipt(baseline, reference):
     return {"version": baseline["version"], "requested_ref": reference, "commit": baseline["commit"],
-            "source_sha256": digest(baseline["files"]["disktest.py"]), **baseline["binding"]}
+            "source_sha256": digest(baseline["files"]["run.py" if "run.py" in baseline["files"] else "disktest.py"]), **baseline["binding"]}
 
 
 def command_for(script, case):
@@ -390,7 +395,7 @@ def evaluate_performance_gates(rows, repeats, applied, *, version=None):
               "status": "not-configured", "minimum_repeats": MIN_GATE_REPEATS,
               "rules": {metric: dict(limits) for metric, limits in GATE_RULES.items()}, "failures": [],
               "noise_policy": "One retained alternating paired run; no automatic rerun or discarded sample"}
-    if version == "0.9.0-rc.10":
+    if version in ("0.9.0-rc.10", "0.9.0-rc.11"):
         result.update(contract="rc10-workflow-v1", observations=[],
                       batch_wall={"cases": list(BATCH_CASES), "absolute_increase": BATCH_WALL_SECONDS})
     if not applied:
@@ -534,7 +539,7 @@ def verify_report(root, report, require_applied=False):
     exception = accepted_rc7_performance_exception(report, gates)
     # Earlier workshop releases retained their original advisory contract.
     # RC10's redesigned effect/evidence path requires measured passing gates.
-    advisory = (workshop_followup(report["version"]) and report["version"] != "0.9.0-rc.10" and report["performance_gate_applied"] and
+    advisory = (workshop_followup(report["version"]) and report["version"] not in ("0.9.0-rc.10", "0.9.0-rc.11") and report["performance_gate_applied"] and
                 gates["status"] == "failed" and bool(gates["failures"]) and report["status"] == "failed")
     require((gates["status"] == expected_status and report["status"] == "passed") or exception or advisory,
             "Performance budget is failed or unavailable")
@@ -576,7 +581,7 @@ def profile(root, reference=DEFAULT_BASELINE, repeats=10, timeout=30, apply_gate
         for label, files in (("baseline", baseline["files"]), ("current", current_files)):
             directory = Path(temporary) / label
             directory.mkdir()
-            paths[label] = directory / ("run.py" if label == "current" else "disktest.py")
+            paths[label] = directory / ("run.py" if "run.py" in files else "disktest.py")
             for name, data in files.items():
                 destination = directory / name
                 destination.parent.mkdir(parents=True, exist_ok=True)

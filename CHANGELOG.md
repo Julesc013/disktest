@@ -2,7 +2,11 @@
 
 Published release assets and validation receipts identify the exact delivered source. Historical entries describe their own revisions, not a validation of later changes.
 
-## 0.9.0-rc.10 — development
+## 0.9.0-rc.11 — development
+
+- Pin the published RC10 runtime for comparison and upgrade testing. Accept its recovery settings for fresh review. Preserve older readers and the original release evidence.
+
+## 0.9.0-rc.10
 
 - Preserve both ATA model representations under one canonical selected identity, bind diagnostic-only baseline provenance, decode current versus historical SMART errors and SCSI activity separately, and refuse unresolved mandatory diagnostics.
 - Attribute current medium and path failures separately. Preserve exact accepted ranges, content generations and original observations; bounded same-mode read/compare investigation can reprove lost coverage or retain explicit holes. Distinguish clean, recovered and remediated PASS from incomplete HOLD, confirmed adverse FAIL and unsafe STOP.

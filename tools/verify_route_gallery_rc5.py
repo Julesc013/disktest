@@ -92,7 +92,7 @@ def route_rules(version):
     rules.update(REVIEW_RULES)
     rules.update(delivery_rules(version))
     if text_transcripts(version):
-        schema = 4 if version == "0.9.0-rc.10" else 3
+        schema = 4 if version in ("0.9.0-rc.10", "0.9.0-rc.11") else 3
         rules["config-template"] = ("target-free", 0, "stdout", ('"schema_version": %d' % schema, '"preferences"'))
         rules["inventory-native-auto"] = ("fixture-provider", 0, "stdout",
             ("stock (release default)", "Native lsblk", "FIXTURE STOCK TABLE"))
@@ -113,7 +113,7 @@ def route_rules(version):
     from delivery_formats import format_schema
     if format_schema(version) == 1:
         rules.pop("review-change-target", None)
-    if version == "0.9.0-rc.10":
+    if version in ("0.9.0-rc.10", "0.9.0-rc.11"):
         rules.update({
             "config-valid": ("target-free", 0, "stdout",
                 ("no device selected", "8 (preference file)", "no procedure or prior approval")),
@@ -161,7 +161,7 @@ INPUTS = ("tools/capture_routes_rc5.py", "tools/verify_route_gallery_rc5.py",
           "install.py", "tools/disktest_launcher.py", "tests/generate_previews_07.py",
           "tests/generate_previews_06.py", "tests/generate_mock_buffers.py", "tools/source_metadata.py",
           "tools/validation_lanes.py")
-if VERSION == "0.9.0-rc.10":
+if VERSION in ("0.9.0-rc.10", "0.9.0-rc.11"):
     INPUTS += ("tools/capture_rc10_correction.py", "tests/test_rc10_local_remedy.py", "tests/support/read_faults.py",
                "tests/support/local_correction.py")
 
@@ -202,10 +202,10 @@ def verify_observation(name, status, stdout, stderr, version=None):
     if name == "config-template":
         doc = json.loads(stdout)
         version = version or VERSION
-        schema = 4 if version == "0.9.0-rc.10" else 3 if text_transcripts(version) else 2
+        schema = 4 if version in ("0.9.0-rc.10", "0.9.0-rc.11") else 3 if text_transcripts(version) else 2
         require(type(doc["schema_version"]) is int and doc["schema_version"] == schema
                 and isinstance(doc["preferences"], dict), "Invalid preference template")
-        if version == "0.9.0-rc.10":
+        if version in ("0.9.0-rc.10", "0.9.0-rc.11"):
             expected = dict(read_depth=8, operator_log_dir="", internal_debug_dir="",
                             recovery_state_dir="", qualification_report_dir="")
             require(doc["preferences"] == expected, "Preference journey lost or added an explicit setting")
@@ -310,7 +310,7 @@ def verify_route_gallery(root, version, directory=None):
             require("--source" in command and command.index("--source")+1 < len(command)
                     and command[command.index("--source")+1].endswith(".zip"),
                     "Current managed lifecycle was not exercised on delivered source ZIP")
-            if version == "0.9.0-rc.10":
+            if version in ("0.9.0-rc.10", "0.9.0-rc.11"):
                 selected = manifest.get("installable_sha256")
                 require(isinstance(selected, str) and re.fullmatch(r"[0-9a-f]{64}", selected) is not None and
                         "--expected-sha256" in command and command.index("--expected-sha256") + 1 < len(command) and
@@ -374,7 +374,7 @@ def verify_route_gallery(root, version, directory=None):
                         and int.from_bytes(png[16:20], "big") == frame["pixel_width"]
                         and int.from_bytes(png[20:24], "big") == frame["pixel_height"],
                         "Route PNG dimensions changed: " + filename)
-    if version == "0.9.0-rc.10":
+    if version in ("0.9.0-rc.10", "0.9.0-rc.11"):
         cancel = next(row for row in cases if row["name"] == "managed-rc10-job-cancel")
         inspection = next(row for row in cases if row["name"] == "managed-rc10-job-inspect")
         history_path = inspection["command"][3]
@@ -393,6 +393,6 @@ def verify_route_gallery(root, version, directory=None):
             "Disposable lifecycle isolation assertions absent")
     report = {"status": "passed", "cases": len(cases),
               "images": sum(len(row["images"]) for row in cases), "physical_target_operations": 0}
-    if version == "0.9.0-rc.10":
+    if version in ("0.9.0-rc.10", "0.9.0-rc.11"):
         report["installable_sha256"] = manifest["installable_sha256"]
     return report

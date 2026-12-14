@@ -20,6 +20,7 @@ from pathlib import Path
 from . import constants
 from . import control_state
 from . import events as events_module
+from . import log_backing
 from . import runtime_errors
 from . import status_board
 from . import text_formatting
@@ -37,7 +38,7 @@ LOG_CATEGORIES = events_module.EVENT_CATEGORIES
 # UTF-8 evidence in another JSON string (and then decoding/re-encoding it).
 _WRITER_LIMIT = 8 * constants.MIB
 _WRITER_CODES = {"write": b"W", "write-sync": b"P", "verify": b"V",
-                 "sync": b"S", "directory-sync": b"D", "close": b"C"}
+                 "verify-simulated": b"M", "sync": b"S", "directory-sync": b"D", "close": b"C"}
 _WRITER_OPERATIONS = {code: operation for operation, code in _WRITER_CODES.items()}
 
 # An acknowledged success has exactly one status byte and an unsigned
@@ -266,6 +267,8 @@ class EvidenceLog:
                                 os.fsync(self.fd)
                         elif operation == "verify":
                             self._verify_file_direct()
+                        elif operation == "verify-simulated":
+                            self._verify_simulated_location_direct()
                         elif operation in ("sync", "directory-sync"):
                             self._verify_file_direct()
                             os.fsync(self.fd if operation == "sync" else self.directory_fd)
@@ -788,6 +791,25 @@ class EvidenceLog:
             'last_written_sequence': self.last_written_sequence,
             'last_synchronized_sequence': self.last_synchronized_sequence,
             'status': 'close requested; synchronization follows this event'})
+
+    def _verify_simulated_location_direct(self):
+        self._verify_file_direct()
+        fd = self.directory_fd
+        if log_backing.log_directory_guard(fd, os.fstat(fd), None, simulated=True) is False:
+            raise runtime_errors.CheckError("Simulation evidence directory could not be verified")
+
+    def verify_simulated_location(self):
+        """Recheck both held descriptors in the supervised writer.
+
+        A simulated drive has no live topology to pass to a new process.
+        The verification still precedes a separate acknowledged checkpoint.
+        """
+        if not self.isolated:
+            self.validate_location(lambda fd, info: log_backing.log_directory_guard(fd, info, None, simulated=True))
+            return
+        if self._worker_socket is None:
+            self._fail("Missing isolated journal writer")
+        self._worker_request("verify-simulated")
 
     def validate_location(self, directory_guard, *, selecting=False):
         """Revalidate the held file and directory for the current target."""

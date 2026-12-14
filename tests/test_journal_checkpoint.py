@@ -2,6 +2,7 @@
 import os
 from pathlib import Path
 import tempfile
+import time
 from types import SimpleNamespace
 import unittest
 from unittest.mock import patch
@@ -21,12 +22,15 @@ class CheckpointTests(unittest.TestCase):
         self.path = self.root / "private.jsonl"
         self.stamps = self.root / "observations"
         self.reject = self.root / "reject"
+        self.stall = self.root / "stall"
         self.device = object()
         original = log_backing.log_directory_guard
 
         def guard(fd, info, device, simulated=False):
             with self.stamps.open("a") as stream:
                 stream.write("%d %s %d\n" % (os.getpid(), simulated, info.st_ino))
+            if self.stall.exists():
+                time.sleep(10)
             if self.reject.exists():
                 raise runtime_errors.CheckError("Synthetic location lost")
             if not simulated:
@@ -69,6 +73,19 @@ class CheckpointTests(unittest.TestCase):
             log_backing.checkpoint_log(self.ui, self.device, self.runner)
         self.assertTrue(self.ui.log_failed and self.ui.output_failed and self.log.failed)
         self.assertEqual(len(self.stamps.read_text().splitlines()), 2)
+
+    def test_stalled_directory_check_blocks_sync_and_settles_the_writer(self):
+        self.stall.touch()
+        self.log.io_timeout = 0.35
+        pid = self.log._worker_pid
+        with patch.object(self.log, "_worker_request", wraps=self.log._worker_request) as calls:
+            with self.assertRaises(runtime_errors.CheckError):
+                log_backing.checkpoint_log(self.ui, self.device, self.runner)
+        self.assertEqual([call.args[0] for call in calls.call_args_list], ["verify-simulated"])
+        self.assertTrue(self.log.failed and self.ui.log_failed)
+        self.assertIsNone(self.log._worker_pid)
+        with self.assertRaises(ChildProcessError):
+            os.waitpid(pid, os.WNOHANG)
 
     def test_replaced_file_never_reaches_sync(self):
         self.path.rename(self.root / "old")

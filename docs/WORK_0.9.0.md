@@ -1,5 +1,11 @@
 # DiskTest 0.9.0 development and crash-recovery checkpoint
 
+## 14 December 2026 AEDT — avoid redundant simulation helper processes
+
+**T10-46, T10-49 and T10-56.** On [f53b2c73](https://github.com/Julesc013/disktest/actions/runs/49199375870) the extended job passed its 2,703 regression methods, 67 native regular-file checks, terminal captures and 149 administrator lifecycle checks. The paired SSD case exceeded the existing wall allowance by 1.303 ms. The workflow failed and did not assemble a candidate. The local paired run had passed. No failed measurement was removed or threshold changed.
+
+**Evidence.** [bd7010c9](https://github.com/Julesc013/disktest/commit/bd7010c903cd11ee274e24f1878a4d898424ad5b) demonstrated three extra processes at three simulated checkpoints. The supervised writer now rechecks both descriptors before each still-separate sync. A local instrumented SSD trial retained 44 checkpoints and 1,138 writer requests. The number of separate supervised helpers fell from 48 to four. Every physical-style check retains the current device and external guard. Synchronization failures, replaced files and stalled workers remain blocking. All 160 focused methods passed across journal transport, checkpoint supervision, logging, receipts and history segments. Use the [same paired benchmark](PERFORMANCE.md) on the new source and inspect its hosted results before independent review. No physical or publication decision follows from the measurement.
+
 ## 14 December 2026 AEDT — recorded success screens
 
 **T10-34, T10-57 and T10-60.** All 275 transcript cases passed on [c9dcc01b](https://github.com/Julesc013/disktest/commit/c9dcc01bb22f5ab9105565fac5741cec9a99d522) but S64 retained the old unlabelled simulated target in two recorded success screens. [d535de52](https://github.com/Julesc013/disktest/commit/d535de52b9be0447622c2979b88e36f7b4ae15ba) reproduced both stale expectations. The new map requires the complete simulated target and guidance. It replaces a duplicate explanation with coverage and checks the decision ID. The original captures then passed all 82 screen contracts across 436 bindings. All 13 focused methods passed in `test_entry_guidance test_rc5_screen_coverage test_rc10_recovered_transcript`. No runtime or historical evidence bytes changed.

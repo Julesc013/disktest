@@ -117,7 +117,7 @@ class HistorySerializationTests(unittest.TestCase):
             wire = _writer_payload(op, raw)
             self.assertEqual(wire[1:], raw)
             self.assertEqual(_writer_decode(wire), (op, raw))
-        for op in ('verify', 'sync', 'directory-sync', 'close'):
+        for op in ('verify', 'verify-simulated', 'sync', 'directory-sync', 'close'):
             wire = _writer_payload(op)
             self.assertEqual(len(wire), 1)
             self.assertEqual(_writer_decode(wire), (op, b''))

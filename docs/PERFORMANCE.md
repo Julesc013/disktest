@@ -58,6 +58,12 @@ The applied profile requires at least ten paired measurements per case, correct 
 
 These are engineering thresholds. A simulated procedure compresses an entire job, including durable journal and state writes, into one short process. The quarter-second allowance is for that whole job. It does not describe time to first response or permit slower controls. The interrupt suite separately checks the quarter-second control wait, and worker, cancellation and shutdown deadlines are unchanged. The profiler rechecks the selected rules and observations against the exact runtime and samples. Earlier measurements retain their original disposition. The [7404865 SSD result](https://github.com/Julesc013/disktest/actions/runs/48984647912/job/150665311986) failed the prior rule and is an example of the distinction, not a passing receipt for later code.
 
+## Rechecking evidence storage
+
+In the [14 December hosted comparison](https://github.com/Julesc013/disktest/actions/runs/49199375870/job/151353269843) the default SSD workflow rose from 1.359942 s to 1.611245 s. The difference exceeded the 250 ms allowance by 1.303 ms. That failed measurement remains part of the record. The local comparison on the same source passed. All other hosted timing cases stayed within their applicable limits.
+
+At a simulated checkpoint the selected device has no physical backing to query. The isolated writer can recheck its own held file, current path and directory before the separate synchronization request. The parent still requires both replies and supervises timeouts and cancellation. A physical job retains its independently supervised live check with the current selected device. Target selection is unchanged. The [checkpoint regressions](../tests/test_journal_checkpoint.py) cover repeated admission, file replacement, lost directory approval and blocked verification.
+
 ## Limits
 
 These short runs occur on a shared host without CPU affinity, cache isolation or control of unrelated work. Both the raw samples and their ranges must be considered before attributing a timing difference to code. Console output and validation behavior also differ between releases by design.

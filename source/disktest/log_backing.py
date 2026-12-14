@@ -442,7 +442,12 @@ def checkpoint_log(ui, device=None, runner=None):
             raise runtime_errors.CheckError('An attached required evidence destination is unavailable')
         for log in recording.active(ui):
             if device is not None:
-                log.validate_location(lambda fd, st: log_directory_guard(fd, st, device, simulated=bool(runner and runner.simulated)))
+                if runner is not None and runner.simulated is True:
+                    log.verify_simulated_location()
+                else:
+                    # Current physical topology requires the live device
+                    # binding. A long-lived writer cannot supply this.
+                    log.validate_location(lambda fd, st: log_directory_guard(fd, st, device, simulated=False))
             log.checkpoint()
     except (runtime_errors.CheckError, OSError, ValueError) as exc:
         ui.log_failed = True

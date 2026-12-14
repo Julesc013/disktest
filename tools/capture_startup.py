@@ -302,16 +302,17 @@ def cases():
                 extra=("--output", verbosity), images=("settings", "start", "conclusion"))
         add("output-" + verbosity + "-persistence", scenario="flush-error",
             interactive=False, expected=3, redirected=verbosity == "debug", extra=("--output", verbosity), images=("conclusion",))
+    host_complete = "Extended self-test not needed: A complete host pass satisfies the conditional fallback."
     full_read_evidence = ("Front sample write and comparison", "Tail sample write and comparison",
         "Full readback: full logical read complete", "Internal tests: short fresh completion verified",
-        "Extended self-test not needed: a full host pass completed.")
+        host_complete)
     add("hpe", "hpe-hdd", start="yes", expected=0, images=("plan", "conclusion"),
         required=full_read_evidence + ("no full write selected",))
     add("hpe-required-full-write", "hpe-hdd", start="yes", expected=0,
         extra=("--full-write-required", "yes"), images=("plan", "conclusion"),
         required=("Full zero write: COMPLETE", "Full readback: COMPLETE — independent zero comparison",
                   "Required tests completed", "persistence barriers completed",
-                  "Extended self-test not needed: a full host pass completed."))
+                  host_complete))
     add("hpe-ssd", "hpe-ssd", start="yes", expected=0, images=("plan", "conclusion"),
         required=full_read_evidence + ("SSD procedure",))
     add("3par", "hpe-hdd", interactive=False, expected=3,

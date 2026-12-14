@@ -152,3 +152,89 @@ class StageRecoveryTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class ComparisonContinuation(unittest.TestCase):
+    """R10-23/24. The readback is not permission to repeat any zero write."""
+    checkpoint = 16 * 1024**3
+    size = 2 * checkpoint + 512
+
+    def exercise(self, fault, limit, *, persistent=False, damage=""):
+        from unittest.mock import patch
+        from support.workflow import environment
+        from disktest import execution_flow, plan_model, settings
+
+        class FirstComparison(StageFaultRunner):
+            def __init__(inner, *args):
+                super().__init__(*args)
+                inner.device.size = inner.device.block_geometry["size"] = self.size
+                inner.fault = fault
+
+            def _run(inner, argv, **options):
+                scope = surface_recovery.checked_extent(argv, inner.device.logical)
+                if persistent and scope and scope.mode == "compare":
+                    inner.failed = scope.offset != 0
+                return super()._run(argv, **options)
+
+        device, config, runner, probe, ui = environment("sas-hdd", FirstComparison, full_compare=True)
+        config.fault_rounds = limit
+        settings.record_origin(config, "fault_rounds", "invocation")
+        plan_model.approve_plan(device, config)
+        engine = execution_flow.Execution(device, config, runner, probe, ui)
+        current = engine.evidence.stage_current_ranges
+
+        def ranges(step, kind):
+            if step == "zero" and damage == kind and runner.failed:
+                return ()
+            return current(step, kind)
+
+        with patch.object(engine.evidence, "stage_current_ranges", ranges), \
+                patch("subprocess.Popen", side_effect=AssertionError("No native workers")):
+            out = engine.execute()
+        self.assertTrue(engine.evidence.current_post())
+        self.assertIn("post", out.completed)
+        self.assertFalse(out.internal_errors)
+        self.assertFalse(any(incident.writes for incident in engine.fault_budget.regions))
+        stages = [(scope.mode, scope.offset, scope.length) for argv in runner.history
+                  for scope in [surface_recovery.checked_extent(argv, device.logical)] if scope]
+        self.assertEqual([(s, n) for mode, s, n in stages if mode == "zero"],
+                         [(0, self.checkpoint), (self.checkpoint, self.checkpoint), (2 * self.checkpoint, 512)])
+        attempts = [(s, n) for mode, s, n in stages if mode == "compare"]
+        return out, attempts, current("compare", "compare"), ui.stream.getvalue()
+
+    def test_settled_compare_gap_keeps_all_independent_initial_comparisons(self):
+        for fault in ("io", "short"):
+            for limit in range(5):
+                with self.subTest(fault=fault, limit=limit):
+                    out, attempts, spans, text = self.exercise(fault, limit)
+                    self.assertEqual(out.disposition, "error-incomplete")
+                    self.assertIn("compare", out.required_missing)
+                    self.assertEqual(out.full_compared_bytes, 0)
+                    self.assertNotIn("entire exposed logical range independently compared", text)
+                    self.assertEqual(attempts[-2:], [(self.checkpoint, self.checkpoint), (2 * self.checkpoint, 512)])
+                    self.assertLessEqual(len(attempts), 3 + limit)
+                    self.assertEqual(spans, ((4 * 1024**2 if limit == 4 else self.checkpoint, self.size),))
+                    self.assertIn("unverified", text)
+
+    def test_persistent_error_preserves_only_independently_compared_bytes(self):
+        out, attempts, spans, text = self.exercise("io", 10, persistent=True)
+        self.assertNotIn("compare", out.completed)
+        self.assertEqual(out.full_compared_bytes, 0)
+        self.assertEqual(spans, ((4 * 1024**2, self.size),))
+        self.assertEqual(attempts[-1], (2 * self.checkpoint, 512))
+        self.assertNotIn("Sample verified (17,179,869,184 bytes compared)", text)
+
+    def test_mismatch_or_lost_generation_proof_never_dispatches_another_compare(self):
+        for fault, damage in (("pattern", ""), ("io", "write"), ("short", "persist")):
+            with self.subTest(fault=fault, damage=damage):
+                out, attempts, spans, _ = self.exercise(fault, 0, damage=damage)
+                self.assertNotEqual(out.disposition, "pass")
+                self.assertEqual(attempts, [(0, self.checkpoint)])
+                self.assertEqual(spans, ())
+
+    def test_recovered_comparison_still_proves_the_complete_surface(self):
+        out, attempts, spans, _ = self.exercise("io", 5)
+        self.assertEqual(out.disposition, "pass")
+        self.assertEqual(out.full_compared_bytes, self.size)
+        self.assertEqual(spans, ((0, self.size),))
+        self.assertEqual(attempts[-1], (2 * self.checkpoint, 512))

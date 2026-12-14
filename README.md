@@ -28,6 +28,10 @@ python3 -I -S ./DiskTest-*.pyz --simulate sata-hdd --interactive --no-log
 
 Look for **SIMULATION**. Select row **1**, confirm the fictional drive and keep its detected brand. At the [review screen](docs/QUICKSTART.md#walk-through-the-interactive-demo), open **Details** to examine the operations or **Options** to change the proposal. Choose **Yes** at **Start this procedure** to practise. Ctrl+C opens the controls during a run. Use **Quit** to leave. The final **Target** line identifies the simulation. A demo result says nothing about a physical drive.
 
+### Choose the long step
+
+Keep **Auto** for the ordinary full-drive procedure. To shorten a run, open **Options**, choose **Extended surface** in the coverage settings, then select **SMART Long** or **Skip**. Both retain the other applicable checks, including any approved writes. Read the displayed plan before Start. [The surface guide](docs/SURFACE.md) explains FAST, live progress, finishing a cycle and retrying outstanding checks.
+
 ### Useful commands from a checkout
 
 | Task | Command |
@@ -72,7 +76,9 @@ Check the destination. Enter cancels the confirmation prompt. Type `APPLY` to in
 
 | Result | Meaning |
 | --- | --- |
-| **PASS** | Required checks completed. Apply any separate deployment criteria. |
+| **PASS** | All required checks completed. Check the recorded action to distinguish a full read, persisted write and verified write. |
+| **PASS · FAST** | The approved shorter procedure passed. Full surface coverage remains unproved. Use only for an order accepting FAST. |
+| **HOLD** | Set the drive aside. Review the missing requirement, failed observation or outstanding effect before any retry. |
 | **FAIL** | Evidence established a drive fault. Keep it out of service. |
 | **DISKTEST ERROR** | DiskTest could not complete or deliver the requested assessment. Keep the evidence and investigate the reported cause. |
 | **STOP** | The current setup or target cannot proceed safely under this procedure. |

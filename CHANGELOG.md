@@ -4,6 +4,9 @@ Published release assets and validation receipts identify the exact delivered so
 
 ## 0.9.0-rc.11 — development
 
+- Add a reviewed surface action, coverage area, cycle count and active-time budget. Keep the default full traversal and offer SMART Long as a firmware alternative. Distinguish FAST and HOLD in the terminal, decision, report and exit status.
+- Add Ctrl+C checkpoint and cycle finish actions, a live aggregate progress bar and grouped routine messages. Compress suitable native output losslessly. Keep adverse evidence visible.
+- Offer linked fresh review, a change of surface action and a separate new test after durable delivery. Keep earlier results and require fresh custody and approval.
 - Pin the published RC10 runtime for comparison and upgrade testing. Accept its recovery settings for fresh review. Preserve older readers and the original release evidence.
 
 ## 0.9.0-rc.10

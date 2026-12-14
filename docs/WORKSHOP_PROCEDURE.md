@@ -1,6 +1,6 @@
 # Linux workshop procedure — DiskTest
 
-**RC10 development scope:** This guide describes the integrated development runtime, not a published or physically qualified RC10. The [recovery and verdict contract](0.9.0/rc10/RECOVERY-AND-VERDICTS.md) defines the planned cross-stage scope; the implemented precise conditional correction is deliberately narrower: eligible ordinary ATA/SCSI full-read stages after verified scratch cleanup and fresh independent evidence. Preservation, sector/PI/security, identity and current-use restrictions remain binding. Use the version-specific shipped guide for RC9 or earlier.
+Review [surface choices, FAST and retry](SURFACE.md) before approving an abbreviated procedure. Ordinary HP/HPE drives use the generic procedure. Devices subject to preservation, sector format, protection, ownership or site restrictions retain those limits. Review the [recovery contract](0.9.0/rc10/RECOVERY-AND-VERDICTS.md) for incident and correction requirements.
 
 This is the human-readable procedure implemented by the supplied runtime. It is one procedure with operation-specific applicability. Exact commands are generated from the measured device and available backends; open **Details** in Review, or use the retained **commands** action, to inspect them. A manual substitution must satisfy the same identity, range, effect and evidence requirements. The [qualification status](0.9.0/QUALIFICATION-STATUS.md) distinguishes software evidence from the named bench and operator work still required.
 

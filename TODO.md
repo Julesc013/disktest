@@ -6,6 +6,10 @@
 
 ## RC11 implementation
 
+- [x] Integrate the [reviewed surface controls and results](docs/SURFACE.md), optional SMART Long, live cycle status and linked fresh review.
+- [ ] Complete integrated source review, qualification and the independent G1–G9 register. Rerun verification against the sealed commit before publication.
+- [ ] Verify the public assets independently, retain the receipts and collect workshop evidence on the delivered version.
+
 Use [the unified procedure contract](docs/0.9.0/rc11/README.md) and [current checkpoint](docs/WORK_0.9.0.md). Preserve the published RC10 input, native tooling provenance and pilot evidence. The RC10 review records apply to RC10 alone.
 
 ## RC10 review scope and follow-up

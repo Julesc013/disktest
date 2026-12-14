@@ -1,6 +1,6 @@
 # Settings, policy and authorization — 0.9.0 candidate
 
-**RC10 development scope:** This guide describes the integrated schema-4 preferences, independent evidence directories and bounded fault-recovery settings in the development runtime. See [directory and terminal contract](0.9.0/rc10/PRESENTATION-AND-PATHS.md) and [recovery budgets and scope](0.9.0/rc10/RECOVERY-AND-VERDICTS.md). RC10 has not yet passed release or physical acceptance; use the shipped supported schema for RC9 or earlier.
+Use the [surface controls and results](SURFACE.md) for the extended workload. This guide also covers schema-4 preferences, [evidence directories](0.9.0/rc10/PRESENTATION-AND-PATHS.md) and [fault investigation limits](0.9.0/rc10/RECOVERY-AND-VERDICTS.md). A preference grants no permission to modify a drive.
 
 There is one public workflow. The internal `inventory`, `read`, `metadata`, `hdd` and `ssd` scopes are implementation details, not a menu of competing procedures.
 

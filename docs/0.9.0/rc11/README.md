@@ -1,5 +1,11 @@
 # DiskTest RC11 | One procedure with evidence-based grades
 
+## Revision 3 · Operator choices and qualification boundary
+
+The [operator guide](../../SURFACE.md) governs the current action names and overrides earlier proposals below. Requested duration and logging cadence are independent. A full traversal can exceed an hour. Only distributed reads estimate a window length from verified sample speed. An explicit SMART Long substitution may earn FAST, including when proven unavailable before launch. Failed or uncertain firmware remains adverse. A pressed key cannot clear it. A linked retry starts a newly reviewed attempt after custody ends. Exact cross-attempt interval reuse and arbitrary external pattern manifests remain outside this implementation.
+
+Use the [current checkpoint](../../WORK_0.9.0.md) for evidence. The following design history does not constitute a release decision.
+
 **Approved engineering direction · 14 December 2026 AEDT · baseline [RC10, 4b18af7c](https://github.com/Julesc013/disktest/tree/4b18af7caac9975563cf6ab84566b8ef85ec42b9)**
 
 The operator requests a workload. The approved work order establishes the minimum acceptable evidence. DiskTest gives the strongest grade the actual evidence supports. The operator can shorten the workload without changing what was observed.
@@ -12,7 +18,7 @@ The following clarifications govern the proposed behaviour below. Use the [check
 | --- | --- |
 | R11-01 | Keep the RC10 default full traversal. Record requested cycles, completed cycles and effective minimum independently. A proved first cycle earns its applicable coverage even with repeats remaining. The dashboard distinguishes earned coverage from a final decision pending fresh health and delivery. Later unresolved issues block release. |
 | R11-02 | Ctrl+C reports the operation, current cycle and goal, completed cycles, timing, coverage, issues and worker custody. Finish now stops at a safe boundary. Finish after cycle binds to the cycle in progress, naming its number. Between cycles it means the next cycle. A request may never extend the original budget. |
-| R11-03 | Keep Concise as a stage timeline. Normal summarises approximately hourly with final outstanding totals. Verbose records every completed cycle. Debug keeps the exact machine events. A fault, changed eligibility or operator decision is never hidden by the clock. One projection serves display and operator logging. |
+| R11-03 | A cycle is defined by work. Normal retains at most ten grouped summaries per surface step. Verbose groups short cycles at roughly ten minutes. Debug retains every receipt. Keep issues and decisions immediate. Use one live and historical projection. |
 | R11-04 | One reviewed procedure resolves permitted actions, area selection and budget. Test shortened coverage, explicit order constraints, optional firmware fallback, held workers, partial writes, persistent effects, samples and post freshness. |
 | R11-05 | Review outstanding work and create linked attempts. Never accept unknown effects, regenerate authorisation from settings, or erase a fault with a skip. Offer a fresh test independently. |
 | R11-06 | Retain every RC10 method or document its exact successor. Share fixtures and replay inputs without copying runtime decisions into expected answers. Repeat native, installation, transcript, failure, timing and end-to-end qualification before release. |

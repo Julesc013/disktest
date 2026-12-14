@@ -64,6 +64,10 @@ For real bench work from the single file, follow [portable file for real work](I
 
 [Reproduce the terminal tour](TERMINAL_GALLERY.md) for identity, layout, work order, faults, settings, log destinations, interruption and results. The [archived image gallery](https://github.com/Julesc013/disktest/tree/7404865745692b8fdfa843cf026d56844852dd09/docs/images) shows earlier software and may differ from your download.
 
+### Shorten the surface test
+
+Keep Auto for a full pass or use [Extended surface](SURFACE.md) to choose Read, Zero write, Write + verify, SMART Long or Skip. A shortened result can earn **PASS · FAST** only when the applicable remaining evidence is complete. The rest of the procedure can still erase data. Use Ctrl+C during host work to inspect verified progress or finish at a checkpoint or cycle.
+
 ## 3. Install the command (optional)
 
 Extract the verified `-python.zip`. The two files at the top serve different purposes. Use `run.py` to launch the application and `install.py` to install or maintain it. Keep the rest of the folder in place.

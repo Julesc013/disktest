@@ -2,6 +2,14 @@
 
 Start with the [release checklist](../TODO.md) and [current qualification status](0.9.0/QUALIFICATION-STATUS.md). Fetch `origin/dev`, check for newer commits and preserve any unfinished work before editing. The [earlier work log](WORK_0.9.0_HISTORY.md) records the original investigations, source moves, installation changes and previous release decisions.
 
+## 14 December 2026 AEDT — RC11 integrated review
+
+Read the [operator guide](SURFACE.md) and [RC11 change contract](0.9.0/rc11/README.md). The work branch is `work/rc11/unified-coverage`. RC10 is the published baseline. The RC11 readiness register remains open until all nine independent reviews and candidate verification apply to the same source.
+
+The implemented path includes scoped FAST and HOLD decisions, surface cycle receipts, sparse reads and writes, conditional tail verification, SMART Long, protected job history, guarded Ctrl+C controls and a new attempt after result delivery. The new attempt includes previous decision identity and requires fresh approval. It can repeat prior stages. No old ranges are accepted after custody ends. Unknown effects, unmet mandatory work and unsuccessful firmware cannot earn FAST.
+
+Verification before this checkpoint included 104 focused tests after the combined verification change. The preceding integration at `1976140b` passed 51 synthetic CLI scenarios and 66 disposable regular-file checks on tmpfs with fio 3.43 and e2fsprogs 1.47.3. A separate workspace ext4 run rejected a 512-byte direct write. Preserve the alignment limitation. Earlier full-suite failures exposed test startup races, settings and menu contracts, new public outcomes and an eager recovery import. Recheck all on the integrated commit. No physical target was accessed. Keep elapsed and synthetic results separate.
+
 ## 14 December 2026 AEDT — RC11 starts from 5d8d9044
 
 [R11-01 through R11-06](0.9.0/rc11/README.md) extend the published RC10 procedure. Three of six boundary simulations stopped after 16 GiB of a 32 GiB plus 512 byte read, write or comparison. They retained exact prefix evidence and current final health but returned incomplete. The interrupted read and write invoked the extended firmware fallback. Preserve these control cases and the 2,726-method baseline. Start with recovery, version binding and failing cycle controls. No RC11 publication or hardware qualification.

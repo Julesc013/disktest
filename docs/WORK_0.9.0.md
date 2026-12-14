@@ -1,5 +1,11 @@
 # DiskTest 0.9.0 development and crash-recovery checkpoint
 
+## 14 December 2026 AEDT — Independent zero comparisons
+
+**R10-23/24/35, T10-43/44/55.** [Eleven failing comparison cases](https://github.com/Julesc013/disktest/commit/d2b5086debb89acf7f578749172ffc12d7bf6780) omitted a 16 GiB checkpoint and the final sector. The readback loop checks current write and persistence proof, keeps the unproved interval open, and reports exact comparison intervals. A pattern mismatch or a lost prerequisite still stops the comparison. The simulator asserted the three original zero extents exactly once, no corrective writes, no credit for missing intervals and current final health.
+
+**Verification.** Python 3.12.16 passed all 135 methods in `test_rc10_stage_recovery test_read_continuation test_read_subdivision test_deferred_reads test_rc10_recovery test_empty_read_stage test_disjoint_faults test_rc10_local_remedy test_rc10_proofs test_incident_turns test_approved_work test_procedure_order`. Resume with mixed-incident and relapse controls. All 660 incomplete cases in the [earlier sweep](#14-december-2026-aedt--elapsed-evidence-and-recovered-work) had a fault after a successful observation and a 4 MiB dispute. In 96 schedules no further scripted failure remained. That unused suffix cannot serve as observed evidence. No physical I/O or release.
+
 ## 14 December 2026 AEDT — elapsed evidence and recovered work
 
 **R10-29/38, T10-49/58, U12.** The [original seven controls](https://github.com/Julesc013/disktest/commit/31b5c0b19ca6cc38519fa4a060edb3819ab5f708) and [backdated plan](https://github.com/Julesc013/disktest/commit/1fd6cd4c2f586b171253a5211b880a6f9888e810) detected invalid duration, worker and status claims. The [elapsed verifier](QUALIFICATION_REPORT.md#repeating-an-elapsed-software-check) now uses first registration and final worker exit. Python 3.12.16 passed all 14 methods in `test_shift_receipts test_shift_clock test_batch_handover`. A two-worker, four-second minimum exercise completed six jobs over 4.924 seconds. Reinspection matched all four expected passes and two expected rejections. No long-duration credit follows from this smoke check.

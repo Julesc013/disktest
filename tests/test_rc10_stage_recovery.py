@@ -222,7 +222,9 @@ class ComparisonContinuation(unittest.TestCase):
         self.assertEqual(out.full_compared_bytes, 0)
         self.assertEqual(spans, ((4 * 1024**2, self.size),))
         self.assertEqual(attempts[-1], (2 * self.checkpoint, 512))
-        self.assertNotIn("Sample verified (17,179,869,184 bytes compared)", text)
+        self.assertIn("Comparison incomplete at byte 0", text)
+        self.assertNotIn("Zero comparison verified for bytes 0 through", text)
+        self.assertIn("Zero comparison verified for bytes 17179869184 through 34359738367", text)
 
     def test_mismatch_or_lost_generation_proof_never_dispatches_another_compare(self):
         for fault, damage in (("pattern", ""), ("io", "write"), ("short", "persist")):

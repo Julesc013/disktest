@@ -10,6 +10,7 @@ RC10 is a corrective workshop evaluation candidate following the recorded RC9 fi
 
 - Use `run.py` in a full source folder or `install.py setup --scope user` for a guided installation. The first help screen includes a synthetic trial and the data-loss warning. Reviewed settings examples now live in `examples/disktest/`.
 - Label simulated targets on the final screen and in the saved decision. A practice result gives no stock instruction. Review shows the effective read limits and local correction permission.
+- Continue independent comparisons after a settled short read or I/O error. Report the exact verified intervals. A missing write or persistence record, a pattern mismatch or an outstanding gap prevents a full comparison claim.
 - Continue independent read intervals after a clean challenge leaves an unresolved target medium finding. Keep disputed bytes uncredited. Require final health and a committed decision before publishing PASS.
 - Recheck the active boot, earlier history files and required logs just before committing a result. Preserve an incomplete record on a detected interruption. Keep previous jobs available for inspection.
 - Distinguish PASS, FAIL, STOP and DISKTEST ERROR. Preserve results from older versions in history. A temperature warning by itself remains advisory with the default settings.

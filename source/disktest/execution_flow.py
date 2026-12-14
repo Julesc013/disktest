@@ -1191,18 +1191,28 @@ class Execution:
                     "count": len(ranges), "offset": offset, "length": length, "total": size}, "debug")
             yield offset, length
 
+    def expected_zero_current(self, offset, size):
+        return all(any(lo <= offset and offset + size <= hi
+                       for lo, hi in self.evidence.stage_current_ranges("zero", kind))
+                   for kind in ("write", "persist"))
+
+    def checkpoint_credit(self, mode, offset, size):
+        return sum(max(0, min(hi, offset + size) - max(lo, offset))
+                   for lo, hi in self.evidence.stage_current_ranges(mode, mode))
+
     def fio(self, target, offset, size, mode):
-        # Large whole-device sizes need an exact aligned remainder. fio direct sizes must be checked.
-        total_read = total_write = 0
+        # Recovery can leave a gap. Only the current generation earns credit.
+        total_read = 0
         for argv, length in command_builders.fio_commands(self.device, target, offset, size, mode, self.config):
             self.gate()
+            if mode == "compare" and not self.expected_zero_current(offset, size):
+                raise runtime_errors.CheckError("Comparison requires current write and persistence evidence")
             try:
                 result, recoveries = self.surface_run(argv)
             except runtime_errors.CheckError as error:
                 original = getattr(error, "command_result", None)
                 finding = next((f for f in self.outcome.findings if f["id"] == getattr(error, "finding_id", None)), None)
                 if mode == "compare" and finding is not None and self.recover_read_incident(original, finding, target):
-                    total_read += length
                     continue
                 raise
             scope = surface_recovery.extent(result.argv, self.device.logical)
@@ -1213,13 +1223,11 @@ class Execution:
             except runtime_errors.CheckError as error:
                 finding = self.surface_count_gap(result, error)
                 if mode == "compare" and self.recover_read_incident(result, finding, target):
-                    total_read += length
                     continue
                 raise
             for line in command_output.fio_result_lines(data):
                 self.ui.text(line, minimum='verbose')
             total_read += read_bytes
-            total_write += write_bytes
             absolute = scope.offset + (self.partition.start if self.partition is not None and target == self.part_target() else 0)
             self.record_range("compare", absolute, read_bytes, result, target)
             self.record_range("read", absolute, read_bytes, result, target)
@@ -1228,6 +1236,15 @@ class Execution:
                 barriers = self.flush(target)
                 self.record_range("persist", absolute, write_bytes, barriers, target, dependencies=(write["id"],))
             self.close_surface_recovery(result, recoveries)
+        if mode == "compare":
+            total_read = self.checkpoint_credit(mode, offset, size)
+            if total_read != size:
+                self.ui.say("Comparison incomplete at byte %s: %s / %s bytes compared, %s unverified" %
+                            (offset, total_read, size, size - total_read), "WARN", minimum="concise")
+            else:
+                self.ui.say("Zero comparison verified for bytes %s through %s" %
+                            (offset, offset + size - 1), "PASS", minimum="concise")
+            return
         self.ui.say("Sample verified (%s bytes compared)" % format(total_read, ','), "PASS", minimum='concise')
 
     def surface_count_gap(self, source, error):
@@ -1456,7 +1473,7 @@ class Execution:
         Ambiguous or explicit path/custody issues still terminate. A separate
         settled read of a disjoint range confers only its own coverage.
         """
-        if scope.mode != "read" or self.outcome.path_fault or self.outcome.media_failed or self.outcome.stopped_unsafe:
+        if scope.mode not in ("read", "compare") or self.outcome.path_fault or self.outcome.media_failed or self.outcome.stopped_unsafe:
             return False
         if not self.runner.simulated and getattr(self, "_kernel_observation", None) is None:
             return False
@@ -1472,8 +1489,7 @@ class Execution:
                 if not self.separate_read_gap(item, result, offset, count):
                     return False
                 continue
-            self.record_range("read", offset, count, result, target)
-            self._stage_sources.append(result)
+            self.accept_replacement(result, target, scope.mode)
             accepted += count
         return self.retain_read_gap(item, route, start, length, accepted)
 
@@ -1491,7 +1507,8 @@ class Execution:
         original = self.evidence.source(route.original_command, successful=False)
         scope = surface_recovery.extent(original["argv"], self.device.logical)
         end = scope.offset + scope.length
-        if (scope.mode != "read" or scope.endpoint != self.target() or not scope.offset <= start
+        if (scope.mode not in ("read", "compare") or scope.mode != self.active_step.key
+                or scope.endpoint != self.target() or not scope.offset <= start
                 or length <= 0 or start + length > end or self.ui.output_failed or self.ui.log_failed):
             return False
         generation = self.evidence.generation
@@ -1501,13 +1518,16 @@ class Execution:
                 or self.outcome.path_fault or self.outcome.media_failed or self.outcome.stopped_unsafe
                 or not self.runner.simulated and getattr(self, "_kernel_observation", None) is None):
             return False
-        self._retained_reads[route.original_command] = (item.epoch, generation, end)
-        credited = sum(max(0, min(hi, end) - max(lo, scope.offset))
-                       for lo, hi in self.evidence.stage_current_ranges("read", "read"))
-        message = "Read checkpoint %d through %d has %d unverified bytes" % (scope.offset, end - 1, scope.length - credited)
+        if scope.mode == "compare" and not self.expected_zero_current(scope.offset, scope.length):
+            return False
+        self._retained_reads[route.original_command] = (item.epoch, generation, end, scope.mode)
+        credited = self.checkpoint_credit(scope.mode, scope.offset, scope.length)
+        label = "Comparison" if scope.mode == "compare" else "Read"
+        message = "%s checkpoint %d through %d has %d unverified bytes" % (label, scope.offset, end - 1, scope.length - credited)
         message += "; suspect range %d through %d" % (start, start + length - 1) if accepted else "; no sibling earned coverage"
         self.outcome.limitations.append(message)
-        self.incident_notice(item, "unresolved", message, next_action="Continue independent approved reads")
+        action = "Continue independent approved comparisons" if scope.mode == "compare" else "Continue independent approved reads"
+        self.incident_notice(item, "unresolved", message, next_action=action)
         return True
 
     def check_suspect_range(self, item, route, original, recipe, separation=""):
@@ -1605,8 +1625,7 @@ class Execution:
         if (scope.endpoint != target or scope.offset + scope.length > self.device.size
                 or scope.mode != self.active_step.key):
             return False
-        if scope.mode == "compare" and not all(any(lo <= scope.offset and scope.offset + scope.length <= hi
-                    for lo, hi in self.evidence.stage_current_ranges("zero", kind)) for kind in ("write", "persist")):
+        if scope.mode == "compare" and not self.expected_zero_current(scope.offset, scope.length):
             self.outcome.diagnostic_notes.append("Expected zero data is no longer backed by current persisted write evidence; comparison held")
             return False
         candidate = surface_recovery.fault_window(original, self.device.logical)
@@ -1632,7 +1651,7 @@ class Execution:
                 self.incident_notice(item, "unresolved", choice.reason, reason_code=choice.reason_code)
                 # A limit can forbid every diagnostic. It never approves a
                 # retry, and it need not suppress the next initial checkpoint.
-                return (scope.mode == "read" and choice.reason_code in
+                return (choice.reason_code in
                         ("round-limit", "region-limit", "deadline", "request-limit")
                         and self.recovery.unstarted_read_observations(route, self.evidence.target, original)
                         and self._continue_after_gap(item, route, start, length, False))
@@ -1691,7 +1710,7 @@ class Execution:
                 if n <= 0:
                     continue
                 if not self.fault_budget.eligibility(item).allowed:
-                    return scope.mode == "read" and self.retain_read_gap(item, route, start, length, bool(accepted))
+                    return self.retain_read_gap(item, route, start, length, bool(accepted))
                 result, valid = self.fault_read_attempt(item, route, original, s, n)
                 if not valid:
                     self.incident_notice(item, "unresolved", "An independent remainder could not be verified")
@@ -1703,15 +1722,15 @@ class Execution:
                 accepted.append(result)
             if len(stable) < incidents.STABILITY:
                 self.incident_notice(item, "unresolved", "Independent validation did not establish stability")
-                return scope.mode == "read" and self.retain_read_gap(item, route, start, length, bool(accepted))
+                return self.retain_read_gap(item, route, start, length, bool(accepted))
             if not accepted or not self.fault_budget.eligibility(item).allowed:
                 self.incident_notice(item, "unresolved", "No independent challenge control or remaining allowance")
-                return scope.mode == "read" and self.retain_read_gap(item, route, start, length, bool(accepted))
+                return self.retain_read_gap(item, route, start, length, bool(accepted))
             separator = accepted[-1].provenance.command_id
             result, valid = self.check_suspect_range(item, route, original, recipe, separator)
             if not valid or item.trend != "stable-candidate":
                 self.incident_notice(item, "unresolved", "Later verification did not establish sustained recovery")
-                return scope.mode == "read" and self.retain_read_gap(item, route, start, length, bool(accepted))
+                return self.retain_read_gap(item, route, start, length, bool(accepted))
             accepted.append(result)
             self.gate()
             post_health = getattr(self.probe, "last_smart_result", None)
@@ -1724,8 +1743,8 @@ class Execution:
                     or not self.runner.simulated and kernel is None):
                 self.incident_notice(item, "unresolved", "Current health, path or collection evidence does not permit closure")
                 return False
-            earlier = {command for command, (epoch, generation, end) in self._retained_reads.items()
-                       if epoch == item.epoch and generation == recipe.generation and end <= scope.offset}
+            earlier = {command for command, (epoch, generation, end, mode) in self._retained_reads.items()
+                       if mode == scope.mode and epoch == item.epoch and generation == recipe.generation and end <= scope.offset}
             decision = pending_work.read_challenge(scope.mode, item.epoch,
                 (f for f in self.open_findings() if f["id"] != finding["id"]), earlier)
             if decision.action == "retain-gap":
@@ -2391,7 +2410,8 @@ class Execution:
     def compare_full_zero(self):
         for offset, length in self.surface_checkpoints(self.device.size, "Full zero comparison"):
             self.fio(self.target(), offset, length, "compare")
-        self.outcome.full_compared_bytes = self.device.size
+        if self.evidence.stage_current_ranges("compare", "compare") != ((0, self.device.size),):
+            raise runtime_errors.CheckError("Zero comparison has unverified bytes after all eligible checkpoints")
         self.outcome.final_state = "unpartitioned; entire exposed logical range independently compared equal to zero"
         self.operation_proof("compare", "full-expected-data-comparison")
 

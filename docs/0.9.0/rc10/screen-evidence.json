@@ -3492,12 +3492,13 @@
           "frame": "hdd-success-recorded-conclusion.png",
           "tokens": [
             "PASS — Required tests completed",
-            "Target: /dev/sdz | SIM-SATA-HDD",
+            "Target: SIMULATION | /dev/sdz | SIM-SATA-HDD",
             "Why: Every required check in this procedure completed successfully",
-            "Why: Every required check in this procedure completed successfully",
+            "Coverage:",
             "Full readback: not selected; a zero write does not prove readback",
             "Log saved and synchronized",
-            "Next:"
+            "Decision ID:",
+            "Next: No real drive was tested. Review the simulated steps and evidence."
           ]
         },
         {
@@ -3506,12 +3507,13 @@
           "frame": "ssd-success-recorded-conclusion.png",
           "tokens": [
             "PASS — Required tests completed",
-            "Target: /dev/sdz | SIM-SATA-SSD",
+            "Target: SIMULATION | /dev/sdz | SIM-SATA-SSD",
             "Why: Every required check in this procedure completed successfully",
-            "Why: Every required check in this procedure completed successfully",
+            "Coverage:",
             "Full readback: full logical read complete",
             "Log saved and synchronized",
-            "Next:"
+            "Decision ID:",
+            "Next: No real drive was tested. Review the simulated steps and evidence."
           ]
         }
       ],

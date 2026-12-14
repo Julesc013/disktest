@@ -17,6 +17,8 @@ Each row names the next evidence needed. Follow the linked register for individu
 | W6a, W6b · Installation and operation | Repeat both user and administrator lifecycle tests. Verify restored settings, temperature advisories, opt-in safeguards and side effects under T10-51–54. Recheck terminal captures, keyboard controls, transcripts and exported records on the same revision. |
 | R10-39–41 · Source and tests | Check changes against the [ownership and path map](docs/ARCHITECTURE.md#target-layout) and [handoff](docs/0.9.0/rc10/CONTINUATION-PLAN.md#integration-handoff). Resolve scheduler discrepancies and reconcile package, import and test inventories before retiring superseded code or moving archives. Keep Adaptive LSBLK independent. |
 
+The [S64 recorded success checks](docs/0.9.0/rc10/screen-evidence.json) require the simulated target, coverage, readback, saved log, decision ID and practice guidance. Replay both HDD and SSD conclusions after changing the final screen. Keep the checks for physical-device guidance separate.
+
 ## Review and publication
 
 - [ ] **W7** Freeze one input. Reconcile the actual native and simulated runs, negative controls, supported userspaces, Python versions, paired performance, package builds and documentation. Resolve discrepancies and describe any untested cells.

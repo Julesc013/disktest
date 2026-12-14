@@ -1,5 +1,11 @@
 # DiskTest 0.9.0 development and crash-recovery checkpoint
 
+## 14 December 2026 AEDT — recorded success screens
+
+**T10-34, T10-57 and T10-60.** All 275 transcript cases passed on [c9dcc01b](https://github.com/Julesc013/disktest/commit/c9dcc01bb22f5ab9105565fac5741cec9a99d522) but S64 retained the old unlabelled simulated target in two recorded success screens. [d535de52](https://github.com/Julesc013/disktest/commit/d535de52b9be0447622c2979b88e36f7b4ae15ba) reproduced both stale expectations. The new map requires the complete simulated target and guidance. It replaces a duplicate explanation with coverage and checks the decision ID. The original captures then passed all 82 screen contracts across 436 bindings. All 13 focused methods passed in `test_entry_guidance test_rc5_screen_coverage test_rc10_recovered_transcript`. No runtime or historical evidence bytes changed.
+
+**Earlier evidence and next check.** The preceding local Python 3.12.16 run recorded 2,688 passes, 14 missing-fio skips and no failures. All 51 CLI cases matched their expected exit, all three drive failures had current post and all 145 user-install checks passed. [That workflow](https://github.com/Julesc013/disktest/actions/runs/49198130970) belongs to the earlier map. Check the latest [dev workflow](https://github.com/Julesc013/disktest/actions/workflows/ci.yml?query=branch%3Adev) for exact-source verification. The [remaining checklist](../TODO.md) includes independent review and the source seal. No live target or public release was involved.
+
 ## 14 December 2026 AEDT — historical register and full verification handoff
 
 **T10-60–61.** [35e0a7ff](https://github.com/Julesc013/disktest/commit/35e0a7ffe6d58b0ac0ebde10aba79638b22cf774) preserved the old source lookup failure. The completion checker now reports all 16 relocated modules and refuses duplicate candidates, absent files, unrelated paths and symlinks. It preserves the original register and retained archive bytes. One trailing space in this log prevented the historical formatting check and has been removed. An extracted ZIP reports that the original verification archives require a full checkout.

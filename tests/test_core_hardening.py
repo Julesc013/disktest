@@ -135,9 +135,14 @@ class StrictEvidenceTests(unittest.TestCase):
         for sample in samples:
             with self.subTest(sample=sample):
                 ex = self.execution()
-                ex.required = lambda argv, **kwargs: models.CommandResult(argv, 0, json.dumps({'jobs': [sample]}))
+                issued = []
+                def reply(argv, **kwargs):
+                    issued.append(argv)
+                    return models.CommandResult(argv, 0, json.dumps({'jobs': [sample]}))
+                ex.required = reply
                 with self.assertRaises(runtime_errors.CheckError):
                     ex.fio('/SYNTHETIC-NOT-A-DEVICE', 0, constants.MIB, 'compare')
+                self.assertEqual(len(issued), 1)
                 self.assertEqual(ex.outcome.compared_bytes, 0)
                 self.assertEqual(ex.outcome.written_bytes, 0)
 

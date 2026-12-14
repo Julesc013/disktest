@@ -146,6 +146,8 @@ class CoverageTests(unittest.TestCase):
         ex, runner, probe = execution("hdd", "boolean-fio-zero")
         with self.assertRaises(runtime_errors.CheckError):
             ex.fio(ex.device.path, 0, 2 * constants.MIB, "compare")
+        self.assertEqual(sum(cmd[0] == "fio" for cmd in runner.history), 1)
+        self.assertFalse(ex.evidence.stage_current_ranges("compare", "compare"))
 
     def test_short_or_missing_dd_count_never_completes(self):
         for fault in ("short-dd", "missing-dd-count", "interrupted-dd"):

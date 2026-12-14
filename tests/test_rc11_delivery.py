@@ -1,0 +1,35 @@
+"""Explicit predecessor contract. Keep historical producer/reader checks."""
+from pathlib import Path
+import subprocess
+import unittest
+
+from disktest import saved_settings, runtime_errors
+import profile_release083 as profiler
+import validation_lanes as lanes
+
+
+RC10 = "0.9.0-rc.10"
+RC11 = "0.9.0-rc.11"
+ROOT = Path(__file__).resolve().parents[1]
+
+
+class RC11Delivery(unittest.TestCase):
+    def test_previous_runtime(self):
+        self.assertEqual(lanes.baseline_reference(RC11), "v" + RC10)
+        self.assertEqual(lanes.baseline_commit(RC11), "4b18af7caac9975563cf6ab84566b8ef85ec42b9")
+        self.assertEqual(profiler.REFERENCE_BASELINES[RC10][2],
+                         "bcb3436be94fa765e33dd6ce63310b918968871d399c684700c911f193589681")
+        with self.assertRaises(ValueError):
+            lanes.workshop_predecessor("0.9.0-rc.12")
+
+    def test_explicit_recovery_reader(self):
+        for version in (RC10, RC11):
+            self.assertEqual(saved_settings.recovery_settings_semantics(version, RC11), "settings-rc3")
+        with self.assertRaises(runtime_errors.CheckError):
+            saved_settings.recovery_settings_semantics(RC11, RC10)
+
+    def test_lifecycle_transition(self):
+        import sys
+        help_text = subprocess.check_output([sys.executable, "-I", "-S", "-B",
+            str(ROOT / "tools/qualify_managed_lifecycle_rc5.py"), "--help"], text=True)
+        self.assertIn("--rc10-source", help_text)

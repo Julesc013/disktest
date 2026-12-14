@@ -568,6 +568,7 @@ class UI:
         self._progress_retention = transcript.ProgressRetention()
         self._progress_last_record = None
         self._progress_last_shown = None
+        self._progress_showed_count = False
         self._last_transfer_at = None
         self._refresh_terminal()
         self.events.terminal_coalescing = self._terminal_coalescing
@@ -942,13 +943,17 @@ class UI:
             # unsafe cursor controls; the shared boundary still commits it.
             return
         now = time.monotonic()
-        if (metadata.get('progress_force') or self._progress_last_shown is None or
+        # A waiting heartbeat can win the first redraw just before the
+        # first native count. Show that transition once, then pace updates.
+        transfer = metadata.get('transfer')
+        first_count = (not self._progress_showed_count and isinstance(transfer, dict)
+                       and type(transfer.get('done')) is int and transfer['done'] > 0)
+        if (metadata.get('progress_force') or self._progress_last_shown is None or first_count or
                 now - self._progress_last_shown >= 1 or self._progress_width != self.width):
             if self._control is not None:
                 self._control.end_region()
             if self._progress_active and self._progress_width != self.width:
                 self._clear_progress_row()
-            transfer = metadata.get('transfer')
             if isinstance(transfer, dict):
                 label = text_formatting.safe_text(transfer.get('label', 'Transfer'))
                 if 'cycle' in transfer:
@@ -966,6 +971,7 @@ class UI:
             self._emit('\r\033[K' + self._role(row, 'activity'))
             self._progress_active, self._progress_width = True, self.width
             self._progress_last_shown = now
+            self._progress_showed_count |= first_count
 
     def finish_progress(self):
         self._refresh_terminal()
@@ -977,6 +983,7 @@ class UI:
         self._progress_checkpoint_at = None
         self._progress_last_record = None
         self._progress_last_shown = None
+        self._progress_showed_count = False
         self._last_transfer_at = None
 
     def _begin_output(self):

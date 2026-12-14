@@ -257,6 +257,18 @@ class LiveProgressTests(unittest.TestCase):
         self.assertIn("initial wait", output)
         self.assertNotIn("later wait", output)
 
+    def test_first_transfer_replaces_early_wait_even_inside_redraw_interval(self):
+        ui = terminal_ui.UI("never", self.terminal.stream)
+        with mock.patch.object(time, "monotonic", return_value=100):
+            ui.heartbeat("initial wait", transfer_quiet=.25)
+        self.assertIn("initial wait", self.terminal.read())
+        with mock.patch.object(time, "monotonic", return_value=100.02):
+            ui.transfer(512, 3584, .22, label="Host read")
+        self.assertIn("\r\x1b[KHost read", self.terminal.read())
+        with mock.patch.object(time, "monotonic", return_value=100.04):
+            ui.transfer(1024, 3584, .44, label="Host read")
+        self.assertEqual(self.terminal.read(), "")
+
     def test_observed_count_can_refresh_at_the_runner_heartbeat_interval(self):
         ui = terminal_ui.UI("never", self.terminal.stream)
         with mock.patch.object(time, "monotonic", return_value=100):

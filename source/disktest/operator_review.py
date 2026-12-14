@@ -805,7 +805,6 @@ def edit_classification(device, config, ui):
         ui.field("Measured identity", "%s | %s | %s | %s" %
                  (device.vendor, device.model, device.serial or device.wwn, device.firmware), role="strong")
         ui.field("Recorded part / work order", "%s / %s" % (config.part_number, config.order_ref))
-        ui.field("Current specialist indicators", ", ".join(sorted(disk_health.brand_flags(device, config.brand))))
         ui.field("Independent site review", record["id"] + " / " + record["reference"])
         ui.field("Reason", record["reason"])
         for source in config.policy_data.get("sources", ()):
@@ -813,6 +812,10 @@ def edit_classification(device, config, ui):
                 ui.field("Source", "%s (%s): %s" % (source["title"], source["revision"], source["reference"]))
         ui.text("This only corrects how the exact documented part is classified. Geometry, protection, security, active use, ownership, site requirements and fresh work-order and Start approval remain binding. A later ordinary plan may include writes.", role="danger")
         print_plan(device, proposal, proposed_policy, proposed_plan, ui, proposal=True)
+        # Keep the reason for preservation adjacent to the decision, even
+        # when the proposed procedure is taller than the terminal.
+        ui.field("Current specialist indicators", ", ".join(sorted(disk_health.brand_flags(device, config.brand))),
+                 role="warning")
         try:
             if ui.question("Review this exact part as generic", "no", ("yes", "no")) != "yes":
                 return False

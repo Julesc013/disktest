@@ -100,12 +100,20 @@ class ReaderBudget(unittest.TestCase):
         for problem in (conflict, runtime_errors.TargetStateStop("identity-changed", "new target")):
             with self.subTest(problem=problem):
                 budget = storage_state.ReaderWaitBudget(per_event=.01, total=.01, interval=.002)
-                def observe():
-                    raise problem
-                with self.assertRaises(runtime_errors.TargetStateStop) as caught:
-                    budget.resolve(conflict, observe, lambda *args: None, lambda: None)
+                # A busy host can sleep past the 10 ms budget without
+                # observing the changed identity. Exercise both causes exactly.
+                elapsed = [0.0]
+                def advance(seconds):
+                    elapsed[0] += seconds
+                observe = mock.Mock(side_effect=problem)
+                with mock.patch.object(storage_state, "time") as clock:
+                    clock.monotonic.side_effect = lambda: elapsed[0]
+                    clock.sleep.side_effect = advance
+                    with self.assertRaises(runtime_errors.TargetStateStop) as caught:
+                        budget.resolve(conflict, observe, lambda *args: None, lambda: None)
                 self.assertEqual(caught.exception.stop_kind, problem.stop_kind)
-                self.assertGreater(budget.used, 0)
+                self.assertEqual(observe.call_count, 4 if problem is conflict else 1)
+                self.assertAlmostEqual(budget.used, .01 if problem is conflict else .002)
         with self.assertRaises(runtime_errors.ReaderContention):
             storage_state.ReaderWaitBudget().resolve(runtime_errors.ReaderContention("gone", {"settled_boundary_only": True}),
                 lambda: self.fail("must not resume live unknown"), lambda *args: None, lambda: None, settled=False)

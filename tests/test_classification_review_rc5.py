@@ -47,6 +47,8 @@ class ClassificationTests(unittest.TestCase):
         old = plan_model.plan_fingerprint(self.device, self.config)
         self.config.allow_destructive, self.config.approved_plan_digest = True, old
         self.accept()
+        view = self.ui.stream.getvalue()
+        self.assertIn("Current specialist indicators", view.split("Proposed procedure")[-1].split("Exact confirmation")[0])
         self.assertEqual(self.device, original)
         self.assertEqual(self.config.job_check, "unknown")
         self.assertFalse(self.config.allow_destructive)

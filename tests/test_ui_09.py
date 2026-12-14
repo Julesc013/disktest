@@ -104,6 +104,9 @@ class KeyboardQuestions(unittest.TestCase):
         process.wait('Start fixture', count=2)
         process.send(b'\x1b')
         process.wait('Review remains open')
+        # The notice is printed between input sessions. Wait for the
+        # protected prompt to reopen before sending a navigation key.
+        process.wait('Start fixture', count=3)
         self.assertNotIn('COMMITTED', process.text)
         process.send(b'\x1b[D')
         process.wait('> Yes [y] <')

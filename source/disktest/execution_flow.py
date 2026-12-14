@@ -1067,9 +1067,14 @@ class Execution:
             if record[1] != wanted:
                 raise runtime_errors.CheckError("Newest self-test result does not match requested short/extended test")
             self.ui.text('Fresh firmware result: %s (%s)' % (summary, fresh), minimum='verbose')
-            if not record[0]:
-                raise runtime_errors.CheckError("Self-test completed unsuccessfully: " + summary)
             source = self.smart_source(current)
+            if not record[0]:
+                # A matching fresh failure is terminal firmware activity. It
+                # must retain the failure and still permit final observation.
+                if source is not None:
+                    self.runner.set_firmware_actor(kind + " self-test", "unsuccessful result", active=False)
+                    self.outcome.unsuccessful_firmware = True
+                raise runtime_errors.CheckError("Self-test completed unsuccessfully: " + summary)
             sense_source = getattr(self.probe, "last_sense_result", None)
             self.operation_proof(kind, "fresh-firmware-result",
                 {"requested_kind": kind, "record": list(record), "previous": list(previous) if previous else None,
@@ -2470,6 +2475,10 @@ class Execution:
             self.checkpoint_session()
             self.preflight()
             reviewed = {step.key: step for step in self.plan}
+            if self.base_config._prior_firmware_failure:
+                self.outcome.prior_firmware_failure = self.base_config._prior_firmware_failure
+                self.outcome.limitations.append("Prior unsuccessful firmware result requires review. Previous decision " +
+                                                self.base_config._prior_firmware_failure)
             if self.base_config.surface_action in surface_work.NO_HOST:
                 firmware = self.base_config.surface_action == "smart-long"
                 for key in sorted(self.required_steps.intersection(("read", "zero", "compare"))):

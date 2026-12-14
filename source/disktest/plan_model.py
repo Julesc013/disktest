@@ -705,6 +705,7 @@ def plan_fingerprint(device, config, policy=None, steps=None):
     steps = build_plan(device, config, policy) if steps is None else steps
     material = {
         "previous_decision": getattr(config, "_retry_parent", ""),
+        "unresolved_firmware": getattr(config, "_prior_firmware_failure", ""),
         "version": version_module.VERSION, "identity": device.identity(), "scope": device.lock_key(),
         "geometry": device.block_geometry, "native_capacity": device.native_capacity,
         "ata_model_binding": device.ata_model_binding,

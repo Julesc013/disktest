@@ -50,6 +50,8 @@ class Outcome:
     session_failures: List[str] = field(default_factory=list)
     finalization_report: List[Dict[str, Any]] = field(default_factory=list)
     session_interrupted: bool = False
+    unsuccessful_firmware: bool = False
+    prior_firmware_failure: str = ""
     surface: Dict[str, Dict[str, Any]] = field(default_factory=dict)
 
 

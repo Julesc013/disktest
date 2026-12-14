@@ -17,6 +17,7 @@ class Review:
     policy: str = ""
     choices: object = None
     outstanding: tuple = ()
+    unresolved: str = ""
 
     def check(self, device, config):
         if self.parent and (self.identity != saved_settings.recovery_identity(device)
@@ -43,6 +44,7 @@ class Review:
             if key in settings.SETTING_BY_NAME:
                 settings.record_origin(candidate, key, "restored")
         candidate._retry_parent = self.parent
+        candidate._prior_firmware_failure = self.unresolved
         settings.validate_config(candidate, device)
         return candidate
 
@@ -60,7 +62,7 @@ def pending(execution):
     return tuple(row.key for row in operation_catalog.OPERATIONS if row.key in keys)
 
 
-def restriction(execution, runner):
+def restriction(execution, runner, *, change=False):
     out = execution.outcome
     if not getattr(execution, "decision", None):
         return "The previous decision has no verified delivery receipt."
@@ -72,7 +74,7 @@ def restriction(execution, runner):
         return "Worker or device activity remains unresolved."
     if {"discard", "remove"}.intersection(out.completed):
         return "The drive was deallocated or detached. Start a separate test."
-    if "zero" in out.surface and "zero" not in out.completed:
+    if not change and "zero" in out.surface and "zero" not in out.completed:
         return "A partial overwrite needs review. Retrying must not replay it automatically."
     if "compare" in pending(execution) and "zero" in out.completed:
         return "Persisted data needs a separate comparison. Repeating the write could mask the failure."
@@ -85,7 +87,7 @@ def restriction(execution, runner):
     return ""
 
 
-def propose(execution, runner, action):
+def propose(execution, runner, action, selection=None):
     config = execution.base_config
     args = ["--interactive", "--output", config.audit_output, "--log-level", config.log_level]
     if config.simulate:
@@ -96,8 +98,8 @@ def propose(execution, runner, action):
         if config.preserve_data:
             args.append("--preserve-data")
         return Review(tuple(args))
-    reason = restriction(execution, runner)
-    if reason or action not in ("retry", "full"):
+    reason = restriction(execution, runner, change=action == "change")
+    if reason or action not in ("retry", "full", "change"):
         raise runtime_errors.CheckError(reason or "Unsupported follow-up")
     outstanding = pending(execution)
     # Only run selections are copied. A previous order, authority, identity
@@ -110,23 +112,43 @@ def propose(execution, runner, action):
             overrides.pop(key)
     values.update(profile=config.profile, step_overrides=overrides, step_parameters=parameters,
                   self_test_origin=config.self_test_origin, preserve_data=config.preserve_data)
-    if "read" in outstanding and config.surface_action == "skip":
-        values["surface_action"] = "read"
-    if action == "full" or "read" in outstanding:
+    if action == "change":
+        if selection not in settings.SETTING_BY_NAME["surface_action"].choices:
+            raise runtime_errors.CheckError("Select an available surface action")
+        if "zero" in execution.outcome.surface and "zero" not in execution.outcome.completed and selection not in ("read", "smart-long"):
+            raise runtime_errors.CheckError("Review a settled partial overwrite without replaying it")
+        for key in ("read", "zero", "compare"):
+            overrides.pop(key, None)
+        values.update(surface_action=selection, surface_area="full", surface_cycles=1, surface_seconds=0)
+    elif action == "full" or "read" in outstanding and config.surface_action != "smart-long":
+        if config.surface_action in ("skip", "smart-long"):
+            values["surface_action"] = "read"
         values.update(surface_area="full", surface_seconds=0, surface_cycles=1, surface_minimum="full")
+    unresolved = config._prior_firmware_failure
+    if execution.outcome.unsuccessful_firmware:
+        unresolved = unresolved or execution.decision["decision_id"]
     return Review(tuple(args), execution.decision["decision_id"],
-                  saved_settings.recovery_identity(execution.device), config.policy_digest, values, outstanding)
+                  saved_settings.recovery_identity(execution.device), config.policy_digest, values, outstanding, unresolved)
 
 
 def confirm(execution, runner, action, ui):
     if action == "new":
         return propose(execution, runner, action)
-    issue = restriction(execution, runner)
+    issue = restriction(execution, runner, change=action == "change")
     if issue:
         ui.text(issue, role="warning")
         return None
-    proposal = propose(execution, runner, action)
+    selection = None
+    if action == "change":
+        from . import operator_review
+        out = execution.outcome
+        selection = operator_review.surface_action_choice(execution.base_config, execution.device, ui, retry=True,
+            read_only="zero" in out.surface and "zero" not in out.completed)
+        ui.field("New surface request", selection)
+    proposal = propose(execution, runner, action, selection)
     ui.field("Outstanding", ", ".join(proposal.outstanding))
+    if proposal.unresolved:
+        ui.text("The prior firmware failure remains unresolved. A different surface test cannot clear it.", role="warning")
     ui.text("DiskTest released the drive. A new attempt will check identity and policy and repeat the reviewed procedure, including its prerequisites and final health. Earlier results remain in history.")
     if any(step.mutation for step in execution.plan):
         ui.text("Review all repeated writes and partition changes before Start. They may erase data.", role="danger")

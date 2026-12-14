@@ -3,7 +3,7 @@ import io
 import unittest
 from unittest.mock import patch
 
-from disktest import execution_flow, terminal_ui
+from disktest import completion_actions, execution_flow, models, operator_review, terminal_ui
 from support.workflow import complete, environment
 
 
@@ -68,6 +68,42 @@ class SmartSurface(unittest.TestCase):
         self.assertNotIn(out.disposition, ("pass", "pass-fast"))
         self.assertNotIn("long", out.completed)
         self.assertNotIn("long", out.skipped)
+        self.assertIsNone(flow.runner.firmware_actor)
+        self.assertTrue(flow.evidence.current_post())
+        flow.decision = {"decision_id": "d" * 64}
+        review = completion_actions.propose(flow, flow.runner, "change", "read")
+        self.assertEqual(review.unresolved, flow.decision["decision_id"])
+        device, config, runner, probe, ui = environment("sata-ssd", surface_action="read")
+        config._prior_firmware_failure = review.unresolved
+        config._retry_parent = review.parent
+        from disktest import plan_model
+        plan_model.approve_plan(device, config)
+        retry = execution_flow.Execution(device, config, runner, probe, ui)
+        retried = retry.execute()
+        self.assertEqual(retried.disposition, "hold")
+        self.assertTrue(retry.evidence.current_post())
+        self.assertIn("read", retried.completed)
+
+    def test_selector_and_change_share_compact_actions(self):
+        for profile, unavailable in (("unsupported-selftest", True), ("hpe-hdd", False)):
+            device, _, _, _, ui = environment(profile)
+            config = models.Config(surface_area="distributed", surface_cycles=20)
+            with patch.object(ui, "question", return_value="skip") as question:
+                operator_review.surface_options(config, device, ui, "Review")
+            self.assertEqual(question.call_count, 1)
+            self.assertEqual(config.surface_action, "skip")
+            self.assertEqual(config.surface_cycles, 1)
+            self.assertEqual(config.surface_area, "full")
+            self.assertEqual("smart-long" not in question.call_args.args[2], unavailable)
+            self.assertEqual("SMART Long unavailable" in ui.stream.getvalue(), unavailable)
+
+    def test_finish_full_replaces_only_the_requested_firmware_substitute(self):
+        _, flow, runner, _ = complete("hpe-hdd", surface_action="smart-long")
+        flow.decision = {"decision_id": "e" * 64}
+        proposal = completion_actions.propose(flow, runner, "full")
+        self.assertEqual(proposal.choices["surface_action"], "read")
+        self.assertEqual(proposal.choices["surface_minimum"], "full")
+        self.assertFalse(proposal.apply(flow.device, models.Config()).allow_destructive)
 
     def test_clock_only_refreshes_do_not_emit_evidence(self):
         ui = terminal_ui.UI("never", io.StringIO())

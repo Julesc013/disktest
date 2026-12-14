@@ -61,6 +61,8 @@ def finish_qualification_delivery(config, runner, ui):
     actions = [terminal_ui.UIAction("done", "Done", "e"), terminal_ui.UIAction("details", "Details", "d"),
                terminal_ui.UIAction("save", "Save report", "s"),
                terminal_ui.UIAction("retry", "Retry outstanding work (%d)" % len(outstanding), "r")]
+    if outstanding:
+        actions.append(terminal_ui.UIAction("change", "Change surface test", "c"))
     if "read" in outstanding:
         actions.append(terminal_ui.UIAction("full", "Finish full coverage", "f"))
     actions.append(terminal_ui.UIAction("new", "Start a new test", "n"))
@@ -69,7 +71,7 @@ def finish_qualification_delivery(config, runner, ui):
             action = ui.question("Completed run", "done", tuple(item.key for item in actions),
                 actions=tuple(actions), aliases={item.mnemonic: item.key for item in actions}, escape_value="done", back_value="done",
                 help_text="Done keeps the result. Retry reviews outstanding checks in a new attempt. New test returns to drive selection. Details and Save use retained evidence only.")
-            if action in ("retry", "full", "new"):
+            if action in ("retry", "full", "change", "new"):
                 review = completion_actions.confirm(execution, runner, action, ui)
                 if review is not None:
                     return review
@@ -272,7 +274,7 @@ def change_target_session(config, ui, runner, probe, execution_started=False):
                      "hotplug_confirmed", "slot", "remove", "exceptions", "accept_optional_smart_gap",
                      "step_overrides", "step_parameters", "approved_plan_digest", "tool_snapshot", "tool_features",
                      "_classification_review")
-    for name in target_fields + surface_work.FIELDS + ("_retry_parent",) + tuple(field.name for field in dataclasses.fields(config) if field.name.startswith("expect_")):
+    for name in target_fields + surface_work.FIELDS + ("_retry_parent", "_prior_firmware_failure") + tuple(field.name for field in dataclasses.fields(config) if field.name.startswith("expect_")):
         setattr(config, name, copy.deepcopy(getattr(defaults, name)))
     config._selection_origins = {name: origin for name, origin in config._selection_origins.items()
                                  if not name.startswith("step.") and name not in surface_work.FIELDS}

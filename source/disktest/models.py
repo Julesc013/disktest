@@ -263,6 +263,7 @@ class Config(ProcedureContext):
     _report_preflight: Optional[Dict[str, Any]] = field(default=None, repr=False)
     # Descriptive provenance for the current selection only. Copy on write;
     # never persisted as authority or copied to an operation snapshot.
+    _prior_firmware_failure: str = field(default="", repr=False)
     _retry_parent: str = field(default="", repr=False)
     _approved_procedure: Any = field(default=None, init=False, repr=False, compare=False)
     _selection_origins: Dict[str, str] = field(default_factory=dict, repr=False)

@@ -653,6 +653,64 @@ def invalidate_edited_approval(config, device, previous_scope, previous_plan, ui
         ui.text("Procedure changed. Review the updated plan and work-order checks before starting.", role="warning")
 
 
+def surface_action_choice(config, device, ui, *, retry=False, read_only=False):
+    """One short action list for initial review and a later amendment."""
+    policy = plan_model.derive_policy(device, config)
+    actions = []
+    def add(key, title, shortcut):
+        actions.append(terminal_ui.UIAction(key, title, shortcut))
+    if not read_only:
+        add("auto", "Auto", "a")
+    add("read", "Read", "r")
+    if policy.profile == "hdd" and not policy.allowed_operations and "zero" not in policy.blocked and not read_only:
+        add("write", "Zero write", "w")
+        add("write-compare", "Write + verify", "v")
+    why = disk_health.selftest_skip_reason(device, config)
+    if why or "long" in policy.blocked or policy.allowed_operations and "long" not in policy.allowed_operations:
+        ui.field("SMART Long unavailable", why or policy.blocked.get("long", "Outside the permitted procedure"),
+                 role="warning")
+    else:
+        add("smart-long", "SMART Long" if device.selftest_supported else "SMART Long (check support)", "l")
+    if not read_only:
+        add("skip", "Skip", "s")
+    keys = tuple(item.key for item in actions)
+    default = "read" if retry or config.surface_action not in keys else config.surface_action
+    return ui.question("Extended surface", default, keys, actions=tuple(actions),
+        aliases={item.mnemonic: item.key for item in actions},
+        help_text="Write erases data. Verify overwrites with zeroes and compares them. SMART Long runs inside the drive and provides no host byte coverage. Skip leaves other checks in place.")
+
+
+def surface_options(config, device, ui, parent):
+    previous_scope, previous_plan = settings_module.job_scope(config), plan_model.plan_fingerprint(device, config)
+    try:
+        action = surface_action_choice(config, device, ui)
+    except runtime_errors.Back:
+        return
+    changes = {"surface_action": action}
+    if action in surface_work.NO_HOST:
+        changes.update(surface_area="full", surface_cycles=1, surface_seconds=0)
+    if action != "auto":
+        conflict = [key for key in surface_work.STAGES if config.step_overrides.get(key, "auto") != "auto"]
+        if action == "smart-long" and config.step_overrides.get("long") == "off":
+            conflict.append("long")
+        if conflict:
+            ui.text("Reset the individual step overrides before changing this action. " + ", ".join(sorted(conflict)),
+                    role="warning")
+            return
+    candidate = dataclasses.replace(config, **changes)
+    settings_module.validate_config(candidate, device)
+    for key, value in changes.items():
+        setattr(config, key, value)
+        settings_module.record_origin(config, key, "editor")
+        ui.event("settings.selection", {**settings_module.selection_metadata(config, key),
+                 "operation_authorization": False}, "debug")
+    invalidate_edited_approval(config, device, previous_scope, previous_plan, ui)
+    if action in surface_work.NO_HOST:
+        ui.text("No host traversal. Full work-order requirements still apply.", role="secondary")
+        return
+    settings_submenu(config, device, ui, parent + " > Surface options", surface_work.FIELDS[1:], parent)
+
+
 def settings_submenu(config, device, ui, title, names, parent_label="Options"):
     """Edit one advanced field at a time; Back returns one level."""
     focused = "0"
@@ -1068,7 +1126,7 @@ def settings_group(config, device, ui, group, title, runner=None):
                 "timeout", "selftest_timeout", "poll_seconds", "heartbeat", "watch_seconds", "stall_seconds", "retries",
                 "fault_rounds", "fault_write_rounds", "fault_incident_seconds", "fault_regions", "fault_total_seconds"), parent)
         elif key == "surface":
-            settings_submenu(config, device, ui, parent + " > Extended surface", surface_work.FIELDS, parent)
+            surface_options(config, device, ui, parent)
         elif key == "steps":
             edit_steps(config, device, ui, parent)
         elif key == "read":

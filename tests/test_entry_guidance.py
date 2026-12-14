@@ -104,3 +104,16 @@ class SimulationGuidance(unittest.TestCase):
                 self.assertIn(decision["card"]["next_action"], card)
                 self.assertNotIn("Return to stock", card)
                 self.assertNotIn("Keep this drive out of service", card)
+
+    def test_recorded_success_contracts_require_the_scoped_target_and_action(self):
+        mapping = json.loads((ROOT / "docs/0.9.0/rc10/screen-evidence.json").read_text(encoding="utf-8"))
+        success, = [row for row in mapping["screens"] if row["screen_id"] == "S64"]
+        for kind in ("hdd", "ssd"):
+            with self.subTest(kind=kind):
+                frame, = [item for item in success["evidence"] if item["case"] == kind + "-success-recorded"]
+                tokens = frame["tokens"]
+                self.assertIn("Target: SIMULATION | /dev/sdz | SIM-SATA-" + kind.upper(), tokens)
+                self.assertTrue(any(token.startswith("Next: No real drive was tested") for token in tokens))
+                self.assertIn("Coverage:", tokens)
+                self.assertIn("Decision ID:", tokens)
+                self.assertEqual(len(tokens), len(set(tokens)))

@@ -37,6 +37,32 @@ if sys.argv[4] == "collision":
             stream.write(b"prior independent bytes")
         return handover(history)
     job_history.JobHistory._handover = preexisting
+if sys.argv[4] == "lost-after-prefix":
+    # The predecessor exists at initial replay. Emulate loss during the
+    # independently supervised verification of the final segment.
+    verify = job_history._verify_closed_input
+    def late_loss(item, identity):
+        result = verify(item, identity)
+        path = pathlib.Path(item.path)
+        if ".job.part-" in path.name:
+            earlier, = path.parent.glob("*.job.part-00000001.jsonl")
+            earlier.rename(earlier.with_suffix(".moved"))
+        return result
+    job_history._verify_closed_input = late_loss
+if sys.argv[4] == "changed-boot":
+    commit = job_history.commit_decision
+    def changed_boot(history, execution, journals):
+        job_history._boot_id = lambda simulated: "other-boot"
+        return commit(history, execution, journals)
+    job_history.commit_decision = changed_boot
+if sys.argv[4] == "space-at-close":
+    import errno
+    append = job_history.JobHistory._append
+    def full(history, kind, payload, **kwargs):
+        if kind == "job.close":
+            raise OSError(errno.ENOSPC, "simulated competing allocation during close")
+        return append(history, kind, payload, **kwargs)
+    job_history.JobHistory._append = full
 if sys.argv[4] == "lost-before-publication":
     commit = job_history.commit_decision
     def missing(history, execution, journals):
@@ -131,6 +157,25 @@ sys.exit(engine.main(["--simulate", "sata-ssd", "--yes", "--job-checked", "--all
         self.assertEqual(json.loads(job.read_bytes().splitlines()[-1])["kind"], "job.segment")
         with self.assertRaises(runtime_errors.CheckError):
             job_history.inspect_job(job, self.identity)
+
+    def test_loss_of_a_predecessor_while_checking_other_inputs_withholds_the_decision(self):
+        job = self.run_with_limits(37, 128 * 1024 * 1024, cut="lost-after-prefix")
+        self.assertTrue(job.with_suffix(".part-00000001.moved").exists())
+        with self.assertRaises(runtime_errors.CheckError):
+            job_history.inspect_job(job, self.identity)
+
+    def test_a_changed_boot_does_not_inherit_the_authority_to_publish(self):
+        job = self.run_with_limits(37, 128 * 1024 * 1024, cut="changed-boot")
+        report = job_history.inspect_job(job, self.identity)
+        self.assertEqual(report["status"], "incomplete")
+        self.assertFalse(report["operation_authorization"] or report["accepted_runtime_coverage"])
+
+    def test_space_exhaustion_at_close_preserves_the_non_authorizing_prefix(self):
+        job = self.run_with_limits(37, 128 * 1024 * 1024, cut="space-at-close")
+        report = job_history.inspect_job(job, self.identity)
+        self.assertEqual(report["status"], "incomplete")
+        self.assertFalse(report["operation_authorization"] or report["accepted_runtime_coverage"])
+        self.assertGreater(report["records_verified"], 37)
 
     def test_loss_of_a_predecessor_after_close_prevents_publication(self):
         job = self.run_with_limits(100000, 96 * 1024, cut="lost-before-publication")

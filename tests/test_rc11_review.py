@@ -134,6 +134,29 @@ class SurfaceAdmission(unittest.TestCase):
                                  for row in out.completion_records))
             self.assertFalse(any(row[0] == "dd" for row in flow.runner.history))
 
+    def test_unlaunched_zero_retains_prior_layout_and_allows_fresh_review(self):
+        for action in ("write", "write-compare"):
+            flow = execution_flow.Execution(*environment("sata-hdd", surface_action=action))
+            dispatch = flow.runner.dispatch_entered
+
+            def finish(argv, identifier):
+                result = dispatch(argv, identifier)
+                session = flow.runner.surface_session
+                if session and session.progress.stage == "zero" and flow.runner.pause_mode == "worker":
+                    session.request("finish")
+                return result
+            flow.runner.dispatch_entered = finish
+            out = flow.execute()
+            self.assertEqual(out.disposition, "hold")
+            self.assertFalse(any(e["step"] in ("zero", "tail") for e in flow.evidence._effects))
+            self.assertIn("Zero write did not start", out.final_state)
+            self.assertIn("unpartitioned", out.final_state)
+            self.assertNotIn("Partial zero overwrite", out.final_state)
+            flow.decision = {"decision_id": "3" * 64}
+            proposal = completion_actions.propose(flow, flow.runner, "change", "read")
+            self.assertEqual(proposal.choices["surface_action"], "read")
+            self.assertFalse(proposal.apply(flow.device, models.Config()).allow_destructive)
+
     def test_stop_between_gate_and_launch_retains_earned_full_cycle(self):
         for action, stage in (("read", "read"), ("write", "zero"), ("write-compare", "compare")):
             for at_launch in (False, True):
@@ -172,7 +195,11 @@ class SurfaceAdmission(unittest.TestCase):
         self.assertEqual(sum(e["step"] == "zero" for e in flow.evidence._effects), 2)
         self.assertFalse(any(e["step"] == "tail" for e in flow.evidence._effects))
         self.assertEqual(out.disposition, "hold")
+        self.assertIn("Unverified zero-write effects", out.final_state)
         self.assertTrue(flow.evidence.current_post())
+        flow.decision = {"decision_id": "4" * 64}
+        with self.assertRaises(runtime_errors.CheckError):
+            completion_actions.propose(flow, flow.runner, "change", "read")
 
     def test_settled_interruption_retries_exact_sparse_window(self):
         for fixture in ("read-resume", "write-resume"):

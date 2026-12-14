@@ -120,6 +120,10 @@ def restriction(execution, runner, *, change=False):
     attempted = {row["key"] for row in out.stage_results if row.get("attempted")}
     incomplete = {step.key for step in execution.plan if step.mutation and step.key in attempted
                   and step.key not in out.completed}
+    if "zero" in incomplete and execution.evidence.shortened_zero == "not-started":
+        incomplete.remove("zero")
+    if "zero" in incomplete and execution.evidence.shortened_zero == "unverified":
+        return "Reconcile the unverified zero-write effects before further work."
     if change and "zero" in incomplete and execution.evidence.needs_tail_sample() and "tail" in out.completed:
         incomplete.remove("zero")
     if incomplete and (change or incomplete != {"zero"}):
@@ -180,7 +184,7 @@ def propose(execution, runner, action, selection=None):
     if action == "change":
         if selection not in settings.SETTING_BY_NAME["surface_action"].choices:
             raise runtime_errors.CheckError("Select an available surface action")
-        if execution.outcome.surface.get("zero", {}).get("cycle", 0) and "zero" not in execution.outcome.completed and selection not in ("read", "smart-long"):
+        if execution.evidence.shortened_zero == "partial" and selection not in ("read", "smart-long"):
             raise runtime_errors.CheckError("Review a settled partial overwrite without replaying it")
         if any(overrides.get(key) == "on" for key in ("read", "zero", "compare")):
             raise runtime_errors.CheckError("A required individual action must be reviewed in a separate test.")
@@ -213,9 +217,8 @@ def confirm(execution, runner, action, ui):
     selection = None
     if action == "change":
         from . import operator_review
-        out = execution.outcome
         selection = operator_review.surface_action_choice(execution.base_config, execution.device, ui, retry=True,
-            read_only=bool(out.surface.get("zero", {}).get("cycle", 0)) and "zero" not in out.completed)
+            read_only=execution.evidence.shortened_zero == "partial")
         ui.field("New surface request", selection)
     try:
         proposal = propose(execution, runner, action, selection)

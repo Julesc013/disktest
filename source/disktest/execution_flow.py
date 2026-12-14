@@ -2610,6 +2610,7 @@ class Execution:
                 self.runner.operation_label = step.title
                 self.checkpoint_session(stage=step.key)
                 prior_limitations = len(self.outcome.limitations)
+                prior_layout = self.outcome.final_state
                 self.last_result = None
                 self._stage_host_io_attempted = False
                 self._stage_sources = []
@@ -2632,7 +2633,12 @@ class Execution:
                     self.record_stage_terminal(step, "SAMPLED" if sampled else "SHORTENED", stage_started,
                                                "Planned sample cycles complete" if sampled else str(exc))
                     if step.key == "zero":
-                        self.outcome.final_state = "Partial zero overwrite. Only recorded persisted ranges are credited."
+                        self.outcome.final_state = {
+                            "not-started": "Zero write did not start. " + prior_layout,
+                            "partial": "Partial zero overwrite. Only recorded persisted ranges are credited.",
+                            "full": "Zero-write ranges persisted across the drive. Stage completion remains unproved.",
+                            "unverified": "Unverified zero-write effects. Reconcile the recorded ranges before further work.",
+                        }[self.evidence.shortened_zero]
                     if not sampled:
                         self.ui.say("Surface test ended at a settled checkpoint. Remaining checks continue.")
                     active_step = None

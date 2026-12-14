@@ -52,6 +52,7 @@ class EvidenceLedger:
         self._finding_by_view = {}
         self._warning_owners = {}
         self._shortened = set()
+        self.shortened_zero = ""
         self._fast_order = False
         self._ranges = {}
         self._stage_ranges = {}
@@ -97,6 +98,13 @@ class EvidenceLedger:
         if step not in ("read", "compare", "zero"):
             raise runtime_errors.CheckError("Only a host surface traversal can be shortened")
         self._shortened.add(step)
+        if step == "zero":
+            self.shortened_zero = self._zero_state()
+        self._fast_order = permitted and (self._shortened == {"read"} or
+            self._shortened == {"zero"} and self.shortened_zero == "partial")
+
+    def _zero_state(self):
+        """Snapshot the original zero footprint before a permitted sample can change it."""
         writes = self.stage_current_ranges("zero", "write")
         persisted = self.stage_current_ranges("zero", "persist")
         affected = []
@@ -105,9 +113,11 @@ class EvidenceLedger:
                 affected = result_model.merge_ranges(affected, event["start"], event["end"] - event["start"], self.capacity)
         # Comparing surviving receipts to one another misses the loss of
         # both receipts for a command. Reconcile against admitted effects.
-        self._fast_order = permitted and (self._shortened == {"read"} or
-            self._shortened == {"zero"} and bool(affected) and tuple(affected) == writes == persisted
-            and persisted != ((0, self.capacity),))
+        if self.outcome.partial_io_unknown or not (tuple(affected) == writes == persisted):
+            return "unverified"
+        if not affected:
+            return "not-started"
+        return "full" if persisted == ((0, self.capacity),) else "partial"
 
     def needs_tail_sample(self):
         return (self._shortened == {"zero"} and self._fast_order and self.deliberate_finish()

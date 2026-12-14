@@ -4,6 +4,10 @@
 
 [Requirements and acceptance register](docs/0.9.0/rc10/README.md#acceptance-register) · [Latest checkpoint](docs/WORK_0.9.0.md) · [Qualification status](docs/0.9.0/QUALIFICATION-STATUS.md) · [Release sequence](docs/0.9.0/rc10/IMPLEMENTATION-AND-DELIVERY.md#k-decision-and-exact-publication-sequence)
 
+## RC11 implementation
+
+Use [the unified procedure contract](docs/0.9.0/rc11/README.md) and [current checkpoint](docs/WORK_0.9.0.md). Preserve the published RC10 input, native tooling provenance and pilot evidence. The RC10 review records apply to RC10 alone.
+
 ## RC10 review scope and follow-up
 
 Each row names the next evidence needed. Follow the linked register for individual cases. Keep a passing result tied to its source revision.

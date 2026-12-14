@@ -2,6 +2,10 @@
 
 Start with the [release checklist](../TODO.md) and [current qualification status](0.9.0/QUALIFICATION-STATUS.md). Fetch `origin/dev`, check for newer commits and preserve any unfinished work before editing. The [earlier work log](WORK_0.9.0_HISTORY.md) records the original investigations, source moves, installation changes and previous release decisions.
 
+## 14 December 2026 AEDT — RC11 starts from 5d8d9044
+
+[R11-01 through R11-06](0.9.0/rc11/README.md) extend the published RC10 procedure. Three of six boundary simulations stopped after 16 GiB of a 32 GiB plus 512 byte read, write or comparison. They retained exact prefix evidence and current final health but returned incomplete. The interrupted read and write invoked the extended firmware fallback. Preserve these control cases and the 2,726-method baseline. Start with recovery, version binding and failing cycle controls. No RC11 publication or hardware qualification.
+
 ## 14 December 2026 AEDT — RC10 published
 
 W7, G1 through G9, W9 and G10 completed for [the sealed release](0.9.0/rc10/receipts/publication-4b18af7/README.md). All seven public downloads passed verification. Resume with W8 controlled pilot evidence and preserve the released bytes. The later documentation commit must not be used as the release source.

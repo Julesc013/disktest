@@ -64,6 +64,34 @@ class DeferredReadTests(unittest.TestCase):
                                  ((0, LOCATION), (LOCATION + 4 * MIB, engine.device.size)))
                 self.assertLessEqual(len(runner.read_attempts), 65)
 
+    def test_recurrence_gets_a_different_question_after_independent_work(self):
+        for scenario in ("hpe-hdd", "sata-ssd", "nvme-4kn"):
+            for signal, schedule in (("EIO", "FSF"), ("short", "FSSF"), ("EIO", "FSSSF"),
+                                     ("short", "FFSF"), ("EIO", "FSFF")):
+                with self.subTest(scenario=scenario, signal=signal, schedule=schedule):
+                    out, runner, engine = self.run_trace(scenario, signal, schedule)
+                    self.assertNotEqual(out.disposition, "pass")
+                    self.assertIn("read", out.required_missing)
+                    incident, = engine.fault_budget.regions
+                    self.assertEqual(incident.trend, "relapse")
+                    self.assertEqual(len(incident.sources), len(set(incident.sources)))
+                    self.assertEqual(incident.rounds, len(incident.sources))
+                    attempts = runner.read_attempts[:incident.rounds + 1]
+                    self.assertEqual(attempts[-2:], [(LOCATION, 2 * MIB), (LOCATION + 2 * MIB, 2 * MIB)])
+                    self.assertIn((0, LOCATION), attempts[:-2])
+                    self.assertEqual(engine.evidence.stage_current_ranges("read", "read"),
+                                     ((0, LOCATION), (LOCATION + 4 * MIB, engine.device.size)))
+                    self.assertEqual(runner.failures, schedule.count("F"))
+
+    def test_selected_limit_cannot_be_extended_to_afford_a_different_probe(self):
+        for limit in (4, 5, 6):
+            with self.subTest(limit=limit):
+                out, runner, engine = self.run_trace("hpe-hdd", "EIO", "FSF", fault_rounds=limit)
+                self.assertEqual(out.disposition, "error-incomplete")
+                self.assertEqual(len(runner.read_attempts), 7 if limit == 6 else 5)
+                self.assertIn((0, LOCATION), runner.read_attempts)
+                self.assertLessEqual(engine.fault_budget.regions[0].rounds, limit)
+
     def test_explicit_limits_and_preservation_cannot_be_lost_on_return(self):
         for options in (dict(recovery="stop"), dict(recovery="ask"), dict(fault_rounds=4),
                         dict(fault_rounds=9), dict(fault_total_seconds=0), dict(preserve_data=True)):

@@ -54,8 +54,28 @@ class EntryGuidance(unittest.TestCase):
         self.assertIn("status", first)
         self.assertNotIn("--apply", first)
 
+
 class SimulationGuidance(unittest.TestCase):
     """The last screen may be the only part of a saved terminal buffer."""
+
+    def test_normal_review_distinguishes_selected_limits_from_inactive_correction_settings(self):
+        for options in ([], ["--fault-regions", "32", "--fault-rounds", "0"], ["--recovery", "ask"]):
+            with self.subTest(options=options), tempfile.TemporaryDirectory() as temporary:
+                env = dict(os.environ, HOME=temporary, XDG_STATE_HOME=temporary, XDG_CONFIG_HOME=temporary)
+                result = subprocess.run([sys.executable, "-I", "-S", "-B", str(ROOT / "run.py"),
+                    "--simulate", "sata-hdd", "--plan-only", "--no-log", "--color", "never", *options],
+                    cwd=temporary, env=env, text=True, capture_output=True, timeout=40)
+                self.assertEqual(result.returncode, 0, result.stderr)
+                text = " ".join(result.stdout.split())
+                self.assertIn("Local correction attempts per incident: 0", text)
+                self.assertNotIn("local write rounds", text)
+                self.assertIn("Read investigation", text)
+                if options:
+                    self.assertIn("regions=32", text)
+                    self.assertIn("rounds=0" if "0" in options else "rounds=10", text)
+                else:
+                    self.assertNotIn("32 regions", text)
+                    self.assertIn("No default queue or region cutoff", text)
 
     def test_terminal_decision_and_history_retain_simulation_scope(self):
         for scenario, code, verdict in (("sata-hdd", 0, "PASS"), ("ata-pending", 2, "FAIL")):

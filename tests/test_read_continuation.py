@@ -53,3 +53,21 @@ class ReadContinuation(unittest.TestCase):
         self.assertNotIn((TAIL, 512), runner.read_attempts)
         self.assertEqual(spans, ((0, 13 * CHECKPOINT),))
         self.assertNotEqual(out.disposition, "pass")
+
+
+class ChallengeDecision(unittest.TestCase):
+    def test_only_an_open_same_target_read_can_be_deferred(self):
+        from disktest.pending_work import read_challenge
+        report = dict(id="F002", state="open-required", category="media", step="read",
+                      target_epoch="epoch", evidence=dict(scope="target", causes=["media"]))
+
+        self.assertEqual(read_challenge("read", "epoch", []).action, "validate")
+        self.assertEqual(read_challenge("read", "epoch", [report]).action, "retain-gap")
+        self.assertEqual(read_challenge("compare", "epoch", [report]).action, "blocked")
+        for change in (dict(category="connection"), dict(category="kernel-attribution"),
+                       dict(category="path-or-media"), dict(target_epoch="old"), dict(step="zero"),
+                       dict(evidence=dict(scope="shared", causes=["media"])), dict(state="investigating"),
+                       dict(evidence=dict(scope="target", causes=["media", "connection"]))):
+            with self.subTest(change=change):
+                result = read_challenge("read", "epoch", [report, dict(report, id="F003", **change)])
+                self.assertEqual(result.action, "blocked")

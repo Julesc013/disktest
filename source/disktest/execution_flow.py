@@ -1695,11 +1695,23 @@ class Execution:
             kernel = getattr(self, "_kernel_observation", None)
             if (self.outcome.path_fault or self.outcome.media_failed or self.outcome.stopped_unsafe
                     or post_health is None or self.fault_budget.remaining(item) <= 0
-                    or not self.runner.simulated and kernel is None
-                    or any(f["state"] not in self.evidence.CLOSED_STATES and f is not finding
-                           and f["category"] in ("connection", "media", "path-or-media", "kernel-attribution")
-                           for f in self.outcome.findings)):
+                    or recipe.generation != self.evidence.generation
+                    or item.epoch != self.evidence.target.epoch
+                    or not self.runner.simulated and kernel is None):
                 self.incident_notice(item, "unresolved", "Current health, path or collection evidence does not permit closure")
+                return False
+            decision = pending_work.read_challenge(scope.mode, item.epoch,
+                (f for f in self.open_findings() if f["id"] != finding["id"]))
+            if decision.action == "retain-gap":
+                # The clean challenge cannot close a separate target finding.
+                # Never credit its window or use it to justify a correction.
+                self.incident_notice(item, "unresolved",
+                    "Target media evidence remains open after successful rereads",
+                    findings=decision.reasons, range_start=start, range_bytes=length)
+                return self.retain_read_gap(item, route, start, length, bool(accepted))
+            if decision.action != "validate":
+                self.incident_notice(item, "unresolved", "Other evidence prevents read recovery",
+                                     findings=decision.reasons)
                 return False
             self._stage_sources = [r for r in self._stage_sources if r is not original]
             self.accept_replacement(result, target, scope.mode)

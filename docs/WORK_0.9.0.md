@@ -1,5 +1,13 @@
 # DiskTest 0.9.0 development and crash-recovery checkpoint
 
+## 14 December 2026 AEDT — a clean challenge with an unresolved medium report
+
+**Input and scope.** [Verify on 2d523c5d](https://github.com/Julesc013/disktest/actions/runs/49179535425) passed 23 jobs and [preflight](https://github.com/Julesc013/disktest/actions/runs/49179535449) passed. All three export tests found in an earlier uncommitted snapshot already have equal or stronger checks on dev. No older change was reapplied.
+
+**R10-05, R10-13, R10-23.** At [934810bd](https://github.com/Julesc013/disktest/commit/934810bd714d19445847d4e76ba8c8f58c0a0c8c) the clean and mixed-controller controls passed. Both target-only variants skipped the last independent 512 bytes. After separating read validation from continuation, all four methods in `test_read_continuation` and 138 methods including the related recovery, proof, order and export suites passed on Python 3.12.16. At 14,000,519,643,136 simulated bytes, two four-record runs and a constructed CDB variant attempted all 801 later checkpoints. Only the 4 MiB window remained uncredited. The clean control passed. All four reached post without a corrective write. This tests one fault plus subsequent successful reads and synthetic kernel messages. No actual drive or stock decision was involved.
+
+**Next.** Check the staged package and original distribution routes together during the layout change. Repeat integration, elapsed tests and independent release review against the final input. Keep G1–G9 open.
+
 ## 14 December 2026 AEDT — controller pressure, joined incidents and hosted setup
 
 **Input.** On [4a14eeea](https://github.com/Julesc013/disktest/commit/4a14eeeac374050c1f82f912c0b3a8c60d4089ca), Linux Python 3.12.16 ran 2,672 methods with 14 local native fio skips, 51 CLI cases, 78 scripted cases and 1,536 schedules. The two schedule files matched the prior input byte for byte. All 82 local screen contracts and 436 bindings passed. Across 275 transcript runs the material actions and results agreed for all 51 scenarios. Twenty targeted code mutations were detected by assertions with clean controls. Two builds were identical across all formats, extracted verification passed 3,730 checks and 20 isolated format smoke cases passed. The 100-process RC9 comparison passed the declared gates. [Preflight](https://github.com/Julesc013/disktest/actions/runs/49176151115) passed. [Python 3.15 on Verify](https://github.com/Julesc013/disktest/actions/runs/49176151100/job/151278122621) failed before tests when an unrelated Microsoft APT index returned HTTP 403. Preserve that attempt separately from subsequent verification.

@@ -51,6 +51,26 @@ def select(plan, settled, proved, *, host_pass=False, active=False, fence="",
     return Decision("assess")
 
 
+def read_challenge(mode, epoch, other_findings):
+    """Choose what a clean challenge permits while retaining disputed evidence.
+
+    Only a same-target medium report can leave an independent read pending.
+    A challenge cannot settle a separate finding or authorize another effect.
+    Live custody and terminal receipts must still be checked by the caller.
+    """
+    material = [f for f in other_findings if f["category"] in
+                ("connection", "media", "path-or-media", "kernel-attribution")]
+    if not material:
+        return Decision("validate", mode)
+    if mode == "read" and epoch and all(
+            f["category"] == "media" and f.get("state") == "open-required"
+            and f.get("target_epoch") == epoch and f.get("step") == "read"
+            and f["evidence"].get("scope") == "target"
+            and f["evidence"].get("causes") in (["media"], ("media",)) for f in material):
+        return Decision("retain-gap", mode, tuple(f["id"] for f in material))
+    return Decision("blocked", mode, tuple(f["id"] for f in material))
+
+
 @dataclass(frozen=True)
 class DeferredRead:
     """One independent advance, changed probe geometry and a later control."""

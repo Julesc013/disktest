@@ -23,6 +23,7 @@
 - [x] T10-43–44, T10-47 · Continue a fully failed but settled read to its independent tail and long test. Refuse a missing or disputed dispatch receipt and retain zero credit where no read was proved.
 - [x] T10-47, T10-54–55 · Check remaining rounds, exact reads, persistence endpoints and comparison feasibility before recording correction authority and again at launch. Show the zero-or-one limit in Review.
 - [x] T10-59 · Show the same coverage scope inside the operation view without relying on previous scrollback. Preserve the S29 and S36 viewport checks.
+- [x] T10-15–16, T10-20 and T10-43–44 · Keep an unresolved target medium window uncredited after a clean challenge. Continue separate approved reads, enforce mixed-path restrictions and collect post-health. See the [paired controls](tests/test_read_continuation.py).
 - [ ] Extend T10-43–46 and T10-55 to delayed observation, many regions, relapse and shared-controller pressure. Complete T10-44 and T10-57 across all interruptions and delivery routes.
 - [x] R10-27 / T10-47 · Replay seven synthetic interruption prefixes, reject missing, reordered and mismatched dispatch records, and preserve uncertain actor custody.
 - [ ] R10-27 / T10-47 · Reconcile the remaining effect boundaries, worker survival, persistence, crash and restart cases on the frozen input. Never replay a write from historical authority.

@@ -1,5 +1,6 @@
 """T10-61. Independent product inventory and bootstrap expectations."""
 from pathlib import Path
+import os
 import subprocess
 import sys
 import tempfile
@@ -23,6 +24,26 @@ class SourceLayoutTests(unittest.TestCase):
         for name in ("source/alsblk/lsblk-auto.py", "source/unrelated/__init__.py",
                      "source/disktest2/engine.py", "disktest_core/engine.py"):
             self.assertFalse(public_path(name))
+
+    def test_documented_focused_checks_import_checkout_without_installed_package(self):
+        examples = [line for line in (ROOT / "CONTRIBUTING.md").read_text().splitlines()
+                    if "python3 -B -m unittest " in line and not line.startswith(" ")]
+        self.assertGreaterEqual(len(examples), 2)
+        # Read only the search path. Never run a command from documentation.
+        for example in examples:
+            with self.subTest(example=example):
+                prefix, _ = example.split("python3 -B -m unittest ", 1)
+                env = dict(os.environ)
+                env.pop("PYTHONPATH", None)
+                if prefix:
+                    self.assertTrue(prefix.startswith("PYTHONPATH="))
+                    env["PYTHONPATH"] = prefix.split("=", 1)[1].strip()
+                probe = ("import pathlib,disktest,source_metadata,test_startup_082; "
+                         "assert pathlib.Path(disktest.__file__).resolve() == "
+                         "pathlib.Path('source/disktest/__init__.py').resolve()")
+                result = subprocess.run([sys.executable, "-B", "-S", "-c", probe],
+                                        cwd=ROOT, env=env, text=True, capture_output=True, timeout=30)
+                self.assertEqual(result.returncode, 0, result.stderr)
 
     def test_source_bootstrap_takes_authored_modules_from_the_reviewed_directory(self):
         program = """

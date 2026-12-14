@@ -1,0 +1,27 @@
+{
+  "schema": 1,
+  "document_type": "disktest-release-readiness-evidence",
+  "version": "0.9.0-rc.11",
+  "runtime_tree_sha256": "a4952a74b75b4d82ff8fb1d6471a4923f93505127a08312b258d768a01b1cede",
+  "gate": "R5-G2",
+  "status": "passed",
+  "summary": "Independent read-only software prerelease review of be32ec1f37b292e855dd8ff1e9de205bb5b7fcba. Settings, history and fresh review. The independent reviewer confirmed settings restoration and checked the protected classification and approval interactions. Prior approval does not carry forward to a linked attempt.",
+  "evidence_refs": [
+    {
+      "reference": "Private DiskTest-RC11-be32ec1f-Evidence.zip / review-records/round8/review.md",
+      "sha256": "51edb18e7573603703ac56efe5ecfbc80f0e86491171fe36fd08f7476e0bf178"
+    },
+    {
+      "reference": "Private DiskTest-RC11-be32ec1f-Evidence.zip / review-records/round8/summary.json",
+      "sha256": "87b4c07df4945ba7de45970ce2a584d527ce4e15aca3580b36928b2a8f9e79fc"
+    },
+    {
+      "reference": "Private DiskTest-RC11-be32ec1f-Evidence.zip / review-records/round8/checksums.txt",
+      "sha256": "3852036416eeb7197738c55b03404ed065025c084415cb9385e9c9bb25bf028b"
+    },
+    {
+      "reference": "Private DiskTest-RC11-be32ec1f-Evidence.zip",
+      "sha256": "b84a6fb93e4b911ed4451bb5d83cc411be1e3489fe37035a29aafc7fac16b2c7"
+    }
+  ]
+}

@@ -1,0 +1,31 @@
+{
+  "schema": 1,
+  "document_type": "disktest-release-readiness-evidence",
+  "version": "0.9.0-rc.11",
+  "runtime_tree_sha256": "a4952a74b75b4d82ff8fb1d6471a4923f93505127a08312b258d768a01b1cede",
+  "gate": "R5-G4",
+  "status": "passed",
+  "summary": "Independent read-only software prerelease review of be32ec1f37b292e855dd8ff1e9de205bb5b7fcba. Execution and worker custody. All 50 selected offline methods passed. The changes preserved the earlier coverage, interruption, worker settlement and persistence controls. The prior evidence manifests were verified. Physical devices remain outside this review.",
+  "evidence_refs": [
+    {
+      "reference": "Private DiskTest-RC11-be32ec1f-Evidence.zip / review-execution/round8/review.md",
+      "sha256": "9b96c8ef897a26c9ce1a2f0dcbbcce5bfabac677eee44210d554a75174fa4886"
+    },
+    {
+      "reference": "Private DiskTest-RC11-be32ec1f-Evidence.zip / review-execution/round8/SHA256SUMS",
+      "sha256": "1e6c67eb7c8f90963ede089a104dab30a229f5ce5dda37964597d3630c66bc6e"
+    },
+    {
+      "reference": "Private DiskTest-RC11-be32ec1f-Evidence.zip / native-rc11r8d/native_regular_file_results.json",
+      "sha256": "53f18f24d5e6163eeb2a6508bb2eafe71a97ddc42f7c0b647dc3053de2275b39"
+    },
+    {
+      "reference": "Private DiskTest-RC11-be32ec1f-Evidence.zip / rc11r8.json",
+      "sha256": "8334d82dd5d78f5a5de3f2fb001516a0f05eebc5400947d7b728b664ffabfd60"
+    },
+    {
+      "reference": "Private DiskTest-RC11-be32ec1f-Evidence.zip",
+      "sha256": "b84a6fb93e4b911ed4451bb5d83cc411be1e3489fe37035a29aafc7fac16b2c7"
+    }
+  ]
+}

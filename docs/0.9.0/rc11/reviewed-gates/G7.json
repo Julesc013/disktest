@@ -1,0 +1,39 @@
+{
+  "schema": 1,
+  "document_type": "disktest-release-readiness-evidence",
+  "version": "0.9.0-rc.11",
+  "runtime_tree_sha256": "a4952a74b75b4d82ff8fb1d6471a4923f93505127a08312b258d768a01b1cede",
+  "gate": "R5-G7",
+  "status": "passed",
+  "summary": "Independent read-only software prerelease review of be32ec1f37b292e855dd8ff1e9de205bb5b7fcba. Environment coverage. Verified all 12 Linux userspaces and all nine interpreter receipts, including the experimental preview and verified source build. Reconciled the assembled report and all 22 artifact hashes on Verify 49303866691. This is software compatibility evidence only.",
+  "evidence_refs": [
+    {
+      "reference": "Private DiskTest-RC11-be32ec1f-Evidence.zip / review-distribution/round8/review.json",
+      "sha256": "b09ecc72ff63877b831eae75c90573de2a15e7a0300b588cdd25ac6626b207b7"
+    },
+    {
+      "reference": "Private DiskTest-RC11-be32ec1f-Evidence.zip / review-distribution/round8/hosted-review.json",
+      "sha256": "25afd8fd3ef999f909eb70d40f30088cc85c82f11e647de4e687ce6599160811"
+    },
+    {
+      "reference": "Private DiskTest-RC11-be32ec1f-Evidence.zip / review-distribution/round8/linux-review.json",
+      "sha256": "774e9f56ba61259d402a52dac253bc942fbc9f8f64b441469230f25ce7d90790"
+    },
+    {
+      "reference": "Private DiskTest-RC11-be32ec1f-Evidence.zip / r8-hosted/artifacts.json",
+      "sha256": "c103742d842667e4462eeaccecf1749ef56768a9aaea6c5efd6d2ac6799daac7"
+    },
+    {
+      "reference": "Private DiskTest-RC11-be32ec1f-Evidence.zip / r8-hosted/verify.json",
+      "sha256": "f117d224166e21e41610c28a14e74ccdb720ddd195f67e9ab52360dfca864d64"
+    },
+    {
+      "reference": "Private DiskTest-RC11-be32ec1f-Evidence.zip / r8-hosted/VALIDATION.json",
+      "sha256": "ee63da048cdc554388b08a84dce0c0f39923c7592160b59f66fb097ca379192c"
+    },
+    {
+      "reference": "Private DiskTest-RC11-be32ec1f-Evidence.zip",
+      "sha256": "b84a6fb93e4b911ed4451bb5d83cc411be1e3489fe37035a29aafc7fac16b2c7"
+    }
+  ]
+}

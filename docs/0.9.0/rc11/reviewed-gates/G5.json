@@ -1,0 +1,43 @@
+{
+  "schema": 1,
+  "document_type": "disktest-release-readiness-evidence",
+  "version": "0.9.0-rc.11",
+  "runtime_tree_sha256": "a4952a74b75b4d82ff8fb1d6471a4923f93505127a08312b258d768a01b1cede",
+  "gate": "R5-G5",
+  "status": "passed",
+  "summary": "Independent read-only software prerelease review of be32ec1f37b292e855dd8ff1e9de205bb5b7fcba. Review and control. Replayed consent, amendment, pause, progress, closing decisions and retry controls. The specialist warning remains at the refusal-by-default confirmation even at the original 80 by 50 dimensions. The first reported worker transfer replaces the waiting message. A provisional count can still be omitted between full-cycle redraws.",
+  "evidence_refs": [
+    {
+      "reference": "Private DiskTest-RC11-be32ec1f-Evidence.zip / review-operator/round8/gate-evidence.json",
+      "sha256": "17338326680d7f0b7ab626a3c5405dba82ea059f1fcab451341be7a0390b3f23"
+    },
+    {
+      "reference": "Private DiskTest-RC11-be32ec1f-Evidence.zip / review-operator/round8/local-screen-review.json",
+      "sha256": "f2e68a448a2407e8462f600e0edcd821e49732756ccdfe278c40aad477181ed2"
+    },
+    {
+      "reference": "Private DiskTest-RC11-be32ec1f-Evidence.zip / review-operator/round8/local-receipt.json",
+      "sha256": "420980304cbc6fc902b551bf8c9ac0c6849110c2ce9f0044cb5890c98df68037"
+    },
+    {
+      "reference": "Private DiskTest-RC11-be32ec1f-Evidence.zip / r8-local/pty-bytes.jsonl",
+      "sha256": "eead3fc266eb6b75142c5450179477a4990fae853ca7fb21be8cfa16a9f9e7f0"
+    },
+    {
+      "reference": "Private DiskTest-RC11-be32ec1f-Evidence.zip / text-r8.json",
+      "sha256": "c11cee8146e016af5012dfeb25c3da64b8a5f436dc3b4c9c7824d13390e3f86c"
+    },
+    {
+      "reference": "Private DiskTest-RC11-be32ec1f-Evidence.zip / review-operator/round8/operator-review.md",
+      "sha256": "f79664cef4ae49a67a786d1b274afd8ee76de152ff0bc53ce8b293f8cbe10ac7"
+    },
+    {
+      "reference": "Private DiskTest-RC11-be32ec1f-Evidence.zip / review-operator/round8/SHA256SUMS",
+      "sha256": "d0e93b0b295752860a1f3048a218785b8da9a71c748903d3c4533d6326e1b97c"
+    },
+    {
+      "reference": "Private DiskTest-RC11-be32ec1f-Evidence.zip",
+      "sha256": "b84a6fb93e4b911ed4451bb5d83cc411be1e3489fe37035a29aafc7fac16b2c7"
+    }
+  ]
+}

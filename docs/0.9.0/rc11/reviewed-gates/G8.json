@@ -1,0 +1,71 @@
+{
+  "schema": 1,
+  "document_type": "disktest-release-readiness-evidence",
+  "version": "0.9.0-rc.11",
+  "runtime_tree_sha256": "a4952a74b75b4d82ff8fb1d6471a4923f93505127a08312b258d768a01b1cede",
+  "gate": "R5-G8",
+  "status": "passed",
+  "summary": "Independent read-only software prerelease review of be32ec1f37b292e855dd8ff1e9de205bb5b7fcba. Integration and performance. Independent reconstruction from 21 verified inputs matched the complete validation report byte for byte. All 2,785 local methods and the nine hosted suites passed. The 504-case sweep, 96 simulated jobs over 1,202.5 elapsed seconds including idle time, 11 stress controls and all five paired performance gates passed. Independently checked native commands and counts beyond the automated minimum. No physical, shift-length or site acceptance.",
+  "evidence_refs": [
+    {
+      "reference": "Private DiskTest-RC11-be32ec1f-Evidence.zip / review-integration/round8/G8-review.json",
+      "sha256": "818c53e0defc16ebdde08ecd2e0366c9fa29089428dca59bac67020752fb486a"
+    },
+    {
+      "reference": "Private DiskTest-RC11-be32ec1f-Evidence.zip / review-integration/round8/evidence-be32ec1f.sha256",
+      "sha256": "a2522567bdcc6c7078f132fa108893cd74042deb1100ae9b331ea691303682a0"
+    },
+    {
+      "reference": "Private DiskTest-RC11-be32ec1f-Evidence.zip / review-integration/round8/assembly-comparison.json",
+      "sha256": "997e1bae2056abccbef7dd611500cc00c186ce9f7e4c6122c9b59cc9856682cd"
+    },
+    {
+      "reference": "Private DiskTest-RC11-be32ec1f-Evidence.zip / review-integration/round8/matrix.json",
+      "sha256": "d5b1662590325ab7b09a8a923bfcc9c2af1b3a857eb62276694d7ce922e96d2f"
+    },
+    {
+      "reference": "Private DiskTest-RC11-be32ec1f-Evidence.zip / review-integration/round8/shift-review.json",
+      "sha256": "55aa6931d3fe4e8e17358f7a8deeef06f6d37cb86f74d09893870590415c13ad"
+    },
+    {
+      "reference": "Private DiskTest-RC11-be32ec1f-Evidence.zip / review-integration/round8/profile-review.json",
+      "sha256": "1192806e533f73a0535b057f0d3b1a320077d4221f39e8e59a8d86507117558e"
+    },
+    {
+      "reference": "Private DiskTest-RC11-be32ec1f-Evidence.zip / review-integration/round8/native-hosted.json",
+      "sha256": "ca913aab76f99e2173d70748a590ec2c39f7f942b9b7c15bda7a580b3f814c8c"
+    },
+    {
+      "reference": "Private DiskTest-RC11-be32ec1f-Evidence.zip / review-integration/round8/native-local.json",
+      "sha256": "a0339ee7aca861f3bd4a386931812061e7cd833af9d8c19331cefd46d9be20ca"
+    },
+    {
+      "reference": "Private DiskTest-RC11-be32ec1f-Evidence.zip / review-integration/round8/stress.json",
+      "sha256": "aa348aa8fe8107757f7c260792256e9beeacf2b6ea5224afbd9cbc9f32b51ee6"
+    },
+    {
+      "reference": "Private DiskTest-RC11-be32ec1f-Evidence.zip / review-integration/round8/pressure-review.json",
+      "sha256": "97501b18e0e81d0585994a7536b978c17f5300c15b9ef361c1a41617350fd999"
+    },
+    {
+      "reference": "Private DiskTest-RC11-be32ec1f-Evidence.zip / r8-hosted/VALIDATION.json",
+      "sha256": "ee63da048cdc554388b08a84dce0c0f39923c7592160b59f66fb097ca379192c"
+    },
+    {
+      "reference": "Private DiskTest-RC11-be32ec1f-Evidence.zip / rc11r8.json",
+      "sha256": "8334d82dd5d78f5a5de3f2fb001516a0f05eebc5400947d7b728b664ffabfd60"
+    },
+    {
+      "reference": "Private DiskTest-RC11-be32ec1f-Evidence.zip / shift-r8.json",
+      "sha256": "f1de27a5c1385068b97f5c4284f5d67f113a8d9d926c38dc87f2f2e8bf641ca1"
+    },
+    {
+      "reference": "Private DiskTest-RC11-be32ec1f-Evidence.zip / sweep-r8.json",
+      "sha256": "e950c3fcaa33825348beac39d81d298e615510b8254911280910672a166ae262"
+    },
+    {
+      "reference": "Private DiskTest-RC11-be32ec1f-Evidence.zip",
+      "sha256": "b84a6fb93e4b911ed4451bb5d83cc411be1e3489fe37035a29aafc7fac16b2c7"
+    }
+  ]
+}

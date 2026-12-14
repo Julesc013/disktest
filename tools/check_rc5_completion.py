@@ -5,6 +5,7 @@ import collections
 import csv
 import hashlib
 import json
+import os
 from pathlib import Path
 import re
 import zipfile
@@ -36,9 +37,36 @@ def require(condition, message):
         raise ValueError(message)
 
 
+def evidence_path(root, name):
+    """Resolve the original reference or its unique current source owner."""
+    require(not Path(name).is_absolute(), "Non-relative completion evidence path: " + name)
+    candidates = tuple(Path(os.path.abspath(base / name)) for base in (root / DOSSIER, root))
+    if name.startswith("disktest_core/"):
+        require(re.fullmatch(r"disktest_core/[a-zA-Z_][a-zA-Z_0-9]*\.py", name),
+                "Invalid historical source module: " + name)
+        candidates = (root / name, root / "source/disktest" / Path(name).name)
+    matches = [path for path in candidates if root in path.parents and path.resolve() == path
+               and path.is_file()]
+    require(len(matches) == 1, "Unresolved or ambiguous completion evidence path: " + name)
+    return matches[0]
+
+
+def source_relocations(root, rows):
+    relocated = {}
+    for row in rows:
+        for name in (row["acceptance_source"] + ";" + row["evidence"]).split(";"):
+            selected = evidence_path(root, name).relative_to(root).as_posix()
+            if name.startswith("disktest_core/") and name != selected:
+                relocated[name] = selected
+    return relocated
+
+
 def validate(root):
     root = root.resolve()
     dossier = root / DOSSIER
+    require((dossier / "receipts/qualification-8f0cf6d/candidate-validation.zip").is_file(),
+            "Full Git checkout required for retained verification archives. "
+            "The installable ZIP omits historical bundles.")
     inputs = {}
 
     def read(path):
@@ -73,10 +101,7 @@ def validate(root):
                 "Unknown release boundary")
         if row["id"] in originals:
             require(row["status"] == originals[row["id"]]["status"], "Status diverges from originating register")
-        for name in (row["acceptance_source"] + ";" + row["evidence"]).split(";"):
-            candidates = ((dossier / name).resolve(), (root / name).resolve())
-            require(any(root in path.parents and path.is_file() for path in candidates),
-                    "Unresolved completion evidence path: " + name)
+    relocated = source_relocations(root, current)
     screens, inherited = rows("screens.csv"), rows("traceability.csv")
     screen_ids = [row["screen_id"] for row in screens]
     require(len(screen_ids) == 82 and set(screen_ids) == {"S%02d" % n for n in range(1, 83)},
@@ -125,6 +150,7 @@ def validate(root):
                     "Historical hosted validation identity changed")
     return {"schema": 1, "status": "passed", "scope": "Planning consistency and retained evidence integrity only",
             "harness_sha256": hashlib.sha256(Path(__file__).read_bytes()).hexdigest(),
+            "source_relocations": relocated,
             "counts": {"work": 51, "fio": 24, "fixture_acceptance": 11, "completion": 86,
                        "screens": 82, "inherited": 172, "physical_cases": 19, "physical_checks": 190,
                        "checked_local_links": links, "documents": len(DOCUMENTS)},
@@ -140,7 +166,10 @@ def main(argv=None):
     parser.add_argument("--root", type=Path, default=ROOT)
     parser.add_argument("--output", type=Path)
     args = parser.parse_args(argv)
-    report = validate(args.root)
+    try:
+        report = validate(args.root)
+    except ValueError as exc:
+        parser.error(str(exc))
     if args.output:
         args.output.write_text(json.dumps(report, indent=2, sort_keys=True) + "\n", encoding="utf-8")
     print(json.dumps({key: value for key, value in report.items() if key != "input_sha256"}, indent=2))

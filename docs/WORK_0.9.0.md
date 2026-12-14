@@ -1,5 +1,13 @@
 # DiskTest 0.9.0 development and crash-recovery checkpoint
 
+## 14 December 2026 AEDT — historical register and full verification handoff
+
+**T10-60–61.** [35e0a7ff](https://github.com/Julesc013/disktest/commit/35e0a7ffe6d58b0ac0ebde10aba79638b22cf774) preserved the old source lookup failure. The completion checker now reports all 16 relocated modules and refuses duplicate candidates, absent files, unrelated paths and symlinks. It preserves the original register and retained archive bytes. One trailing space in this log prevented the historical formatting check and has been removed. An extracted ZIP reports that the original verification archives require a full checkout.
+
+**Evidence.** On Linux Python 3.12.16 all 62 methods passed in `test_source_layout test_build_inputs test_rc7_markdown test_rc10_delivery test_rc5_documented_routes test_rc5_control_verification test_release_packaging_082 test_rc8_delivery_contract`. The original RC5 checker verified its 86 entries, 172 inherited IDs and both hosted archives without asserting publication or physical readiness. The last runtime change remains [fccdbb5d](https://github.com/Julesc013/disktest/commit/fccdbb5dcf94fff7c789bfa2eef52e39fdf33979).
+
+**Resume.** Fetch dev and inspect its [exact verification run](https://github.com/Julesc013/disktest/actions/workflows/ci.yml?query=branch%3Adev) before changing inputs. Use the [checklist](../TODO.md) and [review sequence](0.9.0/rc10/IMPLEMENTATION-AND-DELIVERY.md#k-decision-and-exact-publication-sequence). This entry records a software integration checkpoint. No reviewer signature, candidate, publication, physical trial or stable promotion is implied.
+
 ## 14 December 2026 AEDT — current release work and guide index
 
 **T10-50 and T10-61.** The [current checklist](../TODO.md) separates engineering, independent review, prerelease verification and post-publication field work. It links the [entire previous checklist](https://github.com/Julesc013/disktest/blob/fccdbb5dcf94fff7c789bfa2eef52e39fdf33979/TODO.md) for historical receipts. The [guide index](README.md) directs operators and maintainers to the appropriate current document. The public Markdown check includes the new index.
@@ -410,7 +418,7 @@ Audited exact dev e07338ccb31aec4aa1a90f657ba040c69dc20bd0 (tree c65c1e9c33dd1b6
 
 ## 11 December 2026 — RC9 field rejection, RC10 corrective planning
 
-Current baseline: dev ec7c3c7a49126e5eeb98851f57be6ee90781e475 before this documentation checkpoint; RC9 release 430bb4ce51f4541e8ce15bb9556d540103385b74. [Postmortem, requirements, work packages, tests, premortem and exit criteria](0.9.0/rc10/POSTMORTEM-AND-PLAN.md). Reconciled private input (8,181 events, 538 command lifecycles, 1,076 hash-verified streams); exact-source offline witnesses reproduce the observed selector, classifier, sense-state, baseline-proof and ENODATA failure mechanisms. No physical operations, runtime edits or RC10 implementation. RC9 field acceptance failed; stable and company deployment are not supported by the evidence. Next: W1 reconcile procedure/installation/acceptance requirements, then W2 write sanitized independent failing end-to-end fixtures, before W3/W4 corrective implementation. Follow dependency-ordered plan, preserve original data privately, no automatic release or promotion. 
+Current baseline: dev ec7c3c7a49126e5eeb98851f57be6ee90781e475 before this documentation checkpoint; RC9 release 430bb4ce51f4541e8ce15bb9556d540103385b74. [Postmortem, requirements, work packages, tests, premortem and exit criteria](0.9.0/rc10/POSTMORTEM-AND-PLAN.md). Reconciled private input (8,181 events, 538 command lifecycles, 1,076 hash-verified streams); exact-source offline witnesses reproduce the observed selector, classifier, sense-state, baseline-proof and ENODATA failure mechanisms. No physical operations, runtime edits or RC10 implementation. RC9 field acceptance failed; stable and company deployment are not supported by the evidence. Next: W1 reconcile procedure/installation/acceptance requirements, then W2 write sanitized independent failing end-to-end fixtures, before W3/W4 corrective implementation. Follow dependency-ordered plan, preserve original data privately, no automatic release or promotion.
 
 ## 11 December 2026 — RC9 published and independently verified
 

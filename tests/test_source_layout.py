@@ -65,14 +65,22 @@ assert "disktest_core" not in sys.modules
 class HistoricalEvidencePaths(unittest.TestCase):
     def test_frozen_register_resolves_under_the_new_package_without_attesting_a_release(self):
         import check_rc5_completion as checker
+        if (ROOT / "RELEASE_MANIFEST.json").is_file():
+            with self.assertRaisesRegex(ValueError, "Full Git checkout required"):
+                checker.validate(ROOT)
+            return
+        import csv
+        with (ROOT / checker.DOSSIER / "completion-register.csv").open(encoding="utf-8") as source:
+            moved = checker.source_relocations(ROOT, csv.DictReader(source))
+        self.assertEqual(moved["disktest_core/events.py"], "source/disktest/events.py")
+        self.assertEqual(len(moved), 16)
         result = checker.validate(ROOT)
         self.assertEqual(result["status"], "passed")
         self.assertFalse(result["release_readiness_attested"])
         self.assertEqual(result["physical_tests_performed"], 0)
         self.assertEqual(result["counts"]["work"], 51)
         self.assertEqual(result["counts"]["inherited"], 172)
-        self.assertEqual(result["source_relocations"]["disktest_core/events.py"], "source/disktest/events.py")
-        self.assertEqual(len(result["source_relocations"]), 16)
+        self.assertEqual(result["source_relocations"], moved)
 
     def test_only_a_unique_matching_module_can_satisfy_a_historical_reference(self):
         import check_rc5_completion as checker

@@ -30,4 +30,6 @@ Each row names the next evidence needed. Follow the linked register for individu
 
 ## History and later work
 
+Run `python3 -B tools/check_rc5_completion.py` from a full Git checkout to verify the older completion register and its retained archives. The installable ZIP omits these historical bundles.
+
 The [earlier checklist](https://github.com/Julesc013/disktest/blob/fccdbb5dcf94fff7c789bfa2eef52e39fdf33979/TODO.md) preserves completed work, past candidate decisions and the previous open items. The [roadmap](docs/ROADMAP.md) covers separate 1.0 qualification, future host and backend support, performance measurements, licensing and missing historical sources. Earlier qualification receipts apply only to the revisions they identify.

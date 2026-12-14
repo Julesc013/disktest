@@ -22,7 +22,7 @@ def route_rules(version):
     package_version = ".".join(match.group(index) for index in (1, 2, 3)) + ("rc" + match[4] if match[4] else "")
     # Each item specifies route scope, status, displayed stream, semantic assertions.
     rules = {
-        "source-help": ("target-free", 0, "stdout", ("usage:", "No arguments starts the audited wizard")),
+        "source-help": ("target-free", 0, "stdout", ("usage:", "Run without arguments to start the guided review")),
         "source-version": ("target-free", 0, "stdout", ("disktest " + version,)),
         "source-incomplete": ("guard-refusal", 125, "stderr", ("source is incomplete", "entire source bundle")),
         "doctor-human": ("target-free", 0, "stdout", ("host and command capabilities", "No target is opened", "Missing utilities affect")),

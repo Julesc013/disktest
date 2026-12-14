@@ -1337,10 +1337,18 @@ def observe_status(prefix, scope, products):
 
 
 def main(argv=None):
-    parser = argparse.ArgumentParser(description=__doc__, epilog=(
-        "First install: run setup --scope user for a guided preview. "
-        "For a movable folder use setup --scope portable --prefix /path/to/folder. "
-        "Use status to inspect an installation or doctor --smoke to verify its command."))
+    parser = argparse.ArgumentParser(
+        usage="%(prog)s [action] [options]",
+        formatter_class=argparse.RawDescriptionHelpFormatter,
+        description="""Install or maintain DiskTest and Adaptive LSBLK on Linux.
+
+First install from the verified, extracted folder
+  python3 -I -S install.py setup --scope user
+
+Review the preview. Type APPLY to confirm or Enter to cancel.
+Use status to see what is installed, or doctor --smoke to check it.
+For workshop use, follow the system guide in docs/INSTALLATION.md.""",
+        epilog="For a movable installation use setup --scope portable --prefix PATH.")
     parser.add_argument("action", nargs="?", default="setup" if argv is None and len(sys.argv) == 1 and sys.stdin.isatty() else "install",
                         choices=("setup", "install", "upgrade", "reinstall", "repair", "reset", "status", "doctor", "cleanup", "uninstall", "remove", "recover", "rollback", "purge"))
     parser.add_argument("--product", choices=PRODUCTS + ("both",), default="disktest")

@@ -1,8 +1,10 @@
-# Start here: try, install and use DiskTest
+# Try, install and use DiskTest
 
-DiskTest is a reviewed drive-testing workflow. It is a Linux application, not a Windows application or a firmware repair tool. Start with a simulation before choosing a real target. Most full tests are destructive; neither a simulated PASS nor a displayed drive list proves that a physical disk is safe to test.
+Start with a fictional drive on Linux. The demonstration takes you through drive identification, review and results without issuing device commands. A real procedure can erase data even when its longest step is a read.
 
-This guide describes the software accompanying the selected download. The [release page](https://github.com/Julesc013/disktest/releases) identifies the actual assets, software validation and limitations. Use the guide included in the same release rather than mixing commands from other versions.
+**In a source folder**, run `python3 -I -S run.py --simulate sata-hdd --interactive --no-log`. **With an installed command**, run `disktest --simulate sata-hdd --interactive --no-log`. Check for **SIMULATION** before continuing. If you downloaded a single file, use the portable instructions below.
+
+Follow the guide shipped with your chosen [release](https://github.com/Julesc013/disktest/releases). A development checkout can contain newer features. With the default settings, private diagnostic and qualifying-job records are independent of the optional human-readable file.
 
 ## 1. Pick one way to run it
 
@@ -62,14 +64,20 @@ For real bench work from the single file, follow [portable file for real work](I
 
 ## 3. Install the command (optional)
 
-The managed installer is in the extracted `-python.zip`, not the Python build archive. Run `python3 -I -S install.py setup --scope user` in a terminal to preview and confirm interactively. For separate preview and apply commands on an ordinary account:
+Extract the verified `-python.zip`. The two files at the top serve different purposes. Use `run.py` to launch the application and `install.py` to install or maintain it. Keep the rest of the folder in place.
 
 ```sh
-python3 -I -S install.py --scope user
-python3 -I -S install.py --scope user --apply
+python3 -I -S install.py setup --scope user
+```
+
+Read the preview. Press Enter to cancel or type `APPLY` to confirm. After installation, check the version and preview a fictional SSD procedure.
+
+```sh
 "$HOME/.local/bin/disktest" --version
 "$HOME/.local/bin/disktest" --simulate sata-ssd --plan-only --no-log
 ```
+
+For scripted preview and installation, use the [separate commands](INSTALLATION.md#local-installation) and review the destination before applying the changes.
 
 If the shell can find that path, `disktest` works directly; no alias is required. If not, the full path still works. To try the user command on the current shell's PATH:
 

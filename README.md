@@ -8,36 +8,51 @@ DiskTest is a Linux terminal application for testing storage drives. It identifi
 
 ## Try it without a drive
 
-Use Linux and Python 3.8 or later with zlib support. Download the **portable `.pyz`** and **`SHA256SUMS`** from the same trusted release into an empty directory. In that directory, run:
+**Already have the checkout or the extracted installer ZIP?** Open a terminal in the folder containing `run.py` and `install.py`. Use Linux with Python 3.8 or later and zlib support. Start with the fictional drive.
+
+```sh
+python3 -I -S run.py --simulate sata-hdd --interactive --no-log
+```
+
+**Prefer one file?** Download the portable `.pyz` and `SHA256SUMS` from the same trusted [release](https://github.com/Julesc013/disktest/releases) into an empty directory. In that directory, verify the archive and start the same demonstration.
 
 ```sh
 sha256sum --ignore-missing -c SHA256SUMS &&
 python3 -I -S ./DiskTest-*.pyz --simulate sata-hdd --interactive --no-log
 ```
 
-Check that the archive reports **OK**. The simulation uses a fictional drive. Open **Details** to see the operations, **Options** to adjust the plan, then **Start** to try it. Ctrl+C opens the controls during a run. Check the worker status before disconnecting any real drive.
+Look for **SIMULATION**. Open **Details** to examine the operations or **Options** to change the proposal. Choose **Start** in the simulation to practise. Ctrl+C opens the controls during a run. Use **Quit** to leave. The optional activity file is off in these examples. DiskTest still keeps private diagnostic records.
 
 ## Install or move it
 
-| Goal | What to use |
+| I want to… | Use |
 | --- | --- |
-| Run without installing | Move the verified `.pyz` anywhere and run it with Python. |
-| Install for your account | Extract the verified **`-python.zip`** and run the guided setup below from the extracted folder. |
-| Install for a workshop | Follow the [administrator installation](docs/INSTALLATION.md#first-workshop-system-installation). Never elevate a script in a user-writable download directory. |
-| Move a managed installation | Choose a [portable prefix](docs/INSTALLATION.md#local-installation) and move the whole folder while idle. |
-| Develop or use a virtual environment | See the [wheel and source options](docs/INSTALLATION.md#choose-a-distribution) and [contributor guide](CONTRIBUTING.md). |
+| Run a demonstration without installing | Either command above. Keep the `.pyz` as one file or keep the complete source folder together. |
+| Install for my account | Extract the verified **`-python.zip`**. Use the guided setup below. |
+| Install on a workshop bench | Follow the [administrator instructions](docs/INSTALLATION.md#first-workshop-system-installation). Never elevate a downloaded script in a user-writable directory. |
+| Move an installation | Choose a [portable prefix](docs/INSTALLATION.md#local-installation) and move the whole folder while idle. |
+| Integrate DiskTest into an existing workflow | See [commands and settings](docs/SETTINGS_AND_POLICY.md), [job history](docs/RUN_RECOVERY.md) and the [qualification report](docs/QUALIFICATION_REPORT.md). |
+| Work on the code | Use the [contributor guide](CONTRIBUTING.md). The wheel and `.tar.zst` are [Python packaging options](docs/INSTALLATION.md#choose-a-distribution). |
+
+From the extracted installer folder, run the following as your regular user.
 
 ```sh
 python3 -I -S install.py setup --scope user
 ```
 
-Review the destination and type `APPLY` to install. Enter cancels. Check the installed command with `"$HOME/.local/bin/disktest" --version`. Use `--doctor --no-log` to check available host tools. Installation does not select a disk.
+Check the destination. Enter cancels the confirmation prompt. Type `APPLY` to install. Check the installed command and available host tools without selecting a disk.
+
+```sh
+"$HOME/.local/bin/disktest" --version
+"$HOME/.local/bin/disktest" --doctor --no-log
+```
 
 ## Test and interpret a drive
 
 1. Use a trusted system installation. Run `sudo /usr/local/bin/disktest`, then match the model, serial and capacity to the physical drive. Keep evidence on separate host storage.
 2. Review every step. Ordinary HDDs usually receive a full zero write. SSDs and ordinary HP/HPE drives default to a full read. Other steps may write samples or create a temporary filesystem. Choose **Preserve data** to exclude writes. Specialist drives have separate restrictions.
-3. Read **Result**, **Why** and **Next** together. A single I/O error does not establish a defective drive.
+3. During a fault, check the active worker and the next action. Wait for the worker to settle before disconnecting a drive. A missing response, a percentage or an estimated finish time cannot establish safe removal.
+4. Read **Result**, **Why** and **Next** together. A single I/O error calls for investigation. A health summary alone cannot confirm the full procedure.
 
 | Result | Meaning |
 | --- | --- |

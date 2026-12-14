@@ -2,12 +2,15 @@ RC10 is a corrective workshop evaluation candidate following the recorded RC9 fi
 
 ### Scope and evidence
 
-- [Master corrective plan](0.9.0/rc10/POSTMORTEM-AND-PLAN.md), [implementation and delivery sequence](0.9.0/rc10/IMPLEMENTATION-AND-DELIVERY.md) and [qualification status](0.9.0/QUALIFICATION-STATUS.md) record the corrected behavior, limits and outstanding gates. Historical evidence remains attached to its original source.
+- [Controlling specification](0.9.0/rc10/README.md), [implementation and delivery sequence](0.9.0/rc10/IMPLEMENTATION-AND-DELIVERY.md) and [qualification status](0.9.0/QUALIFICATION-STATUS.md) record the corrected behavior, limits and outstanding gates. Historical evidence remains attached to its original source.
 - The software-only release evidence must bind the exact tag, source and delivered archive. A built-in simulation or successful host command does not demonstrate physical media, firmware behavior, controller isolation or workshop acceptance.
 - RC7, RC8, RC9 and the latest stable release remain separate preserved releases. Promotion to stable requires the independent physical, operator and company/design gates.
 
 ### Changes since RC9
 
+- Use `run.py` in a full source folder or `install.py setup --scope user` for a guided installation. The first help screen includes a synthetic trial and the data-loss warning. Reviewed settings examples now live in `examples/disktest/`.
+- Continue independent read intervals after a clean challenge leaves an unresolved target medium finding. Keep disputed bytes uncredited. Require final health and a committed decision before publishing PASS.
+- Distinguish PASS, FAIL, STOP and DISKTEST ERROR. Preserve results from older versions in history. A temperature warning by itself remains advisory with the default settings.
 - Retain canonical identity and required fresh health evidence, including context-specific ATA/SAT and SCSI reporting; unresolved current activity or true diagnostic gaps still restrict the procedure.
 - Bound in-run read and expected-data comparison recovery by verified target, exact range, time and attempts. Preserve original faults and unverified intervals; do not replace comparison with mere readability.
 - For an eligible, deliberately reviewed ordinary ATA/SCSI read plan, one corroborated aligned local correction per incident can be admitted with independent durable intent, barriers, expected-value comparison, stability reads and restored coverage. Review states the precise eligible domain and bounded attempted effect; human output distinguishes the suspect range from the authorized block, and later from its independently verified correction. Read-only/specialist rules and strict health policy remain unchanged. Ambiguous prior effects do not auto-repeat.

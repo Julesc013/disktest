@@ -1,8 +1,19 @@
 # DiskTest 0.9.0 candidate qualification status
 
-## RC10 unified acceptance open · 13 December 2026 AEDT
+## RC10 software integration · 14 December 2026 AEDT
 
-Use [revision 2 and its acceptance register](rc10/README.md#acceptance-register). The [8bc8d3f workflow](https://github.com/Julesc013/disktest/actions/runs/49089739647) passed the old expectations. The [fresh audit](rc10/CONTINUATION-AUDIT.md#revision-2-baseline) reproduced incomplete and inconsistent post evidence, thermal qualification vetoes, restored settings overriding current selections and premature PASS output. A late Debug close failure also left a passing simulated export. T10-43–58 remain open. See the [work log](../WORK_0.9.0.md) for exact checks. A green documentation build does not qualify the proposed runtime.
+Use [Revision 3 and the acceptance register](rc10/README.md#acceptance-register), [current work](../WORK_0.9.0.md) and the [release checklist](../../TODO.md). Previous qualification records apply only to their recorded source. The [publication register](rc5/RELEASE-READINESS.json) is open.
+
+| Decision | Current position |
+| --- | --- |
+| Can I try the software? | Use the [simulation](../QUICKSTART.md) on the current checkout. |
+| Are the earlier failures covered? | Check the [original failures](rc10/POSTMORTEM-AND-PLAN.md#failure-register), current tests and linked checkpoint together. A passing transfer and a complete assessment are separate observations. |
+| Can an RC be published? | Follow the [review and seal procedure](rc10/IMPLEMENTATION-AND-DELIVERY.md#k-decision-and-exact-publication-sequence) on the exact integrated commit. |
+| Can I promote it to stable? | [Stable acceptance](STABLE-ACCEPTANCE.md) requires the workshop pilot on the delivered candidate and separate stable qualification. |
+
+## Historical RC10 acceptance scope · 13 December 2026 AEDT
+
+Revision 2 introduced the temperature and delivery controls. The [8bc8d3f workflow](https://github.com/Julesc013/disktest/actions/runs/49089739647) passed the old expectations. The [fresh audit](rc10/CONTINUATION-AUDIT.md#revision-2-baseline) reproduced incomplete and inconsistent post evidence, thermal qualification vetoes, restored settings overriding current selections and premature PASS output. A late Debug close failure also left a passing simulated export. T10-43–58 remain open. See the [work log](../WORK_0.9.0.md) for exact checks. A green documentation build does not qualify the proposed runtime.
 
 ## Earlier RC10 unattended completion review · 13 December 2026 AEDT
 

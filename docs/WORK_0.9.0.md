@@ -1,5 +1,11 @@
 # DiskTest 0.9.0 development and crash-recovery checkpoint
 
+## 14 December 2026 AEDT — first run, reference help and installer preview
+
+**Package.** At `ee825c39` two builds matched across all four formats and the extracted package check failed on a stale link in the architecture guide. The corrected [306444e2](https://github.com/Julesc013/disktest/commit/306444e212caff05aad776643761620e95a5ad30) tree passed two-build comparison, an offline pip rebuild with identical wheel bytes, 3,742 extracted checks and 20 format smoke cases. [Preflight](https://github.com/Julesc013/disktest/actions/runs/49194591266) passed. Keep the [interim Verify run](https://github.com/Julesc013/disktest/actions/runs/49194591262) separate from final review.
+
+**T10-12, T10-34, T10-50.** At `d95b2e4d` five checks failed across help widths, topic navigation and installer instructions. After regrouping, all 121 focused methods passed on Linux Python 3.12.16. The before/after inventory matched for all 101 parser actions including destination, flags, type, default, choices and exclusion groups. Source verification passed 29 checks. Verify the new text on installed, source, wheel and portable entries with the complete matrix. Preserve the independent review and physical limits.
+
 ## 14 December 2026 AEDT — root entry points and distribution inputs
 
 **T10-60–61.** The [read continuation fix](https://github.com/Julesc013/disktest/commit/eb9c84a85c667e6e7485a5dbc9e4d08347390eba) is integrated. At `48b81e30`, four existing layout tests passed and three new controls failed. The checkout now exposes `run.py` and `install.py`. The backend moved under `tools/build/` and the settings templates under `examples/disktest/`. The release builder, Python build metadata, extracted-package verifier, source rebuild, current capture inputs and test receipts agree on those paths. Historical RC4 build commands still use their original checkout. RC8 and RC9 source readers recognize their released backend placement.

@@ -16,7 +16,7 @@ from . import disk_health
 from . import log_backing
 from . import models
 from . import operation_catalog
-from . import plan_model
+from . import plan_model, surface_work
 from . import runtime_errors
 from . import security as security_module
 from . import settings as settings_module
@@ -127,6 +127,9 @@ def recovery_identity(device):
     return json.loads(json.dumps(facts, sort_keys=True, allow_nan=False))
 
 
+SURFACE_SETTINGS_VERSIONS = frozenset(("0.9.0-rc.11", "0.9.0", "1.0.0"))
+
+
 def recovery_settings(config):
     """Allowlisted selections only; paths, policy and attestations stay fresh."""
     values = {name: getattr(config, name) for name in RECOVERY_RC_SETTINGS}
@@ -147,6 +150,10 @@ def recovery_settings(config):
         if any(value != getattr(defaults, name) or name in config._selection_origins
                for name, value in selected_limits.items()):
             result["fault_limits"] = selected_limits
+    if version_module.VERSION in SURFACE_SETTINGS_VERSIONS:
+        defaults = models.Config()
+        if any(getattr(config, key) != getattr(defaults, key) for key in surface_work.FIELDS):
+            result["surface"] = {key: getattr(config, key) for key in surface_work.FIELDS}
     if extensions and version_module.VERSION in RECOVERY_SELECTION_EXTENSION_VERSIONS:
         result["selection_extensions"] = extensions
     return result
@@ -156,7 +163,7 @@ def _validated_recovery_settings(settings, program_version=None):
     program_version = version_module.VERSION if program_version is None else program_version
     semantics = recovery_settings_semantics(program_version)
     required = {"values", "step_overrides", "step_parameters"}
-    if not isinstance(settings, dict) or not required <= set(settings) or set(settings) - required - {"log_semantics_revision", "selection_extensions", "recovery_semantics_revision", "fault_limits"}:
+    if not isinstance(settings, dict) or not required <= set(settings) or set(settings) - required - {"log_semantics_revision", "selection_extensions", "recovery_semantics_revision", "fault_limits", "surface"}:
         raise runtime_errors.CheckError("Recovery settings have an unsupported shape")
     extension = settings.get("selection_extensions", {})
     if "selection_extensions" in settings and (program_version not in RECOVERY_SELECTION_EXTENSION_VERSIONS
@@ -192,6 +199,14 @@ def _validated_recovery_settings(settings, program_version=None):
             (repeat_revision == 1 or program_version not in REPEAT_POLICY_VERSIONS) and parsed['retries'] == 0):
         parsed['recovery'] = 'stop'
     parsed.update(extension)
+    if "surface" in settings:
+        target = settings["surface"]
+        if (program_version not in SURFACE_SETTINGS_VERSIONS or not isinstance(target, dict)
+                or set(target) != set(surface_work.FIELDS)):
+            raise runtime_errors.CheckError("Unsupported or incomplete surface settings")
+        for key, value in target.items():
+            settings_module.validate_setting_canonical(key, value)
+        parsed.update(target)
     if "fault_limits" in settings:
         limits = settings["fault_limits"]
         if (program_version not in FAULT_LIMIT_VERSIONS or not isinstance(limits, dict)
@@ -325,6 +340,15 @@ def restore_recovery_settings(config, device, record):
     if config.self_test_origin in ("invocation", "editor"):
         current.add("self_test")
     restrictions = {"full_read_required", "full_compare", "preserve_data", "read_engine_policy"}
+    if current.intersection(surface_work.FIELDS):
+        # One current choice selects the new workload as a whole. Do not
+        # splice a previously destructive action into a fresh area or budget.
+        for name in surface_work.FIELDS:
+            values.pop(name, None)
+            adopted.discard(name)
+    if config.surface_minimum == "full":
+        values["surface_minimum"] = "full"
+        adopted.discard("surface_minimum")
     for name in current.intersection(values) - restrictions:
         values[name] = getattr(config, name)
         adopted.discard(name)

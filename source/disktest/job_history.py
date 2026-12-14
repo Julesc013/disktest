@@ -16,7 +16,7 @@ import stat
 import time
 
 from . import decision_record, destinations, journal, journal_setup, log_backing, provenance, recording
-from . import history_segments, runtime_errors, status_board, version
+from . import history_segments, runtime_errors, status_board, surface_work, version
 
 
 SCHEMA = 1
@@ -25,12 +25,16 @@ FILE_LIMIT = 128 * 1024 * 1024
 RECORD_COUNT_LIMIT = 100000
 INITIAL_HASH = "0" * 64
 
+
 EVENTS = {
     "command.start": "command.intent",
     "command.admitted": "command.admitted",
     "command.launch": "command.launch",
     "command.terminal": "command.settled",
     "observation.terminal": "observation.terminal",
+    "surface.cycle": "surface.cycle",
+    "surface.control": "surface.control",
+    "surface.ended": "surface.ended",
     "stage.start": "stage.start",
     "stage.terminal": "stage.terminal",
     "stage.accepted": "stage.accepted",
@@ -143,6 +147,7 @@ class JobHistory:
                 "target": dataclasses.asdict(runner.target_context),
                 "identity": identity,
                 "settings": settings,
+                "surface_request": {key: getattr(config, key) for key in surface_work.FIELDS},
                 "reviewed_plan_sha256": config.approved_plan_digest,
                 "conditional_local_effect": self.conditional_envelope,
                 "policy_sha256": config.policy_digest,
@@ -925,6 +930,7 @@ def inspect_job(path, identity, *, device=None, simulated=False, include_sample=
             seen_commands, seen_local = set(), set()
             accepted, verified_bytes = 0, 0
             coverage_events, stage_terminals = [], []
+            surface = {}
             active_stage = ""
             mutation_attempted = False
             updated_unix = 0
@@ -1009,6 +1015,14 @@ def inspect_job(path, identity, *, device=None, simulated=False, include_sample=
                         final_health = payload
                     elif kind == "stage.accepted" and payload.get("step") == "post":
                         post_proof = payload
+                    elif kind in ("surface.cycle", "surface.control", "surface.ended"):
+                        stage = payload.get("stage")
+                        if stage not in surface_work.STAGES or type(payload.get("completed")) is not int:
+                            raise runtime_errors.CheckError("Invalid historical surface progress")
+                        previous = surface.get(stage, {}).get("completed", 0)
+                        if payload["completed"] != previous + int(kind == "surface.cycle"):
+                            raise runtime_errors.CheckError("Historical cycle count disagrees with its receipts")
+                        surface[stage] = dict(payload, event=kind)
                     elif kind == "stage.start":
                         active_stage = payload.get("key", "")
                         mutation_attempted |= payload.get("mutation") is True
@@ -1068,6 +1082,7 @@ def inspect_job(path, identity, *, device=None, simulated=False, include_sample=
                     "records_verified": sequence, "segments_verified": stream.index.count, "last_sha256": digest,
                     "torn_tail": torn, "header": header, "closure": closure, "decision": decision,
                     "updated_unix": updated_unix, "bytes_verified": verified_bytes,
+                    "historical_surface": surface,
                     "historical_stage_terminals": stage_terminals, "active_stage": active_stage,
                     "mutation_may_have_been_attempted": mutation_attempted,
                     "outstanding_commands": sorted(commands), "outstanding_local_io": sorted(local),

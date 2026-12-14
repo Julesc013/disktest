@@ -2064,6 +2064,8 @@ class Execution:
                 finally:
                     self.runner.surface_session = None
                     self.outcome.surface[step.key] = session.progress.snapshot()
+                    if not self.ui.audit_failed:
+                        self.ui.event("surface.ended", self.outcome.surface[step.key], "debug")
         else:
             handler(*spec.arguments)
 
@@ -2456,6 +2458,7 @@ class Execution:
                     self.evidence.shorten(key, plan_model.fast_allowed(self.device, self.base_config, self.policy))
                     self.outcome.skipped.append(key)
                     self.outcome.surface[key] = {"stage": key, "completed": 0, "reason": "operator skip"}
+                    self.ui.event("surface.ended", self.outcome.surface[key], "debug")
                 self.ui.say("Extended surface test skipped. All other authorised checks remain scheduled.")
             if len(reviewed) != len(self.plan):
                 raise runtime_errors.SupervisionError("Duplicate approved operation identity")
@@ -2944,6 +2947,15 @@ class Execution:
         facts = [('Changes', changes), ('Coverage', '%s unique bytes read; %s written; %s compared; %s persisted' %
                   tuple(format(value, ',') for value in (out.read_bytes, out.written_bytes, out.compared_bytes, out.persisted_bytes))),
                  ('Full readback', reporting.readback_description(out, self.device, self.required_steps))]
+        for stage, status in out.surface.items():
+            if status["reason"] == "operator skip":
+                details_text = "skipped by operator"
+            else:
+                details_text = "%d of %s cycles completed, %.1f s active, %s" % (
+                    status["completed"], status["cycles"] or "time-limited", status["active_seconds"],
+                    status["reason"] or "interrupted")
+            prefix = "FULL • " if assessment.disposition == "pass" and status["completed"] else ""
+            facts.append(("Surface " + stage, prefix + details_text))
         if missing:
             brief = '; '.join(missing[:3])
             if len(missing) > 3:

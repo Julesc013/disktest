@@ -3,7 +3,7 @@ import io
 import unittest
 from unittest.mock import patch
 
-from disktest import completion_actions, execution_flow, models, operator_review, terminal_ui
+from disktest import completion_actions, execution_flow, models, operator_review, terminal_ui, transcript
 from support.workflow import complete, environment
 
 
@@ -105,6 +105,38 @@ class SmartSurface(unittest.TestCase):
         self.assertEqual(proposal.choices["surface_action"], "read")
         self.assertEqual(proposal.choices["surface_minimum"], "full")
         self.assertFalse(proposal.apply(flow.device, models.Config()).allow_destructive)
+
+    def test_sas_raw_progress_and_first_poll_survive_grouping(self):
+        flow = execution_flow.Execution(*environment("sas-hdd", surface_action="smart-long"))
+        telemetry = flow.runner.telemetry
+        events, active = [], []
+        flow.ui.events.add_sink(events.append)
+
+        def delayed(advance=True):
+            if advance and flow.runner.selftest_kind == 2 and flow.runner.selftest_active:
+                if not active:
+                    flow.runner.selftest_polls = -4
+                active.append(True)
+            obj = telemetry(advance)
+            if flow.runner.selftest_active and len(active) >= 3:
+                obj["smartctl"]["output"] = [line.replace("90%", "80%") for line in obj["smartctl"]["output"]]
+            return obj
+        flow.runner.telemetry = delayed
+        self.assertEqual(flow.execute().disposition, "pass-fast")
+        self.assertEqual(len(active), 6)
+        projection = transcript.NativeProjection()
+        polls = []
+        visible = set()
+        for event in events:
+            row = event.as_dict()
+            if row["kind"] == "command.start" and row["payload"]["presentation_purpose"] == "Self-test poll":
+                polls.append(row["command_id"])
+            blocks = projection.feed(row) or ()
+            if any(block.layout == "command" and block.minimum == "verbose" for block in blocks):
+                visible.add(row["command_id"])
+        # Short start, short completion. Long start, repeat, change,
+        # two more repeats and completion. All eight receipts stay in Debug.
+        self.assertEqual([key in visible for key in polls], [True, True, True, False, True, False, False, True])
 
     def test_clock_only_refreshes_do_not_emit_evidence(self):
         ui = terminal_ui.UI("never", io.StringIO())

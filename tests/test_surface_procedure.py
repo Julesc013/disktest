@@ -2,7 +2,7 @@
 import unittest
 from unittest.mock import patch
 
-from disktest import execution_flow, plan_model, runtime_errors, settings, models
+from disktest import execution_flow, plan_model, runtime_errors, settings, models, events, transcript
 from support.workflow import environment
 from support.worker_pty import PtySession
 
@@ -90,6 +90,19 @@ class SurfaceProcedure(unittest.TestCase):
                 for key in required:
                     repeats = 1 if key == "zero" and "compare" in required else 2
                     self.assertEqual(out.surface[key]["completed"], repeats)
+
+    def test_resumed_write_and_its_barriers_remain_in_verbose(self):
+        flow = execution_flow.Execution(*environment("write-resume"))
+        captured = []
+        flow.ui.events.add_sink(captured.append)
+        self.assertEqual(flow.execute().disposition, "pass")
+        rows = [item.as_dict() for item in captured]
+        start = next(i for i, row in enumerate(rows) if row["kind"] == "stage.start" and row["payload"]["key"] == "zero")
+        end = next(i for i, row in enumerate(rows) if row["kind"] == "stage.terminal" and row["payload"]["key"] == "zero")
+        section = rows[start:end + 1]
+        full = "".join(events.project_events(section, "verbose"))
+        expected = [transcript.command_text(row["payload"]).strip() for row in section if row["kind"] == "command.start"]
+        self.assertEqual([line.strip() for line in full.splitlines() if line.startswith("  $ ")], expected)
 
     def test_invalid_and_unapproved_selections(self):
         for options in (dict(surface_seconds=0, surface_cycles=0), dict(surface_cycles=True),

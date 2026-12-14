@@ -798,6 +798,7 @@ class NativeProjection:
         self.active = {}
         self.surface = None
         self.query_results = {}
+        self.last_poll = None
 
     def compact_query(self, view, terminal, key, target):
         """Summarize repeated complete successful structured safety reports.
@@ -807,6 +808,12 @@ class NativeProjection:
         Failures, malformed/partial observations and actual diagnostics retain
         the ordinary complete view. Store hashes, never another raw history.
         """
+        poll = view.purpose == "Self-test poll"
+        previous_poll = self.last_poll
+        if poll:
+            # A malformed, failed or interrupted observation also ends the
+            # run of equal polls. The first good observation must reappear.
+            self.last_poll = None
         if (view.tool not in ("lsblk", "smartctl") or not _json_requested(view.argv)
                 or terminal.get("status") != 0 or view._material(terminal) or view.capture_error
                 or terminal.get("skipped") or not all(view.closed.values())
@@ -844,14 +851,21 @@ class NativeProjection:
         previous = self.query_results.get(identity)
         if len(self.query_results) < 128 or identity in self.query_results:
             self.query_results[identity] = (digests, key, hashlib.sha256(stdout.encode("utf-8", "replace")).digest())
+        if poll and view.tool == "smartctl":
+            # SAS can convey progress only through smartctl's textual output.
+            # Ignore the volatile timestamp, never a status or diagnostic.
+            native = [line for line in meta["output"] if not line.startswith("Local Time is:")]
+            self.last_poll = (identity, fingerprint(fields), fingerprint(native))
+            if previous_poll == self.last_poll:
+                return []
+            if previous_poll is None or previous and previous[0] == digests:
+                return None
         if previous is None or view.purpose == "Final health read":
             return None
         old, prior, raw_digest = previous
         changes = sorted(name for name in old.keys() | digests.keys() if old.get(name) != digests.get(name))
         if view.tool == "lsblk" and changes:
             return None  # A changed inventory remains visible, not a stale summary.
-        if not changes and view.purpose == "Self-test poll":
-            return []  # Identical successful health, identity and firmware evidence.
         if not changes:
             rows = ["Fresh %s observation: %s as %s; exact response in Debug." %
                     ("inventory" if view.tool == "lsblk" else "decoded SMART",
@@ -877,6 +891,8 @@ class NativeProjection:
     def feed(self, data, record_failure=False):
         kind = data['kind']
         payload, key = data['payload'], data['command_id']
+        if kind in ("stage.start", "stage.terminal"):
+            self.last_poll = None
         if kind == "stage.start" and payload.get("surface_total", 0) > 0:
             self.surface = SurfaceView(data)
             return None  # Standard stage heading.
@@ -961,6 +977,10 @@ class NativeProjection:
             if kind == "command.terminal":
                 abnormal = (payload.get("status") != 0 or view._material(payload) or view.capture_error or
                             payload.get("skipped") or any(b.role == "warning" for b in blocks))
+                if abnormal:
+                    # A recovery starts a new sequence. Show its actual
+                    # transfer and persistence checks before grouping again.
+                    surface.shown.clear()
                 if grouped:
                     if not abnormal:
                         return ()

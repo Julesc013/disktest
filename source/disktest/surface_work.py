@@ -23,6 +23,15 @@ def check(config):
         raise runtime_errors.CheckError("Use either the surface action or individual read/write step overrides")
 
 
+def describe(config, keys):
+    if config.surface_action == "skip":
+        return "Skip extended surface work. Other checks remain required."
+    action = " then ".join(label for key, label in (("zero", "zero write"), ("compare", "compare zero"),
+                            ("read", "read")) if key in keys) or "no permitted host traversal"
+    return "%s • %s • %s • minimum %s where permitted" % (
+        action, config.surface_area, budget(config), config.surface_minimum.upper())
+
+
 def budget(config):
     parts = []
     if config.surface_cycles:
@@ -44,7 +53,9 @@ def ranges(size, logical, area, cycle, sample):
     if area not in ("key", "distributed") or type(cycle) is not int or cycle < 1 or type(sample) is not int or sample < logical:
         raise runtime_errors.CheckError("Invalid sparse surface selection")
     blocks = size // logical
-    width = min(sample // logical, blocks)
+    # Do not accidentally turn a sparse request on a small target into
+    # repeated whole-device writes. A one-sector target is indivisible.
+    width = min(sample // logical, max(1, blocks // (20 if area == "key" else 256)))
     if area == "key":
         # First and last include both partition-table regions. Include the
         # logical quarters independently of any legacy cylinder geometry.

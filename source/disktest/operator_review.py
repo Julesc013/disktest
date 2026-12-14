@@ -19,7 +19,7 @@ from . import journal_setup
 from . import linux_discovery
 from . import models
 from . import operation_catalog
-from . import plan_model
+from . import plan_model, surface_work
 from . import policy_rules
 from . import recovery_control
 from . import reporting
@@ -263,6 +263,8 @@ def print_plan(device, config, policy, steps, ui, commands=False, proposal=False
     unavailable = [row for row in states if row.state != "ON" and row.required]
     grouped = {}
     for row in unavailable:
+        if row.key == "read" and config.surface_action == "skip" and plan_model.fast_allowed(device, config, policy):
+            continue
         grouped.setdefault((row.state, row.reason), []).append(row)
     for (state, reason), rows in grouped.items():
         if len(rows) == 1:
@@ -278,7 +280,14 @@ def print_plan(device, config, policy, steps, ui, commands=False, proposal=False
         ui.field("Conditional write domain", domain, role="danger")
         ui.field("Additional write ceiling", ceiling, role="danger")
         ui.text("Only after repeated exact failure, fresh authority and health, verified cleanup and durable job history. Both barriers, zero-pattern comparison and three exact reads are required.", role="secondary")
-    _print_coverage(device, policy, selected_keys, ui)
+    if selected_keys.intersection(surface_work.STAGES) or config.surface_action == "skip":
+        ui.field("Extended surface", surface_work.describe(config, selected_keys))
+    if config.surface_action == "skip" or config.surface_area != "full":
+        ui.field("Coverage", "Shortened surface work. " + ("FAST requires all remaining evidence." if
+                 plan_model.fast_allowed(device, config, policy) and "tail" in selected_keys else
+                 "Full evidence remains required. A partial traversal cannot pass."), role="warning")
+    else:
+        _print_coverage(device, policy, selected_keys, ui)
     for row in states:
         if row.key in ("short", "long") and row.state == "UNSUPPORTED":
             ui.field("Self-test", "%s unsupported: %s" % (row.key, row.reason), role="warning")
@@ -968,6 +977,9 @@ def settings_rows(config, device, ui):
         coverage.append(UISetting("preservation", "Preserve data", "on" if config.preserve_data else "off",
             "diagnostics and read only" if policy.allowed_operations else "ordinary applicable procedure",
             "A preservation selection does not remove the original required work or override a specialist restriction."))
+    if policy.profile != "inventory":
+        coverage.append(UISetting("surface", "Extended surface", config.surface_action,
+            surface_work.describe(config, selected), "Choose action, area, cycle or time budget and minimum. Write erases data."))
     active = bool(ui.log and ui.log.active)
     return {
         "coverage": tuple(coverage),
@@ -1048,6 +1060,8 @@ def settings_group(config, device, ui, group, title, runner=None):
             settings_submenu(config, device, ui, parent + " > Timing", (
                 "timeout", "selftest_timeout", "poll_seconds", "heartbeat", "watch_seconds", "stall_seconds", "retries",
                 "fault_rounds", "fault_write_rounds", "fault_incident_seconds", "fault_regions", "fault_total_seconds"), parent)
+        elif key == "surface":
+            settings_submenu(config, device, ui, parent + " > Extended surface", surface_work.FIELDS, parent)
         elif key == "steps":
             edit_steps(config, device, ui, parent)
         elif key == "read":

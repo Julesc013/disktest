@@ -52,6 +52,7 @@ class Runner:
         self.history = []
         self.command_seconds = 0.0
         self.paused_seconds = 0.0
+        self.surface_session = None
         self.last_result = None
         self.dispatch_reservation = None
         self.recovery_controller = None
@@ -742,6 +743,10 @@ class Runner:
             self.ui.event('command.status', snapshot, 'debug', snapshot['command_id'])
         board = status_board.pause_snapshot(self, snapshot, command=command, show_details=not compact)
         self.ui.event('activity.snapshot', board, 'display')
+        if self.surface_session is not None:
+            for label, value in self.surface_session.status():
+                self.ui.field(label, value)
+            self.ui.text("Finish now settles the current checkpoint. Finish after cycle completes the current cycle unless its time limit comes first.")
         if command:
             # The exact copyable shell row remains available in Verbose or
             # when Details is deliberately selected; no parsing of its words.
@@ -767,13 +772,30 @@ class Runner:
         if controls:
             self._pause_controls()
 
+    def _pause_actions(self):
+        return (("yes", "no", "finish", "cycle", "details") if self.surface_session is not None else
+                ("yes", "no", "skip", "details"))
+
+    def _control_action(self, choice, quitting):
+        if not quitting and self.surface_session is not None:
+            if choice in ("f", "finish", "s", "skip"):
+                return "finish"
+            if choice in ("e", "cycle"):
+                return "cycle"
+        return self._pause_choice(choice, quitting)
+
+    def _accept_resume(self, control, choice, action):
+        control.resolve_decision(choice, action)
+        if action in ("finish", "cycle"):
+            self.surface_session.request(action)
+
     def _pause_controls(self, quitting=False, control=None):
         if quitting:
             self.ui.text('No returns to Resume; no work restarts.', role='secondary')
         else:
             self.ui.text('Ctrl+C keeps these controls open.', role='secondary')
         panel = self.ui.panel('Quit this run?' if quitting else 'Resume this run',
-                              ('yes', 'no') if quitting else ('yes', 'no', 'skip', 'details') if control is not None else ('yes', 'no', 'skip'), 'no', 'no')
+                              ('yes', 'no') if quitting else self._pause_actions() if control is not None else ('yes', 'no', 'skip'), 'no', 'no')
         if control is not None:
             control.reset(panel.label, panel.actions, panel.default, panel.escape)
         else:
@@ -835,7 +857,7 @@ class Runner:
             selector.register(fd, selectors.EVENT_READ)
             self.state = 'waiting' if autonomous else 'paused'
             self._pause_display(self.state, autonomous=autonomous, controls=False)
-            control = self.ui.control_input('Resume this run', ('yes', 'no', 'skip', 'details'), default='no', escape='no', fd=fd, trace_owner='runner-control')
+            control = self.ui.control_input('Resume this run', self._pause_actions(), default='no', escape='no', fd=fd, trace_owner='runner-control')
             quitting = False
             while True:
                 now = time.monotonic()
@@ -878,8 +900,8 @@ class Runner:
                 for answer in answers[:1]:
                     choice = answer.strip().lower()
                     self.ui.record('Pause action%s: %s\n' % (' (quit confirmation)' if quitting else '', text_formatting.safe_text(choice) or 'no'))
-                    action = self._pause_choice(choice, quitting)
-                    if action == 'resume':
+                    action = self._control_action(choice, quitting)
+                    if action in ('resume', 'finish', 'cycle'):
                         try:
                             if self.resume_check:
                                 self.resume_check()
@@ -892,7 +914,7 @@ class Runner:
                         if pending[0] or pending[1] or control_state.CONTROL_MAILBOX.pause_pending:
                             control.resolve_decision(choice, None, 'pause-before-acceptance')
                             continue
-                        control.resolve_decision(choice, action)
+                        self._accept_resume(control, choice, action)
                         self.ui.say('Resuming at the existing boundary; completed work is retained.')
                         return time.monotonic() - started
                     control.resolve_decision(choice, None if action == 'invalid' else action,
@@ -1208,8 +1230,8 @@ class Runner:
         def choose_pause_action(choice):
             nonlocal menu, quitting, stdin_registered, menu_quiet, control
             self.ui.record('Pause action%s: %s\n' % (' (quit confirmation)' if quitting else '', text_formatting.safe_text(choice) or 'no'))
-            action = self._pause_choice(choice.strip().lower(), quitting)
-            if action == 'resume':
+            action = self._control_action(choice.strip().lower(), quitting)
+            if action in ('resume', 'finish', 'cycle'):
                 try:
                     if self.resume_check:
                         self.resume_check()  # Preserve the typed guard failure in cleanup.
@@ -1223,7 +1245,7 @@ class Runner:
                     control.resolve_decision(choice, None, 'pause-before-acceptance')
                     self._pause_controls(quitting, control)
                     return
-                control.resolve_decision(choice, action)
+                self._accept_resume(control, choice, action)
                 observed_suspension = self.state == 'paused'
                 finish_pause(time.monotonic())
                 if control is not None:
@@ -1508,7 +1530,7 @@ class Runner:
                             progress = text_formatting.progress_text(progress_measurement[0], progress_total) if progress_measurement else 'No completed byte count reported; ETA unknown.'
                             self._pause_display(self.state, shlex.join(argv), progress, now - started, controls=False,
                                                 snapshot=status_snapshot(now, group_states, group_observed))
-                            control = self.ui.control_input('Resume this run', ('yes', 'no', 'skip', 'details'), default='no', escape='no', fd=stdin_fd, trace_owner='runner-control')
+                            control = self.ui.control_input('Resume this run', self._pause_actions(), default='no', escape='no', fd=stdin_fd, trace_owner='runner-control')
                         else:
                             self.ui.text('Still paused.' if self.state == 'paused' else
                                          'Control remains open; refreshing observed status.')

@@ -19,7 +19,7 @@ from . import policy_rules
 from . import runtime_errors
 from . import text_formatting
 from . import value_parsing
-from . import incidents
+from . import incidents, surface_work
 
 
 def job_scope(config):
@@ -28,7 +28,7 @@ def job_scope(config):
         "profile", "brand", "platform", "order_ref", "part_number", "order_reviewed",
         "part_match", "target_system", "system_match", "full_write_required", "policy_digest",
         "self_test", "self_test_origin", "sample_bytes", "scratch_bytes", "discard", "remove",
-        "full_read_required", "full_compare", "preserve_data", "read_engine", "read_engine_policy", "read_depth",
+        *surface_work.FIELDS, "full_read_required", "full_compare", "preserve_data", "read_engine", "read_engine_policy", "read_depth",
         "fault_rounds", "fault_write_rounds", "fault_incident_seconds", "fault_regions", "fault_total_seconds")) + (
             json.dumps(config.step_overrides, sort_keys=True), json.dumps(config.step_parameters, sort_keys=True),
             json.dumps(config._classification_review, sort_keys=True))
@@ -65,6 +65,17 @@ class SettingSpec:
 
 
 SETTING_SPECS = (
+    SettingSpec("surface_action", "Extended surface action", "choice",
+                ("auto", "read", "write", "compare", "write-compare", "skip"),
+                "Auto follows the drive procedure. Write erases data. Compare requires an approved zero write. Skip keeps the other checks."),
+    SettingSpec("surface_area", "Surface areas", "choice", ("full", "key", "distributed"),
+                "Full disk, five logical positions or rotating windows across up to 64 bands."),
+    SettingSpec("surface_cycles", "Surface cycles (0 for time only)", "budget", help_text=
+                "Stop after this many traversals (default 1). Set to 0 for a time-only test."),
+    SettingSpec("surface_seconds", "Active surface seconds (0 for cycles only)", "budget", help_text=
+                "Stop at the first checkpoint after the time limit or cycle goal. Pauses are excluded."),
+    SettingSpec("surface_minimum", "Minimum coverage", "choice", ("fast", "full"),
+                "FAST permits a deliberate early finish on eligible orders. FULL requires a complete traversal."),
     SettingSpec("self_test", "Drive self-tests", "choice", ("short", "long", "both", "none"),
                 "The default uses an applicable short test and supported long fallback if no full host pass completes. An explicit short, long or both choice requires those results even if unavailable or turned off. none withdraws the global request; independent procedure, site and step requirements remain."),
     SettingSpec("sample_bytes", "Maximum bytes per verified sample", "parameter", help_text=
@@ -274,6 +285,9 @@ def setting_value(name, value):
         if type(value) not in (str, int, float):
             raise runtime_errors.CheckError("Temperature preference must be off, auto or a positive Celsius number")
         return value_parsing.parse_temperature_limit(value)
+    if spec.kind == "budget":
+        bound = 1000000 if name == "surface_cycles" else 31536000
+        return bounded_setting_integer(value, bound, name + " must be a whole number from 0 to " + str(bound))
     if spec.kind == "fault-limit":
         return bounded_setting_integer(value, incidents.LIMITS[name], name + " is outside its integer bound")
     if spec.kind == "retries":
@@ -314,7 +328,7 @@ def validate_setting_canonical(name, value):
         if type(value) is not str or value not in spec.choices:
             raise runtime_errors.CheckError(name + ": choose " + ", ".join(spec.choices))
         return
-    if spec.kind in ("retries", "fault-limit"):
+    if spec.kind in ("retries", "fault-limit", "budget"):
         if type(value) is not int:
             raise runtime_errors.CheckError(name + " must be an exact integer")
     elif type(value) not in (int, float):
@@ -688,6 +702,7 @@ def validate_config(config, device=None):
     validate_read_settings(config.read_engine, config.read_depth)
     if not isinstance(config.step_overrides, dict) or not isinstance(config.step_parameters, dict):
         raise runtime_errors.CheckError("Step selections/parameters must be mappings")
+    surface_work.check(config)
     for key, state in config.step_overrides.items():
         parse_step_selection(str(key) + "=" + str(state))
     for key, parameters in config.step_parameters.items():

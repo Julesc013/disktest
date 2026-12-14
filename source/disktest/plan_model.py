@@ -5,7 +5,7 @@ import json
 import os
 
 from . import admission
-from . import command_builders
+from . import command_builders, surface_work
 from . import constants
 from . import disk_health
 from . import incidents
@@ -319,9 +319,11 @@ def step_command_rows(device, config, key, policy=None, steps=None):
             add(argv, "Refresh partition discovery; require no remaining children")
         add(command_builders.wipe_command(target, True), "Require an explicit empty list of recognized parent signatures")
     elif key in ("zero", "compare", "read"):
-        checkpoints = command_builders.checkpoint_ranges(device.size, device.logical)
+        checkpoints = surface_work.ranges(device.size, device.logical, config.surface_area, 1, config.sample_bytes)
         shown = checkpoints if len(checkpoints) <= 2 else (checkpoints[0], checkpoints[-1])
-        if len(checkpoints) > 2:
+        if config.surface_area != "full":
+            add(None, "%s logical windows in cycle 1. First and last shown. Distributed interior offsets rotate." % len(checkpoints))
+        elif len(checkpoints) > 2:
             add(None, "%s sequential checkpoints of %s bytes (last may be shorter); first and last exact commands below. Each interior offset advances by the checkpoint length; actual commands are printed." %
                 (len(checkpoints), checkpoints[0][1]))
         for offset, length in shown:
@@ -487,9 +489,13 @@ def _default_operation_keys(device, config, policy):
         if policy_rules.rule_matches(rule, device, config))
     zero_default = policy.profile == "hdd" and (
         "hpe" not in disk_health.brand_flags(device, config.brand) or require_write or config.step_overrides.get("zero") == "on")
+    if policy.profile == "hdd" and config.surface_action in ("write", "write-compare"):
+        zero_default = True
+    if config.surface_action in ("read", "skip") and not require_write:
+        zero_default = False
     if zero_default:
         keys.add("zero")
-        if require_write:
+        if require_write or config.surface_action in ("compare", "write-compare"):
             keys.add("compare")
     else:
         keys.add("read")
@@ -508,6 +514,18 @@ def _default_operation_keys(device, config, policy):
     if config.remove != "none":
         keys.add("remove")
     return keys
+
+
+def fast_allowed(device, config, policy):
+    """Only the default host traversal on a generic sampled procedure is flexible."""
+    if (policy.profile not in ("hdd", "ssd") or policy.allowed_operations or policy.transfer_required
+            or policy.reasons or policy.acceptance_gaps or config.surface_minimum != "fast"
+            or config.full_read_required or config.full_compare or config.full_write_required == "yes"
+            or config.preserve_data or config.discard or any(config.step_overrides.get(k, "auto") != "auto"
+                                                            for k in surface_work.STAGES)):
+        return False
+    return not any((rule["effect"].get("require_full_read") or rule["effect"].get("require_full_write"))
+                   and policy_rules.rule_matches(rule, device, config) for rule in config.policy_data.get("rules", []))
 
 
 def plan_requirements(device, config, policy=None):
@@ -564,9 +582,11 @@ def operation_states(device, config, policy=None):
         selected.add("read")
         if config.step_overrides.get("tail") != "off":
             selected.add("tail")
+    if config.surface_action == "skip":
+        selected.difference_update(surface_work.STAGES)
     # The fallback is part of the reviewed scope, not an unapproved operation
     # invented after a command fails. Explicit requests remain unconditional.
-    conditional_long = (config.self_test == "short" and "long" not in required
+    conditional_long = (config.surface_action != "skip" and config.self_test == "short" and "long" not in required
         and config.step_overrides.get("long", "auto") == "auto"
         and device.selftest_supported is True
         and (not policy.allowed_operations or "long" in policy.allowed_operations))
@@ -615,6 +635,10 @@ def operation_states(device, config, policy=None):
             reason = policy.blocked.get(spec.key, "Operation is outside the derived preservation scope")
         rows.append(models.Step(spec.key, spec.title, spec.effect in ("metadata", "payload", "deallocate", "detach"),
                          spec.key in required, spec.effect, spec.dependencies, state, reason, spec.handler or spec.key))
+        if spec.key in surface_work.STAGES and state == "ON" and (
+                config.surface_area != "full" or config.surface_cycles != 1 or config.surface_seconds):
+            rows[-1].title = "%s • %s • %s" % ({"read": "Logical read", "zero": "Zero write with persistence",
+                "compare": "Compare against zero"}[spec.key], config.surface_area, surface_work.budget(config))
         if spec.key == "long" and conditional_long and state == "ON":
             rows[-1].condition = "host-coverage-incomplete"
             rows[-1].title = "Extended self-test if no full host pass completes"
@@ -715,6 +739,13 @@ def approve_plan(device, config, policy=None, steps=None):
     policy = policy or derive_policy(device, config)
     rows = operation_states(device, config, policy)
     selected = [row for row in rows if row.state == "ON"]
+    keys = {row.key for row in selected}
+    necessary = {"read": {"read"}, "write": {"zero"}, "compare": {"zero", "compare"},
+                 "write-compare": {"zero", "compare"}}
+    if not necessary.get(config.surface_action, set()) <= keys:
+        raise runtime_errors.CheckError("Selected surface action is unavailable. Compare needs an approved zero write. Review the target and permitted steps.")
+    if "compare" in keys and config.surface_area != "full":
+        raise runtime_errors.CheckError("Zero comparison requires complete current persisted zero coverage. Choose full area.")
     if steps is not None and list(steps) != selected:
         raise runtime_errors.AuthorityConflict("The displayed procedure differs from current eligible operations")
     config.approved_plan_digest = plan_fingerprint(device, config, policy, selected)

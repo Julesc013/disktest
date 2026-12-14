@@ -434,6 +434,8 @@ def decision_facts(execution):
                 "coverage": out.coverage, "stages": out.stage_results, "findings": out.findings,
                 "counts": [out.read_bytes, out.written_bytes, out.compared_bytes,
                            out.persisted_bytes, out.full_written_bytes, out.full_compared_bytes]}
+    if getattr(out, "surface", None):
+        material["surface"] = out.surface
     if hasattr(execution, "qualification_sha256"):
         material["qualification_sha256"] = execution.qualification_sha256
     return hashlib.sha256(canonical(material)).hexdigest()
@@ -539,7 +541,7 @@ def commit_decision(history, execution, journals):
     if not journals or any(not item.closed_cleanly or item.failed for item in journals):
         raise runtime_errors.CheckError("A required journal has no synchronized closing receipt")
     result = result_model.outcome_assessment(out)
-    if result.disposition == "pass" and (not execution.evidence.current_post() or not out.final_observation.get("health_source_id")):
+    if result.disposition in ("pass", "pass-fast") and (not execution.evidence.current_post() or not out.final_observation.get("health_source_id")):
         raise runtime_errors.CheckError("Cannot commit acceptance without current final health")
     record = _proposal(history, execution)
     record["job_sha256"] = history.digest
@@ -1106,7 +1108,7 @@ def settings_record(report, now=None):
               for row in report["historical_stage_terminals"]]
     plan = [step["key"] for step in header["plan"]]
     clean = report["status"] == "closed"
-    status = ("running" if not clean else "finished" if result.get("disposition") == "pass"
+    status = ("running" if not clean else "finished" if result.get("disposition") in ("pass", "pass-fast")
               else "interrupted" if result.get("disposition") == "interrupted" else "stopped")
     # This is an in-memory adapter to the old settings validator, not a
     # fabricated legacy sidecar. The old log count asserts no synchronization

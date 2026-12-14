@@ -1,0 +1,82 @@
+"""Single host traversal scheduler. The existing handlers still own I/O."""
+import time
+
+from . import runtime_errors, surface_work
+
+
+class SurfaceSession:
+    def __init__(self, stage, config, runner, ui, ledger, device, fast):
+        self.runner, self.ui, self.ledger = runner, ui, ledger
+        self.fast = fast and stage == "read"
+        self.device, self.sample = device, config.sample_bytes
+        self.progress = surface_work.Progress(stage, config.surface_cycles, config.surface_seconds,
+                                              config.surface_area, self.active_clock)
+        self.full = False
+
+    def active_clock(self):
+        return time.monotonic() - self.runner.paused_seconds
+
+    def issues(self):
+        return tuple(row["summary"] for row in self.ledger.open_findings()) + tuple(self.ledger.open_notices())
+
+    def status(self):
+        p = self.progress
+        issues = self.issues()
+        grade = ("HOLD pending investigation" if issues else "FULL coverage earned" if self.full else
+                 "FAST possible" if self.fast else "Full proof pending")
+        return [("Surface", "%s • %s • cycle %d • %d completed of %s" % (
+                    p.stage, p.area, p.started, p.completed, p.cycles or "time only")),
+                ("Active time", "%.1f s%s" % (p.elapsed(), " / %d s" % p.seconds if p.seconds else "")),
+                ("Verified this cycle", "%d / %d bytes" % (p.credited, p.planned)),
+                ("Issues", "%d open%s" % (len(issues), " • " + str(issues[0]) if issues else "")),
+                ("Coverage", grade + " • final checks pending"),
+                ("Finish after", "cycle %d or earlier limit" % (p.stop_at or p.completed + 1))]
+
+    def request(self, choice):
+        p = self.progress
+        p.request(choice)
+        message = ("Finishing surface work after the current checkpoint settles." if choice == "finish" else
+                   "Finishing after cycle %d or the earlier time limit." % p.stop_at)
+        self.ui.say(message + " Remaining required checks will continue.")
+        self.ui.event("surface.control", p.snapshot(), "debug")
+
+    def summary(self, final=False):
+        p = self.progress
+        normal = p.summary_due(final)
+        if normal or not final:
+            self.ui.say("Surface %s • %d cycle%s completed • %.1f s active" % (
+                p.stage, p.completed, "" if p.completed == 1 else "s", p.elapsed()),
+                minimum="normal" if normal else "verbose")
+
+    def checkpoints(self, size, label):
+        p = self.progress
+        while not p.stopped():
+            intervals = surface_work.ranges(size, self.device.logical, p.area, p.completed + 1, self.sample)
+            if not p.begin(intervals):
+                break
+            finished = True
+            for number, (offset, length) in enumerate(intervals, 1):
+                if p.stopped():
+                    finished = False
+                    break
+                cursor = self.ledger.cycle_cursor()
+                if len(intervals) > 1:
+                    self.ui.event("surface.checkpoint", {"label": label, "index": number, "cycle": p.started,
+                        "count": len(intervals), "offset": offset, "length": length, "total": size}, "debug")
+                yield offset, length
+                p.credited += self.ledger.fresh_checkpoint(cursor, p.stage, offset, length)
+            if not finished:
+                break
+            if not p.complete():
+                # Retain the ordinary handler's incident and exact-gap checks.
+                p.reason = "unverified intervals"
+                return
+            self.full |= p.planned == size
+            self.ui.event("surface.cycle", p.snapshot(), "debug")
+            self.summary()
+            if self.issues():
+                p.reason = "open issues"
+                break
+        self.summary(final=True)
+        if not self.full:
+            raise runtime_errors.SurfaceFinished(p.reason or "shortened traversal")

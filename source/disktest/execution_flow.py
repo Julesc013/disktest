@@ -46,7 +46,7 @@ from . import result_model
 from . import runtime_errors
 from . import settings as settings_module
 from . import storage_state
-from . import surface_recovery
+from . import surface_recovery, surface_session
 from . import value_parsing
 from . import usage as usage_module
 
@@ -1185,6 +1185,10 @@ class Execution:
                                  dict(command_contracts.command_evidence(result), remedy="settled-surface-resume"))
 
     def surface_checkpoints(self, size, label):
+        session = getattr(self.runner, "surface_session", None)
+        if session is not None:
+            yield from session.checkpoints(size, label)
+            return
         ranges = command_builders.checkpoint_ranges(size, self.device.logical)
         for number, (offset, length) in enumerate(ranges, 1):
             if len(ranges) > 1:
@@ -2052,7 +2056,14 @@ class Execution:
             raise runtime_errors.CheckError("Registered operation has no callable executor: " + step.key)
         if step.key in ("zero", "read", "compare"):
             with self.surface_device_lock():
-                handler(*spec.arguments)
+                session = surface_session.SurfaceSession(step.key, self.config, self.runner, self.ui,
+                    self.evidence, self.device, plan_model.fast_allowed(self.device, self.base_config, self.policy))
+                self.runner.surface_session = session
+                try:
+                    handler(*spec.arguments)
+                finally:
+                    self.runner.surface_session = None
+                    self.outcome.surface[step.key] = session.progress.snapshot()
         else:
             handler(*spec.arguments)
 
@@ -2329,7 +2340,7 @@ class Execution:
     def next_work(self, **state):
         proved = {key for key in self.outcome.completed if ":" not in key}
         return pending_work.select(self.plan, self._stage_terminals, proved,
-            host_pass=self.evidence.completed_host_pass(), **state)
+            host_pass=self.evidence.completed_host_pass() or self.evidence.deliberate_finish(), **state)
 
     def observe_after_stop(self, interrupted, started):
         """Only an already admitted, settled target can receive an observation turn."""
@@ -2440,6 +2451,12 @@ class Execution:
             self.checkpoint_session()
             self.preflight()
             reviewed = {step.key: step for step in self.plan}
+            if self.base_config.surface_action == "skip":
+                for key in sorted(self.required_steps.intersection(("read", "zero", "compare"))):
+                    self.evidence.shorten(key, plan_model.fast_allowed(self.device, self.base_config, self.policy))
+                    self.outcome.skipped.append(key)
+                    self.outcome.surface[key] = {"stage": key, "completed": 0, "reason": "operator skip"}
+                self.ui.say("Extended surface test skipped. All other authorised checks remain scheduled.")
             if len(reviewed) != len(self.plan):
                 raise runtime_errors.SupervisionError("Duplicate approved operation identity")
             while True:
@@ -2459,10 +2476,12 @@ class Execution:
                     self.outcome.completed, self._diagnostic_scope, step.key != "remove" or self.evidence.current_post())
                 if decision.action == "not-needed":
                     if not (step.key == "long" and step.condition == "host-coverage-incomplete"
-                            and self.evidence.completed_host_pass()):
+                            and (self.evidence.completed_host_pass() or self.evidence.deliberate_finish())):
                         raise runtime_errors.SupervisionError("Unsupported omission of an approved operation")
-                    self.record_stage_terminal(step, "NOT NEEDED", reason="A complete host pass satisfies the conditional fallback")
-                    self.ui.text("Extended self-test not needed: a full host pass completed.", role="secondary")
+                    reason = ("A complete host pass satisfies the conditional fallback" if self.evidence.completed_host_pass()
+                              else "The operator deliberately shortened the surface test")
+                    self.record_stage_terminal(step, "NOT NEEDED", reason=reason)
+                    self.ui.text("Extended self-test not needed: " + reason + ".", role="secondary")
                     self.checkpoint_session()
                     continue
                 if decision.action == "blocked":
@@ -2489,6 +2508,16 @@ class Execution:
                 try:
                     self.record_stage_start(step)
                     self.run_operation(step)
+                except runtime_errors.SurfaceFinished as exc:
+                    self.evidence.shorten(step.key, plan_model.fast_allowed(self.device, self.base_config, self.policy))
+                    self.outcome.skipped.append(step.key)
+                    self.record_stage_terminal(step, "SHORTENED", stage_started, str(exc))
+                    if step.key == "zero":
+                        self.outcome.final_state = "Partial zero overwrite. Only recorded persisted ranges are credited."
+                    self.ui.say("Surface test ended at a settled checkpoint. Remaining checks continue. " + str(exc))
+                    active_step = None
+                    self.checkpoint_session()
+                    continue
                 except runtime_errors.SkipStep as exc:
                     self.outcome.skipped.append(step.key)
                     self.finding("operator", str(exc))
@@ -2891,7 +2920,7 @@ class Execution:
             return record.show(self.ui)
         out = self.outcome
         assessment = result_model.outcome_assessment(out)
-        role = 'success' if assessment.disposition == 'pass' else 'danger' if assessment.disposition in ('fail-drive', 'stopped-unsafe', 'failure') else 'warning'
+        role = 'success' if assessment.disposition in ('pass', 'pass-fast') else 'danger' if assessment.disposition in ('fail-drive', 'stopped-unsafe', 'failure') else 'warning'
         out.paused_seconds = getattr(self.runner, 'paused_seconds', 0.0)
         out.command_seconds = getattr(self.runner, 'command_seconds', 0.0)
         result, reason, next_action = reporting.result_guidance(

@@ -123,6 +123,10 @@ class ReviewRequired(CheckError):
     pass
 
 
+class SurfaceFinished(Exception):
+    """An intentional workload boundary, with no failed or abandoned worker."""
+
+
 class SkipStep(CheckError):
     """A deliberately skipped operation, never completed test evidence."""
     pass

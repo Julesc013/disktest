@@ -1139,9 +1139,10 @@ class UI:
     def panel(label, choices=(), default="", escape="back", show_choices=True, input_hint=""):
         labels = {"yes": "Yes", "no": "No", "options": "Options", "details": "Details",
                   "change": "Change drive", "help": "Help", "quit": "Quit", "back": "Back",
+                  "finish": "Finish surface now", "cycle": "Finish after cycle",
                   "skip": "Skip step", "limited": "Keep original scope", "preserve": "Preserve data", "classify": "Review classification", "0": "Back"}
         mnemonics = {"yes": "y", "no": "n", "options": "o", "details": "d", "change": "c",
-                     "help": "h", "quit": "q", "back": "b", "skip": "s", "preserve": "p", "classify": "k", "0": "0"}
+                     "finish": "f", "cycle": "e", "help": "h", "quit": "q", "back": "b", "skip": "s", "preserve": "p", "classify": "k", "0": "0"}
         actions = tuple(choice if isinstance(choice, UIAction) else UIAction(
             str(choice), labels.get(str(choice), str(choice).replace('_', ' ').capitalize()),
             mnemonics.get(str(choice), str(choice) if str(choice).isdigit() else "")) for choice in (choices or ()))

@@ -122,6 +122,11 @@ def result_guidance(device, config, policy, outcome, command_result=None, *, sim
             name = Path(command_result.argv[0]).name if command_result.argv else "native command"
             reason = excerpt[0] if excerpt else "%s failed with status %s" % (name, command_result.returncode)
     demo = "No real drive was tested. Review the simulated steps and evidence."
+    if disposition == "pass-fast":
+        return ("PASS · FAST", "Required samples, cleanup and final health passed. Full surface coverage was omitted.",
+                demo if simulated else "Use only for an order accepting FAST. No full-surface or erasure claim.")
+    if disposition == "hold":
+        return ("HOLD", reason, demo if simulated else "Keep the drive aside and review outstanding work.")
     if disposition == "pass":
         next_action = demo if simulated else "Return to stock once the work-order acceptance checks are complete."
         kind = assessment.pass_category
@@ -560,6 +565,7 @@ def _freeze_qualification(execution):
                       "work_order_checked": config.job_check == "yes",
                       "work_order_reference": config.order_ref,
                       "operation_states": copy.deepcopy(getattr(out, "operation_states", []))},
+        "surface": out.surface,
         "assessment": dict(dataclasses.asdict(assessment), public_verdict=assessment.public_verdict.value),
         "coverage": {"counts": counts, "intervals": ranges, "current_intervals": current_ranges,
                      "interval_semantics": "accepted historical phase coverage; current_intervals exclude superseded bytes",

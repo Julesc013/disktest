@@ -115,6 +115,9 @@ Use --preserve-data to restrict the plan to reads.""",
         settings_module.add_setting_argument(recovery, name)
 
     procedure.add_argument("--full-read-required", action="store_true", help="Require an additional full read on HDD; full compare satisfies this if selected")
+    from . import surface_work
+    for name in surface_work.FIELDS:
+        settings_module.add_setting_argument(procedure, name)
     procedure.add_argument("--full-compare", action="store_true", help="Add full zero readback/comparison to the ordinary HDD write; off by default")
     procedure.add_argument("--preserve-data", action="store_true", help="Restrict this proposal to diagnostics and qualified full read; no writes, firmware-test starts, discard or detach. Required work not performed remains missing.")
     settings_module.add_setting_argument(procedure, "read_engine", help_text="SSD fio read engine; auto prefers available libaio, otherwise psync; io_uring explicit")

@@ -137,6 +137,11 @@ class ProcedureSelections:
     step_parameters: Dict[str, Dict[str, Any]] = field(default_factory=dict)
     full_read_required: bool = False
     full_compare: bool = False
+    surface_action: str = "auto"
+    surface_area: str = "full"
+    surface_cycles: int = 1
+    surface_seconds: int = 0
+    surface_minimum: str = "fast"
     preserve_data: bool = False
     retries: int = 2
     fault_rounds: int = 10
@@ -274,6 +279,7 @@ MATERIAL_PARAMETER_FIELDS = (
     "read_depth", "discard", "remove", "watch_seconds", "stall_seconds",
     "cooldown_seconds", "brand", "platform", "target_system", "part_number",
     "full_read_required", "full_compare", "preserve_data",
+    "surface_action", "surface_area", "surface_cycles", "surface_seconds", "surface_minimum",
 )
 EXCEPTION_CONTEXT_FIELDS = ("profile", "full_write_required")
 

@@ -1,0 +1,139 @@
+"""Exercise the public procedure with the ordinary shared synthetic fixtures."""
+import unittest
+from unittest.mock import patch
+
+from disktest import execution_flow, plan_model, runtime_errors, settings, models
+from support.workflow import environment
+from support.worker_pty import PtySession
+
+
+class SurfaceProcedure(unittest.TestCase):
+    def run_case(self, profile="hpe-hdd", control=None, **options):
+        with patch("subprocess.Popen", side_effect=AssertionError("unexpected native process")):
+            flow = execution_flow.Execution(*environment(profile, **options))
+            if control:
+                read = flow.read_extent
+
+                def observe(*args, **kwargs):
+                    session = flow.runner.surface_session
+                    if session:
+                        control(session)
+                    return read(*args, **kwargs)
+                flow.read_extent = observe
+            out = flow.execute()
+            self.assertFalse(out.internal_errors, out.internal_errors)
+            self.assertIsNone(flow.runner.surface_session)
+            self.assertTrue(flow.evidence.current_post())
+            return out, flow
+
+    def test_skip_is_explicit_and_keeps_core(self):
+        for profile in ("hpe-hdd", "sata-hdd", "sata-ssd", "nvme-4kn"):
+            with self.subTest(profile=profile):
+                out, flow = self.run_case(profile, surface_action="skip")
+                self.assertEqual(out.disposition, "pass-fast")
+                self.assertEqual(out.assessment.exit_code, 5)
+                self.assertEqual(out.assessment.public_verdict.value, "PASS · FAST")
+                self.assertTrue({"prepare", "front", "filesystem", "teardown", "tail", "post"} <= set(out.completed))
+                self.assertFalse({"long", "read", "zero", "compare"}.intersection(out.completed))
+                self.assertFalse(flow.evidence.completed_host_pass())
+                self.assertEqual(out.surface["read"]["completed"], 0)
+
+    def test_full_minimum_and_incomplete_core_cannot_pass(self):
+        for opts in (dict(surface_minimum="full"), dict(full_read_required=True),
+                     dict(step_overrides={"tail": "off"}), dict(step_overrides={"front": "off"})):
+            with self.subTest(opts=opts):
+                out, _ = self.run_case(surface_action="skip", **opts)
+                self.assertEqual(out.disposition, "hold")
+                self.assertEqual(out.assessment.exit_code, 6)
+                self.assertTrue(out.required_missing)
+
+    def test_first_cycle_earns_full_and_no_extra_cycle_starts(self):
+        def finish(session):
+            self.assertEqual(session.progress.started, 1)
+            session.request("cycle")
+        out, _ = self.run_case(surface_cycles=4, control=finish)
+        self.assertEqual(out.disposition, "pass")
+        self.assertEqual(out.surface["read"]["completed"], 1)
+        self.assertEqual(out.surface["read"]["cycles"], 4)
+
+    def test_partial_finish_and_completed_repeat(self):
+        observed = []
+
+        def finish(session):
+            observed.append(dict(session.status()))
+            session.request("finish")
+        out, _ = self.run_case(surface_area="key", surface_cycles=4, control=finish)
+        self.assertEqual(out.disposition, "pass-fast")
+        self.assertEqual(out.surface["read"]["completed"], 0)
+        self.assertGreater(out.surface["read"]["cycle_bytes"], 0)
+        self.assertIn("FAST possible", observed[0]["Coverage"])
+        self.assertNotIn("long", out.completed)
+        self.assertNotIn("read", out.completed)
+
+    def test_sampled_cycle_does_not_claim_full_coverage(self):
+        for area in ("key", "distributed"):
+            with self.subTest(area=area):
+                out, flow = self.run_case(surface_area=area, surface_cycles=2)
+                self.assertEqual(out.disposition, "pass-fast")
+                self.assertFalse(flow.evidence.completed_host_pass())
+                self.assertEqual(out.surface["read"]["completed"], 2)
+
+    def test_same_procedure_for_multiple_full_actions(self):
+        for profile, action, required in (("sata-hdd", "read", ("read",)),
+                ("hpe-hdd", "write", ("zero",)), ("sata-hdd", "compare", ("zero", "compare")),
+                ("hpe-hdd", "write-compare", ("zero", "compare"))):
+            with self.subTest(profile=profile, action=action):
+                out, flow = self.run_case(profile, surface_action=action, surface_cycles=2)
+                self.assertEqual(out.disposition, "pass")
+                self.assertTrue(flow.evidence.completed_host_pass())
+                for key in required:
+                    self.assertEqual(out.surface[key]["completed"], 2)
+
+    def test_invalid_and_unapproved_selections(self):
+        for options in (dict(surface_seconds=0, surface_cycles=0), dict(surface_cycles=True),
+                        dict(surface_seconds=-1), dict(surface_action="skip", surface_area="key"),
+                        dict(surface_action="read", step_overrides={"zero": "on"})):
+            with self.assertRaises(runtime_errors.CheckError):
+                settings.validate_config(models.Config(**options))
+        for profile, action in (("sata-ssd", "write"), ("hpe-hdd", "compare")):
+            with self.assertRaises(runtime_errors.CheckError):
+                environment(profile, surface_action=action)
+        device, config, *_ = environment("hpe-hdd")
+        config.surface_cycles = 2
+        with self.assertRaises(runtime_errors.AuthorityConflict):
+            plan_model.validate_approved_plan(device, config)
+
+
+class SurfaceControls(unittest.TestCase):
+    def test_real_pty_keeps_the_owned_worker(self):
+        setup = """
+from types import SimpleNamespace
+from disktest.surface_session import SurfaceSession
+config = SimpleNamespace(sample_bytes=512, surface_area="full", surface_cycles=4, surface_seconds=7200)
+ledger = SimpleNamespace(open_findings=lambda: [], open_notices=lambda: [])
+r.surface_session = SurfaceSession("read", config, r, r.ui, ledger, None, True)
+p = r.surface_session.progress
+p.started, p.completed, p.planned = 2, 1, 4096
+r.surface_session.full = True
+"""
+        for answer, decision in (("cycle", "Finishing after cycle 2"), ("finish", "Finishing surface work")):
+            with self.subTest(answer=answer):
+                session = PtySession(self, mode="boundary", duration=20, timeout=25, setup=setup,
+                                     lock=True, controlled_release=True)
+                try:
+                    pid = session.ready()
+                    session.interrupt()
+                    session.wait("Resume this run")
+                    session.wait("Finish after cycle")
+                    for label in ("FULL coverage earned", "cycle 2", "1 completed of 4", "Active time",
+                                  "Issues", "Finish surface now", "PID %d" % pid):
+                        self.assertIn(label, " ".join(session.text.split()))
+                    session.answer(answer)
+                    session.wait(decision)
+                    session.wait("RESUME_CHECK_OK")
+                    session.release_marker.touch(mode=0o600, exist_ok=False)
+                    result = session.result()
+                    self.assertEqual(result["returncode"], 0)
+                    self.assertFalse(result["skipped"])
+                finally:
+                    session.close()

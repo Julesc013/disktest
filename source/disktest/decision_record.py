@@ -29,7 +29,7 @@ def verify(record):
             or result.get("verdict") != result_model.public_verdict(disposition).value
             or card.get("verdict") != result["verdict"]):
         raise runtime_errors.CheckError("Decision, display and exit status disagree")
-    if disposition == "pass" and post.get("state") != "current":
+    if disposition in ("pass", "pass-fast") and post.get("state") != "current":
         raise runtime_errors.CheckError("Acceptance lacks current final health")
     if post.get("state") == "current":
         source, material = post.get("source_sequence"), post.get("last_material_sequence")

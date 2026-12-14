@@ -50,6 +50,7 @@ class Outcome:
     session_failures: List[str] = field(default_factory=list)
     finalization_report: List[Dict[str, Any]] = field(default_factory=list)
     session_interrupted: bool = False
+    surface: Dict[str, Dict[str, Any]] = field(default_factory=dict)
 
 
 def merge_ranges(ranges, start, length, capacity):
@@ -107,6 +108,10 @@ class OutcomeAssessment:
 
 
 def public_verdict(disposition):
+    if disposition == 'pass-fast':
+        return Verdict.FAST
+    if disposition == 'hold':
+        return Verdict.HOLD
     if disposition == 'pass':
         return Verdict.PASS
     if disposition == 'fail-drive':
@@ -118,13 +123,15 @@ def public_verdict(disposition):
 
 class Verdict(str, Enum):
     PASS = 'PASS'
+    FAST = 'PASS · FAST'
+    HOLD = 'HOLD'
     FAIL = 'FAIL'
     STOP = 'STOP'
     ERROR = 'DISKTEST ERROR'
 
 
 DISPOSITION_EXITS = {
-    "pass": 0, "stop-diagnostics": 4, "stop-local": 4, "inventory": 4,
+    "pass": 0, "pass-fast": 5, "hold": 6, "stop-diagnostics": 4, "stop-local": 4, "inventory": 4,
     "interrupted": 130, "incomplete": 130,
     "error-incomplete": 3, "error-diagnostics": 3, "error-thermal": 3,
     "error-connection": 3, "limited": 3,

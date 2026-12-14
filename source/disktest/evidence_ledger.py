@@ -51,6 +51,8 @@ class EvidenceLedger:
         self._finding_views = []
         self._finding_by_view = {}
         self._warning_owners = {}
+        self._shortened = set()
+        self._fast_order = False
         self._ranges = {}
         self._stage_ranges = {}
         self._current_stage_ranges = {}
@@ -75,6 +77,38 @@ class EvidenceLedger:
     @property
     def generation(self):
         return len(self._effects)
+
+    def cycle_cursor(self):
+        return len(self._completions)
+
+    def fresh_checkpoint(self, cursor, step, offset, length):
+        """Use only accepted current fragments created for this traversal."""
+        kind = {"read": "read", "zero": "persist", "compare": "compare"}[step]
+        intervals = []
+        for row in self._completions[cursor:]:
+            if row["step"] == step and row["kind"] == kind:
+                for lo, hi in self._current_fragments.get(row["id"], ()):
+                    lo, hi = max(offset, lo), min(offset + length, hi)
+                    if lo < hi:
+                        intervals = result_model.merge_ranges(intervals, lo, hi - lo, self.capacity)
+        return result_model.coverage_bytes(intervals)
+
+    def shorten(self, step, permitted):
+        if step not in ("read", "compare", "zero"):
+            raise runtime_errors.CheckError("Only a host surface traversal can be shortened")
+        self._shortened.add(step)
+        self._fast_order = permitted and self._shortened == {"read"}
+
+    def deliberate_finish(self):
+        return bool(self._shortened) and not self.open_findings() and not self.open_notices()
+
+    def fast_ready(self):
+        # A deliberate omission is never itself evidence. Only an ordinary
+        # sampled order with independently proved core stages may use FAST.
+        core = ("baseline", "prepare", "front", "filesystem", "teardown", "tail", "post")
+        return (self.strict and self._fast_order and self.current_post()
+                and all(key in self._stages and not self._stages[key]["limited"] for key in core)
+                and not self.outcome.partial_io_unknown and self.deliberate_finish())
 
     def completed_host_pass(self):
         kinds = {"zero": ("write", "persist"), "read": ("read",), "compare": ("compare",)}
@@ -1055,6 +1089,9 @@ class EvidenceLedger:
     def assess(self, required, profile, transfer_required=False, intended_system_pending=()):
         self.publish_findings()
         missing = tuple(self.missing_requirements(required))
+        fast = missing == ("read",) and profile in ("hdd", "ssd") and self.fast_ready()
+        if fast:
+            missing = ()
         notices = tuple(self.open_notices())
         # Required system acceptance is retained in the assessment, but it is
         # distinct from a failed/incomplete local operation. Only a declared
@@ -1079,14 +1116,16 @@ class EvidenceLedger:
             verdict = ("STOP — DIAGNOSTICS ONLY" if transfer_required is True
                        else "DISKTEST ERROR — DIAGNOSTICS ONLY")
             disposition = "stop-diagnostics" if transfer_required is True else "error-diagnostics"
+        elif self._shortened and (missing or blocking_notices or findings or out.partial_io_unknown):
+            verdict, disposition = "HOLD — REQUIRED EVIDENCE OUTSTANDING", "hold"
         elif missing or blocking_notices or findings:
             verdict, disposition = "DISKTEST ERROR — INCOMPLETE", "error-incomplete"
         elif transfer_required is True:
             verdict, disposition = "STOP — LOCAL CHECKS COMPLETED", "stop-local"
         else:
-            verdict, disposition = "PASS — PROCEDURE COMPLETED", "pass"
+            verdict, disposition = (("PASS · FAST", "pass-fast") if fast else ("PASS — PROCEDURE COMPLETED", "pass"))
         category = ""
-        if disposition == "pass":
+        if disposition in ("pass", "pass-fast"):
             remedies = {event.get("evidence", {}).get("remedy") for row in self._findings
                         if row["state"] == "resolved" for event in row.get("events", [])}
             if "incident-local-remedy" in remedies:

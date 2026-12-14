@@ -141,6 +141,7 @@ class JobHistory:
                 "job_id": self.job_id,
                 "version": version.VERSION,
                 "decision_binding": "prepared-v1",
+                "previous_decision": config._retry_parent,
                 "segment_binding": "linked-v1",
                 "closure_reserve_bytes": history_segments.closure_bytes(RECORD_LIMIT) if self.reservation is not None else 0,
                 "source": provenance.source_identity(),

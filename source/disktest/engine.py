@@ -13,7 +13,7 @@ from . import journal as journal_store
 from . import admission
 from . import cli_schema
 from . import scenario_catalog
-from . import command_runner
+from . import command_runner, completion_actions, surface_work
 from . import control_state
 from . import disk_health
 from . import events as events_module
@@ -57,12 +57,23 @@ def finish_qualification_delivery(config, runner, ui):
     if (not config.interactive or not usable or getattr(runner, "active", None) is not None or
             getattr(runner, "stop_reason", "") or getattr(runner, "quit_confirmed", False) or ui.output_failed or ui.log_failed):
         return
-    actions = (terminal_ui.UIAction("done", "Done", "e"), terminal_ui.UIAction("details", "Details", "d"), terminal_ui.UIAction("save", "Save report", "s"))
+    outstanding = completion_actions.pending(execution)
+    actions = [terminal_ui.UIAction("done", "Done", "e"), terminal_ui.UIAction("details", "Details", "d"),
+               terminal_ui.UIAction("save", "Save report", "s"),
+               terminal_ui.UIAction("retry", "Retry outstanding work (%d)" % len(outstanding), "r")]
+    if "read" in outstanding:
+        actions.append(terminal_ui.UIAction("full", "Finish full coverage", "f"))
+    actions.append(terminal_ui.UIAction("new", "Start a new test", "n"))
     while True:
         try:
-            action = ui.question("Completed run", "done", ("done", "details", "save"),
-                actions=actions, aliases={"e": "done", "d": "details", "s": "save"}, escape_value="done", back_value="done",
-                help_text="Done exits with the recorded assessment. Details replays retained facts. Save writes a new optional qualification file; it cannot recreate unrecorded native output.")
+            action = ui.question("Completed run", "done", tuple(item.key for item in actions),
+                actions=tuple(actions), aliases={item.mnemonic: item.key for item in actions}, escape_value="done", back_value="done",
+                help_text="Done keeps the result. Retry reviews outstanding checks in a new attempt. New test returns to drive selection. Details and Save use retained evidence only.")
+            if action in ("retry", "full", "new"):
+                review = completion_actions.confirm(execution, runner, action, ui)
+                if review is not None:
+                    return review
+                continue
             if action == "done":
                 return
             if action == "details":
@@ -261,10 +272,10 @@ def change_target_session(config, ui, runner, probe, execution_started=False):
                      "hotplug_confirmed", "slot", "remove", "exceptions", "accept_optional_smart_gap",
                      "step_overrides", "step_parameters", "approved_plan_digest", "tool_snapshot", "tool_features",
                      "_classification_review")
-    for name in target_fields + tuple(field.name for field in dataclasses.fields(config) if field.name.startswith("expect_")):
+    for name in target_fields + surface_work.FIELDS + ("_retry_parent",) + tuple(field.name for field in dataclasses.fields(config) if field.name.startswith("expect_")):
         setattr(config, name, copy.deepcopy(getattr(defaults, name)))
     config._selection_origins = {name: origin for name, origin in config._selection_origins.items()
-                                 if not name.startswith("step.")}
+                                 if not name.startswith("step.") and name not in surface_work.FIELDS}
     config._exception_activation = {}
     config._order_ref_prompted = False
     config._default_log_deferred = False
@@ -662,6 +673,14 @@ def _run_main(argv=None, ui=None):
                 device = probe.discover(config.device, verbose=True)
                 control_state._raise_if_session_stopped(runner)
                 operator_review.check_target_selection(device, selected)
+                followup = getattr(ui, "attempt_review", None)
+                if followup and followup.parent:
+                    followup.check(device, config)
+                    if not config._retry_parent:
+                        config = followup.apply(device, config)
+                        ui.field("Previous decision", followup.parent)
+                        ui.field("Retry review", ", ".join(followup.outstanding))
+                        ui.text("Fresh attempt. Earlier evidence is historical only. Recheck the complete plan before Start.")
                 log_backing.verify_selected_log_backing(ui, device, simulated=runner.simulated)
                 if draft_device is not None and draft_device.identity() != device.identity():
                     # Same pathname can now refer to different media. Settle
@@ -696,7 +715,8 @@ def _run_main(argv=None, ui=None):
                 settings_module.validate_config(config, device)
                 admission.expect_identity(device, config)
                 config = review_recording(config, device, probe, ui, runner)
-                config = offer_session_recovery(config, device, runner, ui, recover_path)
+                if not config._retry_parent:
+                    config = offer_session_recovery(config, device, runner, ui, recover_path)
                 recover_path = ""
                 displayed_review = None
                 offered_exceptions = set()
@@ -894,6 +914,9 @@ def _run_main(argv=None, ui=None):
                               role="warning", target="%s | %s" % (device.path, device.serial or device.wwn or "unverified"),
                               next_command=["sudo", "/usr/local/bin/disktest"] + arguments)
                     return 2
+                if followup and followup.parent:
+                    followup.check(device, config)
+                    config._retry_parent = followup.parent
                 plan_model.approve_plan(device, config, policy, plan)
                 ui.text("Approved: the reviewed procedure for this target.", role="strong", minimum="concise")
                 ui.record("Approved plan SHA256: " + config.approved_plan_digest + "\n", "debug")
@@ -1001,10 +1024,24 @@ def _run_main(argv=None, ui=None):
 
 
 def _main(argv=None):
+    """Close all writers and actors before beginning each separate invocation."""
+    followup = None
+    while True:
+        result = _attempt(argv, followup)
+        if not isinstance(result, completion_actions.Review):
+            return result
+        followup, argv = result, list(result.arguments)
+        if control_state.CONTROL_ACTIVE:
+            control_state.CONTROL_MAILBOX = control_state.ControlMailbox()
+
+
+def _attempt(argv=None, followup=None):
     """Finalize the current target's log after explicit session transitions."""
     log = journal_store.EvidenceLog()
     internal = journal_store.EvidenceLog(level='debug', role='internal-debug')
     ui = terminal_ui.UI(log=log, internal_log=internal)
+    ui.attempt_review = followup
+    next_review = None
     code = 2
     pending = None
     try:
@@ -1099,7 +1136,7 @@ def _main(argv=None):
                     prepared, decision_id=execution.decision["decision_id"])
                 ui.defer_result = False
                 ui.result(**execution.decision["card"], decision_id=execution.decision["decision_id"])
-                finish_qualification_delivery(config, runner, ui)
+                next_review = finish_qualification_delivery(config, runner, ui)
             except (runtime_errors.CheckError, OSError, ValueError, KeyboardInterrupt) as exc:
                 failed = True
                 ui._fallback("RESULT FINALIZATION FAILED: " + str(exc) + "\n")
@@ -1136,7 +1173,7 @@ def _main(argv=None):
             except (OSError, ValueError):
                 code = 2
                 ui._fallback("Control terminal could not be closed cleanly.\n")
-    return code
+    return next_review if next_review is not None and not failed and code != 2 else code
 
 
 def main(argv=None):

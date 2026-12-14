@@ -19,7 +19,15 @@ def change(history, execution, journals):
     role, damage = sys.argv[2:4]
     entry = history.file if role == 'history' else next(j for j in journals if j.role == role)
     path = pathlib.Path(entry.path)
-    if damage == 'lost':
+    if damage == 'late-loss':
+        verify = job_history._verify_closed_input
+        def dropped(item, identity):
+            value = verify(item, identity)
+            if item is history.file:
+                path.unlink()
+            return value
+        job_history._verify_closed_input = dropped
+    elif damage == 'lost':
         path.unlink()
     elif damage == 'corrupt':
         with path.open('r+b') as file:
@@ -41,7 +49,7 @@ with patch.object(job_history, 'commit_decision', change):
 class PublicationInputs(unittest.TestCase):
     def test_closed_prefix_must_still_exist_match_and_be_owned_at_publication(self):
         for role in ("history", "internal-debug", "operator"):
-            for damage in ("lost", "corrupt", "replace"):
+            for damage in ("lost", "corrupt", "replace", "late-loss"):
                 with self.subTest(role=role, damage=damage), tempfile.TemporaryDirectory() as directory:
                     root = Path(directory)
                     report = root / "optional.json"

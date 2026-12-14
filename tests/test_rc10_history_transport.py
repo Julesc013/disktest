@@ -178,6 +178,7 @@ class DurableTransportTests(unittest.TestCase):
         history.identity = {"uid": os.geteuid(), "home": str(self.root.parent)}
         history.device = object()
         history.runner = types.SimpleNamespace(simulated=True, blocked_reason='')
+        history.boot_id = job_history._boot_id(True)
         history.ui = types.SimpleNamespace(log_failed=False, _fallback=lambda text: None)
         stream = events.EventStream()
         event = stream.emit('command.start', {'argv': ['synthetic-owned']}, command_id='C-INTENT')
@@ -186,6 +187,7 @@ class DurableTransportTests(unittest.TestCase):
     def inactive_capacity(self, blocks, inodes):
         history, event = self.intent_history()
         history.runner.simulated = False  # Only exercise the real pre-append capacity branch.
+        history.boot_id = job_history._boot_id(False)
         space = types.SimpleNamespace(f_bavail=blocks, f_frsize=4096, f_favail=inodes, f_files=1000)
         with mock.patch.object(log_backing, "log_directory_guard", return_value={"volatile": False}), \
                 mock.patch.object(os, "fstatvfs", return_value=space):
@@ -209,6 +211,15 @@ class DurableTransportTests(unittest.TestCase):
                             history_segments.check_capacity(space, 4096, 777, actors)
                     else:
                         history_segments.check_capacity(space, 4096, 777, actors)
+
+    def test_changed_boot_blocks_a_new_intent_before_any_write(self):
+        history, event = self.intent_history()
+        with mock.patch.object(job_history, "_boot_id", return_value="other-boot"), \
+                self.assertRaisesRegex(runtime_errors.CheckError, "Boot identity"):
+            history.accept_event(event)
+        self.assertEqual(self.path.read_bytes(), b"")
+        self.assertFalse(history.enabled or history.commands)
+        self.assertTrue(history.runner.blocked_reason)
 
     def test_two_records_cannot_cover_pending_work_post_and_decision(self):
         self.inactive_capacity(2 * job_history.RECORD_LIMIT // 4096, 1000)
@@ -244,6 +255,7 @@ class DurableTransportTests(unittest.TestCase):
     def test_native_style_directory_guard_is_supervised_before_verified_append(self):
         history, event = self.intent_history()
         history.runner.simulated = False
+        history.boot_id = job_history._boot_id(False)
         observed = self.root / 'guard-ran-in-owned-helper'
         def directory_guard(*args, **kwargs):
             # The fixture supplies only backing observation; actual guard

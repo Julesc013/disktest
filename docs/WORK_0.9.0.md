@@ -1,5 +1,11 @@
 # DiskTest 0.9.0 development and crash-recovery checkpoint
 
+## 14 December 2026 AEDT — continuity through the last evidence check
+
+**T10-47, T10-56 and T10-57.** [b7b1d5a2](https://github.com/Julesc013/disktest/commit/b7b1d5a22acb9f719e45a8af75d7acfbc38b3436) reproduced two exit-zero PASS results under injected changes. An earlier part disappeared while the final input was checked, or the boot identity changed before publication. The third control, space exhaustion at close, already withheld the decision. The active writer now verifies its original boot before further admission and publication. The verifier rechecks all part identities and the mandatory journal metadata after the content checks. The ordered part digest takes constant space. On Linux Python 3.12.16, repeated copies of one stat record at 1, 1,000 and 100,000 updates used 637, 693 and 685 peak traced bytes for the index alone. This does not bound the other replay indexes or prevent subsequent edits by the owner.
+
+**Evidence.** All 64 methods passed in `test_history_segments test_history_reservation test_rc10_job_finalization test_rc10_history_serialization test_rc10_history_transport test_rc10_history_inspection test_history_custody test_commit_inputs test_batch_handover test_shift_clock test_shift_receipts`. These are simulated boot and storage failures with private regular files. Repeat the full workflow and independent review against the exact source before sealing.
+
 ## 14 December 2026 AEDT — active recovery guidance
 
 **T10-34, T10-44 and T10-59.** [a7853f69](https://github.com/Julesc013/disktest/commit/a7853f69d60bdd3f981d925868d7a65690f09f0d) captured three stale Ctrl+C contexts. The screen now follows the incident transition for the active stage, hides an exhausted timer and drops old instructions when moving to final health. The original incident remains in evidence. All 66 methods passed in `test_read_continuation test_rc10_ui test_session_085 test_rc10_local_remedy test_incident_turns test_incident_windows test_deferred_reads test_empty_read_stage test_read_subdivision`.

@@ -50,7 +50,8 @@
 - [ ] Replace forward-only scheduling, verify every reachable stage after failure, and prove final health is fresh before any terminal result. Keep stricter effect and custody rules.
 - [x] T10-55–56 · Preserve incident ownership and merged ceilings, repeat checks after Ask, roll job history before per-file limits and verify the chain before release of a result.
 - [x] T10-56 · Reserve independent job closure space before admitting live work. Check simultaneous allocations, sparse allocation, ENOSPC and descriptor release.
-- [ ] T10-56 · Exercise competing writers during actual close, bounded replay indexes, boot changes and independent journal limits.
+- [x] T10-56–57 · Keep the segment identity index bounded. Withhold publication on late loss of a predecessor or journal, a boot identity change and injected space exhaustion at close.
+- [ ] T10-56 · Extend memory bounds to command and interval indexes. Check competing storage writers and independent journal limits during sustained work.
 - [ ] Exercise T10-47–49 and T10-55–58 across durable effects, one committed result, UI, capacity, deadlines, long shifts and controller contention. Investigate every production error and retain its prevention test.
 - [ ] Apply T10-50 in [release order](docs/0.9.0/rc10/README.md#implementation-and-release-order). Review and seal, verify the exact candidate and its downloads, then do the physical workshop pilot before stable.
 

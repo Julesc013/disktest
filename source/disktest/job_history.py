@@ -113,6 +113,7 @@ class JobHistory:
         if not config.approved_plan_digest:
             raise runtime_errors.CheckError("Job state requires the currently reviewed plan")
         try:
+            self.boot_id = _boot_id(runner.simulated)
             journal_setup.open_protected_log(self.file, self.path, self.identity, runner,
                                              device, prepare=True, persistent=True)
             directory_info = os.fstat(self.file.directory_fd)
@@ -151,7 +152,7 @@ class JobHistory:
                 "simulated": bool(runner.simulated),
                 "created_unix": time.time(),
                 "clock_origin_monotonic": self.ui.events.started_monotonic,
-                "boot_id": _boot_id(runner.simulated),
+                "boot_id": self.boot_id,
                 "authority_reusable": False,
                 "coverage_reusable": False,
             })
@@ -268,6 +269,8 @@ class JobHistory:
             self._synced_sequence = self.sequence
 
     def _verified_directory(self, fd, info):
+        if _boot_id(self.runner.simulated) != self.boot_id:
+            raise runtime_errors.CheckError("Boot identity changed during the active job")
         forbidden = 0o022 if Path(self.path).parent == Path(self.identity["home"]) else 0o077
         if (info.st_uid != self.identity["uid"] or stat.S_IMODE(info.st_mode) & forbidden
                 or (info.st_dev, info.st_ino) != self.parent_identity):
@@ -517,6 +520,7 @@ def _verify_closed_input(item, identity):
                     or history_segments.fingerprint(current) != history_segments.fingerprint(info)
                     or os.readlink("/proc/self/fd/" + str(parent)) != str(path.parent)):
                 raise runtime_errors.CheckError("Closed evidence changed before decision")
+            return history_segments.fingerprint(current)
         finally:
             os.close(pin)
     finally:
@@ -553,13 +557,23 @@ def commit_decision(history, execution, journals):
     identity = history.identity
 
     def verify_inputs():
-        for item in (*journals, history.file):
-            _verify_closed_input(item, identity)
+        # Recheck the first file after reading the last. Hashing the other
+        # mandatory logs can take appreciable time on a busy workstation.
+        checked = [(Path(item.path), _verify_closed_input(item, identity)) for item in (*journals, history.file)]
+        for name, expected in checked:
+            directory = destinations.open_verified_parent(name, identity, strict=False)
+            try:
+                current = os.stat(name.name, dir_fd=directory, follow_symlinks=False)
+                if history_segments.fingerprint(current) != expected:
+                    raise runtime_errors.CheckError("Mandatory evidence changed while verifying the job")
+            finally:
+                os.close(directory)
 
     def publish():
+        segments = history_segments.SegmentIndex()
         if history._part:
             prefix = inspect_job(history.path, identity, device=history.device,
-                                 simulated=history.runner.simulated, include_sample=False)
+                                 simulated=history.runner.simulated, include_sample=False, segment_index=segments)
             if (prefix["last_sha256"] != history.digest or prefix["torn_tail"]
                     or prefix["segments_verified"] != history._part + 1 or not prefix["closure"]):
                 raise runtime_errors.CheckError("Job history handover is incomplete")
@@ -576,6 +590,8 @@ def commit_decision(history, execution, journals):
             if _read_decision(parent, staged.filename, identity, header, history.digest, history.prepared_sha256) != record:
                 raise runtime_errors.CheckError("Staged decision verification failed")
             verify_inputs()
+            history._verified_directory(parent, os.fstat(parent))
+            segments.verify(parent, Path(history.path).name)
             # Never replace an existing decision. A double link is incomplete
             # until the temporary name is gone and the directory is durable.
             os.link(staged.filename, path.name, src_dir_fd=parent, dst_dir_fd=parent, follow_symlinks=False)
@@ -878,7 +894,8 @@ class HistoricalCoverage:
         return output
 
 
-def inspect_job(path, identity, *, device=None, simulated=False, include_sample=True, scan_budget=None):
+def inspect_job(path, identity, *, device=None, simulated=False, include_sample=True, scan_budget=None,
+                segment_index=None):
     """Check a single private record using held no-follow descriptors.
 
     A torn final record is reported as incomplete. Other corruption is a
@@ -910,7 +927,7 @@ def inspect_job(path, identity, *, device=None, simulated=False, include_sample=
             mutation_attempted = False
             updated_unix = 0
             with history_segments.Reader(parent, path.name, fd, identity["uid"], FILE_LIMIT,
-                                         RECORD_COUNT_LIMIT, scan_budget) as stream:
+                                         RECORD_COUNT_LIMIT, scan_budget, segment_index) as stream:
                 while True:
                     raw = stream.readline(RECORD_LIMIT + 1)
                     if not raw:
@@ -1046,7 +1063,7 @@ def inspect_job(path, identity, *, device=None, simulated=False, include_sample=
             return {"schema_version": SCHEMA, "report_type": "historical_job_inspection",
                     "job_id": header["job_id"], "path": str(path),
                     "status": "closed" if clean else "incomplete",
-                    "records_verified": sequence, "segments_verified": len(stream.names), "last_sha256": digest,
+                    "records_verified": sequence, "segments_verified": stream.index.count, "last_sha256": digest,
                     "torn_tail": torn, "header": header, "closure": closure, "decision": decision,
                     "updated_unix": updated_unix, "bytes_verified": verified_bytes,
                     "historical_stage_terminals": stage_terminals, "active_stage": active_stage,

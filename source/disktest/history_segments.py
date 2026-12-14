@@ -1,4 +1,5 @@
 """Stream a single verified history across private, ordered sibling files."""
+import hashlib
 import os
 from pathlib import Path
 import stat
@@ -59,16 +60,42 @@ def fingerprint(info):
             info.st_nlink, info.st_uid, info.st_gid, info.st_mode)
 
 
+class SegmentIndex:
+    """Fixed-size record of file identities in deterministic chain order.
+
+    The content hash chain is checked by the job parser. This second digest
+    catches changes to previously read files without keeping their paths or
+    open descriptors in memory. No digest from the job itself is trusted.
+    """
+    def __init__(self):
+        self.count = 0
+        self._digest = hashlib.sha256()
+
+    def append(self, info):
+        self._digest.update((str(fingerprint(info)) + "\n").encode("ascii"))
+        self.count += 1
+
+    def verify(self, parent, root):
+        current = SegmentIndex()
+        for index in range(self.count):
+            name = part_name(root, index) if index else root
+            current.append(os.stat(name, dir_fd=parent, follow_symlinks=False))
+        if current._digest.digest() != self._digest.digest():
+            raise runtime_errors.CheckError("Job history changed during inspection")
+
+
 class Reader:
     """Keep one stream open, then recheck every named file before returning."""
 
-    def __init__(self, parent, root, first, uid, file_limit, count_limit, scan_budget):
+    def __init__(self, parent, root, first, uid, file_limit, count_limit, scan_budget, index=None):
         self.parent, self.root, self.uid = parent, root, uid
         self.file_limit, self.count_limit, self.scan_budget = file_limit, count_limit, scan_budget
-        self.names = []
-        self._start(root, os.dup(first))
+        self.index = SegmentIndex() if index is None else index
+        if self.index.count:
+            raise runtime_errors.CheckError("Job history needs a fresh segment index")
+        self._start(os.dup(first))
 
-    def _start(self, name, fd):
+    def _start(self, fd):
         try:
             info = os.fstat(fd)
             if (not stat.S_ISREG(info.st_mode) or info.st_uid != self.uid or info.st_nlink != 1
@@ -78,7 +105,7 @@ class Reader:
                 if info.st_size > self.scan_budget:
                     raise runtime_errors.CheckError("Automatic history scan bound reached. Inspect this job explicitly.")
                 self.scan_budget -= info.st_size
-            self.names.append((name, fingerprint(info)))
+            self.index.append(info)
             self.count = 0
             self.file = os.fdopen(fd, "rb")
         except BaseException:
@@ -94,7 +121,7 @@ class Reader:
         return raw
 
     def advance(self, payload, job_id):
-        index = len(self.names)
+        index = self.index.count
         if (type(payload.get("next_segment")) is not int or payload["next_segment"] != index
                 or payload.get("job_id") != job_id or self.file.read(1)):
             raise runtime_errors.CheckError("Job segment ordering or boundary differs")
@@ -104,7 +131,7 @@ class Reader:
             fd = os.open(name, os.O_RDONLY | os.O_NOFOLLOW | os.O_CLOEXEC | os.O_NONBLOCK, dir_fd=self.parent)
         except OSError as exc:
             raise runtime_errors.CheckError("Missing or invalid history segment %d" % index) from exc
-        self._start(name, fd)
+        self._start(fd)
 
     def __enter__(self):
         return self
@@ -112,7 +139,4 @@ class Reader:
     def __exit__(self, kind, value, trace):
         self.file.close()
         if kind is None:
-            for name, original in self.names:
-                current = os.stat(name, dir_fd=self.parent, follow_symlinks=False)
-                if fingerprint(current) != original:
-                    raise runtime_errors.CheckError("Job history changed during inspection")
+            self.index.verify(self.parent, self.root)

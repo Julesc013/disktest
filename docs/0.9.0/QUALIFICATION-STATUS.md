@@ -2,7 +2,7 @@
 
 ## RC10 software integration · 14 December 2026 AEDT
 
-Use [Revision 3 and the acceptance register](rc10/README.md#acceptance-register), [current work](../WORK_0.9.0.md) and the [release checklist](../../TODO.md). Previous qualification records apply only to their recorded source. The [publication register](rc5/RELEASE-READINESS.json) is open.
+Use [Revision 3 and the acceptance register](rc10/README.md#acceptance-register), [current work](../WORK_0.9.0.md) and the [release checklist](../../TODO.md). Previous qualification records apply only to their recorded source. The [independent software reviews](rc10/reviewed-gates/) cover the tested runtime. Check the [publication register](rc5/RELEASE-READINESS.json) against the exact seal commit.
 
 | Decision | Current position |
 | --- | --- |

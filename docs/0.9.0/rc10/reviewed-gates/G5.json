@@ -1,0 +1,31 @@
+{
+  "schema": 1,
+  "document_type": "disktest-release-readiness-evidence",
+  "version": "0.9.0-rc.10",
+  "runtime_tree_sha256": "bcb3436be94fa765e33dd6ce63310b918968871d399c684700c911f193589681",
+  "gate": "R5-G5",
+  "status": "passed",
+  "summary": "Independent read-only software prerelease review of 1d686faf144eb4bbb35c9123eea1462dc9b948bd. Approval and controls. Reviewed work orders, No-default approval, target and erase warnings, changed plans, paused and continuing workers. Rechecked 1,320 transcript, 1,128 startup and 121 control artifact hashes.",
+  "evidence_refs": [
+    {
+      "reference": "Private DiskTest-RC10-1d686faf-Evidence.zip / tests/terminal.json",
+      "sha256": "0f941a02d130df367c2c525f52cd2adb3d1f6598f9a3bef0fd6331d990ac8520"
+    },
+    {
+      "reference": "Private DiskTest-RC10-1d686faf-Evidence.zip / screens/startup.json",
+      "sha256": "66bd967ee85147bfc517c6e87c0b340ce978e953fa407e917097961976d47069"
+    },
+    {
+      "reference": "Private DiskTest-RC10-1d686faf-Evidence.zip / screens/control.json",
+      "sha256": "66c8fb6cdb3a3729ff37910271f454bce19772c4f0a04ab2e1f5becdc4b54fb0"
+    },
+    {
+      "reference": "Private DiskTest-RC10-1d686faf-Evidence.zip / screens/transcripts.json",
+      "sha256": "2cf5d4b455c0c07a8e955aab973b9389c81f1594b3e03710a03ecfc111b47351"
+    },
+    {
+      "reference": "https://github.com/Julesc013/disktest/actions/runs/49215309249/artifacts/16719442317",
+      "sha256": "040fb634aaef31bf925ffc3b52370cab3e79cdfc54cbe0a62ce923cf8af3bb0e"
+    }
+  ]
+}

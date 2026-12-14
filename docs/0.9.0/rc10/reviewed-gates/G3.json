@@ -1,0 +1,27 @@
+{
+  "schema": 1,
+  "document_type": "disktest-release-readiness-evidence",
+  "version": "0.9.0-rc.10",
+  "runtime_tree_sha256": "bcb3436be94fa765e33dd6ce63310b918968871d399c684700c911f193589681",
+  "gate": "R5-G3",
+  "status": "passed",
+  "summary": "Independent read-only software prerelease review of 1d686faf144eb4bbb35c9123eea1462dc9b948bd. Identity and admission. Checked 303 methods and 1,280 partial SCSI sense variants. None established idle. Restricted profiles withheld PASS. The physical cause of correlated SAS counter changes remains unknown.",
+  "evidence_refs": [
+    {
+      "reference": "Private DiskTest-RC10-1d686faf-Evidence.zip / tests/suite.json",
+      "sha256": "b120d3bac0ec7e23a6093c7f1e672758735baa2f6f4714322348426616ed2ab1"
+    },
+    {
+      "reference": "Private DiskTest-RC10-1d686faf-Evidence.zip / faults/counters.jsonl",
+      "sha256": "8ef1046c06834f787a5fad103f37776ed7223cd630ecb7912052a97b581b8e51"
+    },
+    {
+      "reference": "Private DiskTest-RC10-1d686faf-Evidence.zip / tests/cli.json",
+      "sha256": "40b30ea9a3f541f7522c03b7ea87c6c7ce5d1b39c6e10d6be5e2c7a392ed2d16"
+    },
+    {
+      "reference": "https://github.com/Julesc013/disktest/actions/runs/49215309249/artifacts/16719442317",
+      "sha256": "040fb634aaef31bf925ffc3b52370cab3e79cdfc54cbe0a62ce923cf8af3bb0e"
+    }
+  ]
+}

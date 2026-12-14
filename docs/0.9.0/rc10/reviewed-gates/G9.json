@@ -1,0 +1,27 @@
+{
+  "schema": 1,
+  "document_type": "disktest-release-readiness-evidence",
+  "version": "0.9.0-rc.10",
+  "runtime_tree_sha256": "bcb3436be94fa765e33dd6ce63310b918968871d399c684700c911f193589681",
+  "gate": "R5-G9",
+  "status": "passed",
+  "summary": "Independent read-only software prerelease review of 1d686faf144eb4bbb35c9123eea1462dc9b948bd. Terminal and guides. Checked instructions and captured decisions, all four manifests, 904 route hashes, 82 screen contracts and 436 bindings across 131 startup, 19 control and 147 route sessions. Novice comprehension remains a workshop question.",
+  "evidence_refs": [
+    {
+      "reference": "Private DiskTest-RC10-1d686faf-Evidence.zip / tests/terminal.json",
+      "sha256": "0f941a02d130df367c2c525f52cd2adb3d1f6598f9a3bef0fd6331d990ac8520"
+    },
+    {
+      "reference": "Private DiskTest-RC10-1d686faf-Evidence.zip / screens/route.json",
+      "sha256": "1484b47b3f65ad81edc7301a3ff6b7f07564bf669237443015dbe16b4129295a"
+    },
+    {
+      "reference": "Private DiskTest-RC10-1d686faf-Evidence.zip / tests/shortcuts.json",
+      "sha256": "6e94cf487e22fb343254ec9bc51ffbfa4e1936da078f3240c67d78045e7abb52"
+    },
+    {
+      "reference": "https://github.com/Julesc013/disktest/actions/runs/49215309249/artifacts/16719442317",
+      "sha256": "040fb634aaef31bf925ffc3b52370cab3e79cdfc54cbe0a62ce923cf8af3bb0e"
+    }
+  ]
+}

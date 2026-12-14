@@ -1,0 +1,39 @@
+{
+  "schema": 1,
+  "document_type": "disktest-release-readiness-evidence",
+  "version": "0.9.0-rc.10",
+  "runtime_tree_sha256": "bcb3436be94fa765e33dd6ce63310b918968871d399c684700c911f193589681",
+  "gate": "R5-G8",
+  "status": "passed",
+  "summary": "Independent read-only software prerelease review of 1d686faf144eb4bbb35c9123eea1462dc9b948bd. Integration. Verified five paired RC9 comparisons, 67 native checks, nine queue scenarios and 11 stress cases. The measured exercise covered 168 simulated jobs over 1,201.393 seconds including idle intervals. Twelve and 63 hours were virtual clock cases only. Real long-duration mixed faults, hardware load and operator acceptance remain unqualified. All 14 earlier local fio skips passed in a separate native run.",
+  "evidence_refs": [
+    {
+      "reference": "Private DiskTest-RC10-1d686faf-Evidence.zip / load/performance.json",
+      "sha256": "1ba15762a181cba141ec1652bdd49d50d6f6cc7244e23fb2017528b5592f6e2f"
+    },
+    {
+      "reference": "Private DiskTest-RC10-1d686faf-Evidence.zip / load/inspected.json",
+      "sha256": "b95883940bf4088fa30cd6a5044034f502d764e855e2accc6da26cde1d7f7bdb"
+    },
+    {
+      "reference": "Private DiskTest-RC10-1d686faf-Evidence.zip / load/pressure.jsonl",
+      "sha256": "2ea4036048784cbe67b63dcd89bbde4ab355e062c8e662b42a7b40a3d0f6166c"
+    },
+    {
+      "reference": "Private DiskTest-RC10-1d686faf-Evidence.zip / load/stress.json",
+      "sha256": "1d29e93a2f75b4ef137c791d3dd59a7074edf3f4fd192ef4636543292f0a0e5d"
+    },
+    {
+      "reference": "Private DiskTest-RC10-1d686faf-Evidence.zip / hosted/native-checks.json",
+      "sha256": "4a30bdb365163246db378efef280653e324d1437ae8318832c6b342e87e7242c"
+    },
+    {
+      "reference": "https://github.com/Julesc013/disktest/actions/runs/49215309249/artifacts/16719442317",
+      "sha256": "040fb634aaef31bf925ffc3b52370cab3e79cdfc54cbe0a62ce923cf8af3bb0e"
+    },
+    {
+      "reference": "docs/0.9.0/rc10/reviewed-gates/fio-local.txt",
+      "sha256": "1d1811e1e1345b81a90d8c0ae47e58399ac7c74d3b0fa64c0d1e489ff65d13aa"
+    }
+  ]
+}

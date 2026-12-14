@@ -1,4 +1,4 @@
-RC10 is a corrective workshop evaluation candidate following the recorded RC9 field rejection. Its publication is conditional on the required source-bound software and delivery gates. This development draft does not claim that those gates or physical/operator qualification have passed.
+RC10 is a corrective workshop evaluation candidate following the recorded RC9 field rejection. Use the simulator first. A real procedure can erase data. Restrict workshop trials to authorized expendable drives.
 
 ### Scope and evidence
 
@@ -38,4 +38,4 @@ Use a deliberately selected archive known from an independently trusted source a
 
 ### Acceptance status
 
-The [engineering review](0.9.0/rc10/SOFTWARE-REVIEW-2026-12-13.md) describes the software tests, corrections and known limits. The current development input still requires an independent review of the nine release gates and verification of the sealed source before publication. Physical media behaviour, controller and power-loss recovery, unassisted operator use and company acceptance must be evaluated on the delivered candidate before stable. A synthetic PASS does not qualify a real drive.
+The [engineering review](0.9.0/rc10/SOFTWARE-REVIEW-2026-12-13.md) describes the software tests, corrections and known limits. The [nine software reviews](0.9.0/rc10/reviewed-gates/) cover controlled prerelease only. The measured exercise ran 168 simulated jobs in 1,201 seconds including idle intervals. The 12-hour and 63-hour cases used virtual clocks. Physical media behaviour, controller and power-loss recovery, unassisted operator use and company acceptance must be evaluated on the delivered candidate before stable. A synthetic PASS does not qualify a real drive.

@@ -1,0 +1,39 @@
+{
+  "schema": 1,
+  "document_type": "disktest-release-readiness-evidence",
+  "version": "0.9.0-rc.10",
+  "runtime_tree_sha256": "bcb3436be94fa765e33dd6ce63310b918968871d399c684700c911f193589681",
+  "gate": "R5-G4",
+  "status": "passed",
+  "summary": "Independent read-only software prerelease review of 1d686faf144eb4bbb35c9123eea1462dc9b948bd. Execution and custody. Reconciled command streams, terminal states and final evidence. Confirmed exact coverage in 1,728 simulated schedules. All 48 interrupted cases across 14 operations attempted final health and withheld PASS. No blocking effect or custody defect was found in scope. All 14 earlier local fio skips passed in a separate native run.",
+  "evidence_refs": [
+    {
+      "reference": "Private DiskTest-RC10-1d686faf-Evidence.zip / faults/stages.jsonl",
+      "sha256": "f0c1871f2611df4413b06c03798895cde6375014bc441bd72f50d0f41a605c65"
+    },
+    {
+      "reference": "Private DiskTest-RC10-1d686faf-Evidence.zip / faults/sweep.jsonl",
+      "sha256": "89399152525a3a19b9762c494abfc1ac3a11b1bdb90fb44220eed82a16ac4449"
+    },
+    {
+      "reference": "Private DiskTest-RC10-1d686faf-Evidence.zip / faults/longer-schedules.jsonl",
+      "sha256": "45cd52aa428de0e0d236d56094bcbe3e30484ccb2e665f4c4c5105e6b9ab1162"
+    },
+    {
+      "reference": "Private DiskTest-RC10-1d686faf-Evidence.zip / faults/field.jsonl",
+      "sha256": "b43c9805e1fe053d0b7d90ff9b2ac8bd9c11718c5ca4c3a31bddd4694dd2ca38"
+    },
+    {
+      "reference": "Private DiskTest-RC10-1d686faf-Evidence.zip / load/audit.json",
+      "sha256": "f3d45386f2b0c15811cccf0a06037a1ec53b92e8c8cb5b053688037bfb138845"
+    },
+    {
+      "reference": "https://github.com/Julesc013/disktest/actions/runs/49215309249/artifacts/16719442317",
+      "sha256": "040fb634aaef31bf925ffc3b52370cab3e79cdfc54cbe0a62ce923cf8af3bb0e"
+    },
+    {
+      "reference": "docs/0.9.0/rc10/reviewed-gates/fio-local.txt",
+      "sha256": "1d1811e1e1345b81a90d8c0ae47e58399ac7c74d3b0fa64c0d1e489ff65d13aa"
+    }
+  ]
+}

@@ -1,0 +1,27 @@
+{
+  "schema": 1,
+  "document_type": "disktest-release-readiness-evidence",
+  "version": "0.9.0-rc.10",
+  "runtime_tree_sha256": "bcb3436be94fa765e33dd6ce63310b918968871d399c684700c911f193589681",
+  "gate": "R5-G6",
+  "status": "passed",
+  "summary": "Independent read-only software prerelease review of 1d686faf144eb4bbb35c9123eea1462dc9b948bd. Distribution. Verified repeat builds, payload hashes, source binding, 145 user and 149 isolated administrator checks, including RC9 transition, rollback, repair and unrelated file retention.",
+  "evidence_refs": [
+    {
+      "reference": "Private DiskTest-RC10-1d686faf-Evidence.zip / build/manifest.json",
+      "sha256": "f8ed5f4eab063f9ea3d65862c6890f79b6030e15cbe6ae7dcd0ff0f2010c332c"
+    },
+    {
+      "reference": "Private DiskTest-RC10-1d686faf-Evidence.zip / build/user-install.json",
+      "sha256": "84911a219d5e27b6f12a97416db331c1ecbc1e7518a9de735971568995c9e90d"
+    },
+    {
+      "reference": "Private DiskTest-RC10-1d686faf-Evidence.zip / hosted/system-install.json",
+      "sha256": "e62a7b56df96987c7b886517a7c9f065891f9903a2736fbeff45666cfdaa9a8f"
+    },
+    {
+      "reference": "https://github.com/Julesc013/disktest/actions/runs/49215309249/artifacts/16719442317",
+      "sha256": "040fb634aaef31bf925ffc3b52370cab3e79cdfc54cbe0a62ce923cf8af3bb0e"
+    }
+  ]
+}

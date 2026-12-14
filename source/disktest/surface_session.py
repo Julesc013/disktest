@@ -14,6 +14,18 @@ class SurfaceSession:
         self.full = False
         self.interval = None
         self.next_byte = None
+        self.pending_write = None
+
+    def before_launch(self, argv):
+        """Invalidate prior proof after the last clean stop, before any possible effect."""
+        if self.progress.stopped():
+            raise runtime_errors.SurfaceFinished(self.progress.reason)
+        if self.pending_write is not None:
+            expected, admit = self.pending_write
+            if tuple(argv) != expected:
+                raise runtime_errors.AuthorityConflict("Surface launch differs from the queued write")
+            self.pending_write = None
+            admit()
 
     def check_dispatch(self, scope):
         # Consume an exact ordered subrange. The transfer builder may split

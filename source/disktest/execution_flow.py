@@ -735,8 +735,17 @@ class Execution:
             if effect == "payload-write":
                 native = surface_recovery.extent(argv, self.device.logical)
                 scope = self.range_scope(native.endpoint)
-                generation = self.evidence.note_effect(step, scope["base_offset"] + native.offset,
-                                                       native.length, scope, argv)
+                started = time.monotonic()
+
+                def admit_write():
+                    nonlocal generation
+                    generation = self.evidence.note_effect(step, scope["base_offset"] + native.offset,
+                                                           native.length, scope, argv, when=started)
+
+                if session and step == "zero":
+                    session.pending_write = (tuple(argv), admit_write)
+                else:
+                    admit_write()
             else:
                 # Metadata locations are not fully declared by these tools;
                 # preserve earlier stage history but invalidate current contents
@@ -758,6 +767,9 @@ class Execution:
             if terminal is not None:
                 self.last_result = terminal
             raise
+        finally:
+            if session:
+                session.pending_write = None
         self.last_result = result
         if (generation is not None and result.returncode == 0 and not result.skipped
                 and not result.interrupted and not result.timed_out and not result.truncated
@@ -1223,6 +1235,18 @@ class Execution:
             self.resolve_finding(finding, "The admitted replacement proved its exact range and any required persistence; the original interruption remains recorded",
                                  dict(command_contracts.command_evidence(result), remedy="settled-surface-resume"))
 
+    @contextlib.contextmanager
+    def keep_completed_traversal(self):
+        """Run the normal proof checks if a later traversal stopped before dispatch."""
+        try:
+            yield
+        except runtime_errors.SurfaceFinished:
+            session = self.runner.surface_session
+            if (not session or not session.full or session.issues() or self.outcome.partial_io_unknown
+                    or not self.evidence.current_host_pass(session.progress.stage)):
+                raise
+            session.summary(final=True)
+
     def surface_checkpoints(self, size, label):
         session = getattr(self.runner, "surface_session", None)
         if session is not None:
@@ -1576,18 +1600,19 @@ class Execution:
             result.provenance.command_id if result.provenance else "")
 
     def zero(self):
-        for offset, length in self.surface_checkpoints(self.device.size, "Full zero write"):
-            self.gate()
-            result, recoveries = self.surface_run(command_builders.zero_range_command(self.device, self.target(), offset, length))
-            scope = surface_recovery.extent(result.argv, self.device.logical)
-            if command_output.dd_transfer_count(result, scope.length) != scope.length:
-                error = runtime_errors.CheckError("Zero write did not prove exact requested checkpoint coverage")
-                self.surface_count_gap(result, error)
-                raise error
-            write = self.record_range("write", scope.offset, scope.length, result)
-            barriers = self.flush()
-            self.record_range("persist", scope.offset, scope.length, barriers, dependencies=(write["id"],))
-            self.close_surface_recovery(result, recoveries)
+        with self.keep_completed_traversal():
+            for offset, length in self.surface_checkpoints(self.device.size, "Full zero write"):
+                self.gate()
+                result, recoveries = self.surface_run(command_builders.zero_range_command(self.device, self.target(), offset, length))
+                scope = surface_recovery.extent(result.argv, self.device.logical)
+                if command_output.dd_transfer_count(result, scope.length) != scope.length:
+                    error = runtime_errors.CheckError("Zero write did not prove exact requested checkpoint coverage")
+                    self.surface_count_gap(result, error)
+                    raise error
+                write = self.record_range("write", scope.offset, scope.length, result)
+                barriers = self.flush()
+                self.record_range("persist", scope.offset, scope.length, barriers, dependencies=(write["id"],))
+                self.close_surface_recovery(result, recoveries)
         self.outcome.full_written_bytes = self.device.size
         self.outcome.final_state = "unpartitioned; full exposed range zero-written and persistence barriers completed; no full readback claimed"
         self.operation_proof("zero", "full-write-persisted")
@@ -2145,8 +2170,9 @@ class Execution:
         self.operation_proof("front", "sample-integrity")
 
     def compare_full_zero(self):
-        for offset, length in self.surface_checkpoints(self.device.size, "Full zero comparison"):
-            self.fio(self.target(), offset, length, "compare")
+        with self.keep_completed_traversal():
+            for offset, length in self.surface_checkpoints(self.device.size, "Full zero comparison"):
+                self.fio(self.target(), offset, length, "compare")
         if self.evidence.stage_current_ranges("compare", "compare") != ((0, self.device.size),):
             raise runtime_errors.CheckError("Zero comparison has unverified bytes after all eligible checkpoints")
         self.outcome.final_state = "unpartitioned; entire exposed logical range independently compared equal to zero"
@@ -2160,7 +2186,8 @@ class Execution:
         self.operation_proof("tail", "sample-integrity")
 
     def full_read(self):
-        self.dd_read(self.target(), self.device.size)
+        with self.keep_completed_traversal():
+            self.dd_read(self.target(), self.device.size)
         self.operation_proof("read", "full-host-read")
 
     def final_discard(self):

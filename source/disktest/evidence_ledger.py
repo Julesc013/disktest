@@ -99,8 +99,15 @@ class EvidenceLedger:
         self._shortened.add(step)
         writes = self.stage_current_ranges("zero", "write")
         persisted = self.stage_current_ranges("zero", "persist")
+        affected = []
+        for event in self._effects:
+            if event["step"] == "zero":
+                affected = result_model.merge_ranges(affected, event["start"], event["end"] - event["start"], self.capacity)
+        # Comparing surviving receipts to one another misses the loss of
+        # both receipts for a command. Reconcile against admitted effects.
         self._fast_order = permitted and (self._shortened == {"read"} or
-            self._shortened == {"zero"} and bool(writes) and writes == persisted)
+            self._shortened == {"zero"} and bool(affected) and tuple(affected) == writes == persisted
+            and persisted != ((0, self.capacity),))
 
     def needs_tail_sample(self):
         return (self._shortened == {"zero"} and self._fast_order and self.deliberate_finish()
@@ -116,6 +123,10 @@ class EvidenceLedger:
         return (self.strict and self._fast_order and self.current_post()
                 and all(key in self._stages and not self._stages[key]["limited"] for key in core)
                 and not self.outcome.partial_io_unknown and self.deliberate_finish())
+
+    def current_host_pass(self, step):
+        kinds = {"zero": ("write", "persist"), "read": ("read",), "compare": ("compare",)}
+        return all(self.stage_current_ranges(step, kind) == ((0, self.capacity),) for kind in kinds[step])
 
     def completed_host_pass(self):
         kinds = {"zero": ("write", "persist"), "read": ("read",), "compare": ("compare",)}
@@ -1005,7 +1016,8 @@ class EvidenceLedger:
             raise runtime_errors.CheckError("Stage completion has incomplete or unresolved native evidence")
         if not limited:
             needed = {"zero": ("write", "persist"), "compare": ("compare",), "read": ("read",), "discard": ("deallocate",)}.get(key)
-            if needed and not self._stage_full(key, needed):
+            if needed and (not self._stage_full(key, needed)
+                           or key in ("zero", "read", "compare") and not self.current_host_pass(key)):
                 raise runtime_errors.CheckError("Stage completion lacks its exact independently recorded full range")
             if key in ("front", "tail"):
                 if key not in self._obligations:

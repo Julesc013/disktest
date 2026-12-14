@@ -262,6 +262,8 @@ class SimRunner(command_runner.Runner):
         provenance = self.command_started(argv, display=display, announce=announce)
         try:
             self.dispatch_entered(argv, provenance.command_id)
+            if self.surface_session is not None and self.pause_mode == "worker":
+                self.surface_session.before_launch(argv)
             self.history.append(list(argv))
             self.ui.event('command.admitted', {'spawn_attempted': False, 'target_bound': self.target_context is not None, 'simulated': True},
                           'debug', provenance.command_id)

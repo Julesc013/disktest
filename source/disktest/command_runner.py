@@ -854,6 +854,9 @@ class Runner:
         control = None
         started = time.monotonic()
         last_check = started
+        old_suspended_at = self.surface_suspended_at
+        if not autonomous and old_suspended_at is None:
+            self.surface_suspended_at = started
         try:
             for signum in old_handlers:
                 signal.signal(signum, request)
@@ -950,6 +953,7 @@ class Runner:
                     signal.signal(signum, handler)
                 if pending[0]:
                     control_state.CONTROL_MAILBOX.request_pause()
+                self.surface_suspended_at = old_suspended_at
                 self.operation_label = old_label
                 self.ui.quiet_depth = old_quiet
                 self.state = 'quiescent'
@@ -1476,9 +1480,8 @@ class Runner:
                 # Intent was retained before the pause. Recheck destination
                 # after waiting and immediately before the possible effect.
                 self.job_history.checkpoint()
-            if (self.surface_session is not None and self.pause_mode == "worker"
-                    and self.surface_session.progress.stopped()):
-                raise runtime_errors.SurfaceFinished(self.surface_session.progress.reason)
+            if self.surface_session is not None and self.pause_mode == "worker":
+                self.surface_session.before_launch(argv)
             if self.dispatch_reservation is not None:
                 self.dispatch_reservation.spawn_attempted = True
             spawn_attempted = True

@@ -65,6 +65,8 @@ The replacement must use the same target, operation, reviewed effect and end bou
 
 ## Pause, return or quit deliberately
 
+**While saving evidence**, a pause request can take a moment to appear. The writer finishes the current exchange before the interactive controls open. Keep the session connected. A service stop or hangup takes priority over pause. Without an interactive terminal, Ctrl+C requests a stop.
+
 Ctrl+C opens or retains safe interruption controls in an interactive terminal. Repeated Ctrl+C keeps the controls open. Read the status: a host transfer can be paused as the same owned worker, a metadata operation may need to reach a boundary, and an autonomous firmware self-test may continue inside the drive.
 
 The available choices appear once after that status and any relevant warning, above the short question or in its menu. Brackets show the initial default. In line mode, a blank Enter uses that default; keyboard arrows/Tab change focus, the brackets update, and Enter selects the focused choice. **No or Enter** below means leaving the initial No default selected.

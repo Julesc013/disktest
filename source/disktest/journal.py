@@ -121,6 +121,65 @@ def suggested_log_name(brand, model, serial, level=None, *, order_ref=None):
     return "_".join(parts) + (".jsonl" if level == "debug" else ".log.txt")
 
 
+class _WriterSignals:
+    """Hold parent signals across writer startup or a single socket exchange.
+
+    The writer may reply in the same poll that delivered an interrupt. Restore
+    the outer handlers before draining the last request so there is no gap
+    between the two owners. A stop cannot be cleared by a later pause.
+    """
+    def __init__(self, operation):
+        self.operation = operation
+        self.pause = False
+        self.stop = None
+        self.previous = {}
+
+    def _request(self, signum, _frame):
+        if signum == signal.SIGINT:
+            self.pause = True
+        elif self.stop is None:
+            self.stop = signum
+
+    def __enter__(self):
+        try:
+            for sig in (signal.SIGINT, signal.SIGTERM, signal.SIGHUP):
+                self.previous[sig] = signal.getsignal(sig)
+                signal.signal(sig, self._request)
+        except BaseException:
+            self._restore()
+            raise
+        return self
+
+    def _restore(self):
+        for sig, handler in self.previous.items():
+            signal.signal(sig, handler)
+
+    def deliver(self):
+        mailbox = control_state.CONTROL_MAILBOX
+        if self.stop is None and self.pause:
+            self.pause = False
+            if sys.stdin.isatty() and mailbox.pause_allowed is not False:
+                mailbox.request_pause()
+                return True
+            self.stop = signal.SIGINT
+        if self.stop is not None:
+            reason = signal.Signals(self.stop).name + " requested an orderly stop while " + self.operation
+            mailbox.request_stop(reason, self.stop)
+            raise runtime_errors.SessionStopped(reason)
+        return False
+
+    def __exit__(self, kind, error, traceback):
+        self._restore()
+        if self.pause or self.stop is not None:
+            try:
+                self.deliver()
+            except runtime_errors.SessionStopped:
+                # Preserve an existing evidence failure. The stop remains in
+                # the invocation mailbox even when another error takes priority.
+                if error is None:
+                    raise
+
+
 class EvidenceLog:
     """Exclusive invocation evidence with independent summary and complete levels.
 
@@ -197,31 +256,15 @@ class EvidenceLog:
             return
         if threading.active_count() != 1:
             raise runtime_errors.CheckError('The audit writer requires the single-threaded control process')
-        old_handlers = {sig: signal.getsignal(sig) for sig in (signal.SIGINT, signal.SIGTERM, signal.SIGHUP)}
-        pending = [None]
-        def requested(signum, _frame):
-            if pending[0] not in (signal.SIGTERM, signal.SIGHUP):
-                pending[0] = signum
-        # Cover the fork-to-tracked-PID window too: a termination request may
-        # never leave an unowned writer silently waiting on its command socket.
-        signal.signal(signal.SIGINT, requested)
         try:
-            for sig in (signal.SIGTERM, signal.SIGHUP):
-                signal.signal(sig, requested)
-            self._spawn_worker()
-            if pending[0] is not None:
-                if pending[0] == signal.SIGINT and sys.stdin.isatty():
-                    control_state.CONTROL_MAILBOX.request_pause()
-                else:
-                    raise runtime_errors.SessionStopped(signal.Signals(pending[0]).name + ' requested an orderly stop while starting the audit writer')
+            # Include the fork-to-tracked-PID window in the same handoff.
+            with _WriterSignals("starting the audit writer"):
+                self._spawn_worker()
         except BaseException:
             self.failed = True
             self.failure_reason = 'Evidence log initialization did not establish a ready writer'
             self._stop_worker()
             raise
-        finally:
-            for sig, handler in old_handlers.items():
-                signal.signal(sig, handler)
 
     def _spawn_worker(self):
         parent, child = socket.socketpair()
@@ -342,39 +385,45 @@ class EvidenceLog:
             payload = _writer_payload(operation, data)
         except (ValueError, TypeError) as exc:
             self._fail(str(exc), exc)
-        pending = [None]
-        old_handlers = {sig: signal.getsignal(sig) for sig in (signal.SIGINT, signal.SIGTERM, signal.SIGHUP)}
-        def requested(signum, _frame):
-            if pending[0] not in (signal.SIGTERM, signal.SIGHUP):
-                pending[0] = signum
-        selector = None
         before = self.bytes_written
         expected = before + (len(data) if operation in ("write", "write-sync") else 0)
-        started = last_notice = time.monotonic()
+        started = time.monotonic()
         self.pending_io = {'operation': operation, 'state': 'awaiting writer acknowledgement',
                            'started_monotonic': started}
+        try:
+            with _WriterSignals("saving audit evidence") as controls:
+                self._exchange_writer(operation, payload, before, expected, started, controls)
+        except BaseException as exc:
+            self.pending_io['state'] = 'stop requested; writer settlement pending'
+            self._stop_worker()
+            if isinstance(exc, runtime_errors.SessionStopped):
+                self.failed = True
+                self.failure_reason = "Evidence log incomplete: " + str(exc)
+                raise
+            if isinstance(exc, (KeyboardInterrupt, runtime_errors.Cancelled, SystemExit)):
+                self.failed = True
+                self.failure_reason = "Evidence log interrupted before confirmed completion"
+                raise
+            self._fail(str(exc), exc)
+        finally:
+            self.pending_io = None
+
+    def _exchange_writer(self, operation, payload, before, expected, started, controls):
+        last_notice = started
         outgoing = memoryview(struct.pack("!I", len(payload)) + payload)
         received = bytearray()
         wanted = None
-        cancelled = False
         first_send = True
+        selector = None
         try:
-            for sig in old_handlers:
-                signal.signal(sig, requested)
             # Only a single private connected socket participates. poll
             # preserves readiness/error semantics without allocating an
             # epoll file descriptor and registration syscalls per frame.
             selector = selectors.PollSelector()
             while True:
                 now = time.monotonic()
-                if pending[0] is not None:
-                    signum, pending[0] = pending[0], None
-                    if signum == signal.SIGINT and sys.stdin.isatty():
-                        control_state.CONTROL_MAILBOX.request_pause()
-                        self._io_notice("Pause requested while saving evidence; waiting for this operation, then the pause menu.")
-                    else:
-                        cancelled = True
-                        raise runtime_errors.CheckError(signal.Signals(signum).name + " requested an orderly stop while saving audit evidence")
+                if (controls.pause or controls.stop is not None) and controls.deliver():
+                    self._io_notice("Pause requested while saving evidence; waiting for this operation, then the pause menu.")
                 if now - started >= self.io_timeout:
                     raise runtime_errors.CheckError("audit %s exceeded %.1fs; durability/completion is unconfirmed" % (operation, self.io_timeout))
                 if now - last_notice >= self.io_heartbeat:
@@ -435,24 +484,9 @@ class EvidenceLog:
                             return
                 if self._worker_exited():
                     raise runtime_errors.CheckError("audit writer stopped before its result was received")
-        except BaseException as exc:
-            self.pending_io['state'] = 'stop requested; writer settlement pending'
-            self._stop_worker()
-            if isinstance(exc, (KeyboardInterrupt, runtime_errors.Cancelled, SystemExit)):
-                self.failed = True
-                self.failure_reason = "Evidence log interrupted before confirmed completion"
-                raise
-            if cancelled:
-                self.failed = True
-                self.failure_reason = "Evidence log incomplete: " + str(exc)
-                raise runtime_errors.SessionStopped(self.failure_reason) from exc
-            self._fail(str(exc), exc)
         finally:
-            self.pending_io = None
             if selector is not None:
                 selector.close()
-            for sig, handler in old_handlers.items():
-                signal.signal(sig, handler)
 
     def _verify_file(self):
         if self._worker_socket is not None and not self._worker_child:

@@ -260,6 +260,7 @@ class Inventory(ast.NodeVisitor):
     def is_ui(self, receiver):
         return (receiver in UI_RECEIVERS or receiver == "self" and self.scope.startswith("UI.")
                 and self.path == "source/disktest/terminal_ui.py"
+                or receiver == "engine.ui" and self.path == "source/disktest/read_recovery.py"
                 or receiver.startswith("terminal_ui.UI("))
 
     def is_events(self, receiver):
@@ -322,7 +323,9 @@ class Inventory(ast.NodeVisitor):
             self.record(node, api, receiver, "emergency")
         elif api == "write_document" and self.is_ui(receiver):
             self.record(node, api, receiver, "machine-document")
-        elif api == "field" and not receiver:
+        elif api == "field" and (not receiver or (
+                receiver == "dataclasses" and self.path == "source/disktest/read_recovery.py"
+                and self.scope == "ReadObservations")):
             self.record(node, api, receiver, "not-event-api")
         elif api == "print" and not receiver:
             self.record(node, api, receiver, "pre-event-entry" if self.path in (

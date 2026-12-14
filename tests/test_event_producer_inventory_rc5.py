@@ -87,6 +87,11 @@ def example(ui, other, name):
             "event_id", "target_epoch", "time_utc", "monotonic_seconds", "kind",
             "category", "command_id", "payload"})
         kinds = document["kinds"]
+        read_events = [row for row in document["calls"] if row["receiver"] == "engine.ui"
+                       and row["api"] == "event"]
+        self.assertCountEqual([kind for row in read_events for kind in row["event_kinds"]],
+                              ["incident.subdivision", "incident.subdivision",
+                               "incident.window-planned", "incident.window-observed"])
         self.assertIn("data", kinds["command.output"]["literal_fields"])
         self.assertIn("evidence_finalization_error", kinds["command.terminal"]["possible_local_fields"])
         self.assertIn("reason", kinds["internal_io.terminal"]["possible_local_fields"])

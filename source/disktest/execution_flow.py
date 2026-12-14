@@ -105,7 +105,7 @@ class Execution:
         self.optional_unavailable = {}
         self.recovery = recovery_control.recovery_controller(runner, config)
         self.fault_budget = incidents.Budget(config)
-        self.current_incident = None
+        self._incident_display = (None, None, "")
         self._incident_origins = set()
         self._retained_reads = {}
         self._previous_status_context = getattr(runner, "status_context", None)
@@ -1303,7 +1303,9 @@ class Execution:
                 {"id": row.identifier, "trend": row.trend, "range_start": row.start,
                  "range_bytes": row.end - row.start} for row in item.linked])
         self.ui.event("incident.transition", info, "debug")
-        self.current_incident = item
+        # Keep the interrupt screen on the same transition as the event.
+        # A previous operation's next action expires at the stage boundary.
+        self._incident_display = (self.active_step, item, extra.get("next_action", ""))
 
     def status_context(self):
         step = self.active_step.key if self.active_step else ""
@@ -1313,15 +1315,19 @@ class Execution:
             current = getattr(self.evidence, "stage_current_ranges", None)
             ranges = current(step, kind) if current else self.evidence._stage_ranges.get((step, kind), ())
             confirmed = result_model.coverage_bytes(ranges)
-        item = self.current_incident
+        owner, item, next_action = self._incident_display
         row = {"stage": self.active_step.title if self.active_step else "Procedure boundary",
                "confirmed_bytes": confirmed, "total_bytes": self.device.size if kind else 0,
                "holes_bytes": max(0, self.device.size - confirmed) if kind else 0}
-        if item and item.state not in ("recovered", "remediated"):
-            row.update(incident_id=item.identifier, reason=item.reason, round=item.rounds,
-                       round_limit=self.fault_budget.round_limit(item),
-                       remaining_seconds=self.fault_budget.remaining(item),
-                       next_action=getattr(self, "_probe_wait", "") or "Complete bounded verification before continuing")
+        if owner is self.active_step and item and item.state not in ("recovered", "remediated"):
+            row.update(incident_id=item.identifier, reason=item.reason)
+            action = getattr(self, "_probe_wait", "") or next_action
+            if item.state != "unresolved":
+                row.update(round=item.rounds, round_limit=self.fault_budget.round_limit(item),
+                           remaining_seconds=self.fault_budget.remaining(item))
+                action = action or "Complete the current verification"
+            if action:
+                row["next_action"] = action
             if item.state == "correcting" and item.correction_range:
                 row.update(correction_start=item.correction_range[0], correction_bytes=item.correction_range[1])
         return row

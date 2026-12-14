@@ -60,6 +60,8 @@ For real bench work from the single file, follow [portable file for real work](I
 4. At **Start this procedure [No]**, select Options to see coverage, run behavior, display/recording and advanced per-step settings. Back (0) returns from a menu. Details exposes evidence and exact planned commands; Help explains the decision. Escape returns or keeps the current review; Enter does not automatically approve destructive work.
 5. Return to Review. In the simulated session only, deliberately choose Yes to run it, or choose Quit and confirm to leave without a simulated workload. Read Result / Why / Next at the end. For real tests do not approve unless the effects and target are authorized.
 
+**During the run**, press Ctrl+C to open the controls. Check the active stage and **Next** before deciding whether to resume. A fresh check of a suspect area and a later independent read are different operations. The progress total counts verified bytes. It can remain below the drive size while DiskTest collects final health. See [how partial reads are reported](RUN_RECOVERY.md#when-a-read-leaves-a-gap).
+
 [Reproduce the terminal tour](TERMINAL_GALLERY.md) for identity, layout, work order, faults, settings, log destinations, interruption and results. The [archived image gallery](https://github.com/Julesc013/disktest/tree/7404865745692b8fdfa843cf026d56844852dd09/docs/images) shows earlier software and may differ from your download.
 
 ## 3. Install the command (optional)

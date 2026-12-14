@@ -1,5 +1,11 @@
 # DiskTest 0.9.0 development and crash-recovery checkpoint
 
+## 14 December 2026 AEDT — active recovery guidance
+
+**T10-34, T10-44 and T10-59.** [a7853f69](https://github.com/Julesc013/disktest/commit/a7853f69d60bdd3f981d925868d7a65690f09f0d) captured three stale Ctrl+C contexts. The screen now follows the incident transition for the active stage, hides an exhausted timer and drops old instructions when moving to final health. The original incident remains in evidence. All 66 methods passed in `test_read_continuation test_rc10_ui test_session_085 test_rc10_local_remedy test_incident_turns test_incident_windows test_deferred_reads test_empty_read_stage test_read_subdivision`.
+
+**Delivery.** On [3f0ec1b3](https://github.com/Julesc013/disktest/commit/3f0ec1b33ed0b62e516154d5308173ce3a85a8eb) repeated four-format builds and offline wheel reconstruction matched. All 3,746 extracted-package checks and 20 format cases passed. Continue the close and replay fault checks before the next full run.
+
 ## 14 December 2026 AEDT — more than one failed checkpoint
 
 **T10-43–45 and T10-55.** [06c2571b](https://github.com/Julesc013/disktest/commit/06c2571bef0a1bff638f6b502be98c9542f62ac4) reproduced five premature stops. A persistent gap followed by a transient error lost the remaining initial reads. Selected allowances of zero, three, four or five questions could also cancel unrelated reads. Auto now distinguishes a diagnostic that never started from one with settled receipts. Only the matching earlier command, target epoch, generation and disjoint range permit the prior gap to stay open. The current verified intervals still determine credit. Ask, Stop, disputed custody, mixed causes and corrective effects cannot use that exception.

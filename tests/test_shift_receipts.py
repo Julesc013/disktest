@@ -71,6 +71,7 @@ class ElapsedShift(unittest.TestCase):
         deadline = json.loads(plan.read_text())["started"] + 43200
         for label, changes in (
                 ("unobserved shift", {plan: dict(seconds=43200), close: dict(finished=deadline)}),
+                ("backdated plan", {plan: dict(started=0, seconds=1)}),
                 ("job after close", {close: dict(finished=begun["monotonic"])}),
                 ("mixed batch start", {plan: dict(started=True)}),
                 ("boolean count", {plan: dict(width=True)}),

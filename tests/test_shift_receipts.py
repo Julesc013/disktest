@@ -59,6 +59,37 @@ class ElapsedShift(unittest.TestCase):
         journal.unlink()
         self.assertNotEqual(self.invoke("--inspect").returncode, 0)
 
+    def test_a_close_timestamp_cannot_supply_missing_elapsed_work(self):
+        result = self.invoke("--width", "1", "--seconds", "0")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        wave = self.batch / "000001"
+        worker, = (p for p in wave.iterdir() if p.is_dir())
+        start, exit_ = worker / "started.json", worker / "exited.json"
+        plan, close = self.batch / "shift.json", self.batch / "closed.json"
+        begun = json.loads(start.read_text())
+        end = json.loads(exit_.read_text())
+        deadline = json.loads(plan.read_text())["started"] + 43200
+        for label, changes in (
+                ("unobserved shift", {plan: dict(seconds=43200), close: dict(finished=deadline)}),
+                ("job after close", {close: dict(finished=begun["monotonic"])}),
+                ("mixed batch start", {plan: dict(started=True)}),
+                ("boolean count", {plan: dict(width=True)}),
+                ("no process", {start: dict(pid=0), exit_: dict(pid=0)}),
+                ("bad status", {exit_: dict(status=False)}),
+                ("no elapsed work", {start: dict(monotonic=end["monotonic"])})):
+            with self.subTest(label=label):
+                originals = {file: file.read_bytes() for file in changes}
+                try:
+                    for file, updates in changes.items():
+                        file.write_text(json.dumps(dict(json.loads(originals[file]), **updates)))
+                    inspected = self.invoke("--inspect")
+                    self.assertNotEqual(inspected.returncode, 0, label)
+                    self.assertIn("Shift evidence incomplete", inspected.stderr)
+                finally:
+                    for file, original in originals.items():
+                        file.write_bytes(original)
+        self.assertEqual(self.invoke("--inspect").returncode, 0)
+
     def test_relative_parent_is_resolved_before_supplying_any_storage_path(self):
         child = self.batch.parent / "child"
         child.mkdir()

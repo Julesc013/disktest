@@ -87,7 +87,7 @@ def operation_evidence_projection(device, config, policy, outcome):
     return rows
 
 
-def result_guidance(device, config, policy, outcome, command_result=None):
+def result_guidance(device, config, policy, outcome, command_result=None, *, simulated=False):
     """Explain an existing assessment; this never changes eligibility or coverage."""
     assessment = result_model.outcome_assessment(outcome)
     disposition = assessment.disposition
@@ -121,19 +121,21 @@ def result_guidance(device, config, policy, outcome, command_result=None):
             excerpt, _ = command_output.diagnostic_excerpt(native.splitlines(), limit=1, line_limit=240)
             name = Path(command_result.argv[0]).name if command_result.argv else "native command"
             reason = excerpt[0] if excerpt else "%s failed with status %s" % (name, command_result.returncode)
+    demo = "No real drive was tested. Review the simulated steps and evidence."
     if disposition == "pass":
+        next_action = demo if simulated else "Return to stock once the work-order acceptance checks are complete."
         kind = assessment.pass_category
         if kind == "recovered":
             return ("PASS — Recovered", "All required checks completed; the original incident and verified recovery remain in the evidence.",
-                    "Return to stock once the work-order acceptance checks are complete.")
+                    next_action)
         if kind == "remediated":
             return ("PASS — Remediated", "All required checks and authorized local write, persistence and stability evidence completed.",
-                    "Return to stock once the work-order acceptance checks are complete.")
+                    next_action)
         return ("PASS — Required tests completed", "Every required check in this procedure completed successfully (clean).",
-                "Return to stock once the work-order acceptance checks are complete.")
+                next_action)
     if disposition == "fail-drive":
         return ("FAIL — Drive failed required checks", reason,
-                "Keep this drive out of service. Give the recorded media/health failures to the workshop owner for the failure disposition.")
+                demo if simulated else "Keep this drive out of service. Give the recorded media/health failures to the workshop owner for the failure disposition.")
     if disposition == "error-thermal":
         return ("DISKTEST ERROR — Testing incomplete: temperature needs attention", reason,
                 "Check cooling and the drive's reported temperature on this bench. Obtain a fresh clear health report before restarting the missing checks.")

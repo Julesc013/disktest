@@ -1,5 +1,11 @@
 # DiskTest 0.9.0 development and crash-recovery checkpoint
 
+## 14 December 2026 AEDT — trial results and effective limits
+
+**T10-34, T10-50, T10-53 and T10-57.** [4b74e9d7](https://github.com/Julesc013/disktest/commit/4b74e9d7a57c30c599c2aafd9dbafa38df28fc78) captured simulation results with physical stock instructions. [bfa42571](https://github.com/Julesc013/disktest/commit/bfa425715f3b04abf522213032ca461c81140b51) exposed three contradictory review screens. The committed card now identifies the simulated target and gives practice guidance for a fictional PASS or FAIL. The active read restrictions and correction authority are distinct from dormant settings. All 198 focused methods passed across entry guidance, restore limits, readability, CLI, transcript, UI, review, qualification, finalization, correction, temperature, procedure, post and UX tests. The documented fictional HDD trial returned a simulation-labelled result.
+
+**Schedule replay.** On [af8281e1](https://github.com/Julesc013/disktest/commit/af8281e153e3967be6dba986cde5785346f9301b), all 78 scripted and 1,536 eight-hit cases completed post. The sweep was byte-identical to the pre-change run. Four zero-budget cases reached the final initial 512 bytes with the failed range still uncredited. No passing case lacked required steps or read bytes. This deliberately adverse input set measures behavior. It cannot estimate the production error rate.
+
 ## 14 December 2026 AEDT — continuity through the last evidence check
 
 **T10-47, T10-56 and T10-57.** [b7b1d5a2](https://github.com/Julesc013/disktest/commit/b7b1d5a22acb9f719e45a8af75d7acfbc38b3436) reproduced two exit-zero PASS results under injected changes. An earlier part disappeared while the final input was checked, or the boot identity changed before publication. The third control, space exhaustion at close, already withheld the decision. The active writer now verifies its original boot before further admission and publication. The verifier rechecks all part identities and the mandatory journal metadata after the content checks. The ordered part digest takes constant space. On Linux Python 3.12.16, repeated copies of one stat record at 1, 1,000 and 100,000 updates used 637, 693 and 685 peak traced bytes for the index alone. This does not bound the other replay indexes or prevent subsequent edits by the owner.

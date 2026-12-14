@@ -26,10 +26,10 @@ The `.pyz` is the complete single-file Python application. The installable ZIP a
 Use the exact release page and its filename table. Download the source ZIP, portable pyz, wheel or source distribution appropriate to your route. Verify each file against the corresponding SHA-256 in the release's `SHA256SUMS`. If downloading the complete release set, put all listed files alongside the checksum list and run:
 
 ```sh
-sha256sum -c SHA256SUMS
+sha256sum --ignore-missing -c SHA256SUMS
 ```
 
-A matching hash verifies bytes against the selected expected value, not an independent publisher signature. Do not substitute a GitHub automatically generated source snapshot for a specifically released package when checking a release's identity.
+Check that the output names the exact file you intend to use with an OK result. The command skips other release files you did not download. A matching hash checks the selected bytes against the published list. It does not authenticate the publisher. Do not substitute a GitHub automatically generated source snapshot for a specifically released package when checking a release's identity.
 
 ## 2. Try it without installing or using a real disk
 
@@ -54,11 +54,11 @@ For real bench work from the single file, follow [portable file for real work](I
 
 ### Walk through the interactive demo
 
-1. Read the simulation banner and recording choice. For this example choose **None** (already selected by `--no-log`). The five display and file choices are both None, Concise, Normal, Verbose and Debug. Device sessions default to no optional operator file; choose the resolved log level in configuration or at the recording prompt. None disables that file only; the private Debug journal remains. The screen level is independent and uses the same permanent renderer. The default target file uses the work-order reference, reviewed brand, model and serial or WWN, with a collision-safe suffix; explicitly rejected paths are not silently replaced.
-2. Choose the synthetic row 1. Compare the displayed model and serial with the synthetic drive shown. In real use you must compare the actual physical label; the simulator is not a real work order.
-3. Confirm the simulated identity and review the steps and work-order conditions. Pay attention to required steps and the data-erasure warning, even in simulation.
-4. At **Start this procedure [No]**, select Options to see coverage, run behavior, display/recording and advanced per-step settings. Back (0) returns from a menu. Details exposes evidence and exact planned commands; Help explains the decision. Escape returns or keeps the current review; Enter does not automatically approve destructive work.
-5. Return to Review. In the simulated session only, deliberately choose Yes to run it, or choose Quit and confirm to leave without a simulated workload. Read Result / Why / Next at the end. For real tests do not approve unless the effects and target are authorized.
+1. Check for **SIMULATION**. The example uses `--no-log`, so the optional activity file is off. DiskTest keeps private Debug and job records.
+2. Select row **1**. The fictional HDD in the first example is **SIMULATED WORKSHOP HDD**. Confirm the identity on this demonstration screen and keep the detected brand with Enter.
+3. Review the proposed operations. A full zero write on the fictional drive is expected. The simulation performs no real device work. Only confirm the practice work order while the simulation banner is present.
+4. At **Start this procedure [No]**, open **Details** to see commands or **Options** to explore settings. Changes to the procedure bring you back to review. Enter leaves the default at No.
+5. Choose **Yes** to run the demonstration or **Quit** to leave. At the end, look for **Target** marked **SIMULATION** beside the result. A simulated PASS or FAIL applies only to the fictional drive.
 
 **During the run**, press Ctrl+C to open the controls. Check the active stage and **Next** before deciding whether to resume. A fresh check of a suspect area and a later independent read are different operations. The progress total counts verified bytes. It can remain below the drive size while DiskTest collects final health. See [how partial reads are reported](RUN_RECOVERY.md#when-a-read-leaves-a-gap).
 

@@ -301,21 +301,21 @@ def print_plan(device, config, policy, steps, ui, commands=False, proposal=False
         if config.recovery != "stop" and any(step.key in ("read", "zero", "compare", "front", "tail") for step in steps):
             from . import incidents
             restrictions = incidents.read_restrictions(config)
-            if config.recovery == "auto":
-                limits = ", ".join(name.replace("fault_", "").replace("_", " ") + "=" + str(getattr(config, name))
-                                   for name in restrictions)
-                ui.field("Read investigation", "Supervised requests. " +
-                         ("Selected limits apply to " + limits if limits else
-                          "No default queue or region cutoff."),
-                         role="secondary", minimum="normal")
+            limits = ", ".join(name.replace("fault_", "").replace("_", " ") + "=" + str(getattr(config, name))
+                               for name in restrictions)
+            ui.field("Read investigation", "Supervised requests. " +
+                     ("Limits apply to " + limits if limits else "No default queue or region cutoff."),
+                     role="secondary", minimum="normal")
             if "fault_rounds" not in restrictions:
                 ui.field("Read subdivisions", "A failed probe can add two smaller read-only checks. "
                          "Only one nested range can be split, down to one logical block.", minimum="normal")
             ui.field("Local correction attempts per incident", str(envelope["write_attempts_per_incident"] if envelope else 0),
                      role="strong" if envelope else "secondary")
-            ui.field("Fault investigation", "%d rounds, %d local write rounds configured, %d regions, %d s/region / %d s total" %
+            ui.field("Fault investigation", "Correction settings only. %d rounds, %d local write rounds configured, "
+                     "%d regions, %d s/region / %d s total. The attempt limit above controls." %
                      (config.fault_rounds, min(config.fault_rounds, config.fault_write_rounds), config.fault_regions,
-                      config.fault_incident_seconds, config.fault_total_seconds), role="secondary", minimum="normal")
+                      config.fault_incident_seconds, config.fault_total_seconds), role="secondary",
+                     minimum="normal" if envelope else "verbose")
         limit, reason = disk_health.temperature_limit(device, config)
         ui.field("Temperature", "off; reported values are still recorded" if limit is None and config.max_temperature == 0 else
             ("stop at %.1f C — %s" % (limit, reason)) if limit is not None else reason,

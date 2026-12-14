@@ -3207,7 +3207,9 @@ class Execution:
         role = 'success' if assessment.disposition == 'pass' else 'danger' if assessment.disposition in ('fail-drive', 'stopped-unsafe', 'failure') else 'warning'
         out.paused_seconds = getattr(self.runner, 'paused_seconds', 0.0)
         out.command_seconds = getattr(self.runner, 'command_seconds', 0.0)
-        result, reason, next_action = reporting.result_guidance(self.device, self.base_config, self.policy, out, getattr(self, 'last_result', None))
+        result, reason, next_action = reporting.result_guidance(
+            self.device, self.base_config, self.policy, out, getattr(self, 'last_result', None),
+            simulated=self.runner.simulated)
         activity = result_model.result_activity(out, self.runner, getattr(self, 'last_result', None))
         missing = [operation_catalog.OPERATION_BY_KEY[key].title if key in operation_catalog.OPERATION_BY_KEY else key
                    for key in assessment.required_missing]
@@ -3235,10 +3237,12 @@ class Execution:
             facts.append(('Session finalization', '; '.join(out.session_failures)))
         if any(row.get('key') in ('short', 'long') and row.get('status') not in ('COMPLETE', 'NOT RUN', 'NOT NEEDED') for row in out.stage_results):
             facts.append(('Firmware', activity['firmware']))
+        target = '%s | %s' % (self.device.path, self.device.serial or self.device.wwn or 'unverified')
+        if self.runner.simulated:
+            target = "SIMULATION | " + target
         card = dict(result=result, why=reason, next_action=next_action,
                     verdict=assessment.public_verdict.value, role=role,
-                    target='%s | %s' % (self.device.path, self.device.serial or self.device.wwn or 'unverified'),
-                    facts=facts)
+                    target=target, facts=facts)
         if getattr(self.ui, "defer_result", False):
             capture = reporting.DetailCapture()
             self._summary_details(assessment, reason, details=True, destination=capture)

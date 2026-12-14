@@ -21,7 +21,7 @@ sha256sum --ignore-missing -c SHA256SUMS &&
 python3 -I -S ./DiskTest-*.pyz --simulate sata-hdd --interactive --no-log
 ```
 
-Look for **SIMULATION**. Open **Details** to examine the operations or **Options** to change the proposal. Choose **Start** in the simulation to practise. Ctrl+C opens the controls during a run. Use **Quit** to leave. The optional activity file is off in these examples. DiskTest still keeps private diagnostic records.
+Look for **SIMULATION**. Select row **1**, confirm the fictional drive and keep its detected brand. At the [review screen](docs/QUICKSTART.md#walk-through-the-interactive-demo), open **Details** to examine the operations or **Options** to change the proposal. Choose **Yes** at **Start this procedure** to practise. Ctrl+C opens the controls during a run. Use **Quit** to leave. The final **Target** line identifies the simulation. A demo result says nothing about a physical drive.
 
 ## Install or move it
 

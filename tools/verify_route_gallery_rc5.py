@@ -157,7 +157,7 @@ INPUTS = ("tools/capture_routes_rc5.py", "tools/verify_route_gallery_rc5.py",
           "tools/capture_inventory_fixture_rc5.py", "tools/capture_selector_fixture_rc5.py", "tools/selector_gallery_cases_rc5.py",
           "tools/capture_delivered_inventory_fixture_rc5.py",
           "tests/test_probe.py", "tests/support/linux_probe.py",
-          "tools/build_formats.py", "tools/build_release.py", "disktest_build.py",
+          "tools/build_formats.py", "tools/build_release.py", "tools/build/disktest_build.py",
           "install.py", "tools/disktest_launcher.py", "tests/generate_previews_07.py",
           "tests/generate_previews_06.py", "tests/generate_mock_buffers.py", "tools/source_metadata.py",
           "tools/validation_lanes.py")

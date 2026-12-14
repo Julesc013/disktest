@@ -23,8 +23,10 @@ MAX_EXPANDED_ARCHIVE = 128 * 1024 * 1024
 MAX_ARCHIVE_MEMBERS = 4096
 
 ROOT_FILES = frozenset(("run.py", "install.py", "README.md", "CONTRIBUTING.md", "CHANGELOG.md", "TODO.md",
-                        "AGENTS.md", "pyproject.toml", "disktest_build.py",
-                        "policy.example.json", "preferences.example.json"))
+                        "AGENTS.md", "pyproject.toml"))
+# Examples must be opted into individually. Never package workbench settings.
+PUBLIC_EXAMPLES = frozenset(("examples/disktest/policy.example.json",
+                             "examples/disktest/preferences.example.json"))
 PUBLIC_DIRS = frozenset(("docs", "tests", "tools"))
 # Historical image evidence remains accessible at its original Git revision.
 # Current releases qualify actual text independently of these three galleries.
@@ -74,7 +76,7 @@ def public_path(name):
             and name.endswith((".zip", ".gz", ".xz", ".zst"))):
         return False
     return (not adaptive_input(name) and not name.startswith(ARCHIVED_GALLERIES) and not EXCLUDED_PARTS.intersection(parts) and not name.endswith((".pyc", ".pyo")) and
-            (name in ROOT_FILES or parts[0] in PUBLIC_DIRS or name.startswith("source/disktest/")))
+            (name in ROOT_FILES or name in PUBLIC_EXAMPLES or parts[0] in PUBLIC_DIRS or name.startswith("source/disktest/")))
 
 
 def release_version(source):

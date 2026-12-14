@@ -377,8 +377,8 @@ def verify(root, suite_report=None):
             raise AssertionError(message)
         checks.append(message)
 
-    required = ('README.md', 'run.py', 'policy.example.json',
-                'preferences.example.json', 'docs/ARCHITECTURE.md',
+    required = ('README.md', 'run.py', 'examples/disktest/policy.example.json',
+                'examples/disktest/preferences.example.json', 'docs/ARCHITECTURE.md',
                 'docs/WORKSHOP_PROCEDURE.md', 'docs/SETTINGS_AND_POLICY.md',
                 'docs/DIAGNOSTICS_AND_LIMITS.md', 'docs/RECOVERY.md',
                 'docs/RELEASE_' + version + '.md', 'tests/run_suite_08.py')

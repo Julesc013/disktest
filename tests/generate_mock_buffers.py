@@ -526,7 +526,7 @@ def main():
     # production trust gate: stage an identical policy into a private temp folder.
     with tempfile.TemporaryDirectory(prefix="disktest-demo-policy-") as temporary:
         staged_policy = Path(temporary) / "policy.example.json"
-        staged_policy.write_bytes((ROOT / "policy.example.json").read_bytes())
+        staged_policy.write_bytes((ROOT / "examples/disktest/policy.example.json").read_bytes())
         staged_policy.chmod(0o600)
         for index, (name, title, scenario, expected, extra, required) in enumerate(ROUTE_CASES, 17):
             extra = list(extra)

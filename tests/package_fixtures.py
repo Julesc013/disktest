@@ -25,10 +25,10 @@ def main(argv=None):
                       "site_disabled": bool(sys.flags.no_site)}))
     return 17 if "--fail" in arguments else 0
 ''')
-    for name in ("disktest_build.py", "pyproject.toml"):
+    (root / "tools/build").mkdir(parents=True)
+    for name in ("tools/build/disktest_build.py", "pyproject.toml"):
         shutil.copyfile(ROOT / name, root / name)
     (root / "README.md").write_text("# Synthetic DiskTest package fixture\n")
-    (root / "tools").mkdir()
     shutil.copyfile(ROOT / "tools/disktest_launcher.py", root / "tools/disktest_launcher.py")
     return root
 

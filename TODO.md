@@ -43,6 +43,7 @@
 - [x] T10-46 · [Measure real process queueing](docs/QUALIFICATION_REPORT.md#measuring-controller-queue-pressure) at 1, 2, 8 and 16 workers with synthetic drives. Retain raw times and test altered records.
 - [x] R10-41 / T10-61 · Move Adaptive LSBLK into `source/alsblk/` with an independent archive, tests and qualification inputs. Verify frozen members and independent ownership.
 - [x] R10-41 / T10-61 · Move the DiskTest package and its consumers into `source/disktest/`, replace the checkout launcher with `run.py` and retain the `disktest` command.
+- [x] T10-60–61 · Separate launch, installation and Python packaging. Bind both reviewed example files and the in-tree backend to the test inventory. Check isolated reconstruction and historical archive handling.
 - [ ] R10-41 / T10-61 · Apply the [path map](docs/ARCHITECTURE.md#target-layout) to the remaining tools, archives and maintained docs. Coordinate each path change with its package, installer, workflow and verification consumers. [Structural acceptance](docs/0.9.0/rc10/CONTINUATION-VALIDATION.md#structural-acceptance).
 - [ ] Implement the [bench temperature and defaults contract](docs/0.9.0/rc10/README.md#bench-temperature). Verify guard-off parity, explicit guards, restored choices and permitted side effects under T10-51–54.
 - [ ] Replace forward-only scheduling, verify every reachable stage after failure, and prove final health is fresh before any terminal result. Keep stricter effect and custody rules.

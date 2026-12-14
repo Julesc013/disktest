@@ -18,7 +18,7 @@ import tempfile
 import urllib.request
 import zipfile
 
-from delivery_formats import format_schema, payload_names, title_and_labels, installable, source_archive, extract_source
+from delivery_formats import BACKEND, format_schema, payload_names, title_and_labels, installable, source_archive, extract_source
 from build_release import PackageError, atomic_write, clean_snapshot, digest, git
 from check_screen_coverage_rc5 import verify as verify_screen
 from publish_historical import GitHubCLI, PublicationError, require, tag_commit
@@ -229,8 +229,13 @@ def smoke_entries(directory, manifest, version, root=ROOT):
         if format_schema(version) == 2:
             rebuilt_source = extract_source(directory / source_archive(manifest), temporary / "source-project", version)
             rebuilt = temporary / "rebuilt"
-            script = "import disktest_build,sys;disktest_build.build_wheel(sys.argv[1])"
-            process = subprocess.run([sys.executable, "-B", "-c", script, str(rebuilt)],
+            backend = rebuilt_source / BACKEND
+            if version in ("0.9.0-rc.8", "0.9.0-rc.9") and not backend.is_file():
+                backend = rebuilt_source / "disktest_build.py"
+            require(backend.is_file(), "Missing verified build backend")
+            script = ("import sys; sys.path.insert(0,sys.argv[1]); import disktest_build; "
+                      "disktest_build.build_wheel(sys.argv[2])")
+            process = subprocess.run([sys.executable, "-I", "-S", "-B", "-c", script, str(backend.parent), str(rebuilt)],
                 cwd=rebuilt_source, env=environment, capture_output=True, timeout=90)
             require(process.returncode == 0, "Public source rebuild failed")
             wheel = manifest["formats"]["wheel"]

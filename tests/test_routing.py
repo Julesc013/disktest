@@ -169,7 +169,7 @@ class PolicyValidationTests(unittest.TestCase):
                 policy_rules.validate_policy_document(policy({"max_profile": "inventory"}, {"context": [context]}))
 
     def test_example_validates(self):
-        document = json.loads((ROOT / "policy.example.json").read_text())
+        document = json.loads((ROOT / "examples/disktest/policy.example.json").read_text())
         self.assertIs(policy_rules.validate_policy_document(document), document)
 
     def test_unknown_keys_types_overrides_code_and_grants_are_rejected(self):
@@ -278,7 +278,7 @@ class RoutingCLITests(unittest.TestCase):
         self.assertNotIn("  $ ", result.stdout)
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / "policy.json"
-            path.write_bytes((ROOT / "policy.example.json").read_bytes())
+            path.write_bytes((ROOT / "examples/disktest/policy.example.json").read_bytes())
             result = cli("--policy-file", str(path), "--check-policy", "--color", "never")
             self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
             self.assertIn("SHA256=", result.stdout)
@@ -297,7 +297,7 @@ class RoutingCLITests(unittest.TestCase):
     def test_policy_caps_real_plan_and_reports_exact_rule(self):
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / "policy.json"
-            path.write_bytes((ROOT / "policy.example.json").read_bytes())
+            path.write_bytes((ROOT / "examples/disktest/policy.example.json").read_bytes())
             result = cli("--simulate", "sata-hdd", "--job-checked", "--yes", "--color", "never",
                          "--policy-file", str(path))
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)

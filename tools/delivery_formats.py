@@ -6,6 +6,7 @@ import subprocess
 import tarfile
 
 
+BACKEND = "tools/build/disktest_build.py"
 MAX_SOURCE_BYTES = 128 * 1024 * 1024
 
 
@@ -99,7 +100,11 @@ def _extract_members(archive, destination, version):
         if total > MAX_SOURCE_BYTES:
             raise ValueError("Expanded source archive exceeds bound")
         files[entry.name] = archive.extractfile(entry).read()
-    if not all(prefix + "/" + n in files for n in ("pyproject.toml", "PKG-INFO", "disktest_build.py", "run.py")):
+    # Original RC8 and RC9 archives placed the backend at the project root.
+    # Never fall back to the old path for a current source distribution.
+    legacy = version in ("0.9.0-rc.8", "0.9.0-rc.9") and prefix + "/disktest_build.py" in files
+    backend = "disktest_build.py" if legacy else BACKEND
+    if not all(prefix + "/" + n in files for n in ("pyproject.toml", "PKG-INFO", backend, "run.py")):
         raise ValueError("Incomplete source archive")
     destination.mkdir(mode=0o700)
     for name, data in files.items():

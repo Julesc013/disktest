@@ -1,5 +1,11 @@
 # DiskTest 0.9.0 development and crash-recovery checkpoint
 
+## 14 December 2026 AEDT — root entry points and distribution inputs
+
+**T10-60–61.** The [read continuation fix](https://github.com/Julesc013/disktest/commit/eb9c84a85c667e6e7485a5dbc9e4d08347390eba) is integrated. At `48b81e30`, four existing layout tests passed and three new controls failed. The checkout now exposes `run.py` and `install.py`. The backend moved under `tools/build/` and the settings templates under `examples/disktest/`. The release builder, Python build metadata, extracted-package verifier, source rebuild, current capture inputs and test receipts agree on those paths. Historical RC4 build commands still use their original checkout. RC8 and RC9 source readers recognize their released backend placement.
+
+**Local verification.** All 95 focused methods in `test_source_layout test_build_inputs test_rc8_delivery_contract test_delivery_rc6 test_rc10_delivery test_rc5_control_verification test_validation_receipts_083 test_rc5_documented_routes test_routing` passed on Linux Python 3.12.16. Rebuild from the committed source, recheck all four artifacts and repeat the installed and extracted checks before qualification.
+
 ## 14 December 2026 AEDT — a clean challenge with an unresolved medium report
 
 **Input and scope.** [Verify on 2d523c5d](https://github.com/Julesc013/disktest/actions/runs/49179535425) passed 23 jobs and [preflight](https://github.com/Julesc013/disktest/actions/runs/49179535449) passed. All three export tests found in an earlier uncommitted snapshot already have equal or stronger checks on dev. No older change was reapplied.

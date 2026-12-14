@@ -95,7 +95,7 @@ def path_groups(root, commit):
             group = "tool_source_hashes"
         elif path == "install.py":
             group = "support_source_hashes"
-        elif path.startswith("tests/fixtures/") or path in ("policy.example.json", "preferences.example.json"):
+        elif path.startswith("tests/fixtures/") or path in ("examples/disktest/policy.example.json", "examples/disktest/preferences.example.json"):
             group = "fixture_and_config_hashes"
         elif path == "docs/PHYSICAL_QUALIFICATION_TEMPLATE.json":
             group = "document_hashes"

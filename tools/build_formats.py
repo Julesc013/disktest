@@ -9,7 +9,7 @@ import sys
 import subprocess
 import tempfile
 import zipfile
-from delivery_formats import format_schema, payload_names, compress_source
+from delivery_formats import BACKEND, format_schema, payload_names, compress_source
 
 from build_release import (build_release, atomic_write, checksum_text, digest,
                            clean_snapshot, git, release_version, PackageError)
@@ -42,7 +42,7 @@ def build_formats(root, output, expected_version=None):
     archive, source = build_release(root, output, expected_version)
     clean_snapshot(root, commit)
     prefix = "DiskTest-" + source["version"] + "-python/"
-    required = {"run.py", "disktest_build.py", "pyproject.toml", "README.md"}
+    required = ("run.py", BACKEND, "pyproject.toml", "README.md")
     with zipfile.ZipFile(archive) as bundle:
         # Installable source retains guides, tests, harnesses and review receipts.
         # Runtime formats need only authored modules and their build inputs;
@@ -63,12 +63,13 @@ def build_formats(root, output, expected_version=None):
     modules["source/disktest/_build.json"] = (json.dumps(provenance, sort_keys=True, indent=2) + "\n").encode()
     with tempfile.TemporaryDirectory(prefix="disktest-format-source-") as temporary:
         stage = Path(temporary)
-        for name, value in dict(modules, **{key: payload[key] for key in
-                ("run.py", "disktest_build.py", "pyproject.toml", "README.md")}).items():
+        if not set(required).issubset(payload):
+            raise PackageError("Committed source lacks required packaging inputs")
+        for name, value in {**modules, **{key: payload[key] for key in required}}.items():
             path = stage / name
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_bytes(value)
-        spec = importlib.util.spec_from_file_location("disktest_committed_builder", stage / "disktest_build.py")
+        spec = importlib.util.spec_from_file_location("disktest_committed_builder", stage / BACKEND)
         backend = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(backend)
         wheel = output / backend.build_wheel(str(output))

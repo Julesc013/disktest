@@ -511,7 +511,7 @@ class ControlGalleryVerificationTests(unittest.TestCase):
             self.verify()
 
     def test_release_verifier_calls_the_separate_control_gate(self):
-        for name in ('README.md', 'policy.example.json', 'preferences.example.json',
+        for name in ('README.md', 'examples/disktest/policy.example.json', 'examples/disktest/preferences.example.json',
                      'docs/ARCHITECTURE.md', 'docs/WORKSHOP_PROCEDURE.md', 'docs/SETTINGS_AND_POLICY.md',
                      'docs/DIAGNOSTICS_AND_LIMITS.md', 'docs/RECOVERY.md',
                      'docs/RELEASE_' + verifier.VERSION + '.md', 'tests/run_suite_08.py'):

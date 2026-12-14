@@ -61,7 +61,7 @@ def expected_inputs(root):
     tool_paths = set((root / "tools").rglob("*.py")) | set((root / "tools").rglob("*.sh"))
     fixture_paths = {p for p in (root / "tests/fixtures").rglob("*")
                      if p.is_file() and "__pycache__" not in p.parts and p.suffix != ".py"}
-    fixture_paths.update(root / name for name in ("policy.example.json", "preferences.example.json"))
+    fixture_paths.update(root / name for name in ("examples/disktest/policy.example.json", "examples/disktest/preferences.example.json"))
     document_paths = {root / "docs/PHYSICAL_QUALIFICATION_TEMPLATE.json"}
     def hashes(paths):
         return {p.relative_to(root).as_posix(): digest(p) for p in sorted(paths)

@@ -117,7 +117,7 @@ def revision():
     paths.update((ROOT / "tools").rglob("*.sh"))
     paths.update(path for path in (ROOT / "tests" / "fixtures").rglob("*")
                  if path.is_file() and "__pycache__" not in path.parts)
-    paths.update(path for path in (ROOT / "policy.example.json", ROOT / "preferences.example.json")
+    paths.update(path for path in (ROOT / "examples/disktest/policy.example.json", ROOT / "examples/disktest/preferences.example.json")
                  if path.is_file())
     paths.add(ROOT / "docs" / "PHYSICAL_QUALIFICATION_TEMPLATE.json")
     return {str(path.relative_to(ROOT)): hashlib.sha256(path.read_bytes()).hexdigest()

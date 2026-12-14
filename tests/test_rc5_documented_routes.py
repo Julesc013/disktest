@@ -52,7 +52,7 @@ class DocumentedRoutes(unittest.TestCase):
             result = self.invoke(('config','show','--json','--no-log'), directory)
             document = json.loads(result.stdout)
             self.assertFalse(document['target_accessed'] or document['operation_authorization'])
-            sample = ROOT/'preferences.example.json'
+            sample = ROOT/'examples/disktest/preferences.example.json'
             result = self.invoke(('config','validate','--preferences-file',str(sample),'--json','--no-log'), directory)
             self.assertEqual(json.loads(result.stdout)['action'], 'validate')
             template = json.loads(self.invoke(('config','template','--no-log'), directory).stdout)
@@ -69,7 +69,7 @@ class DocumentedRoutes(unittest.TestCase):
         # subdirectory of the actual ordinary account's home.
         with tempfile.TemporaryDirectory(prefix='disktest-doc-policy-', dir=str(Path.home())) as directory:
             path = Path(directory)/'policy.example.json'
-            shutil.copyfile(ROOT/'policy.example.json', path)
+            shutil.copyfile(ROOT/'examples/disktest/policy.example.json', path)
             path.chmod(0o600)
             result = self.invoke(('--policy-file',str(path),'--check-policy','--no-log'), directory)
             self.assertIn('SHA256=', result.stdout)

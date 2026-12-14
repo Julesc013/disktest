@@ -1,7 +1,7 @@
 [build-system]
 requires = []
 build-backend = "disktest_build"
-backend-path = ["."]
+backend-path = ["tools/build"]
 
 [project]
 name = "disktest"

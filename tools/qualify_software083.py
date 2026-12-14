@@ -115,7 +115,7 @@ def build_report(root, receipt, receipt_sha256):
     fixture_paths = {str(path.relative_to(root)) for path in (root / "tests/fixtures").rglob("*")
                      if path.is_file() and not adaptive_input(path.relative_to(root))
                      and path.suffix != ".py" and "__pycache__" not in path.parts}
-    fixture_paths.update(name for name in ("policy.example.json", "preferences.example.json")
+    fixture_paths.update(name for name in ("examples/disktest/policy.example.json", "examples/disktest/preferences.example.json")
                          if (root / name).is_file())
     require(set(fixtures) == fixture_paths, "Receipt does not bind the complete fixture/config inputs")
     require(all(sha(root / name) == digest for name, digest in fixtures.items()),

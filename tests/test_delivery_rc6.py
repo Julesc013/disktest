@@ -59,7 +59,7 @@ class DeliveryRC6Tests(unittest.TestCase):
         self.assertFalse(any(name.startswith(prefix + "docs/") for name in read_names))
         self.assertFalse(any(name.startswith(prefix + "tests/") for name in read_names))
         self.assertTrue(all(name.startswith(prefix + "source/disktest/") or
-                            name[len(prefix):] in {"run.py", "disktest_build.py", "pyproject.toml", "README.md"}
+                            name[len(prefix):] in {"run.py", "tools/build/disktest_build.py", "pyproject.toml", "README.md"}
                             for name in read_names))
         with zipfile.ZipFile(self.root / "formats" / result["formats"]["source"]) as archive:
             self.assertEqual(archive.read(prefix + "docs/retained-transcript.txt"), evidence_bytes)

@@ -110,8 +110,8 @@ class ReleaseEvidenceGateTests(unittest.TestCase):
         self.addCleanup(self.temporary.cleanup)
         self.root = Path(self.temporary.name)
         for name in ("tests/test_one.py", "tests/fixtures/record.json", "tools/tool.py",
-                     "docs/PHYSICAL_QUALIFICATION_TEMPLATE.json", "policy.example.json",
-                     "preferences.example.json", "install.py"):
+                     "docs/PHYSICAL_QUALIFICATION_TEMPLATE.json", "examples/disktest/policy.example.json",
+                     "examples/disktest/preferences.example.json", "install.py"):
             path = self.root / name
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_text("{}\n")
@@ -257,8 +257,8 @@ class ReleaseEvidenceGateTests(unittest.TestCase):
 
     def test_receipt_paths_cannot_escape_or_follow_a_symlink(self):
         path = self.root / "link.json"
-        path.symlink_to(self.root / "policy.example.json")
-        for name in ("../external.json", str(self.root / "policy.example.json"), "link.json", "a\\b"):
+        path.symlink_to(self.root / "examples/disktest/policy.example.json")
+        for name in ("../external.json", str(self.root / "examples/disktest/policy.example.json"), "link.json", "a\\b"):
             with self.subTest(name=name), self.assertRaises(ReceiptError):
                 contained(self.root, name)
 

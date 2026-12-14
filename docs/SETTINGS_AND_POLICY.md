@@ -151,7 +151,7 @@ python3 -I run.py --simulate sata-ssd --plan-only --step-param read.read_depth=4
 
 ## Preferences are convenience, never authority
 
-`preferences.example.json` uses schema 4; schemas 1–3 remain readable with their original allowed fields. An explicit `--preferences-file PATH` overrides the verified account's adopted private profile; `--no-preferences` bypasses the adopted profile. Explicit CLI values override preferences. The allowed keys cover display/log detail, color, progress, recovery, timing, temperature safeguards, retries and read engine/depth. Use `"max_temperature": "off"`, `"auto"`, or a positive Celsius number. JSON null/Booleans are invalid. They cannot store a target, erasure permission, job approval, exception, step skip or identity override.
+`examples/disktest/preferences.example.json` uses schema 4; schemas 1–3 remain readable with their original allowed fields. An explicit `--preferences-file PATH` overrides the verified account's adopted private profile; `--no-preferences` bypasses the adopted profile. Explicit CLI values override preferences. The allowed keys cover display/log detail, color, progress, recovery, timing, temperature safeguards, retries and read engine/depth. Use `"max_temperature": "off"`, `"auto"`, or a positive Celsius number. JSON null/Booleans are invalid. They cannot store a target, erasure permission, job approval, exception, step skip or identity override.
 
 The independent schema-4 directory preferences are:
 
@@ -170,7 +170,7 @@ Unknown fields, invalid ranges, duplicate JSON keys, non-finite values and unsup
 
 ## Policy data is restrictive and attributable
 
-`policy.example.json` is a demonstration, not company approval. Its schema 1 stores policy ID, explanatory text, named sources, specialist platform routes and matching restrictions. A rule can match observed vendor/model/serial/firmware/protocol/transport/media, the audited OEM, intended platform or physical part number; supported prefix matching is explicit.
+`examples/disktest/policy.example.json` is a demonstration, not company approval. Its schema 1 stores policy ID, explanatory text, named sources, specialist platform routes and matching restrictions. A rule can match observed vendor/model/serial/firmware/protocol/transport/media, the audited OEM, intended platform or physical part number; supported prefix matching is explicit.
 
 Rules can narrow the permitted scope, forbid discard/removal, add requirements or direct the operator to a reviewed specialist environment. They cannot inject argv, call shell code, replace built-in routes, weaken mandatory identity/security/format protections, supply fake measurements or authorize an arbitrary brand bypass. New platform IDs use the reserved `site-` prefix.
 
@@ -178,11 +178,15 @@ The accepted HP/HPE full-read default implements the operator's clarified worksh
 
 Observed EMC/DGC, Sun and 3PAR identities and the closed built-in specialist routes receive a preservation cap: baseline observations, eligible full logical read and post-checks. They cannot start firmware tests, write, discard or detach. A generic/HP/Dell annotation cannot erase observed specialist evidence, and an explicit site handoff or independent hard hold still prevents workload. Local completion returns `stop-local` (exit 4) only when all local requirements are satisfied; intended-system acceptance stays outstanding. Requiring a prohibited write or explicitly enabling another blocked step produces a visible missing obligation, not permission or a successful result. Target-bound reviewed reclassification is not provided by a broad force switch. A trusted site policy can add exact `reviewed_generic_parts` documentation (see the adaptive procedure decisions). Matching evidence only enables a default-No Review classification action for this exact target and work order; it does not authorize a write. All site/technical restrictions and fresh plan approval remain binding.
 
-Validate without opening a target:
+To validate the supplied example without opening a target, run these commands from the verified checkout or extracted installer folder as an ordinary user. The private directory keeps the example separate from a shared checkout.
 
 ```sh
-python3 -I run.py --policy-file policy.example.json --check-policy
+example_dir=$(mktemp -d) &&
+install -m 600 examples/disktest/policy.example.json "$example_dir/policy.json" &&
+python3 -I -S run.py --policy-file "$example_dir/policy.json" --check-policy --no-log
 ```
+
+Look for the policy digest and confirmation that no device was accessed. If a parent directory is writable by other users, select a trusted private location. Keep the permission checks enabled. Privileged runs require a root-owned policy and trusted ancestors.
 
 The result prints the exact policy digest. Schema/trust validation establishes what file was interpreted; it does not ratify its business authority. Supply an explicit controlled policy file for company deployment. Retain its source revision and independent review. Do not replace source-code command contracts with an executable configuration language.
 
@@ -215,7 +219,7 @@ There is no general policy/acceptance waiver engine and no `--force`. Version 0.
 
 `--doctor` reports the host/tool environment without target I/O. The ordinary families are smartmontools, util-linux/lsblk/blockdev/wipefs, GNU dd, fio, sg3_utils, nvme-cli, hdparm, parted/partprobe, e2fsprogs and udev utilities; only operations needing an available validated tool are enabled. Missing `partprobe` may use the validated `blockdev` refresh path; `mkfs.ext4` may use `mke2fs` with the same restricted semantics. Known read-only diagnostic option incompatibilities may use supported alternatives. No tool is downloaded or installed by the runtime.
 
-Record actual command versions and results during qualification. Current candidate validation is described in [the candidate notes](RELEASE_0.9.0-rc.4.md) and [qualification status](0.9.0/QUALIFICATION-STATUS.md); historical receipts do not qualify later source or utility versions. Availability is not proof that every legacy/newer version has the same options. Runtime capability probes and closed argv contracts do not replace physical validation or a published supported-host matrix.
+Record actual command versions and results during qualification. Current candidate validation is described in [the candidate notes](RELEASE_0.9.0-rc.10.md) and [qualification status](0.9.0/QUALIFICATION-STATUS.md); historical receipts do not qualify later source or utility versions. Availability is not proof that every legacy/newer version has the same options. Runtime capability probes and closed argv contracts do not replace physical validation or a published supported-host matrix.
 
 
 ## RC10 incident budget

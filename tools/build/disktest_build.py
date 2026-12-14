@@ -17,7 +17,7 @@ import tarfile
 import tempfile
 import zipfile
 
-ROOT = Path(__file__).resolve().parent
+ROOT = Path(__file__).resolve().parents[2]
 STAMP = (1980, 1, 1, 0, 0, 0)
 SCRIPT = b'''#!/bin/sh
 # Local wheel command: use the Python interpreter in this same isolated prefix.
@@ -122,7 +122,7 @@ def source_tar():
     release = version()
     prefix = "disktest-" + release
     files = package_files()
-    for name in ("run.py", "disktest_build.py", "pyproject.toml", "README.md"):
+    for name in ("run.py", "tools/build/disktest_build.py", "pyproject.toml", "README.md"):
         files[name] = (ROOT / name).read_bytes()
     files["PKG-INFO"] = metadata()
     output = io.BytesIO()

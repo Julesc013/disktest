@@ -22,6 +22,17 @@ Before submitting a change:
 
 For [revision 2 cases](docs/0.9.0/rc10/CONTINUATION-VALIDATION.md#revision-2-fixtures), capture the original settings and effective plan, every material effect, pending work, observation IDs and ordered output through mandatory close. Keep the [baseline reproductions](docs/0.9.0/rc10/CONTINUATION-AUDIT.md#revision-2-baseline) tied to their input. Review the failed case and its successful control together.
 
+## Choose the entry point
+
+| Task | From the checkout root |
+| --- | --- |
+| Preview a synthetic procedure | `python3 -I -S run.py --simulate sata-hdd --plan-only --no-log` |
+| Explore the managed installer | `python3 -I -S install.py --help` |
+| Check a sample policy | Follow the [private example check](docs/SETTINGS_AND_POLICY.md) as an ordinary user. |
+| Build all four release formats from a clean commit | `python3 -B tools/build_formats.py --output-dir dist` |
+
+The [build configuration](pyproject.toml) points to the [in-tree backend](tools/build/disktest_build.py). Standard Python frontends import its hooks. Run the release builder above for committed provenance and the public formats. Keep personal settings outside this checkout. Only the reviewed policy and preferences templates are included from `examples/`.
+
 ## Run the software suite
 
 From the repository root:

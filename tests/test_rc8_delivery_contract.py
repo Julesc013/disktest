@@ -49,7 +49,7 @@ class RC8DeliveryContract(unittest.TestCase):
                 checksum, name = line.split("  ", 1)
                 self.assertEqual(checksum, hashlib.sha256((first / name).read_bytes()).hexdigest())
             project = extract_source(first / payload_names(VERSION)["source_archive"], root / "extracted", VERSION)
-            spec = importlib.util.spec_from_file_location("rc8_source_fixture_build", project / "disktest_build.py")
+            spec = importlib.util.spec_from_file_location("rc8_source_fixture_build", project / "tools/build/disktest_build.py")
             backend = importlib.util.module_from_spec(spec)
             spec.loader.exec_module(backend)
             rebuilt = root / "rebuilt"

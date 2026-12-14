@@ -146,11 +146,12 @@ class CapturedKernelExecution(execution_flow.Execution):
             finally:
                 self.runner.simulated = True
 
-def run_medium(root, fault="medium", ledger=True, show_plan=False, **kwargs):
+def run_medium(root, fault="medium", ledger=True, show_plan=False, *,
+               runner_type=None, execution_type=None, **kwargs):
     buf = io.StringIO()
     with contextlib.redirect_stdout(buf):
         ui = terminal_ui.UI(color="never")
-        runner = MediumRunner("hpe-hdd", ui, fault=fault)
+        runner = (runner_type or MediumRunner)("hpe-hdd", ui, fault=fault)
         probe = simulation.SimProbe(runner, ui)
         device = probe.discover(runner.device.path)
         cfg = models.Config(simulate="hpe-hdd", allow_destructive=True, job_check="yes", audited=True,
@@ -162,7 +163,7 @@ def run_medium(root, fault="medium", ledger=True, show_plan=False, **kwargs):
             from disktest import operator_review
             operator_review.print_plan(device, cfg, policy, plan_model.build_plan(device, cfg, policy), ui, proposal=True)
         plan_model.approve_plan(device, cfg, policy)
-        engine = CapturedKernelExecution(device, cfg, runner, probe, ui)
+        engine = (execution_type or CapturedKernelExecution)(device, cfg, runner, probe, ui)
         if ledger:
             runner.job_history = job_history.JobHistory(device, cfg, policy, engine.plan, runner)
         try:
@@ -171,3 +172,44 @@ def run_medium(root, fault="medium", ledger=True, show_plan=False, **kwargs):
             if ledger:
                 runner.job_history.close(locals().get("outcome"))
         return outcome, runner, buf.getvalue(), engine
+
+
+class TransientMedium(MediumRunner):
+    """One failed request. Later reads succeed independently of the kernel log."""
+    persistent = False
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.device.size = 14 * 16 * 1024**3 + 512
+        self.device.block_geometry["size"] = self.device.size
+
+    def _run(self, argv, **kwargs):
+        if argv[0] == "journalctl" and "--show-cursor" in argv:
+            p = self.command_started(argv)
+            self.dispatch_entered(argv, p.command_id)
+            self.history.append(list(argv))
+            return self.command_finished(models.CommandResult(
+                list(argv), 0, stdout="-- cursor: fixture-start\n"), p)
+        result = super()._run(argv, **kwargs)
+        if self.fault == "no-events":
+            self.kernel_rows.clear()
+        if self.fault == "missing-cdb":
+            self.kernel_rows[:] = [row for row in self.kernel_rows if "CDB:" not in row["MESSAGE"]]
+        return result
+
+    def command_finished(self, result, *args, **kwargs):
+        if result.argv[0] == "dd" and result.returncode and "Input/output error" in result.stderr:
+            # The native transfer boundary precedes the reported sector. It is
+            # neither a write address nor evidence of a successful partial read.
+            result.stderr = (result.stderr.partition("Input/output error")[0] +
+                             "No data available\n23+0 records in\n23+0 records out\n"
+                             "96468992 bytes (96 MB, 92 MiB) copied, 1 s\n")
+        return super().command_finished(result, *args, **kwargs)
+
+
+class BoundKernelExecution(CapturedKernelExecution):
+    def capture_kernel_context(self):
+        if not self.kernel_context:
+            argv = ["journalctl", "--dmesg", "--no-pager", "--show-cursor", "-n", "0", "-o", "json"]
+            self._kernel_boundary_observation = self.runner.run(argv, timeout=15, display=False)
+            self.kernel_context = {"boot_id": BOOT, "cursor": "fixture-start", "start_us": 1}

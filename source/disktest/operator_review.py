@@ -230,7 +230,11 @@ def _print_coverage(device, policy, selected_keys, ui):
 
 def print_plan(device, config, policy, steps, ui, commands=False, proposal=False):
     ui.section("Proposed procedure (not yet approved)" if proposal else "Procedure for this drive")
-    ui.field("Procedure", plan_model.plan_name(policy.profile, device, steps, policy.required_keys), role="strong")
+    heading = plan_model.plan_name(policy.profile, device, steps, policy.required_keys)
+    if (config.surface_area != "full" or config.surface_cycles != 1 or config.surface_seconds
+            or config.surface_action in surface_work.NO_HOST) and policy.profile in ("ssd", "hdd"):
+        heading = policy.profile.upper() + " procedure • " + surface_work.describe(config, {step.key for step in steps})
+    ui.field("Procedure", heading, role="strong")
     ui.field("Target", "%s | %s | serial %s" % (device.path, device.model, device.serial), role="strong", minimum="verbose")
     usage, layout = admission.target_facts(device)
     if usage.state != "inactive":
@@ -281,7 +285,9 @@ def print_plan(device, config, policy, steps, ui, commands=False, proposal=False
         ui.field("Additional write ceiling", ceiling, role="danger")
         ui.text("Only after repeated exact failure, fresh authority and health, verified cleanup and durable job history. Both barriers, zero-pattern comparison and three exact reads are required.", role="secondary")
     if selected_keys.intersection(surface_work.STAGES) or config.surface_action in surface_work.NO_HOST:
+        target = plan_model.surface_request(device, config, policy, steps)
         ui.field("Extended surface", surface_work.describe(config, selected_keys))
+        ui.field("Minimum coverage", target["effective_minimum"].upper() + " subject to the remaining checks")
     if config.surface_action == "smart-long":
         row = next((row for row in states if row.key == "long"), None)
         if not row or row.state != "ON":
@@ -298,9 +304,17 @@ def print_plan(device, config, policy, steps, ui, commands=False, proposal=False
     for row in states:
         if row.key in ("short", "long") and row.state == "UNSUPPORTED":
             ui.field("Self-test", "%s unsupported: %s" % (row.key, row.reason), role="warning")
+    if "zero" in selected_keys:
+        intervals = surface_work.ranges(device.size, device.logical, config.surface_area, 1, config.sample_bytes)
+        per_cycle = sum(length for _, length in intervals)
+        count = 1 if "compare" in selected_keys else config.surface_cycles
+        target = ("%s bytes across %d planned write cycles" % (format(count * per_cycle, ","), count)
+                  if count else "%s bytes per cycle, time limited" % format(per_cycle, ","))
+        ui.field("Zero write workload", target + " • additional sample writes, metadata and recovery may apply",
+                 role="danger")
     if "teardown" in selected_keys:
         conditional = any(row.condition == "settled-partial-write" for row in steps)
-        suffix = (" • verified tail sample only after early finish" if conditional else
+        suffix = (" • verified tail sample after shortened or sampled writes only" if conditional else
                   " • verified tail sample remains" if "tail" in selected_keys and "discard" not in selected_keys else "")
         ui.field("Finish", "No recognized partition/filesystem signatures" + suffix)
     if "discard" in selected_keys:
@@ -668,6 +682,8 @@ def surface_action_choice(config, device, ui, *, retry=False, read_only=False):
         add("write", "Zero write", "w")
         add("write-compare", "Write + verify", "v")
     why = disk_health.selftest_skip_reason(device, config)
+    if config.step_overrides.get("long") == "off":
+        why = "Extended self-test disabled in individual steps"
     if why or "long" in policy.blocked or policy.allowed_operations and "long" not in policy.allowed_operations:
         ui.field("SMART Long unavailable", why or policy.blocked.get("long", "Outside the permitted procedure"),
                  role="warning")
@@ -1357,7 +1373,8 @@ def audit_settings(config, device, probe, ui, *, collect_order=False, start_at="
                     step = "brand"
                     continue
             break
-    config.profile = "auto"
+    if not config._retry_parent:
+        config.profile = "auto"
     if settings_module.job_scope(config) != previous_scope or (previously_audited and previous_identity !=
                                               (config.expect_id, config.expect_serial, config.expect_model)):
         config.job_check = "unknown"

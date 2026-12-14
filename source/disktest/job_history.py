@@ -148,7 +148,7 @@ class JobHistory:
                 "target": dataclasses.asdict(runner.target_context),
                 "identity": identity,
                 "settings": settings,
-                "surface_request": {key: getattr(config, key) for key in surface_work.FIELDS},
+                "surface_request": plan_model.surface_request(device, config, policy, plan),
                 "reviewed_plan_sha256": config.approved_plan_digest,
                 "conditional_local_effect": self.conditional_envelope,
                 "policy_sha256": config.policy_digest,

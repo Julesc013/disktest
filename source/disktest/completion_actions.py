@@ -5,8 +5,15 @@ available in history but cannot supply current coverage, approval or health.
 """
 import copy
 import dataclasses
+import json
 
 from . import operation_catalog, runtime_errors, settings
+
+
+# Facts constraining applicability survive a linked review. A positive
+# attestation, exception grant, classification waiver or approval never does.
+ORDER_FACTS = ("platform", "target_system", "brand", "order_ref", "part_number", "profile")
+NEGATIVE_ATTESTATIONS = ("order_reviewed", "part_match", "system_match")
 
 
 @dataclasses.dataclass(frozen=True)
@@ -24,6 +31,26 @@ class Review:
         if self.parent and (self.identity != saved_settings.recovery_identity(device)
                             or config.policy_digest != self.policy):
             raise runtime_errors.IdentityConflict("The target, format or policy differs from the previous decision. Start a separate test.")
+
+    def validate_scope(self, device, config):
+        self.check(device, config)
+        if not self.parent:
+            return
+        for name in ORDER_FACTS:
+            previous = self.choices.get(name)
+            if previous and getattr(config, name) != previous:
+                raise runtime_errors.IdentityConflict("Linked work cannot change " + name + ". Start a separate test.")
+        for name in NEGATIVE_ATTESTATIONS:
+            if self.choices.get(name) == "no" and getattr(config, name) != "no":
+                raise runtime_errors.AuthorityConflict("Previous work-order restriction changed. Start a separate test.")
+        for name, required in (("preserve_data", True), ("full_write_required", "yes"),
+                               ("full_read_required", True), ("full_compare", True), ("surface_minimum", "full")):
+            if self.choices.get(name) == required and getattr(config, name) != required:
+                raise runtime_errors.AuthorityConflict("Linked work cannot withdraw " + name)
+        if self.choices.get("self_test_origin") != "default" and self.choices["self_test"] != config.self_test:
+            raise runtime_errors.AuthorityConflict("Linked work cannot withdraw a mandatory firmware test")
+        if config._prior_firmware_failure != self.unresolved or config._retry_parent != self.parent:
+            raise runtime_errors.AuthorityConflict("Linked decision history changed")
 
     def apply(self, device, config):
         self.check(device, config)
@@ -46,6 +73,7 @@ class Review:
                 settings.record_origin(candidate, key, "restored")
         candidate._retry_parent = self.parent
         candidate._prior_firmware_failure = self.unresolved
+        self.validate_scope(device, candidate)
         settings.validate_config(candidate, device)
         return candidate
 
@@ -73,9 +101,16 @@ def restriction(execution, runner, *, change=False):
         return "The last operation needs reconciliation before further work."
     if getattr(runner, "firmware_actor", None) or getattr(runner, "blocked_reason", ""):
         return "Worker or device activity remains unresolved."
+    attempted = {row["key"] for row in out.stage_results if row.get("attempted")}
+    incomplete = {step.key for step in execution.plan if step.mutation and step.key in attempted
+                  and step.key not in out.completed}
+    if change and "zero" in incomplete and execution.evidence.needs_tail_sample() and "tail" in out.completed:
+        incomplete.remove("zero")
+    if incomplete and (change or incomplete != {"zero"}):
+        return "Review unsettled or incomplete changes before a separate test. " + ", ".join(sorted(incomplete))
     if {"discard", "remove"}.intersection(out.completed):
         return "The drive was deallocated or detached. Start a separate test."
-    if not change and "zero" in out.surface and "zero" not in out.completed:
+    if not change and "zero" in incomplete:
         return "A partial overwrite needs review. Retrying must not replay it automatically."
     if "compare" in pending(execution) and "zero" in out.completed:
         return "Persisted data needs a separate comparison. Repeating the write could mask the failure."
@@ -92,6 +127,11 @@ def restriction(execution, runner, *, change=False):
 def propose(execution, runner, action, selection=None):
     config = execution.base_config
     args = ["--interactive", "--output", config.audit_output, "--log-level", config.log_level]
+    args += ["--inventory", config.inventory_mode, "--inventory-timeout", str(config.inventory_timeout)]
+    if config.inventory_argv:
+        args += ["--inventory-command", json.dumps(config.inventory_argv, ensure_ascii=True)]
+    if config.control_terminal:
+        args.append("--control-terminal")
     if config.simulate:
         args += ["--simulate", config.simulate]
     if config.policy_file:
@@ -110,6 +150,12 @@ def propose(execution, runner, action, selection=None):
     values, overrides, parameters = saved_settings._validated_recovery_settings(saved_settings.recovery_settings(config))
     for key in ("audit_output", "log_level", "color", "input_mode", "progress"):
         values.pop(key, None)
+    values.update({key: getattr(config, key) for key in ORDER_FACTS})
+    values.update({key: "no" for key in NEGATIVE_ATTESTATIONS if getattr(config, key) == "no"})
+    values.update({key.name: getattr(config, key.name) for key in dataclasses.fields(config)
+                   if key.name.startswith("expect_")})
+    if config.full_write_required == "yes":
+        values["full_write_required"] = "yes"
     for key in outstanding:
         if overrides.get(key) == "off":
             overrides.pop(key)
@@ -118,12 +164,14 @@ def propose(execution, runner, action, selection=None):
     if action == "change":
         if selection not in settings.SETTING_BY_NAME["surface_action"].choices:
             raise runtime_errors.CheckError("Select an available surface action")
-        if "zero" in execution.outcome.surface and "zero" not in execution.outcome.completed and selection not in ("read", "smart-long"):
+        if execution.outcome.surface.get("zero", {}).get("cycle", 0) and "zero" not in execution.outcome.completed and selection not in ("read", "smart-long"):
             raise runtime_errors.CheckError("Review a settled partial overwrite without replaying it")
+        if any(overrides.get(key) == "on" for key in ("read", "zero", "compare")):
+            raise runtime_errors.CheckError("A required individual action must be reviewed in a separate test.")
         for key in ("read", "zero", "compare"):
             overrides.pop(key, None)
         values.update(surface_action=selection, surface_area="full", surface_cycles=1, surface_seconds=0)
-    elif action == "full" or "read" in outstanding and config.surface_action != "smart-long":
+    elif action == "full" or "read" in outstanding:
         if config.surface_action in ("skip", "smart-long"):
             values["surface_action"] = "read"
         values.update(surface_area="full", surface_seconds=0, surface_cycles=1, surface_minimum="full")
@@ -146,9 +194,13 @@ def confirm(execution, runner, action, ui):
         from . import operator_review
         out = execution.outcome
         selection = operator_review.surface_action_choice(execution.base_config, execution.device, ui, retry=True,
-            read_only="zero" in out.surface and "zero" not in out.completed)
+            read_only=bool(out.surface.get("zero", {}).get("cycle", 0)) and "zero" not in out.completed)
         ui.field("New surface request", selection)
-    proposal = propose(execution, runner, action, selection)
+    try:
+        proposal = propose(execution, runner, action, selection)
+    except runtime_errors.CheckError as exc:
+        ui.text(str(exc), role="warning")
+        return None
     ui.field("Outstanding", ", ".join(proposal.outstanding))
     if proposal.unresolved:
         ui.text("The prior firmware failure remains unresolved. A different surface test cannot clear it.", role="warning")

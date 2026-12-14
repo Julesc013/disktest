@@ -565,6 +565,8 @@ def _freeze_qualification(execution):
                       "work_order_checked": config.job_check == "yes",
                       "work_order_reference": config.order_ref,
                       "operation_states": copy.deepcopy(getattr(out, "operation_states", []))},
+        "surface_request": plan_model.surface_request(device, config, execution.policy, execution.plan),
+        "previous_decision": config._retry_parent,
         "surface": out.surface,
         "assessment": dict(dataclasses.asdict(assessment), public_verdict=assessment.public_verdict.value),
         "coverage": {"counts": counts, "intervals": ranges, "current_intervals": current_ranges,

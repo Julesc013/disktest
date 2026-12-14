@@ -36,8 +36,7 @@ def describe(config, keys):
                             ("read", "read")) if key in keys) or "no permitted host traversal"
     if "compare" in keys:
         action = "one zero write then verify"
-    return "%s • %s • %s • minimum %s where permitted" % (
-        action, config.surface_area, budget(config), config.surface_minimum.upper())
+    return "%s • %s • %s" % (action, config.surface_area, budget(config))
 
 
 def budget(config):

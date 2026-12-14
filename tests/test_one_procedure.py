@@ -45,7 +45,7 @@ class AutomaticProcedureAcceptance(unittest.TestCase):
 
     def test_measured_media_selects_preserved_stage_sequences_without_job_authorization(self):
         sequences = {
-            'hdd': ['baseline', 'short', 'prepare', 'front', 'filesystem', 'teardown', 'zero', 'long', 'post'],
+            'hdd': ['baseline', 'short', 'prepare', 'front', 'filesystem', 'teardown', 'zero', 'tail', 'long', 'post'],
             'ssd': ['baseline', 'short', 'prepare', 'front', 'filesystem', 'teardown', 'tail', 'read', 'long', 'post'],
             'metadata': ['baseline', 'short', 'prepare', 'filesystem', 'teardown', 'read', 'long', 'post'],
         }
@@ -58,7 +58,12 @@ class AutomaticProcedureAcceptance(unittest.TestCase):
                 policy = plan_model.derive_policy(device, config)
                 self.assertEqual(policy.profile, expected)
                 expected_sequence = sequences['ssd'] if scenario == 'hpe-hdd' else sequences[expected]
-                self.assertEqual([step.key for step in plan_model.build_plan(device, config, policy)], expected_sequence)
+                steps = plan_model.build_plan(device, config, policy)
+                self.assertEqual([step.key for step in steps], expected_sequence)
+                if "zero" in expected_sequence:
+                    tail = next(row for row in steps if row.key == "tail")
+                    self.assertEqual(tail.condition, "settled-partial-write")
+                    self.assertFalse(tail.required)
                 self.assertEqual(config.job_check, 'unknown')
                 self.assertFalse(config.allow_destructive)
 

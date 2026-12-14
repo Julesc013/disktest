@@ -20,7 +20,10 @@ from . import version as version_module
 
 def installation_trust(path=None):
     """Advisory install-chain audit; already executing code cannot certify itself."""
-    source = Path(os.path.abspath(path or __file__))
+    # zipimport exposes virtual module paths below a regular archive.
+    # Check the actual container and its parents, preserving explicit inputs.
+    archive = getattr(globals().get("__loader__"), "archive", None)
+    source = Path(os.path.abspath(path or archive or __file__))
     issues = []
     for item in (source,) + tuple(source.parents):
         try:

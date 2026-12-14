@@ -76,7 +76,13 @@ def _classify(observation, report):
     verdict = decision["result"].get("verdict")
     if verdict == "STOP" and observation.get("restriction") not in ("authority", "procedure", "safety"):
         return "disputed", "missing restriction", None
-    if verdict not in ("PASS", "FAIL", "STOP", ERROR):
+    grades = {"PASS · FAST": ("pass-fast", 5), "HOLD": ("hold", 6)}
+    result = decision["result"]
+    if verdict in grades:
+        if (type(result.get("exit_code")) is not int or
+                (result.get("disposition"), result["exit_code"]) != grades[verdict]):
+            return "disputed", "grade and disposition disagree", None
+    elif verdict not in ("PASS", "FAIL", "STOP", ERROR):
         return "disputed", "unknown terminal classification", None
     return verdict, "verified decision", decision
 

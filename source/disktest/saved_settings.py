@@ -272,10 +272,14 @@ def _validate_recovery_payload(record, device, now=None):
     if not isinstance(stages, list) or len(stages) > len(operation_catalog.OPERATIONS):
         raise runtime_errors.CheckError("Recovery stage history exceeds its bound")
     seen = set()
+    statuses = ("COMPLETE", "LIMITED", "SKIPPED", "UNAVAILABLE", "NOT RUN", "NOT NEEDED", "STOPPED", "INTERRUPTED")
+    if record["program_version"] in SURFACE_SETTINGS_VERSIONS:
+        statuses += ("SAMPLED", "SHORTENED")
     for row in stages:
         if (not isinstance(row, dict) or set(row) != {"key", "status", "elapsed"}
                 or not isinstance(row["key"], str) or row["key"] not in plan or row["key"] in seen
-                or row["status"] not in ("COMPLETE", "LIMITED", "SKIPPED", "UNAVAILABLE", "NOT RUN", "NOT NEEDED", "STOPPED", "INTERRUPTED")
+                or row["status"] not in statuses
+                or row["status"] in ("SAMPLED", "SHORTENED") and row["key"] not in surface_work.STAGES
                 or type(row["elapsed"]) not in (int, float) or not math.isfinite(row["elapsed"])
                 or not 0 <= row["elapsed"] <= 366 * 24 * 3600):
             raise runtime_errors.CheckError("Recovery stage history is malformed")

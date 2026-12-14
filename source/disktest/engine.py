@@ -747,8 +747,22 @@ def _run_main(argv=None, ui=None):
                                                      confirmed_risk=request["acknowledge"], confirmation=request["confirmation"])
                             ui.record("Scoped exception: " + json.dumps(record, sort_keys=True) + "\n", "debug")
                         exception_requests = []
+                    if followup and followup.parent:
+                        followup.validate_scope(device, config)
                     policy = plan_model.derive_policy(device, config)
                     plan = plan_model.build_plan(device, config, policy)
+                    try:
+                        plan_model.validate_surface_selection(config, plan)
+                    except runtime_errors.CheckError as exc:
+                        ui.field("Surface selection unavailable", str(exc), role="warning")
+                        if config.interactive and not config.plan_only:
+                            if ui.question("Change surface selection", "no", ("yes", "no")) == "yes":
+                                operator_review.surface_options(config, device, ui, "Options")
+                                continue
+                        ui.result("STOP — Surface selection unavailable", str(exc),
+                                  "Choose a permitted action and review the procedure again. No test started.",
+                                  verdict="STOP", role="warning")
+                        return 2
                     review = (plan_model.plan_fingerprint(device, config, policy, plan),
                               tuple(policy.reasons + policy.limitations + policy.notes),
                               tuple(device.telemetry_limitations))
@@ -920,8 +934,7 @@ def _run_main(argv=None, ui=None):
                               next_command=["sudo", "/usr/local/bin/disktest"] + arguments)
                     return 2
                 if followup and followup.parent:
-                    followup.check(device, config)
-                    config._retry_parent = followup.parent
+                    followup.validate_scope(device, config)
                 plan_model.approve_plan(device, config, policy, plan)
                 ui.text("Approved: the reviewed procedure for this target.", role="strong", minimum="concise")
                 ui.record("Approved plan SHA256: " + config.approved_plan_digest + "\n", "debug")
@@ -1170,15 +1183,17 @@ def _attempt(argv=None, followup=None):
                 if not shared_machine_terminal and (ui.output != 'none' or ui.silent_control_stream is not None):
                     ui._fallback(message + '\n')
             except (runtime_errors.CheckError, OSError, ValueError):
+                failed = True
                 code = 2
                 ui._fallback("Log finalized; terminal delivery receipt failed. Check the retained activity file.\n")
         if ui.control_stream is not None:
             try:
                 ui.control_stream.close()
             except (OSError, ValueError):
+                failed = True
                 code = 2
                 ui._fallback("Control terminal could not be closed cleanly.\n")
-    return next_review if next_review is not None and not failed and code != 2 else code
+    return next_review if next_review is not None and not failed else code
 
 
 def main(argv=None):

@@ -439,7 +439,7 @@ def command_plan(device, config, policy, steps=None):
             rows.append(command_builders.CommandRow(None, "Conditional local zero write, both persistence barriers, read-only zero-pattern comparison and three distinct exact reads. " + domain + " " + ceiling, "Only after current attributed medium read error, same-block reproduction, unchanged health, verified cleanup, fresh reviewed authority and required durable history"))
         if step.condition == "settled-partial-write":
             for row in rows:
-                row.condition = "Only after deliberate shortening with all earlier writes settled and persisted"
+                row.condition = "Only after deliberate shortening or sampling with all earlier writes settled and persisted"
         if step.condition == "host-coverage-incomplete":
             for row in rows:
                 row.condition = "Only if no complete host read, persisted full write or comparison was recorded" + (
@@ -531,6 +531,15 @@ def fast_allowed(device, config, policy):
         return False
     return not any((rule["effect"].get("require_full_read") or rule["effect"].get("require_full_write"))
                    and policy_rules.rule_matches(rule, device, config) for rule in config.policy_data.get("rules", []))
+
+
+def surface_request(device, config, policy, plan):
+    """The immutable request and the controlling minimum share one derivation."""
+    keys = {row.key for row in plan}
+    eligible = (fast_allowed(device, config, policy) and "compare" not in keys
+                and {"prepare", "front", "teardown", "filesystem", "tail"} <= keys)
+    return dict({key: getattr(config, key) for key in surface_work.FIELDS},
+                effective_minimum="fast" if eligible else "full")
 
 
 def plan_requirements(device, config, policy=None):
@@ -657,7 +666,7 @@ def operation_states(device, config, policy=None):
             rows[-1].title = "One full zero write with persistence"
         if spec.key == "tail" and conditional_tail and state == "ON":
             rows[-1].condition = "settled-partial-write"
-            rows[-1].title = "Only after early finish • write and verify a tail sample"
+            rows[-1].title = "After sampled or shortened zero write • write and verify a tail sample"
             rows[-1].reason = "No extra tail write after a complete zero pass"
         if spec.key == "long" and config.surface_action == "smart-long":
             rows[-1].title = "SMART Long • extended firmware self-test"
@@ -748,6 +757,19 @@ def plan_fingerprint(device, config, policy=None, steps=None):
     return hashlib.sha256(json.dumps(material, sort_keys=True, separators=(",", ":"), ensure_ascii=True).encode("utf-8")).hexdigest()
 
 
+def validate_surface_selection(config, selected):
+    """Check the same action and effect contract for preview and approval."""
+    keys = {row.key for row in selected}
+    necessary = {"read": {"read"}, "write": {"zero"}, "compare": {"zero", "compare"},
+                 "write-compare": {"zero", "compare"}}
+    if not necessary.get(config.surface_action, set()) <= keys:
+        raise runtime_errors.CheckError("Selected surface action %s is unavailable. Check drive restrictions and required steps. Comparison needs an approved zero write." % config.surface_action)
+    if "compare" in keys and config.surface_area != "full":
+        raise runtime_errors.CheckError("Zero comparison requires complete current persisted zero coverage. Choose full area.")
+    if "zero" in keys and any(row.key == "tail" and not row.condition for row in selected):
+        raise runtime_errors.CheckError("A tail write would replace the reviewed zero pattern. Set the tail step to Auto.")
+
+
 def approve_plan(device, config, policy=None, steps=None):
     # Expiry applies to starting a new reviewed run. A long-running, already
     # authorized operation must still be able to finish its exact tail/flush.
@@ -763,13 +785,7 @@ def approve_plan(device, config, policy=None, steps=None):
     policy = policy or derive_policy(device, config)
     rows = operation_states(device, config, policy)
     selected = [row for row in rows if row.state == "ON"]
-    keys = {row.key for row in selected}
-    necessary = {"read": {"read"}, "write": {"zero"}, "compare": {"zero", "compare"},
-                 "write-compare": {"zero", "compare"}}
-    if not necessary.get(config.surface_action, set()) <= keys:
-        raise runtime_errors.CheckError("Selected surface action is unavailable. Compare needs an approved zero write. Review the target and permitted steps.")
-    if "compare" in keys and config.surface_area != "full":
-        raise runtime_errors.CheckError("Zero comparison requires complete current persisted zero coverage. Choose full area.")
+    validate_surface_selection(config, selected)
     if steps is not None and list(steps) != selected:
         raise runtime_errors.AuthorityConflict("The displayed procedure differs from current eligible operations")
     config.approved_plan_digest = plan_fingerprint(device, config, policy, selected)

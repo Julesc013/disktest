@@ -46,6 +46,16 @@ class BatchHandoverTests(unittest.TestCase):
     def run_audit(self):
         return reconcile(self.requests, self.observations, self.cases, self.jobs.get)
 
+    def test_fast_and_hold_require_consistent_exit_and_keep_identity(self):
+        key = self.observations[0]["job_id"]
+        for verdict, disposition, code in (("PASS · FAST", "pass-fast", 5), ("HOLD", "hold", 6)):
+            decision = self.jobs[key]["decision"]
+            decision["result"].update(verdict=verdict, disposition=disposition, exit_code=code)
+            row = self.run_audit()["rows"][0]
+            self.assertEqual((row["state"], row["decision_id"]), (verdict, decision["decision_id"]))
+            decision["result"]["exit_code"] = 0
+            self.assertEqual(self.run_audit()["rows"][0]["state"], "disputed")
+
     def test_slow_completion_and_successful_retry_cannot_remove_failed_request(self):
         first = self.run_audit()
         self.assertEqual(first["counts"], {"PASS": 2, "FAIL": 1, "STOP": 1, "active": 1, "DISKTEST ERROR": 3})

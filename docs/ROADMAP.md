@@ -11,7 +11,8 @@ DiskTest has one Linux application and one adaptive procedure, delivered as comp
 | 0.9 RC7 — published evaluation | Frozen public candidate; workshop evidence informs RC8. No retrospective publication changes. |
 | 0.9 RC8 — published and verified | Whole-task presentation, retained navigation drafts, stronger target-selection explanations, verified installer lifecycle and labelled tar.zst delivery. Exact-source automated software and publication evidence remain distinct from workshop qualification. |
 | 0.9 RC9 — published, field acceptance failed | Contextual SMART and SCSI activity, history/continuity, canonical recovery, transient-reader settlement, exact persistence recovery and compact recording. Exact candidate software/publication verification remains separate from physical acceptance. |
-| 0.9 RC10 — overhaul open | [Unified specification](0.9.0/rc10/README.md) · [Acceptance register](0.9.0/rc10/README.md#acceptance-register) · [Latest checkpoint](WORK_0.9.0.md). Finish all permitted checks, independently validate recovery and fresh post, apply the [bench defaults](0.9.0/rc10/README.md#bench-temperature), qualify parallel operation and verify [one durable outcome](0.9.0/rc10/README.md#durable-evidence-and-one-decision) before publication. |
+| 0.9 RC10 — published | [Verified release](0.9.0/rc10/receipts/publication-4b18af7/README.md) with the [unified procedure](0.9.0/rc10/README.md) and durable job history. |
+| 0.9 RC11 — published for evaluation | [Verified release](0.9.0/rc11/receipts/publication-0af9947/README.md) with [surface choices and grades](SURFACE.md), guarded cycle controls and linked fresh attempts. |
 | Field evaluation | Use the actual published candidate on named authorized expendable media and record unexpected behavior, permitted scope, results and usability. Feed reproducible findings into the next candidate or stable work. |
 | 0.9 stable | Complete applicable hardware, operator, company, design and 1.0-readiness acceptance (G11); distinct stable build, migration and exact-source qualification. Freeze the supported public contract. |
 | 1.0 | Consolidate fixes from practical use, independently qualify its actual source/package; preserve the RC9 default-off optional recording and explicit saved choices. Linux-first scope continues. |
@@ -21,7 +22,7 @@ Historical planning/failed attempts remain in the [RC5 dossier](0.9.0/rc5/README
 
 ## Incremental architecture work
 
-Before the RC10 software freeze, follow the [replacement order](0.9.0/rc10/README.md#incremental-replacement). The [architecture map](ARCHITECTURE.md#target-layout) assigns one decision path to DiskTest, an independent source root to Adaptive LSBLK and one shared test tree. The [structural cases](0.9.0/rc10/CONTINUATION-VALIDATION.md#structural-acceptance) cover retiring obsolete code, tests and delivery paths. Evaluate breaking changes on their effects on recovery, operator intent and maintainability. Keep the deployed contract visible until the replacement ships.
+The RC10 software review used the [replacement order](0.9.0/rc10/README.md#incremental-replacement). The [architecture map](ARCHITECTURE.md#target-layout) assigns one decision path to DiskTest, an independent source root to Adaptive LSBLK and one shared test tree. The [structural cases](0.9.0/rc10/CONTINUATION-VALIDATION.md#structural-acceptance) cover retiring obsolete code, tests and delivery paths. Evaluate breaking changes on their effects on recovery, operator intent and maintainability. Keep the deployed contract visible until the replacement ships.
 
 ## First practical qualification
 

@@ -1,14 +1,16 @@
 # DiskTest release checklist
 
-**0.9.0 RC10 is [published for controlled workshop evaluation](docs/0.9.0/rc10/receipts/publication-4b18af7/README.md).** The current checkout is available for [simulation](docs/QUICKSTART.md). Use the [documentation index](docs/README.md) for operating instructions.
+**0.9.0 RC11 is [published for controlled workshop evaluation](docs/0.9.0/rc11/receipts/publication-0af9947/README.md).** The current checkout is available for [simulation](docs/QUICKSTART.md). Use the [documentation index](docs/README.md) for operating instructions.
 
-[Requirements and acceptance register](docs/0.9.0/rc10/README.md#acceptance-register) · [Latest checkpoint](docs/WORK_0.9.0.md) · [Qualification status](docs/0.9.0/QUALIFICATION-STATUS.md) · [Release sequence](docs/0.9.0/rc10/IMPLEMENTATION-AND-DELIVERY.md#k-decision-and-exact-publication-sequence)
+[RC11 requirements](docs/0.9.0/rc11/README.md) · [RC10 acceptance register](docs/0.9.0/rc10/README.md#acceptance-register) · [Latest checkpoint](docs/WORK_0.9.0.md) · [Qualification status](docs/0.9.0/QUALIFICATION-STATUS.md) · [Release sequence](docs/0.9.0/rc10/IMPLEMENTATION-AND-DELIVERY.md#k-decision-and-exact-publication-sequence)
 
 ## RC11 implementation
 
 - [x] Integrate the [reviewed surface controls and results](docs/SURFACE.md), optional SMART Long, live cycle status and linked fresh review.
-- [ ] Complete integrated source review, qualification and the independent G1–G9 register. Rerun verification against the sealed commit before publication.
-- [ ] Verify the public assets independently, retain the receipts and collect workshop evidence on the delivered version.
+- [x] Complete integrated source review, qualification and the independent G1–G9 register. Rerun verification against the sealed commit before publication.
+- [x] Verify all seven public assets independently and retain the receipts.
+- [ ] Collect workshop evidence on the delivered version, including paired full and shortened results, SMART Long and linked retry.
+- [ ] Check provisional-only full-cycle redraws and strengthen the assembler’s independent native receipt completeness checks.
 
 Use [the unified procedure contract](docs/0.9.0/rc11/README.md) and [current checkpoint](docs/WORK_0.9.0.md). Preserve the published RC10 input, native tooling provenance and pilot evidence. The RC10 review records apply to RC10 alone.
 

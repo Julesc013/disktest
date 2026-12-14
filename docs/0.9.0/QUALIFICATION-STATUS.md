@@ -1,8 +1,12 @@
 # DiskTest 0.9.0 candidate qualification status
 
+## RC11 published · 15 December 2026 AEDT
+
+The [release and download receipts](rc11/receipts/publication-0af9947/README.md) and [nine independent reviews](rc11/reviewed-gates/) qualify the [delivered prerelease](https://github.com/Julesc013/disktest/releases/tag/v0.9.0-rc.11) for a controlled workshop pilot. See [surface actions and grades](../SURFACE.md). Physical and operator acceptance are outstanding.
+
 ## RC11 development · 14 December 2026 AEDT
 
-The [surface procedure](../SURFACE.md) and [acceptance register](rc11/README.md) describe the current changes. [RC10](rc10/receipts/publication-4b18af7/README.md) remains the published workshop baseline. Its approvals apply only to its own source. Follow the [current checkpoint](../WORK_0.9.0.md) for RC11 verification.
+The [surface procedure](../SURFACE.md) and [acceptance register](rc11/README.md) describe the current changes. [RC10](rc10/receipts/publication-4b18af7/README.md) was the published workshop baseline. Its approvals apply only to its own source. Follow the [current checkpoint](../WORK_0.9.0.md) for RC11 verification.
 
 ## RC10 software integration · 14 December 2026 AEDT
 

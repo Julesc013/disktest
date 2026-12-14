@@ -1,0 +1,298 @@
+{
+  "anonymous_public_downloads": true,
+  "assets": [
+    {
+      "api_digest": "sha256:fb6a979821aea778049db75d3594c3bd9951b6990bdecf216284338bd3276770",
+      "bytes": 9154,
+      "id": 880487507,
+      "name": "DELIVERY_MANIFEST.json",
+      "sha256": "fb6a979821aea778049db75d3594c3bd9951b6990bdecf216284338bd3276770"
+    },
+    {
+      "api_digest": "sha256:ea1997c846ed9eda374e603742c4550c90345e2e848538d2cae7b81c5f4c031c",
+      "bytes": 5414066,
+      "id": 880487901,
+      "name": "DiskTest-0.9.0-rc.11-python.zip",
+      "sha256": "ea1997c846ed9eda374e603742c4550c90345e2e848538d2cae7b81c5f4c031c"
+    },
+    {
+      "api_digest": "sha256:7284df4d5ec20794e77e79b5d6da023aec166e60eb37eced669d11777d106f62",
+      "bytes": 528526,
+      "id": 880488499,
+      "name": "DiskTest-0.9.0-rc.11.pyz",
+      "sha256": "7284df4d5ec20794e77e79b5d6da023aec166e60eb37eced669d11777d106f62"
+    },
+    {
+      "api_digest": "sha256:271775d2d7f3b43b06401fd9eef1177453e077b98fc9ec50ac0e4039146e830c",
+      "bytes": 555,
+      "id": 880488915,
+      "name": "SHA256SUMS",
+      "sha256": "271775d2d7f3b43b06401fd9eef1177453e077b98fc9ec50ac0e4039146e830c"
+    },
+    {
+      "api_digest": "sha256:c7a5e5f6a5a7b265451e8cd0f17517d059e4df02a531c145c88ddc06193fc306",
+      "bytes": 13813611,
+      "id": 880489354,
+      "name": "VALIDATION.json",
+      "sha256": "c7a5e5f6a5a7b265451e8cd0f17517d059e4df02a531c145c88ddc06193fc306"
+    },
+    {
+      "api_digest": "sha256:4993d057325fdd505ab5f04ca6930bfcaec3bc7081df2a664bbd5c13c09d17f8",
+      "bytes": 534818,
+      "id": 880489730,
+      "name": "disktest-0.9.0rc11-py3-none-any.whl",
+      "sha256": "4993d057325fdd505ab5f04ca6930bfcaec3bc7081df2a664bbd5c13c09d17f8"
+    },
+    {
+      "api_digest": "sha256:e5f1fa1d0d2e13dc884dd0bf6c7ee810c5573bedf16748db9803fbfbc116ff2b",
+      "bytes": 376562,
+      "id": 880490088,
+      "name": "disktest-0.9.0rc11.tar.zst",
+      "sha256": "e5f1fa1d0d2e13dc884dd0bf6c7ee810c5573bedf16748db9803fbfbc116ff2b"
+    }
+  ],
+  "check_results": [
+    {
+      "check": "extracted source version",
+      "exit": 0,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout_sha256": "b68e375b700ca28c522f6e7de41ebfed1d5a8472e9959c38812febc101901449"
+    },
+    {
+      "check": "extracted source safe synthetic plan",
+      "exit": 0,
+      "stderr_sha256": "1650b9d58e79173ad8371943acfd7646ed0f599df8b1fea77d44e59f88608ff9",
+      "stdout_sha256": "776765b47ae9b44afecb02bfa1283920204b0c1acdfe8e08f315d3c46af7c092"
+    },
+    {
+      "check": "public pyz version",
+      "exit": 0,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout_sha256": "b68e375b700ca28c522f6e7de41ebfed1d5a8472e9959c38812febc101901449"
+    },
+    {
+      "check": "public pyz safe synthetic plan",
+      "exit": 0,
+      "stderr_sha256": "47126f834ef860f09bad6d16cb0752fe9566f18d048b905b3c4fa93be70910e8",
+      "stdout_sha256": "e0257e3f58ada5c9542379f27357fbeb02c5f0d0611d3977ebf1b5008d0c9fec"
+    },
+    {
+      "check": "disposable ordinary venv",
+      "exit": 0,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "check": "offline public wheel install",
+      "exit": 0,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout_sha256": "b2d0d5ce84b524b346b0ccaa9827730a388e10ecb5a39c7879cbca063b956bb5"
+    },
+    {
+      "check": "installed wheel version",
+      "exit": 0,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout_sha256": "b68e375b700ca28c522f6e7de41ebfed1d5a8472e9959c38812febc101901449"
+    },
+    {
+      "check": "installed wheel safe synthetic plan",
+      "exit": 0,
+      "stderr_sha256": "2dac9b1a596c50e21610ebdd93236dccefbe0370ad81540ff2745ebc6be33e4e",
+      "stdout_sha256": "63dd2f94776604c94dc7bdb429440da24c1cc0426e606529c7b390a3fd17f7d8"
+    },
+    {
+      "check": "Zstandard source rebuild",
+      "exit": 0
+    },
+    {
+      "check": "Downloaded managed lifecycle from 0.9.0-rc.10",
+      "count": 145,
+      "exit": 0,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout_sha256": "456eb0af4c04c46b51f4200374b8b20e32f0303cbe170a6fea889a484d96efb1",
+      "workshop_transition": {
+        "cleanup_transaction": "20261214T160410Z-d1b8d5fa2dbe",
+        "cleanup_verified": true,
+        "doctor_verified": true,
+        "from": "0.9.0-rc.10",
+        "historical_installer_sha256": "8e8aeb63c4b8dd9a852d3a22d2d47f01742106e261211ab3176c05c0566ce8ce",
+        "historical_runtime_tree_sha256": "bcb3436be94fa765e33dd6ce63310b918968871d399c684700c911f193589681",
+        "installed_job_journey": {
+          "declined": {
+            "exit": 130,
+            "fresh_start_approved": false,
+            "new_job_created": false,
+            "old_job_unchanged": true,
+            "private_debug_sha256": "085104dd883a8abc66cf940be00369de98683b3d9304adb668153e4493e9525c",
+            "settings_adopted": true,
+            "transcript_sha256": "60c966c21c0d9c0235276a983da56b0c535f01250eaa855bc8419180d7d03f99"
+          },
+          "interrupted": {
+            "accepted_runtime_coverage": false,
+            "all_commands_settled": true,
+            "disposition": "interrupted",
+            "exit": 130,
+            "first_stage": "baseline",
+            "inspection_sha256": "7f24cd1a73decd05aea41601e684ae81e582c5872a5fb6c525eb048fc552113e",
+            "job_id": "298753cf2c49eef89d8c7c5a0b07af0f",
+            "job_sha256": "fb570df85e9060068054fe1c4655d060a4b428070631e934abd32900cd73222c",
+            "operation_authorization": false,
+            "partial_io_unknown": true,
+            "private_debug_sha256": "f048f22d92c435735cd7009431dc852d138187d480cb9331b9320ceb3ef863bc",
+            "read_intervals": [],
+            "records_verified": 490,
+            "runtime_tree_sha256": "a4952a74b75b4d82ff8fb1d6471a4923f93505127a08312b258d768a01b1cede",
+            "scenario": "cancel",
+            "target_accessed_by_inspection": false,
+            "target_capacity_bytes": 2147484160,
+            "target_epoch": "e161366a123e9860204711e2",
+            "transcript_sha256": "d223868eea0f3327d2a9f8c6fb93b9659f788246ce4a3b4ded6b6a3abde44e59"
+          },
+          "optional_destinations_uncreated": true,
+          "recovered": {
+            "accepted_runtime_coverage": false,
+            "all_commands_settled": true,
+            "disposition": "pass",
+            "exit": 0,
+            "first_stage": "baseline",
+            "inspection_sha256": "8ef83c1de8e46d10be190977e6d851eccf4a3d8cbb1f427a49a5680bce27c620",
+            "job_id": "989f967be51262a04549d7afe52ec208",
+            "job_sha256": "1bd3a2c25152d9fe97da165bb843899f5b0ef1f0e46d7a927c3111e27d4f6fc0",
+            "operation_authorization": false,
+            "partial_io_unknown": false,
+            "private_debug_sha256": "f524c8fef93b8a03535e3861c6a8f94ce59006fd866d92e705c82f369732d8b7",
+            "read_intervals": [
+              [
+                0,
+                19327353344
+              ]
+            ],
+            "records_verified": 460,
+            "runtime_tree_sha256": "a4952a74b75b4d82ff8fb1d6471a4923f93505127a08312b258d768a01b1cede",
+            "scenario": "read-resume",
+            "target_accessed_by_inspection": false,
+            "target_capacity_bytes": 19327353344,
+            "target_epoch": "b4b0df1b14e6a74233574fc0",
+            "transcript_sha256": "65375e1e169c74d6e8461d82598885868178e1f37c9388cc3c8984d82afd7e42"
+          },
+          "restarted": {
+            "accepted_runtime_coverage": false,
+            "all_commands_settled": true,
+            "disposition": "interrupted",
+            "exit": 130,
+            "first_stage": "baseline",
+            "fresh_start_approved": true,
+            "inspection_sha256": "5ce8bcff976ba13a9e556d67fa72b9cf27de797e75fc5fff66f599c532f4ecb2",
+            "job_id": "09907166c1e023ecbf390538e07c2794",
+            "job_sha256": "0eb772fbe3063e257315ae4d063b0febd6fa3f6fb73ecb9e568c09ca45c809c4",
+            "new_job_created": true,
+            "old_job_unchanged": true,
+            "operation_authorization": false,
+            "partial_io_unknown": true,
+            "private_debug_sha256": "bbf21fc05d27038a960563689be3be4d97d6be017467e2f9f360d18cf0074d2e",
+            "read_intervals": [],
+            "records_verified": 490,
+            "runtime_tree_sha256": "a4952a74b75b4d82ff8fb1d6471a4923f93505127a08312b258d768a01b1cede",
+            "scenario": "cancel",
+            "settings_adopted": true,
+            "target_accessed_by_inspection": false,
+            "target_capacity_bytes": 2147484160,
+            "target_epoch": "200c96a45660a6926659b28b",
+            "transcript_sha256": "cbb6b05b9e0ffc6fd7b22353c50880f9a25838808ba083a143657341aa865f52"
+          },
+          "simulation_only": true
+        },
+        "maintenance": {
+          "explicit_reinstall_verified": true,
+          "missing_entry_repair_verified": true,
+          "owned_reset_verified": true,
+          "target_free_doctor_verified": true,
+          "unrelated_operator_bytes_preserved": true
+        },
+        "reinstall_verified": true,
+        "reupgrade_verified": true,
+        "rollback_verified": true,
+        "to": "0.9.0-rc.11",
+        "uninstall_idempotent": true,
+        "upgrade_transaction": "20261214T160407Z-0f45c3a5c439"
+      }
+    }
+  ],
+  "commit": "0af99477aa6f5ac4d3c9b7c81412e59c70d892ae",
+  "draft": false,
+  "generated_at_utc": "2026-12-14T16:04:32.850238+00:00",
+  "github_immutable_flag": false,
+  "independent_exact_rebuild_and_validation": true,
+  "operator_qualification": false,
+  "physical_qualification": false,
+  "prerelease": true,
+  "preserved_rc10": {
+    "commit": "4b18af7caac9975563cf6ab84566b8ef85ec42b9",
+    "tag": "v0.9.0-rc.10",
+    "unchanged": true
+  },
+  "preserved_rc7": {
+    "commit": "002ef53ffe07167a6334713125ac702bafb2b03f",
+    "tag": "v0.9.0-rc.7",
+    "unchanged": true
+  },
+  "preserved_rc8": {
+    "commit": "840b189a5555903ac989dfbb03f5909ce1127898",
+    "tag": "v0.9.0-rc.8",
+    "unchanged": true
+  },
+  "preserved_rc9": {
+    "commit": "430bb4ce51f4541e8ce15bb9556d540103385b74",
+    "tag": "v0.9.0-rc.9",
+    "unchanged": true
+  },
+  "preserved_release": {
+    "assets_unchanged": true,
+    "commit": "f97f8f31b9fe8701a4ca7dd659e0a1bc809f5961",
+    "comparison": "recorded tag and public asset metadata SHA-256",
+    "github_immutable_flag": false,
+    "latest_stable": "v0.8.5",
+    "main_baseline_commit": "bb5dda89f516231fb27edff3dd56f7c3e63a52c2",
+    "main_commit": "367e59f98f16512a678aa194628821c87a4e5681",
+    "main_diff_scope": "README.md and pinned AGENTS.md",
+    "main_stable_code_preserved": true,
+    "release_id": 473170023,
+    "tag": "v0.9.0-rc.5"
+  },
+  "published_at": "2026-12-14T16:02:59Z",
+  "readiness": {
+    "gates": [
+      "R5-G1",
+      "R5-G2",
+      "R5-G3",
+      "R5-G4",
+      "R5-G5",
+      "R5-G6",
+      "R5-G7",
+      "R5-G8",
+      "R5-G9"
+    ],
+    "register": "docs/0.9.0/rc5/RELEASE-READINESS.json",
+    "register_sha256": "a377273d091b33332b4f0ac0642f120ed901d277d10481dca7c31efa1fc6d36f",
+    "required": true,
+    "source": {
+      "algorithm": "sha256-tracked-inputs-v1",
+      "sha256": "bd943523327df7cfcf74082e5ed6a935033048d93416d03ff64646d302b93a71"
+    },
+    "stable_components": [],
+    "status": "passed",
+    "version": "0.9.0-rc.11"
+  },
+  "release_id": 481913098,
+  "release_url": "https://github.com/Julesc013/disktest/releases/tag/v0.9.0-rc.11",
+  "repository": "Julesc013/disktest",
+  "runtime_tree_sha256": "a4952a74b75b4d82ff8fb1d6471a4923f93505127a08312b258d768a01b1cede",
+  "schema": 1,
+  "screen_contracts": 82,
+  "status": "passed",
+  "tag": "v0.9.0-rc.11",
+  "tree": "908235913efa96af95945d3ec6d5dc80825d2b54",
+  "validation_sha256": "c7a5e5f6a5a7b265451e8cd0f17517d059e4df02a531c145c88ddc06193fc306",
+  "version": "0.9.0-rc.11",
+  "workflow_url": "https://github.com/Julesc013/disktest/actions/runs/49323546044"
+}

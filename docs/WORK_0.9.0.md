@@ -2,6 +2,10 @@
 
 Start with the [release checklist](../TODO.md) and [current qualification status](0.9.0/QUALIFICATION-STATUS.md). Fetch `origin/dev`, check for newer commits and preserve any unfinished work before editing. The [earlier work log](WORK_0.9.0_HISTORY.md) records the original investigations, source moves, installation changes and previous release decisions.
 
+## 15 December 2026 AEDT — RC11 published
+
+The guarded workflow published [RC11](https://github.com/Julesc013/disktest/releases/tag/v0.9.0-rc.11) from `0af99477aa6f5ac4d3c9b7c81412e59c70d892ae`. [Publication records](0.9.0/rc11/receipts/publication-0af9947/README.md) confirm all seven assets. The next step is controlled W8 evaluation using the delivered version. Use only authorised expendable drives. Record decisions and debug logs for abbreviated, full and unsuccessful cases. A successful SMART Long is firmware evidence only. Preserve the release and stable tags.
+
 ## 14 December 2026 AEDT — RC11 integrated review
 
 Read the [operator guide](SURFACE.md) and [RC11 change contract](0.9.0/rc11/README.md). The work branch is `work/rc11/unified-coverage`. RC10 is the published baseline. The RC11 readiness register remains open until all nine independent reviews and candidate verification apply to the same source.

@@ -2,7 +2,7 @@
 
 Published release assets and validation receipts identify the exact delivered source. Historical entries describe their own revisions, not a validation of later changes.
 
-## 0.9.0-rc.11 — development
+## 0.9.0-rc.11
 
 - Add a reviewed surface action, coverage area, cycle count and active-time budget. Keep the default full traversal and offer SMART Long as a firmware alternative. Distinguish FAST and HOLD in the terminal, decision, report and exit status.
 - Add Ctrl+C checkpoint and cycle finish actions, a live aggregate progress bar and grouped routine messages. Compress suitable native output losslessly. Keep adverse evidence visible.

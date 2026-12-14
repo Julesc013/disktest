@@ -1,5 +1,7 @@
 # DiskTest RC11 | One procedure with evidence-based grades
 
+The [published release and verification records](receipts/publication-0af9947/README.md) apply to the controlled workshop candidate. Stable promotion requires field evaluation.
+
 ## Revision 3 · Operator choices and qualification boundary
 
 The [operator guide](../../SURFACE.md) governs the current action names and overrides earlier proposals below. Requested duration and logging cadence are independent. A full traversal can exceed an hour. Only distributed reads estimate a window length from verified sample speed. An explicit SMART Long substitution may earn FAST, including when proven unavailable before launch. Failed or uncertain firmware remains adverse. A pressed key cannot clear it. A linked retry starts a newly reviewed attempt after custody ends. Exact cross-attempt interval reuse and arbitrary external pattern manifests remain outside this implementation.

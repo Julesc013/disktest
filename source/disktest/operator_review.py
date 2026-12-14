@@ -263,7 +263,7 @@ def print_plan(device, config, policy, steps, ui, commands=False, proposal=False
     unavailable = [row for row in states if row.state != "ON" and row.required]
     grouped = {}
     for row in unavailable:
-        if row.key == "read" and config.surface_action == "skip" and plan_model.fast_allowed(device, config, policy):
+        if row.key == "read" and config.surface_action in surface_work.NO_HOST and plan_model.fast_allowed(device, config, policy):
             continue
         grouped.setdefault((row.state, row.reason), []).append(row)
     for (state, reason), rows in grouped.items():
@@ -280,9 +280,16 @@ def print_plan(device, config, policy, steps, ui, commands=False, proposal=False
         ui.field("Conditional write domain", domain, role="danger")
         ui.field("Additional write ceiling", ceiling, role="danger")
         ui.text("Only after repeated exact failure, fresh authority and health, verified cleanup and durable job history. Both barriers, zero-pattern comparison and three exact reads are required.", role="secondary")
-    if selected_keys.intersection(surface_work.STAGES) or config.surface_action == "skip":
+    if selected_keys.intersection(surface_work.STAGES) or config.surface_action in surface_work.NO_HOST:
         ui.field("Extended surface", surface_work.describe(config, selected_keys))
-    if config.surface_action == "skip" or config.surface_area != "full":
+    if config.surface_action == "smart-long":
+        row = next((row for row in states if row.key == "long"), None)
+        if not row or row.state != "ON":
+            ui.field("SMART Long unavailable", row.reason if row else "Outside the permitted procedure", role="warning")
+            ui.text("Other permitted checks continue. Choose Read for host coverage.", role="secondary")
+        elif device.selftest_supported is None:
+            ui.text("Firmware support is unconfirmed. DiskTest will check before starting SMART Long.", role="warning")
+    if config.surface_action in surface_work.NO_HOST or config.surface_area != "full":
         ui.field("Coverage", "Shortened surface work. " + ("FAST requires all remaining evidence." if
                  plan_model.fast_allowed(device, config, policy) and "tail" in selected_keys else
                  "Full evidence remains required. A partial traversal cannot pass."), role="warning")

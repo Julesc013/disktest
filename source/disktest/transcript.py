@@ -849,6 +849,8 @@ class NativeProjection:
         changes = sorted(name for name in old.keys() | digests.keys() if old.get(name) != digests.get(name))
         if view.tool == "lsblk" and changes:
             return None  # A changed inventory remains visible, not a stale summary.
+        if not changes and view.purpose == "Self-test poll":
+            return []  # Identical successful health, identity and firmware evidence.
         if not changes:
             rows = ["Fresh %s observation: %s as %s; exact response in Debug." %
                     ("inventory" if view.tool == "lsblk" else "decoded SMART",
@@ -898,6 +900,9 @@ class NativeProjection:
         if kind == 'command.start':
             view = self.active[key] = _NativeView(payload)
             blocks = list(view.start_blocks(key))
+            if view.purpose == "Self-test poll":
+                view.poll_start = blocks
+                blocks = []
             if surface:
                 view.surface_scope = surface.scope(view)
                 # Only one ordinary principal transfer and one materially new
@@ -932,6 +937,8 @@ class NativeProjection:
             except (ValueError, TypeError, RecursionError):
                 view.capture_error = True
                 blocks = view.finish(payload, key)
+        if kind == "command.terminal" and blocks and getattr(view, "poll_start", None):
+            blocks = list(view.poll_start) + list(blocks)
         if record_failure and view.capture_error and not prior:
             payload['human_capture_failed'] = True
         if surface:

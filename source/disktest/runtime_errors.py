@@ -123,6 +123,10 @@ class ReviewRequired(CheckError):
     pass
 
 
+class OptionalTestUnavailable(Exception):
+    """A known unsupported optional diagnostic before any firmware dispatch."""
+
+
 class SurfaceFinished(Exception):
     """An intentional workload boundary, with no failed or abandoned worker."""
 

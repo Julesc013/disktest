@@ -491,7 +491,7 @@ def _default_operation_keys(device, config, policy):
         "hpe" not in disk_health.brand_flags(device, config.brand) or require_write or config.step_overrides.get("zero") == "on")
     if policy.profile == "hdd" and config.surface_action in ("write", "write-compare"):
         zero_default = True
-    if config.surface_action in ("read", "skip") and not require_write:
+    if config.surface_action in ("read", "skip", "smart-long") and not require_write:
         zero_default = False
     if zero_default:
         keys.add("zero")
@@ -582,11 +582,13 @@ def operation_states(device, config, policy=None):
         selected.add("read")
         if config.step_overrides.get("tail") != "off":
             selected.add("tail")
-    if config.surface_action == "skip":
+    if config.surface_action in surface_work.NO_HOST:
         selected.difference_update(surface_work.STAGES)
+        if config.surface_action == "smart-long":
+            selected.add("long")
     # The fallback is part of the reviewed scope, not an unapproved operation
     # invented after a command fails. Explicit requests remain unconditional.
-    conditional_long = (config.surface_action != "skip" and config.self_test == "short" and "long" not in required
+    conditional_long = (config.surface_action not in surface_work.NO_HOST and config.self_test == "short" and "long" not in required
         and config.step_overrides.get("long", "auto") == "auto"
         and device.selftest_supported is True
         and (not policy.allowed_operations or "long" in policy.allowed_operations))
@@ -639,6 +641,8 @@ def operation_states(device, config, policy=None):
                 config.surface_area != "full" or config.surface_cycles != 1 or config.surface_seconds):
             rows[-1].title = "%s • %s • %s" % ({"read": "Logical read", "zero": "Zero write with persistence",
                 "compare": "Compare against zero"}[spec.key], config.surface_area, surface_work.budget(config))
+        if spec.key == "long" and config.surface_action == "smart-long":
+            rows[-1].title = "SMART Long • extended firmware self-test"
         if spec.key == "long" and conditional_long and state == "ON":
             rows[-1].condition = "host-coverage-incomplete"
             rows[-1].title = "Extended self-test if no full host pass completes"

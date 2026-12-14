@@ -10,20 +10,26 @@ from . import command_builders, runtime_errors
 
 
 FIELDS = ("surface_action", "surface_area", "surface_cycles", "surface_seconds", "surface_minimum")
+NO_HOST = ("skip", "smart-long")
 STAGES = frozenset(("read", "zero", "compare"))
 
 
 def check(config):
     if not config.surface_cycles and not config.surface_seconds:
         raise runtime_errors.CheckError("Select a cycle count or a positive active time limit")
-    if config.surface_action == "skip" and (config.surface_area != "full" or
+    if config.surface_action in NO_HOST and (config.surface_area != "full" or
             config.surface_cycles != 1 or config.surface_seconds):
-        raise runtime_errors.CheckError("Skip has no area or budget. Reset those controls first.")
+        raise runtime_errors.CheckError("Skip and SMART Long have no host area or repeat budget. Reset those controls first.")
+    if config.surface_action == "smart-long" and config.step_overrides.get("long") == "off":
+        raise runtime_errors.CheckError("SMART Long conflicts with the disabled extended self-test step")
     if config.surface_action != "auto" and any(config.step_overrides.get(k, "auto") != "auto" for k in STAGES):
         raise runtime_errors.CheckError("Use either the surface action or individual read/write step overrides")
 
 
 def describe(config, keys):
+    if config.surface_action == "smart-long":
+        return ("SMART Long • internal firmware test • no host traversal" if "long" in keys else
+                "SMART Long unavailable • no host traversal")
     if config.surface_action == "skip":
         return "Skip extended surface work. Other checks remain required."
     action = " then ".join(label for key, label in (("zero", "zero write"), ("compare", "compare zero"),

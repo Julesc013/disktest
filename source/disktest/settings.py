@@ -66,8 +66,8 @@ class SettingSpec:
 
 SETTING_SPECS = (
     SettingSpec("surface_action", "Extended surface action", "choice",
-                ("auto", "read", "write", "compare", "write-compare", "skip"),
-                "Auto follows the drive procedure. Write erases data. Compare requires an approved zero write. Skip keeps the other checks."),
+                ("auto", "read", "write", "compare", "write-compare", "smart-long", "skip"),
+                "SMART Long requests an extended internal test instead of host coverage. Write and write-compare erase data. Compare needs an approved zero write. Skip keeps the other checks."),
     SettingSpec("surface_area", "Surface areas", "choice", ("full", "key", "distributed"),
                 "Full disk, five logical positions or rotating windows across up to 64 bands."),
     SettingSpec("surface_cycles", "Surface cycles (0 for time only)", "budget", help_text=

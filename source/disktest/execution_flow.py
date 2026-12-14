@@ -46,7 +46,7 @@ from . import result_model
 from . import runtime_errors
 from . import settings as settings_module
 from . import storage_state
-from . import surface_recovery, surface_session
+from . import surface_recovery, surface_session, surface_work
 from . import value_parsing
 from . import usage as usage_module
 
@@ -968,8 +968,16 @@ class Execution:
         running, previous, summary = disk_health.selftest_state(obj, self.device.protocol)
         if running:
             raise runtime_errors.CheckError("A self-test is already active; do not overwrite or abort it")
-        if disk_health.selftest_skip_reason(self.device, self.config):
-            why = kind + " self-test: " + disk_health.selftest_skip_reason(self.device, self.config)
+        unavailable = disk_health.selftest_skip_reason(self.device, self.config)
+        ata = obj.get("ata_smart_data") if isinstance(obj, dict) else None
+        capability = ata.get("capabilities") if isinstance(ata, dict) else None
+        if (self.device.protocol == "ata" and isinstance(capability, dict)
+                and capability.get("self_tests_supported") is False and running is False):
+            unavailable = "the current ATA status explicitly reports no self-test support"
+        if unavailable:
+            why = kind + " self-test: " + unavailable
+            if kind == "long" and self.config.surface_action == "smart-long" and kind not in self.required_steps:
+                raise runtime_errors.OptionalTestUnavailable(why)
             self.outcome.limitations.append(why)
             self.ui.say("UNAVAILABLE: " + why, "WARN")
             self.operation_proof(kind, "fresh-firmware-result", {"unavailable": why})
@@ -1000,15 +1008,21 @@ class Execution:
         execution_witness = False
         witness_source = None
         wanted = 1 if kind == "short" else 2
+        percent = None
+        interval = self.config.poll_seconds
+        if kind == "long" and "poll_seconds" not in self.base_config._selection_origins and (
+                "poll_seconds" not in self.config.step_parameters.get(kind, {})):
+            interval = max(60, interval)
         while True:
             if time.monotonic() - start > wait_limit:
                 raise runtime_errors.Cancelled("Self-test deadline reached without proven completion; autonomous test may still be active")
             if not self.runner.simulated:
                 try:
-                    poll_deadline = time.monotonic() + self.config.poll_seconds
+                    poll_deadline = min(start + wait_limit, time.monotonic() + interval)
                     while time.monotonic() < poll_deadline:
-                        self.ui.progress("%s self-test active; elapsed %.0fs; next status in %.0fs; device continues independently" %
-                                         (kind, time.monotonic() - start, max(0, poll_deadline - time.monotonic())), transient=True)
+                        now = time.monotonic()
+                        self.ui.firmware_timer(kind, percent, now - start, poll_deadline - now,
+                                               self.device.selftest_estimates.get(kind))
                         self.idle_wait(min(1.0, max(0, poll_deadline - time.monotonic())),
                                        "%s self-test polling" % kind, autonomous=True)
                 except runtime_errors.SkipStep:
@@ -1016,7 +1030,8 @@ class Execution:
                     # Do not start host I/O against a possibly active test.
                     raise runtime_errors.Cancelled("Skip requested while autonomous self-test may still be active; procedure stopped safely. Inspect the firmware result before a new run")
             self.watch_target()
-            current, issues = self.probe.smart(self.device, announce=False)
+            with self.ui.native_purpose("Self-test poll"):
+                current, issues = self.probe.smart(self.device, announce=False)
             disk_health.validate_smart_binding(self.device, current)
             if any(note not in self.device.telemetry_limitations for note in getattr(self.probe, "last_smart_limitations", [])):
                 raise runtime_errors.CheckError("Self-test polling found a new unapproved SMART telemetry limitation")
@@ -1035,9 +1050,11 @@ class Execution:
                 execution_witness = execution_witness or disk_health.matching_selftest_execution(current, self.device.protocol, wanted)
                 if execution_witness and witness_source is None:
                     witness_source = self.smart_source(current)
-                percent = disk_health.selftest_percent(current, self.device.protocol)
-                progress = ("%s%% complete; ETA unknown" % percent) if percent is not None else "progress unavailable; ETA unknown"
-                self.ui.progress("%s self-test RUNNING; elapsed %.0fs; %s" % (kind, time.monotonic() - start, progress), transient=True)
+                value = disk_health.selftest_percent(current, self.device.protocol)
+                if value != percent or not execution_witness:
+                    progress = ("%s%% complete" % value) if value is not None else "progress unavailable"
+                    self.ui.progress("%s self-test RUNNING; %s" % (kind, progress), transient=True)
+                percent = value
                 continue
             if self.device.protocol == "ata":
                 execution = current.get("ata_smart_data", {}).get("self_test", {}).get("status", {}).get("value")
@@ -2453,13 +2470,20 @@ class Execution:
             self.checkpoint_session()
             self.preflight()
             reviewed = {step.key: step for step in self.plan}
-            if self.base_config.surface_action == "skip":
+            if self.base_config.surface_action in surface_work.NO_HOST:
+                firmware = self.base_config.surface_action == "smart-long"
                 for key in sorted(self.required_steps.intersection(("read", "zero", "compare"))):
                     self.evidence.shorten(key, plan_model.fast_allowed(self.device, self.base_config, self.policy))
                     self.outcome.skipped.append(key)
-                    self.outcome.surface[key] = {"stage": key, "completed": 0, "reason": "operator skip"}
+                    self.outcome.surface[key] = {"stage": key, "completed": 0,
+                        "reason": "SMART Long selected" if firmware else "operator skip"}
                     self.ui.event("surface.ended", self.outcome.surface[key], "debug")
-                self.ui.say("Extended surface test skipped. All other authorised checks remain scheduled.")
+                if firmware and "long" not in reviewed:
+                    self.outcome.skipped.append("long")
+                    why = disk_health.selftest_skip_reason(self.device, self.base_config) or "not available in the reviewed procedure"
+                    self.ui.say("SMART Long unavailable. " + why + ". Other permitted checks continue.", "WARN")
+                elif not firmware:
+                    self.ui.say("Extended surface test skipped. All other authorised checks remain scheduled.")
             if len(reviewed) != len(self.plan):
                 raise runtime_errors.SupervisionError("Duplicate approved operation identity")
             while True:
@@ -2511,6 +2535,13 @@ class Execution:
                 try:
                     self.record_stage_start(step)
                     self.run_operation(step)
+                except runtime_errors.OptionalTestUnavailable as exc:
+                    self.record_stage_terminal(step, "UNAVAILABLE", stage_started, str(exc))
+                    self.outcome.skipped.append(step.key)
+                    self.ui.say("SMART Long unavailable. " + str(exc) + ". Remaining checks continue.", "WARN")
+                    active_step = None
+                    self.checkpoint_session()
+                    continue
                 except runtime_errors.SurfaceFinished as exc:
                     self.evidence.shorten(step.key, plan_model.fast_allowed(self.device, self.base_config, self.policy))
                     self.outcome.skipped.append(step.key)
@@ -2948,8 +2979,8 @@ class Execution:
                   tuple(format(value, ',') for value in (out.read_bytes, out.written_bytes, out.compared_bytes, out.persisted_bytes))),
                  ('Full readback', reporting.readback_description(out, self.device, self.required_steps))]
         for stage, status in out.surface.items():
-            if status["reason"] == "operator skip":
-                details_text = "skipped by operator"
+            if status["reason"] in ("operator skip", "SMART Long selected"):
+                details_text = status["reason"]
             else:
                 details_text = "%d of %s cycles completed, %.1f s active, %s" % (
                     status["completed"], status["cycles"] or "time-limited", status["active_seconds"],
@@ -2961,6 +2992,9 @@ class Execution:
             if len(missing) > 3:
                 brief += '; %d more (see Details)' % (len(missing)-3)
             facts.append(('Still required', brief))
+        if self.base_config.surface_action == "smart-long":
+            facts.append(("SMART Long", "Passed • firmware evidence only" if "long" in out.completed else
+                          "Unavailable or skipped" if "long" in out.skipped else "No verified successful result"))
         if out.session_failures:
             facts.append(('Session finalization', '; '.join(out.session_failures)))
         if any(row.get('key') in ('short', 'long') and row.get('status') not in ('COMPLETE', 'NOT RUN', 'NOT NEEDED') for row in out.stage_results):

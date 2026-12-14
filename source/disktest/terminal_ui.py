@@ -1114,6 +1114,26 @@ class UI:
         if final:
             self.finish_progress()
 
+    def firmware_timer(self, kind, percent, elapsed, until_poll, estimate=None):
+        """Redraw a clock without creating synthetic poll or journal events."""
+        if not self.live or self._control is not None or self.quiet_depth:
+            return
+        self._refresh_terminal()
+        if not self.live:
+            return
+        label = "SMART " + kind.title()
+        if type(percent) is int and 0 <= percent <= 100:
+            cells = 12
+            n = min(cells, int(percent * cells / 100))
+            bar = ("█" if self.unicode_cells else "#") * n + ("░" if self.unicode_cells else "-") * (cells - n)
+            label += " [%s] %d%%" % (bar, percent)
+        else:
+            label += " • progress unknown"
+        eta = ("~%dm" % max(1, int((estimate - elapsed + 59) / 60))
+               if type(estimate) is int and estimate > elapsed else "?")
+        row = "%s  %dm elapsed  ETA %s  next poll %ds" % (label, elapsed // 60, eta, max(0, until_poll))
+        self._draw_progress(row, {"progress_row": row})
+
     def transfer(self, done, total, elapsed=None, label='Transfer', force=False, final=False):
         if type(done) is not int or type(total) is not int or done < 0 or total <= 0:
             self.progress(label + ': transfer progress unavailable', force=force, final=final)

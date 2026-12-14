@@ -60,3 +60,42 @@ assert "disktest_core" not in sys.modules
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn("Verified correction range", result.stdout)
         self.assertIn("original incident retained", result.stdout)
+
+
+class HistoricalEvidencePaths(unittest.TestCase):
+    def test_frozen_register_resolves_under_the_new_package_without_attesting_a_release(self):
+        import check_rc5_completion as checker
+        result = checker.validate(ROOT)
+        self.assertEqual(result["status"], "passed")
+        self.assertFalse(result["release_readiness_attested"])
+        self.assertEqual(result["physical_tests_performed"], 0)
+        self.assertEqual(result["counts"]["work"], 51)
+        self.assertEqual(result["counts"]["inherited"], 172)
+        self.assertEqual(result["source_relocations"]["disktest_core/events.py"], "source/disktest/events.py")
+        self.assertEqual(len(result["source_relocations"]), 16)
+
+    def test_only_a_unique_matching_module_can_satisfy_a_historical_reference(self):
+        import check_rc5_completion as checker
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp).resolve()
+            package = root / "source/disktest"
+            package.mkdir(parents=True)
+            original = root / "disktest_core/events.py"
+            current = package / "events.py"
+            current.write_text("current")
+            name = "disktest_core/events.py"
+            self.assertEqual(checker.evidence_path(root, name), current)
+            for invalid in ("disktest_core/absent.py", "unrelated/events.py", "disktest_core/../events.py"):
+                with self.subTest(invalid=invalid), self.assertRaises(ValueError):
+                    checker.evidence_path(root, invalid)
+            original.parent.mkdir()
+            original.write_text("original")
+            with self.assertRaises(ValueError):
+                checker.evidence_path(root, name)
+            current.unlink()
+            self.assertEqual(checker.evidence_path(root, name), original)
+            original.unlink()
+            current.symlink_to(root / "events.py")
+            (root / "events.py").write_text("unrelated")
+            with self.assertRaises(ValueError):
+                checker.evidence_path(root, name)

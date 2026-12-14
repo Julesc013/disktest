@@ -5,6 +5,7 @@ import json
 import re
 from pathlib import Path
 
+from qualify_linux import verified_chunk
 from source_metadata import verify_runtime_binding, runtime_declarations
 from capture_entry_delivery_rc5 import delivery_rules
 from verify_control_rc5 import require, ordinary_path
@@ -231,7 +232,7 @@ def verify_provider_events(name, raw, version=VERSION):
             key = (ident,payload["stream"])
             require(ident in active and key in captures, "Output without open provider capture")
             count, sha = captures[key]
-            part = base64.b64decode(payload["data"], validate=True)
+            part = verified_chunk(payload)
             require(count == payload["offset"] and len(part) == payload["bytes"], "Provider byte range")
             sha.update(part); captures[key] = (count+len(part),sha)
         elif kind == "command.stream_close":

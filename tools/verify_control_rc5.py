@@ -15,6 +15,7 @@ from pathlib import Path, PurePosixPath
 import re
 import stat
 
+from qualify_linux import verified_chunk
 from source_metadata import runtime_binding, runtime_binding_from_hashes, runtime_declarations
 from control_finishing_spec import KINDS as EXTRA_CASES, INPUTS as EXTRA_INPUTS, SCOPE as EXTRA_SCOPE
 from validation_lanes import expanded
@@ -167,10 +168,10 @@ def verify_events(raw, result, case):
         if kind == 'command.output':
             stream = payload.get('stream')
             require(stream in streams and stream not in closed and row['sequence'] < end['sequence'] and
-                    payload.get('encoding') == 'base64' and integer(payload.get('offset')) and
+                    payload.get('encoding') in ('base64', 'zlib+base64') and integer(payload.get('offset')) and
                     payload['offset'] == len(streams[stream]), 'Control native stream offset/order is invalid')
             try:
-                data = base64.b64decode(payload['data'], validate=True)
+                data = verified_chunk(payload)
             except (ValueError, TypeError, KeyError, binascii.Error) as error:
                 raise ControlCaptureError('Invalid base64 in control native stream') from error
             require(integer(payload.get('bytes')) and payload['bytes'] == len(data),
@@ -497,8 +498,8 @@ def verify_extra_events(raw, kind):
                 require(name in a['streams'] and name not in a['closed'], 'Duplicate or unknown extra command stream')
                 data = a['streams'][name]
                 if event == 'command.output':
-                    chunk = base64.b64decode(payload['data'], validate=True)
-                    require(payload.get('encoding') == 'base64' and integer(payload.get('offset')) and
+                    chunk = verified_chunk(payload)
+                    require(payload.get('encoding') in ('base64', 'zlib+base64') and integer(payload.get('offset')) and
                             payload['offset'] == len(data) and integer(payload.get('bytes'), 1) and len(chunk) == payload['bytes'] and
                             len(data) + len(chunk) <= MAX_ARTIFACT, 'Extra control native offsets/length differ')
                     data.extend(chunk)

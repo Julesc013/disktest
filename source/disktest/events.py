@@ -15,12 +15,12 @@ from dataclasses import dataclass, field
 
 from . import text_formatting
 from . import status_board
-from . import transcript
+from . import transcript, native_data
 
 SCHEMA_REVISION = 1
 DISPLAY_LEVELS = LOG_LEVELS = ('none', 'concise', 'normal', 'verbose', 'debug')
 LOG_HISTORY_MODES = ('append', 'display')
-MAX_CHUNK_BYTES = 64 * 1024
+MAX_CHUNK_BYTES = native_data.MAX_CHUNK_BYTES
 EVENT_CATEGORIES = ('display', 'native', 'debug', 'progress')
 
 
@@ -191,14 +191,16 @@ class EventStream:
         if key not in self._streams:
             raise ValueError('Native output has no open command stream')
         state = self._streams[key]
+        view = self._projection.active.get(command_id)
+        structured = (stream == "stdout" and getattr(view, "tool", "") in ("smartctl", "fio", "lsblk"))
         for at in range(0, len(data), MAX_CHUNK_BYTES):
             chunk = data[at:at + MAX_CHUNK_BYTES]
             offset = state[0]
             state[0] += len(chunk)
             state[1].update(chunk)
+            encoding, body = native_data.encode(chunk, structured)
             self.emit('command.output', {'stream': stream, 'offset': offset,
-                       'bytes': len(chunk), 'encoding': 'base64',
-                       'data': base64.b64encode(chunk).decode('ascii')}, 'native', command_id)
+                       'bytes': len(chunk), 'encoding': encoding, 'data': body}, 'native', command_id)
 
     def has_open_stream(self, command_id, stream):
         return (command_id, stream) in self._streams

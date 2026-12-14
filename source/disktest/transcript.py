@@ -476,7 +476,8 @@ class _NativeView:
 
     def feed(self, payload):
         stream = payload['stream']
-        raw = base64.b64decode(payload['data'], validate=True)
+        from . import native_data
+        raw = native_data.decode(payload)
         self.totals[stream] += len(raw)
         blocks = []
         if not self.capture_error:

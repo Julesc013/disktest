@@ -14,6 +14,7 @@ import stat
 import sys
 import tempfile
 import zipfile
+import zlib
 
 
 # The container runs /qualify.py with -I -S. Load the exact read-only
@@ -47,6 +48,28 @@ def sha(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
+def verified_chunk(payload):
+    """Independent bounded decoder for current and historical qualification inputs."""
+    data = payload["data"]
+    size = payload["bytes"]
+    encoding = payload.get("encoding")
+    if (type(size) is not int or not 0 <= size <= 65536 or not isinstance(data, str) or len(data) > 87384
+            or encoding not in ("base64", "zlib+base64")):
+        raise ValueError("Invalid native chunk envelope")
+    raw = base64.b64decode(data, validate=True)
+    if encoding == "zlib+base64":
+        reader = zlib.decompressobj()
+        try:
+            raw = reader.decompress(raw, 65537)
+        except zlib.error as exc:
+            raise ValueError("Compressed native chunk is corrupt") from exc
+        if reader.unused_data or reader.unconsumed_tail or not reader.eof:
+            raise ValueError("Invalid compressed stream boundary")
+    if len(raw) != size:
+        raise ValueError("Incorrect native chunk length")
+    return raw
+
+
 def verify_journal(path):
     """Verify immutable event sequence and independently reconstruct observed streams."""
     rows = [json.loads(line) for line in path.read_text().splitlines()]
@@ -64,7 +87,7 @@ def verify_journal(path):
             payload = row["payload"]
             key = (row["command_id"], payload["stream"])
             count, digest = streams[key]
-            data = base64.b64decode(payload["data"], validate=True)
+            data = verified_chunk(payload)
             if payload["offset"] != count or payload["bytes"] != len(data):
                 raise ValueError("Native byte stream has a gap")
             digest.update(data)

@@ -1,5 +1,6 @@
 """Independent reader for RC3 complete event journals used in regression checks."""
 import base64
+import zlib
 import hashlib
 import json
 
@@ -23,6 +24,10 @@ def stream_bytes(source, stream="stdout"):
         data = parts.setdefault(key, bytearray())
         if row["kind"] == "command.output":
             piece = base64.b64decode(payload["data"], validate=True)
+            if payload["encoding"] == "zlib+base64":
+                reader = zlib.decompressobj()
+                piece = reader.decompress(piece, 65537)
+                assert reader.eof and not reader.unused_data and len(piece) <= 65536
             if len(data) != payload["offset"] or len(piece) != payload["bytes"]:
                 raise AssertionError("Broken journal offset or byte count")
             data.extend(piece)

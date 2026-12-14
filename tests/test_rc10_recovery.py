@@ -351,7 +351,8 @@ class ChallengeContinuityTests(unittest.TestCase):
         outcome, runner, workflow = self.run_series("FSSF")
         self.assertNotEqual(outcome.disposition, "pass")
         self.assertNotIn("read", outcome.completed)
-        self.assertEqual(runner.attempts, 4)
+        self.assertEqual(runner.attempts, 5)
+        self.assertEqual(runner.read_attempts.count((LOCATION, 4194304)), 3)
         self.assertEqual(workflow.evidence.stage_current_ranges("read", "read"),
                          ((0, LOCATION), (LOCATION + 4194304, workflow.device.size)))
         self.assertIn("read", outcome.required_missing)
@@ -377,7 +378,8 @@ class ChallengeContinuityTests(unittest.TestCase):
 
     def test_failure_after_three_exact_confirmations_is_observed(self):
         outcome, runner, workflow = self.run_series("FSSSF")
-        self.assertEqual(runner.attempts, 5)
+        self.assertEqual(runner.attempts, 6)
+        self.assertEqual(runner.read_attempts.count((LOCATION, 4194304)), 4)
         self.assertEqual(workflow.fault_budget.regions[0].trend, "relapse")
         self.assertIn("read", outcome.required_missing)
         self.assertNotEqual(outcome.disposition, "pass")

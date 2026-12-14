@@ -1,5 +1,11 @@
 # DiskTest 0.9.0 development and crash-recovery checkpoint
 
+## 14 December 2026 AEDT — Recurrent read failures
+
+**R10-25/35, T10-45/55.** [Sixteen failed checks](https://github.com/Julesc013/disktest/commit/26333dac9355546cb4b78b9699c27b2b65ffeec5) exposed a missing investigation after a fault returned. A settled single incident with independently verified outside work can use a new, aligned split within its allowance. Both answers remain diagnostic. The original relapse, unverified window and all prior events survive. Earlier tests still require exactly the original number of whole-window observations. The extra request touching the injected byte has a smaller extent.
+
+**Verification.** Python 3.12.16 passed 80 methods in `test_deferred_reads test_incident_windows test_incident_turns test_rc10_recovery test_read_subdivision test_read_continuation test_rc10_stage_recovery test_disjoint_faults test_empty_read_stage`. Recheck the complete synthetic input sweep after separating the read coordinator. No effect authority or acceptance threshold changed. No hardware or release.
+
 ## 14 December 2026 AEDT — Independent zero comparisons
 
 **R10-23/24/35, T10-43/44/55.** [Eleven failing comparison cases](https://github.com/Julesc013/disktest/commit/d2b5086debb89acf7f578749172ffc12d7bf6780) omitted a 16 GiB checkpoint and the final sector. The readback loop checks current write and persistence proof, keeps the unproved interval open, and reports exact comparison intervals. A pattern mismatch or a lost prerequisite still stops the comparison. The simulator asserted the three original zero extents exactly once, no corrective writes, no credit for missing intervals and current final health.

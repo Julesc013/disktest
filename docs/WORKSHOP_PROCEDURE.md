@@ -58,6 +58,8 @@ For ordinary host-read and expected-zero comparison failures, RC10 investigates 
 
 **If a zero comparison is incomplete**, read the byte intervals in the result. DiskTest can continue checking independent ranges when the original zero writes and persistence barriers are still proved. A read error can leave a gap even when the final checkpoint succeeds. A pattern mismatch stops this recovery path. Do not repeat a zero write to clear a comparison error.
 
+**If a read fault returns**, DiskTest can check smaller parts of the suspect range after proving independent bytes. These checks help locate the problem. They cannot clear the recurrence, qualify the disputed range or authorize a write.
+
 **A clean reread can leave an open finding.** When the kernel also reports a target medium error, DiskTest keeps the disputed interval separate from verified reads. After checking that the worker has settled and the target is still eligible, it continues independent approved reads. The disputed interval still prevents PASS. A simultaneous controller fault, replacement or missing custody evidence can prohibit further access. Never turn the reported transfer count into a manual restart or write address.
 
 For unattended testing, review an eligible full procedure, confirm the work order and effects, leave Pause after stages off and select Auto recovery before the final Start. Keep the terminal/session available for the duration, choose an explicit safe recording level for workshop evidence and check that host storage can retain the required private Debug journal and independent job history. A diagnostic-only plan, Ask recovery, genuine safety fault or hardware loss can still require review. No test software can guarantee a completed drive after a persistent fault.

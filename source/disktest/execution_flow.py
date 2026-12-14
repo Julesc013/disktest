@@ -1512,6 +1512,28 @@ class Execution:
                 or length <= 0 or start + length > end or self.ui.output_failed or self.ui.log_failed):
             return False
         generation = self.evidence.generation
+        if not self.gap_current(item, generation, scope):
+            return False
+        probes = ()
+        if accepted and item.trend == "relapse" and not item.linked:
+            probes = self.investigate_relapse(item, route, start, length)
+            if probes and (not self.recovery.settled_read_observations(route, self.evidence.target, item.sources)
+                           or not self.gap_current(item, generation, scope)):
+                return False
+        self._retained_reads[route.original_command] = (item.epoch, generation, end, scope.mode)
+        credited = self.checkpoint_credit(scope.mode, scope.offset, scope.length)
+        label = "Comparison" if scope.mode == "compare" else "Read"
+        message = "%s checkpoint %d through %d has %d unverified bytes" % (label, scope.offset, end - 1, scope.length - credited)
+        message += "; suspect range %d through %d" % (start, start + length - 1) if accepted else "; no sibling earned coverage"
+        if probes:
+            message += "; fault recurred, %d of %d smaller probes succeeded without closing the gap" % (sum(probes), len(probes))
+        self.outcome.limitations.append(message)
+        action = "Continue independent approved comparisons" if scope.mode == "compare" else "Continue independent approved reads"
+        self.incident_notice(item, "unresolved", message, next_action=action)
+        return True
+
+    def gap_current(self, item, generation, scope):
+        """Recheck the original target and generation before allowing more work."""
         self.gate()
         self.kernel_evidence()
         if (item.epoch != self.evidence.target.epoch or generation != self.evidence.generation
@@ -1520,15 +1542,34 @@ class Execution:
             return False
         if scope.mode == "compare" and not self.expected_zero_current(scope.offset, scope.length):
             return False
-        self._retained_reads[route.original_command] = (item.epoch, generation, end, scope.mode)
-        credited = self.checkpoint_credit(scope.mode, scope.offset, scope.length)
-        label = "Comparison" if scope.mode == "compare" else "Read"
-        message = "%s checkpoint %d through %d has %d unverified bytes" % (label, scope.offset, end - 1, scope.length - credited)
-        message += "; suspect range %d through %d" % (start, start + length - 1) if accepted else "; no sibling earned coverage"
-        self.outcome.limitations.append(message)
-        action = "Continue independent approved comparisons" if scope.mode == "compare" else "Continue independent approved reads"
-        self.incident_notice(item, "unresolved", message, next_action=action)
         return True
+
+    def investigate_relapse(self, item, route, start, length):
+        """Ask a different question after outside work. Never grant coverage."""
+        pieces = pending_work.split_read(start, length, self.device.logical)
+        budget = self.fault_budget
+        if (not pieces or item.rounds + len(pieces) > budget.round_limit(item)
+                or item.subrequests + len(pieces) > incidents.MAX_SUBREQUESTS
+                or not budget.eligibility(item).allowed):
+            return ()
+        for argv in route.attempted_argv:
+            prior = surface_recovery.extent(argv, self.device.logical)
+            if (prior.offset, prior.length) in pieces:
+                return ()
+        original = self.runner.terminal_source(route.original_command)
+        self.incident_notice(item, "deferred", "Read fault recurred after a clean observation",
+                             subdivisions=pieces, trend=item.trend,
+                             next_action="Check smaller ranges without granting coverage")
+        answers = []
+        for offset, count in pieces:
+            if not budget.eligibility(item).allowed:
+                break
+            result, valid = self.fault_read_attempt(item, route, original, offset, count)
+            answers.append(valid)
+            self.ui.event("incident.subdivision", {"id": item.identifier, "trend": item.trend,
+                "source": result.provenance.command_id, "range_start": offset,
+                "range_bytes": count, "exact": valid, "generation": self.evidence.generation}, "debug")
+        return tuple(answers)
 
     def check_suspect_range(self, item, route, original, recipe, separation=""):
         """Retain each first observation, including a failed delayed challenge."""

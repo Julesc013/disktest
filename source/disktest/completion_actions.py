@@ -6,7 +6,7 @@ available in history but cannot supply current coverage, approval or health.
 import copy
 import dataclasses
 
-from . import operation_catalog, runtime_errors, saved_settings, settings
+from . import operation_catalog, runtime_errors, settings
 
 
 @dataclasses.dataclass(frozen=True)
@@ -20,6 +20,7 @@ class Review:
     unresolved: str = ""
 
     def check(self, device, config):
+        from . import saved_settings
         if self.parent and (self.identity != saved_settings.recovery_identity(device)
                             or config.policy_digest != self.policy):
             raise runtime_errors.IdentityConflict("The target, format or policy differs from the previous decision. Start a separate test.")
@@ -80,6 +81,7 @@ def restriction(execution, runner, *, change=False):
         return "Persisted data needs a separate comparison. Repeating the write could mask the failure."
     if not pending(execution):
         return "No outstanding checks."
+    from . import saved_settings
     try:
         saved_settings.recovery_identity(execution.device)
     except runtime_errors.CheckError as exc:
@@ -104,6 +106,7 @@ def propose(execution, runner, action, selection=None):
     outstanding = pending(execution)
     # Only run selections are copied. A previous order, authority, identity
     # attestation, tool snapshot or report destination is never imported.
+    from . import saved_settings
     values, overrides, parameters = saved_settings._validated_recovery_settings(saved_settings.recovery_settings(config))
     for key in ("audit_output", "log_level", "color", "input_mode", "progress"):
         values.pop(key, None)

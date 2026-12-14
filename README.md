@@ -8,20 +8,36 @@ DiskTest is a Linux terminal application for testing storage drives. It identifi
 
 ## Try it without a drive
 
-**Already have the checkout or the extracted installer ZIP?** Open a terminal in the folder containing `run.py` and `install.py`. Use Linux with Python 3.8 or later and zlib support. Start with the fictional drive.
+**Using the checkout or extracted installer ZIP?** Open a Linux terminal in the folder containing `run.py` and `install.py`. You need Python 3.8 or later with zlib support. Run the demo as your regular user. Keep the `source/` directory beside the two scripts.
 
 ```sh
 python3 -I -S run.py --simulate sata-hdd --interactive --no-log
 ```
 
-**Prefer one file?** Download the portable `.pyz` and `SHA256SUMS` from the same trusted [release](https://github.com/Julesc013/disktest/releases) into an empty directory. In that directory, verify the archive and start the same demonstration.
+**Prefer one file?** Download the portable `.pyz` and `SHA256SUMS` from the same trusted [release](https://github.com/Julesc013/disktest/releases) into an empty directory. Check the download first. Continue only if the output names your exact `.pyz` file and reports `OK`.
 
 ```sh
-sha256sum --ignore-missing -c SHA256SUMS &&
+sha256sum --ignore-missing -c SHA256SUMS
+```
+
+With just that one portable archive in the directory, start the demonstration.
+
+```sh
 python3 -I -S ./DiskTest-*.pyz --simulate sata-hdd --interactive --no-log
 ```
 
 Look for **SIMULATION**. Select row **1**, confirm the fictional drive and keep its detected brand. At the [review screen](docs/QUICKSTART.md#walk-through-the-interactive-demo), open **Details** to examine the operations or **Options** to change the proposal. Choose **Yes** at **Start this procedure** to practise. Ctrl+C opens the controls during a run. Use **Quit** to leave. The final **Target** line identifies the simulation. A demo result says nothing about a physical drive.
+
+### Useful commands from a checkout
+
+| Task | Command |
+| --- | --- |
+| Preview an SSD procedure without running its tests | `python3 -I -S run.py --simulate sata-ssd --plan-only --no-log` |
+| List the fictional drives and fault cases | `python3 -I -S run.py --list-scenarios` |
+| See the operations and which ones change data | `python3 -I -S run.py --list-steps` |
+| Check available host tools without choosing a drive | `python3 -I -S run.py --doctor --no-log` |
+
+After installation, replace `python3 -I -S run.py` with `disktest`. Use `--help` for the full command reference. The optional operator log is off by default. DiskTest still writes private diagnostic records during these checks.
 
 ## Install or move it
 

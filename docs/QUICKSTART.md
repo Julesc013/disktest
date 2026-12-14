@@ -23,13 +23,13 @@ The `.pyz` is the complete single-file Python application. The installable ZIP a
 
 ### Download the actual release
 
-Use the exact release page and its filename table. Download the source ZIP, portable pyz, wheel or source distribution appropriate to your route. Verify each file against the corresponding SHA-256 in the release's `SHA256SUMS`. If downloading the complete release set, put all listed files alongside the checksum list and run:
+Use the exact release page and its filename table. Download the source ZIP, portable pyz, wheel or source distribution appropriate to your route. Verify each file against the corresponding SHA-256 in the release's `SHA256SUMS`. Put the selected downloads and checksum list in an empty folder. To check only the files you downloaded, run this command inside that folder.
 
 ```sh
 sha256sum --ignore-missing -c SHA256SUMS
 ```
 
-Check that the output names the exact file you intend to use with an OK result. The command skips other release files you did not download. A matching hash checks the selected bytes against the published list. It does not authenticate the publisher. Do not substitute a GitHub automatically generated source snapshot for a specifically released package when checking a release's identity.
+Check that the output names each file you intend to use and reports `OK` for each one. The command skips files you did not download. To verify the complete release set, use `sha256sum -c SHA256SUMS` so a missing file fails the check. A matching hash checks the selected bytes against the published list. It does not authenticate the publisher. Do not substitute a GitHub automatically generated source snapshot for a specifically released package when checking a release's identity.
 
 ## 2. Try it without installing or using a real disk
 

@@ -45,10 +45,10 @@ python3 -B tests/run_suite_08.py --report-json /tmp/disktest-suite.json
 
 The runner records the interpreter, every method's outcome, source/test/tool/fixture/template hashes, and whether those inputs changed during execution. Failed or skipped subtests cannot become passing evidence. Keep generated receipts in ignored `evidence/` or outside the checkout; the release workflow retains its final receipts as an attached asset.
 
-For a focused regression:
+To check the first screen and review controls, run this from the checkout root. The search path selects this checkout’s runtime, test helpers and verification tools. No local installation is needed.
 
 ```sh
-python3 -B -m unittest discover -s tests -p 'test_startup_082.py' -v
+PYTHONPATH=source:tests:tools:. python3 -B -m unittest -v test_startup_082
 ```
 
 Use a real Python 3.8 interpreter for the minimum-version compatibility gate. Passing under a newer interpreter or parsing with an older grammar is not equivalent to executing under 3.8.
@@ -94,7 +94,7 @@ python3 -B tools/verify_rc7_text.py --evidence "$evidence" --output "$evidence/v
 Inspect failures in the retained terminal text. Regenerate affected evidence after runtime or generator changes. Historical screenshot galleries stay in Git. They cannot qualify a new source revision. Run the following focused checks to exercise real supervised I/O on temporary files, synthetic fault recovery and simultaneous CLI jobs.
 
 ```sh
-PYTHONPATH=tests python3 -B -m unittest test_rc10_disposable_faults test_rc10_recovery test_rc10_state
+PYTHONPATH=source:tests:tools:. python3 -B -m unittest test_rc10_disposable_faults test_rc10_recovery test_rc10_state
 ```
 
 Run as an ordinary user. For each new field case keep the original failure, a matching healthy control and a persistent or contradictory control. Specify the expected effect, byte range, disposition and outstanding work independently of the implementation. Distinguish a synthetic errno from a real kernel failure and a disposable file from a drive.

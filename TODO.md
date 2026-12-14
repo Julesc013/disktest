@@ -24,7 +24,7 @@ The [S64 recorded success checks](docs/0.9.0/rc10/screen-evidence.json) require 
 The [performance guide](docs/PERFORMANCE.md#rechecking-evidence-storage) retains the failed hosted SSD measurement. Check the new comparison under the same limits and keep both results.
 
 - [ ] **W7** Freeze one input. Reconcile the actual native and simulated runs, negative controls, supported userspaces, Python versions, paired performance, package builds and documentation. Resolve discrepancies and describe any untested cells.
-- [ ] **G1–G9** Obtain an independent source and evidence review. Record the reviewed scope, bind the [readiness register](docs/0.9.0/rc5/RELEASE-READINESS.json) to the exact input and verify the separate seal commit.
+- [ ] **G1–G9** Obtain an independent [source and evidence review](docs/0.9.0/QUALIFICATION-STATUS.md#evidence-for-reviewers). Record the reviewed scope, bind the [readiness register](docs/0.9.0/rc5/RELEASE-READINESS.json) to the exact input and verify the separate seal commit.
 - [ ] **W9 and G10** After the verified seal, use the guarded candidate workflow. Verify the public tag, prerelease status, four payloads and three evidence files from fresh downloads. Preserve stable and earlier releases.
 
 ## After the prerelease

@@ -71,3 +71,69 @@ class ChallengeDecision(unittest.TestCase):
             with self.subTest(change=change):
                 result = read_challenge("read", "epoch", [report, dict(report, id="F003", **change)])
                 self.assertEqual(result.action, "blocked")
+
+
+class RepeatedFaults(unittest.TestCase):
+    """A later transient failure cannot erase an earlier gap or unrelated work."""
+    def exercise(self, faults, **options):
+        from support.workflow import session
+
+        class Trace(read_faults.ReadFaultRunner):
+            def __init__(self, *args):
+                super().__init__(*args)
+                self.device.size = len(faults) * CHECKPOINT + 512
+                self.device.block_geometry["size"] = self.device.size
+                self.hits = [0] * len(faults)
+
+            def _run(self, argv, **kwargs):
+                span = read_faults.read_span(argv)
+                if span is None:
+                    return super()._run(argv, **kwargs)
+                index = span[0] // CHECKPOINT
+                location = -1
+                if index < len(faults) and faults[index] != "clean":
+                    location = index * CHECKPOINT + 1024 * MIB
+                    if span[0] <= location < sum(span):
+                        self.hits[index] += 1
+                        self.persistent = faults[index] != "transient" or self.hits[index] == 1
+                        self.mixed = faults[index] == "mixed"
+                with patch.object(read_faults, "LOCATION", location):
+                    return super()._run(argv, **kwargs)
+
+        with patch("subprocess.Popen", side_effect=AssertionError("No native workers")):
+            out, runner, _, execution = session("hpe-hdd", runner_class=Trace, **options)
+        self.assertFalse(out.internal_errors)
+        self.assertTrue(execution.evidence.current_post())
+        self.assertFalse(any("if=/dev/zero" in cmd for cmd in runner.history))
+        self.assertFalse(any(i.writes for i in execution.fault_budget.regions))
+        return out, runner, execution.evidence.stage_current_ranges("read", "read")
+
+    def test_an_open_first_gap_does_not_block_the_tail_after_a_clean_second_challenge(self):
+        out, runner, spans = self.exercise(("persistent", "transient", "clean"))
+        self.assertEqual(out.disposition, "error-incomplete")
+        self.assertIn("read", out.required_missing)
+        self.assertEqual(runner.hits[1], 5)
+        self.assertEqual(runner.read_attempts[-1], (3 * CHECKPOINT, 512))
+        self.assertEqual(spans, ((0, 1024 * MIB), (1028 * MIB, CHECKPOINT + 1024 * MIB),
+                                 (CHECKPOINT + 1028 * MIB, 3 * CHECKPOINT + 512)))
+
+    def test_every_selected_round_limit_keeps_later_initial_reads(self):
+        for limit in range(7):
+            with self.subTest(limit=limit):
+                out, runner, spans = self.exercise(("transient", "clean"), fault_rounds=limit)
+                self.assertLessEqual(len(runner.read_attempts), 3 + limit)
+                self.assertEqual(out.disposition == "pass", limit == 6)
+                self.assertEqual(runner.read_attempts[-2:], [(CHECKPOINT, CHECKPOINT), (2 * CHECKPOINT, 512)])
+                self.assertEqual(spans[-1][1], 2 * CHECKPOINT + 512)
+                if limit < 6:
+                    self.assertIn("read", out.required_missing)
+                    self.assertFalse(any(lo <= 1024 * MIB < hi for lo, hi in spans))
+
+    def test_mixed_cause_and_operator_stop_still_fence_later_work(self):
+        for faults, options in ((("persistent", "mixed", "clean"), {}),
+                                (("transient", "clean"), {"recovery": "stop", "fault_rounds": 0}),
+                                (("transient", "clean"), {"recovery": "ask", "fault_rounds": 0})):
+            with self.subTest(faults=faults, options=options):
+                out, runner, spans = self.exercise(faults, **options)
+                self.assertNotEqual(out.disposition, "pass")
+                self.assertFalse(any(s >= (len(faults) - 1) * CHECKPOINT for s, n in runner.read_attempts))

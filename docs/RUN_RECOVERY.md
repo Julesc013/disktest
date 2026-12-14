@@ -12,6 +12,12 @@ The adapter key comes from the nearest PCI ancestor or a local SCSI host in the 
 
 The ordinary workload timeout also applies to each independently approved recovery read and comparison. Automatic timing allows 600 seconds plus one second per MiB of the scheduled extent, capped at seven days. A selected workload timeout replaces that calculation. Any shorter remaining incident or total allowance still applies. Controller queue time and launch checks cannot renew a selected lifetime limit. The size calculation is a supervision bound. It does not predict completion time.
 
+### When a read leaves a gap
+
+A checkpoint is a part of the drive read in one request. If the request fails, the reported position is a clue. Only separately verified ranges earn credit. The unresolved byte count may therefore exceed the size of the suspected problem area.
+
+In Auto, a limit of zero investigation rounds permits no diagnostic retry. DiskTest can still read later checkpoints in the approved plan once it verifies that the failed request has ended and the same drive and path remain safe. An earlier gap can remain open while another checkpoint is investigated. A successful retry cannot settle a separate finding. An unsettled worker, a mixed path failure or a changed drive blocks this continuation. The limit grants no authority to write, repeat a comparison or override a Stop or Ask decision.
+
 ### Recovering an operation
 
 DiskTest distinguishes a paused owned worker, a recoverable native interruption within an approved invocation, and a new process restoring old settings. Each has a different evidence and authority boundary.

@@ -107,6 +107,7 @@ class Execution:
         self.fault_budget = incidents.Budget(config)
         self.current_incident = None
         self._incident_origins = set()
+        self._retained_reads = {}
         self._previous_status_context = getattr(runner, "status_context", None)
         runner.status_context = self.status_context
         self.outcome.recovery_events = self.recovery.events
@@ -1471,22 +1472,34 @@ class Execution:
         return self.retain_read_gap(item, route, start, length, accepted)
 
     def retain_read_gap(self, item, route, start, length, accepted):
-        # Whether the remaining obligations can proceed depends on actual
-        # settlement and fresh admission. Success on a sibling earns bytes
-        # only for that sibling. Zero credited bytes cannot cancel the tail.
+        if not self.recovery.settled_read_observations(route, self.evidence.target, item.sources):
+            return False
+        return self._continue_after_gap(item, route, start, length, accepted)
+
+    def _continue_after_gap(self, item, route, start, length, accepted):
+        """Retain a settled original range without crediting any missing bytes."""
         if (item.epoch != self.evidence.target.epoch or item.writes or self.runner.active is not None
                 or self.runner.firmware_actor or self.runner.blocked_reason or self.runner.stop_reason
                 or self.runner.quit_confirmed or self.ui.audit_failed or self._topology_pending):
             return False
-        if not self.recovery.settled_read_observations(route, self.evidence.target, item.sources):
+        original = self.evidence.source(route.original_command, successful=False)
+        scope = surface_recovery.extent(original["argv"], self.device.logical)
+        end = scope.offset + scope.length
+        if (scope.mode != "read" or scope.endpoint != self.target() or not scope.offset <= start
+                or length <= 0 or start + length > end or self.ui.output_failed or self.ui.log_failed):
             return False
+        generation = self.evidence.generation
         self.gate()
         self.kernel_evidence()
-        if (self.outcome.path_fault or self.outcome.media_failed or self.outcome.stopped_unsafe
+        if (item.epoch != self.evidence.target.epoch or generation != self.evidence.generation
+                or self.outcome.path_fault or self.outcome.media_failed or self.outcome.stopped_unsafe
                 or not self.runner.simulated and getattr(self, "_kernel_observation", None) is None):
             return False
-        message = "Read extent remains unverified: bytes %d through %d" % (start, start + length - 1)
-        message += "; safe disjoint spans tested" if accepted else "; no sibling earned coverage"
+        self._retained_reads[route.original_command] = (item.epoch, generation, end)
+        credited = sum(max(0, min(hi, end) - max(lo, scope.offset))
+                       for lo, hi in self.evidence.stage_current_ranges("read", "read"))
+        message = "Read checkpoint %d through %d has %d unverified bytes" % (scope.offset, end - 1, scope.length - credited)
+        message += "; suspect range %d through %d" % (start, start + length - 1) if accepted else "; no sibling earned coverage"
         self.outcome.limitations.append(message)
         self.incident_notice(item, "unresolved", message, next_action="Continue independent approved reads")
         return True
@@ -1611,7 +1624,12 @@ class Execution:
             choice = self.fault_budget.eligibility(item)
             if not choice.allowed:
                 self.incident_notice(item, "unresolved", choice.reason, reason_code=choice.reason_code)
-                return False
+                # A limit can forbid every diagnostic. It never approves a
+                # retry, and it need not suppress the next initial checkpoint.
+                return (scope.mode == "read" and choice.reason_code in
+                        ("round-limit", "region-limit", "deadline", "request-limit")
+                        and self.recovery.unstarted_read_observations(route, self.evidence.target, original)
+                        and self._continue_after_gap(item, route, start, length, False))
             try:
                 self.recovery.authorize(route)
             except dispatch.RecoveryDenied:
@@ -1667,7 +1685,7 @@ class Execution:
                 if n <= 0:
                     continue
                 if not self.fault_budget.eligibility(item).allowed:
-                    return False
+                    return scope.mode == "read" and self.retain_read_gap(item, route, start, length, bool(accepted))
                 result, valid = self.fault_read_attempt(item, route, original, s, n)
                 if not valid:
                     self.incident_notice(item, "unresolved", "An independent remainder could not be verified")
@@ -1682,7 +1700,7 @@ class Execution:
                 return scope.mode == "read" and self.retain_read_gap(item, route, start, length, bool(accepted))
             if not accepted or not self.fault_budget.eligibility(item).allowed:
                 self.incident_notice(item, "unresolved", "No independent challenge control or remaining allowance")
-                return False
+                return scope.mode == "read" and self.retain_read_gap(item, route, start, length, bool(accepted))
             separator = accepted[-1].provenance.command_id
             result, valid = self.check_suspect_range(item, route, original, recipe, separator)
             if not valid or item.trend != "stable-candidate":
@@ -1700,13 +1718,15 @@ class Execution:
                     or not self.runner.simulated and kernel is None):
                 self.incident_notice(item, "unresolved", "Current health, path or collection evidence does not permit closure")
                 return False
+            earlier = {command for command, (epoch, generation, end) in self._retained_reads.items()
+                       if epoch == item.epoch and generation == recipe.generation and end <= scope.offset}
             decision = pending_work.read_challenge(scope.mode, item.epoch,
-                (f for f in self.open_findings() if f["id"] != finding["id"]))
+                (f for f in self.open_findings() if f["id"] != finding["id"]), earlier)
             if decision.action == "retain-gap":
                 # The clean challenge cannot close a separate target finding.
                 # Never credit its window or use it to justify a correction.
                 self.incident_notice(item, "unresolved",
-                    "Target media evidence remains open after successful rereads",
+                    "Other read evidence remains open after successful rereads",
                     findings=decision.reasons, range_start=start, range_bytes=length)
                 return self.retain_read_gap(item, route, start, length, bool(accepted))
             if decision.action != "validate":

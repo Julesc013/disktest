@@ -191,6 +191,15 @@ class RecoveryController:
             self.event(route, "not-admitted", reason=str(exc))
             raise
 
+    def unstarted_read_observations(self, route, target, original):
+        """No diagnostic was admitted. A limit grants no recovery authority."""
+        return (self.config.recovery == "auto" and route.decision is None
+                and route.kind == "fault-observation" and route.target_epoch == target.epoch
+                and route.original_command == original.provenance.command_id
+                and self.routes.get((route.original_command, target.epoch)) is route
+                and not route.attempts and not route.attempted_argv
+                and not any(r.route_id == route.identifier for r in self.dispatch_receipts.values()))
+
     def settled_read_observations(self, route, target, sources):
         """Match each charged question with its own admitted terminal receipt."""
         if (route.decision is not True or route.kind != "fault-observation"

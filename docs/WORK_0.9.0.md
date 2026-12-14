@@ -1,5 +1,11 @@
 # DiskTest 0.9.0 development and crash-recovery checkpoint
 
+## 14 December 2026 AEDT — more than one failed checkpoint
+
+**T10-43–45 and T10-55.** [06c2571b](https://github.com/Julesc013/disktest/commit/06c2571bef0a1bff638f6b502be98c9542f62ac4) reproduced five premature stops. A persistent gap followed by a transient error lost the remaining initial reads. Selected allowances of zero, three, four or five questions could also cancel unrelated reads. Auto now distinguishes a diagnostic that never started from one with settled receipts. Only the matching earlier command, target epoch, generation and disjoint range permit the prior gap to stay open. The current verified intervals still determine credit. Ask, Stop, disputed custody, mixed causes and corrective effects cannot use that exception.
+
+**Evidence.** All 139 methods passed in `test_deferred_reads test_empty_read_stage test_incident_turns test_incident_windows test_rc10_field_extent test_rc10_local_remedy test_rc10_proofs test_rc10_recovery test_rc10_stage_recovery test_rc7_question_recovery test_rc7_surface_recovery test_rc9_reader_recovery test_read_continuation test_read_subdivision`. The virtual 14 TB case again started all 801 later reads, retained 4 MiB unverified with the target report and passed the clean control. No physical target was exercised. On predecessor `a9a62b82` the Linux 3.12.16 suite ran 2,688 methods with 14 skips and no failures. Two four-format builds matched, the extracted wheel rebuilt identically, 3,746 package checks and 20 smoke cases passed. Repeat on the final input and reconcile native coverage before independent review.
+
 ## 14 December 2026 AEDT — first run, reference help and installer preview
 
 **Package.** At `ee825c39` two builds matched across all four formats and the extracted package check failed on a stale link in the architecture guide. The corrected [306444e2](https://github.com/Julesc013/disktest/commit/306444e212caff05aad776643761620e95a5ad30) tree passed two-build comparison, an offline pip rebuild with identical wheel bytes, 3,742 extracted checks and 20 format smoke cases. [Preflight](https://github.com/Julesc013/disktest/actions/runs/49194591266) passed. Keep the [interim Verify run](https://github.com/Julesc013/disktest/actions/runs/49194591262) separate from final review.

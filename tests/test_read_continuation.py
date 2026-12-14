@@ -73,6 +73,24 @@ class ChallengeDecision(unittest.TestCase):
                 self.assertEqual(result.action, "blocked")
 
 
+    def test_prior_failed_range_requires_its_own_identical_terminal_observation(self):
+        from disktest.pending_work import read_challenge
+        def decide(**changes):
+            f = dict(id="F1", state="unresolved", category="path-or-media", step="read",
+                     target_epoch="live", source_observation_ids=["C1"],
+                     evidence=dict(causes=["path-or-media"], provenance=dict(command_id="C1")))
+            f.update(changes)
+            return read_challenge("read", "live", [f], {"C1"}).action
+        self.assertEqual(decide(), "retain-gap")
+        for change in (dict(source_observation_ids=[]), dict(source_observation_ids=["C2"]),
+                       dict(source_observation_ids=["C1", "C2"]), dict(state="open-required"),
+                       dict(target_epoch="old"), dict(step="compare"), dict(category="connection"),
+                       dict(evidence=dict(causes=["path-or-media"], provenance=dict(command_id="C2"))),
+                       dict(evidence=dict(causes=["path-or-media", "connection"], provenance=dict(command_id="C1")))):
+            with self.subTest(change=change):
+                self.assertEqual(decide(**change), "blocked")
+
+
 class RepeatedFaults(unittest.TestCase):
     """A later transient failure cannot erase an earlier gap or unrelated work."""
     def exercise(self, faults, **options):
@@ -125,12 +143,15 @@ class RepeatedFaults(unittest.TestCase):
                 self.assertEqual(out.disposition == "pass", limit == 6)
                 self.assertEqual(runner.read_attempts[-2:], [(CHECKPOINT, CHECKPOINT), (2 * CHECKPOINT, 512)])
                 self.assertEqual(spans[-1][1], 2 * CHECKPOINT + 512)
+                if limit == 0:
+                    self.assertTrue(any("%d unverified bytes" % CHECKPOINT in reason for reason in out.limitations))
                 if limit < 6:
                     self.assertIn("read", out.required_missing)
                     self.assertFalse(any(lo <= 1024 * MIB < hi for lo, hi in spans))
 
     def test_mixed_cause_and_operator_stop_still_fence_later_work(self):
         for faults, options in ((("persistent", "mixed", "clean"), {}),
+                                (("mixed", "clean"), {"fault_rounds": 0}),
                                 (("transient", "clean"), {"recovery": "stop", "fault_rounds": 0}),
                                 (("transient", "clean"), {"recovery": "ask", "fault_rounds": 0})):
             with self.subTest(faults=faults, options=options):

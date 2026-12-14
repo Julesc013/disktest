@@ -116,6 +116,7 @@ class Execution:
         self._stage_sources = []
         self._stage_proof = None
         self._sample_read_rate = 0
+        self._finish_first_compare = False
         self.recovery_journal = None
         self._recovery_notice = ""
         self.finalization = runtime_errors.FinalizationReport()
@@ -1541,7 +1542,7 @@ class Execution:
                 return
             raise
         length, completed_offset = scope.length, scope.offset
-        if result.argv[0] == "fio":
+        if result.argv[0] == "fio" and (self.outcome.findings or not getattr(self.runner, "surface_session", None)):
             data = command_output.parse_fio_result(result)
             for line in command_output.fio_result_lines(data):
                 self.ui.text(line, minimum='verbose')
@@ -2085,6 +2086,13 @@ class Execution:
                 session = surface_session.SurfaceSession(step.key, self.config, self.runner, self.ui,
                     self.evidence, self.device, plan_model.fast_allowed(self.device, self.base_config, self.policy)
                     and any(row.key == "tail" for row in self.plan))
+                # A verification cycle compares the same approved pattern.
+                # Rewriting it on every repetition could erase the fault.
+                if step.key == "zero" and any(row.key == "compare" for row in self.plan):
+                    session.progress.cycles = 1
+                    session.progress.seconds = 0
+                elif step.key == "compare" and self._finish_first_compare:
+                    session.progress.stop_at = 1
                 if step.key == "read" and self.config.surface_area == "distributed":
                     session.sample = surface_work.distributed_window(self.device.size, self.device.logical,
                                                                     self._sample_read_rate, session.sample)
@@ -2095,6 +2103,8 @@ class Execution:
                     handler(*spec.arguments)
                 finally:
                     self.runner.surface_session = None
+                    if step.key == "zero" and (session.progress.stop_at or session.progress.reason.startswith("operator")):
+                        self._finish_first_compare = True
                     self.outcome.surface[step.key] = session.progress.snapshot()
                     if not self.ui.audit_failed:
                         self.ui.event("surface.ended", self.outcome.surface[step.key], "debug")
@@ -3016,9 +3026,10 @@ class Execution:
             if status["reason"] in ("operator skip", "SMART Long selected"):
                 details_text = status["reason"]
             else:
-                details_text = "%d of %s cycles completed, %.1f s active, %s" % (
-                    status["completed"], status["cycles"] or "time-limited", status["active_seconds"],
-                    status["reason"] or "interrupted")
+                count = ("%d of %d" % (status["completed"], status["cycles"]) if status["cycles"]
+                         else str(status["completed"]))
+                details_text = "%s cycles completed, %.1f s active, %s" % (
+                    count, status["active_seconds"], status["reason"] or "interrupted")
             prefix = "FULL • " if assessment.disposition == "pass" and status["completed"] else ""
             facts.append(("Surface " + stage, prefix + details_text))
         if missing:

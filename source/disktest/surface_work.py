@@ -34,6 +34,8 @@ def describe(config, keys):
         return "Skip extended surface work. Other checks remain required."
     action = " then ".join(label for key, label in (("zero", "zero write"), ("compare", "compare zero"),
                             ("read", "read")) if key in keys) or "no permitted host traversal"
+    if "compare" in keys:
+        action = "one zero write then verify"
     return "%s • %s • %s • minimum %s where permitted" % (
         action, config.surface_area, budget(config), config.surface_minimum.upper())
 

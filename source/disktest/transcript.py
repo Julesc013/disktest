@@ -914,8 +914,11 @@ class NativeProjection:
                 view.surface_repeat = signature in surface.shown
                 view.surface_barrier = view.effect == "persistence barrier"
                 view.surface_normal_hidden = bool(view.surface_barrier or view.surface_scope and view.surface_repeat)
-                if view.surface_scope:
+                if view.surface_scope or view.surface_barrier:
                     surface.shown.add(signature)
+                if surface.traversal and view.surface_repeat and (view.surface_scope or view.surface_barrier):
+                    view.grouped_transfer = True
+                    blocks = []
                 if view.surface_normal_hidden:
                     blocks = [Block(b.text, "verbose", b.maximum, b.role, b.layout) if b.minimum == "normal" else b for b in blocks]
             return tuple(blocks)
@@ -946,9 +949,18 @@ class NativeProjection:
             # Raw transfer refreshes are already captured by the typed task
             # row and complete Debug stream. Always retain diagnostics.
             blocks = [b for b in blocks if b.layout != "native_history" or b.role == "warning"]
+            grouped = getattr(view, "grouped_transfer", False)
+            if grouped and kind != "command.terminal":
+                # Keep diagnostics even before command completion. Counters
+                # and successful repeated command chatter belong in Debug.
+                blocks = [b for b in blocks if b.role == "warning" or b.layout not in ("native_history", "native_output")]
             if kind == "command.terminal":
                 abnormal = (payload.get("status") != 0 or view._material(payload) or view.capture_error or
                             payload.get("skipped") or any(b.role == "warning" for b in blocks))
+                if grouped:
+                    if not abnormal:
+                        return ()
+                    blocks.insert(0, Block(command_text(view.start), "verbose", "verbose", "native_command", "command"))
                 if not abnormal:
                     if view.surface_scope or view.surface_barrier:
                         blocks = [b for b in blocks if b.minimum != "normal"]

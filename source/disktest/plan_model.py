@@ -653,6 +653,8 @@ def operation_states(device, config, policy=None):
                 config.surface_area != "full" or config.surface_cycles != 1 or config.surface_seconds):
             rows[-1].title = "%s • %s • %s" % ({"read": "Logical read", "zero": "Zero write with persistence",
                 "compare": "Compare against zero"}[spec.key], config.surface_area, surface_work.budget(config))
+        if spec.key == "zero" and "compare" in selected and state == "ON":
+            rows[-1].title = "One full zero write with persistence"
         if spec.key == "tail" and conditional_tail and state == "ON":
             rows[-1].condition = "settled-partial-write"
             rows[-1].title = "Only after early finish • write and verify a tail sample"

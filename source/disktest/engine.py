@@ -506,6 +506,9 @@ def _run_main(argv=None, ui=None):
     no_log = values.pop("no_log")
     config = models.Config(**values)
     settings_module.explicit_selection_origins(config, parser, supplied)
+    if config.surface_seconds and "--surface-cycles" not in supplied:
+        config.surface_cycles = 0
+        settings_module.record_origin(config, "surface_cycles", "derived-invocation")
     if config.step_overrides.get("discard") == "on" and "--discard" not in supplied:
         settings_module.record_origin(config, "discard", "derived-invocation")
     preferences = settings_module.PreferenceSelections()

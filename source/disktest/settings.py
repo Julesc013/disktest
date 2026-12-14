@@ -73,7 +73,7 @@ SETTING_SPECS = (
     SettingSpec("surface_cycles", "Surface cycles (0 for time only)", "budget", help_text=
                 "Stop after this many traversals (default 1). Set to 0 for a time-only test."),
     SettingSpec("surface_seconds", "Active surface seconds (0 for cycles only)", "budget", help_text=
-                "Stop at the first checkpoint after the time limit or cycle goal. Pauses are excluded."),
+                "Active seconds. With no explicit cycle goal, use time alone. With both, stop at the first limit. Finish the in-flight checkpoint."),
     SettingSpec("surface_minimum", "Minimum coverage", "choice", ("fast", "full"),
                 "FAST permits a deliberate early finish on eligible orders. FULL requires a complete traversal."),
     SettingSpec("self_test", "Drive self-tests", "choice", ("short", "long", "both", "none"),

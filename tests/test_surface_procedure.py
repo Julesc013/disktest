@@ -87,7 +87,8 @@ class SurfaceProcedure(unittest.TestCase):
                 self.assertEqual(out.disposition, "pass")
                 self.assertTrue(flow.evidence.completed_host_pass())
                 for key in required:
-                    self.assertEqual(out.surface[key]["completed"], 2)
+                    repeats = 1 if key == "zero" and "compare" in required else 2
+                    self.assertEqual(out.surface[key]["completed"], repeats)
 
     def test_invalid_and_unapproved_selections(self):
         for options in (dict(surface_seconds=0, surface_cycles=0), dict(surface_cycles=True),

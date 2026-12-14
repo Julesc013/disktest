@@ -24,6 +24,7 @@ class NativeStatusTests(unittest.TestCase):
             # argument. The production supervisor parses its actual pipe.
             worker = Path(temporary) / 'dd'
             worker.write_text('#!' + sys.executable + '\nimport sys,time\n'
+                "time.sleep(.10)\n"
                 "print('512 bytes copied, 0.1 s',file=sys.stderr,flush=True)\n"
                 'time.sleep(.35)\n')
             worker.chmod(0o700)
@@ -40,6 +41,13 @@ class NativeStatusTests(unittest.TestCase):
             self.assertIsNone(runner.active)
             self.assertTrue(observed)
             snapshots = [event['payload'] for event in observed]
+            # The heartbeat may run before the first byte report. Once
+            # observed, the 512-byte report must survive every quiet tick.
+            first = next(i for i, item in enumerate(snapshots) if item["reported_bytes"] is not None)
+            self.assertTrue(all(not item["output_observed"] and item["reported_bytes"] is None
+                                for item in snapshots[:first]))
+            snapshots = snapshots[first:]
+            self.assertGreaterEqual(len(snapshots), 2)
             self.assertTrue(all(item['reported_bytes'] == 512 and item['expected_bytes'] == 4096
                                 for item in snapshots))
             self.assertTrue(all(item['coverage_validated'] is False and
@@ -48,8 +56,10 @@ class NativeStatusTests(unittest.TestCase):
             self.assertGreater(snapshots[-1]['no_increase_active_seconds'],
                                snapshots[0]['no_increase_active_seconds'])
             self.assertTrue(heartbeat.call_args_list)
-            for call in heartbeat.call_args_list:
-                text = call.args[0]
+            reports = [call.args[0] for call in heartbeat.call_args_list]
+            index = next(i for i, row in enumerate(reports) if row.startswith("512/4096 B reported"))
+            self.assertTrue(all("no native output yet" in row for row in reports[:index]))
+            for text in reports[index:]:
                 self.assertTrue(text.startswith('512/4096 B reported;'), text)
                 for phrase in ('no increase', 'output age', 'elapsed', 'ETA unknown'):
                     self.assertIn(phrase, text)

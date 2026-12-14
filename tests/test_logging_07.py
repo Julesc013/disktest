@@ -225,6 +225,103 @@ class IsolatedLog07(unittest.TestCase):
             os._exit(0)
         return pid
 
+    def signal_at_ack(self, log, numbers, *, during_close=False):
+        """Inject into the parent only, after the real private writer replied."""
+        selector = journal_store.selectors.PollSelector()
+        observed = mock.Mock(wraps=selector)
+        calls = []
+        decode = journal_store._writer_ack_decode
+
+        def deliver():
+            calls.append(True)
+            for number in numbers:
+                os.kill(os.getpid(), number)
+
+        def complete(data):
+            answer = decode(data)
+            if not during_close:
+                deliver()
+            return answer
+
+        def close():
+            selector.close()
+            if during_close:
+                deliver()
+
+        observed.close.side_effect = close
+        try:
+            with mock.patch.object(journal_store.selectors, "PollSelector", return_value=observed), \
+                    mock.patch.object(journal_store, "_writer_ack_decode", side_effect=complete):
+                log._worker_request("verify")
+        finally:
+            selector.close()
+            self.assertEqual(calls, [True])
+
+    def test_ctrl_c_at_ack_or_selector_close_reaches_the_next_control_boundary(self):
+        for close in (False, True):
+            with self.subTest(close=close), mock.patch.object(sys.stdin, "isatty", return_value=True):
+                log, _ = self.opened()
+                before = log.bytes_written
+                self.signal_at_ack(log, [signal.SIGINT], during_close=close)
+                self.assertTrue(control_state.CONTROL_MAILBOX.consume_pause())
+                self.assertFalse(control_state.CONTROL_MAILBOX.consume_pause())
+                self.assertEqual(log.bytes_written, before)
+                self.assertFalse(log.failed)
+                self.assertTrue(log.close())
+
+    def test_stop_at_ack_dominates_pause_and_settles_the_writer(self):
+        for stop in (signal.SIGTERM, signal.SIGHUP):
+            for close in (False, True):
+                with self.subTest(stop=stop, close=close), mock.patch.object(sys.stdin, "isatty", return_value=True):
+                    control_state.CONTROL_MAILBOX = control_state.ControlMailbox()
+                    log, _ = self.opened()
+                    with self.assertRaisesRegex(runtime_errors.SessionStopped, signal.Signals(stop).name):
+                        self.signal_at_ack(log, [signal.SIGINT, stop, signal.SIGINT], during_close=close)
+                    self.assertFalse(control_state.CONTROL_MAILBOX.pause_pending)
+                    self.assertTrue(log.failed)
+                    self.assertIsNone(log._worker_pid)
+                    self.assertFalse(log.closed_cleanly)
+
+    def test_noninteractive_interrupt_at_ack_cannot_become_an_unserviceable_pause(self):
+        log, _ = self.opened()
+        with mock.patch.object(sys.stdin, "isatty", return_value=False):
+            with self.assertRaisesRegex(runtime_errors.SessionStopped, "SIGINT"):
+                self.signal_at_ack(log, [signal.SIGINT])
+        self.assertFalse(control_state.CONTROL_MAILBOX.pause_pending)
+        self.assertIsNone(log._worker_pid)
+
+    def test_machine_only_terminal_cannot_defer_ack_interrupt_as_a_pause(self):
+        log, _ = self.opened()
+        control_state.CONTROL_MAILBOX.pause_allowed = False
+        with mock.patch.object(sys.stdin, "isatty", return_value=True):
+            with self.assertRaisesRegex(runtime_errors.SessionStopped, "SIGINT"):
+                self.signal_at_ack(log, [signal.SIGINT])
+        self.assertFalse(control_state.CONTROL_MAILBOX.pause_pending)
+        self.assertIsNone(log._worker_pid)
+
+    def test_interrupt_during_startup_handoff_reaches_the_original_mailbox(self):
+        log = journal_store.EvidenceLog()
+        self.logs.append(log)
+        restore = signal.signal
+        previous = signal.getsignal(signal.SIGINT)
+        delivered = []
+        parent = os.getpid()
+
+        def inject(signum, handler):
+            if (os.getpid() == parent and signum == signal.SIGINT and handler is previous
+                    and log._worker_pid is not None and not delivered):
+                delivered.append(True)
+                os.kill(parent, signal.SIGINT)
+            return restore(signum, handler)
+
+        with mock.patch.object(sys.stdin, "isatty", return_value=True), \
+                mock.patch.object(signal, "signal", side_effect=inject):
+            log.open(self.root / "handoff.txt", allowed_directory)
+        self.assertEqual(delivered, [True])
+        self.assertIs(signal.getsignal(signal.SIGINT), previous)
+        self.assertTrue(control_state.CONTROL_MAILBOX.consume_pause())
+        self.assertTrue(log.close())
+
     def test_ctrl_c_waits_for_log_acknowledgement_then_requests_boundary_pause(self):
         log, trigger = self.opened('signal-wait')
         trigger.touch()

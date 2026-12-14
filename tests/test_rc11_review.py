@@ -1,10 +1,11 @@
 """Independent RC11 review reproductions, using synthetic targets only."""
 import dataclasses
+import io
 import json
 import unittest
 from unittest.mock import patch
 
-from disktest import (completion_actions, control_state, execution_flow, models, plan_model,
+from disktest import (completion_actions, control_state, execution_flow, models, operator_review, plan_model, terminal_ui,
                       runtime_errors, saved_settings, simulation, surface_work)
 from support.workflow import complete, environment
 from support.state import StateFixture
@@ -33,6 +34,32 @@ class LinkedReview(unittest.TestCase):
                     self.assertTrue({"zero", "compare"} <= plan_model.plan_requirements(flow.device, fresh))
                 else:
                     self.assertFalse(any(step.mutation for step in plan_model.build_plan(flow.device, fresh)))
+
+    def test_retry_cannot_silently_repeat_a_skipped_required_pattern(self):
+        for action in ("skip", "smart-long"):
+            _, flow, runner, _ = complete("sata-hdd", full_compare=True, surface_action=action)
+            flow.decision = {"decision_id": "1" * 64}
+            proposal = completion_actions.propose(flow, runner, "retry")
+            config = proposal.apply(flow.device, models.Config())
+            self.assertEqual(config.surface_action, "write-compare")
+            self.assertFalse(config.yes or config.audited or config.allow_destructive)
+            self.assertTrue({"zero", "compare"} <= {row.key for row in plan_model.build_plan(flow.device, config)})
+
+    def test_both_views_disclose_the_same_minimum_and_scope(self):
+        for scenario, action, area, overrides, minimum in (
+                ("sata-hdd", "write", "key", {}, "fast"),
+                ("sata-ssd", "smart-long", "full", {}, "fast"),
+                ("hpe-hdd", "skip", "full", {"front": "off"}, "full")):
+            device, config, *_ = environment(scenario, surface_action=action, surface_area=area, step_overrides=overrides)
+            policy = plan_model.derive_policy(device, config)
+            ui = terminal_ui.UI("never", io.StringIO())
+            operator_review.print_plan(device, config, policy, plan_model.build_plan(device, config, policy), ui)
+            operator_review.print_operation_details(device, config, policy, ui)
+            output = ui.stream.getvalue()
+            self.assertNotIn("Full zero write:", output)
+            self.assertNotIn("Requires verified samples + full read", output)
+            self.assertEqual(output.count("FAST requires all remaining evidence"), 2 if minimum == "fast" else 0)
+            self.assertIn("Minimum coverage: " + minimum.upper(), output)
 
     def test_uncertainty_alone_cannot_pass(self):
         for action in ("read", "skip"):
@@ -96,6 +123,46 @@ class SurfaceAdmission(unittest.TestCase):
             self.assertFalse(any(row["step"] in surface_work.STAGES and row["kind"] != "stage"
                                  for row in out.completion_records))
             self.assertFalse(any(row[0] == "dd" for row in flow.runner.history))
+
+    def test_stop_between_gate_and_launch_retains_earned_full_cycle(self):
+        for action, stage in (("read", "read"), ("write", "zero"), ("write-compare", "compare")):
+            for at_launch in (False, True):
+                with self.subTest(stage=stage, at_launch=at_launch):
+                    flow = execution_flow.Execution(*environment("sata-hdd", surface_action=action, surface_cycles=2))
+                    obj, name = (flow.runner, "dispatch_entered") if at_launch else (flow, "gate")
+                    before = getattr(obj, name)
+
+                    def finish(*args, **kwargs):
+                        result = before(*args, **kwargs)
+                        session = flow.runner.surface_session
+                        if session and session.progress.started == 2 and (not at_launch or flow.runner.pause_mode == "worker"):
+                            session.request("finish")
+                        return result
+                    setattr(obj, name, finish)
+                    out = flow.execute()
+                    self.assertEqual(out.disposition, "pass", (out.failures, out.internal_errors))
+                    self.assertIn(stage, out.completed)
+                    self.assertEqual(out.surface[stage]["completed"], 1)
+                    self.assertTrue(flow.evidence.current_post())
+                    if stage != "read":
+                        self.assertNotIn("tail", out.completed)
+                        self.assertEqual(sum(e["step"] == "zero" for e in flow.evidence._effects), 1)
+
+    def test_missing_write_and_persistence_pair_blocks_shortened_tail_and_fast(self):
+        flow = execution_flow.Execution(*environment("sata-hdd", surface_action="write", surface_area="key"))
+        record = flow.record_range
+
+        def omit_pair(kind, start, length, *args, **kwargs):
+            if flow.active_step.key == "zero" and start and kind in ("write", "persist"):
+                flow.runner.surface_session.request("finish")
+                return {"id": "absent"}
+            return record(kind, start, length, *args, **kwargs)
+        flow.record_range = omit_pair
+        out = flow.execute()
+        self.assertEqual(sum(e["step"] == "zero" for e in flow.evidence._effects), 2)
+        self.assertFalse(any(e["step"] == "tail" for e in flow.evidence._effects))
+        self.assertEqual(out.disposition, "hold")
+        self.assertTrue(flow.evidence.current_post())
 
     def test_settled_interruption_retries_exact_sparse_window(self):
         for fixture in ("read-resume", "write-resume"):

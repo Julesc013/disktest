@@ -160,8 +160,9 @@ class AdmissionTests(unittest.TestCase):
         recipe = incidents.Exposure(epoch, "path", 1, "read", "direct", "steady", 512, ((0, 4096),))
         clean = [(SimpleNamespace(provenance=SimpleNamespace(command_id=x)), True) for x in ("A", "B")]
         with patch.object(flow, "fault_read_attempt", side_effect=clean), patch.object(flow.ui, "event") as event:
-            flow.check_suspect_range(merged, None, None, recipe)
-            flow.check_suspect_range(merged, None, None, recipe, "disjoint")
+            from disktest import read_recovery
+            read_recovery.check_suspect_range(flow, merged, None, None, recipe)
+            read_recovery.check_suspect_range(flow, merged, None, None, recipe, "disjoint")
             flow.incident_notice(merged, "unresolved", "Independent attribution remains open")
         self.assertEqual(incidents.trend(first.windows), "stable-candidate")
         self.assertEqual(merged.trend, "relapse")

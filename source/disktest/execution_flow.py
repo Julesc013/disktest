@@ -39,6 +39,7 @@ from . import capabilities
 from . import pending_work
 from . import plan_model
 from . import policy_rules
+from . import read_recovery
 from . import recovery_control
 from . import reporting
 from . import result_model
@@ -1212,7 +1213,7 @@ class Execution:
             except runtime_errors.CheckError as error:
                 original = getattr(error, "command_result", None)
                 finding = next((f for f in self.outcome.findings if f["id"] == getattr(error, "finding_id", None)), None)
-                if mode == "compare" and finding is not None and self.recover_read_incident(original, finding, target):
+                if mode == "compare" and finding is not None and read_recovery.recover(self, original, finding, target):
                     continue
                 raise
             scope = surface_recovery.extent(result.argv, self.device.logical)
@@ -1222,7 +1223,7 @@ class Execution:
                 read_bytes, write_bytes = command_builders.fio_coverage(data, length, mode)
             except runtime_errors.CheckError as error:
                 finding = self.surface_count_gap(result, error)
-                if mode == "compare" and self.recover_read_incident(result, finding, target):
+                if mode == "compare" and read_recovery.recover(self, result, finding, target):
                     continue
                 raise
             for line in command_output.fio_result_lines(data):
@@ -1441,381 +1442,6 @@ class Execution:
             self.outcome.path_fault = True
         raise runtime_errors.CheckError(reason)
 
-    def separate_read_gap(self, owner, result, start, length):
-        """Attribute an independent failure without launching recursive recovery."""
-        observed = surface_recovery.checked_extent(result.argv, self.device.logical)
-        if (observed is None or observed.mode != "read" or observed.endpoint != self.target()
-                or (observed.offset, observed.length) != (start, length)
-                or not (start + length <= owner.start or owner.end <= start)
-                or not surface_recovery.incident_read_eligible(result, self.device.logical, self.runner)):
-            return False
-        self.evidence.source(result, successful=False)
-        source = result.provenance.command_id
-        # The parent paid for its issued request. The child records the
-        # unproved interval and origin, with no independent launch or credit.
-        other = self.fault_budget.incident(owner.epoch, start, length, self.device.size)
-        other.sources.append(source)
-        self._stage_sources.append(result)
-        reason = "Independent read remains unverified: bytes %d through %d" % (start, start + length - 1)
-        self.finding("surface-count" if result.returncode == 0 else "path-or-media",
-                     reason, evidence=command_contracts.command_evidence(result))
-        self.outcome.limitations.append(reason)
-        self.incident_notice(other, "unresolved", reason, parent=owner.identifier, source=source)
-        self.gate()
-        self.kernel_evidence()
-        return (owner.epoch == self.evidence.target.epoch and not self.outcome.path_fault
-                and not self.outcome.media_failed and not self.outcome.stopped_unsafe
-                and (self.runner.simulated or getattr(self, "_kernel_observation", None) is not None))
-
-    def continue_read_holes(self, item, route, original, scope, start, length, target):
-        """Preserve an unresolved range and prove only independent read spans.
-
-        Ambiguous or explicit path/custody issues still terminate. A separate
-        settled read of a disjoint range confers only its own coverage.
-        """
-        if scope.mode not in ("read", "compare") or self.outcome.path_fault or self.outcome.media_failed or self.outcome.stopped_unsafe:
-            return False
-        if not self.runner.simulated and getattr(self, "_kernel_observation", None) is None:
-            return False
-        accepted = 0
-        for offset, count in ((scope.offset, start - scope.offset),
-                              (start + length, scope.offset + scope.length - start - length)):
-            if count <= 0:
-                continue
-            if not self.fault_budget.eligibility(item).allowed:
-                break
-            result, valid = self.fault_read_attempt(item, route, original, offset, count)
-            if not valid:
-                if not self.separate_read_gap(item, result, offset, count):
-                    return False
-                continue
-            self.accept_replacement(result, target, scope.mode)
-            accepted += count
-        return self.retain_read_gap(item, route, start, length, accepted)
-
-    def retain_read_gap(self, item, route, start, length, accepted):
-        if not self.recovery.settled_read_observations(route, self.evidence.target, item.sources):
-            return False
-        return self._continue_after_gap(item, route, start, length, accepted)
-
-    def _continue_after_gap(self, item, route, start, length, accepted):
-        """Retain a settled original range without crediting any missing bytes."""
-        if (item.epoch != self.evidence.target.epoch or item.writes or self.runner.active is not None
-                or self.runner.firmware_actor or self.runner.blocked_reason or self.runner.stop_reason
-                or self.runner.quit_confirmed or self.ui.audit_failed or self._topology_pending):
-            return False
-        original = self.evidence.source(route.original_command, successful=False)
-        scope = surface_recovery.extent(original["argv"], self.device.logical)
-        end = scope.offset + scope.length
-        if (scope.mode not in ("read", "compare") or scope.mode != self.active_step.key
-                or scope.endpoint != self.target() or not scope.offset <= start
-                or length <= 0 or start + length > end or self.ui.output_failed or self.ui.log_failed):
-            return False
-        generation = self.evidence.generation
-        if not self.gap_current(item, generation, scope):
-            return False
-        probes = ()
-        if accepted and item.trend == "relapse" and not item.linked:
-            probes = self.investigate_relapse(item, route, start, length)
-            if probes and (not self.recovery.settled_read_observations(route, self.evidence.target, item.sources)
-                           or not self.gap_current(item, generation, scope)):
-                return False
-        self._retained_reads[route.original_command] = (item.epoch, generation, end, scope.mode)
-        credited = self.checkpoint_credit(scope.mode, scope.offset, scope.length)
-        label = "Comparison" if scope.mode == "compare" else "Read"
-        message = "%s checkpoint %d through %d has %d unverified bytes" % (label, scope.offset, end - 1, scope.length - credited)
-        message += "; suspect range %d through %d" % (start, start + length - 1) if accepted else "; no sibling earned coverage"
-        if probes:
-            message += "; fault recurred, %d of %d smaller probes succeeded without closing the gap" % (sum(probes), len(probes))
-        self.outcome.limitations.append(message)
-        action = "Continue independent approved comparisons" if scope.mode == "compare" else "Continue independent approved reads"
-        self.incident_notice(item, "unresolved", message, next_action=action)
-        return True
-
-    def gap_current(self, item, generation, scope):
-        """Recheck the original target and generation before allowing more work."""
-        self.gate()
-        self.kernel_evidence()
-        if (item.epoch != self.evidence.target.epoch or generation != self.evidence.generation
-                or self.outcome.path_fault or self.outcome.media_failed or self.outcome.stopped_unsafe
-                or not self.runner.simulated and getattr(self, "_kernel_observation", None) is None):
-            return False
-        if scope.mode == "compare" and not self.expected_zero_current(scope.offset, scope.length):
-            return False
-        return True
-
-    def investigate_relapse(self, item, route, start, length):
-        """Ask a different question after outside work. Never grant coverage."""
-        pieces = pending_work.split_read(start, length, self.device.logical)
-        budget = self.fault_budget
-        if (not pieces or item.rounds + len(pieces) > budget.round_limit(item)
-                or item.subrequests + len(pieces) > incidents.MAX_SUBREQUESTS
-                or not budget.eligibility(item).allowed):
-            return ()
-        for argv in route.attempted_argv:
-            prior = surface_recovery.extent(argv, self.device.logical)
-            if (prior.offset, prior.length) in pieces:
-                return ()
-        original = self.runner.terminal_source(route.original_command)
-        self.incident_notice(item, "deferred", "Read fault recurred after a clean observation",
-                             subdivisions=pieces, trend=item.trend,
-                             next_action="Check smaller ranges without granting coverage")
-        answers = []
-        for offset, count in pieces:
-            if not budget.eligibility(item).allowed:
-                break
-            result, valid = self.fault_read_attempt(item, route, original, offset, count)
-            answers.append(valid)
-            self.ui.event("incident.subdivision", {"id": item.identifier, "trend": item.trend,
-                "source": result.provenance.command_id, "range_start": offset,
-                "range_bytes": count, "exact": valid, "generation": self.evidence.generation}, "debug")
-        return tuple(answers)
-
-    def check_suspect_range(self, item, route, original, recipe, separation=""):
-        """Retain each first observation, including a failed delayed challenge."""
-        start, length = recipe.ranges[0]
-        number = len(item.windows)
-        self.ui.event("incident.window-planned", {"id": item.identifier, "number": number,
-            "recipe": dataclasses.asdict(recipe), "separation": separation}, "debug")
-        result, valid = self.fault_read_attempt(item, route, original, start, length)
-        sample = incidents.Sample(0, 0, result.provenance.command_id, "exact" if valid else "error")
-        window = incidents.Window(recipe, number, (sample,), separation)
-        item.windows.append(window)
-        item.trend = item.observed_trend(disqualified=self.outcome.media_failed)
-        self.ui.event("incident.window-observed", {"id": item.identifier, "number": number,
-            "sample": dataclasses.asdict(sample), "counts": incidents.exposure_counts(window),
-            "trend": item.trend}, "debug")
-        return result, valid
-
-    def accept_replacement(self, result, target, mode):
-        scope = surface_recovery.extent(result.argv, self.device.logical)
-        if mode == "compare":
-            self.record_range("compare", scope.offset, scope.length, result, target)
-        self.record_range("read", scope.offset, scope.length, result, target)
-        self._stage_sources.append(result)
-
-    def deferred_validation(self, item, route, original, recipe, plan, target, accepted, stable, probes, branch_failures):
-        """Change the question once after two failed exact confirmations.
-
-        Outside reads immediately earn only their own intervals. Neither half
-        of a diagnostic split can stand in for a whole-window confirmation.
-        A failed probe still leaves the reserved independent work reachable.
-        """
-        mode = recipe.mode
-        start, length = recipe.ranges[0]
-        self.incident_notice(item, "deferred", "Verify independent bytes before returning to the gap",
-                             schedule=dataclasses.asdict(plan), generation=recipe.generation,
-                             origin=original.provenance.command_id, due_after="advance-and-revalidate")
-        result, valid = self.fault_read_attempt(item, route, original, *plan.advance)
-        if not valid:
-            self.incident_notice(item, "unresolved", "Independent read failed before the deferred check")
-            # The reserved control remains useful, but can no longer close
-            # this incident. No subdivision or stable streak has been proved.
-            return self.separate_read_gap(item, result, *plan.advance)
-        self.accept_replacement(result, target, mode)
-        accepted.append(result)
-        self.gate()
-        self.kernel_evidence()
-        if (item.epoch != self.evidence.target.epoch or recipe.generation != self.evidence.generation
-                or self.outcome.path_fault or self.outcome.media_failed or self.outcome.stopped_unsafe
-                or not self.runner.simulated and getattr(self, "_kernel_observation", None) is None):
-            self.incident_notice(item, "unresolved", "Path or generation changed before deferred validation")
-            return False
-        pending = list(plan.subdivisions)
-        covered = True
-        while pending:
-            offset, count = pending.pop(0)
-            if not self.fault_budget.eligibility(item).allowed:
-                return False
-            result, valid = self.fault_read_attempt(item, route, original, offset, count)
-            self.ui.event("incident.subdivision", {"id": item.identifier,
-                "source": result.provenance.command_id, "range_start": offset,
-                "range_bytes": count, "exact": valid, "generation": recipe.generation}, "debug")
-            if valid:
-                probes.append(result)
-                continue
-            branch_failures.append(result)
-            children = pending_work.split_read(offset, count, self.device.logical)
-            if not children or not self.fault_budget.refine_read(
-                    item, result.provenance.command_id, offset, count, self.device.logical):
-                covered = False
-                continue
-            self.incident_notice(item, "deferred", "Inspect both halves of the failed probe",
-                origin=result.provenance.command_id, subdivisions=children, generation=recipe.generation)
-            pending[:0] = children
-        if covered:
-            for _ in range(incidents.STABILITY):
-                if not self.fault_budget.eligibility(item).allowed:
-                    return False
-                result, valid = self.check_suspect_range(item, route, original, recipe)
-                if not valid:
-                    break
-                stable.append(result)
-        return True
-
-    def recover_read_incident(self, original, finding, target):
-        """Re-prove a settled read failure without inferring a media defect."""
-        if (not self.active_step or self.active_step.key not in ("read", "compare")
-                or target != self.target() or not self.base_config.approved_plan_digest
-                or self._topology_pending or self.partition is not None
-                or self.outcome.stopped_unsafe or self.outcome.media_failed or self.outcome.path_fault
-                or not surface_recovery.incident_read_eligible(original, self.device.logical, self.runner)):
-            return False
-        self.evidence.source(original, successful=False)
-        scope = surface_recovery.extent(original.argv, self.device.logical)
-        if (scope.endpoint != target or scope.offset + scope.length > self.device.size
-                or scope.mode != self.active_step.key):
-            return False
-        if scope.mode == "compare" and not self.expected_zero_current(scope.offset, scope.length):
-            self.outcome.diagnostic_notes.append("Expected zero data is no longer backed by current persisted write evidence; comparison held")
-            return False
-        candidate = surface_recovery.fault_window(original, self.device.logical)
-        if candidate is None and original.argv[0] == "fio" and command_output.valid_short_read(original, scope.length):
-            # Probe around the reported count. It grants neither localization
-            # nor coverage, and never supplies a corrective write address.
-            _, count, _ = command_output.fio_job_counts(command_output.parse_fio_result(original))
-            offset = count // self.device.logical * self.device.logical
-            candidate = (scope.offset + offset, min(scope.length - offset,
-                max(1, surface_recovery.DIAGNOSTIC_BYTES // self.device.logical) * self.device.logical),
-                "candidate near short transfer boundary")
-        start, length, _ = candidate or (scope.offset, scope.length, "unlocalized full request")
-        item = self.fault_budget.incident(self.evidence.target.epoch, start, length, self.device.size)
-        self._incident_origins.add(original.provenance.command_id)
-        route = self.recovery.route("fault-observation", original, self.evidence.target.epoch,
-             "Investigate the settled failed read with bounded exact observations; no new write is authorized")
-        if route.kind != "fault-observation":
-            return False
-        with self.fault_budget.investigation(item):
-            route.deadline_monotonic = time.monotonic() + self.fault_budget.remaining(item)
-            choice = self.fault_budget.eligibility(item)
-            if not choice.allowed:
-                self.incident_notice(item, "unresolved", choice.reason, reason_code=choice.reason_code)
-                # A limit can forbid every diagnostic. It never approves a
-                # retry, and it need not suppress the next initial checkpoint.
-                return (choice.reason_code in
-                        ("round-limit", "region-limit", "deadline", "request-limit")
-                        and self.recovery.unstarted_read_observations(route, self.evidence.target, original)
-                        and self._continue_after_gap(item, route, start, length, False))
-            try:
-                self.recovery.authorize(route)
-            except dispatch.RecoveryDenied:
-                return False
-            self.incident_notice(item, "diagnosing", "Original read failed; current drive and path cause unresolved",
-                                 causes=command_contracts.command_failure_causes(original))
-            self.kernel_evidence()
-            if self.outcome.path_fault or self.outcome.media_failed or self.outcome.stopped_unsafe:
-                return False
-            self.gate()
-            pre_health = getattr(self.probe, "last_smart_result", None)
-            if pre_health is None:
-                return False
-            recipe = incidents.Exposure(self.evidence.target.epoch, scope.endpoint, self.evidence.generation,
-                scope.mode, original.argv[0], "simulated" if self.runner.simulated else "unmeasured",
-                self.device.logical, ((start, length),))
-            accepted, stable, failures = [], [], 0
-            failed = []
-            while len(stable) < incidents.STABILITY and self.fault_budget.eligibility(item).allowed:
-                result, valid = self.check_suspect_range(item, route, original, recipe)
-                if not valid:
-                    if item.trend == "relapse":
-                        self.incident_notice(item, "unresolved", "Read relapsed after a clean observation")
-                        return self.continue_read_holes(item, route, original, scope, start, length, target)
-                    failed.append(result)
-                    stable, failures = [], failures + 1
-                    if failures >= 2:
-                        break
-                else:
-                    stable.append(result)
-            probes, branch_failures = [], []
-            remainder = ((scope.offset, start - scope.offset),
-                         (start + length, scope.offset + scope.length - start - length))
-            if len(stable) < incidents.STABILITY:
-                from . import local_remedy
-                if local_remedy.try_remedy(self, item, route, original, finding, failed, target, pre_health):
-                    return True
-                plan = pending_work.deferred_read(scope.offset, scope.length, start, length, self.device.logical)
-                # Never turn a corrective attempt or an extra medium diagnosis
-                # into a generic read recovery. Keep explicitly selected limits.
-                if (plan is None or len(failed) != 2 or item.writes or item.rounds != len(failed)
-                        or item.trend != "persistent" or self.outcome.path_fault or self.outcome.media_failed
-                        or self.outcome.stopped_unsafe or self.fault_budget.limits["fault_rounds"] - item.rounds
-                            < len(plan.subdivisions) + incidents.STABILITY + 3):
-                    self.incident_notice(item, "unresolved", "No eligible independent verification sequence remains")
-                    return self.continue_read_holes(item, route, original, scope, start, length, target)
-                if not self.deferred_validation(item, route, original, recipe, plan, target, accepted, stable, probes, branch_failures):
-                    return False
-                remainder = (plan.control,)
-            # Reserve a disjoint receipt between the last confirmation and
-            # challenge even when subdivision failed and the gap must remain.
-            for s, n in remainder:
-                if n <= 0:
-                    continue
-                if not self.fault_budget.eligibility(item).allowed:
-                    return self.retain_read_gap(item, route, start, length, bool(accepted))
-                result, valid = self.fault_read_attempt(item, route, original, s, n)
-                if not valid:
-                    self.incident_notice(item, "unresolved", "An independent remainder could not be verified")
-                    if not self.separate_read_gap(item, result, s, n):
-                        return False
-                    stable.clear()
-                    continue
-                self.accept_replacement(result, target, scope.mode)
-                accepted.append(result)
-            if len(stable) < incidents.STABILITY:
-                self.incident_notice(item, "unresolved", "Independent validation did not establish stability")
-                return self.retain_read_gap(item, route, start, length, bool(accepted))
-            if not accepted or not self.fault_budget.eligibility(item).allowed:
-                self.incident_notice(item, "unresolved", "No independent challenge control or remaining allowance")
-                return self.retain_read_gap(item, route, start, length, bool(accepted))
-            separator = accepted[-1].provenance.command_id
-            result, valid = self.check_suspect_range(item, route, original, recipe, separator)
-            if not valid or item.trend != "stable-candidate":
-                self.incident_notice(item, "unresolved", "Later verification did not establish sustained recovery")
-                return self.retain_read_gap(item, route, start, length, bool(accepted))
-            accepted.append(result)
-            self.gate()
-            post_health = getattr(self.probe, "last_smart_result", None)
-            self.kernel_evidence()
-            kernel = getattr(self, "_kernel_observation", None)
-            if (self.outcome.path_fault or self.outcome.media_failed or self.outcome.stopped_unsafe
-                    or post_health is None or self.fault_budget.remaining(item) <= 0
-                    or recipe.generation != self.evidence.generation
-                    or item.epoch != self.evidence.target.epoch
-                    or not self.runner.simulated and kernel is None):
-                self.incident_notice(item, "unresolved", "Current health, path or collection evidence does not permit closure")
-                return False
-            earlier = {command for command, (epoch, generation, end, mode) in self._retained_reads.items()
-                       if mode == scope.mode and epoch == item.epoch and generation == recipe.generation and end <= scope.offset}
-            decision = pending_work.read_challenge(scope.mode, item.epoch,
-                (f for f in self.open_findings() if f["id"] != finding["id"]), earlier)
-            if decision.action == "retain-gap":
-                # The clean challenge cannot close a separate target finding.
-                # Never credit its window or use it to justify a correction.
-                self.incident_notice(item, "unresolved",
-                    "Other read evidence remains open after successful rereads",
-                    findings=decision.reasons, range_start=start, range_bytes=length)
-                return self.retain_read_gap(item, route, start, length, bool(accepted))
-            if decision.action != "validate":
-                self.incident_notice(item, "unresolved", "Other evidence prevents read recovery",
-                                     findings=decision.reasons)
-                return False
-            self._stage_sources = [r for r in self._stage_sources if r is not original]
-            self.accept_replacement(result, target, scope.mode)
-            evidence = {"remedy": "incident-read-recovery", "incident_id": item.identifier,
-                        "separation_id": separator, "challenge_id": result.provenance.command_id,
-                        "prior_failure_ids": [r.provenance.command_id for r in failed],
-                        "subdivision_ids": [r.provenance.command_id for r in probes],
-                        "failed_subdivision_ids": [r.provenance.command_id for r in branch_failures],
-                        "stable_ids": [r.provenance.command_id for r in stable],
-                        "accepted_ids": [r.provenance.command_id for r in accepted],
-                        "health_ids": [pre_health.provenance.command_id, post_health.provenance.command_id],
-                        "kernel_id": kernel.provenance.command_id if kernel else "",
-                        "range_start": start, "range_bytes": length}
-            self.resolve_finding(finding, "Three exact confirmations, an independent control and a later challenge proved the full read range; original fault retained",
-                                 evidence)
-            self.incident_notice(item, "recovered", "Stable exact read and restored coverage verified; continuing original procedure")
-            return True
-
     def dd_read(self, target, size, count_full=True):
         # Direct helper callers retain one exact range; an approved full-read
         # stage uses checkpoints so a stopped worker need not repeat the disk.
@@ -1847,7 +1473,7 @@ class Execution:
             failed = getattr(exc, "command_result", None)
             if not command_contracts.fio_read_initialization_rejected(argv, failed, self.runner):
                 finding = next((f for f in self.outcome.findings if f["id"] == getattr(exc, "finding_id", None)), None)
-                if finding is not None and count_full and self.recover_read_incident(failed, finding, target):
+                if finding is not None and count_full and read_recovery.recover(self, failed, finding, target):
                     return
                 raise
             if self.config.read_engine_policy == "strict":
@@ -1881,7 +1507,7 @@ class Execution:
         except runtime_errors.CheckError:
             finding = self.finding("surface-count", "Native status did not establish exact read coverage",
                                    evidence=command_contracts.command_evidence(result))
-            if count_full and self.recover_read_incident(result, finding, target):
+            if count_full and read_recovery.recover(self, result, finding, target):
                 return
             raise
         length, completed_offset = scope.length, scope.offset

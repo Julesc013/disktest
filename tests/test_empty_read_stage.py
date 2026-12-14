@@ -3,7 +3,7 @@ from dataclasses import replace
 import unittest
 from unittest.mock import patch
 
-from disktest import execution_flow
+from disktest import execution_flow, read_recovery
 from support import read_faults
 from support.workflow import environment
 
@@ -22,10 +22,11 @@ class EmptyPrefixTests(unittest.TestCase):
                 return super()._run(argv, **kwargs)
 
         flow = execution_flow.Execution(*environment("sata-ssd", FirstExtentFails))
-        original = flow.retain_read_gap
+        original = read_recovery.retain_read_gap
         checks = []
 
-        def challenge(item, route, start, length, accepted):
+        def challenge(owner, item, route, start, length, accepted):
+            self.assertIs(owner, flow)
             self.assertFalse(accepted)
             receipts = flow.recovery.dispatch_receipts
             key = next(key for key, row in receipts.items() if row.route_id == route.identifier)
@@ -38,9 +39,9 @@ class EmptyPrefixTests(unittest.TestCase):
             elif damage:
                 receipts[key] = replace(receipts[key], **damage)
             checks.append(True)
-            return original(item, route, start, length, accepted)
+            return original(owner, item, route, start, length, accepted)
 
-        with patch.object(flow, "retain_read_gap", challenge), \
+        with patch.object(read_recovery, "retain_read_gap", challenge), \
                 patch("subprocess.Popen", side_effect=AssertionError("No real workers")):
             result = flow.execute()
         self.assertEqual(checks, [True])

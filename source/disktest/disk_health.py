@@ -101,6 +101,12 @@ def scsi_activity_observation(result):
     identifier = getattr(getattr(result, "provenance", None), "command_id", "")
     unknown = ScsiActivityObservation(None, "REQUEST SENSE did not establish a complete, clean current state",
                                       source, source_observation_id=identifier)
+    # Standalone byte decodes have no actor. A captured command must have
+    # settled, even when its output contains a complete NO SENSE response.
+    standalone = result.provenance is None and result.actor_state == "unobserved"
+    if (result.skipped or result.stalled or result.stop_kind or result.cleanup_causes
+            or not standalone and result.actor_state != "terminated"):
+        return dataclasses.replace(unknown, summary="REQUEST SENSE lacks a clean settled command result")
     if (type(result.returncode) is not int or result.returncode != 0 or
             result.interrupted or result.timed_out or result.truncated or
             not isinstance(result.stdout, str) or not isinstance(result.stderr, str) or
@@ -146,7 +152,12 @@ def scsi_activity_observation(result):
         if extent < 14 or data[2] & 0xf0:
             return unknown
         key, asc, ascq = data[2] & 15, data[12], data[13]
-        sksv = extent >= 18 and bool(data[15] & 0x80)
+        sksv = extent >= 16 and bool(data[15] & 0x80)
+        if sksv and extent < 18:
+            # The valid field spans bytes 15–17. Padding outside the
+            # declared length cannot provide its missing low bytes.
+            return dataclasses.replace(unknown, format="fixed", current=True, sksv=True,
+                summary="REQUEST SENSE marks an incomplete sense-key-specific field as valid")
         if sksv and key in (0, 2):
             progress = int.from_bytes(data[16:18], "big")
         if sksv:

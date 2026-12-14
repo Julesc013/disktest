@@ -73,8 +73,16 @@ class ScsiSenseStateTests(unittest.TestCase):
                 activity = fixture.probe.last_smart_query["activity_result"]
                 self.assertIsNone(activity["running"])
                 self.assertFalse(activity["complete"])
-                self.assertTrue(any("idle" in str(text).lower() for text in device.reasons))
+                self.assertIn("H-IDLE", {finding.code for finding in device.admission_findings})
+                policy = plan_model.derive_policy(device, models.Config())
+                self.assertEqual(policy.profile, "inventory")
+                for step in ("short", "zero"):
+                    self.assertIn("H-IDLE", policy.blocked[step])
                 self.assertFalse(any("-t" in argv for argv in fixture.runner.history))
+        for length in (14, 15, 16, 17):
+            data = fixed_sense()
+            data[7] = length - 8
+            self.assertIs(disk_health.scsi_activity_observation(self.result(data[:length])).running, False)
         complete = fixed_sense()
         complete[15] = 0x80
         observation = disk_health.scsi_activity_observation(self.result(complete))

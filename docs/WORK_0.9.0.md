@@ -1,5 +1,13 @@
 # DiskTest 0.9.0 development and crash-recovery checkpoint
 
+## 14 December 2026 AEDT — SCSI activity and partial replies
+
+**R10-03/24, T10-03/22/44.** The [synthetic failures](https://github.com/Julesc013/disktest/commit/ea8bfd13a870610ac19b61d53dabb16f01d79db8) reproduced 12 false idle results. Fixed replies truncated inside a marked-valid field now leave activity unknown even with zero padding. The test follows discovery through the typed H-IDLE admission finding and the policy blocking a firmware start and zero write. A complete zero-progress field remains ambiguous. A clean short reply with no validity bit remains distinct. A skipped, stopped, stalled or unsettled command cannot supply idle proof.
+
+**Verification.** All 179 Python 3.12.16 methods passed in `test_scsi_sense_051 test_rc10_intake test_smart_recovery_051 test_rc9_field_diagnostics test_diagnostics_08 test_field_final_08 test_smart_field_084 test_scsi_capacity_rc5 test_target_clock`. The first corrected run exposed two assertions looking in the free-text reasons instead of admission findings. The final assertions also check the resulting restricted plan. No real drive or firmware was used. The source of the correlated non-medium counter change on the bench remains unproved.
+
+**Earlier elapsed evidence.** The a269f0ff simulation with `--seconds 1200 --width 8 --interval 60` yielded 168 jobs in 21 waves, 126 expected passes and 42 expected ATA rejections. Reinspection with [c525138d](https://github.com/Julesc013/disktest/commit/c525138dd583c8d43f2f82e0a883fe9a9aa1ea96) measured 1,201.444 seconds through the last worker exit and verified 153,429,596 bytes of history and Debug records. The original close clock gave 1,201.558 seconds. This run predates the comparison, relapse and SCSI changes. Repeat on integrated source and inspect the exact hosted runs. Longer endurance and independent review remain open.
+
 ## 14 December 2026 AEDT — Read recovery ownership
 
 **R10-25/39–41, T10-45/59–61.** [9d31796a](https://github.com/Julesc013/disktest/commit/9d31796a64969aa8aadb813249e7def4a93ea254) moved read and zero-comparison investigations to [read_recovery.py](../source/disktest/read_recovery.py). Execution retains the command gate. The code coordinator fell from 3,391 to 3,017 lines. Existing receipt-damage and linked-incident tests follow the new owner without changing test IDs. On Python 3.12.16 the initial focused suite passed 167 of 168 methods. Its static inventory detected nine unclassified sites. The revised inventory identifies the five data fields and requires all four event sites. All 37 methods in `test_event_producer_inventory_rc5 test_source_layout test_incident_turns test_empty_read_stage test_rc10_delivery` passed.

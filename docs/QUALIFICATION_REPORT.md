@@ -104,7 +104,7 @@ The `assessment` object is the same immutable assessment used by terminal result
 
 Runtime file bytes are hashed before execution when a destination is selected, and again at export. A changed hash is explicitly disclosed. A late save has no invented pre-execution source observation. These file observations do not claim resistance to a privileged actor changing an already running process.
 
-Schema 2 exposes `decision_id` for an executed qualification, `final_observation` with the disposition of final health and `temperature_events` for advisory episodes. A diagnostics-only inventory has no qualification decision ID. `assessment.public_verdict` is PASS, FAIL, STOP or DISKTEST ERROR. Historical schema 1 may contain HOLD. Exits alone do not determine a drive verdict. For example, a safety stop and a confirmed drive failure can both exit 2. Only a committed PASS authorizes technical acceptance. Separate site approval still applies.
+Schema 2 includes `decision_id` for an executed qualification, `final_observation`, `temperature_events`, `surface_request`, `surface` and `previous_decision`. Use the requested controls and the effective minimum together. A sample or time limit never proves full coverage. Read `assessment.public_verdict` and the disposition before interpreting an exit code. The vocabulary includes PASS, PASS · FAST, HOLD, FAIL, STOP and DISKTEST ERROR. A safety stop and a confirmed drive failure can both exit 2. Separate site approval still applies.
 
 ## Canonical dispositions and exit mapping
 
@@ -112,7 +112,9 @@ The engine's `DISPOSITION_EXITS`, `OutcomeAssessment` and `outcome_exit` define 
 
 | Canonical disposition | Exit | Meaning and result guidance |
 | --- | --- | --- |
-| `pass` | 0 | Required tests completed; use the recorded work order for separate deployment/company acceptance. |
+| `pass` | 0 | The approved requirements passed. Check the recorded action and coverage. |
+| `pass-fast` | 5 | The approved shorter procedure passed. No claim of a complete host traversal. |
+| `hold` | 6 | Evidence is outstanding or in conflict. Keep the drive aside for review. |
 | `fail-drive` | 2 | Attributable device/media evidence fails required checks; preserve the findings for the workshop's failure disposition. |
 | `stopped-unsafe` | 2 | A current safety/identity/use condition stopped work; establish current target and activity before reviewing a fresh plan. |
 | `error-thermal` | 3 | Thermal qualification remains incomplete; obtain the required fresh clear evidence. |

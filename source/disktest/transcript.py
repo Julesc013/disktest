@@ -684,7 +684,7 @@ class SurfaceView:
         return sum(end - start for start, end in self.ranges)
 
     def begin_cycle(self, payload, timestamp):
-        self.traversal = dict(payload, start=timestamp)
+        self.traversal = dict(payload, start=timestamp, paused=0.0)
         self.cycle_ranges = []
         self.rate_samples.clear()
         self.label = {"zero": "Write", "read": "Read", "compare": "Compare"}[self.key]
@@ -765,7 +765,7 @@ class SurfaceView:
                      elapsed=elapsed, label=self.label, confirmed=True)
         if self.traversal:
             state = self.traversal
-            elapsed = max(0.0, timestamp - state["start"])
+            elapsed = max(0.0, timestamp - state["start"] - state["paused"])
             average = confirmed / elapsed if confirmed > 0 and elapsed > 0 else None
             scope.update(cycle=state["cycle"], cycles=state["cycles"], total=state["planned_bytes"],
                          rate=speed or average, active=state["active_seconds"] + elapsed, limit=state["seconds"])
@@ -882,6 +882,10 @@ class NativeProjection:
             return None  # Standard stage heading.
         surface = self.surface if self.surface and self.surface.target == data["target_epoch"] else None
         if surface:
+            if kind == "command.terminal" and surface.traversal:
+                paused = payload.get("paused_seconds")
+                if type(paused) in (float, int) and paused > 0:
+                    surface.traversal["paused"] += paused
             if kind == "surface.traversal":
                 surface.begin_cycle(payload, data["monotonic_seconds"])
                 return (surface.progress_block({}, self.active, data["monotonic_seconds"]),)

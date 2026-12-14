@@ -16,9 +16,10 @@ class SurfaceProcedure(unittest.TestCase):
 
                 def observe(*args, **kwargs):
                     session = flow.runner.surface_session
+                    result = read(*args, **kwargs)
                     if session:
                         control(session)
-                    return read(*args, **kwargs)
+                    return result
                 flow.read_extent = observe
             out = flow.execute()
             self.assertFalse(out.internal_errors, out.internal_errors)

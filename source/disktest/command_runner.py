@@ -53,6 +53,8 @@ class Runner:
         self.command_seconds = 0.0
         self.paused_seconds = 0.0
         self.surface_session = None
+        self.pending_surface_pause = 0.0
+        self.surface_suspended_at = None
         self.last_result = None
         self.dispatch_reservation = None
         self.recovery_controller = None
@@ -407,7 +409,7 @@ class Runner:
         if not self.ui.events.has_open_command(provenance.command_id):
             return
         interrupted = isinstance(error, (runtime_errors.Cancelled, KeyboardInterrupt))
-        skipped = isinstance(error, runtime_errors.SkipStep)
+        skipped = isinstance(error, (runtime_errors.SkipStep, runtime_errors.SurfaceFinished))
         result = models.CommandResult(list(provenance.requested_argv), 130 if interrupted or skipped else 125,
             elapsed=max(0.0, time.monotonic() - provenance.started_monotonic),
             interrupted=interrupted, skipped=True,
@@ -778,8 +780,10 @@ class Runner:
 
     def _control_action(self, choice, quitting):
         if not quitting and self.surface_session is not None:
-            if choice in ("f", "finish", "s", "skip"):
+            if choice in ("f", "finish"):
                 return "finish"
+            if choice in ("s", "skip"):
+                return "invalid"
             if choice in ("e", "cycle"):
                 return "cycle"
         return self._pause_choice(choice, quitting)
@@ -1161,6 +1165,8 @@ class Runner:
             nonlocal paused_at, pause_seconds
             if paused_at is not None:
                 pause_seconds += max(0.0, now - paused_at)
+                self.pending_surface_pause = pause_seconds
+                self.surface_suspended_at = None
                 paused_at = None
 
         def observe_control_state(now, group_running, group_states):
@@ -1172,6 +1178,7 @@ class Runner:
                 self.state = 'waiting' if group_running else 'completed'
             if self.state == 'paused' and paused_at is None:
                 paused_at = now
+                self.surface_suspended_at = now
             elif self.state != 'paused':
                 finish_pause(now)
 
@@ -1461,6 +1468,7 @@ class Runner:
                 pause_pending = False
                 ever_paused = True
                 pause_seconds += self.pause_point('Before command launch')
+                self.pending_surface_pause = pause_seconds
                 if cancel_pending:
                     raise runtime_errors.SessionStopped(self.stop_reason or 'Stopped before command launch')
             self.state = 'preparing'
@@ -1468,6 +1476,9 @@ class Runner:
                 # Intent was retained before the pause. Recheck destination
                 # after waiting and immediately before the possible effect.
                 self.job_history.checkpoint()
+            if (self.surface_session is not None and self.pause_mode == "worker"
+                    and self.surface_session.progress.stopped()):
+                raise runtime_errors.SurfaceFinished(self.surface_session.progress.reason)
             if self.dispatch_reservation is not None:
                 self.dispatch_reservation.spawn_attempted = True
             spawn_attempted = True
@@ -1661,7 +1672,10 @@ class Runner:
                     last_heartbeat = now
             code = proc.wait()
         except BaseException as exc:
-            if isinstance(exc, runtime_errors.SkipStep) and proc is None:
+            if isinstance(exc, (runtime_errors.SkipStep, runtime_errors.SurfaceFinished)) and proc is None:
+                self.paused_seconds += max(0.0, pause_seconds)
+                self.pending_surface_pause = 0.0
+                self.surface_suspended_at = None
                 self.record_unlaunched(provenance, exc, process_model, spawn_attempted)
                 raise  # No worker was launched; independent approved work remains eligible.
             retain_failure(exc)
@@ -1760,6 +1774,8 @@ class Runner:
         result.cleanup_causes = cleanup_causes
         self.command_seconds += max(0.0, elapsed - pause_seconds)
         self.paused_seconds += max(0.0, pause_seconds)
+        self.pending_surface_pause = 0.0
+        self.surface_suspended_at = None
         self.last_result = result
 
         def update_failure_result(terminal=False):

@@ -570,7 +570,10 @@ def verify_extra_events(raw, kind):
             schema = shown.get('control_schema', 1)
             actions = ['yes', 'no'] if quit_prompt else ['yes', 'no', 'skip'] + (['details'] if schema == 2 else [])
             meanings = ('quit','review') if quit_prompt else ('confirm','resume','skip') + (('details',) if schema == 2 else ())
-            require(type(schema) is int and schema in (1, 2) and
+            if schema == 3 and not quit_prompt:
+                actions = ["yes", "no", "finish", "cycle", "details"]
+                meanings = ("confirm", "resume", "finish", "cycle", "details")
+            require(type(schema) is int and schema in (1, 2, 3) and
                     type(chosen.get('control_schema', 1)) is int and chosen.get('control_schema', 1) == schema and
                     schema == presented[0].get('control_schema', 1) and shown.get('default') == shown.get('escape') == 'no' and
                     shown.get('attempt') == chosen.get('attempt') == index and

@@ -277,7 +277,7 @@ class ControlInput:
         self.text, self.cursor = '', 0
         keys = [action.key for action in self.panel.actions]
         if self.trace_owner == 'runner-control' and 'details' in keys:
-            self.control_schema = 2
+            self.control_schema = 3 if "finish" in keys else 2
         self.focus = keys.index(default) if default in keys else 0
         self.notice = ''
         self.ui._input_generation += 1
@@ -296,7 +296,7 @@ class ControlInput:
                 'hint': '', 'help': '', 'requires_quit_confirmation': label == 'Resume this run',
                 'quit_confirmation': label == 'Quit this run?',
                 'scope': 'Control of already owned or approved work; no new approval or coverage',
-                **({'control_schema': 2} if self.control_schema == 2 else {})}, 'debug')
+                **({'control_schema': self.control_schema} if self.control_schema >= 2 else {})}, 'debug')
         self.render()
 
     def resolve_decision(self, submitted, canonical, disposition='accepted', reason=''):
@@ -308,7 +308,7 @@ class ControlInput:
             'input_generation': self.generation, 'owner': self.trace_owner, 'disposition': disposition,
             'submitted': None if submitted is None else text_formatting.safe_text(str(submitted)),
             'canonical': canonical, 'reason': text_formatting.safe_text(str(reason)),
-            **({'control_schema': 2} if self.control_schema == 2 else {})}, 'debug')
+            **({'control_schema': self.control_schema} if self.control_schema >= 2 else {})}, 'debug')
 
     def end_region(self):
         if self.rows:

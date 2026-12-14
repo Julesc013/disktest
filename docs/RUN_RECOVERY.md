@@ -140,7 +140,7 @@ The separate `--recovery auto/ask/stop` setting controls bounded diagnostic inve
 
 ## Supported saved-settings versions
 
-RC10 accepts validated schema 1 recovery records from 0.8.5 and explicitly reviewed 0.9.0 RC1–RC10 producers. Each producer has an explicit settings interpretation. Prepared stable 0.9.0 readers accept that history plus 0.9.0; prepared 1.0.0 readers also accept 1.0.0. RC10 does not accept either future stable producer, and 0.9.0 does not accept a 1.0.0 record. The explicit code mappings and migration regressions are development evidence; actual stable package delivery/migration rehearsal remains a separate qualification gate. Other old, future and custom versions are rejected with an instruction to retain the earlier evidence and select settings afresh. Matching a version-shaped string is not evidence of a compatible settings contract.
+RC11 accepts validated schema 1 recovery records from 0.8.5 and reviewed 0.9.0 RC1 through RC11 producers. Only a compatible reader accepts the optional typed surface selection and SAMPLED or SHORTENED stage history. Current explicit workload controls replace the entire saved workload. The target, current use, policy and approved effects always require a fresh review.
 
 The RC 1 to RC 2 migration uses the same strict settings schema. It preserves validated selections, input mode, Auto/Ask/Stop and retry limits. The review explicitly states that approval, coverage and used recovery allowance start fresh. It does not resume earlier work, import completion or grant authority; the target and current policy must still match before fresh procedure approval. This reviewed compatibility path does not implicitly admit another candidate.
 

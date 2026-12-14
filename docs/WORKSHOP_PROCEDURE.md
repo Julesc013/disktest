@@ -4,7 +4,7 @@ Review [surface choices, FAST and retry](SURFACE.md) before approving an abbrevi
 
 This is the human-readable procedure implemented by the supplied runtime. It is one procedure with operation-specific applicability. Exact commands are generated from the measured device and available backends; open **Details** in Review, or use the retained **commands** action, to inspect them. A manual substitution must satisfy the same identity, range, effect and evidence requirements. The [qualification status](0.9.0/QUALIFICATION-STATUS.md) distinguishes software evidence from the named bench and operator work still required.
 
-**Before using this development build.** Review [restored limits](0.9.0/rc10/CONTINUATION-AUDIT.md#settings-restoration) before approving a job. An early PASS or exported assessment can precede a failed mandatory close. Check the [known delivery failure](QUALIFICATION_REPORT.md#optional-qualification-reports) and keep incomplete cases out of stock. The [RC10 overhaul](0.9.0/rc10/README.md) remains open.
+**Before using this development build**, review [surface controls and coverage](SURFACE.md), [restored limits](0.9.0/rc10/CONTINUATION-AUDIT.md#settings-restoration) and [the delivered decision](QUALIFICATION_REPORT.md). Wait for successful mandatory closure and the decision ID. An interrupted or disputed record cannot release a drive.
 
 ## Configuration that must remain intact
 

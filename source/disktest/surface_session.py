@@ -12,9 +12,21 @@ class SurfaceSession:
         self.progress = surface_work.Progress(stage, config.surface_cycles, config.surface_seconds,
                                               config.surface_area, self.active_clock)
         self.full = False
+        self.interval = None
+        self.next_byte = None
+
+    def check_dispatch(self, scope):
+        # Consume an exact ordered subrange. The transfer builder may split
+        # the final unaligned block, but cannot expand or repeat the window.
+        if (self.interval is None or scope.mode != self.progress.stage or scope.offset != self.next_byte
+                or scope.length <= 0 or scope.offset + scope.length > sum(self.interval)):
+            raise runtime_errors.AuthorityConflict("Transfer outside the active reviewed surface checkpoint")
+        self.next_byte += scope.length
 
     def active_clock(self):
-        return time.monotonic() - self.runner.paused_seconds
+        now = getattr(self.runner, "surface_suspended_at", None)
+        return ((time.monotonic() if now is None else now) - self.runner.paused_seconds
+                - getattr(self.runner, "pending_surface_pause", 0.0))
 
     def issues(self):
         return tuple(row["summary"] for row in self.ledger.open_findings()) + tuple(self.ledger.open_notices())
@@ -65,7 +77,12 @@ class SurfaceSession:
                 if len(intervals) > 1:
                     self.ui.event("surface.checkpoint", {"label": label, "index": number, "cycle": p.started,
                         "count": len(intervals), "offset": offset, "length": length, "total": size}, "debug")
-                yield offset, length
+                self.interval = (offset, length)
+                self.next_byte = offset
+                try:
+                    yield offset, length
+                finally:
+                    self.interval = None
                 p.credited += self.ledger.fresh_checkpoint(cursor, p.stage, offset, length)
             if not finished:
                 break

@@ -493,10 +493,16 @@ class Execution:
     def idle_wait(self, seconds, label, autonomous=False):
         """Wait with bounded pause latency; termination never becomes resumable."""
         deadline = time.monotonic() + max(0.0, seconds)
+
+        def handle_pause():
+            elapsed = self.runner.pause_point(label, autonomous=autonomous)
+            if not autonomous and type(elapsed) in (float, int):
+                self.runner.paused_seconds += max(0.0, elapsed)
+
         while True:
             try:
                 if control_state.CONTROL_MAILBOX.consume_pause():
-                    self.runner.pause_point(label, autonomous=autonomous)
+                    handle_pause()
                 remaining = deadline - time.monotonic()
                 if remaining <= 0:
                     return
@@ -505,7 +511,7 @@ class Execution:
                 if isinstance(exc, runtime_errors.TerminationRequested):
                     self.runner.stop_reason = str(exc)
                     raise  # SIGTERM/SIGHUP or noninteractive cancellation.
-                self.runner.pause_point(label, autonomous=autonomous)
+                handle_pause()
 
     def temperature_ready(self, current, already_observed=False):
         """Bounded cooling at an idle boundary; never restart an interrupted write.
@@ -720,6 +726,9 @@ class Execution:
             scope = surface_recovery.checked_extent(argv, self.device.logical) if workload else None
             transfer_size = scope.length if scope is not None else self.device.size
             timeout = self.transfer_timeout(transfer_size) if workload else (self.config.timeout or 120.0)
+        session = getattr(self.runner, "surface_session", None)
+        if session and workload and local_authority is None and session.progress.stopped():
+            raise runtime_errors.SurfaceFinished(session.progress.reason)
         generation = None
         if mutates:
             step = self.active_step.key if self.active_step is not None else "direct-operation"
@@ -1058,10 +1067,6 @@ class Execution:
                     self.ui.progress("%s self-test RUNNING; %s" % (kind, progress), transient=True)
                 percent = value
                 continue
-            if self.device.protocol == "ata":
-                execution = current.get("ata_smart_data", {}).get("self_test", {}).get("status", {}).get("value")
-                if value_parsing.exact_int(execution) is None or execution > 255 or execution >> 4 != 0:
-                    raise runtime_errors.CheckError("ATA execution status does not report successful completion")
             fresh = disk_health.selftest_freshness(obj, current, self.device.protocol, execution_witness)
             if not record or not fresh:
                 # Mere disappearance of a native SCSI progress line is not a completion witness.
@@ -1077,6 +1082,10 @@ class Execution:
                     self.runner.set_firmware_actor(kind + " self-test", "unsuccessful result", active=False)
                     self.outcome.unsuccessful_firmware = True
                 raise runtime_errors.CheckError("Self-test completed unsuccessfully: " + summary)
+            if self.device.protocol == "ata":
+                execution = current.get("ata_smart_data", {}).get("self_test", {}).get("status", {}).get("value")
+                if value_parsing.exact_int(execution) is None or execution > 255 or execution >> 4 != 0:
+                    raise runtime_errors.CheckError("ATA execution status does not report successful completion")
             sense_source = getattr(self.probe, "last_sense_result", None)
             self.operation_proof(kind, "fresh-firmware-result",
                 {"requested_kind": kind, "record": list(record), "previous": list(previous) if previous else None,
@@ -1166,6 +1175,9 @@ class Execution:
         No interrupted bytes are credited. Native recovery dispatch independently
         checks the exact original command, target epoch and settled worker.
         """
+        session = getattr(self.runner, "surface_session", None)
+        if session:
+            session.check_dispatch(surface_recovery.extent(argv, self.device.logical))
         try:
             return self.required(argv), []
         except runtime_errors.CheckError as first:
@@ -1176,7 +1188,10 @@ class Execution:
             scope = surface_recovery.extent(argv, self.device.logical)
             kind = "persist" if scope.mode == "zero" else "compare" if scope.mode == "compare" else "read"
             prefix = self.evidence.verified_prefix(self.active_step.key, kind)
-            replacement = surface_recovery.resume_command(argv, self.device.logical, prefix)
+            # Sparse and repeated traversals have no single stage-wide
+            # frontier. An exact retry is independently validated by dispatch.
+            exact = session and (session.progress.area != "full" or session.progress.started > 1)
+            replacement = list(argv) if exact else surface_recovery.resume_command(argv, self.device.logical, prefix)
             resumed = surface_recovery.extent(replacement, self.device.logical)
             route = self.recovery.route("surface-resume", original, repr(self.device.identity()),
                 "Repeat the settled interrupted %s range from byte %s through %s, within the existing reviewed procedure. Prior unverified bytes do not count." %

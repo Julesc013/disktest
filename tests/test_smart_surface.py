@@ -59,6 +59,7 @@ class SmartSurface(unittest.TestCase):
         def failed(*args, **kwargs):
             obj = telemetry(*args, **kwargs)
             if flow.runner.selftest_kind == 2 and not flow.runner.selftest_active:
+                obj["ata_smart_data"]["self_test"]["status"] = {"value": 112, "string": "Completed: read failure"}
                 obj["ata_smart_self_test_log"]["standard"]["table"][0]["status"] = {
                     "value": 112, "string": "Completed: read failure"}
             return obj

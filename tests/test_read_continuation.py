@@ -102,9 +102,13 @@ class RepeatedFaults(unittest.TestCase):
                 self.device.size = len(faults) * CHECKPOINT + 512
                 self.device.block_geometry["size"] = self.device.size
                 self.hits = [0] * len(faults)
+                self.status_samples = []
 
             def _run(self, argv, **kwargs):
                 span = read_faults.read_span(argv)
+                context = getattr(self, "status_context", None)
+                if callable(context):
+                    self.status_samples.append((span, context()))
                 if span is None:
                     return super()._run(argv, **kwargs)
                 index = span[0] // CHECKPOINT
@@ -148,6 +152,30 @@ class RepeatedFaults(unittest.TestCase):
                 if limit < 6:
                     self.assertIn("read", out.required_missing)
                     self.assertFalse(any(lo <= 1024 * MIB < hi for lo, hi in spans))
+
+    def test_status_tracks_the_active_read_and_retires_its_instructions_at_post(self):
+        out, runner, _ = self.exercise(("transient", "clean"), fault_rounds=0)
+        self.assertEqual(out.disposition, "error-incomplete")
+        later = [row for span, row in runner.status_samples if span == (CHECKPOINT, CHECKPOINT)]
+        self.assertEqual(len(later), 1)
+        self.assertTrue(later[0]["incident_id"])
+        self.assertEqual(later[0]["confirmed_bytes"], 0)
+        self.assertIn(str(CHECKPOINT) + " unverified bytes", later[0]["reason"])
+        post = [row for _, row in runner.status_samples if row["stage"].lower().startswith("final health")]
+        self.assertTrue(post, set(row["stage"] for _, row in runner.status_samples))
+        with self.subTest(phase="independent read"):
+            self.assertEqual(later[0].get("next_action"), "Continue independent approved reads")
+            self.assertNotIn("remaining_seconds", later[0])
+        with self.subTest(phase="post"):
+            self.assertTrue(all("next_action" not in row and "incident_id" not in row for row in post))
+
+    def test_status_identifies_the_current_probe(self):
+        _, runner, _ = self.exercise(("transient", "clean"))
+        probes = [row for span, row in runner.status_samples if span == (1024 * MIB, 4 * MIB)]
+        self.assertEqual(len(probes), 4)
+        for row in probes:
+            self.assertEqual(row["next_action"], "Fresh exact read")
+            self.assertIn("remaining_seconds", row)
 
     def test_mixed_cause_and_operator_stop_still_fence_later_work(self):
         for faults, options in ((("persistent", "mixed", "clean"), {}),

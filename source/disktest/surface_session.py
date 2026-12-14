@@ -42,11 +42,11 @@ class SurfaceSession:
 
     def summary(self, final=False):
         p = self.progress
-        normal = p.summary_due(final)
-        if normal or not final:
+        level = p.summary_level(final)
+        if level:
             self.ui.say("Surface %s • %d cycle%s completed • %.1f s active" % (
                 p.stage, p.completed, "" if p.completed == 1 else "s", p.elapsed()),
-                minimum="normal" if normal else "verbose")
+                minimum=level)
 
     def checkpoints(self, size, label):
         p = self.progress
@@ -54,6 +54,7 @@ class SurfaceSession:
             intervals = surface_work.ranges(size, self.device.logical, p.area, p.completed + 1, self.sample)
             if not p.begin(intervals):
                 break
+            self.ui.event("surface.traversal", p.snapshot(), "debug")
             finished = True
             for number, (offset, length) in enumerate(intervals, 1):
                 if p.stopped():
@@ -73,7 +74,8 @@ class SurfaceSession:
                 return
             self.full |= p.planned == size
             self.ui.event("surface.cycle", p.snapshot(), "debug")
-            self.summary()
+            if not p.stopped():
+                self.summary()
             if self.issues():
                 p.reason = "open issues"
                 break

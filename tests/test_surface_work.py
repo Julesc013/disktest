@@ -45,22 +45,39 @@ class SurfaceContract(unittest.TestCase):
         self.assertEqual(job.completed, 0)
         self.assertEqual(job.reason, "active time limit")
 
-    def test_active_hour_and_final_remainder(self):
-        for duration, expected in ((60, [60, 120, 121]), (600, list(range(6, 121, 6)) + [121]),
-                                   (3600, list(range(1, 122)))):
-            job = self.progress(121)
+    def test_cadence_does_not_determine_cycle_length(self):
+        for durations in ([60] * 121, [600] * 49, [3600] * 100, [44, 875, 2, 11, 2104, 62], [9] * 1001):
+            job = self.progress(len(durations))
             summaries = []
-            for n in range(1, 122):
+            for n, duration in enumerate(durations, 1):
                 job.begin([(0, 512)])
                 self.now += duration
                 job.credited = 512
                 job.complete()
-                if job.summary_due():
-                    summaries.append(n)
-            if job.summary_due(final=True):
-                summaries.append(job.completed)
-            self.assertEqual(summaries, expected)
-            self.assertFalse(job.summary_due(final=True))
+                level = job.summary_level(final=job.stopped())
+                if level:
+                    summaries.append((n, self.now, level))
+            normal = [(n, now) for n, now, level in summaries if level == "normal"]
+            self.assertLessEqual(len(normal), 10)
+            self.assertEqual(normal[-1][0], len(durations))
+            for left, right in zip(normal, normal[1:-1]):
+                self.assertGreaterEqual(right[1] - left[1], 1800)
+            self.assertEqual(job.elapsed(), sum(durations))
+            self.assertIsNone(job.summary_level(final=True))
+
+    def test_short_cycles_are_grouped_at_both_levels(self):
+        job = self.progress(61)
+        emitted = {}
+        for cycle in range(1, 62):
+            job.begin([(0, 4096)])
+            self.now += 60
+            job.credited = 4096
+            job.complete()
+            level = job.summary_level(final=job.stopped())
+            if level:
+                emitted[cycle] = level
+        self.assertEqual(emitted, {10: "verbose", 20: "verbose", 30: "normal",
+                                   40: "verbose", 50: "verbose", 60: "normal", 61: "normal"})
 
     def test_logical_boundaries_all_profiles(self):
         for block in (512, 4096):

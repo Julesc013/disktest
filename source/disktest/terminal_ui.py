@@ -951,7 +951,9 @@ class UI:
             transfer = metadata.get('transfer')
             if isinstance(transfer, dict):
                 label = text_formatting.safe_text(transfer.get('label', 'Transfer'))
-                if transfer.get('confirmed') is True:
+                if 'cycle' in transfer:
+                    row = text_formatting.surface_progress(transfer, self.width - 1, self.unicode_cells)
+                elif transfer.get('confirmed') is True:
                     row = text_formatting.confirmed_transfer(
                         transfer['done'], transfer['total'], transfer['reported'], transfer.get('elapsed'),
                         self.width - 1, label, self.unicode_cells)

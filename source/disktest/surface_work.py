@@ -97,6 +97,9 @@ class Progress:
     planned: int = 0
     last_summary: float = 0.0
     announced: int = 0
+    last_detail: float = 0.0
+    detailed: int = 0
+    milestone: int = 0
 
     def __post_init__(self):
         self.origin = self.clock()
@@ -136,12 +139,25 @@ class Progress:
         self.completed += 1
         return True
 
-    def summary_due(self, final=False):
+    def summary_level(self, final=False):
+        """Cadence controls output only. It can never change a traversal.
+
+        Normal crosses a tenth of the active limit, at most once per half
+        hour, or reports the final remainder. A Verbose checkpoint also
+        covers shorter groups of cycles. Debug retains every exact receipt.
+        """
         elapsed = self.elapsed()
-        if self.completed <= self.announced or not final and elapsed - self.last_summary < 3600:
-            return False
-        self.last_summary, self.announced = elapsed, self.completed
-        return True
+        unit = max(10 * self.completed // self.cycles if self.cycles else 0,
+                   int(10 * elapsed / self.seconds) if self.seconds else 0)
+        if self.completed > self.announced and (final or
+                (elapsed - self.last_summary >= 1800 and self.milestone < unit < 10)):
+            self.last_summary, self.announced, self.milestone = elapsed, self.completed, unit
+            self.last_detail, self.detailed = elapsed, self.completed
+            return "normal"
+        if not final and self.completed > self.detailed and elapsed - self.last_detail >= 600:
+            self.last_detail, self.detailed = elapsed, self.completed
+            return "verbose"
+        return None
 
     def snapshot(self):
         return {"stage": self.stage, "area": self.area, "cycle": self.started, "completed": self.completed,

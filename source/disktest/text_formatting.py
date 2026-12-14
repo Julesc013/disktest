@@ -268,3 +268,37 @@ def readable_bytes(value):
         if value >= divisor:
             return "%s %s" % (format(value / divisor, ".2f").rstrip("0").rstrip("."), unit)
     return "%s bytes" % value
+
+
+def surface_progress(values, width, blocks=False):
+    """One live row. The bar advances on accepted evidence only."""
+    cycle, goal = values["cycle"], values["cycles"]
+    confirmed, total = values["done"], values["total"]
+    active, limit = values["active"], values["limit"]
+    speed = values.get("rate")
+    verified = min(1.0, max(0.0, confirmed / total))
+    fraction = ((cycle - 1 + verified) / goal) if goal else min(1.0, active / limit)
+    percent = "%.1f%%" % min(99.9, 100 * fraction)
+    valid = type(speed) in (float, int) and math.isfinite(speed) and speed > 0
+    rate = ("%g MiB/s" % round(speed / 1048576, 1)) if valid else "rate ?"
+    left = (max(0, (goal - cycle + 1) * total - confirmed) / speed if goal and valid else None)
+    if limit:
+        remaining = max(0, limit - active)
+        left = min(left, remaining) if left is not None else remaining
+    def duration(seconds):
+        minutes, sec = divmod(int(seconds), 60)
+        hours, minute = divmod(minutes, 60)
+        return ("%dh%02dm" % (hours, minute)) if hours else ("%dm%02ds" % (minute, sec))
+    eta = "ETA " + ("~" + duration(left) if left is not None else "?")
+    label = "Cycle %s" % cycle + ("/%s" % goal if goal else " timed")
+    length = 16 if width >= 100 else 9
+    filled = int(min(1.0, fraction) * length)
+    bar = "[" + ("█" if blocks else "#") * filled + ("░" if blocks else "-") * (length - filled) + "]"
+    extra = max(0, values["reported"] - confirmed)
+    phase = ("+%s reported" % readable_bytes(extra)) if extra else "verified"
+    if not goal:
+        phase = "time used"
+    rows = ((" ".join((values["label"], label, bar, percent, rate, eta, duration(active), phase))),
+            " ".join((label, bar, percent, rate, eta, phase)), " ".join((label, bar, percent, rate, eta)),
+            " ".join((label, percent, rate, eta)), " ".join((label, percent, eta)), label + " " + percent)
+    return next((row for row in rows if display_cells(row) <= width), clip_cells(rows[-1], width))

@@ -663,6 +663,8 @@ class SurfaceView:
         self.label = {"zero": "Full write", "read": "Full read", "compare": "Full compare"}[self.key]
         self.ranges = []
         self.shown = set()
+        self.traversal = None
+        self.cycle_ranges = []
         self.rate_samples = []
         self.last_command = None
 
@@ -680,12 +682,20 @@ class SurfaceView:
     def confirmed(self):
         return sum(end - start for start, end in self.ranges)
 
+    def begin_cycle(self, payload, timestamp):
+        self.traversal = dict(payload, start=timestamp)
+        self.cycle_ranges = []
+        self.rate_samples.clear()
+        self.label = {"zero": "Write", "read": "Read", "compare": "Compare"}[self.key]
+
     def accept(self, payload):
         if payload.get("step") != self.key or payload.get("kind") != self.kind:
             return
         start, length = payload.get("range_start"), payload.get("range_bytes")
         if type(start) is int and type(length) is int and 0 <= start < start + length <= self.total:
             self.ranges = self.union(self.ranges, start, start + length)
+            if self.traversal:
+                self.cycle_ranges = self.union(self.cycle_ranges, start, start + length)
 
     def invalidate(self, payload):
         """Forget only current overlapping proof; history stays in Debug."""
@@ -705,6 +715,9 @@ class SurfaceView:
                 if hi > end:
                     keep.append((end, hi))
         self.ranges = keep
+        if self.traversal:
+            self.cycle_ranges = [(max(a, lo), min(b, hi)) for a, b in self.cycle_ranges
+                                 for lo, hi in keep if max(a, lo) < min(b, hi)]
         self.rate_samples.clear()
 
     def scope(self, view):
@@ -714,17 +727,18 @@ class SurfaceView:
             return extent
         return None
 
-    def progress_block(self, payload, active):
+    def progress_block(self, payload, active, timestamp=0):
         obs = payload.get("transfer")
         scopes = [(key, view.surface_scope) for key, view in active.items() if getattr(view, "surface_scope", None)]
-        confirmed = self.confirmed
+        spans = self.cycle_ranges if self.traversal else self.ranges
+        confirmed = sum(hi - lo for lo, hi in spans)
         observed, speed = confirmed, None
         phase = ""
         if isinstance(obs, dict) and len(scopes) == 1:
             key, scope = scopes[0]
             done, total = obs.get("done"), obs.get("total")
             if type(done) is int and type(total) is int and 0 <= done <= scope.length == total:
-                observed = sum(hi - lo for lo, hi in self.union(self.ranges, scope.offset, scope.offset + done))
+                observed = sum(hi - lo for lo, hi in self.union(spans, scope.offset, scope.offset + done))
                 elapsed = obs.get("elapsed")
                 if key != self.last_command:
                     self.rate_samples.clear()
@@ -748,7 +762,15 @@ class SurfaceView:
         elapsed = confirmed / speed if speed and confirmed else None
         scope = dict(done=confirmed, total=self.total, reported=observed,
                      elapsed=elapsed, label=self.label, confirmed=True)
-        row = text_formatting.confirmed_transfer(confirmed, self.total, observed, elapsed, 100, self.label)
+        if self.traversal:
+            state = self.traversal
+            elapsed = max(0.0, timestamp - state["start"])
+            average = confirmed / elapsed if confirmed > 0 and elapsed > 0 else None
+            scope.update(cycle=state["cycle"], cycles=state["cycles"], total=state["planned_bytes"],
+                         rate=speed or average, active=state["active_seconds"] + elapsed, limit=state["seconds"])
+            row = text_formatting.surface_progress(scope, 100)
+        else:
+            row = text_formatting.confirmed_transfer(confirmed, self.total, observed, elapsed, 100, self.label)
         return Block(row + "\n", role="activity", layout="task_progress", live_transfer=tuple(scope.items()))
 
     def terminal_block(self, payload):
@@ -857,15 +879,20 @@ class NativeProjection:
             return None  # Standard stage heading.
         surface = self.surface if self.surface and self.surface.target == data["target_epoch"] else None
         if surface:
+            if kind == "surface.traversal":
+                surface.begin_cycle(payload, data["monotonic_seconds"])
+                return (surface.progress_block({}, self.active, data["monotonic_seconds"]),)
             if kind == "coverage.accepted":
                 surface.accept(payload)
+                if surface.traversal and payload.get("step") == surface.key and payload.get("kind") == surface.kind:
+                    return (surface.progress_block({}, self.active, data["monotonic_seconds"]),)
             elif kind == "coverage.invalidated":
                 surface.invalidate(payload)
             if kind == "stage.terminal" and payload.get("key") == surface.key:
                 self.surface = None
                 return (surface.terminal_block(payload),)
             if kind == "message" and payload.get("layout") == "progress":
-                return (surface.progress_block(payload, self.active),)
+                return (surface.progress_block(payload, self.active, data["monotonic_seconds"]),)
         if kind not in ('command.start', 'command.output', 'command.stream_close', 'command.terminal'):
             return None
         if kind == 'command.start':

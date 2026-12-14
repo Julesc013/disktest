@@ -2,6 +2,12 @@
 
 Start with the [release checklist](../TODO.md) and [current qualification status](0.9.0/QUALIFICATION-STATUS.md). Fetch `origin/dev`, check for newer commits and preserve any unfinished work before editing. The [earlier work log](WORK_0.9.0_HISTORY.md) records the original investigations, source moves, installation changes and previous release decisions.
 
+## 14 December 2026 AEDT — Comparison evidence and clean checkout
+
+**R10-23/40, T10-43/60.** The full local run on 4d36d956 produced 2,717 methods, 14 skips and one error. Its direct large-integer fixture tried to compare data with no write or persistence evidence. [Requiring the other fixtures to actually reach their intended comparison](https://github.com/Julesc013/disktest/commit/6c254a80cce78786925e842c854b08c4b23195bc) exposed nine false successes. The shared host model now supplies synthetic write and flush receipts through the production ledger. The positive comparison validates both extents for a capacity above 2⁵³ bytes. Malformed reports must reach the read-only command and earn no credit. A separate control requires refusal before dispatch when zero proof is missing.
+
+**Resume.** All 113 focused methods passed on Python 3.12.16 in `test_workflow test_core_hardening test_rc10_stage_recovery test_source_layout test_fixture_ownership test_build_inputs test_entry_guidance test_rc7_markdown test_rc10_delivery test_event_producer_inventory_rc5`. The runtime is unchanged from 4d36d956. That input also passed 275 synthetic transcripts and all 82 screen contracts across 436 bindings. Check the exact integrated revision in [Verify](https://github.com/Julesc013/disktest/actions/workflows/ci.yml?query=branch%3Adev), repeat the full suite and reconcile package results. The independent review and seal remain open. No physical device or release.
+
 ## 14 December 2026 AEDT — Checkout instructions and current status
 
 **R10-40/41, T10-60/61.** The [two broken contributor commands](https://github.com/Julesc013/disktest/commit/2b45f5b63e3222e00d27e9ba41d07a6f32f58510) now select the checkout's package and tools. The first ran 10 methods, the second 36. All 30 source layout, build input, entry guidance, public Markdown and delivery checks passed on Python 3.12.16. The four checkout shortcuts in the [README](../README.md#useful-commands-from-a-checkout) returned zero under isolated user directories. The historical completion checker passed. Both archives preserve the previous entries and their local link targets.

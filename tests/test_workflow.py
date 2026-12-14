@@ -15,7 +15,7 @@ from disktest import disk_health
 from disktest import models
 from disktest import plan_model
 from disktest import runtime_errors
-from support.host_model import disk, execution
+from support.host_model import comparison_execution, disk, execution
 
 
 class PolicyTests(unittest.TestCase):
@@ -135,7 +135,8 @@ class CoverageTests(unittest.TestCase):
 
     def test_full_compare_and_tail_are_exact_large_integers(self):
         size = 2**53 + 4096
-        ex, runner, probe = execution("hdd", device=disk(size=size))
+        ex, runner = comparison_execution(size)
+        self.assertEqual(ex.evidence.stage_current_ranges("zero", "persist"), ((0, size),))
         ex.fio(ex.device.path, 0, size, "compare")
         self.assertEqual(ex.outcome.compared_bytes, size)
         self.assertEqual(ex.outcome.read_bytes, size)
@@ -143,11 +144,17 @@ class CoverageTests(unittest.TestCase):
         self.assertEqual(len(commands), 2)
 
     def test_boolean_zero_in_readonly_fio_is_invalid_counter_evidence(self):
-        ex, runner, probe = execution("hdd", "boolean-fio-zero")
+        ex, runner = comparison_execution(2 * constants.MIB, "boolean-fio-zero")
         with self.assertRaises(runtime_errors.CheckError):
             ex.fio(ex.device.path, 0, 2 * constants.MIB, "compare")
         self.assertEqual(sum(cmd[0] == "fio" for cmd in runner.history), 1)
         self.assertFalse(ex.evidence.stage_current_ranges("compare", "compare"))
+
+    def test_missing_zero_prerequisite_rejects_before_readback(self):
+        ex, runner, _ = execution("hdd", full_compare=True)
+        with self.assertRaisesRegex(runtime_errors.CheckError, "write and persistence"):
+            ex.fio(ex.device.path, 0, ex.device.size, "compare")
+        self.assertFalse(any(cmd[0] == "fio" for cmd in runner.history))
 
     def test_short_or_missing_dd_count_never_completes(self):
         for fault in ("short-dd", "missing-dd-count", "interrupted-dd"):

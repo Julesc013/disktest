@@ -11,6 +11,7 @@ import sys
 import unittest
 from unittest import mock
 from runner_fixtures import fixture_runner
+from support.host_model import comparison_execution
 import selectors
 from disktest import command_output
 from disktest import constants
@@ -134,17 +135,24 @@ class StrictEvidenceTests(unittest.TestCase):
                    {'error': 0, 'read': {'io_bytes': constants.MIB}, 'write': {'io_bytes': False}})
         for sample in samples:
             with self.subTest(sample=sample):
-                ex = self.execution()
+                ex, runner = comparison_execution(constants.MIB)
+                finish = runner.command_finished
                 issued = []
-                def reply(argv, **kwargs):
-                    issued.append(argv)
-                    return models.CommandResult(argv, 0, json.dumps({'jobs': [sample]}))
-                ex.required = reply
-                with self.assertRaises(runtime_errors.CheckError):
-                    ex.fio('/SYNTHETIC-NOT-A-DEVICE', 0, constants.MIB, 'compare')
+
+                def inject(result, *args, **kwargs):
+                    if result.argv[0] == 'fio':
+                        issued.append(result.argv)
+                        result.stdout = json.dumps({'jobs': [sample]})
+                    return finish(result, *args, **kwargs)
+
+                with mock.patch.object(runner, "command_finished", side_effect=inject), \
+                        self.assertRaises(runtime_errors.CheckError):
+                    ex.fio(ex.device.path, 0, constants.MIB, 'compare')
                 self.assertEqual(len(issued), 1)
+                self.assertIn('--readonly', issued[0])
                 self.assertEqual(ex.outcome.compared_bytes, 0)
-                self.assertEqual(ex.outcome.written_bytes, 0)
+                self.assertEqual(ex.outcome.written_bytes, constants.MIB)
+                self.assertFalse(ex.evidence.stage_current_ranges("compare", "write"))
 
     def cleanup_execution(self, payload):
         ex = self.execution()

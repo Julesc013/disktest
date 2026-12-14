@@ -155,3 +155,19 @@ def execution(profile="read", fault="", device=None, **settings):
                        allow_destructive=True, yes=True, scratch_bytes=32 * constants.MIB, sample_bytes=constants.MIB,
                        **settings)
     return execution_flow.Execution(device, config, runner, probe), runner, probe
+
+
+def comparison_execution(size, fault=""):
+    """Run the simulated zero and both barriers before testing readback."""
+    from unittest.mock import patch
+    flow, runner, _ = execution("hdd", fault, disk(size=size), full_compare=True)
+    stages = {step.key: step for step in flow.plan}
+    flow.active_step = stages["zero"]
+    flow.evidence.begin_obligation("zero", flow.range_scope(), 0, size)
+    # Use one synthetic extent even for the >2**53 counter fixture. The
+    # runner still owns the receipts and the ledger validates their scope.
+    with patch.object(flow, "surface_checkpoints", return_value=((0, size),)):
+        flow.zero()
+    flow.active_step = stages["compare"]
+    flow.evidence.begin_obligation("compare", flow.range_scope(), 0, size)
+    return flow, runner

@@ -191,7 +191,12 @@ class JournalBoundaryRC5(unittest.TestCase):
                 contextlib.redirect_stdout(stdout), contextlib.redirect_stderr(stderr):
             code = engine.main(["inspect", "--simulate", "sata-ssd", "--log", str(path), "--log-level", "debug", "--color", "never"])
         self.assertEqual(code, 2, stdout.getvalue() + stderr.getvalue())
-        self.assertIn("LOG FINALIZATION FAILED", stderr.getvalue())
+        failures = [line for line in stderr.getvalue().splitlines() if line.startswith("LOG FINALIZATION FAILED")]
+        self.assertEqual(len(failures), 2)
+        self.assertIn("operator log", failures[0])
+        self.assertIn("private Debug journal", failures[1])
+        self.assertTrue(all("injected final synchronization failure" in line for line in failures))
+        self.assertNotIn(str(path), "".join(failures))
         self.assertIn("Result: DISKTEST ERROR — Evidence incomplete", stderr.getvalue())
         self.assertNotIn("Log saved and synchronized", stdout.getvalue())
         rows = [json.loads(line) for line in path.read_text().splitlines()]

@@ -102,6 +102,33 @@ class ControlCaptureEvidenceTests(unittest.TestCase):
             self.assertGreaterEqual(calls, 2)
             self.assertFalse(result['interrupted'])
 
+    def test_continuing_capture_rechecks_an_unchanged_counter_before_release(self):
+        # The 3.14 observer saw 96 twice. Hold the first real snapshot for
+        # one more read, then require a newer value from the running child.
+        session_type = capture.PtySession
+        seen = []
+
+        class DelayedSnapshot(session_type):
+            def __init__(self, *args, **kwargs):
+                super().__init__(*args, **kwargs)
+                source = self.counter
+
+                def read():
+                    self.test.assertFalse(self.release_marker.exists())
+                    value = seen[0] if len(seen) == 1 else source.read_text()
+                    seen.append(value)
+                    return value
+                self.counter = mock.Mock(read_text=read)
+
+        with tempfile.TemporaryDirectory() as temporary, \
+                mock.patch.object(capture, 'PtySession', DelayedSnapshot), \
+                mock.patch.object(capture.renderer, 'TEXT_ONLY', True):
+            result = capture.capture_case(('continuing-boundary-80x40', 'boundary', 80, 40), Path(temporary))
+        self.assertEqual(seen[0], seen[1])
+        self.assertGreater(int(seen[-1]), int(seen[0]))
+        self.assertEqual(result['returncode'], 0)
+        self.assertEqual(result['actor_state'], 'terminated')
+
     def test_boundary_fixture_release_deadline_cannot_claim_success(self):
         session = capture.PtySession(self, mode='boundary', duration=.3,
                                      timeout=capture.COMMAND_TIMEOUT, controlled_release=True)

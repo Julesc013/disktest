@@ -46,12 +46,14 @@ class LiveJob(unittest.TestCase):
     def calls(self):
         return [json.loads(row) for row in (self.root / "calls").read_text().splitlines()]
 
-    def preview(self, action="skip"):
+    def preview(self, action="skip", *, options=(), short=True):
         temp = tempfile.TemporaryDirectory()
         self.addCleanup(temp.cleanup)
         self.root = Path(temp.name)
         program = TRACE % temp.name
-        if action != "skip":
+        if options:
+            program = program.replace('"--surface-action","skip",', repr(list(options))[1:-1] + ',')
+        elif action != "skip":
             program = program.replace('"skip"', '"%s","--surface-area","key"' % action)
         t = QuestionPTY(self, program, width=108)
         self.addCleanup(t.close)
@@ -66,14 +68,15 @@ class LiveJob(unittest.TestCase):
             if "Completed run" in t.text or "EXIT " in t.text:
                 self.fail("Job closed without offering remaining work: " + t.text[-720:])
         self.assertIn("Retry outstanding work", t.text[-2500:])
-        self.assertIn("FAST", t.text)
+        if not options:
+            self.assertIn("FAST", t.text)
         before = self.calls()
         commands = [argv for _, argv in before]
         self.assertTrue(any("mklabel" in a for a in commands))
         self.assertEqual(sum("--rw=write" in a for a in commands), 2)
         self.assertTrue(any(a[0] == "e2fsck" for a in commands))
         self.assertTrue(any("--all" in a for a in commands))
-        self.assertTrue(any("-t" in a and "short" in a for a in commands))
+        self.assertEqual(any("-t" in a and "short" in a for a in commands), short)
         mark = len(t.text)
         t.send("r\r")
         deadline = time.monotonic() + 10
@@ -93,6 +96,69 @@ class LiveJob(unittest.TestCase):
         self.assertEqual(before, self.calls())
         self.assertFalse(list(self.root.rglob("*.decision.json")))
         return t, mark, len(before)
+
+    def test_live_review_recovers_omitted_firmware_and_only_missing_host_work(self):
+        for flags, expected in (
+                (("--set-step", "short=off", "--surface-action", "read"), ["short"]),
+                (("--self-test", "none", "--surface-action", "skip"), ["short", "read"]),
+                (("--self-test", "both", "--set-step", "long=off", "--surface-action", "read"), ["long"]),
+                (("--self-test", "both", "--set-step", "short=off", "--set-step", "long=off",
+                  "--surface-action", "skip"), ["short", "read", "long"])):
+            with self.subTest(flags=flags):
+                t, mark, cut = self.preview(options=flags, short="short" not in expected)
+                for key in expected:
+                    self.assertIn({"short": "SMART Short", "long": "SMART Long", "read": "Full read"}[key],
+                                  t.text[mark:])
+                self.assertIn("firmware", t.text[mark:].lower())
+                self.assertFalse(list(self.root.rglob("*.decision.json")))
+                t.send("g\r")
+                t.wait("Completed run", after=mark, seconds=40)
+                t.send("\r")
+                t.wait("EXIT 0", seconds=15)
+                self.assertNotIn("Device:", t.text[mark:])
+                self.assertNotIn("Brand/OEM", t.text[mark:])
+                self.assertEqual(len({job for job, _ in self.calls() if job}), 1)
+                commands = [a for _, a in self.calls()[cut:]]
+                actual = []
+                for index, args in enumerate(commands):
+                    if args[0] == "smartctl" and "-t" in args:
+                        actual.append(args[args.index("-t")+1])
+                    elif args[0] == "dd":
+                        self.assertIn("of=/dev/null", args)
+                        self.assertIn("count=2147484160", args)
+                        actual.append("read")
+                    self.assertNotIn(args[0], ("fio", "parted", "mkfs.ext4", "e2fsck", "blkdiscard"))
+                    self.assertFalse(args[0] == "wipefs" and "--all" in args)
+                self.assertEqual(actual, expected)
+                [path] = self.root.rglob("*.job.jsonl")
+                report = job_history.inspect_job(path, journal_setup.log_operator_identity(), simulated=True)
+                self.assertEqual([r["run"] for r in report["revisions"]], [expected + ["post"]])
+                self.assertEqual(report["decision"]["post"]["state"], "current")
+                self.assertEqual(report["decision"]["result"]["disposition"], "pass")
+                self.assertEqual(sum(r["key"] == "post" for r in report["historical_stage_terminals"]), 2)
+
+    def test_missing_short_does_not_admit_existing_activity_or_expand_scope(self):
+        from disktest import completion_actions
+        from support.workflow import complete
+        _, flow, _, _ = complete("hpe-hdd", step_overrides={"short": "off"})
+        self.assertIsNone(completion_actions.live_preview(flow, "zero"))
+        self.assertIsNone(completion_actions.live_preview(flow, "long"))
+        for owner, field, value in ((flow.runner, "firmware_actor", object()),
+                                    (flow.outcome, "partial_io_unknown", True),
+                                    (flow.outcome, "unsuccessful_firmware", True),
+                                    (flow.outcome, "session_interrupted", True)):
+            with self.subTest(field=field):
+                previous = getattr(owner, field)
+                setattr(owner, field, value)
+                self.assertIsNone(completion_actions.live_preview(flow))
+                setattr(owner, field, previous)
+        preview = completion_actions.live_preview(flow)
+        self.assertIsNotNone(preview)
+        delta, changed, _, _ = preview
+        self.assertEqual(delta.run, ("short", "post"))
+        self.assertEqual(flow.base_config.step_overrides, {"short": "off"})
+        self.assertEqual(changed.step_overrides["short"], "on")
+        self.assertFalse(changed.approved_plan_digest)
 
     def test_retry_reads_once_then_refreshes_health(self):
         t, mark, index = self.preview()

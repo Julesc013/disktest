@@ -31,6 +31,12 @@ class ObservationSnapshots(Sequence):
         for key in self._identifiers:
             yield copy.deepcopy(self._records[key])
 
+    def command_order(self):
+        """Stream immutable ordering facts, retaining duplicates and input order."""
+        for key in self._identifiers:
+            row = self._records[key]
+            yield row.get("command_id"), tuple(row.get("argv") or ())
+
     def __deepcopy__(self, memo):
         # Qualification reporting intentionally materializes an independent list
         # only when the report is requested.

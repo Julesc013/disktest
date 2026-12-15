@@ -444,6 +444,17 @@ def accepted_rc7_performance_exception(report, gates):
             1 < failures[0].get("ratio", math.inf) <= 1.5)
 
 
+def verify_recording(item, witnessed, require):
+    value = item.get("recording")
+    require(isinstance(value, dict) and value.get("closed") is True
+            and type(value.get("bytes")) is int and value["bytes"] > 0
+            and type(value.get("events")) is int and value["events"] > 0
+            and isinstance(value.get("sha256"), str) and re.fullmatch(r"[0-9a-f]{64}", value["sha256"]),
+            "Missing raw journal witness")
+    require(value["sha256"] not in witnessed, "Duplicate raw journal witness")
+    witnessed.add(value["sha256"])
+
+
 def verify_report(root, report, require_applied=False):
     """Reject stale or contradictory measurements before release aggregation."""
     root = Path(root).resolve()
@@ -482,6 +493,7 @@ def verify_report(root, report, require_applied=False):
         require(measurement.get("recording_scope") == "one-raw-debug-journal-per-process", "RC7 must compare equivalent recorded work")
     rows = report.get("cases")
     require(isinstance(rows, list) and len(rows) == len(CASES), "Performance case set is incomplete")
+    witnessed = set()
     for row, expected in zip(rows, CASES):
         require(isinstance(row, dict) and row.get("id") == expected["id"] and
                 row.get("synthetic_scenario") == expected["scenario"] and
@@ -498,14 +510,8 @@ def verify_report(root, report, require_applied=False):
             warmup = row.get("warmups", {}).get(label, {})
             require(warmup.get("status") == "passed" and set(warmup.get("checks", {})) == expected_checks and
                     all(value is True for value in warmup["checks"].values()), "Warm-up was not validated")
-            def verified_recording(item):
-                value = item.get("recording", {})
-                return (value.get("closed") is True and type(value.get("bytes")) is int and value["bytes"] > 0
-                        and type(value.get("events")) is int and value["events"] > 0
-                        and isinstance(value.get("sha256"), str)
-                        and re.fullmatch(r"[0-9a-f]{64}", value["sha256"]) is not None)
             if comparable:
-                require(verified_recording(warmup), "Missing warm-up raw journal witness")
+                verify_recording(warmup, witnessed, require)
             samples = row.get("samples", {}).get(label)
             require(isinstance(samples, list) and len(samples) == count, "Measured process count does not match repeats")
             for index, sample in enumerate(samples, 1):
@@ -513,7 +519,7 @@ def verify_report(root, report, require_applied=False):
                     sample.get("actual_exit") == expected["exit"] and sample.get("timed_out") is False and
                     sample.get("output_complete") is True, "Measured process did not meet its expectation")
                 if comparable:
-                    require(verified_recording(sample), "Missing measured raw journal witness")
+                    verify_recording(sample, witnessed, require)
                 require(set(sample.get("checks", {})) == expected_checks and
                     all(value is True for value in sample["checks"].values()), "Missing/failed process validation")
                 for key in ("wall_seconds", "cpu_seconds", "user_cpu_seconds", "system_cpu_seconds", "peak_rss_kib"):

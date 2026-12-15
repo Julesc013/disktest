@@ -7,6 +7,7 @@ from . import command_contracts
 from . import command_output
 from . import disk_health
 from . import models
+from . import observation_store
 from . import runtime_errors
 from . import surface_recovery
 
@@ -130,12 +131,13 @@ def verify_selection(decision, step, reviewed, settled, completed, restricted, c
 def final_observation_order(observations, source_id, *, detached=False):
     """Return one-based receipt positions. Passive queries do not reopen post."""
     last = position = 0
-    for index, row in enumerate(observations, 1):
-        if row.get("command_id") == source_id:
+    commands = (observations.command_order() if isinstance(observations, observation_store.ObservationSnapshots)
+                else ((row.get("command_id"), row.get("argv")) for row in observations))
+    for index, (identifier, argv) in enumerate(commands, 1):
+        if identifier == source_id:
             if position:
                 raise runtime_errors.CheckError("Duplicate final health command identity")
             position = index
-        argv = row.get("argv") or ()
         if not argv:
             continue
         name = Path(argv[0]).name

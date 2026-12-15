@@ -360,7 +360,7 @@ def verify_publication(root, repository, commit, directory, preserve_receipt=Non
             "Prior candidate preservation changed during verification")
     return {"schema": 1, "status": "passed", "preserved_rc7": candidates.get("preserved_rc7"),
             "preserved_rc8": candidates.get("preserved_rc8"), "preserved_rc9": candidates.get("preserved_rc9"),
-            "preserved_rc10": candidates.get("preserved_rc10"),
+            "preserved_rc10": candidates.get("preserved_rc10"), "preserved_rc11": candidates.get("preserved_rc11"),
             "generated_at_utc": datetime.now(timezone.utc).isoformat(),
             "repository": repository, "version": version, "tag": tag, "commit": commit,
             "tree": git(root, "rev-parse", "HEAD^{tree}").decode("ascii").strip(),

@@ -2,6 +2,10 @@
 
 Start with the [release checklist](../TODO.md) and [current qualification status](0.9.0/QUALIFICATION-STATUS.md). Fetch `origin/dev`, check for newer commits and preserve any unfinished work before editing. The [earlier work log](WORK_0.9.0_HISTORY.md) records the original investigations, source moves, installation changes and previous release decisions.
 
+## 15 December 2026 AEDT — Repair the shared workshop fixture
+
+The [90acba0c qualification input](https://github.com/Julesc013/disktest/commit/90acba0c272b84e236574b2f3939d472f20e25d3) passed 528 workload cases, 176 review cases, 51 scripted CLI scenarios, eight packaged journeys and 507 native receipt challenges locally. Its full regression run exposed a forbidden import of another test case from the concurrent replay. The [fixture ownership test](../tests/test_fixture_ownership.py) rejected that dependency. Only the disposable GPT image constructor moved to [shared support](../tests/support/gpt_image.py). Each caller still owns its fault injection and expected outcomes. The eight focused methods passed. Rerun integrated qualification on the corrected commit. No runtime changes or gate approvals accompany this test repair.
+
 ## 15 December 2026 AEDT — Mixed recovery and release input review
 
 The latest runtime here is [1fb3ead9](https://github.com/Julesc013/disktest/commit/1fb3ead98e2fae3528c3d024513d8e817106154d). Check the actual dev tip before resuming. The [architecture review](ARCHITECTURE.md#rc12-review-and-rc13-priorities) lists the main remaining ownership problems. The [acceptance guide](0.9.0/rc12/ACCEPTANCE.md) describes the repeatable matrix, controller replay and native receipt challenge.

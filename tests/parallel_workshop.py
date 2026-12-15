@@ -18,7 +18,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT / p) for p in ("tests", "source", "tools", ".")]
 from support.workflow import environment
 from support.scsi_sense import fixed_sense, sense_hex
-from test_partition_settlement import image
+from support.gpt_image import image
 from disktest import execution_flow, gpt, ownership_locks, simulation
 from source_metadata import runtime_binding
 

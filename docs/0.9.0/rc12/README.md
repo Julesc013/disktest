@@ -1,6 +1,6 @@
 # RC12 · Finish the approved job
 
-**Design revision 2 · 15 December 2026 AEDT · Development in progress.** The [released RC11](../rc11/receipts/publication-0af9947/README.md) failed workshop acceptance. Keep it out of unattended qualification. The [operator guide](../../SURFACE.md) describes what is implemented on dev. The requirements below remain the target. Check [current evidence and gaps](../../WORK_0.9.0.md) before assuming support. No RC12 publication or hardware acceptance is implied.
+**Design revision 2 · 15 December 2026 AEDT.** [RC12 was published for supervised evaluation](receipts/publication-08935e5/README.md) on 16 December 2026 AEDT. The [released RC11](../rc11/receipts/publication-0af9947/README.md) failed workshop acceptance. The [operator guide](../../SURFACE.md) describes the implemented behaviour. The full requirements below remain the target. Consult [the current evidence and gaps](../../WORK_0.9.0.md) before assuming support.
 
 [Operator experience and outcomes](INTERACTION.md) · [Coordinator and crash recovery](EXECUTION.md) · [All fourteen operations](OPERATIONS.md) · [Acceptance cases](ACCEPTANCE.md) · [Inherited requirements](TRACEABILITY.csv) · [Implementation sequence and handover](DELIVERY.md)
 

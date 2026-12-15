@@ -1,6 +1,6 @@
 # DiskTest release checklist
 
-**RC11 failed workshop acceptance.** Its [published assets](docs/0.9.0/rc11/receipts/publication-0af9947/README.md) remain frozen. Start with the [RC12 plan](docs/0.9.0/rc12/README.md). The current checkout is available for [simulation](docs/QUICKSTART.md). Use the [documentation index](docs/README.md) for operating instructions.
+**[RC12 is published for supervised evaluation](docs/0.9.0/rc12/receipts/publication-08935e5/README.md).** Keep unattended use and stable promotion on hold. The [RC11 publication](docs/0.9.0/rc11/receipts/publication-0af9947/README.md) remains frozen after failed field acceptance. Start with the [operator guides](docs/README.md) and [RC12 requirements](docs/0.9.0/rc12/README.md).
 
 [RC11 requirements](docs/0.9.0/rc11/README.md) · [RC10 acceptance register](docs/0.9.0/rc10/README.md#acceptance-register) · [Latest checkpoint](docs/WORK_0.9.0.md) · [Qualification status](docs/0.9.0/QUALIFICATION-STATUS.md) · [Release sequence](docs/0.9.0/rc10/IMPLEMENTATION-AND-DELIVERY.md#k-decision-and-exact-publication-sequence)
 
@@ -21,7 +21,11 @@ Follow the [implementation sequence](docs/0.9.0/rc12/DELIVERY.md) and [acceptanc
 - [ ] Extend the reduced cases to every command, unresolved finding and permission boundary in the acceptance register.
 - [ ] Replace one-shot stage completion with a single coordinator, per-attempt effect accounting and a review before closure.
 - [ ] Reconcile all operations, storage, firmware, parallel jobs, interruption and safe recovery. Remove superseded decision paths.
-- [ ] Qualify the live controls, retained output and delivery on the integrated source. Carry the unfinished RC11 pilot cases into distinct software and workshop evidence.
+- [x] Independently review live controls, retained output and delivery on the frozen input. Publish and verify [all seven RC12 assets](docs/0.9.0/rc12/receipts/publication-08935e5/README.md).
+- [ ] Run supervised single-drive and operator trials on the delivered bits. Resolve the Samsung diagnostic and HPE controller cases. Include all failed, stopped and interrupted jobs in the denominator.
+- [ ] Complete separate 12-hour and 63-hour exercises. Record idle and active time, growth in a single job and controller contention before any unattended decision.
+- [ ] Explain a selected read stopped before launch as omitted in the readback line. Keep the accurate reason, coverage and FAST scope.
+- [ ] Evaluate the [RC13 ownership proposals](docs/ARCHITECTURE.md#rc12-review-and-rc13-design-questions) against private RC12 evidence before replacing further paths.
 
 ## RC11 implementation
 

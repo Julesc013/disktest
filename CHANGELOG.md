@@ -2,14 +2,16 @@
 
 Published release assets and validation receipts identify the exact delivered source. Historical entries describe their own revisions, not a validation of later changes.
 
-## 0.9.0-rc.12 (in development)
+## 0.9.0-rc.12
 
 - Keep eligible Retry in the current job and recheck the drive before resuming missing intervals. Retain earlier evidence and refresh final health.
 - Check the actual journal dependencies during partition churn. Reconcile a settled partition deadline against both GPT copies, the kernel and the expected layout.
 - Distinguish timer-activated idle power from a self-test. Keep the last surface row visible through pauses and closeout.
-
 - Reject conflicting completion evidence, including timeouts with verification errors. Dispute only the affected current intervals and keep later final health distinct.
 - Inspect possible effects across interruption and verify history before publishing a decision. Keep quiet controls visible and show the original target during historical inspection.
+- Check adverse self-test starts through settlement and final health. Withhold further effects when the new health, identity or command evidence conflicts with the reviewed plan.
+
+See the [RC12 publication evidence](docs/0.9.0/rc12/receipts/publication-08935e5/README.md) for the supervision and qualification limits.
 
 ## 0.9.0-rc.11
 

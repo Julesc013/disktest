@@ -1,5 +1,9 @@
 # DiskTest 0.9.0 candidate qualification status
 
+## RC12 supervised evaluation · 16 December 2026 AEDT
+
+[Release and independent download checks](rc12/receipts/publication-08935e5/README.md) passed on `08935e51`. Six independent reviewers covered the nine software gates. All four payloads and the three verification assets were checked. This qualifies controlled software evaluation only. No physical drive, unattended session, operator acceptance or stable approval was obtained. [Outstanding work](../../TODO.md#rc12-execution-and-acceptance) includes failed prerequisites, uncertain effects, restart, measured endurance and field evaluation.
+
 ## RC12 development · 16 December 2026 AEDT
 
 **Unreleased at this checkpoint.** The first reviewed source passed hosted checks but failed independent controls. Reassess every gate on the revised input. See the [implementation checkpoint](../WORK_0.9.0.md) and [required evidence](rc12/DELIVERY.md). Paired controls now cover live continuation, omitted firmware checks, late partition visibility, read-only verification deadlines and progress counter regression. The [mixed workshop replay](rc12/ACCEPTANCE.md#concurrent-workshop-replay) exercises simulated jobs with a real queue. Workshop acceptance, real endurance, complete operation coverage and independent publication review remain open. Do not infer a physical result from a simulation.

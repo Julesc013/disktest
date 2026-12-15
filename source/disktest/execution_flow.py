@@ -2603,7 +2603,8 @@ class Execution:
         history.checkpoint()
         current = self.revalidate()
         admission.expect_identity(current, candidate)
-        if (current.identity() != self.kernel_epoch or current.children or current.mounts or current.holders
+        if (plan_model.classification_binding(current) != plan_model.classification_binding(self.device) or
+                current.identity() != self.kernel_epoch or current.children or current.mounts or current.holders
                 or current.reasons or current.selftest_active is not False):
             raise runtime_errors.IdentityConflict("The target or its eligibility changed after review")
         if plan_model.approve_plan(self.device, candidate, policy, steps) != requested.digest:
@@ -2686,10 +2687,6 @@ class Execution:
             self.checkpoint_session()
             self.preflight()
             reviewed = {step.key: step for step in self.plan}
-            if self.base_config._prior_firmware_failure:
-                self.outcome.prior_firmware_failure = self.base_config._prior_firmware_failure
-                self.outcome.limitations.append("Prior unsuccessful firmware result requires review. Previous decision " +
-                                                self.base_config._prior_firmware_failure)
             if self.base_config.surface_action in surface_work.NO_HOST:
                 firmware = self.base_config.surface_action == "smart-long"
                 for key in sorted(self.required_steps.intersection(("read", "zero", "compare"))):

@@ -1228,7 +1228,7 @@ class EvidenceLedger:
             verdict = ("STOP — DIAGNOSTICS ONLY" if transfer_required is True
                        else "BLOCKED — DIAGNOSTICS ONLY")
             disposition = "stop-diagnostics" if transfer_required is True else "error-diagnostics"
-        elif out.unsuccessful_firmware or out.prior_firmware_failure:
+        elif out.unsuccessful_firmware:
             verdict, disposition = "HOLD — FIRMWARE RESULT REQUIRES REVIEW", "hold"
         elif out.partial_io_unknown and not (missing or blocking_notices or findings):
             verdict, disposition = "HOLD — UNRESOLVED I/O EFFECTS", "hold"

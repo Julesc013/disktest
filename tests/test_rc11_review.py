@@ -11,49 +11,40 @@ from support.workflow import complete, environment
 from support.state import StateFixture
 
 
-class LinkedReview(unittest.TestCase):
+class LiveReview(unittest.TestCase):
     def test_no_scope_downgrade_even_with_a_new_approval(self):
         for facts in (dict(platform="hp-3par"), dict(target_system="3PAR"), dict(brand="EMC"),
                       dict(system_match="no"), dict(full_write_required="yes"), dict(part_match="no")):
             with self.subTest(facts=facts):
                 out, flow, runner, _ = complete("sata-hdd", surface_action="skip", **facts)
-                flow.decision = {"decision_id": "a" * 64}
+                self.assertIsNone(completion_actions.live_preview(flow, "read"))
                 if "no" in facts.values():
                     self.assertEqual(flow.policy.profile, "inventory")
-                    with self.assertRaises(runtime_errors.CheckError):
-                        completion_actions.propose(flow, runner, "change", "read")
-                    continue
-                proposal = completion_actions.propose(flow, runner, "change", "read")
-                fresh = proposal.apply(flow.device, models.Config())
-                for name, value in facts.items():
-                    self.assertEqual(getattr(fresh, name), value)
-                    with self.assertRaises(runtime_errors.CheckError):
-                        proposal.validate_scope(flow.device, dataclasses.replace(fresh, **{name: getattr(models.Config(), name)}))
-                self.assertFalse(fresh.audited or fresh.yes or fresh.allow_destructive)
-                if "full_write_required" in facts:
-                    self.assertTrue({"zero", "compare"} <= plan_model.plan_requirements(flow.device, fresh))
+                elif "full_write_required" in facts:
+                    self.assertTrue({"zero", "compare"} <= flow.required_steps)
                 else:
-                    self.assertFalse(any(step.mutation for step in plan_model.build_plan(flow.device, fresh)))
+                    self.assertFalse(any(step.mutation for step in flow.plan))
+                for name, value in facts.items():
+                    self.assertEqual(getattr(flow.base_config, name), value)
 
-    def test_reselect_after_rejection_keeps_vendor_and_policy_inputs(self):
+    def test_changed_classification_expires_a_previously_valid_review(self):
         _, flow, runner, _ = complete("sas-hdd", surface_action="skip")
-        flow.decision = {"decision_id": "2" * 64}
-        review = completion_actions.propose(flow, runner, "retry")
-        review.check(flow.device, models.Config())
-        for changes in (dict(vendor="EMC"), dict(transport="different"), dict(kernel_identity={"vendor": "SUN"})):
-            for _ in range(2):
-                with self.assertRaises(runtime_errors.IdentityConflict):
-                    review.check(dataclasses.replace(flow.device, **changes), models.Config())
+        source = flow.device
+        for changes in (dict(vendor="EMC"), dict(transport="different"), dict(kernel_identity={"vendor": "SUN"}),
+                        dict(size=4096), dict(diskseq="999")):
+            flow.device = source
+            self.assertIsNotNone(completion_actions.live_preview(flow))
+            flow.device = dataclasses.replace(source, **changes)
+            with self.assertRaises(runtime_errors.AuthorityConflict):
+                completion_actions.live_preview(flow)
 
     def test_retry_cannot_silently_repeat_a_skipped_required_pattern(self):
         for action in ("skip", "smart-long"):
             _, flow, runner, _ = complete("sata-hdd", full_compare=True, surface_action=action)
-            flow.decision = {"decision_id": "1" * 64}
-            proposal = completion_actions.propose(flow, runner, "retry")
-            config = proposal.apply(flow.device, models.Config())
-            self.assertEqual(config.surface_action, "write-compare")
-            self.assertFalse(config.yes or config.audited or config.allow_destructive)
-            self.assertTrue({"zero", "compare"} <= {row.key for row in plan_model.build_plan(flow.device, config)})
+            self.assertTrue({"zero", "compare"} <= flow.required_steps)
+            self.assertIsNone(completion_actions.live_preview(flow))
+            self.assertIsNone(completion_actions.live_preview(flow, "read"))
+            self.assertFalse(any(row[0] == "dd" for row in runner.history))
 
     def test_both_views_disclose_the_same_minimum_and_scope(self):
         for scenario, action, area, overrides, minimum in (
@@ -81,20 +72,21 @@ class LinkedReview(unittest.TestCase):
     def test_inventory_and_control_reopened_without_grant(self):
         out, flow, runner, _ = complete("sata-hdd", surface_action="skip", inventory_mode="none",
                                         inventory_timeout=1, control_terminal=True)
-        flow.decision = {"decision_id": "a" * 64}
-        for action in ("new", "retry"):
-            args = completion_actions.propose(flow, runner, action).arguments
-            self.assertEqual(args[args.index("--inventory") + 1], "none")
-            self.assertEqual(float(args[args.index("--inventory-timeout") + 1]), 1)
-            self.assertIn("--control-terminal", args)
-            self.assertNotIn("--allow-destructive", args)
+        args = completion_actions.new_test(flow.base_config).arguments
+        self.assertEqual(args[args.index("--inventory") + 1], "none")
+        self.assertEqual(float(args[args.index("--inventory-timeout") + 1]), 1)
+        self.assertIn("--control-terminal", args)
+        self.assertNotIn("--allow-destructive", args)
+        draft = completion_actions.live_preview(flow)[1]
+        self.assertEqual(draft.inventory_mode, "none")
+        self.assertTrue(draft.control_terminal)
+        self.assertEqual(draft.inventory_timeout, 1)
+        self.assertFalse(draft.approved_plan_digest)
 
     def test_uncertain_discard_and_conflicting_tail(self):
         _, flow, runner, _ = complete("discard-error", discard=True)
-        flow.decision = {"decision_id": "b" * 64}
-        for action in ("retry", "change"):
-            with self.assertRaises(runtime_errors.CheckError):
-                completion_actions.propose(flow, runner, action, "read")
+        for key in ("read", "zero", "long"):
+            self.assertIsNone(completion_actions.live_preview(flow, key))
         for option in (dict(full_compare=True), dict(full_write_required="yes")):
             with self.assertRaises(runtime_errors.CheckError):
                 environment("sata-hdd", step_overrides={"tail": "on"}, **option)
@@ -199,10 +191,8 @@ class SurfaceAdmission(unittest.TestCase):
         self.assertEqual(out.disposition, "hold")
         self.assertTrue(flow.evidence.current_host_pass("zero"))
         self.assertNotIn("tail", out.completed)
-        flow.decision = {"decision_id": "5" * 64}
-        for action in ("change", "retry"):
-            with self.assertRaisesRegex(runtime_errors.CheckError, "stage completion"):
-                completion_actions.propose(flow, flow.runner, action, "read")
+        for key in ("read", "zero", "long"):
+            self.assertIsNone(completion_actions.live_preview(flow, key))
 
     def test_missing_write_and_persistence_pair_blocks_shortened_tail_and_fast(self):
         flow = execution_flow.Execution(*environment("sata-hdd", surface_action="write", surface_area="key"))
@@ -220,9 +210,8 @@ class SurfaceAdmission(unittest.TestCase):
         self.assertEqual(out.disposition, "hold")
         self.assertIn("Unverified zero-write effects", out.final_state)
         self.assertTrue(flow.evidence.current_post())
-        flow.decision = {"decision_id": "4" * 64}
-        with self.assertRaises(runtime_errors.CheckError):
-            completion_actions.propose(flow, flow.runner, "change", "read")
+        for key in ("read", "zero", "long"):
+            self.assertIsNone(completion_actions.live_preview(flow, key))
 
     def test_settled_interruption_retries_exact_sparse_window(self):
         for fixture in ("read-resume", "write-resume"):

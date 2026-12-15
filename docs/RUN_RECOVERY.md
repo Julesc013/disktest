@@ -1,6 +1,6 @@
 # Interruption and run recovery — 0.9.0 candidate
 
-**After a delivered result**, [review outstanding work or change the surface action](SURFACE.md#keep-the-final-decision). A linked attempt requires fresh approval after custody has ended. Check which earlier operations will repeat before Start.
+**While a job is open**, [review outstanding work or change the surface action](SURFACE.md#continue-an-open-job). Check which effects, ranges and final observations will run before choosing Go. Back leaves the approved job unchanged. Done commits and closes the result. A new test starts separate setup without prior authority or coverage.
 
 The RC10 job-history route records supervised intent, actor settlement and exact accepted/invalidation evidence in a private persistent off-target file independent of optional activity logging. Restart remains deliberately settings-only. [The broader incident recovery specification](0.9.0/rc10/RECOVERY-AND-VERDICTS.md) and the current qualification receipts remain the authority on the completeness of individual remediation routes.
 

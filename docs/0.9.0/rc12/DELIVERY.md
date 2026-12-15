@@ -2,7 +2,7 @@
 
 [Design](README.md) · [First experiment](ACCEPTANCE.md#first-experiment) · [Execution contract](EXECUTION.md) · [Operator contract](INTERACTION.md) · [Operations](OPERATIONS.md)
 
-**Planning checkpoint · 15 December 2026 AEDT.** No RC12 runtime or test has been implemented. Begin with the failing user journey. Keep implementation, software verification, distribution verification, field evidence and stable acceptance separate. No repository instruction here authorises access to a physical drive.
+**Implementation underway · 15 December 2026 AEDT.** See the [current checkpoint](../../WORK_0.9.0.md) for implemented behaviour and open checks. The original starting sequence below remains reproducible on the named baseline. Keep implementation, software verification, distribution verification, field evidence and stable acceptance separate. No repository instruction here authorises access to a physical drive.
 
 ## Where to begin
 

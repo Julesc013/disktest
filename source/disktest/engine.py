@@ -61,7 +61,7 @@ def finish_qualification_delivery(config, runner, ui):
     if requested == "done":
         return
     if requested == "new":
-        return completion_actions.propose(execution, runner, "new")
+        return completion_actions.new_test(config)
     actions = [terminal_ui.UIAction("done", "Done", "e"), terminal_ui.UIAction("details", "Details", "d"),
                terminal_ui.UIAction("save", "Save report", "s")]
     actions.append(terminal_ui.UIAction("new", "Start a new test", "n"))
@@ -71,7 +71,7 @@ def finish_qualification_delivery(config, runner, ui):
                 actions=tuple(actions), aliases={item.mnemonic: item.key for item in actions}, escape_value="done", back_value="done",
                 help_text="Done keeps the result. New test returns to drive selection. Details and Save use retained evidence only."), ""
             if action == "new":
-                return completion_actions.propose(execution, runner, "new")
+                return completion_actions.new_test(config)
             if action == "done":
                 return
             if action == "details":
@@ -270,7 +270,7 @@ def change_target_session(config, ui, runner, probe, execution_started=False):
                      "hotplug_confirmed", "slot", "remove", "exceptions", "accept_optional_smart_gap",
                      "step_overrides", "step_parameters", "approved_plan_digest", "tool_snapshot", "tool_features",
                      "_classification_review")
-    for name in target_fields + surface_work.FIELDS + ("_retry_parent", "_prior_firmware_failure") + tuple(field.name for field in dataclasses.fields(config) if field.name.startswith("expect_")):
+    for name in target_fields + surface_work.FIELDS + tuple(field.name for field in dataclasses.fields(config) if field.name.startswith("expect_")):
         setattr(config, name, copy.deepcopy(getattr(defaults, name)))
     config._selection_origins = {name: origin for name, origin in config._selection_origins.items()
                                  if not name.startswith("step.") and name not in surface_work.FIELDS}
@@ -674,14 +674,6 @@ def _run_main(argv=None, ui=None):
                 device = probe.discover(config.device, verbose=True)
                 control_state._raise_if_session_stopped(runner)
                 operator_review.check_target_selection(device, selected)
-                followup = getattr(ui, "attempt_review", None)
-                if followup and followup.parent:
-                    followup.check(device, config)
-                    if not config._retry_parent:
-                        config = followup.apply(device, config)
-                        ui.field("Previous decision", followup.parent)
-                        ui.field("Retry review", ", ".join(followup.outstanding))
-                        ui.text("Fresh attempt. Earlier evidence is historical only. Recheck the complete plan before Start.")
                 log_backing.verify_selected_log_backing(ui, device, simulated=runner.simulated)
                 if draft_device is not None and draft_device.identity() != device.identity():
                     # Same pathname can now refer to different media. Settle
@@ -716,8 +708,7 @@ def _run_main(argv=None, ui=None):
                 settings_module.validate_config(config, device)
                 admission.expect_identity(device, config)
                 config = review_recording(config, device, probe, ui, runner)
-                if not config._retry_parent:
-                    config = offer_session_recovery(config, device, runner, ui, recover_path)
+                config = offer_session_recovery(config, device, runner, ui, recover_path)
                 recover_path = ""
                 displayed_review = None
                 offered_exceptions = set()
@@ -743,8 +734,6 @@ def _run_main(argv=None, ui=None):
                                                      confirmed_risk=request["acknowledge"], confirmation=request["confirmation"])
                             ui.record("Scoped exception: " + json.dumps(record, sort_keys=True) + "\n", "debug")
                         exception_requests = []
-                    if followup and followup.parent:
-                        followup.validate_scope(device, config)
                     policy = plan_model.derive_policy(device, config)
                     plan = plan_model.build_plan(device, config, policy)
                     try:
@@ -928,8 +917,6 @@ def _run_main(argv=None, ui=None):
                               role="warning", target="%s | %s" % (device.path, device.serial or device.wwn or "unverified"),
                               next_command=["sudo", "/usr/local/bin/disktest"] + arguments)
                     return 2
-                if followup and followup.parent:
-                    followup.validate_scope(device, config)
                 plan_model.approve_plan(device, config, policy, plan)
                 ui.text("Approved: the reviewed procedure for this target.", role="strong", minimum="concise")
                 ui.record("Approved plan SHA256: " + config.approved_plan_digest + "\n", "debug")
@@ -997,9 +984,6 @@ def _run_main(argv=None, ui=None):
                         config.exceptions = []
                         config._classification_review = {}
                         config.brand = original_brand
-                        # A rejected selection drops the editable draft. Reapply
-                        # the linked review on every fresh selection.
-                        config._retry_parent = ""
                         for name, value in original_expected.items():
                             setattr(config, name, value)
                         runner, probe = new_target_runtime(config, ui)
@@ -1041,22 +1025,20 @@ def _run_main(argv=None, ui=None):
 
 def _main(argv=None):
     """Close all writers and actors before beginning each separate invocation."""
-    followup = None
     while True:
-        result = _attempt(argv, followup)
-        if not isinstance(result, completion_actions.Review):
+        result = _attempt(argv)
+        if not isinstance(result, completion_actions.NewTest):
             return result
-        followup, argv = result, list(result.arguments)
+        argv = list(result.arguments)
         if control_state.CONTROL_ACTIVE:
             control_state.CONTROL_MAILBOX = control_state.ControlMailbox()
 
 
-def _attempt(argv=None, followup=None):
+def _attempt(argv=None):
     """Finalize the current target's log after explicit session transitions."""
     log = journal_store.EvidenceLog()
     internal = journal_store.EvidenceLog(level='debug', role='internal-debug')
     ui = terminal_ui.UI(log=log, internal_log=internal)
-    ui.attempt_review = followup
     next_review = None
     code = 2
     pending = None

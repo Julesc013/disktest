@@ -71,19 +71,10 @@ class SmartSurface(unittest.TestCase):
         self.assertNotIn("long", out.skipped)
         self.assertIsNone(flow.runner.firmware_actor)
         self.assertTrue(flow.evidence.current_post())
-        flow.decision = {"decision_id": "d" * 64}
-        review = completion_actions.propose(flow, flow.runner, "change", "read")
-        self.assertEqual(review.unresolved, flow.decision["decision_id"])
-        device, config, runner, probe, ui = environment("sata-ssd", surface_action="read")
-        config._prior_firmware_failure = review.unresolved
-        config._retry_parent = review.parent
-        from disktest import plan_model
-        plan_model.approve_plan(device, config)
-        retry = execution_flow.Execution(device, config, runner, probe, ui)
-        retried = retry.execute()
-        self.assertEqual(retried.disposition, "hold")
-        self.assertTrue(retry.evidence.current_post())
-        self.assertIn("read", retried.completed)
+        self.assertTrue(out.unsuccessful_firmware)
+        self.assertIsNone(completion_actions.live_preview(flow, "read"))
+        self.assertIsNone(completion_actions.live_preview(flow, "long"))
+        self.assertEqual(flow.evidence.assess(flow.required_steps, flow.policy.profile).disposition, "hold")
 
     def test_selector_and_change_share_compact_actions(self):
         for profile, unavailable in (("unsupported-selftest", True), ("hpe-hdd", False)):
@@ -100,11 +91,12 @@ class SmartSurface(unittest.TestCase):
 
     def test_finish_full_replaces_only_the_requested_firmware_substitute(self):
         _, flow, runner, _ = complete("hpe-hdd", surface_action="smart-long")
-        flow.decision = {"decision_id": "e" * 64}
-        proposal = completion_actions.propose(flow, runner, "full")
-        self.assertEqual(proposal.choices["surface_action"], "read")
-        self.assertEqual(proposal.choices["surface_minimum"], "full")
-        self.assertFalse(proposal.apply(flow.device, models.Config()).allow_destructive)
+        delta, candidate, _, _ = completion_actions.live_preview(flow)
+        self.assertEqual(delta.run, ("read", "post"))
+        self.assertIn("long", delta.keep)
+        self.assertEqual(candidate.surface_action, "read")
+        self.assertEqual(candidate.surface_minimum, "fast")
+        self.assertFalse(candidate.approved_plan_digest)
 
     def test_sas_raw_progress_and_first_poll_survive_grouping(self):
         flow = execution_flow.Execution(*environment("sas-hdd", surface_action="smart-long"))

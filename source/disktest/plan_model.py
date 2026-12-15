@@ -726,13 +726,18 @@ def reviewed_rows(device, config, policy):
     return procedure.operations() if procedure else operation_states(device, config, policy)
 
 
+def classification_binding(device):
+    """Physical classification inputs absent from the serial/geometry identity."""
+    return (device.vendor, device.transport, device.rpm, device.protocol, device.firmware,
+            device.kernel_identity.get("vendor", ""), device.kernel_identity.get("model", ""))
+
+
 def plan_fingerprint(device, config, policy=None, steps=None):
     """Approval binds facts, policy, effects, parameters, backends and exact argv."""
     policy = policy or derive_policy(device, config)
     steps = build_plan(device, config, policy) if steps is None else steps
     material = {
-        "previous_decision": getattr(config, "_retry_parent", ""),
-        "unresolved_firmware": getattr(config, "_prior_firmware_failure", ""),
+        "classification": classification_binding(device),
         "version": version_module.VERSION, "identity": device.identity(), "scope": device.lock_key(),
         "geometry": device.block_geometry, "native_capacity": device.native_capacity,
         "ata_model_binding": device.ata_model_binding,

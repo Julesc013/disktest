@@ -1377,8 +1377,7 @@ def audit_settings(config, device, probe, ui, *, collect_order=False, start_at="
                     step = "brand"
                     continue
             break
-    if not config._retry_parent:
-        config.profile = "auto"
+    config.profile = "auto"
     if settings_module.job_scope(config) != previous_scope or (previously_audited and previous_identity !=
                                               (config.expect_id, config.expect_serial, config.expect_model)):
         config.job_check = "unknown"

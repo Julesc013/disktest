@@ -58,9 +58,13 @@ def inject(result, fault):
     result.stdout = json.dumps(obj)
 
 
-def exercise(*, first="", final=(), surface="skip", profile="sata-hdd", **settings):
+def exercise(*, first="", final=(), surface="skip", profile="sata-hdd", during="", fault="", **settings):
     class Reports(simulation.SimRunner):
         def command_finished(self, result, provenance):
+            if (during and during == getattr(self, "phase", "intake") and result.argv[:2] == ["smartctl", "--json=o"]
+                    and not getattr(self, "changed", False)):
+                self.changed = True
+                inject(result, fault)
             if (getattr(getattr(self, "flow", None), "active_step", None)
                     and self.flow.active_step.key == "post" and result.argv[:2] == ["smartctl", "--json=o"]):
                 if self.ui.presentation_purpose == "Final health read":
@@ -80,11 +84,20 @@ def exercise(*, first="", final=(), surface="skip", profile="sata-hdd", **settin
         admission.normalize_admission_findings(current)
         return current
 
+    class Order(execution_flow.Execution):
+        def refresh_partitions(self):
+            self.runner.phase = self.active_step.key
+            try:
+                return super().refresh_partitions()
+            finally:
+                self.runner.phase = ""
+
     offers = []
     with patch.object(simulation.SimProbe, "_discover", discover), patch(
             "subprocess.Popen", side_effect=AssertionError("unexpected native command")):
-        flow = execution_flow.Execution(*environment(profile, Reports, surface_action=surface, **settings))
+        flow = Order(*environment(profile, Reports, surface_action=surface, **settings))
         runner = flow.runner
+        runner.phase = ""
         runner.flow, runner.reports, runner.injected = flow, [], False
         dispatch = flow.recovery.dispatch
 
@@ -97,9 +110,44 @@ def exercise(*, first="", final=(), surface="skip", profile="sata-hdd", **settin
 
         with patch.object(flow.recovery, "dispatch", collect), patch.object(completion_actions, "review_live", preview):
             out = flow.execute()
+        if during:
+            assert runner.changed
         if first:
             assert runner.injected
         return out, flow, any(offers)
+
+
+class DiscoveryEvidence(unittest.TestCase):
+    def test_disappearing_attributable_defect_at_intake_still_blocks_writes(self):
+        out, flow, offer = exercise(during="intake", fault="pending")
+        self.assertEqual(out.disposition, "fail-drive")
+        self.assertFalse(out.mutation_attempted or offer or out.internal_errors)
+        self.assertFalse(any(a[0] in ("parted", "mkfs.ext4") or a[0] == "fio" and any(
+            arg.startswith("--filename=") for arg in a) for a in flow.runner.history))
+
+    def test_partition_refresh_cannot_drop_health_or_activity(self):
+        for key in ("prepare", "teardown"):
+            for fault in ("health", "pending", "crc", "diagnostic", "active", "health-identity"):
+                with self.subTest(key=key, fault=fault):
+                    out, flow, offer = exercise(during=key, fault=fault)
+                    self.assertFalse(out.disposition.startswith("pass") or offer or out.internal_errors)
+                    if fault in ("pending", "health"):
+                        self.assertTrue(out.media_failed)
+                    elif fault == "crc":
+                        self.assertTrue(out.path_fault)
+                    elif fault in ("active", "health-identity"):
+                        self.assertTrue(out.stopped_unsafe)
+                        self.assertFalse(out.media_failed)
+                    self.assertNotIn("tail", out.completed)
+                    if key == "prepare":
+                        self.assertFalse(any(a[0] == "mkfs.ext4" or a[0] == "fio" and any(
+                            arg.startswith("--filename=") for arg in a) for a in flow.runner.history))
+
+    def test_warm_refresh_and_historical_rows_do_not_grant_or_remove_credit(self):
+        for fault in ("warm", "history"):
+            out, flow, offer = exercise(during="prepare", fault=fault)
+            self.assertEqual(out.disposition, "pass-fast")
+            self.assertTrue(offer and flow.evidence.current_post())
 
 
 class PairedReports(unittest.TestCase):

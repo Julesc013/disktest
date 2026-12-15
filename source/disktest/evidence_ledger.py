@@ -1352,6 +1352,36 @@ class EvidenceLedger:
                 and self.command_record(row["evidence"])["command_id"] == source
                 for row, source in zip(rows, ids)))
 
+    def _initial_health_restriction(self, reviewed, notices):
+        """Explain a refusal before testing only from two owned reports and a settled post."""
+        rows, out = self.open_findings(), self.outcome
+        if (len(rows) != 1 or rows[0]["category"] != "health-admission" or rows[0]["step"] != "setup"
+                or not reviewed or not self.strict or self._effects or out.partial_io_unknown or out.mutation_attempted
+                or self.runner.active or self.runner.internal_actor or self.runner.firmware_actor
+                or set(self._stages) != {"post"} or not self.current_post() or not out.stage_results
+                or any(row["key"] != "post" and (row["attempted"] or row["status"] != "NOT RUN")
+                       for row in out.stage_results)):
+            return False
+        problem = rows[0]
+        pair = [problem["evidence"].get("intake_command_id")] + problem["source_observation_ids"]
+        if len(pair) != 2 or pair[0] == pair[1]:
+            return False
+        try:
+            intake, current = (self.runner.terminal_source(i) for i in pair)
+            earlier, later = (self.source(r)["provenance"] for r in (intake, current))
+            if (later != problem["evidence"].get("provenance")
+                    or earlier["finished_monotonic"] > later["started_monotonic"]
+                    or any(Path(r.argv[0]).name != "smartctl" or "--json=o" not in r.argv for r in (intake, current))):
+                return False
+            first, second = (disk_health.smart_response(r) for r in (intake, current))
+        except runtime_errors.CheckError:
+            return False
+        before, after = map(health_observation.decode_health, (first, second))
+        failures, warnings = disk_health.compare_health(before, after)
+        if failures or list(notices) != list(warnings) + [problem["summary"]]:
+            return False
+        return bool(warnings or command_output.current_smart_conflict(second, current, ()))
+
     def _start_health_restriction(self):
         """Require the actual conflicting start, settled test and current post."""
         rows = self.open_findings()
@@ -1447,6 +1477,8 @@ class EvidenceLedger:
             dispute = self._only_read_dispute(missing, blocking_notices) or ""
             if dispute:
                 verdict, disposition = "HOLD — READ CAUSE UNRESOLVED", "hold"
+            elif self._initial_health_restriction(reviewed, blocking_notices):
+                verdict, disposition = "BLOCKED — INITIAL HEALTH EVIDENCE REQUIRES REVIEW", "blocked-requirements"
             elif self._start_health_restriction():
                 verdict, disposition = "BLOCKED — CURRENT FIRMWARE HEALTH WARNING", "blocked-requirements"
             elif self._explained_restrictions(reviewed, missing, blocking_notices, telemetry_limits):

@@ -113,6 +113,17 @@ class Workflow(unittest.TestCase):
         self.assertFalse(out.disposition.startswith("pass") or out.media_failed)
         self.assertTrue(flow._topology_pending)
 
+    def test_cancelled_first_read_never_established_readback(self):
+        flow = execution_flow.Execution(*environment("cancel"))
+        out = flow.execute()
+        self.assertEqual(out.disposition, "interrupted")
+        # Sample bytes cannot supply the missing full logical read.
+        self.assertNotIn('read', out.completed)
+        self.assertFalse(flow.evidence.stage_current_ranges('read', 'read'))
+        description = reporting.readback_description(out, flow.device, flow.required_steps)
+        self.assertTrue(description.startswith("not established"), description)
+        self.assertNotIn("not selected", description)
+
     def test_clean_order_still_completes_every_selected_operation(self):
         out, flow, wipes = self.run_order("healthy")
         self.assertEqual(len(wipes), 2)

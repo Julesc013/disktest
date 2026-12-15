@@ -199,7 +199,8 @@ def result_guidance(device, config, policy, outcome, command_result=None, *, sim
              for row in outcome.stage_results):
         action = "Inspect the current firmware activity and latest self-test history before approving another workload."
     elif missing:
-        action = "Resolve the reported blocker on the approved bench, then complete the %s missing required checks." % len(missing)
+        remaining = "the missing required check" if len(missing) == 1 else "the %s missing required checks" % len(missing)
+        action = "Resolve the reported blocker on the approved bench, then complete %s." % remaining
     else:
         action = "Give the recorded findings to the workshop owner for acceptance review before releasing this drive."
     title = ("STOP — Testing stopped: target safety needs attention" if disposition == "stopped-unsafe" else

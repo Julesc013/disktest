@@ -3312,7 +3312,11 @@ class Execution:
         # the human conclusion as well as the compact, verified timeline.
         with self.ui.detail_level('concise'):
             self._summary_details(assessment, reason, details=details)
-        facts = [('Changes', changes), ('Coverage', '%s unique bytes read; %s written; %s compared; %s persisted' %
+        # Front and tail samples can cover the same addresses as a failed
+        # traversal. Keep the aggregate and the cycle's proof distinguishable.
+        has_gap = any(s["reason"] == "unverified intervals" for s in out.surface.values())
+        coverage = 'Coverage across all steps' if has_gap else 'Coverage'
+        facts = [('Changes', changes), (coverage, '%s unique bytes read; %s written; %s compared; %s persisted' %
                   tuple(format(value, ',') for value in (out.read_bytes, out.written_bytes, out.compared_bytes, out.persisted_bytes))),
                  ('Full readback', reporting.readback_description(out, self.device, self.required_steps))]
         for stage, status in out.surface.items():
@@ -3325,6 +3329,11 @@ class Execution:
                     count, status["active_seconds"], status["reason"] or "interrupted")
             prefix = "FULL • " if assessment.disposition == "pass" and status["completed"] else ""
             facts.append(("Surface " + stage, prefix + details_text))
+            if status["reason"] == "unverified intervals":
+                planned, credited = status["planned_bytes"], status["cycle_bytes"]
+                if 0 <= credited < planned:
+                    facts.append(("%s cycle %d" % (stage.capitalize(), status["cycle"]),
+                                  f"{credited:,} of {planned:,} bytes credited • {planned - credited:,} bytes unverified"))
         if missing:
             brief = '; '.join(missing[:3])
             if len(missing) > 3:

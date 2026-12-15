@@ -1,5 +1,7 @@
 # DiskTest development instructions
 
+**RC13 in development. RC12 acceptance suspended.** Read the [paired SMART and retry witnesses](docs/0.9.0/rc13/README.md) and current checkpoint. Preserve delivered bytes and history. No RC13 publication or physical action is authorised by this engineering work.
+
 Read CONTRIBUTING.md and docs/WORK_0.9.0.md before editing. The latter is the current development and interrupted-session recovery checkpoint. Inspect actual branch, HEAD, status and remote refs; preserve intervening work.
 
 **RC12 published for supervised evaluation, 16 December 2026 AEDT.** Preserve the [delivery receipts](docs/0.9.0/rc12/receipts/publication-08935e5/README.md). Keep unattended testing and stable promotion on hold pending field and endurance evidence. RC11 is published and failed workshop acceptance. Read the [RC12 contract](docs/0.9.0/rc12/README.md) and current checkpoint first. Preserve the released source and receipts. The same-job Retry, pause retention and terminal rules there supersede incompatible RC10 and RC11 behaviour for new work. Preserve their protections and regression coverage. Historical publication instructions apply only to their named releases. Keep private evidence out of public fixtures.

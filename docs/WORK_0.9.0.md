@@ -1,5 +1,9 @@
 # DiskTest 0.9.0 development and crash-recovery checkpoint
 
+## 16 December 2026 AEDT — RC13 control review opened
+
+Started from clean remote dev `66c02fd87aa9de27f973a9a00af25caeabccf5e4`. The released RC12 CLI validation passed 51/51. Read the [new negative cases](0.9.0/rc13/README.md) before relying on any pass. Reproduce with `PYTHONPATH=source:tests:tools:. python3 -B -m unittest test_rc13_observations` as soon as the failing witnesses land on `work/rc13/one-procedure`. Fix evidence retention before considering broader changes. Only pushes to dev run Verify. The candidate workflow listens on a different ref. Preserve main, stable and release receipts.
+
 Start with the [release checklist](../TODO.md) and [current qualification status](0.9.0/QUALIFICATION-STATUS.md). Fetch `origin/dev`, check for newer commits and preserve any unfinished work before editing. The [earlier work log](WORK_0.9.0_HISTORY.md) records the original investigations, source moves, installation changes and previous release decisions.
 
 ## 16 December 2026 AEDT — RC12 published for supervised evaluation

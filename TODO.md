@@ -1,5 +1,7 @@
 # DiskTest release checklist
 
+**RC13 in development · RC12 acceptance suspended.** Read the [false PASS reproductions and corrective design](docs/0.9.0/rc13/README.md) before testing or relying on prior results.
+
 **[RC12 is published for supervised evaluation](docs/0.9.0/rc12/receipts/publication-08935e5/README.md).** Keep unattended use and stable promotion on hold. The [RC11 publication](docs/0.9.0/rc11/receipts/publication-0af9947/README.md) remains frozen after failed field acceptance. Start with the [operator guides](docs/README.md) and [RC12 requirements](docs/0.9.0/rc12/README.md).
 
 [RC11 requirements](docs/0.9.0/rc11/README.md) · [RC10 acceptance register](docs/0.9.0/rc10/README.md#acceptance-register) · [Latest checkpoint](docs/WORK_0.9.0.md) · [Qualification status](docs/0.9.0/QUALIFICATION-STATUS.md) · [Release sequence](docs/0.9.0/rc10/IMPLEMENTATION-AND-DELIVERY.md#k-decision-and-exact-publication-sequence)

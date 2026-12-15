@@ -1,0 +1,23 @@
+# One DiskTest procedure · RC13 engineering decision
+
+**16 December 2026 AEDT. Suspend acceptance on RC12.** Preserve both the exact delivered build and any full Debug journals. Set aside earlier passes pending review. A simulated drive produced a failing health report followed by a healthy report during the final check. RC12 printed the failure and returned PASS. This affected both FAST and FULL. It does not prove a physical drive was misclassified. RC13 is development work. This record grants no physical or release approval.
+
+## Reasons to change the design
+
+The package at `08935e5118e73eed58fedba7ead2b222895d0c62` passed the existing 51 synthetic CLI scenarios again. Eight simulated generic fixtures with Skip and FAST allowed reached first-attempt FAST. All eight corresponding FULL-required controls withheld approval. Those tests did not ask what happens when only the first of two current reports changes.
+
+Two independent reviews found these falsifiable defects. Reproduce against the frozen source or its runtime-identical development successor `66c02fd87aa9de27f973a9a00af25caeabccf5e4`. Only the device and its responses are simulated.
+
+| Intervention | Released behaviour | Required invariant |
+| --- | --- | --- |
+| First post report fails, second healthy | PASS, including a live Retry offer | An attributable rejection survives any later healthy report and cannot reopen workload. |
+| Four pending sectors in only the first post report | FAST | Keep baseline, source, counter change and final observation. |
+| New ATA CRC count in only the first report | FAST | Retain a connection finding separately from media health. |
+| Different serial on either report | Safe stop | Never charge one drive for another drive's response. |
+| Two settled empty deadlines on the final read with the default budget | HOLD before the third query. Retaining the first result externally changes it to FAST. | The route owns its original evidence until it ends. Object lifetime cannot choose the result. |
+
+## Scope
+
+Replace the control logic in measurable slices. Retain the operation catalogue, coverage ledger, typed evidence, operator approvals, proof checks and guarded command execution. There is one workflow selector. Evidence from a recheck is just as real as evidence from a command labelled final. Keep the last current observation separately from the cumulative findings. Recheck a settled missing observation under the same authority. Reconcile an uncertain effect before repeating work. Refuse changed identity, a live conflicting actor or missing custody. Re-enter the same outstanding obligation after a bounded recovery. Retain reason, time, evidence and next permitted action whenever completion remains impossible.
+
+Start with the paired observations and lifetime defects. Then consolidate the common attempt boundary and measure it against actual executions. A green ordinary run cannot close any of these cases. Each needs a failing witness before implementation, independent controls and a replay against the integrated build. Keep the [RC12 evaluation record](../rc12/receipts/publication-08935e5/README.md) immutable.

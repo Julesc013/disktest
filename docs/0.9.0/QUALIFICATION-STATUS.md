@@ -1,5 +1,9 @@
 # DiskTest 0.9.0 candidate qualification status
 
+## RC12 acceptance suspended · 16 December 2026 AEDT
+
+Independent synthetic replays found [a false PASS on FAST and FULL](rc13/README.md). Neither class of result from that release is sufficient for sign-off. Retain existing reports for review. No physical misclassification has been established.
+
 ## RC12 supervised evaluation · 16 December 2026 AEDT
 
 [Release and independent download checks](rc12/receipts/publication-08935e5/README.md) passed on `08935e51`. Six independent reviewers covered the nine software gates. All four payloads and the three verification assets were checked. This qualifies controlled software evaluation only. No physical drive, unattended session, operator acceptance or stable approval was obtained. [Outstanding work](../../TODO.md#rc12-execution-and-acceptance) includes failed prerequisites, uncertain effects, restart, measured endurance and field evaluation.

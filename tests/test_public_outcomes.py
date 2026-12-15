@@ -6,6 +6,17 @@ from support.workflow import session
 
 
 class PublicOutcomeTests(unittest.TestCase):
+    def test_ordinary_session_restrictions_are_not_software_failures(self):
+        for name, label, code in (("usb-limited", "BLOCKED", 3), ("crc-error", "BLOCKED", 3),
+                                  ("cancel", "INCOMPLETE", 130)):
+            with self.subTest(name=name):
+                outcome, _, screen, _ = session(name)
+                self.assertEqual(outcome.assessment.public_verdict.value, label)
+                self.assertEqual(result_model.outcome_exit(outcome), code)
+                self.assertFalse(outcome.assessment.pass_category)
+                self.assertFalse(outcome.assessment.drive_fault_confirmed)
+                self.assertNotIn("DISKTEST ERROR", screen)
+
     def test_exact_terminal_vocabulary(self):
         self.assertEqual({item.value for item in result_model.Verdict},
                          {"PASS", "PASS · FAST", "FAIL", "HOLD", "STOP", "DISKTEST ERROR"})

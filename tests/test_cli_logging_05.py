@@ -111,7 +111,27 @@ class LoggingCLITests(unittest.TestCase):
         evidence = files[0].read_text()
         self.assertIn("Available diagnostics and testing restrictions", evidence)
         self.assertIn("Permission denied", evidence)
-        self.assertIn("DISKTEST ERROR", evidence)
+        self.assertIn("CANCELLED", evidence)
+        self.assertIn("CANCELLED", screen)
+        self.assertNotIn("DISKTEST ERROR", evidence + screen + errors)
+        self.assertFalse(any(r.payload_mutations for r in runners))
+
+    def test_accepted_information_collection_cannot_qualify_a_drive(self):
+        with mock.patch.dict(os.environ, {"XDG_STATE_HOME": str(self.base / "state")}):
+            code, screen, errors, prompts, runners = self.invoke(
+                ["--simulate", "nvme-permission-denied", "--interactive", "--no-log"],
+                lambda prompt: "yes" if prompt.startswith("Collect these diagnostics") else "")
+        self.assertTrue(any(p.startswith("Collect these diagnostics") for p in prompts))
+        self.assertEqual(code, 4, (screen + errors)[-700:])
+        self.assertIn("DIAGNOSTICS COMPLETE", screen)
+        self.assertNotIn("DISKTEST ERROR", screen + errors)
+        self.assertFalse(any(r.payload_mutations for r in runners))
+        self.assertEqual(screen.count("Decision ID:"), 1)
+        import json
+        receipt, = self.base.rglob("*.job.decision.json")
+        result = json.loads(receipt.read_text())["result"]
+        self.assertEqual(result["verdict"], "DIAGNOSTICS COMPLETE")
+        self.assertEqual(result["exit_code"], 4)
         self.assertIn("Not started", evidence)
         self.assertIn(b'"exit_status": 4', stream_bytes(files[0]))
         self.assertFalse(runners[0].payload_mutations)

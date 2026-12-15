@@ -2,7 +2,7 @@
 
 **Design revision 1 · 15 December 2026 AEDT · Planning only.** The [released RC11](../rc11/receipts/publication-0af9947/README.md) failed workshop acceptance. No drive in the observed pilot qualified. Keep RC11 out of unattended qualification. The [operator guide](../../SURFACE.md) describes the shipped behaviour. This plan describes the proposed successor. No RC12 implementation, qualification, publication or device authority is implied.
 
-[Operator experience and outcomes](INTERACTION.md) · [Coordinator and crash recovery](EXECUTION.md) · [All fourteen operations](OPERATIONS.md)
+[Operator experience and outcomes](INTERACTION.md) · [Coordinator and crash recovery](EXECUTION.md) · [All fourteen operations](OPERATIONS.md) · [Acceptance cases](ACCEPTANCE.md) · [Inherited requirements](TRACEABILITY.csv)
 
 ## What a technician should experience
 
@@ -37,7 +37,7 @@ Revisit this choice if a second scheduler is needed to complete the first demons
 
 ## Which requirements govern
 
-For future work this revision supersedes conflicting behaviour in [RC10](../rc10/README.md), [RC11 revision 3 and `6](../rc11/README.md) and the shipped guides. Preserve those documents as historical and product references. Keep the stricter device, policy, custody, verification and delivery constraints. The [development checkpoint](../../WORK_0.9.0.md) records progress. A later change must name the rule it replaces, explain why, and change the independent acceptance example in the same review.
+For future work this revision supersedes conflicting behaviour in [RC10](../rc10/README.md), [RC11 revision 3 and section 6](../rc11/README.md) and the shipped guides. Preserve those documents as historical and product references. Keep the stricter device, policy, custody, verification and delivery constraints. The [development checkpoint](../../WORK_0.9.0.md) records progress. A later change must name the rule it replaces, explain why, and change the independent acceptance example in the same review.
 
 | ID | Binding decision for RC12 |
 | --- | --- |

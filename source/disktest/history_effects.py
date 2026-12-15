@@ -4,6 +4,7 @@ A command terminal settles the host worker. It cannot also settle persistence,
 metadata predicates or an autonomous self-test. This reader has no dispatcher.
 """
 from pathlib import Path
+import re
 from types import SimpleNamespace
 
 from . import command_contracts, completion_checks, runtime_errors, surface_recovery
@@ -25,16 +26,38 @@ def _effect(argv):
         return "unclassified"
 
 
+def _generations(payload, logical):
+    """Require a complete, ordered partition of the receipt's byte range."""
+    start, end = payload["range_start"], payload["range_start"] + payload["range_bytes"]
+    generations = payload.get("content_generations")
+    if not isinstance(generations, list) or not generations:
+        raise runtime_errors.CheckError("Missing historical content generations")
+    minimum = int(payload["kind"] in ("write", "persist", "deallocate"))
+    for part in generations:
+        if (not isinstance(part, list) or len(part) != 3 or any(type(x) is not int for x in part)
+                or part[0] != start or not start < part[1] <= end or part[1] % logical or part[2] < minimum):
+            raise runtime_errors.CheckError("Historical generation differs from its range")
+        start = part[1]
+    if start != end:
+        raise runtime_errors.CheckError("Historical generation leaves an uncovered interval")
+    return generations
+
+
 class EffectReview:
-    """Keep unresolved intents and write-to-persistence links only."""
+    """Retain unresolved effects and candidate command links for the active step."""
 
     def __init__(self, target):
         self.target = target
         self.pending = {}
         self.writes = {}
         self.barriers = {}
+        self.operations = {}
+        self.findings = {}
+        self.gpt = {}
+        self.persisted = None
         self.sequence = 0
-        self.protocol = SimpleNamespace(**{k: target.get(k) for k in ("protocol", "controller", "nsid", "sg")})
+        self.protocol = SimpleNamespace(**{k: target.get(k) for k in
+                                      ("protocol", "controller", "nsid", "sg", "path", "logical", "size")})
         self.child = None
 
     def _potential_range(self, kind, native):
@@ -55,9 +78,12 @@ class EffectReview:
     def intent(self, key, step, argv, epoch):
         self.sequence += 1
         kind = _effect(argv)
+        if kind != "observe" or argv[0] in ("dd", "fio"):
+            self.operations[key] = (step, argv, epoch, self.sequence, set())
         if kind == "observe":
-            if self.writes and argv[0] in ("blockdev", "hdparm", "sg_sync", "nvme"):
-                self.barriers[key] = self.sequence, step, argv
+            if (self.writes or step in ("prepare", "discard")) and argv[0] in (
+                    "blockdev", "hdparm", "sg_sync", "nvme"):
+                self.barriers[key] = [self.sequence, step, argv, None, epoch]
             return
         native = (surface_recovery.checked_extent(argv, self.target["logical"])
                   if kind == "payload-write" else None)
@@ -68,60 +94,176 @@ class EffectReview:
                                  length=native.length if native else None)
 
     def advance(self, key, phase, payload):
+        if phase == "settled":
+            self.sequence += 1
+            if key in self.barriers:
+                self.barriers[key][3] = self.sequence
         effect = self.pending.get(key)
         if effect is None:
             return
         if phase == "settled" and payload["actor_state"] == "not-launched":
-            del self.pending[key]
+            self._retire(key)
         else:
             effect["phase"] = phase
+            if phase == "settled":
+                step, argv, epoch, _, uses = self.operations[key]
+                self.operations[key] = step, argv, epoch, self.sequence, uses
+
+    def _retire(self, key):
+        del self.pending[key]
+        del self.operations[key]
+
+    def _barrier_pair(self, sources, step, epoch, after, scope):
+        if (not isinstance(sources, list) or len(sources) != 2 or sources[0] == sources[1]
+                or any(key not in self.barriers for key in sources)):
+            raise runtime_errors.CheckError("Recorded persistence lacks its barrier pair")
+        first, last = (self.barriers.pop(source) for source in sources)
+        if (not first[3] or not last[3] or not after < first[0] < first[3] < last[0] < last[3]
+                or any(row[1] != step or row[4] != epoch for row in (first, last))):
+            raise runtime_errors.CheckError("Recorded persistence barriers are out of order or scope")
+        completion_checks.validate_barrier_commands([first[2], last[2]], scope, self.protocol)
+
+    def _scope(self, scope):
+        path = self.target.get("path")
+        if scope["endpoint"] == path:
+            bounds = 0, self.target["size"]
+        elif self.child and scope["endpoint"] == self.child["path"]:
+            bounds = self.child["start"], self.child["size"]
+        else:
+            raise runtime_errors.CheckError("Historical proof has no matching measured endpoint")
+        if scope["parent_endpoint"] != path or (scope["base_offset"], scope["extent"]) != bounds:
+            raise runtime_errors.CheckError("Historical endpoint differs from its recorded parent or child")
 
     def coverage(self, payload):
         """A write remains disputed until its own dependent persistence record."""
-        step, kind = payload["step"], payload["kind"]
+        step, kind, epoch = payload["step"], payload["kind"], payload["target_epoch"]
         sources, scope = payload["source_observation_ids"], payload["scope"]
-        if kind == "write":
-            key = sources[0]
-            row = self.pending.get(key)
-            if len(sources) != 1 or not row or row["effect"] != "payload-write":
-                raise runtime_errors.CheckError("Recorded write lacks its unique command intent")
-            if (row["phase"] != "settled" or row["step"] != step
-                    or row["target_epoch"] != payload["target_epoch"]
-                    or row["endpoint"] != scope["endpoint"]
-                    or row["offset"] != payload["range_start"] - scope["base_offset"]
-                    or row["length"] != payload["range_bytes"]):
-                raise runtime_errors.CheckError("Recorded write differs from its exact command intent")
-            row["phase"] = "written"
-            self.writes[payload["id"]] = key, scope, self.sequence, payload.get("content_generations")
-        elif kind == "persist":
-            dependencies = payload["dependencies"]
-            if (len(dependencies) != 1 or dependencies[0] not in self.writes or len(sources) != 2
-                    or any(source not in self.barriers for source in sources)):
-                raise runtime_errors.CheckError("Recorded persistence lacks its write and barrier pair")
-            key, original, sequence, generations = self.writes.pop(dependencies[0])
-            first, last = (self.barriers.pop(source) for source in sources)
-            if (scope != original or not sequence < first[0] < last[0] or first[1] != step or last[1] != step
-                    or payload.get("content_generations") != generations):
+        dependencies = payload["dependencies"]
+        self._scope(scope)
+        generations = _generations(payload, self.target["logical"])
+        if kind == "persist":
+            if len(dependencies) != 1 or dependencies[0] not in self.writes:
+                raise runtime_errors.CheckError("Recorded persistence lacks its write")
+            key, original, sequence, expected = self.writes.pop(dependencies[0])
+            if (scope != original or generations != expected
+                    or payload.get("predicate") != "accepted-write-and-device-barriers"):
                 raise runtime_errors.CheckError("Recorded persistence differs from the ordered write scope")
-            completion_checks.validate_barrier_commands([first[2], last[2]], scope, self.protocol)
-            del self.pending[key]
+            self._barrier_pair(sources, step, epoch, sequence, scope)
+            self.persisted = key, self.operations[key]
+            self._retire(key)
             if not self.writes:
                 self.barriers.clear()
+            return
+        key = sources[0]
+        if key not in self.operations or len(sources) != (3 if kind == "deallocate" else 1):
+            raise runtime_errors.CheckError("Recorded data proof lacks its unique native command")
+        operation, argv, target, sequence, uses = self.operations[key]
+        if operation != step or target != epoch or kind in uses:
+            raise runtime_errors.CheckError("Recorded data proof reuses or changes a native operation")
+        start, length = payload["range_start"], payload["range_bytes"]
+        if kind == "deallocate":
+            if (step != "discard" or payload.get("predicate") != "explicit-deallocation-and-device-barriers"
+                    or argv != ["blkdiscard", "--verbose", "--offset", str(start), "--length",
+                                str(length), scope["endpoint"]]):
+                raise runtime_errors.CheckError("Recorded discard differs from its effect")
+            self._barrier_pair(sources[1:], step, epoch, sequence, scope)
+            self._retire(key)
+            return
+        predicate = completion_checks.data_predicate(argv, kind, start, length, scope, self.protocol, step)
+        if predicate != payload.get("predicate"):
+            raise runtime_errors.CheckError("Recorded data predicate differs from its native command")
+        uses.add(kind)
+        if kind == "write":
+            row = self.pending.get(key)
+            if not row or row["effect"] != "payload-write" or row["phase"] != "settled":
+                raise runtime_errors.CheckError("Recorded write lacks its settled intent")
+            row["phase"] = "written"
+            self.writes[payload["id"]] = key, scope, self.sequence, generations
+        elif predicate == "dd-exact-read" or predicate == "fio-exact-read" or (
+                predicate == "fio-zero-pattern-readback" and uses == {"read", "compare"}):
+            del self.operations[key]
+
+    def finding(self, kind, payload, successful):
+        """Keep the original unsettled effect until a specific remedy closes it."""
+        if kind == "finding.created":
+            ids = payload.get("source_observation_ids", [])
+            if len(ids) != 1 or ids[0] not in self.pending or ids[0] in successful:
+                return
+            key = ids[0]
+            step, argv, epoch, settled, _ = self.operations[key]
+            if (self.pending[key]["phase"] == "settled" and payload.get("step") == step
+                    and payload.get("target_epoch") == epoch and payload.get("evidence", {}).get("argv") == argv):
+                self.findings[payload["id"]] = (key, payload.get("category"))
+            return
+        transition = payload.get("transition", {})
+        identifier = payload.get("finding_id")
+        if transition.get("state") != "resolved" or identifier not in self.findings:
+            return
+        key, category = self.findings.pop(identifier)
+        if key not in self.pending:
+            return
+        step, argv, epoch, settled, _ = self.operations[key]
+        proof = transition.get("evidence", {})
+        remedy = proof.get("remedy")
+        if payload.get("target_epoch") != epoch:
+            return
+        if (remedy == "settled-surface-resume" and category == "surface-interruption"
+                and self.pending[key]["effect"] == "payload-write" and self.persisted):
+            replacement, (stage, actual, target, finished, _) = self.persisted
+            if (proof.get("provenance", {}).get("command_id") == replacement and finished > settled
+                    and stage == step and target == epoch and proof.get("argv") == actual
+                    and surface_recovery.allowed_resume(argv, actual, self.protocol)):
+                self._retire(key)
+                self.persisted = None
+        elif (remedy == "gpt-observed" and category == "timeout" and step == "prepare"
+              and argv[:3] == ["parted", "--script", self.protocol.path] and proof.get("failed") == key):
+            barriers = proof.get("barriers", [])
+            if (proof.get("capacity") != self.protocol.size or proof.get("sector") != self.protocol.logical
+                    or type(proof.get("generation")) is not int or proof["generation"] <= 0
+                    or not re.fullmatch("[0-9a-f]{64}", str(proof.get("media_sha256")))
+                    or not re.fullmatch("[0-9a-f]{32}", str(proof.get("disk_id")))
+                    or not all(source in successful for source in barriers)):
+                raise runtime_errors.CheckError("Incomplete historical GPT observation")
+            self._barrier_pair(barriers, step, epoch, settled,
+                               dict(endpoint=self.protocol.path, parent_endpoint=self.protocol.path))
+            self.gpt[key] = proof
 
     def stage(self, payload, successful):
         if payload.get("limited") is not False or payload.get("target_epoch") != self.target["epoch"]:
             return
-        step = payload.get("step")
+        step, details = payload.get("step"), payload.get("details")
+        sources = payload.get("source_observation_ids", ())
+        if (step not in completion_checks.STAGE_PREDICATES
+                or payload.get("predicate") != completion_checks.STAGE_PREDICATES[step]
+                or not isinstance(details, dict)):
+            raise runtime_errors.CheckError("Historical stage lacks its required evidence predicate")
         if step == "prepare":
-            child = payload.get("details", {}).get("child")
-            if (isinstance(child, dict) and type(child.get("start")) is int and type(child.get("size")) is int
-                    and 0 <= child["start"] < child["start"] + child["size"] <= self.target["size"]):
-                self.child = child
+            child = details.get("child")
+            if (not isinstance(child, dict) or type(child.get("start")) is not int
+                    or type(child.get("size")) is not int or not isinstance(child.get("path"), str)
+                    or not child["path"] or child["path"] == self.protocol.path
+                    or not 0 <= child["start"] < child["start"] + child["size"] <= self.target["size"]):
+                raise runtime_errors.CheckError("Historical scratch topology is incomplete")
+            self.child = child
+            for proof in details.get("reconciled_gpt", ()):
+                key = proof.get("failed")
+                if self.gpt.get(key) != proof or not set(proof["barriers"]) <= set(sources):
+                    raise runtime_errors.CheckError("GPT stage is not backed by its recorded observation")
+                argv = self.operations[key][1]
+                expected = [child["start"], child["size"]] if "mkpart" in argv else []
+                if (proof.get("scratch") != expected or (not expected and argv[3:] != ["mklabel", "gpt"])
+                        or expected and argv[-2:] != [str(expected[0]) + "B", str(sum(expected)-1) + "B"]):
+                    raise runtime_errors.CheckError("GPT proof differs from its child extent")
+                self._retire(key)
+                del self.gpt[key]
         elif step == "teardown":
             self.child = None
-        for key in payload.get("source_observation_ids", ()):
+        for key in sources:
             row = self.pending.get(key)
             if (row and row["step"] == step and row["phase"] == "settled" and key in successful
                     and row["target_epoch"] == payload["target_epoch"]
-                    and row["effect"] in ("metadata", "firmware", "device-state", "deallocate")):
-                del self.pending[key]
+                    and row["effect"] in ("metadata", "firmware", "device-state")):
+                self._retire(key)
+        self.operations = {key: op for key, op in self.operations.items() if key in self.pending}
+        self.barriers.clear()
+        self.persisted = None

@@ -11,6 +11,14 @@ from . import runtime_errors
 from . import surface_recovery
 
 
+STAGE_PREDICATES = {"baseline": "diagnostics-retained",
+    "post": "health-delta-assessed", "short": "fresh-firmware-result", "long": "fresh-firmware-result",
+    "prepare": "scratch-topology-verified", "filesystem": "filesystem-checked",
+    "teardown": "cleanup-observed", "front": "sample-integrity", "tail": "sample-integrity",
+    "zero": "full-write-persisted", "compare": "full-expected-data-comparison", "read": "full-host-read",
+    "discard": "deallocation-completed", "remove": "local-detach-observed"}
+
+
 def verify_subdivision(start, length, logical, attempts):
     if _failed_leaf(start, length, logical, attempts):
         raise runtime_errors.CheckError("An unresolved logical block remains")
@@ -176,8 +184,23 @@ def validate_range_completion(kind, start, length, sources, scope, target, step=
         return "explicit-deallocation-and-device-barriers"
     if len(sources) != 1:
         raise runtime_errors.CheckError("A host data range needs one exact workload result")
-    result, endpoint = sources[0], scope["endpoint"]
-    argv, name = result.argv, Path(result.argv[0]).name
+    result = sources[0]
+    predicate = data_predicate(result.argv, kind, start, length, scope, target, step)
+    if predicate.startswith("fio-"):
+        mode = surface_recovery.extent(result.argv, target.logical).mode
+        command_builders.fio_coverage(command_output.parse_fio_result(result), length, mode)
+    elif command_output.dd_transfer_count(result, length) != length:
+        raise runtime_errors.CheckError("dd terminal output does not establish the claimed exact range")
+    return predicate
+
+
+def data_predicate(argv, kind, start, length, scope, target, step):
+    """Bind the exact command geometry for both live and historical checks.
+
+    Only live completion may additionally validate the terminal output and
+    award runtime credit. Replaying an argument vector cannot do either.
+    """
+    endpoint, name = scope["endpoint"], Path(argv[0]).name
     options = {item.split("=", 1)[0].lstrip("-"): item.split("=", 1)[1] for item in argv[1:] if "=" in item}
     if name == "fio":
         extent = surface_recovery.checked_extent(argv, target.logical)
@@ -194,8 +217,6 @@ def validate_range_completion(kind, start, length, sources, scope, target, step=
                 step == "compare" and mode != "compare" or step == "zero" and mode != "compare" or
                 expected_sample and mode != "sample"):
             raise runtime_errors.CheckError("fio result does not describe the claimed range or evidence kind/pattern")
-        data = command_output.parse_fio_result(result)
-        command_builders.fio_coverage(data, length, mode)
         return {"sample": "fio-crc32c-write-and-readback", "compare": "fio-zero-pattern-readback", "read": "fio-exact-read"}[mode]
     if name != "dd" or kind not in ("read", "write"):
         raise runtime_errors.CheckError("No data completion predicate for this command or range")
@@ -204,8 +225,6 @@ def validate_range_completion(kind, start, length, sources, scope, target, step=
             extent.endpoint != endpoint or extent.offset != start - scope["base_offset"] or
             extent.length != length or step in ("front", "tail", "compare")):
         raise runtime_errors.CheckError("dd result does not describe the claimed target, effect or exact byte count")
-    if command_output.dd_transfer_count(result, length) != length:
-        raise runtime_errors.CheckError("dd terminal output does not establish the claimed exact range")
     return "dd-exact-read" if kind == "read" else "dd-exact-zero-write"
 
 

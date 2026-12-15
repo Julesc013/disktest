@@ -103,6 +103,43 @@ class EffectInspection(unittest.TestCase):
                 with self.assertRaisesRegex(runtime_errors.CheckError, "barrier|persistence"):
                     self.inspect_prefix(lines)
 
+    def test_rehashed_native_relabel_and_inverted_barriers_are_not_coverage(self):
+        import copy
+        import hashlib
+        from disktest import runtime_errors
+        _, _, original = self.recording()
+        for fault in ("read-for-write", "generation", "wrong-scope", "issued-early", "stage"):
+            with self.subTest(fault=fault):
+                rows = copy.deepcopy(original)
+                write, persist = [row["payload"] for row in rows if row["kind"] == "coverage.accepted"
+                                  and row["payload"]["step"] == "zero"]
+                if fault == "read-for-write":
+                    write["kind"] = "read"
+                if fault == "generation":
+                    for receipt in (write, persist):
+                        del receipt["content_generations"]
+                if fault == "wrong-scope":
+                    for receipt in (write, persist):
+                        receipt["scope"]["parent_endpoint"] = "/dev/other"
+                if fault == "issued-early":
+                    first, second = [next(i for i, row in enumerate(rows) if row["kind"] == "command.intent"
+                                      and row["payload"]["command_id"] == key)
+                                     for key in persist["source_observation_ids"]]
+                    rows.insert(first + 1, rows.pop(second))
+                if fault == "stage":
+                    stage = next(row["payload"] for row in rows if row["kind"] == "stage.accepted"
+                                 and row["payload"]["step"] == "prepare")
+                    stage.update(predicate="irrelevant", details={})
+                digest = "0" * 64
+                lines = []
+                for index, row in enumerate(rows, 1):
+                    content = dict(row, previous_sha256=digest, sequence=index)
+                    del content["sha256"]
+                    digest = hashlib.sha256(job_history.canonical(content)).hexdigest()
+                    lines.append(job_history.canonical(dict(content, sha256=digest)) + b"\n")
+                with self.assertRaisesRegex(runtime_errors.CheckError, "dd|generations|endpoint|barriers|predicate"):
+                    self.inspect_prefix(lines)
+
     def test_recovered_writes_retire_the_original_only_at_closure(self):
         result = self.invoke("--simulate", "write-resume", "--yes", "--job-checked",
                              "--allow-destructive", "--no-log", "--color", "never")

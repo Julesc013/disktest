@@ -1076,13 +1076,7 @@ class EvidenceLedger:
         return copy.deepcopy(record)
 
     def record_stage(self, key, predicate, sources, details, limited=False, since=None):
-        predicates = {"baseline": "diagnostics-retained",
-            "post": "health-delta-assessed", "short": "fresh-firmware-result", "long": "fresh-firmware-result",
-            "prepare": "scratch-topology-verified", "filesystem": "filesystem-checked",
-            "teardown": "cleanup-observed", "front": "sample-integrity", "tail": "sample-integrity",
-            "zero": "full-write-persisted", "compare": "full-expected-data-comparison", "read": "full-host-read",
-            "discard": "deallocation-completed", "remove": "local-detach-observed"}
-        if key in self._stages or predicates.get(key) != predicate or type(limited) is not bool or not isinstance(details, dict):
+        if key in self._stages or completion_checks.STAGE_PREDICATES.get(key) != predicate or type(limited) is not bool or not isinstance(details, dict):
             raise runtime_errors.CheckError("Stage completion is duplicated or has no supported evidence predicate")
         observations = [self.source(item, successful=False,
             since=None if key == "baseline" else since) for item in sources]

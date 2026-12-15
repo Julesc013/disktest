@@ -603,12 +603,14 @@ def commit_decision(history, execution, journals):
 
     def publish():
         segments = history_segments.SegmentIndex()
-        if history._part:
-            prefix = inspect_job(history.path, identity, device=history.device,
-                                 simulated=history.runner.simulated, include_sample=False, segment_index=segments)
-            if (prefix["last_sha256"] != history.digest or prefix["torn_tail"]
-                    or prefix["segments_verified"] != history._part + 1 or not prefix["closure"]):
-                raise runtime_errors.CheckError("Job history handover is incomplete")
+        prefix = inspect_job(history.path, identity, device=history.device, simulated=history.runner.simulated,
+                             include_sample=False, segment_index=segments, prepared=record)
+        if (prefix["last_sha256"] != history.digest or prefix["torn_tail"]
+                or prefix["segments_verified"] != history._part + 1 or not prefix["closure"]
+                or prefix["outstanding_commands"] or prefix["outstanding_local_io"]):
+            raise runtime_errors.CheckError("Job history handover is incomplete")
+        if result.disposition in ("pass", "pass-fast") and prefix["unreconciled_effects"]:
+            raise runtime_errors.CheckError("Acceptance has an effect without completion proof")
         staged = HistoryFile(isolated=False)
         parent = None
         try:
@@ -875,7 +877,7 @@ class HistoricalCoverage:
                                                     for key in dependencies)):
             raise runtime_errors.CheckError("Historical coverage has missing prerequisite proof")
         if any(self.proofs[key][0] != (group[0], "write", group[2])
-               or self.proofs[key][1:3] != (lo, hi) for key in dependencies):
+               or self.proofs[key][1:3] != (lo, hi) or self.proofs[key][3] for key in dependencies):
             raise runtime_errors.CheckError("Historical coverage prerequisite has a different range or stage")
         self.proofs[identifier] = (group, lo, hi, [])
 
@@ -927,7 +929,7 @@ class HistoricalCoverage:
 
 
 def inspect_job(path, identity, *, device=None, simulated=False, include_sample=True, scan_budget=None,
-                segment_index=None):
+                segment_index=None, prepared=None):
     """Check a single private record using held no-follow descriptors.
 
     A torn final record is reported as incomplete. Other corruption is a
@@ -1066,6 +1068,8 @@ def inspect_job(path, identity, *, device=None, simulated=False, include_sample=
                         for operation in order[:-1]:
                             surface.pop(operation, None)
                         post_proof = final_health = None
+                    elif kind in ("finding.created", "finding.transition"):
+                        effects.finding(kind, payload, historical.successful)
                     elif kind == "health.final":
                         final_health = payload
                     elif kind == "stage.accepted":
@@ -1130,8 +1134,11 @@ def inspect_job(path, identity, *, device=None, simulated=False, include_sample=
                 decision = _read_decision(parent, path.with_suffix(".decision.json").name, identity, header, digest,
                                           closure.get("prepared_sha256"))
                 clean = decision is not None
-                if clean:
-                    decision_record.match_health(decision["post"], final_health, post_proof,
+                # A proposed decision can be checked against the replayed
+                # prefix. Only an actual sidecar may make the report closed.
+                candidate = decision if clean else prepared
+                if candidate is not None:
+                    decision_record.match_health(candidate["post"], final_health, post_proof,
                                                  historical.observations, header["target"]["epoch"])
             reviewed_coverage = historical.summarize(include_intervals=include_sample)
             return {"schema_version": SCHEMA, "report_type": "historical_job_inspection",

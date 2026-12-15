@@ -7,6 +7,8 @@ Published release assets and validation receipts identify the exact delivered so
 - Suspend RC12 acceptance. In a simulation, adverse evidence in the first final health report could disappear from the decision. Both FAST and FULL were affected.
 - Compare both bound reports with the baseline, keep attributable media and connection findings and show the most recent health separately.
 - Preserve the original failed health read across all authorised retries and retry a settled, silent missing report under the same live checks.
+- Unify operation dispatch after a stop. Retain the read-only verification gap while safely completing eligible cleanup and final assessment. Revalidate after the scratch flush and reject earlier barriers.
+- Block conflicting current health evidence and preserve historical controls. Show attempted incomplete readback accurately.
 
 ## 0.9.0-rc.12
 

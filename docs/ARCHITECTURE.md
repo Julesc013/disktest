@@ -1,5 +1,7 @@
 # DiskTest architecture and maintenance guide
 
+The [RC13 engineering decision](0.9.0/rc13/DESIGN.md) distinguishes current source ownership, the implemented observation and cleanup changes, and the proposed single-controller end state. Its next step is an offline comparison of decision traces.
+
 **Implementation and target design.** This guide describes the current source. The [RC10 specification](0.9.0/rc10/README.md) governs the proposed overhaul. The [execution ownership table](0.9.0/rc10/README.md#one-procedure-and-one-evidence-trail), [baseline reproductions](0.9.0/rc10/CONTINUATION-AUDIT.md#final-health-and-shared-load) and [qualification status](0.9.0/QUALIFICATION-STATUS.md) separate intended changes from verified behaviour.
 
 This guide describes the authored [DiskTest package](../source/disktest), with [engine.py](../source/disktest/engine.py) as the workflow composition root. It uses searchable class and function names rather than line numbers, so ordinary edits do not invalidate navigation. The [diagnostics guide](DIAGNOSTICS_AND_LIMITS.md) explains what the evidence can establish; this document explains where those decisions happen and how to change them safely.

@@ -1,5 +1,7 @@
 # DiskTest roadmap
 
+**RC13 development.** Follow the [controller replacement decision](0.9.0/rc13/DESIGN.md) and [acceptance sequence](0.9.0/rc13/ACCEPTANCE.md). RC12 acceptance is suspended.
+
 DiskTest has one Linux application and one adaptive procedure, delivered as complete source, single-file Python archive and a managed command, with ordinary Python packaging for development. The goal is an auditable, workshop-ready foundation rather than an expanding series of unrelated rewrites. [Current qualification](0.9.0/QUALIFICATION-STATUS.md) · [Support envelope](SUPPORT_MATRIX.md) · [Working checklist](../TODO.md).
 
 ## Release progression

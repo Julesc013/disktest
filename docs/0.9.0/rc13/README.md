@@ -1,5 +1,9 @@
 # One DiskTest procedure · RC13 engineering decision
 
+[Master design and replacement sequence](DESIGN.md) · [Engineering checks and field evidence](ACCEPTANCE.md) · [Current work log](../../WORK_0.9.0.md)
+
+The [first controller slice](https://github.com/Julesc013/disktest/commit/62d938c4e55f08a8aaaf0c077c8f5f8870fae5cc) has passed two independent, scoped engineering rechecks. The partial corrections during development also generated new failing witnesses. These checks grant no release approval.
+
 **16 December 2026 AEDT. Suspend acceptance on RC12.** Preserve both the exact delivered build and any full Debug journals. Set aside earlier passes pending review. A simulated drive produced a failing health report followed by a healthy report during the final check. RC12 printed the failure and returned PASS. This affected both FAST and FULL. It does not prove a physical drive was misclassified. RC13 is development work. This record grants no physical or release approval.
 
 ## Reasons to change the design
@@ -20,4 +24,4 @@ Two independent reviews found these falsifiable defects. Reproduce against the f
 
 Replace the control logic in measurable slices. Retain the operation catalogue, coverage ledger, typed evidence, operator approvals, proof checks and guarded command execution. There is one workflow selector. Evidence from a recheck is just as real as evidence from a command labelled final. Keep the last current observation separately from the cumulative findings. Recheck a settled missing observation under the same authority. Reconcile an uncertain effect before repeating work. Refuse changed identity, a live conflicting actor or missing custody. Re-enter the same outstanding obligation after a bounded recovery. Retain reason, time, evidence and next permitted action whenever completion remains impossible.
 
-Start with the paired observations and lifetime defects. Then consolidate the common attempt boundary and measure it against actual executions. A green ordinary run cannot close any of these cases. Each needs a failing witness before implementation, independent controls and a replay against the integrated build. Keep the [RC12 evaluation record](../rc12/receipts/publication-08935e5/README.md) immutable.
+The first slice covers the paired observations, lifetime defects, a common attempt boundary and restricted cleanup. Next compare proposed and observed selection traces without dispatch. A green ordinary run cannot close any of these cases. Each needs a failing witness before implementation, independent controls and a replay against the integrated build. Keep the [RC12 evaluation record](../rc12/receipts/publication-08935e5/README.md) immutable.

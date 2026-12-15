@@ -1,5 +1,9 @@
 # DiskTest 0.9.0 candidate qualification status
 
+## RC13 development · 16 December 2026 AEDT
+
+[Engineering checks and field plan](rc13/ACCEPTANCE.md) record the corrected false passes and limited recovery and cleanup scope. All nine software gates are open. No RC13 release, physical approval or stable promotion.
+
 ## RC12 acceptance suspended · 16 December 2026 AEDT
 
 Independent synthetic replays found [a false PASS on FAST and FULL](rc13/README.md). Neither class of result from that release is sufficient for sign-off. Retain existing reports for review. No physical misclassification has been established.

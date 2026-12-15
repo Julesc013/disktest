@@ -6,6 +6,17 @@
 
 [RC11 requirements](docs/0.9.0/rc11/README.md) · [RC10 acceptance register](docs/0.9.0/rc10/README.md#acceptance-register) · [Latest checkpoint](docs/WORK_0.9.0.md) · [Qualification status](docs/0.9.0/QUALIFICATION-STATUS.md) · [Release sequence](docs/0.9.0/rc10/IMPLEMENTATION-AND-DELIVERY.md#k-decision-and-exact-publication-sequence)
 
+## RC13 controller replacement
+
+Read the [decision, deletion tests and migration sequence](docs/0.9.0/rc13/DESIGN.md) and [reproduction commands](docs/0.9.0/rc13/ACCEPTANCE.md). The published RC12 and its receipts are historical evidence.
+
+- [x] Retain both bound final reports, reject explicit current conflicts and recheck settled silent reports under existing custody and limits.
+- [x] Give normal and post-stop operation attempts one dispatch point. Verify restricted cleanup after an exhausted, proven read-only filesystem check.
+- [x] Recheck the corrected witnesses independently. Pin the prior release inputs and reopen the software gates.
+- [ ] Compare an immutable plan and deterministic selector with original command traces. Eliminate repeated rendering and duplicate exception decisions only after independent equivalence checks.
+- [ ] Generalise operation retries, uncertain effects, interrupted cleanup and fresh-authority restart across all fourteen operations. Verify memory and storage bounds with current evidence.
+- [ ] Reconcile actual workshop feedback and controller behaviour. Repeat all nine independent gates on a future frozen candidate. Keep field, endurance and stable acceptance separate.
+
 ## RC12 execution and acceptance
 
 - [x] Reproduce RC11 reopening setup. Exercise eligible Skip → Retry → Go with one read, refreshed health and one decision. Refuse a same-serial replacement at Go.

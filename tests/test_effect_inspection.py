@@ -78,3 +78,27 @@ class EffectInspection(unittest.TestCase):
         self.assertEqual(job.read_bytes(), b"".join(records))
         self.assertEqual(job.with_suffix(".decision.json").read_bytes(), original)
         self.assertEqual(list(self.root.rglob("*.job.jsonl")), [job])
+
+    def test_rehashed_history_cannot_use_another_barrier_or_ordinary_queries(self):
+        import hashlib
+        from disktest import runtime_errors
+        _, _, rows = self.recording()
+        persist = [i for i, row in enumerate(rows) if row["kind"] == "coverage.accepted"
+                   and row["payload"]["kind"] == "persist"]
+        front, zero = persist
+        health = [row["payload"]["command_id"] for row in rows[:zero]
+                  if row["kind"] == "observation.terminal" and row["payload"]["argv"][0] == "smartctl"
+                  and row["payload"]["status"] == 0]
+        actual = rows[zero]["payload"]["source_observation_ids"]
+        for wrong in (rows[front]["payload"]["source_observation_ids"], actual[::-1], health[-2:]):
+            with self.subTest(source=wrong):
+                rows[zero]["payload"]["source_observation_ids"] = wrong
+                digest = "0" * 64
+                lines = []
+                for row in rows[:zero + 1]:
+                    content = dict(row, previous_sha256=digest)
+                    del content["sha256"]
+                    digest = hashlib.sha256(job_history.canonical(content)).hexdigest()
+                    lines.append(job_history.canonical(dict(content, sha256=digest)) + b"\n")
+                with self.assertRaisesRegex(runtime_errors.CheckError, "barrier|persistence"):
+                    self.inspect_prefix(lines)

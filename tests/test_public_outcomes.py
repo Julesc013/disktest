@@ -17,6 +17,31 @@ class PublicOutcomeTests(unittest.TestCase):
                 self.assertFalse(outcome.assessment.drive_fault_confirmed)
                 self.assertNotIn("DISKTEST ERROR", screen)
 
+    def test_identified_restrictions_do_not_imply_an_automation_fault(self):
+        for name in ("missing-host-tools", "read-backend-unavailable", "discard-error", "nvme-8k",
+                     "nvme-worn", "scsi-history", "encrypted-layout", "inactive-member",
+                     "missing-metadata-tools", "hpe-unknown-defects", "diagnostic-gap",
+                     "sata-hdd-1536", "sata-ssd-3072"):
+            with self.subTest(scenario=name):
+                options = {"discard": True} if name == "discard-error" else {}
+                outcome, _, _, flow = session(name, **options)
+                self.assertTrue(flow.evidence.current_post())
+                self.assertTrue(outcome.required_missing or outcome.assessment.open_notices)
+                self.assertEqual(outcome.assessment.public_verdict.value, "BLOCKED")
+                self.assertEqual(result_model.outcome_exit(outcome), 3)
+                self.assertFalse(outcome.assessment.drive_fault_confirmed or outcome.assessment.pass_category)
+
+    def test_missing_proof_does_not_become_an_administrative_blocker(self):
+        outcome, _, _, flow = session("diagnostic-command-gap")
+        self.assertFalse(flow.evidence.current_post())
+        self.assertEqual(outcome.assessment.public_verdict.value, "DISKTEST ERROR")
+        outcome, _, _, flow = session("sata-ssd")
+        self.assertTrue(flow.evidence.current_post())
+        # A visible COMPLETE without the underlying evidence is a software fault.
+        flow.evidence._stages.pop("front")
+        self.assertEqual(flow.conclude(), "DISKTEST ERROR — INCOMPLETE")
+        self.assertIn("front", outcome.required_missing)
+
     def test_old_decision_accepts_only_its_own_vocabulary(self):
         from disktest import decision_record, runtime_errors
         for disposition, code, current in (("interrupted", 130, "INCOMPLETE"), ("error-connection", 3, "BLOCKED"),

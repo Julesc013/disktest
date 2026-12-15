@@ -1147,16 +1147,19 @@ class Execution:
         return self.exact_check(argv, 120, "persistence-repeat", self.gate,
                                 "temporarily rejected host persistence barrier")
 
-    def verify_cleanup_target(self):
+    def pending_parent_state(self):
         """Inspect the parent during cleanup without reopening the workload gate."""
         if not self._topology_pending or self.active_step.key != "teardown":
             raise runtime_errors.CheckError("No pending parent cleanup to verify")
         log_backing.checkpoint_log(self.ui, self.device, self.runner)
         self.watch_target(force=True)
         current = self.revalidate()
-        if current.children:
-            raise runtime_errors.CheckError("Partition children reappeared during requested cleanup")
         self.check_health_delta(current.health)
+        return current
+
+    def verify_cleanup_target(self):
+        if self.pending_parent_state().children:
+            raise runtime_errors.CheckError("Partition children reappeared during requested cleanup")
 
     def exact_check(self, argv, timeout, kind, gate, description):
         """Repeat just the missing proof under one budget, never its preceding effect."""
@@ -1212,6 +1215,41 @@ class Execution:
         self.check_diagnostic_health()
         return current
 
+    def await_partition_view(self, current, expected):
+        """Wait only for arrival of the requested child or departure of our known one."""
+        def still_changing(view):
+            if expected is not None:
+                return not view.children
+            if not view.children or self.partition is None:
+                return False
+            storage_state.validate_scratch_binding(self.partition, view.children)
+            return True
+
+        if (not still_changing(current) or not self.config.retries or self.config.recovery == "stop"
+                or current.mounts or current.holders or current.aliases):
+            return current
+        route = self.recovery.route("layout-observation", self.last_result, repr(self.device.identity()),
+            "Waiting for the expected partition view. Recheck identity and users without another layout command.")
+        self.recovery.authorize(route)
+        self.ui.say(route.reason, "RECOVERY")
+        for attempt in range(self.config.retries):
+            control_state._raise_if_session_stopped(self.runner)
+            if (self.runner.firmware_actor or self.runner.internal_actor or self.ui.audit_failed
+                    or not self.recovery.eligibility(route).allowed):
+                break
+            if not self.runner.simulated:
+                self.idle_wait(min(2.0, .25 * 2**attempt), route.reason)
+            self.recovery.require_eligible(route)
+            current = self.gate() if expected is not None else self.pending_parent_state()
+            changing = still_changing(current)
+            self.recovery.event(route, "waiting" if changing else "observed", sample=attempt + 1,
+                                children=[(c.path, c.major_minor, c.start, c.size) for c in current.children])
+            if not changing:
+                break
+        # The caller still requires the exact range or an empty layout and
+        # performs the ordinary proof checks before allowing another effect.
+        return current
+
     def observe_gpt(self, expected):
         from . import gpt
         target = self.target()
@@ -1246,7 +1284,7 @@ class Execution:
         self.gate()
         barriers = self.flush()
         first = self.observe_gpt(expected)
-        current = self.refresh_partitions()
+        current = self.await_partition_view(self.refresh_partitions(), expected)
         actual = [(child.start, child.size) for child in current.children]
         if actual != ([] if expected is None else [expected]):
             raise runtime_errors.CheckError("Kernel partition view differs from the expected GPT")
@@ -1275,7 +1313,7 @@ class Execution:
         label = self.partition_effect(commands[0], None)
         self.gate()
         partition = self.partition_effect(commands[1], (start, size), label)
-        current = self.refresh_partitions()
+        current = self.await_partition_view(self.refresh_partitions(), (start, size))
         children = [x for x in current.children if x.start == start and x.size == size]
         if len(children) != 1 or len(current.children) != 1:
             raise runtime_errors.CheckError("New partition topology/start/length differs from planned range")
@@ -1461,7 +1499,7 @@ class Execution:
         self._topology_pending = True
         self.required(command_builders.wipe_command(self.target()), timeout=120)
         self.flush()
-        current = self.refresh_partitions()
+        current = self.await_partition_view(self.refresh_partitions(), None)
         if current.children:
             raise runtime_errors.CheckError("Partition children remain after requested cleanup")
         inspection = self.exact_check(command_builders.wipe_command(self.target(), True), 30, "verification-repeat",

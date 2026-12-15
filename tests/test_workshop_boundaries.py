@@ -48,3 +48,31 @@ class BoundaryCases(unittest.TestCase):
                 self.assertEqual(projection.observe(item, compact)[0], ())
             self.assertEqual(projection.flush(), (records[-1],))
             self.assertEqual(projection.flush(), ())
+
+    def test_fresh_gate_failure_does_not_dispute_an_earlier_persisted_extent(self):
+        from disktest import execution_flow, runtime_errors
+        from support.workflow import environment
+        flow = execution_flow.Execution(*environment("write-resume", surface_action="write"))
+        gate = flow.gate
+        def stop_at_next_question():
+            session = flow.runner.surface_session
+            if session and session.progress.credited and session.next_byte == 16 * 2**30:
+                raise runtime_errors.CheckError("New activity evidence unavailable before dispatch")
+            return gate()
+        flow.gate = stop_at_next_question
+        out = flow.execute()
+        self.assertEqual(flow.evidence.stage_current_ranges("zero", "persist"), ((0, 16 * 2**30),))
+        self.assertEqual(sum("if=/dev/zero" in a for a in flow.runner.history), 1)
+        self.assertNotIn(out.disposition, ("pass", "pass-fast"))
+        self.assertFalse(out.partial_io_unknown)
+
+    def test_missing_barrier_keeps_only_its_own_effect_uncertain(self):
+        class MissingBarrier(simulation.SimRunner):
+            def command_finished(self, result, provenance):
+                if self.bulk_written and result.argv[0] == "blockdev" and "--flushbufs" in result.argv:
+                    result.returncode, result.stderr = 1, "I/O error"
+                return super().command_finished(result, provenance)
+        out, flow, _, _ = complete("sata-hdd", MissingBarrier, surface_action="write")
+        self.assertTrue(out.partial_io_unknown)
+        self.assertFalse(flow.evidence.stage_current_ranges("zero", "persist"))
+        self.assertNotIn("zero", out.completed)

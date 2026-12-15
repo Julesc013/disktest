@@ -146,18 +146,21 @@ def pause_lines(board, detailed=False):
             yield 'Recovery', value, 'recovery'
         if procedure.get('next_action'):
             yield 'Next', procedure['next_action'], 'strong'
+    exited = native and native.get('state') == 'completed'
     # A raw transfer count is a distinct observation even when proof is absent.
     if native and type(native.get('reported_bytes')) is int and native['reported_bytes'] >= 0:
         value = '%s reported' % text_formatting.readable_bytes(native['reported_bytes'])
         if type(native.get('expected_bytes')) is int:
             value += ' / %s' % text_formatting.readable_bytes(native['expected_bytes'])
-        yield 'In flight', value + '; not accepted coverage', 'activity'
-    elif native and not board.get('surface_active'):
+        yield 'Last report' if exited else 'In flight', value + '; not accepted coverage', 'activity'
+    elif native and not exited and not board.get('surface_active'):
         yield 'In flight', 'No completed byte count reported; ETA unknown.', 'activity'
     if detailed:
         if native is None:
             yield 'Attempt', 'none at this control boundary', 'normal'
             yield 'Native worker', 'none at this control boundary', 'normal'
+        elif exited:
+            yield 'Last command', native.get('command_id', 'unknown') + ' • exit observed', 'normal'
         else:
             yield 'Attempt', native.get('command_id', 'unknown'), 'normal'
             yield 'Native worker', 'PID %s / group %s; %s' % (

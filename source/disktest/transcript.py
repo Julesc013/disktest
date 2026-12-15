@@ -7,6 +7,7 @@ the execution parser. They are not serialized into the raw evidence stream.
 import base64
 import hashlib
 import json
+import math
 from dataclasses import dataclass
 from itertools import groupby
 from pathlib import Path
@@ -681,6 +682,7 @@ class SurfaceView:
         self.cycle_ranges = []
         self.rate_samples = []
         self.last_command = None
+        self.peak_done = 0
 
     @staticmethod
     def union(ranges, start, end):
@@ -705,7 +707,7 @@ class SurfaceView:
                 self.ranges = self.union(self.ranges, *span)
                 self.cycle_ranges = self.union(self.cycle_ranges, *span)
         self.traversal["previous_bytes"] = sum(hi - lo for lo, hi in self.cycle_ranges)
-        self.rate_samples.clear()
+        self.reset_observation()
         self.label = {"zero": "Write", "read": "Read", "compare": "Compare"}[self.key]
 
     def accept(self, payload):
@@ -738,7 +740,7 @@ class SurfaceView:
         if self.traversal:
             self.cycle_ranges = [(max(a, lo), min(b, hi)) for a, b in self.cycle_ranges
                                  for lo, hi in keep if max(a, lo) < min(b, hi)]
-        self.rate_samples.clear()
+        self.reset_observation()
 
     def scope(self, view):
         from . import surface_recovery
@@ -747,40 +749,53 @@ class SurfaceView:
             return extent
         return None
 
+    def reset_observation(self, key=None):
+        self.last_command = key
+        self.peak_done = 0
+        self.rate_samples.clear()
+
+    def provisional(self, obs, key, scope, spans, confirmed):
+        """Keep a peak only for this worker. Never promote it to accepted intervals."""
+        if key != self.last_command:
+            self.reset_observation(key)
+        done = obs.get("done") if isinstance(obs, dict) else None
+        valid = (type(done) is int and type(obs.get("total")) is int
+                 and 0 <= done <= scope.length == obs["total"])
+        peak = not valid or done < self.peak_done
+        if valid:
+            self.peak_done = max(self.peak_done, done)
+        observed = sum(hi - lo for lo, hi in self.union(spans, scope.offset, scope.offset + self.peak_done))
+        if peak:
+            self.rate_samples.clear()
+            return observed, None, observed > confirmed
+        elapsed = obs.get("elapsed")
+        speed = None
+        if type(elapsed) in (float, int) and math.isfinite(elapsed) and elapsed > 0:
+            if self.rate_samples and elapsed < self.rate_samples[-1][1]:
+                self.rate_samples.clear()
+            self.rate_samples.append((observed, elapsed))
+            self.rate_samples = self.rate_samples[-8:]
+            first, start = self.rate_samples[0]
+            if elapsed > start and observed > first:
+                speed = (observed - first) / (elapsed - start)
+            elif len(self.rate_samples) == 1 and observed > confirmed:
+                speed = (observed - confirmed) / elapsed
+        return observed, speed, False
+
     def progress_block(self, payload, active, timestamp=0):
         obs = payload.get("transfer")
         scopes = [(key, view.surface_scope) for key, view in active.items() if getattr(view, "surface_scope", None)]
         spans = self.cycle_ranges if self.traversal else self.ranges
         confirmed = sum(hi - lo for lo, hi in spans)
-        observed, speed = confirmed, None
-        phase = ""
-        if isinstance(obs, dict) and len(scopes) == 1:
+        observed, speed, peak = confirmed, None, False
+        if len(scopes) == 1:
             key, scope = scopes[0]
-            done, total = obs.get("done"), obs.get("total")
-            if type(done) is int and type(total) is int and 0 <= done <= scope.length == total:
-                observed = sum(hi - lo for lo, hi in self.union(spans, scope.offset, scope.offset + done))
-                elapsed = obs.get("elapsed")
-                if key != self.last_command:
-                    self.rate_samples.clear()
-                    self.last_command = key
-                if type(elapsed) in (float, int) and elapsed > 0:
-                    if not self.rate_samples or observed >= self.rate_samples[-1][0]:
-                        self.rate_samples.append((observed, elapsed))
-                    else:
-                        self.rate_samples = []
-                    self.rate_samples = self.rate_samples[-8:]
-                    first = self.rate_samples[0]
-                    if elapsed > first[1] and observed > first[0]:
-                        speed = (observed - first[0]) / (elapsed - first[1])
-                    elif len(self.rate_samples) == 1 and observed > confirmed:
-                        speed = (observed - confirmed) / elapsed
-                if done == scope.length:
-                    phase = " · verifying"
+            observed, speed, peak = self.provisional(obs, key, scope, spans, confirmed)
         # Unverified native bytes never increase the stage bar. They may
         # be shown separately as reported/in-flight, including while a
         # persistence or comparison obligation is still unproved.
         elapsed = confirmed / speed if speed and confirmed else None
-        scope = dict(done=confirmed, total=self.total, reported=observed,
+        scope = dict(done=confirmed, total=self.total, reported=observed, peak=peak,
                      elapsed=elapsed, label=self.label, confirmed=True)
         if self.traversal:
             state = self.traversal

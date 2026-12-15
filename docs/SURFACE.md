@@ -61,6 +61,8 @@ The first proved traversal earns its coverage while additional cycles are pendin
 
 Set `--surface-minimum full` to disallow FAST for this attempt. Explicit order, policy, preservation and safety restrictions still apply. A successful firmware test supplies no full host coverage. No drive may be accepted on the live preview alone.
 
+A reported transfer can still be awaiting verification or persistence. When a counter falls or briefly disappears, the live row can show the highest reported value for this command as **peak reported**. The bar stays on verified progress. A new command starts with its own observations. During a pause the dashboard distinguishes an exited helper from a worker that is still running or suspended.
+
 ### Continue an open job
 
 **Retry outstanding work** keeps the selected drive, order, settings, evidence and logging destinations. It is available for eligible live sessions with a clean omission or settled gap. Inspect the missing ranges, effects and fresh final health step. **Go** authorises only that difference. **Back** returns without running it. The default is never Go. A changed drive instance stops continuation even when its name and serial still match.

@@ -295,7 +295,9 @@ def surface_progress(values, width, blocks=False):
     filled = int(min(1.0, fraction) * length)
     bar = "[" + ("█" if blocks else "#") * filled + ("░" if blocks else "-") * (length - filled) + "]"
     extra = max(0, values["reported"] - confirmed)
-    phase = ("+%s reported" % readable_bytes(extra)) if extra else "verified"
+    phase = "verified"
+    if extra:
+        phase = "+%s %s" % (readable_bytes(extra), "peak reported" if values.get("peak") else "reported")
     if not goal:
         phase = "time used"
     rows = ((" ".join((values["label"], label, bar, percent, rate, eta, duration(active), phase))),

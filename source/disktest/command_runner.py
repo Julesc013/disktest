@@ -777,6 +777,8 @@ class Runner:
             self.ui.text("Worker report (not accepted coverage): " + progress)
         if autonomous:
             self.ui.text('Firmware activity continues. Only progression to the next operation is paused.')
+        elif state == 'completed':
+            self.ui.text('No next command starts while this menu is open. Result checks may still be pending.')
         elif state in ('paused', 'pause requested', 'kernel-blocked'):
             self.ui.text('Suspending userspace does not cancel queued I/O or prove persistence.')
         else:

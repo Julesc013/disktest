@@ -176,9 +176,9 @@ class LiveJob(unittest.TestCase):
                 t.wait("Review job [Done]:", after=mark, seconds=15)
                 self.assertEqual(len(self.calls()), index)
                 t.send("\r")
-                t.wait("Completed run", after=mark, seconds=30)
-                t.send("\r")
-                t.wait("EXIT ", seconds=30)
+                t.wait("EXIT 5", after=mark, seconds=30)
+                self.assertEqual(t.text[mark:].count("Decision ID:"), 1)
+                self.assertEqual(t.text[mark:].count("PASS · FAST"), 1)
                 self.assertEqual(len(list(self.root.rglob("*.decision.json"))), 1)
 
     def test_retry_reads_once_then_refreshes_health(self):

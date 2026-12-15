@@ -153,6 +153,7 @@ BOOLEAN_SELECTIONS = {
 }
 SELECTION_FIELDS = frozenset(SETTING_BY_NAME) | frozenset(BOOLEAN_SELECTIONS)
 ORIGIN_LABELS = {
+    "continuation": "live continuation restriction",
     "invocation": "explicit invocation", "preferences": "preference file",
     "editor": "interactive selection", "restored": "restored selection; earlier origin unavailable",
     "derived-invocation": "derived from explicit invocation",

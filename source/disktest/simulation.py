@@ -255,6 +255,9 @@ class SimRunner(command_runner.Runner):
         control_state._raise_if_session_stopped(self)
         if getattr(self, "blocked_reason", "") or self.ui.audit_failed:
             raise runtime_errors.CheckError("Synthetic commands disabled after audit/supervision failure")
+        if self.control.consume_pause():
+            self.paused_seconds += self.pause_point("Before simulated command")
+            control_state._raise_if_session_stopped(self)
         requested_display = display
         display = bool(requested_display)
         argv = [str(x) for x in argv]

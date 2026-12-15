@@ -346,7 +346,9 @@ def restore_recovery_settings(config, device, record):
     if config.self_test_origin in ("invocation", "editor"):
         current.add("self_test")
     restrictions = {"full_read_required", "full_compare", "preserve_data", "read_engine_policy"}
-    if current.intersection(surface_work.FIELDS):
+    if current.intersection(surface_work.FIELDS) or any("step." + k in current for k in surface_work.STAGES):
+        for stage in surface_work.STAGES:
+            overrides.pop(stage, None)
         # One current choice selects the new workload as a whole. Do not
         # splice a previously destructive action into a fresh area or budget.
         for name in surface_work.FIELDS:

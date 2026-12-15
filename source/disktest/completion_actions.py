@@ -101,6 +101,11 @@ def live_preview(flow, selection=None):
             settings.record_origin(candidate, "step.read", "editor")
     # "No additional writes" includes optional local media correction.
     candidate.fault_write_rounds = 0
+    for field in surface_work.FIELDS:
+        if getattr(config, field) != getattr(candidate, field):
+            settings.record_origin(candidate, field, "editor" if field == "surface_action" else "continuation")
+    if candidate.fault_write_rounds != config.fault_write_rounds:
+        settings.record_origin(candidate, "fault_write_rounds", "continuation")
     surface_work.check(candidate)
     policy = plan_model.derive_policy(flow.device, candidate)
     steps = plan_model.build_plan(flow.device, candidate, policy)
@@ -130,6 +135,16 @@ def ask(ui, label, choices, default, hint=""):
 
 
 def review_live(flow):
+    """The complete approval context is mandatory even on a quiet terminal."""
+    previous = flow.ui.control_required
+    flow.ui.control_required = True
+    try:
+        return _review_live(flow)
+    finally:
+        flow.ui.control_required = previous
+
+
+def _review_live(flow):
     """The decision, report and resource release are all downstream of this review."""
     ui, config = flow.ui, flow.base_config
     if (not config.interactive or config.yes or not flow.runner.interactive or

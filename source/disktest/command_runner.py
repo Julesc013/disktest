@@ -3,6 +3,7 @@ import contextlib
 import copy
 import dataclasses
 import datetime
+import functools
 import hashlib
 import json
 import math
@@ -34,6 +35,19 @@ from . import status_board
 from . import terminal_ui
 from . import text_formatting
 from . import transcript
+
+
+def _control_output(render):
+    """Expose the entire control surface during a quiet interactive run."""
+    @functools.wraps(render)
+    def show(self, *args, **kwargs):
+        previous = self.ui.control_required
+        self.ui.control_required = True
+        try:
+            return render(self, *args, **kwargs)
+        finally:
+            self.ui.control_required = previous
+    return show
 
 
 class Runner:
@@ -739,6 +753,7 @@ class Runner:
         board = status_board.snapshot(self, native, primary_present)
         self.ui.event("activity.snapshot", board, "display")
 
+    @_control_output
     def _pause_status(self, snapshot=None, *, compact=False, command=''):
         """Publish one cached control snapshot for all display and file levels."""
         if snapshot is not None:
@@ -754,6 +769,7 @@ class Runner:
             # when Details is deliberately selected; no parsing of its words.
             self.ui.say('$ ' + command, minimum='verbose' if compact else 'concise')
 
+    @_control_output
     def _pause_display(self, state, command='', progress='', elapsed=0.0, autonomous=False, controls=True, snapshot=None):
         if snapshot is not None:
             state = snapshot['state']
@@ -807,6 +823,7 @@ class Runner:
         if action in ("finish", "cycle"):
             self.surface_session.request(action)
 
+    @_control_output
     def _pause_controls(self, quitting=False, control=None):
         if quitting:
             self.ui.text('No returns to Resume; no work restarts.', role='secondary')

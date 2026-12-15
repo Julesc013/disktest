@@ -14,6 +14,28 @@ WINDOW = 13 * CHECKPOINT + 92 * MIB
 SECTOR_BYTE = WINDOW + 608 * 1024
 
 
+class ReadCoverageCard(unittest.TestCase):
+    def test_completed_samples_cannot_hide_a_gap_in_the_requested_read(self):
+        from support.workflow import session
+
+        class Recurring(read_faults.ReadFaultRunner):
+            outcomes = iter((True, False, True))
+
+            def fault_at_location(self):
+                return next(self.outcomes, False)
+
+        out, _, text, flow = session("hpe-hdd", runner_class=Recurring)
+        size = 2 * 1024**3 + 512
+        self.assertEqual(out.read_bytes, size)
+        self.assertEqual(flow.evidence.stage_current_ranges("read", "read"),
+                         ((0, read_faults.LOCATION), (read_faults.LOCATION + 4 * MIB, size)))
+        self.assertIn("read", out.required_missing)
+        self.assertIn("Coverage across all steps", text)
+        self.assertIn("Read cycle 1: 2,143,289,856 of 2,147,484,160 bytes credited", text)
+        self.assertIn("4,194,304 bytes unverified", text)
+        self.assertNotIn("1 missing required checks", text)
+
+
 class ReadContinuation(unittest.TestCase):
     def exercise(self, evidence):
         with tempfile.TemporaryDirectory() as folder, patch.object(

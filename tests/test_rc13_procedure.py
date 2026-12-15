@@ -2,7 +2,7 @@
 import unittest
 from unittest.mock import patch
 
-from disktest import execution_flow, reporting, simulation
+from disktest import completion_checks, execution_flow, pending_work, reporting, runtime_errors, simulation
 from support.workflow import environment
 
 
@@ -93,3 +93,38 @@ class Workflow(unittest.TestCase):
         self.assertTrue({"filesystem", "teardown", "read", "post"} <= set(out.completed))
         self.assertEqual(len(out.stage_results), len(flow.plan))
         self.assertIn("full logical read complete", reporting.readback_description(out, flow.device, flow.required_steps))
+
+
+class AttemptOwnership(unittest.TestCase):
+    def test_unsettled_actor_always_blocks_post_stop_dispatch(self):
+        for actor in ("internal_actor", "active", "firmware_actor"):
+            with self.subTest(actor=actor):
+                flow = execution_flow.Execution(*environment("sata-hdd"))
+                flow._observation_admitted = True
+                setattr(flow.runner, actor, object())
+                with patch.object(flow, "run_operation") as launch:
+                    flow.observe_after_stop(None, None)
+                launch.assert_not_called()
+                self.assertFalse(flow._stage_attempts)
+
+    def test_restricted_scope_cannot_be_bypassed_by_bad_proposal(self):
+        flow = execution_flow.Execution(*environment("hpe-hdd"))
+        reviewed = {s.key: s for s in flow.plan}
+        done = set(reviewed) - {"read", "post"}
+        decision = pending_work.select(flow.plan, done, done, cleanup_only=True)
+        self.assertEqual((decision.key, decision.action), ("read", "blocked"))
+        with self.assertRaises(runtime_errors.SupervisionError):
+            completion_checks.verify_selection(pending_work.Decision("attempt", "read"), reviewed["read"],
+                reviewed, done, done, None, False, cleanup_only=True)
+        self.assertEqual(pending_work.select(flow.plan, done | {"read"}, done, cleanup_only=True).key, "post")
+        self.assertEqual(pending_work.select(flow.plan, done, done, active=True, cleanup_only=True).action, "settle")
+
+    def test_qualified_path_records_one_attempt_and_terminal_per_effect(self):
+        flow = execution_flow.Execution(*environment("sata-ssd", surface_action="skip"))
+        with patch.object(flow, "run_operation", wraps=flow.run_operation) as dispatch:
+            out = flow.execute()
+        calls = [item.args[0].key for item in dispatch.call_args_list]
+        self.assertEqual(out.disposition, "pass-fast")
+        self.assertEqual(calls, [r["key"] for r in out.stage_results if r["attempted"]])
+        self.assertEqual(len(calls), len(set(calls)))
+        self.assertEqual(calls[-1], "post")

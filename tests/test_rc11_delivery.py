@@ -46,3 +46,11 @@ class RC11Delivery(unittest.TestCase):
             str(ROOT / "tools/qualify_managed_lifecycle_rc5.py"), "--help"], text=True)
         self.assertIn("--rc10-source", help_text)
         self.assertIn("--rc11-source", help_text)
+
+    def test_public_rehearsal_extracts_the_pinned_predecessor_layout(self):
+        import verify_published_release as verification
+        for previous in ("0.9.0-rc.4", "0.9.0-rc.9", RC10, RC11):
+            with self.subTest(version=previous):
+                expected = (("run.py", "source/disktest") if previous in (RC10, RC11)
+                            else ("disktest.py", "disktest_core"))
+                self.assertEqual(verification.predecessor_runtime(previous), expected)

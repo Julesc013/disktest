@@ -102,3 +102,47 @@ class EffectInspection(unittest.TestCase):
                     lines.append(job_history.canonical(dict(content, sha256=digest)) + b"\n")
                 with self.assertRaisesRegex(runtime_errors.CheckError, "barrier|persistence"):
                     self.inspect_prefix(lines)
+
+    def test_recovered_writes_retire_the_original_only_at_closure(self):
+        result = self.invoke("--simulate", "write-resume", "--yes", "--job-checked",
+                             "--allow-destructive", "--no-log", "--color", "never")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        job, = self.root.rglob("*.job.jsonl")
+        records = job.read_bytes().splitlines(keepends=True)
+        rows = [json.loads(line) for line in records]
+        closed = next(i for i, row in enumerate(rows) if row["kind"] == "finding.transition"
+                      and row["payload"]["transition"]["evidence"]["remedy"] == "settled-surface-resume")
+        original, = self.inspect_prefix(records[:closed])["unreconciled_effects"]
+        self.assertEqual(original["phase"], "settled")
+        self.assertEqual(original["potential_range"], [17179869184, 19327353344])
+        self.assertEqual(self.inspect_prefix(records[:closed+1])["unreconciled_effects"], [])
+
+    def test_missing_durable_intent_prevents_dispatch_and_commit(self):
+        import subprocess
+        import sys
+        script = """
+from pathlib import Path
+import sys
+from unittest.mock import patch
+sys.path.insert(0, sys.argv[1] + '/source')
+from disktest import engine, simulation, job_history
+accept = job_history.JobHistory.accept_event
+entered = simulation.SimRunner.dispatch_entered
+def drop(self,event):
+    if event.kind == 'command.start' and 'if=/dev/zero' in event.as_dict()['payload'].get('argv',[]):
+        Path('dropped').touch()
+        return
+    return accept(self,event)
+def record(self,argv,key):
+    if 'if=/dev/zero' in argv:
+        Path('dispatch').touch()
+    return entered(self,argv,key)
+with patch.object(job_history.JobHistory, 'accept_event', drop), patch.object(simulation.SimRunner, 'dispatch_entered', record):
+    sys.exit(engine.main(['--simulate','sata-hdd','--yes','--job-checked','--allow-destructive','--no-log']))
+"""
+        result = subprocess.run([sys.executable, "-I", "-S", "-B", "-c", script, str(state.ROOT)],
+                                cwd=self.root, env=self.env, timeout=60, capture_output=True)
+        self.assertTrue((self.root / "dropped").is_file(), result.stderr)
+        self.assertFalse((self.root / "dispatch").exists())
+        self.assertNotEqual(result.returncode, 0)
+        self.assertFalse(list(self.root.rglob("*.decision.json")))

@@ -269,6 +269,33 @@ class LogGuardTests(unittest.TestCase):
                 with self.assertRaises(runtime_errors.CheckError):
                     self.guard()
 
+    def test_ext4_neighbour_disappears_after_enumeration(self):
+        self.mount(fstype="ext4")
+        self.journal()
+        peer = self.block("8:32", "sdc")
+        self.block("8:33", "sdc1", parent=peer)
+        original = log_backing._log_entries
+        def remove_neighbour(path, *args):
+            names = original(path, *args)
+            if Path(path) == self.sys / "dev/block" and "8:33" in names:
+                (path / "8:33").unlink()
+            return names
+        with mock.patch.object(log_backing, "_log_entries", remove_neighbour):
+            self.assertIn("block:8:16", self.guard()["backing"])
+
+    def test_ext4_journal_added_during_inspection_cannot_be_missed(self):
+        self.mount(fstype="ext4")
+        self.journal()
+        original = log_backing._log_entries
+        def introduce_external(path, *args):
+            listing = original(path, *args)
+            if Path(path) == self.proc / "fs/jbd2":
+                (path / "sda").mkdir(exist_ok=True)
+            return listing
+        with mock.patch.object(log_backing, "_log_entries", introduce_external):
+            with self.assertRaises(runtime_errors.CheckError):
+                self.guard()
+
     def test_ext4_internal_journal_and_explicit_no_journal_are_permitted(self):
         self.mount(fstype="ext4")
         self.journal()

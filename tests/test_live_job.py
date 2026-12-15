@@ -46,18 +46,26 @@ class LiveJob(unittest.TestCase):
     def calls(self):
         return [json.loads(row) for row in (self.root / "calls").read_text().splitlines()]
 
-    def preview(self):
+    def preview(self, action="skip"):
         temp = tempfile.TemporaryDirectory()
         self.addCleanup(temp.cleanup)
         self.root = Path(temp.name)
-        t = QuestionPTY(self, TRACE % temp.name, width=108)
+        program = TRACE % temp.name
+        if action != "skip":
+            program = program.replace('"skip"', '"%s","--surface-area","key"' % action)
+        t = QuestionPTY(self, program, width=108)
         self.addCleanup(t.close)
         for prompt, answer in (("Device:", "1"), ("Does this model and serial", "yes"),
                                ("Brand/OEM on the physical", ""), ("Are all these work-order", "yes"),
                                ("Start this procedure", "yes")):
             t.wait(prompt, seconds=30)
             t.send(answer + "\r")
-        t.wait("Retry outstanding work", seconds=45)
+        deadline = time.monotonic() + 45
+        while time.monotonic() < deadline and "Retry outstanding work" not in t.text:
+            t.drain(.05)
+            if "Completed run" in t.text or "EXIT " in t.text:
+                self.fail("Job closed without offering remaining work: " + t.text[-720:])
+        self.assertIn("Retry outstanding work", t.text[-2500:])
         self.assertIn("FAST", t.text)
         before = self.calls()
         commands = [argv for _, argv in before]
@@ -80,7 +88,7 @@ class LiveJob(unittest.TestCase):
                 break
         else:
             self.fail("Missing continuation preview: " + t.text[-1200:])
-        self.assertIn("No additional writes", tail)
+        self.assertIn("Destructive" if action == "write" else "No additional writes", tail)
         self.assertIn("final health", tail)
         self.assertEqual(before, self.calls())
         self.assertFalse(list(self.root.rglob("*.decision.json")))
@@ -134,3 +142,46 @@ class LiveJob(unittest.TestCase):
         for _, a in self.calls()[index:]:
             self.assertNotIn(a[0], ("dd", "fio", "parted", "mkfs.ext4", "e2fsck", "blkdiscard"))
             self.assertFalse(a[0] == "wipefs" and "--all" in a or a[0] == "smartctl" and "-t" in a, a)
+
+    def test_sparse_proof_and_invalidated_tail_leave_only_exact_gaps(self):
+        def extents(calls, write):
+            result = []
+            for _, argv in calls:
+                if argv[0] != "dd":
+                    continue
+                opts = dict(arg.split("=", 1) for arg in argv[1:])
+                self.assertEqual(opts["of"] if write else opts["if"], "/dev/sdz")
+                start = int(opts.get("seek" if write else "skip", 0))
+                result.append((start, start + int(opts["count"])))
+            return result
+
+        for action in ("read", "write"):
+            with self.subTest(action=action):
+                t, mark, index = self.preview(action)
+                write = action == "write"
+                retained = extents(self.calls(), write)
+                self.assertGreater(len(retained), 1)
+                if write:
+                    # The final sample overwrote part of the old zero pattern.
+                    sample = next(a for _, a in self.calls() if "--rw=write" in a and "--filename=/dev/sdz" in a)
+                    start = int(next(k[9:] for k in sample if k.startswith("--offset=")))
+                    retained = [(lo, min(hi, start)) for lo, hi in retained if lo < start]
+                t.send("g\r")
+                t.wait("Completed run", after=mark, seconds=35)
+                t.send("\r")
+                t.wait("EXIT", seconds=15)
+                self.assertIn("EXIT 0", t.text[mark:], t.text[-1200:])
+                self.assertNotIn("Coverage evidence incomplete", t.text[mark:])
+                added = self.calls()[index:]
+                cursor = 0
+                for lo, hi in sorted(retained + extents(added, write)):
+                    self.assertEqual(lo, cursor)
+                    self.assertGreater(hi, lo)
+                    cursor = hi
+                self.assertEqual(cursor, 2**31 + 512)
+                self.assertFalse(any(a[0] in ("parted", "mkfs.ext4", "fio") or "--all" in a and a[0] == "wipefs"
+                                     for _, a in added))
+                report = job_history.inspect_job(next(self.root.rglob("*.job.jsonl")),
+                                                 journal_setup.log_operator_identity(), simulated=True)
+                self.assertEqual(report["status"], "closed")
+                self.assertEqual(report["decision"]["result"]["disposition"], "pass")

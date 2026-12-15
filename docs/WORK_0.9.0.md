@@ -2,9 +2,13 @@
 
 Start with the [release checklist](../TODO.md) and [current qualification status](0.9.0/QUALIFICATION-STATUS.md). Fetch `origin/dev`, check for newer commits and preserve any unfinished work before editing. The [earlier work log](WORK_0.9.0_HISTORY.md) records the original investigations, source moves, installation changes and previous release decisions.
 
+## 15 December 2026 AEDT — RC12 planning after failed workshop acceptance
+
+Start from the [RC12 requirements](0.9.0/rc12/README.md). The verified starting dev tip was `f29e9e2799ef4403c15eb523db210294ea0d0cef`. The runtime matches [published RC11](0.9.0/rc11/receipts/publication-0af9947/README.md). Nine approved workshop attempts yielded zero qualifications. The proposal preserves the job through review and replaces the single-attempt scheduling rule. Only documentation has changed. All RC12 implementation, qualification and release checks are open. Complete design traceability and independent acceptance examples before the first failing test. No release or hardware work.
+
 ## 15 December 2026 AEDT — RC11 published
 
-The guarded workflow published [RC11](https://github.com/Julesc013/disktest/releases/tag/v0.9.0-rc.11) from `0af99477aa6f5ac4d3c9b7c81412e59c70d892ae`. [Publication records](0.9.0/rc11/receipts/publication-0af9947/README.md) confirm all seven assets. The next step is controlled W8 evaluation using the delivered version. Use only authorised expendable drives. Record decisions and debug logs for abbreviated, full and unsuccessful cases. A successful SMART Long is firmware evidence only. Preserve the release and stable tags.
+The guarded workflow published [RC11](https://github.com/Julesc013/disktest/releases/tag/v0.9.0-rc.11) from `0af99477aa6f5ac4d3c9b7c81412e59c70d892ae`. [Publication records](0.9.0/rc11/receipts/publication-0af9947/README.md) confirm all seven assets. The planned next step was controlled W8 evaluation using the delivered version. See the later workshop disposition above. Use only authorised expendable drives. Record decisions and debug logs for abbreviated, full and unsuccessful cases. A successful SMART Long is firmware evidence only. Preserve the release and stable tags.
 
 ## 14 December 2026 AEDT — RC11 integrated review
 

@@ -1,5 +1,9 @@
 # DiskTest 0.9.0 candidate qualification status
 
+## RC11 workshop acceptance failed · 15 December 2026 AEDT
+
+Eight drives, nine approved attempts including diagnostics, seven delivered decisions and two interrupted histories produced no qualified drives. This is a failure of workshop acceptance. It establishes no drive FAIL. Preserve the verified RC11 publication record below. Suspend unattended use and stable promotion. The [RC12 design](rc12/README.md) is planning evidence only. Software, delivery, field and independent operator gates remain open for RC12.
+
 ## RC11 published · 15 December 2026 AEDT
 
 The [release and download receipts](rc11/receipts/publication-0af9947/README.md) and [nine independent reviews](rc11/reviewed-gates/) qualify the [delivered prerelease](https://github.com/Julesc013/disktest/releases/tag/v0.9.0-rc.11) for a controlled workshop pilot. See [surface actions and grades](../SURFACE.md). Physical and operator acceptance are outstanding.

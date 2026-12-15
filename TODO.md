@@ -1,8 +1,15 @@
 # DiskTest release checklist
 
-**0.9.0 RC11 is [published for controlled workshop evaluation](docs/0.9.0/rc11/receipts/publication-0af9947/README.md).** The current checkout is available for [simulation](docs/QUICKSTART.md). Use the [documentation index](docs/README.md) for operating instructions.
+**RC11 failed workshop acceptance.** Its [published assets](docs/0.9.0/rc11/receipts/publication-0af9947/README.md) remain frozen. Start with the [RC12 plan](docs/0.9.0/rc12/README.md). The current checkout is available for [simulation](docs/QUICKSTART.md). Use the [documentation index](docs/README.md) for operating instructions.
 
 [RC11 requirements](docs/0.9.0/rc11/README.md) · [RC10 acceptance register](docs/0.9.0/rc10/README.md#acceptance-register) · [Latest checkpoint](docs/WORK_0.9.0.md) · [Qualification status](docs/0.9.0/QUALIFICATION-STATUS.md) · [Release sequence](docs/0.9.0/rc10/IMPLEMENTATION-AND-DELIVERY.md#k-decision-and-exact-publication-sequence)
+
+## RC12 execution and acceptance
+
+- [ ] Preserve the observed RC11 failure classes as sanitised inputs. Show same-job Retry failing and retain the changed-target negative control before production edits.
+- [ ] Replace one-shot stage completion with a single coordinator, per-attempt effect accounting and a review before closure.
+- [ ] Reconcile all operations, storage, firmware, parallel jobs, interruption and safe recovery. Remove superseded decision paths.
+- [ ] Qualify the live controls, retained output and delivery on the integrated source. Carry the unfinished RC11 pilot cases into distinct software and workshop evidence.
 
 ## RC11 implementation
 
@@ -12,7 +19,7 @@
 - [ ] Collect workshop evidence on the delivered version, including paired full and shortened results, SMART Long and linked retry.
 - [ ] Check provisional-only full-cycle redraws and strengthen the assembler’s independent native receipt completeness checks.
 
-Use [the unified procedure contract](docs/0.9.0/rc11/README.md) and [current checkpoint](docs/WORK_0.9.0.md). Preserve the published RC10 input, native tooling provenance and pilot evidence. The RC10 review records apply to RC10 alone.
+The [RC11 procedure contract](docs/0.9.0/rc11/README.md) is the historical baseline. Follow the [current checkpoint](docs/WORK_0.9.0.md) for successor work. Preserve the published RC10 input, native tooling provenance and pilot evidence. The RC10 review records apply to RC10 alone.
 
 ## RC10 review scope and follow-up
 

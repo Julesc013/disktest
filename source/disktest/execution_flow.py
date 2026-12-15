@@ -2947,6 +2947,12 @@ class Execution:
             terminal = getattr(exc, 'command_result', None)
             if terminal is not None:
                 self.last_result = terminal
+                # A deadline explains why we stopped waiting. It cannot erase
+                # concurrent transport or media symptoms from that command.
+                if (terminal.timed_out and terminal.stop_kind == "timeout"
+                        and "path-or-media" in command_contracts.command_failure_causes(terminal)):
+                    self.outcome.path_fault = True
+                    message = message.rstrip(". ") + ". The same command reported an I/O fault. Check the connection and media before retrying."
             stop_kind = getattr(exc, 'stop_kind', '')
             if stop_kind in runtime_errors.TARGET_STOP_KINDS - {'thermal-stop'} or stop_kind == "authority-conflict":
                 self.outcome.stopped_unsafe = True

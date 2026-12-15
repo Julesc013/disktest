@@ -2,6 +2,10 @@
 
 Start with the [release checklist](../TODO.md) and [current qualification status](0.9.0/QUALIFICATION-STATUS.md). Fetch `origin/dev`, check for newer commits and preserve any unfinished work before editing. The [earlier work log](WORK_0.9.0_HISTORY.md) records the original investigations, source moves, installation changes and previous release decisions.
 
+## 15 December 2026 AEDT — Preserve simultaneous I/O faults
+
+The [75b6fc55 package](https://github.com/Julesc013/disktest/commit/75b6fc557c131b6afbd1b601937c6db25957d95a) passed the 528 workloads and 176 review cases. Injecting an I/O fault into a timed-out observer exposed a missing expectation in the refusal tests. Safe refusal alone left a generic automation error and an incomplete explanation. The three failing controls at `e0d85795` distinguish this from a clean timeout, a deliberate stop and a proven media failure. Retain both causes and the existing blocked path assessment. Rebuild and recheck the package before relying on these results. The [publication conditions](0.9.0/rc12/DELIVERY.md#software-review-delivery-and-evaluation) remain open.
+
 ## 15 December 2026 AEDT — Repair the shared workshop fixture
 
 The [90acba0c qualification input](https://github.com/Julesc013/disktest/commit/90acba0c272b84e236574b2f3939d472f20e25d3) passed 528 workload cases, 176 review cases, 51 scripted CLI scenarios, eight packaged journeys and 507 native receipt challenges locally. Its full regression run exposed a forbidden import of another test case from the concurrent replay. The [fixture ownership test](../tests/test_fixture_ownership.py) rejected that dependency. Only the disposable GPT image constructor moved to [shared support](../tests/support/gpt_image.py). Each caller still owns its fault injection and expected outcomes. The eight focused methods passed. Rerun integrated qualification on the corrected commit. No runtime changes or gate approvals accompany this test repair.

@@ -10,6 +10,10 @@ from types import SimpleNamespace
 from . import command_contracts, completion_checks, runtime_errors, surface_recovery
 
 
+def _descriptor(endpoint):
+    return isinstance(endpoint, str) and re.fullmatch(r"/proc/self/fd/(?:0|[1-9][0-9]{0,9})", endpoint)
+
+
 def _effect(argv):
     name, args = Path(argv[0]).name, argv[1:]
     if args in (["--version"], ["--help"], ["-V"], ["--enghelp"], ["--cmdhelp=thread"]):
@@ -49,6 +53,8 @@ class EffectReview:
         self.target = target
         self.binding_mode = binding
         self.pins = {}
+        self.legacy_endpoints = {}
+        self.stage_commands = {}
         self.pending = {}
         self.writes = {}
         self.barriers = {}
@@ -72,7 +78,7 @@ class EffectReview:
             return
         role, major = payload.get("role"), payload.get("major_minor")
         if (payload.get("target_epoch") != self.target["epoch"] or not isinstance(path, str) or not path
-                or not isinstance(endpoint, str) or not re.fullmatch(r"/proc/self/fd/(?:0|[1-9][0-9]{0,9})", endpoint)
+                or not _descriptor(endpoint)
                 or not isinstance(major, str) or not re.fullmatch(r"[0-9]+:[0-9]+", major)
                 or endpoint in self.pins or any(p["path"] == path or p["major_minor"] == major for p in self.pins.values())):
             raise runtime_errors.CheckError("Invalid or reused historical descriptor binding")
@@ -108,14 +114,45 @@ class EffectReview:
                 return [base + native.offset, base + native.offset + native.length]
         return [0, self.target["size"]]
 
+    def _require_endpoint(self, step, argv, epoch):
+        """A held descriptor may identify only the role used by this command."""
+        name = Path(argv[0]).name
+        if name not in ("dd", "fio", "blkdiscard", "parted", "blockdev", "wipefs", "mkfs.ext4",
+                        "mke2fs", "e2fsck", "partprobe", "hdparm"):
+            return
+        for argument in argv[1:]:
+            endpoint = argument.partition("=")[2] if "=" in argument else argument
+            if not endpoint.startswith("/proc/self/fd/"):
+                continue
+            if endpoint not in self.pins or epoch != self.target["epoch"]:
+                raise runtime_errors.CheckError("Command uses an unbound historical descriptor")
+        # The activated pin must be the expected parent or child, even
+        # when a different descriptor also points at a valid block node.
+        if name in ("mkfs.ext4", "mke2fs", "e2fsck"):
+            valid = step == "filesystem" and argv[-1] == self._endpoint("scratch")
+        elif name == "parted":
+            valid = step == "prepare" and len(argv) > 2 and argv[2] == self._endpoint("parent")
+        elif name == "wipefs" and "--all" in argv:
+            if step == "prepare":
+                valid = (self.pins.get(argv[-1], {}).get("role") == "existing" if self.pins else
+                         self.binding_mode == "named" and argv[-1] != self.protocol.path)
+            else:
+                child_open = any(row["role"] == "scratch" for row in self.pins.values())
+                expected = self._endpoint("scratch" if child_open else "parent")
+                valid = step == "teardown" and (argv[-1] == expected or
+                    self.binding_mode == "named" and not self.pins and argv[-1] == self._endpoint("scratch"))
+        else:
+            return
+        if not valid:
+            raise runtime_errors.CheckError("Metadata command differs from the recorded device role")
+
     def intent(self, key, step, argv, epoch):
         self.sequence += 1
         kind = _effect(argv)
-        if self.binding_mode is not None and argv[0] in ("dd", "fio", "blkdiscard", "parted", "blockdev"):
-            for argument in argv[1:]:
-                endpoint = argument.partition("=")[2] if "=" in argument else argument
-                if endpoint.startswith("/proc/self/fd/") and endpoint not in self.pins:
-                    raise runtime_errors.CheckError("Command uses an unbound historical descriptor")
+        if self.binding_mode in ("named", "pinned-v1"):
+            self._require_endpoint(step, argv, epoch)
+        if step in ("short", "long", "prepare", "teardown", "filesystem", "remove"):
+            self.stage_commands[key] = (step, epoch, argv, self.sequence)
         if kind != "observe" or argv[0] in ("dd", "fio"):
             self.operations[key] = (step, argv, epoch, self.sequence, set())
         if kind == "observe":
@@ -171,6 +208,16 @@ class EffectReview:
 
     def _scope(self, scope):
         path = self._endpoint("parent")
+        if self.binding_mode == "legacy" and _descriptor(scope["parent_endpoint"]):
+            # RC10/11 stored the literal workload arguments but no pin
+            # lifecycle. Verify internal consistency only, never infer custody.
+            path = self.legacy_endpoints.setdefault("parent", scope["parent_endpoint"])
+            if scope["endpoint"] != path and self.child and _descriptor(scope["endpoint"]):
+                child = self.legacy_endpoints.setdefault("scratch", scope["endpoint"])
+                if (scope["parent_endpoint"] != path or scope["endpoint"] != child
+                        or (scope["base_offset"], scope["extent"]) != (self.child["start"], self.child["size"])):
+                    raise runtime_errors.CheckError("Legacy scratch record changed endpoint or geometry")
+                return
         if scope["endpoint"] == path:
             bounds = 0, self.target["size"]
         elif self.child and scope["endpoint"] == self._endpoint("scratch"):
@@ -275,6 +322,34 @@ class EffectReview:
                                dict(endpoint=self._endpoint("parent"), parent_endpoint=self._endpoint("parent")))
             self.gpt[key] = proof
 
+    def _stage_sources(self, step, sources, successful, details):
+        if (not isinstance(sources, list) or not sources or len(set(sources)) != len(sources)
+                or any(key not in self.stage_commands or self.stage_commands[key][:2] != (step, self.target["epoch"])
+                       for key in sources)):
+            raise runtime_errors.CheckError("Historical stage references absent, repeated or unrelated commands")
+        if step in ("short", "long"):
+            queries = [self.stage_commands[key][3] for key in sources
+                       if self.stage_commands[key][2][0] == "smartctl"
+                       and "--json=o" in self.stage_commands[key][2]
+                       and self.stage_commands[key][2][-1] == self.protocol.path]
+            starts = [self.stage_commands[key][3] for key in sources if key in self.firmware_starts]
+            if len(starts) != 1 or len(queries) < 2 or not queries[0] < starts[0] < queries[-1]:
+                raise runtime_errors.CheckError("Firmware proof lacks baseline and later target observation")
+            return
+        if not set(sources) <= successful:
+            raise runtime_errors.CheckError("Metadata proof uses an unsuccessful observation")
+        commands = [self.stage_commands[key][2] for key in sources]
+        if step == "filesystem":
+            if (len(commands) != 4 or details.get("filesystem") != "ext4"
+                    or commands[0][0] not in ("mkfs.ext4", "mke2fs") or commands[0][-1] != details.get("endpoint")
+                    or commands[-1] != ["e2fsck", "-f", "-n", details["endpoint"]]):
+                raise runtime_errors.CheckError("Historical filesystem proof is incomplete")
+            completion_checks.validate_barrier_commands(commands[1:3], details, self.protocol)
+        if step == "teardown" and (details != {"children": [], "signatures": []}
+                or not any(a[0] == "udevadm" for a in commands)
+                or not any(a[:2] == ["wipefs", "--json"] for a in commands)):
+            raise runtime_errors.CheckError("Historical teardown lacks final topology or inspection")
+
     def stage(self, payload, successful):
         if payload.get("limited") is not False or payload.get("target_epoch") != self.target["epoch"]:
             return
@@ -284,6 +359,8 @@ class EffectReview:
                 or payload.get("predicate") != completion_checks.STAGE_PREDICATES[step]
                 or not isinstance(details, dict)):
             raise runtime_errors.CheckError("Historical stage lacks its required evidence predicate")
+        if step in ("prepare", "teardown", "filesystem", "short", "long"):
+            self._stage_sources(step, sources, successful, details)
         if step == "prepare":
             child = details.get("child")
             if (not isinstance(child, dict) or type(child.get("start")) is not int
@@ -327,6 +404,7 @@ class EffectReview:
                     and row["target_epoch"] == payload["target_epoch"]
                     and row["effect"] in ("metadata", "device-state")):
                 self._retire(key)
+        self.stage_commands.clear()
         self.operations = {key: op for key, op in self.operations.items() if key in self.pending}
         self.barriers.clear()
         self.persisted = None

@@ -130,3 +130,22 @@ class DescriptorHistory(unittest.TestCase):
                                endpoint="/proc/self/fd/10"), "preflight")
                 with self.subTest(command=command, fd=fd), self.assertRaises(runtime_errors.CheckError):
                     review.intent("invalid", step, command + ["/proc/self/fd/%d" % fd], "same")
+
+    def test_prior_descriptor_scopes_are_historical_and_cannot_change_geometry(self):
+        from disktest import history_effects, runtime_errors
+        target = dict(path="/dev/example", major_minor="8:0", epoch="original", size=8192, logical=512)
+        scope = dict(endpoint="/proc/self/fd/10", parent_endpoint="/proc/self/fd/7", extent=4096, base_offset=512)
+        child = dict(path="/dev/example1", major_minor="8:1", start=512, size=4096)
+        reader = history_effects.EffectReview(target, "legacy")
+        reader.child = child
+        reader._scope(scope)
+        self.assertFalse(reader.pins)
+        for change in (dict(endpoint="/proc/self/fd/15"), dict(parent_endpoint="/proc/self/fd/15"),
+                       dict(extent=2048), dict(base_offset=1024)):
+            with self.assertRaises(runtime_errors.CheckError):
+                reader._scope(dict(scope, **change))
+        for binding in ("pinned-v1", "named", None):
+            current = history_effects.EffectReview(target, binding)
+            current.child = child
+            with self.assertRaises(runtime_errors.CheckError):
+                current._scope(scope)

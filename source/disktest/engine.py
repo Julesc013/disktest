@@ -369,6 +369,9 @@ def _run_helper(request, args, parser, supplied, ui, record_request, explicit_lo
             ui.field("Job", report["job_id"])
             ui.field("State", report["status"])
             ui.field("Verified records", report["records_verified"])
+            if report["legacy_descriptor_history"]:
+                ui.text("This earlier version recorded command arguments without descriptor lifetimes. "
+                        "The saved result is historical only. Recheck the physical target before any work.", role="warning")
             ui.field("Outstanding native intents", len(report["outstanding_commands"]))
             ui.field("Outstanding local intents", len(report["outstanding_local_io"]))
             pending = report["unreconciled_effects"]

@@ -1026,7 +1026,12 @@ def inspect_job(path, identity, *, device=None, simulated=False, include_sample=
                             raise runtime_errors.CheckError("Job creation clock is malformed")
                         header = payload
                         historical = HistoricalCoverage(header)
-                        effects = history_effects.EffectReview(header["target"], header.get("endpoint_binding"))
+                        binding = header.get("endpoint_binding")
+                        if binding is None and header.get("version") in ("0.9.0-rc.10", "0.9.0-rc.11"):
+                            binding = "legacy"
+                        elif binding not in (None, "named", "pinned-v1"):
+                            raise runtime_errors.CheckError("Unknown job endpoint binding")
+                        effects = history_effects.EffectReview(header["target"], binding)
                     elif kind in ("target.pin", "target.unpin"):
                         effects.binding(kind, payload, active_stage)
                     elif kind == "job.open":
@@ -1176,6 +1181,7 @@ def inspect_job(path, identity, *, device=None, simulated=False, include_sample=
                     "historical_stage_terminals": stage_terminals, "active_stage": active_stage,
                     "mutation_may_have_been_attempted": mutation_attempted,
                     "outstanding_commands": sorted(commands), "outstanding_local_io": sorted(local),
+                    "legacy_descriptor_history": bool(effects.legacy_endpoints),
                     "open_bindings": list(effects.pins.values()),
                     "unreconciled_effects": list(effects.pending.values()),
                     "effect_detail": "Historical only. Half-open possible parent ranges are conservative. Worker exit alone cannot establish persistence, metadata or firmware completion.",

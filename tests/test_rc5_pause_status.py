@@ -18,6 +18,31 @@ from support.worker_pty import PtySession
 
 
 class NativeStatusTests(unittest.TestCase):
+    def test_kernel_wait_on_an_ordinary_heartbeat_keeps_the_active_clock(self):
+        ui = terminal_ui.UI('never', io.StringIO())
+        runner = fixture_runner(ui, heartbeat=.03)
+        observed = []
+        ui.events.add_sink(lambda event: observed.append(event.as_dict()['payload'])
+                           if event.as_dict()['kind'] == 'command.status' else None)
+        original = process_supervision.owned_group_states
+
+        def blocked(pgid):
+            # Keep real settlement and an empty group. Only the sampled state
+            # of the live child changes. Do not request a pause or send a signal.
+            states = original(pgid)
+            return ['D'] if states and runner.state == 'running' else states
+
+        with mock.patch.object(process_supervision, 'owned_group_states', blocked):
+            result = runner.run([sys.executable, '-c', 'import time; time.sleep(.4)'], timeout=5)
+        self.assertEqual(result.returncode, 0)
+        waits = [r for r in observed if r['observed_task_states'] == {'D': 1}]
+        self.assertTrue(waits)
+        self.assertEqual({r['state'] for r in waits}, {'kernel-blocked'})
+        for r in waits:
+            self.assertFalse(r['control_open'] or r['coverage_validated'] or r['hardware_quiescence_established'])
+            self.assertEqual(r['active_seconds'], r['wall_seconds'])
+        self.assertIsNone(runner.active)
+
     def test_quiet_subprocess_retains_last_report_and_distinct_ages(self):
         with tempfile.TemporaryDirectory(prefix='disktest-status-') as temporary:
             # A closed fake dd adapter reports bytes; it never opens either

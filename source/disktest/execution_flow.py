@@ -1802,10 +1802,17 @@ class Execution:
         if not self._post_only and any(step.key == "remove" for step in self.plan):
             self.prepare_removal()
         previous = None
+        diagnostics_due = not self._post_only
         while True:
             obj, issues, source = self._post_sample()
             if not self._post_only:
                 self.investigate_health(obj)
+            if diagnostics_due:
+                # Supplemental queries may lead to a material follow-up. Count
+                # that work before accepting the final sample, without replaying
+                # the whole diagnostic set on a refresh.
+                self.diagnostics()
+                diagnostics_due = False
             identifier = source.provenance.command_id if source is not None else ""
             position, material = (completion_checks.final_observation_order(
                 self.runner.observations, identifier) if identifier else (0, 0))
@@ -1820,10 +1827,9 @@ class Execution:
             control_state._raise_if_session_stopped(self.runner)
             plan_model.validate_approved_plan(self.device, self.base_config, self.policy, self.plan)
             log_backing.checkpoint_log(self.ui, self.device, self.runner)
-            if self.runner.active is not None or self.runner.blocked_reason or self.outcome.stopped_unsafe:
+            if (self.runner.active is not None or self.runner.blocked_reason or self.outcome.stopped_unsafe
+                    or self.runner.firmware_actor or self.runner.internal_actor or self.ui.audit_failed):
                 raise runtime_errors.CheckError("Cannot refresh health without settled custody")
-        if not self._post_only:
-            self.diagnostics()
         self.kernel_evidence()
         self.operation_proof("post", "health-delta-assessed", {
             "health_available": source is not None, "issues": list(issues),
@@ -2560,9 +2566,12 @@ class Execution:
 
     def next_work(self, **state):
         proved = {key for key in self.outcome.completed if ":" not in key}
-        return pending_work.select(self.plan, self._stage_terminals, proved,
+        decision = pending_work.select(self.plan, self._stage_terminals, proved,
             host_pass=self.evidence.completed_host_pass() or self.evidence.deliberate_finish(),
             tail_needed=self.evidence.needs_tail_sample(), **state)
+        if not self.ui.audit_failed:
+            self.ui.event("procedure.selection", dataclasses.asdict(decision), "debug")
+        return decision
 
     def observe_after_stop(self, interrupted, started):
         """Only an already admitted, settled target can receive an observation turn."""
@@ -2585,27 +2594,20 @@ class Execution:
         control_state._raise_if_session_stopped(runner)
         plan_model.validate_approved_plan(self.device, self.base_config, self.policy, self.plan)
         log_backing.checkpoint_log(self.ui, self.device, runner)
-        self.active_step = step
-        self.config = settings_module.step_config(self.base_config, step.key)
-        runner.operation_label = step.title
         self._post_only = True
-        self._stage_sources, self._stage_proof = [], None
         self.outcome.final_health = {}
-        self.checkpoint_session(stage=step.key)
         begun = time.monotonic()
-        self.record_stage_start(step)
-        prior = len(self.outcome.limitations)
+        prior = self.begin_attempt(step)
         try:
             self.run_operation(step)
-            limited = len(self.outcome.limitations) > prior
-            self.complete_stage(step, limited, begun)
+            self.accept_attempt(step, begun, prior)
         except (runtime_errors.CheckError, runtime_errors.Cancelled, OSError, KeyboardInterrupt) as exc:
             if getattr(exc, "stop_kind", "") in runtime_errors.TARGET_STOP_KINDS - {"thermal-stop"}:
                 self.outcome.stopped_unsafe = True
             self.outcome.limitations.append("Final health unavailable: " + str(exc))
+            if step.key in self._stage_terminals:
+                raise
             self.record_stage_terminal(step, "UNAVAILABLE", begun, str(exc))
-            return
-        self.record_stage_terminal(step, "LIMITED" if limited else "COMPLETE", begun)
 
     def investigate_and_observe(self, interrupted, started):
         self.investigate()
@@ -2659,6 +2661,22 @@ class Execution:
         self.active_step = None
         self.ui.say("Continuing the same job. Retained checks will not run again.")
         self.checkpoint_session()
+
+    def begin_attempt(self, step):
+        """Open one selected operation, including a restricted observation after a stop."""
+        self.active_step = step
+        self.config = settings_module.step_config(self.base_config, step.key)
+        self.runner.operation_label = step.title
+        self.last_result = self._pending_io = self._stage_proof = None
+        self._stage_sources = []
+        self.checkpoint_session(stage=step.key)
+        self.record_stage_start(step)
+        return len(self.outcome.limitations)
+
+    def accept_attempt(self, step, started, prior_limitations):
+        limited = len(self.outcome.limitations) > prior_limitations
+        self.complete_stage(step, limited, started)
+        self.record_stage_terminal(step, "LIMITED" if limited else "COMPLETE", started)
 
     def record_stage_start(self, step):
         """One reached attempt, before the code-owned effect handler."""
@@ -2739,7 +2757,6 @@ class Execution:
                     restricted_to=self._diagnostic_scope,
                     post_current="remove" not in reviewed or "remove" in self._stage_terminals
                         or "post" not in self._stage_terminals or self.evidence.current_post())
-                self.ui.event("procedure.selection", dataclasses.asdict(decision), "debug")
                 if decision.action == "assess" and self._stage_terminals == set(reviewed):
                     delta = completion_actions.review_live(self)
                     if delta is None:
@@ -2785,19 +2802,11 @@ class Execution:
                     if step.key != "long" or step.condition != "host-coverage-incomplete":
                         raise runtime_errors.CheckError("Unknown conditional operation; review a fresh procedure")
                     self.ui.text("No full host pass completed. Running the reviewed extended self-test fallback; missing host checks remain incomplete.", role="warning")
-                self.config = settings_module.step_config(self.base_config, step.key)
-                self.active_step = active_step = step
+                active_step = step
                 stage_started = time.monotonic()
-                self.runner.operation_label = step.title
-                self.checkpoint_session(stage=step.key)
-                prior_limitations = len(self.outcome.limitations)
                 prior_layout = self.outcome.final_state
-                self.last_result = None
-                self._pending_io = None
-                self._stage_sources = []
-                self._stage_proof = None
+                prior_limitations = self.begin_attempt(step)
                 try:
-                    self.record_stage_start(step)
                     self.run_operation(step)
                 except runtime_errors.OptionalTestUnavailable as exc:
                     self.record_stage_terminal(step, "UNAVAILABLE", stage_started, str(exc))
@@ -2858,9 +2867,7 @@ class Execution:
                     active_step = None
                     self.checkpoint_session()
                     continue
-                limited = len(self.outcome.limitations) > prior_limitations
-                self.complete_stage(step, limited, stage_started)
-                self.record_stage_terminal(step, "LIMITED" if limited else "COMPLETE", stage_started)
+                self.accept_attempt(step, stage_started, prior_limitations)
                 active_step = None
                 self.checkpoint_session()
                 self.config = self.base_config

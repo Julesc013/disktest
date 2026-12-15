@@ -135,6 +135,12 @@ Use the [inherited frame catalogue](../rc10/screen-evidence.json) and [five RC12
 
 An operator quitting setup and input ending before approval both leave the procedure unstarted. The displayed reasons must distinguish them. Interrupting an approved command leaves incomplete work and must show the missing coverage. Disabling a required operation cannot remove the associated evidence requirement. Keep the older screen contracts and release receipts intact.
 
+## Concurrent workshop replay
+
+Run `python3 -I -S -B tests/parallel_workshop.py` from a clean checkout and preserve its three JSON lines privately. Eight simulated procedures meet at partition preparation and use a real shared file-lock queue in a temporary directory. The [test](../../../tests/parallel_workshop.py) rejects overlapping layout commands, a leaked layout ticket during payload work, extra format or wipe operations, a repeated partition command after the GPT deadline and any unexpected zero-write interval. It injects independent filesystem, signature and final health query deadlines at the same time. It forbids native subprocess execution.
+
+The first round requests an early finish after 79 persisted checkpoints. The second requests cycle completion through the last sector. The third replaces the timer observation with an active self-test and damages a separate backup GPT. Only the two affected jobs may lose qualification. This covers synthetic command ordering and actual queue exclusion. A physical HBA, udev timing, signals to a running native workload and simultaneous real media remain separate tests.
+
 ## Native receipt challenge
 
 After running the native regular-file harness under the reviewed Python 3.12 lane, run `python3 -B tests/native_08/challenge_receipt.py /path/to/native_regular_file_results.json` from the same checkout. The [release validator](../../../tools/native_receipt.py) checks the reviewed Linux 4 KiB page-size fixture in execution order. It independently requires all five sector sizes, the positive and negative workloads, raw counts, engine results, both filesystem paths and signature observations. A host refusing io_uring setup can supply a consistent limited report. It cannot claim that engine's capacity check. Distinguish that report from a run with both engines verified.

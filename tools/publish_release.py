@@ -19,6 +19,7 @@ from build_release import (PackageError, atomic_write, build_release, checksum_t
 from publish_historical import (GitHubCLI, PublicationError, release_record, require,
                                 tag_commit, verify_release_access)
 from source_metadata import runtime_declarations, runtime_binding, verify_runtime_binding
+from validation_lanes import RC10_LAYOUT
 from validation_lanes import required_python, preview_lane, require_interpreter, require_preview_status, expanded, text_transcripts, baseline_commit
 from delivery_formats import installable, title_and_labels
 from release_readiness import check_readiness, required_gates
@@ -118,7 +119,7 @@ in this attachment; publication does not pretend to recover those raw buffers.
     if text_transcripts(version):
         from verify_rc7_text import verify_summary
         verify_summary(root, version, record.get("text_acceptance"), require)
-        if version in ("0.9.0-rc.10", "0.9.0-rc.11", "0.9.0-rc.12"):
+        if version in RC10_LAYOUT:
             require(record["text_acceptance"]["route"].get("installable_sha256") == package["sha256"],
                     "Current route captures used a different delivered ZIP")
 
@@ -304,7 +305,7 @@ def publish_preflighted(repository, local, source_branch, publish=False, client=
     # before exposing the complete draft, and after final publication.  The
     # independent public-download verifier repeats this after fresh downloads.
     preserved = None
-    if publish and local.get("product", "disktest") == "disktest" and local["version"] in ("0.9.0-rc.10", "0.9.0-rc.11", "0.9.0-rc.12"):
+    if publish and local.get("product", "disktest") == "disktest" and local["version"] in RC10_LAYOUT:
         from verify_published_release import preserved_candidates
         preserved = preserved_candidates(client, repository, Path(local["root"]), local["version"])
 

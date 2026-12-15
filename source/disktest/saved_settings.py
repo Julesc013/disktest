@@ -56,53 +56,44 @@ RECOVERY_085_SETTINGS = frozenset(("self_test", "sample_bytes", "scratch_bytes",
 RECOVERY_RC_SETTINGS = RECOVERY_085_SETTINGS | frozenset(("input_mode",))
 
 
-RECOVERY_VERSION_SEMANTICS = {
-    "0.8.5": "settings-085",
-    "0.9.0-rc.1": "settings-rc1-rc2",
-    "0.9.0-rc.2": "settings-rc1-rc2",
-    "0.9.0-rc.3": "settings-rc3",
-    "0.9.0-rc.4": "settings-rc3",
-    "0.9.0-rc.5": "settings-rc3",
-    "0.9.0-rc.6": "settings-rc3",
-    "0.9.0-rc.7": "settings-rc3",
-    "0.9.0-rc.8": "settings-rc3",
-    "0.9.0-rc.9": "settings-rc3",
-    "0.9.0-rc.10": "settings-rc3",
-    "0.9.0-rc.11": "settings-rc3",
-    "0.9.0-rc.12": "settings-rc3",
-    "0.9.0": "settings-rc3",
-    "1.0.0": "settings-rc3",
-}
-
-
-# Explicit reviewed reader/source pairs. Unknown versions are not assumed
-# compatible merely because a release string has the same prefix or shape.
+# Each reviewed reader accepts the named producers up to and including
+# itself. Unlisted versions and arbitrary version ranges are excluded. The RC7
+# reader also accepts the RC8 working name folded into RC7 before publication.
+_SETTINGS_HISTORY = (
+    ("0.8.5", "settings-085"),
+    ("0.9.0-rc.1", "settings-rc1-rc2"),
+    ("0.9.0-rc.2", "settings-rc1-rc2"),
+    ("0.9.0-rc.3", "settings-rc3"),
+    ("0.9.0-rc.4", "settings-rc3"),
+    ("0.9.0-rc.5", "settings-rc3"),
+    ("0.9.0-rc.6", "settings-rc3"),
+    ("0.9.0-rc.7", "settings-rc3"),
+    ("0.9.0-rc.8", "settings-rc3"),
+    ("0.9.0-rc.9", "settings-rc3"),
+    ("0.9.0-rc.10", "settings-rc3"),
+    ("0.9.0-rc.11", "settings-rc3"),
+    ("0.9.0-rc.12", "settings-rc3"),
+    ("0.9.0-rc.13", "settings-rc3"),
+    ("0.9.0", "settings-rc3"),
+    ("1.0.0", "settings-rc3"),
+)
+RECOVERY_VERSION_SEMANTICS = dict(_SETTINGS_HISTORY)
+_SETTINGS_VERSIONS = tuple(RECOVERY_VERSION_SEMANTICS)
 RECOVERY_COMPATIBILITY = {
-    "0.8.5": frozenset(("0.8.5",)),
-    "0.9.0-rc.1": frozenset(("0.8.5", "0.9.0-rc.1")),
-    "0.9.0-rc.2": frozenset(("0.8.5", "0.9.0-rc.1", "0.9.0-rc.2")),
-    "0.9.0-rc.3": frozenset(("0.8.5", "0.9.0-rc.1", "0.9.0-rc.2", "0.9.0-rc.3")),
-    "0.9.0-rc.4": frozenset(("0.8.5", "0.9.0-rc.1", "0.9.0-rc.2", "0.9.0-rc.3", "0.9.0-rc.4")),
-    "0.9.0-rc.5": frozenset(("0.8.5", "0.9.0-rc.1", "0.9.0-rc.2", "0.9.0-rc.3", "0.9.0-rc.4", "0.9.0-rc.5")),
-    "0.9.0-rc.6": frozenset(("0.8.5", "0.9.0-rc.1", "0.9.0-rc.2", "0.9.0-rc.3", "0.9.0-rc.4", "0.9.0-rc.5", "0.9.0-rc.6")),
-    # The unpublished RC8 working name was folded into final RC7 with the same settings schema.
-    "0.9.0-rc.7": frozenset(("0.8.5", "0.9.0-rc.1", "0.9.0-rc.2", "0.9.0-rc.3", "0.9.0-rc.4", "0.9.0-rc.5", "0.9.0-rc.6", "0.9.0-rc.7", "0.9.0-rc.8")),
-    "0.9.0-rc.8": frozenset(("0.8.5", "0.9.0-rc.1", "0.9.0-rc.2", "0.9.0-rc.3", "0.9.0-rc.4", "0.9.0-rc.5", "0.9.0-rc.6", "0.9.0-rc.7", "0.9.0-rc.8")),
-    "0.9.0-rc.9": frozenset(("0.8.5", "0.9.0-rc.1", "0.9.0-rc.2", "0.9.0-rc.3", "0.9.0-rc.4", "0.9.0-rc.5", "0.9.0-rc.6", "0.9.0-rc.7", "0.9.0-rc.8", "0.9.0-rc.9")),
-    "0.9.0-rc.10": frozenset(("0.8.5", "0.9.0-rc.1", "0.9.0-rc.2", "0.9.0-rc.3", "0.9.0-rc.4", "0.9.0-rc.5", "0.9.0-rc.6", "0.9.0-rc.7", "0.9.0-rc.8", "0.9.0-rc.9", "0.9.0-rc.10")),
-    "0.9.0-rc.11": frozenset(("0.8.5", "0.9.0-rc.1", "0.9.0-rc.2", "0.9.0-rc.3", "0.9.0-rc.4", "0.9.0-rc.5", "0.9.0-rc.6", "0.9.0-rc.7", "0.9.0-rc.8", "0.9.0-rc.9", "0.9.0-rc.10", "0.9.0-rc.11")),
-    "0.9.0-rc.12": frozenset(("0.8.5", "0.9.0-rc.1", "0.9.0-rc.2", "0.9.0-rc.3", "0.9.0-rc.4", "0.9.0-rc.5", "0.9.0-rc.6", "0.9.0-rc.7", "0.9.0-rc.8", "0.9.0-rc.9", "0.9.0-rc.10", "0.9.0-rc.11", "0.9.0-rc.12")),
-    "0.9.0": frozenset(("0.8.5", "0.9.0-rc.1", "0.9.0-rc.2", "0.9.0-rc.3", "0.9.0-rc.4", "0.9.0-rc.5", "0.9.0-rc.6", "0.9.0-rc.7", "0.9.0-rc.8", "0.9.0-rc.9", "0.9.0-rc.10", "0.9.0-rc.11", "0.9.0-rc.12", "0.9.0")),
-    "1.0.0": frozenset(("0.8.5", "0.9.0-rc.1", "0.9.0-rc.2", "0.9.0-rc.3", "0.9.0-rc.4", "0.9.0-rc.5", "0.9.0-rc.6", "0.9.0-rc.7", "0.9.0-rc.8", "0.9.0-rc.9", "0.9.0-rc.10", "0.9.0-rc.11", "0.9.0-rc.12", "0.9.0", "1.0.0")),
+    reader: frozenset(_SETTINGS_VERSIONS[:index + 1])
+    for index, reader in enumerate(_SETTINGS_VERSIONS)
 }
+RECOVERY_COMPATIBILITY["0.9.0-rc.7"] |= {"0.9.0-rc.8"}
 
 
-# Preservation and strict-backend selections share one reviewed producer set
-# for both serialization and parsing. A new release still needs explicit review.
-RECOVERY_SELECTION_EXTENSION_VERSIONS = frozenset(("0.9.0-rc.5", "0.9.0-rc.6", "0.9.0-rc.7", "0.9.0-rc.8", "0.9.0-rc.9", "0.9.0-rc.10", "0.9.0-rc.11", "0.9.0-rc.12", "0.9.0", "1.0.0"))
-FAULT_LIMIT_VERSIONS = frozenset(("0.9.0-rc.10", "0.9.0-rc.11", "0.9.0-rc.12", "0.9.0", "1.0.0"))
+def _producers_from(first):
+    return frozenset(_SETTINGS_VERSIONS[_SETTINGS_VERSIONS.index(first):])
+
+
+RECOVERY_SELECTION_EXTENSION_VERSIONS = _producers_from("0.9.0-rc.5")
+FAULT_LIMIT_VERSIONS = _producers_from("0.9.0-rc.10")
 FAULT_LIMIT_FIELDS = ("fault_rounds", "fault_write_rounds", "fault_incident_seconds", "fault_regions", "fault_total_seconds")
-REPEAT_POLICY_VERSIONS = frozenset(("0.9.0-rc.7", "0.9.0-rc.8", "0.9.0-rc.9", "0.9.0-rc.10", "0.9.0-rc.11", "0.9.0-rc.12", "0.9.0", "1.0.0"))
+REPEAT_POLICY_VERSIONS = _producers_from("0.9.0-rc.7")
 
 
 def recovery_settings_semantics(program_version, reader_version=None):
@@ -129,7 +120,7 @@ def recovery_identity(device):
     return json.loads(json.dumps(facts, sort_keys=True, allow_nan=False))
 
 
-SURFACE_SETTINGS_VERSIONS = frozenset(("0.9.0-rc.11", "0.9.0-rc.12", "0.9.0", "1.0.0"))
+SURFACE_SETTINGS_VERSIONS = _producers_from("0.9.0-rc.11")
 
 
 def recovery_settings(config):

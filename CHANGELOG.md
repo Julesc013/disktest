@@ -2,6 +2,12 @@
 
 Published release assets and validation receipts identify the exact delivered source. Historical entries describe their own revisions, not a validation of later changes.
 
+## 0.9.0-rc.13 · development
+
+- Suspend RC12 acceptance. In a simulation, adverse evidence in the first final health report could disappear from the decision. Both FAST and FULL were affected.
+- Compare both bound reports with the baseline, keep attributable media and connection findings and show the most recent health separately.
+- Preserve the original failed health read across all authorised retries and retry a settled, silent missing report under the same live checks.
+
 ## 0.9.0-rc.12
 
 - Keep eligible Retry in the current job and recheck the drive before resuming missing intervals. Retain earlier evidence and refresh final health.

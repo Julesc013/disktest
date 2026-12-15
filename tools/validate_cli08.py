@@ -21,6 +21,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+from validation_lanes import RC10_LAYOUT
 from source_metadata import runtime_declarations, runtime_binding
 
 
@@ -73,7 +74,7 @@ RECOVERED_SCENARIOS = frozenset(("read-resume", "write-resume"))
 
 
 def scenario_result_label(name, version=None):
-    if version in ("0.9.0-rc.10", "0.9.0-rc.11", "0.9.0-rc.12") and name in RECOVERED_SCENARIOS:
+    if version in RC10_LAYOUT and name in RECOVERED_SCENARIOS:
         return "PASS — Recovered"
     return RESULT_LABELS[EXPECTED[name][1]]
 
@@ -133,7 +134,7 @@ def check_cli_result(name, returncode, buffer, *, version=None):
     ok = (returncode == expected_code and card != buffer
           and scenario_result_label(name, version) in compact_card and 'Why:' in card and 'Next:' in card
           and 'Traceback' not in buffer and 'SYNTHETIC' in buffer)
-    if version in ("0.9.0-rc.10", "0.9.0-rc.11", "0.9.0-rc.12") and name in RECOVERED_SCENARIOS:
+    if version in RC10_LAYOUT and name in RECOVERED_SCENARIOS:
         compact = re.sub(r'\s+', ' ', buffer)
         ok = (ok and card.lstrip().startswith("PASS — Recovered\n") and
               "the original incident and verified recovery remain in the evidence" in compact_card and

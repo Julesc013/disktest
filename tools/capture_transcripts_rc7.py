@@ -21,6 +21,7 @@ import time
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "source"))
 from disktest import events, transcript
+from validation_lanes import RC10_LAYOUT
 from source_metadata import runtime_binding, verify_runtime_binding
 from validate_cli08 import EXPECTED, RECOVERED_SCENARIOS, scenario_result_label, check_cli_result, runtime_metadata
 
@@ -53,7 +54,7 @@ def validate_recovery_witness(rows, name, version):
     Do not infer this subtype from headline wording, a generic exit zero,
     or a resolved finding concerning an unrelated command.
     """
-    if version not in ("0.9.0-rc.10", "0.9.0-rc.11", "0.9.0-rc.12") or name not in RECOVERED_SCENARIOS:
+    if version not in RC10_LAYOUT or name not in RECOVERED_SCENARIOS:
         return True
     step = 'read' if name == 'read-resume' else 'zero'
     expected_kind = 'read' if step == 'read' else 'write'

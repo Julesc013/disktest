@@ -25,6 +25,7 @@ from publish_historical import GitHubCLI, PublicationError, require, tag_commit
 from publish_release import local_release, remote_release
 from release_readiness import check_readiness
 from source_metadata import runtime_binding, runtime_declarations
+from validation_lanes import RC10_LAYOUT
 from validation_lanes import workshop_predecessor
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -194,18 +195,23 @@ def verify_rc11_baseline(client, repository, root):
     return verify_candidate_baseline(client, repository, root, "docs/0.9.0/rc12/receipts/rc11-public-baseline.json")
 
 
+def verify_rc12_baseline(client, repository, root):
+    return verify_candidate_baseline(client, repository, root, "docs/0.9.0/rc13/receipts/rc12-public-baseline.json")
+
+
 def preserved_candidates(client, repository, root, version):
     """Recheck each already-published workshop candidate in its historical scope."""
     required = {"0.9.0-rc.8": (7,), "0.9.0-rc.9": (7, 8), "0.9.0-rc.10": (7, 8, 9),
-                "0.9.0-rc.11": (7, 8, 9, 10), "0.9.0-rc.12": (7, 8, 9, 10, 11)}.get(version, ())
+                "0.9.0-rc.11": (7, 8, 9, 10), "0.9.0-rc.12": (7, 8, 9, 10, 11),
+                "0.9.0-rc.13": (7, 8, 9, 10, 11, 12)}.get(version, ())
     functions = {7: verify_rc7_baseline, 8: verify_rc8_baseline, 9: verify_rc9_baseline, 10: verify_rc10_baseline,
-                 11: verify_rc11_baseline}
+                 11: verify_rc11_baseline, 12: verify_rc12_baseline}
     return {"preserved_rc%d" % n: functions[n](client, repository, root) for n in required}
 
 
 def predecessor_runtime(previous):
     """Select the archived runtime layout by producer, including the RC11 upgrade to RC12."""
-    if previous in ("0.9.0-rc.10", "0.9.0-rc.11"):
+    if previous in RC10_LAYOUT:
         return ("run.py", "source/disktest")
     return ("disktest.py", "disktest_core")
 
@@ -291,7 +297,7 @@ def smoke_entries(directory, manifest, version, root=ROOT):
                     lifecycle["workshop_transition"]["from"] == previous_version and
                     lifecycle["workshop_transition"]["to"] == version,
                     "Downloaded prior-version transition evidence is not bound to the actual archive")
-            if version in ("0.9.0-rc.10", "0.9.0-rc.11", "0.9.0-rc.12"):
+            if version in RC10_LAYOUT:
                 from validation_lanes import PREDECESSOR_RUNTIME
                 transition = lifecycle["workshop_transition"]
                 flags = transition.get("maintenance", {})
@@ -361,6 +367,7 @@ def verify_publication(root, repository, commit, directory, preserve_receipt=Non
     return {"schema": 1, "status": "passed", "preserved_rc7": candidates.get("preserved_rc7"),
             "preserved_rc8": candidates.get("preserved_rc8"), "preserved_rc9": candidates.get("preserved_rc9"),
             "preserved_rc10": candidates.get("preserved_rc10"), "preserved_rc11": candidates.get("preserved_rc11"),
+            "preserved_rc12": candidates.get("preserved_rc12"),
             "generated_at_utc": datetime.now(timezone.utc).isoformat(),
             "repository": repository, "version": version, "tag": tag, "commit": commit,
             "tree": git(root, "rev-parse", "HEAD^{tree}").decode("ascii").strip(),

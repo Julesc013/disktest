@@ -1,0 +1,8 @@
+Development build only. RC12 acceptance is suspended after a false PASS in simulated FAST and FULL runs. Preserve complete Debug journals and set aside any existing RC12 pass for review. No physical misclassification has been established.
+
+**Normal qualification can erase data, including when extended surface work is skipped.** No unattended or production approval has been granted.
+
+- Retain adverse evidence from both reports taken at final health. A later healthy report cannot erase an earlier drive failure or connection finding.
+- Recheck a settled, silent health query within the configured recovery policy. Confirm the target again and keep the original observation through the last retry. Missing reports cannot prove a pass.
+
+The development version separates new evidence from the published RC12 files. All candidate reviews, physical qualification and elapsed endurance tests remain outstanding.

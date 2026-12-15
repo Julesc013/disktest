@@ -1,5 +1,9 @@
 # DiskTest 0.9.0 development and crash-recovery checkpoint
 
+## 16 December 2026 AEDT — RC13 development identity and paired observations
+
+The [failing fixture](https://github.com/Julesc013/disktest/commit/37391f977bc49f86d17043985a759126367a1d12) produced 16 failing subcases across eight test methods with the released runtime. The first repair passed all 14 independent paired-report checks, previously 10/14. At [7521990c](https://github.com/Julesc013/disktest/commit/7521990c0873ef51fddb535044cf6d9985f83e2f) the 14 regression methods in `test_rc13_observations test_health_deadline test_observation_recovery` passed. Recheck each new integrated input. The native suite in the initial environment lacks fio. A [separate negative test](https://github.com/Julesc013/disktest/commit/c1c8d8cc65da31e80738382ceb65b5cdae69dd11) exposed three missing version transitions. Pin the seven public asset identities, source and runtime hashes and reopen all nine gates. No tag or published asset changes.
+
 ## 16 December 2026 AEDT — RC13 control review opened
 
 Started from clean remote dev `66c02fd87aa9de27f973a9a00af25caeabccf5e4`. The released RC12 CLI validation passed 51/51. Read the [new negative cases](0.9.0/rc13/README.md) before relying on any pass. Reproduce with `PYTHONPATH=source:tests:tools:. python3 -B -m unittest test_rc13_observations` as soon as the failing witnesses land on `work/rc13/one-procedure`. Fix evidence retention before considering broader changes. Only pushes to dev run Verify. The candidate workflow listens on a different ref. Preserve main, stable and release receipts.

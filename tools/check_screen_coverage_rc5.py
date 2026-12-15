@@ -12,6 +12,7 @@ import json
 import re
 from pathlib import Path
 
+from validation_lanes import RC10_LAYOUT
 from source_metadata import runtime_declarations, verify_runtime_binding
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -60,7 +61,7 @@ def verify(root, *, require_complete=False, text_evidence=None):
     ids = {row["screen_id"] for row in register}
     version = runtime_declarations(root / "run.py")["VERSION"] if text_evidence is not None else None
     from delivery_formats import format_schema
-    mapping = (Path("docs/0.9.0/rc10/screen-evidence.json" if version in ("0.9.0-rc.10", "0.9.0-rc.11", "0.9.0-rc.12") else
+    mapping = (Path("docs/0.9.0/rc10/screen-evidence.json" if version in RC10_LAYOUT else
                     "docs/0.9.0/rc9/screen-evidence.json" if version == "0.9.0-rc.9" else
                     "docs/0.9.0/rc8/screen-evidence.json" if format_schema(version) == 2 else
                     "docs/0.9.0/rc7/screen-evidence.json") if text_evidence is not None else MAP)
@@ -69,7 +70,7 @@ def verify(root, *, require_complete=False, text_evidence=None):
     records = doc["screens"]
     require(isinstance(records, list) and len(records) == len(ids) and
             {row["screen_id"] for row in records} == ids, "Missing, duplicated or unexpected screen evidence identity")
-    if version == "0.9.0-rc.12":
+    if version in ("0.9.0-rc.12", "0.9.0-rc.13"):
         path = root / "docs/0.9.0/rc12/screen-markers.json"
         rc12_markers(records, json.loads(path.read_text(encoding="utf-8")))
     manifests = {}

@@ -37,6 +37,8 @@ RC4_BASELINE = "v0.9.0-rc.4"
 RC4_COMMIT = "ab611498f3c0c3a3e660eca3ac373bc44a391170"
 RC7_COMMIT = "002ef53ffe07167a6334713125ac702bafb2b03f"
 RC8_COMMIT = "840b189a5555903ac989dfbb03f5909ce1127898"
+RC12_COMMIT = "08935e5118e73eed58fedba7ead2b222895d0c62"
+RC12_RUNTIME_SHA256 = "304950f6747b33e0a0f988e85e9f7abf8762a32f26483cc7f729266ea6ab87ae"
 RC11_COMMIT = "0af99477aa6f5ac4d3c9b7c81412e59c70d892ae"
 RC11_RUNTIME_SHA256 = "a4952a74b75b4d82ff8fb1d6471a4923f93505127a08312b258d768a01b1cede"
 RC10_COMMIT = "4b18af7caac9975563cf6ab84566b8ef85ec42b9"
@@ -46,8 +48,11 @@ RC9_RUNTIME_SHA256 = "2b21f4a48d8d2d7328773d2b7bcd5a95f6e985e97ccd4cf8506890b676
 # Reviewed exact predecessors for candidate-specific workshop installation,
 # profiling and public re-verification. A new candidate requires a new binding.
 PREDECESSOR_RUNTIME = {"0.9.0-rc.10": RC9_RUNTIME_SHA256, "0.9.0-rc.11": RC10_RUNTIME_SHA256,
-                       "0.9.0-rc.12": RC11_RUNTIME_SHA256}
+                       "0.9.0-rc.12": RC11_RUNTIME_SHA256, "0.9.0-rc.13": RC12_RUNTIME_SHA256}
+# These reviewed producers use the RC10 source layout and schema-four verification.
+RC10_LAYOUT = frozenset(PREDECESSOR_RUNTIME)
 WORKSHOP_PREDECESSORS = {
+    "0.9.0-rc.13": ("0.9.0-rc.12", RC12_COMMIT),
     "0.9.0-rc.12": ("0.9.0-rc.11", RC11_COMMIT),
     "0.9.0-rc.8": ("0.9.0-rc.7", RC7_COMMIT),
     "0.9.0-rc.9": ("0.9.0-rc.8", RC8_COMMIT),

@@ -42,6 +42,10 @@ class RC11Delivery(unittest.TestCase):
         self.assertEqual(profiler.REFERENCE_BASELINES[old][2],
                          "304950f6747b33e0a0f988e85e9f7abf8762a32f26483cc7f729266ea6ab87ae")
         self.assertEqual(saved_settings.recovery_settings_semantics(old, new), "settings-rc3")
+        for producers in (saved_settings.SURFACE_SETTINGS_VERSIONS, saved_settings.REPEAT_POLICY_VERSIONS,
+                          saved_settings.FAULT_LIMIT_VERSIONS, saved_settings.RECOVERY_SELECTION_EXTENSION_VERSIONS):
+            self.assertIn(new, producers)
+            self.assertNotIn("0.9.0-rc.14", producers)
         with self.assertRaises(runtime_errors.CheckError):
             saved_settings.recovery_settings_semantics(new, old)
 

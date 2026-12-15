@@ -304,6 +304,7 @@ def main():
     workshop = parser.add_mutually_exclusive_group()
     workshop.add_argument("--rc7-source", type=Path, help="Immutable RC7 source for the RC8 workshop transition")
     workshop.add_argument("--rc8-source", type=Path, help="Immutable RC8 source for the RC9 workshop transition")
+    workshop.add_argument("--rc12-source", type=Path, help="Immutable RC12 source for the RC13 workshop transition")
     workshop.add_argument("--rc11-source", type=Path, help="Immutable RC11 source for the RC12 workshop transition")
     workshop.add_argument("--rc10-source", type=Path, help="Immutable RC10 source for the RC11 workshop transition")
     workshop.add_argument("--rc9-source", type=Path, help="Immutable RC9 source for the RC10 workshop transition")
@@ -315,10 +316,11 @@ def main():
     # independently checks this transition against its reviewed predecessor table.
     supplied = [(version, path) for version, path in (("0.9.0-rc.7", args.rc7_source),
                 ("0.9.0-rc.8", args.rc8_source), ("0.9.0-rc.9", args.rc9_source),
-                ("0.9.0-rc.10", args.rc10_source), ("0.9.0-rc.11", args.rc11_source)) if path is not None]
+                ("0.9.0-rc.10", args.rc10_source), ("0.9.0-rc.11", args.rc11_source),
+                ("0.9.0-rc.12", args.rc12_source)) if path is not None]
     expected = {"0.9.0-rc.8": "0.9.0-rc.7", "0.9.0-rc.9": "0.9.0-rc.8",
                 "0.9.0-rc.10": "0.9.0-rc.9", "0.9.0-rc.11": "0.9.0-rc.10",
-                "0.9.0-rc.12": "0.9.0-rc.11"}.get(candidate)
+                "0.9.0-rc.12": "0.9.0-rc.11", "0.9.0-rc.13": "0.9.0-rc.12"}.get(candidate)
     if expected is None and supplied or expected is not None and [row[0] for row in supplied] != [expected]:
         parser.error("Candidate %s requires its reviewed previous source: %s" % (candidate, expected))
     if args.system != (os.geteuid() == 0):
@@ -437,7 +439,7 @@ def main():
         result = json.loads(run([entry, "config", "template", "--no-log"]))
         # RC5 and RC6 exported schema 2; RC7 introduces schema 3 for the
         # explicit recovery-policy migration. Check the exact versioned contract.
-        expected_schema = 4 if candidate in ("0.9.0-rc.10", "0.9.0-rc.11", "0.9.0-rc.12") else 2 if candidate in ("0.9.0-rc.5", "0.9.0-rc.6") else 3
+        expected_schema = 4 if candidate in ("0.9.0-rc.10", "0.9.0-rc.11", "0.9.0-rc.12", "0.9.0-rc.13") else 2 if candidate in ("0.9.0-rc.5", "0.9.0-rc.6") else 3
         require(set(result) == {"schema_version", "preferences"} and
                 type(result["schema_version"]) is int and result["schema_version"] == expected_schema and
                 isinstance(result["preferences"], dict),
@@ -534,7 +536,7 @@ def main():
                     "Verified reinstall after cleanup and removal")
             status(candidate, 2)
             maintenance = installed_jobs = None
-            if candidate in ("0.9.0-rc.10", "0.9.0-rc.11", "0.9.0-rc.12"):
+            if candidate in ("0.9.0-rc.10", "0.9.0-rc.11", "0.9.0-rc.12", "0.9.0-rc.13"):
                 # All operations below affect only this intentionally disposable
                 # installation, with source checksum independently computed from
                 # the selected full package before it entered staging.

@@ -1,8 +1,8 @@
 # DiskTest 0.9.0 candidate qualification status
 
-## RC12 development · 15 December 2026 AEDT
+## RC12 development · 16 December 2026 AEDT
 
-**Unreleased.** [Implementation checkpoint](../WORK_0.9.0.md) and [required evidence](rc12/DELIVERY.md). Paired controls now cover live continuation, omitted firmware checks, late partition visibility, read-only verification deadlines and progress counter regression. The [mixed workshop replay](rc12/ACCEPTANCE.md#concurrent-workshop-replay) exercises simulated jobs with a real queue. Workshop acceptance, real endurance, complete operation coverage and independent publication review remain open. Do not infer a physical result from a simulation.
+**Unreleased at this checkpoint.** The first reviewed source passed hosted checks but failed independent controls. Reassess every gate on the revised input. See the [implementation checkpoint](../WORK_0.9.0.md) and [required evidence](rc12/DELIVERY.md). Paired controls now cover live continuation, omitted firmware checks, late partition visibility, read-only verification deadlines and progress counter regression. The [mixed workshop replay](rc12/ACCEPTANCE.md#concurrent-workshop-replay) exercises simulated jobs with a real queue. Workshop acceptance, real endurance, complete operation coverage and independent publication review remain open. Do not infer a physical result from a simulation.
 
 ## RC11 workshop acceptance failed · 15 December 2026 AEDT
 

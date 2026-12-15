@@ -104,7 +104,7 @@ For the ordinary interactive workflow:
 4. Answer **Reuse these settings for a fresh run**. No or Enter keeps the current selections. Yes restores validated selections; neither answer starts a test.
 5. Review the newly derived procedure and complete fresh work-order, exception and Start approvals before testing.
 
-Automatic discovery runs only for an interactive invocation without `--yes` and with operator logging enabled: the active operator file directory, otherwise verified home (isolated state directory in simulation). The explicit `--recover PATH` route can review a matching record separately. Mandatory Debug defaults to the verified account’s state directory; direct root uses /var/log/disktest, not the default operator file location. It offers the newest eligible unfinished record updated within 24 hours. It does not search other directories or follow links.
+DiskTest checks for unfinished jobs independently of optional activity logging. An interactive run without `--yes` may also look for legacy recovery sidecars when operator logging is enabled. That search uses the active operator file directory or verified home (isolated state directory in simulation). The explicit `--recover PATH` route can review a matching record separately. Mandatory Debug defaults to the verified account’s state directory; direct root uses /var/log/disktest, not the default operator file location. It offers the newest eligible unfinished record updated within 24 hours. It does not search other directories or follow links.
 
 To review a specific record, including one older than 24 hours, use an interactive terminal and replace both paths below with the actual selected target and record:
 
@@ -142,7 +142,7 @@ The separate `--recovery auto/ask/stop` setting controls bounded diagnostic inve
 
 ## Supported saved-settings versions
 
-RC11 accepts validated schema 1 recovery records from 0.8.5 and reviewed 0.9.0 RC1 through RC11 producers. Only a compatible reader accepts the optional typed surface selection and SAMPLED or SHORTENED stage history. Current explicit workload controls replace the entire saved workload. The target, current use, policy and approved effects always require a fresh review.
+RC12 accepts validated schema 1 recovery records from 0.8.5 and reviewed 0.9.0 RC1 through RC12 producers. Only a compatible reader accepts the optional typed surface selection and SAMPLED or SHORTENED stage history. Current explicit workload controls replace the entire saved workload. The target, current use, policy and approved effects always require a fresh review.
 
 The RC 1 to RC 2 migration uses the same strict settings schema. It preserves validated selections, input mode, Auto/Ask/Stop and retry limits. The review explicitly states that approval, coverage and used recovery allowance start fresh. It does not resume earlier work, import completion or grant authority; the target and current policy must still match before fresh procedure approval. This reviewed compatibility path does not implicitly admit another candidate.
 

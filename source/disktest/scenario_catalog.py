@@ -43,7 +43,7 @@ SCENARIOS = {
     "other-disk-events": "Other disk UNMAP errors and kernel help text do not become target faults",
     "hot-hdd": "Synthetic HDD at 65C; default observation-only mode completes the full zero write",
     "hot-ssd": "Synthetic SSD at 85C; default observation-only mode completes the full read",
-    "nvme-temperature": "Synthetic NVMe with temperature-only critical flag; off mode completes testing but unresolved final health is held",
+    "nvme-temperature": "Synthetic NVMe with temperature-only critical flag. With safeguards off this warning stays advisory through final health.",
     "diagnostic-gap": "Synthetic SCSI health assessment unavailable; independent identity, geometry and current idle allow a full read, with scoped host-work exception available",
     "diagnostic-command-gap": "Synthetic unresolved SMART status 4 with independently bound identity and current idle; scoped host-work exception available, final health stays incomplete",
     "read-resume": "Synthetic 18 GiB SSD; a settled second-checkpoint read deadline recovers with overlap",

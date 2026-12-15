@@ -8,6 +8,9 @@ Published release assets and validation receipts identify the exact delivered so
 - Check the actual journal dependencies during partition churn. Reconcile a settled partition deadline against both GPT copies, the kernel and the expected layout.
 - Distinguish timer-activated idle power from a self-test. Keep the last surface row visible through pauses and closeout.
 
+- Reject conflicting completion evidence, including timeouts with verification errors. Dispute only the affected current intervals and keep later final health distinct.
+- Inspect possible effects across interruption and verify history before publishing a decision. Keep quiet controls visible and show the original target during historical inspection.
+
 ## 0.9.0-rc.11
 
 - Add a reviewed surface action, coverage area, cycle count and active-time budget. Keep the default full traversal and offer SMART Long as a firmware alternative. Distinguish FAST and HOLD in the terminal, decision, report and exit status.

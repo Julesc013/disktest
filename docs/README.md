@@ -23,7 +23,7 @@ Start with [Try DiskTest](QUICKSTART.md) for a demonstration on a fictional driv
 | --- | --- |
 | How do I build and test a change? | [Contributing](../CONTRIBUTING.md) and [source map](ARCHITECTURE.md) |
 | Which release work remains? | [Current checklist](../TODO.md) and [qualification status](0.9.0/QUALIFICATION-STATUS.md) |
-| Which behavior is required? | [RC12 design and acceptance](0.9.0/rc12/README.md) · [RC11 shipped surface controls](SURFACE.md) · [RC10 inherited requirements](0.9.0/rc10/README.md) |
+| Which behavior is required? | [RC12 design and acceptance](0.9.0/rc12/README.md) · [current surface controls](SURFACE.md) · [RC10 inherited requirements](0.9.0/rc10/README.md) |
 | Where did the last verified change land? | [Development checkpoint](WORK_0.9.0.md) |
 | What counts as a supported release? | [Roadmap](ROADMAP.md), [physical qualification](PHYSICAL_QUALIFICATION.md) and [stable acceptance](0.9.0/STABLE-ACCEPTANCE.md) |
 | How can I reproduce the screen or timing checks? | [Terminal evidence](TERMINAL_GALLERY.md) and [performance](PERFORMANCE.md) |

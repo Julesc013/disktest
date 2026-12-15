@@ -1,6 +1,6 @@
 # Optional qualification reports
 
-`--report PATH` requests a new JSON qualification file after an executed procedure. It is independent of the optional text/native evidence log. For example, this command uses a synthetic target and creates only the explicitly requested report:
+`--report PATH` requests a new JSON qualification file after an executed procedure. It is independent of the optional text/native evidence log. The example uses a synthetic target. `--no-log` disables the optional operator file. The private Debug journal, job history and decision record remain separate from the requested report.
 
 ```sh
 python3 run.py --simulate nvme-4kn --job-checked --allow-destructive --yes \
@@ -104,7 +104,7 @@ The `assessment` object is the same immutable assessment used by terminal result
 
 Runtime file bytes are hashed before execution when a destination is selected, and again at export. A changed hash is explicitly disclosed. A late save has no invented pre-execution source observation. These file observations do not claim resistance to a privileged actor changing an already running process.
 
-Schema 2 includes `decision_id` for an executed qualification, `final_observation`, `temperature_events`, `surface_request`, `surface` and `previous_decision`. Use the requested controls and the effective minimum together. A sample or time limit never proves full coverage. Read `assessment.public_verdict` and the disposition before interpreting an exit code. The vocabulary includes PASS, PASS · FAST, HOLD, FAIL, STOP and DISKTEST ERROR. A safety stop and a confirmed drive failure can both exit 2. Separate site approval still applies.
+Schema 2 includes `decision_id` for an executed qualification, `final_observation`, `temperature_events`, `surface_request`, `surface` and `previous_decision`. Use the requested controls and the effective minimum together. A sample or time limit never proves full coverage. Read `assessment.public_verdict` and the disposition before interpreting an exit code. The vocabulary includes PASS, PASS · FAST, HOLD, FAIL, STOP, BLOCKED, INCOMPLETE, DIAGNOSTICS COMPLETE and DISKTEST ERROR. A nonempty `assessment.read_dispute` explains the outstanding read question. A clean later health check cannot restore a disputed interval. A safety stop and a confirmed drive failure can both exit 2. Separate site approval still applies.
 
 ## Canonical dispositions and exit mapping
 
@@ -118,9 +118,11 @@ The engine's `DISPOSITION_EXITS`, `OutcomeAssessment` and `outcome_exit` define 
 | `fail-drive` | 2 | Attributable device/media evidence fails required checks; preserve the findings for the workshop's failure disposition. |
 | `stopped-unsafe` | 2 | A current safety/identity/use condition stopped work; establish current target and activity before reviewing a fresh plan. |
 | `error-thermal` | 3 | Thermal qualification remains incomplete; obtain the required fresh clear evidence. |
+| `blocked-requirements` | 3 | A required check cannot currently be satisfied. Review the recorded restriction and outstanding steps. |
 | `error-connection` | 3 | Relevant path/transport evidence prevents qualification; inspect the named connection and repeat affected checks on an approved path. |
 | `error-diagnostics` | 3 | Local observations/access permit diagnostic collection but not active qualification; resolve the stated condition or review an offered eligible scope. |
 | `error-incomplete` | 3 | Required work or evidence is absent or unresolved; completed partial work stays recorded. |
+| `diagnostics-complete` | 4 | The requested diagnostics completed. This result provides no active drive qualification. |
 | `stop-diagnostics` | 4 | An established specialist route or unsupported native format needs a compatible system; preserve the current format/protection configuration. |
 | `stop-local` | 4 | Local checks completed and the intended system still requires separate acceptance. |
 | `interrupted` | 130 | The procedure was interrupted with incomplete coverage; review effects and current activity before another approved run. |

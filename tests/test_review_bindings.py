@@ -1,0 +1,67 @@
+"""R12-04/18. The ordinary gate owes the same identity checks as Go."""
+import subprocess
+import unittest
+from unittest.mock import patch
+
+from disktest import completion_actions, execution_flow, settings
+from support.workflow import environment, complete
+from support.restore import RestoreFixture
+
+
+class ReviewedBinding(unittest.TestCase):
+    def test_classification_changes_after_review_block_first_stage_write(self):
+        for key, value in (("vendor", "OTHER"), ("vendor", "HPE"), ("rpm", 5400),
+                           ("transport", "USB"), ("diskseq", "228877"), ("vendor", None)):
+            with self.subTest(field=key, replacement=value), patch.object(
+                    subprocess, "Popen", side_effect=AssertionError("Simulation only")):
+                device, config, runner, probe, ui = environment("sata-hdd", surface_action="write")
+                flow = execution_flow.Execution(device, config, runner, probe, ui)
+                boundary = []
+
+                def swap(event):
+                    if event.kind == "stage.start" and event.as_dict()["payload"]["key"] == "zero":
+                        boundary.append(len(runner.history))
+                        if value is not None:
+                            setattr(runner.device, key, value)
+
+                ui.events.add_sink(swap)
+                outcome = flow.execute()
+                self.assertEqual(len(boundary), 1)
+                effects = [argv for argv in runner.history[boundary[0]:] if "if=/dev/zero" in argv]
+                self.assertEqual(len(effects), int(value is None))
+                self.assertEqual(outcome.disposition == "pass", value is None)
+                self.assertFalse(outcome.internal_errors)
+
+    def test_changed_preview_values_keep_their_actual_origin(self):
+        _, flow, _, _ = complete("sata-hdd", surface_action="skip", fault_write_rounds=2)
+        for name in ("surface_action", "fault_write_rounds"):
+            settings.record_origin(flow.base_config, name, "invocation")
+        before = dict(flow.base_config._selection_origins)
+        _, changed, _, _ = completion_actions.live_preview(flow)
+        self.assertEqual((flow.base_config.surface_action, flow.base_config.fault_write_rounds), ("skip", 2))
+        self.assertEqual(flow.base_config._selection_origins, before)
+        self.assertEqual((changed.surface_action, changed.fault_write_rounds), ("read", 0))
+        self.assertEqual(settings.selection_origin(changed, "surface_action"), "interactive selection")
+        self.assertEqual(settings.selection_origin(changed, "fault_write_rounds"), "live continuation restriction")
+
+
+
+
+class SurfaceOriginTests(RestoreFixture):
+    def test_fresh_surface_selector_retires_old_individual_override(self):
+        from disktest import saved_settings
+        recovered = saved_settings.restore_recovery_settings(self.cli(surface_action="read"), self.device,
+            self.record("0.9.0-rc.11", step_overrides={"zero": "on", "short": "on"}))
+        self.assertEqual(recovered.surface_action, "read")
+        self.assertEqual(recovered.step_overrides, {"short": "on"})
+        self.assertFalse(recovered.allow_destructive)
+
+    def test_fresh_individual_override_retires_old_surface_write(self):
+        from disktest import models, saved_settings
+        config = models.Config(step_overrides={"read": "on"})
+        settings.record_origin(config, "step.read", "invocation")
+        recovered = saved_settings.restore_recovery_settings(config, self.device,
+            self.record("0.9.0-rc.11", surface_action="write"))
+        self.assertEqual(recovered.surface_action, models.Config().surface_action)
+        self.assertEqual(recovered.step_overrides, {"read": "on"})
+        self.assertFalse(recovered.allow_destructive)

@@ -163,6 +163,24 @@ class LiveJob(unittest.TestCase):
         self.assertEqual(changed.step_overrides["short"], "on")
         self.assertFalse(changed.approved_plan_digest)
 
+    def test_quiet_display_keeps_the_full_live_approval(self):
+        for action in ("skip", "write"):
+            with self.subTest(action=action):
+                args = ["--output", "none", "--surface-action", action]
+                if action == "write":
+                    args.extend(("--surface-area", "key"))
+                t, mark, index = self.preview(action, options=args)
+                for field in ("Continue this job", "/dev/sdz", "Keep", "Next", "Effects", "Byte ranges"):
+                    self.assertIn(field, t.text[mark:])
+                t.send("b\r")
+                t.wait("Review job [Done]:", after=mark, seconds=15)
+                self.assertEqual(len(self.calls()), index)
+                t.send("\r")
+                t.wait("Completed run", after=mark, seconds=30)
+                t.send("\r")
+                t.wait("EXIT ", seconds=30)
+                self.assertEqual(len(list(self.root.rglob("*.decision.json"))), 1)
+
     def test_retry_reads_once_then_refreshes_health(self):
         t, mark, index = self.preview()
         t.send("g\r")

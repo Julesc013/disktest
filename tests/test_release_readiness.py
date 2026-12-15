@@ -55,7 +55,7 @@ class ReleaseReadinessTests(unittest.TestCase):
         self.git("add", "-A")
         self.git("commit", "-qm", "Synthetic readiness fixture", "--allow-empty")
 
-    def prepare(self, version):
+    def prepare(self, version, independent=False):
         self.version = version
         self.write("run.py", 'VERSION = "%s"\n' % version)
         runtime_digest = readiness.runtime_binding(self.root)["runtime_tree_sha256"]
@@ -70,6 +70,9 @@ class ReleaseReadinessTests(unittest.TestCase):
                           "gate": gate, "component": component, "status": "passed",
                           "evidence_refs": [{"reference": "synthetic:test-only-record",
                                              "sha256": hashlib.sha256(b"Synthetic test evidence").hexdigest()}]}
+                if independent:
+                    record["independent_review"] = {"kind": "subagent", "id": "fixture",
+                                                    "source_commit": "a" * 40, "independent": True}
                 self.write_json(name, record)
                 ref = {"path": name, "sha256": hashlib.sha256((self.root / name).read_bytes()).hexdigest()}
                 entries.append({"id": component, "status": "passed", "evidence": [ref]})
@@ -103,6 +106,22 @@ class ReleaseReadinessTests(unittest.TestCase):
         reference["sha256"] = hashlib.sha256((self.root / name).read_bytes()).hexdigest()
         self.commit()
         self.seal()
+
+    def test_prerelease_requires_an_independent_reviewer_and_frozen_input(self):
+        for version in ("0.9.0-rc.12", "1.0.0-beta.1"):
+            with self.subTest(version=version):
+                self.prepare(version)
+                with self.assertRaisesRegex(readiness.ReadinessError, "independent"):
+                    self.check()
+                self.prepare(version, independent=True)
+                self.assertEqual(self.check()["status"], "passed")
+                for bad in ({"kind": "author"}, {"independent": False}, {"id": " "}, {"source_commit": "old"}):
+                    self.replace_evidence(lambda evidence: evidence["independent_review"].update(bad))
+                    with self.assertRaisesRegex(readiness.ReadinessError, "independent"):
+                        self.check()
+                    self.prepare(version, independent=True)
+        self.prepare("0.9.0")
+        self.assertIn("R5-G11", self.check()["gates"])
 
     def product(self):
         directory = self.temporary / "dist"

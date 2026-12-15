@@ -181,20 +181,25 @@ class ProfileReceiptTests(ProfileFixture):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
             (root / "run.py").write_text('VERSION = "0.9.0-rc.7"\n')
+            counter = iter(range(100))
             def measured(script, case, role, comparable, timeout, cwd):
                 self.assertTrue(comparable)
                 argv = profile.recording_arguments(script, case, role, comparable)
                 self.assertEqual("--no-log" in argv, role == "current")
                 self.assertEqual("--log" in argv, role == "baseline")
                 row, stdout, stderr = self.fake_measure(argv, timeout, cwd)
-                row["recording"] = {"bytes": 100, "events": 2, "sha256": "a"*64, "closed": True}
+                row["recording"] = {"bytes": 100, "events": 2, "sha256": "%064x" % next(counter), "closed": True}
                 return row, stdout, stderr
             with mock.patch.object(profile, "baseline_source", return_value=self.fake_baseline()), \
                     mock.patch.object(profile, "measure_case", side_effect=measured):
                 report = profile.profile(root, repeats=1)
                 self.assertEqual(profile.verify_report(root, report)["measured_processes"], 10)
                 self.assertEqual(report["measurement"]["recording_scope"], "one-raw-debug-journal-per-process")
-                report["cases"][0]["samples"]["current"][0].pop("recording")
+                item = report["cases"][0]["samples"]["current"][0]
+                item["recording"] = report["cases"][-1]["warmups"]["baseline"]["recording"]
+                with self.assertRaisesRegex(profile.ProfileError, "Duplicate"):
+                    profile.verify_report(root, report)
+                item.pop("recording")
                 with self.assertRaisesRegex(profile.ProfileError, "raw journal witness"):
                     profile.verify_report(root, report)
 

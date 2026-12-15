@@ -1,5 +1,11 @@
 # DiskTest 0.9.0 development and crash-recovery checkpoint
 
+## 16 December 2026 AEDT — Preserve the cancellation screen contract
+
+The [second hosted run](https://github.com/Julesc013/disktest/actions/runs/49659725200) failed in the managed cancellation route. The revised text had lost the required statement that full readback was never established. The new regression at `30dd8079` separates sample bytes from full-read evidence. Restored the screen contract without changing a marker or crediting an incomplete read. Both focused tests passed. The source cancellation simulation returned 130 and passed the existing route validator. Verify the managed route and all jobs again on the integrated commit.
+
+RC12 acceptance remains suspended. Two independent reviews informed this work. Their targeted evidence does not approve the release gates. Keep the physical runs separate from software verification. The [architecture and replacement plan](0.9.0/rc13/DESIGN.md) and [acceptance criteria](0.9.0/rc13/ACCEPTANCE.md) record the outstanding decisions and tests.
+
 ## 16 December 2026 AEDT — Intake and topology review supersedes the first slice
 
 Do not qualify a drive from RC12. The [second sweep](0.9.0/rc13/ACCEPTANCE.md#position-by-position-health-test) also found nine false passes among 80 affected simulations on `66140b9e`. See its [Verify run](https://github.com/Julesc013/disktest/actions/runs/49659725200). A green historical result does not address a newly uncovered case. The [later runtime](https://github.com/Julesc013/disktest/commit/9952cb0cbbc8b34b972861d846341556c8960020) corrects intake, partition refresh binding, gate order and the firmware stop classification. Recheck the exact remote dev job and continue only from the latest receipt. All nine release gates remain open.

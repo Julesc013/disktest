@@ -283,7 +283,7 @@ def readback_description(outcome, device, required_steps):
         return "full logical read complete; original byte values were not compared"
     if any(row["key"] in ("read", "compare") and row.get("attempted")
            for row in outcome.stage_results):
-        return "incomplete — selected readback did not establish full coverage"
+        return "not established (selected readback incomplete)"
     if not any((outcome.read_bytes, outcome.written_bytes, outcome.compared_bytes, outcome.persisted_bytes)):
         return "not established; no host coverage credited"
     if device.media == "hdd" and "compare" not in required_steps and outcome.written_bytes:

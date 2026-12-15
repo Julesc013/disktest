@@ -43,7 +43,7 @@ The CLI also accepts `--surface-action compare` where the plan already includes 
 
 The live row shows cycle, overall progress, rate and estimated remaining time when known. Timed work shows time used. A worker byte report can arrive before verification. Only accepted evidence advances confirmed coverage. Unicode bars adapt to the terminal. Narrow and plain terminals use a smaller display.
 
-Press **Ctrl+C** to inspect the current activity, verified bytes, elapsed time, completed cycles, issues and worker ownership. **Finish surface now** settles the current checkpoint. **Finish after cycle** completes the numbered traversal unless a time limit or restriction intervenes. The other authorised checks continue. **Quit** ends the job and requires confirmation. Neither finishing choice cancels an autonomous firmware test.
+Press **Ctrl+C** to inspect the current activity, verified bytes, elapsed time, completed cycles, issues and worker ownership. **Finish surface now** settles the current checkpoint. On a plan that explicitly includes a conditional final sample, this can still write and verify that sample even if no zero-write command started. **Finish after cycle** completes the numbered traversal unless a time limit or restriction intervenes. The other authorised checks continue. **Quit** ends the job and requires confirmation. Neither finishing choice cancels an autonomous firmware test.
 
 The first proved traversal earns its coverage while additional cycles are pending. A later unresolved error still blocks acceptance. A partial write can qualify for FAST only after the reviewed sample, exact persistence evidence, cleanup and fresh final health succeed. The report identifies a partial overwrite. There is no sanitisation claim.
 

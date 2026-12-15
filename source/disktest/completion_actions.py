@@ -267,7 +267,7 @@ def live_preview(flow, selection=None):
             return None
     if original == "zero":
         # Never turn Skip or an unapproved surface into a writer.
-        if (not config.allow_destructive or flow.evidence.shortened_zero != "partial" or
+        if (not config.allow_destructive or flow.evidence.shortened_zero not in ("partial", "not-started") or
                 not any(step.key == "zero" and step.mutation for step in flow.plan) or
                 "tail" not in proved):
             return None
@@ -359,7 +359,7 @@ def review_live(flow):
                         ui.field("Effects", "Destructive zero write to all unproved ranges, including changed sample data.", role="danger")
                     else:
                         ui.field("Effects", "No additional writes. No repeated setup.")
-                    if delta.run[0] == "zero" and key == "read":
+                    if delta.run[0] == "zero" and key == "read" and flow.evidence.shortened_zero == "partial":
                         ui.field("Change", "Leave the earlier partial overwrite in place. A read cannot prove erasure.")
                     if len(proposal.gaps) <= 8:
                         ui.field("Byte ranges", ", ".join("%d–%d" % (lo, lo+n-1) for lo, n in proposal.gaps))

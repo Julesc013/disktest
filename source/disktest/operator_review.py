@@ -314,8 +314,8 @@ def print_plan(device, config, policy, steps, ui, commands=False, proposal=False
         ui.field("Zero write workload", target + " • additional sample writes, metadata and recovery may apply",
                  role="danger")
     if "teardown" in selected_keys:
-        conditional = any(row.condition == "settled-partial-write" for row in steps)
-        suffix = (" • verified tail sample after shortened or sampled writes only" if conditional else
+        conditional = any(row.condition == "settled-shortening" for row in steps)
+        suffix = (" • tail sample write after sampling or early finish, even before the first zero write" if conditional else
                   " • verified tail sample remains" if "tail" in selected_keys and "discard" not in selected_keys else "")
         ui.field("Finish", "No recognized partition/filesystem signatures" + suffix)
     if "discard" in selected_keys:

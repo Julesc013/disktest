@@ -437,9 +437,9 @@ def command_plan(device, config, policy, steps=None):
         if step.key == "read" and envelope:
             domain, ceiling = local_remedy_disclosure(envelope)
             rows.append(command_builders.CommandRow(None, "Conditional local zero write, both persistence barriers, read-only zero-pattern comparison and three distinct exact reads. " + domain + " " + ceiling, "Only after current attributed medium read error, same-block reproduction, unchanged health, verified cleanup, fresh reviewed authority and required durable history"))
-        if step.condition == "settled-partial-write":
+        if step.condition == "settled-shortening":
             for row in rows:
-                row.condition = "Only after deliberate shortening or sampling with all earlier writes settled and persisted"
+                row.condition = "Only after deliberate shortening or sampling, including a clean finish before any zero write. All earlier writes must be settled and persisted."
         if step.condition == "host-coverage-incomplete":
             for row in rows:
                 row.condition = "Only if no complete host read, persisted full write or comparison was recorded" + (
@@ -665,8 +665,8 @@ def operation_states(device, config, policy=None):
         if spec.key == "zero" and "compare" in selected and state == "ON":
             rows[-1].title = "One full zero write with persistence"
         if spec.key == "tail" and conditional_tail and state == "ON":
-            rows[-1].condition = "settled-partial-write"
-            rows[-1].title = "After sampled or shortened zero write • write and verify a tail sample"
+            rows[-1].condition = "settled-shortening"
+            rows[-1].title = "If zeroing finishes early, even before launch • write and verify a tail sample"
             rows[-1].reason = "No extra tail write after a complete zero pass"
         if spec.key == "long" and config.surface_action == "smart-long":
             rows[-1].title = "SMART Long • extended firmware self-test"

@@ -62,7 +62,7 @@ class AutomaticProcedureAcceptance(unittest.TestCase):
                 self.assertEqual([step.key for step in steps], expected_sequence)
                 if "zero" in expected_sequence:
                     tail = next(row for row in steps if row.key == "tail")
-                    self.assertEqual(tail.condition, "settled-partial-write")
+                    self.assertEqual(tail.condition, "settled-shortening")
                     self.assertFalse(tail.required)
                 self.assertEqual(config.job_check, 'unknown')
                 self.assertFalse(config.allow_destructive)

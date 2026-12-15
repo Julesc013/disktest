@@ -169,7 +169,7 @@ class PartialOverwrite(unittest.TestCase):
         self.assertIn("tail", out.completed)
         self.assertEqual(out.full_written_bytes, 0)
         self.assertIn("Partial zero overwrite", out.final_state)
-        self.assertEqual(next(step.condition for step in flow.plan if step.key == "tail"), "settled-partial-write")
+        self.assertEqual(next(step.condition for step in flow.plan if step.key == "tail"), "settled-shortening")
         _, full = self.run_write()
         self.assertNotIn("tail", full.completed)
         self.assertIn("zero", full.completed)

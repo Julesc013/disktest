@@ -96,6 +96,7 @@ class CommandPlans(unittest.TestCase):
                                if row.condition and row.condition.startswith("Only after deliberate shortening")]
                 if profile == "hdd" and scenario in ("sata-hdd", "sas-hdd"):
                     self.assertTrue(any(row.argv and row.argv[0] == "fio" for row in conditional))
+                    self.assertTrue(all("before any zero write" in row.condition for row in conditional))
                 else:
                     self.assertFalse(conditional)
                 planned = [row.argv for stage in preview for row in stage.rows

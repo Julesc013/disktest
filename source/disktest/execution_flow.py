@@ -2281,7 +2281,10 @@ class Execution:
     def tail_sample(self):
         length = min(self.config.sample_bytes, self.device.size) // self.device.logical * self.device.logical
         self.fio(self.target(), self.device.size - length, length, "sample")
-        prefix = "Partial zero overwrite. " if self.evidence.needs_tail_sample() else ""
+        prefix = ""
+        if self.evidence.needs_tail_sample():
+            prefix = ("Zero write did not start. " if self.evidence.shortened_zero == "not-started"
+                      else "Partial zero overwrite. ")
         self.outcome.final_state = prefix + "unpartitioned; verified tail sample payload remains; no sanitization claim"
         self.operation_proof("tail", "sample-integrity")
 
@@ -2529,7 +2532,7 @@ class Execution:
         proved = {key for key in self.outcome.completed if ":" not in key}
         return pending_work.select(self.plan, self._stage_terminals, proved,
             host_pass=self.evidence.completed_host_pass() or self.evidence.deliberate_finish(),
-            partial_write=self.evidence.needs_tail_sample(), **state)
+            tail_needed=self.evidence.needs_tail_sample(), **state)
 
     def observe_after_stop(self, interrupted, started):
         """Only an already admitted, settled target can receive an observation turn."""
@@ -2724,8 +2727,8 @@ class Execution:
                 completion_checks.verify_selection(decision, step, reviewed, self._stage_terminals,
                     self.outcome.completed, self._diagnostic_scope, step.key != "remove" or self.evidence.current_post())
                 if (decision.action == "not-needed" and step.key == "tail"
-                        and step.condition == "settled-partial-write" and not self.evidence.needs_tail_sample()):
-                    self.record_stage_terminal(step, "NOT NEEDED", reason="No eligible settled partial overwrite")
+                        and step.condition == "settled-shortening" and not self.evidence.needs_tail_sample()):
+                    self.record_stage_terminal(step, "NOT NEEDED", reason="No eligible settled shortening")
                     self.checkpoint_session()
                     continue
                 if decision.action == "not-needed":
@@ -2745,10 +2748,12 @@ class Execution:
                     self.ui.say("Not run: " + reason, "WARN")
                     self.checkpoint_session()
                     continue
-                if step.condition == "settled-partial-write":
+                if step.condition == "settled-shortening":
                     if step.key != "tail" or not self.evidence.needs_tail_sample():
-                        raise runtime_errors.AuthorityConflict("Conditional tail sample lacks a settled partial overwrite")
-                    self.ui.say("Partial overwrite persisted. Running the reviewed final sample and comparison.")
+                        raise runtime_errors.AuthorityConflict("Conditional tail sample lacks a settled shortening")
+                    prefix = ("Zero write did not start." if self.evidence.shortened_zero == "not-started"
+                              else "Partial overwrite persisted.")
+                    self.ui.say(prefix + " Running the reviewed final sample and comparison.")
                 elif step.condition:
                     if step.key != "long" or step.condition != "host-coverage-incomplete":
                         raise runtime_errors.CheckError("Unknown conditional operation; review a fresh procedure")
@@ -2775,9 +2780,13 @@ class Execution:
                     self.checkpoint_session()
                     continue
                 except runtime_errors.SurfaceFinished as exc:
-                    self.evidence.shorten(step.key, plan_model.fast_allowed(self.device, self.base_config, self.policy))
-                    self.outcome.skipped.append(step.key)
                     receipt = self.outcome.surface[step.key]
+                    clean_stop = (receipt["reason"] in ("operator finish at checkpoint", "active time limit")
+                                  and self._pending_io is None and not self.runner.active
+                                  and not self.runner.firmware_actor and not self.runner.internal_actor)
+                    self.evidence.shorten(step.key, plan_model.fast_allowed(self.device, self.base_config, self.policy),
+                                          before_first=clean_stop)
+                    self.outcome.skipped.append(step.key)
                     sampled = receipt["area"] != "full" and receipt["completed"] and receipt["reason"] == "cycle goal"
                     self.record_stage_terminal(step, "SAMPLED" if sampled else "SHORTENED", stage_started,
                                                "Planned sample cycles complete" if sampled else str(exc))

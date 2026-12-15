@@ -96,14 +96,15 @@ class EvidenceLedger:
                         intervals = result_model.merge_ranges(intervals, lo, hi - lo, self.capacity)
         return result_model.coverage_bytes(intervals)
 
-    def shorten(self, step, permitted):
+    def shorten(self, step, permitted, *, before_first=False):
         if step not in ("read", "compare", "zero"):
             raise runtime_errors.CheckError("Only a host surface traversal can be shortened")
         self._shortened.add(step)
         if step == "zero":
             self.shortened_zero = self._zero_state()
         self._fast_order = permitted and (self._shortened == {"read"} or
-            self._shortened == {"zero"} and self.shortened_zero == "partial")
+            self._shortened == {"zero"} and (self.shortened_zero == "partial" or
+                before_first and self.shortened_zero == "not-started"))
 
     def _zero_state(self):
         """Snapshot the original zero footprint before a permitted sample can change it."""
@@ -1124,7 +1125,7 @@ class EvidenceLedger:
         self.outcome.final_observation = {}
         if key != "long":
             self._shortened.discard(key)
-            if key == "read" and self.shortened_zero == "partial":
+            if key == "read" and self.shortened_zero in ("partial", "not-started"):
                 # The physical write history remains. Only the optional
                 # traversal request changed after a fully settled sample.
                 self._shortened.discard("zero")

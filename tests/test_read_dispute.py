@@ -89,3 +89,25 @@ class ReadDisputeTests(unittest.TestCase):
                       [clean, failed, left, right], [clean, failed, advance, fault, (1024, 512, False)]):
             with self.subTest(trace=trace):
                 self.assertEqual(check(trace), "")
+
+    def test_failed_child_after_relapse_must_answer_both_grandchildren(self):
+        for pattern in ("FSFF", "FFSSSFF", "FSFFFFF"):
+            with self.subTest(pattern=pattern):
+                out, runner, _, flow = self.run_case(pattern, "nvme-4kn", short=True)
+                span = runner.read_attempts
+                first = span.index((LOCATION, 2097152))
+                self.assertEqual(span[first+1], (LOCATION, 1048576))
+                self.assertEqual(span.count((LOCATION + 1048576, 1048576)), 1)
+                self.assertEqual(span.count((LOCATION + 2097152, 2097152)), 1)
+                self.assertEqual(span[-1], (2147483648, 4096))
+                self.assertEqual(flow.fault_budget.regions[0].trend, "relapse")
+                self.assertEqual(out.disposition, "hold")
+                self.assertEqual(out.required_missing, ["read"])
+                self.assertEqual(flow.fault_budget.regions[0].live_reads, [])
+
+    def test_explicit_ceiling_never_refills_after_a_failed_half(self):
+        out, runner, _, flow = self.run_case("FSFF", fault_rounds=6)
+        self.assertEqual(len(runner.read_attempts), 7)
+        self.assertEqual(flow.fault_budget.regions[0].refinements, [])
+        self.assertFalse(out.assessment.read_dispute)
+        self.assertIn("read", out.required_missing)

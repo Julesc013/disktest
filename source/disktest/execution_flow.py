@@ -1537,6 +1537,9 @@ class Execution:
         self.gate()
         part = self.part_target()
         self.flush(part)
+        # Both persistence commands can block. Recheck the child identity and
+        # consumer state at the subsequent mutation boundary, on every path.
+        self.gate()
         self.required(command_builders.wipe_command(part), timeout=120)
         self.flush(part)
         self.close_child_pins()

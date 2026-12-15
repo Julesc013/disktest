@@ -420,7 +420,8 @@ def settled_empty_deadline(result):
     """A supervisor deadline alone, without a user request or diagnostic payload."""
     return bool(result is not None and result.actor_state == "terminated"
                 and result.returncode in (-9, -15) and result.stop_kind == "timeout" and result.timed_out
-                and not (result.stalled or result.skipped or result.cleanup_causes or result.truncated
+                and not (result.stalled or result.stall_reason or result.skipped or result.pause_requested
+                         or result.progress_frames_omitted or result.cleanup_causes or result.truncated
                          or result.stdout.strip() or result.stop_details)
                 and set(command_failure_causes(result)) == {"timeout"})
 

@@ -1334,7 +1334,11 @@ class EvidenceLedger:
                     or not command_contracts.exact_repeat_allowed("verification-repeat", result)):
                 return False
             ids.append(self.source(result, successful=False, since=self.not_before)["command_id"])
-        if len(set(ids)) != len(ids) or not self._only_check_timeouts(ids):
+        # A valid earlier flush of this same endpoint cannot persist a later format.
+        expected = [row["command_id"] for row in recorded] + ids
+        wanted = set(expected)
+        observed = [key for key, _ in self.runner.observations.command_order() if key in wanted]
+        if len(wanted) != len(expected) or observed != expected or not self._only_check_timeouts(ids):
             return False
         self.verification_gap = tuple(ids)
         self.runner.ui.event("procedure.unverified", {"step": "filesystem", "checks": ids,

@@ -580,7 +580,7 @@ def current_smart_conflict(obj, result, diagnostics):
     io_fault = r"\b(?:input/output error|I/O error|transport error|connection reset|no such device)\b"
     if re.search(io_fault, result.stderr, re.I):
         return True
-    failed = re.compile(r"^(?:SMART (?:overall-health self-assessment test result|Health Status):\s*(?:FAIL(?:ED|ING)?|BAD)\b"
+    failed = re.compile(r"^(?:SMART (?:overall-health self-assessment test result|Health Status):\s*(?:FAIL(?:ED|ING|URE)?|BAD)\b"
                         r"|(?:Read|Get|Fetch|Request) (?:SMART|SCSI|NVMe)\b.*?\bfailed\b"
                         r"|(?:smartctl:\s*)?" + io_fault + ")", re.I)
     native = meta.get("output", []) if isinstance(meta, dict) else []

@@ -103,6 +103,7 @@ class HistoryFile(journal.EvidenceLog):
 class JobHistory:
     _part = 0
     _part_start = 0
+    _expected_record = None
     reservation = None
 
     def __init__(self, device, config, policy, plan, runner):
@@ -253,6 +254,9 @@ class JobHistory:
     def _append(self, kind, payload, *, durable=True, flush=False):
         if not self.enabled or not self.file.active:
             raise runtime_errors.CheckError("Required job state is unavailable")
+        if self._expected_record is not None and kind != "job.segment":
+            if self._expected_record != (kind, canonical(payload)):
+                raise runtime_errors.CheckError("Job record differs from its originating event")
         raw, digest = self._encode(kind, payload)
         if len(raw) > RECORD_LIMIT:
             raise runtime_errors.CheckError("Job state exceeds its bounded record budget")
@@ -349,6 +353,23 @@ class JobHistory:
                 self._failed(exc)
             raise
 
+    def _event_payload(self, kind, event):
+        """Derive one detached record from the immutable application event."""
+        data = event.as_dict()
+        payload = dict(data["payload"], event_id=data["event_id"],
+                       target_epoch=data["target_epoch"], time_utc=data["time_utc"],
+                       monotonic_seconds=data["monotonic_seconds"])
+        command_id = data.get("command_id", "")
+        if command_id:
+            payload["command_id"] = command_id
+        if kind == "health.final":
+            # Keep the live event context distinct from the reviewed
+            # target whose final observation was refused.
+            decision_record.check_target(data["payload"], self.target_epoch, data["target_epoch"])
+            payload["observed_epoch"] = data["target_epoch"]
+            payload["target_epoch"] = self.target_epoch
+        return payload
+
     def _record_event(self, event):
         """Do not let a dropped required event return control to dispatch."""
         kind = _record_kind(event.kind)
@@ -356,7 +377,17 @@ class JobHistory:
             return
         before = self.sequence
         event_id = "%s:%d" % (self.ui.events.session_id, event.sequence)
-        self.accept_event(event)
+        try:
+            # A matching identifier alone does not establish which target,
+            # command or observation the history actually retained.
+            self._expected_record = kind, canonical(self._event_payload(kind, event))
+            self.accept_event(event)
+        except BaseException as exc:
+            if self.enabled:
+                self._failed(exc)
+            raise
+        finally:
+            self._expected_record = None
         # A rollover can add a segment marker before this acknowledgement.
         if (self.sequence <= before or self._last_ack != (kind, event_id, self.sequence)
                 or (kind not in AUXILIARY and self._synced_sequence != self.sequence)):
@@ -368,22 +399,11 @@ class JobHistory:
         kind = _record_kind(event.kind)
         if not kind:
             return
-        data = event.as_dict()
-        payload = dict(data["payload"], event_id=data["event_id"],
-                       target_epoch=data["target_epoch"], time_utc=data["time_utc"],
-                       monotonic_seconds=data["monotonic_seconds"])
-        command_id = data.get("command_id", "")
-        if command_id:
-            payload["command_id"] = command_id
         if not self.enabled:
             return  # Original failure already blocks effects; preserve valid prefix.
         try:
-            if kind == "health.final":
-                # Keep the live event context distinct from the reviewed
-                # target whose final observation was refused.
-                decision_record.check_target(data["payload"], self.target_epoch, data["target_epoch"])
-                payload["observed_epoch"] = data["target_epoch"]
-                payload["target_epoch"] = self.target_epoch
+            payload = self._event_payload(kind, event)
+            command_id = payload.get("command_id", "")
             if kind == "local.settled":
                 _check_local_terminal(payload)
             if kind in ("command.intent", "local.intent"):

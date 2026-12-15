@@ -274,7 +274,10 @@ def qualify_installed_jobs(entry, installed_root, parent, environment, require):
                 "Actual installed explicit historical settings review preserves the previous interrupted job and requires new Start")
         debug_sha = debug_record(before_debug, 130, start)
         if not start:
-            require(paths(jobs, "*.job.jsonl") == before_jobs and "no qualification stage executed" in text,
+            require(paths(jobs, "*.job.jsonl") == before_jobs and
+                    "CANCELLED — Not started — you chose to quit" in text and
+                    "Why: No qualification stage executed." in text and
+                    "Next: Start a new test when ready." in text and "DISKTEST ERROR" not in text,
                     "Actual installed settings adoption and declined Start perform no fresh qualification")
             return {"exit": status, "settings_adopted": True, "fresh_start_approved": False, "new_job_created": False,
                     "old_job_unchanged": True, "transcript_sha256": sha(raw), "private_debug_sha256": debug_sha}

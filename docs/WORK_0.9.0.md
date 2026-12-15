@@ -2,6 +2,12 @@
 
 Start with the [release checklist](../TODO.md) and [current qualification status](0.9.0/QUALIFICATION-STATUS.md). Fetch `origin/dev`, check for newer commits and preserve any unfinished work before editing. The [earlier work log](WORK_0.9.0_HISTORY.md) records the original investigations, source moves, installation changes and previous release decisions.
 
+## 15 December 2026 AEDT — Managed recovery and end-to-end verification
+
+The [41b0bf84 verification](https://github.com/Julesc013/disktest/actions/runs/49513918943) failed the managed lifecycle check. Its local run passed 2,816 regression methods, 35 source and package checks, 528 workload cases, 275 transcript cases and all 82 screen contracts. Eleven eight-job batches over 303.9 seconds yielded the expected 66 passes and 22 injected failures. The 11 bounded event stress cases passed. These results do not establish overnight endurance. Retain that failed hosted attempt as a separate checkpoint.
+
+The [new regression](../tests/test_rc10_delivery.py) at `b831f92e` reproduced the same failure before the verifier changed. The installed-job checker expected a lowercase sentence after declining a fresh Start. The actual terminal displayed CANCELLED, the capitalised reason and next action, with exit 130 and no new work. Check all three messages and reject an error heading while continuing to require an unchanged old job, no new job and no stage dispatch. The focused CLI journey now passes. Repeat all checks against the integrated revision, including both checkout and installed entry points. The runtime and nine open gates are unchanged.
+
 ## 15 December 2026 AEDT — Mixed contention and launcher timing
 
 The [screen verification checkpoint](https://github.com/Julesc013/disktest/commit/52eb9e6d4f55822425930b42f617f2a9150baabb) passed 528 synthetic workloads, 51 CLI scenarios and eight packaged journeys. A separate mixed exercise started eight simulated jobs behind one controller barrier. The two clean groups finished with either full or FAST evidence, including three reconciled partition deadlines per group. In the adverse group an active self-test prevented the next write and a damaged GPT backup prevented child creation. Six unaffected jobs finished. The damaged layout still produces an incomplete automation result with unknown effects. Do not treat a readable disk, valid primary header or refreshed health as proof of a valid pair.

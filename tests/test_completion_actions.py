@@ -1,43 +1,38 @@
 """A completed run remains immutable across subsequent interactive requests."""
-import dataclasses
 import unittest
 import tempfile
 
-from disktest import completion_actions as actions, models, runtime_errors
+from disktest import completion_actions as actions
 from support.question_pty import QuestionPTY
 from support.workflow import complete
 
 
 class CompletionReview(unittest.TestCase):
-    def test_derived_request_cannot_reuse_approval(self):
+    def test_committed_or_uncertain_work_cannot_be_reopened(self):
         out, flow, runner, _ = complete("sata-hdd", surface_action="skip")
-        flow.decision = {"decision_id": "c" * 64}
-        for action in ("retry", "full"):
-            request = actions.propose(flow, runner, action)
-            self.assertEqual(request.outstanding, ("read",))
-            self.assertEqual(request.parent, flow.decision["decision_id"])
-            self.assertIn("--interactive", request.arguments)
-            self.assertNotIn("--yes", request.arguments)
-            proposal = request.apply(flow.device, models.Config())
-            self.assertEqual(proposal.surface_action, "read")
-            self.assertEqual(proposal.surface_minimum, "full")
-            self.assertFalse(proposal.allow_destructive or proposal.yes or proposal.audited or proposal.approved_plan_digest)
-            for device, config in ((dataclasses.replace(flow.device, size=4096), models.Config()),
-                                   (flow.device, models.Config(policy_digest="changed"))):
-                with self.assertRaises(runtime_errors.IdentityConflict):
-                    request.check(device, config)
         self.assertEqual(out.disposition, "pass-fast")
+        preview = actions.live_preview(flow)
+        self.assertEqual(preview[0].run, ("read", "post"))
+        self.assertEqual(preview[1].surface_minimum, "fast")
+        self.assertFalse(preview[1].approved_plan_digest)
         out.partial_io_unknown = True
-        with self.assertRaises(runtime_errors.CheckError):
-            actions.propose(flow, runner, "retry")
-        new = actions.propose(flow, runner, "new")
-        self.assertFalse(new.parent)
+        self.assertIsNone(actions.live_preview(flow))
+        out.partial_io_unknown = False
+        flow.decision = {"decision_id": "c" * 64}
+        self.assertIsNone(actions.live_preview(flow))
+        new = actions.new_test(flow.base_config)
         self.assertIn("--simulate", new.arguments)
+        self.assertIn("--interactive", new.arguments)
+        for flag in ("--yes", "--job-checked", "--allow-destructive", "--device", "--recover"):
+            self.assertNotIn(flag, new.arguments)
+        self.assertEqual(vars(new).keys(), {"arguments"})
 
     def test_review_blocks_uncertain_overwrite(self):
         out, flow, runner, _ = complete("sata-hdd", surface_area="key")
-        flow.decision = {"decision_id": "c" * 64}
-        self.assertIn("partial overwrite", actions.restriction(flow, runner))
+        self.assertEqual(actions.live_preview(flow)[0].run, ("zero", "post"))
+        out.partial_io_unknown = True
+        for selection in ("read", "zero", "long"):
+            self.assertIsNone(actions.live_preview(flow, selection))
 
     def test_keyboard_retry_back_preserves_fast_without_new_setup(self):
         program = 'print("EXIT",d.main(["--simulate","sata-hdd","--surface-action","skip","--interactive","--no-log","--color","never"]),flush=True)'

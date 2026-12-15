@@ -1045,7 +1045,7 @@ class Execution:
         obj = self.checked_smart()
         running, previous, summary = disk_health.selftest_state(obj, self.device.protocol)
         if running:
-            raise runtime_errors.CheckError("A self-test is already active; do not overwrite or abort it")
+            raise runtime_errors.TargetStateStop("consumer-conflict", "A self-test is already active; do not overwrite or abort it")
         unavailable = disk_health.selftest_skip_reason(self.device, self.config)
         ata = obj.get("ata_smart_data") if isinstance(obj, dict) else None
         capability = ata.get("capabilities") if isinstance(ata, dict) else None

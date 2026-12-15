@@ -1478,7 +1478,7 @@ def selftest_freshness(before, after, protocol, matching_execution=False):
     return ""
 
 
-def validate_smart_binding(device, obj):
+def validate_smart_binding(device, obj, *, reviewed=False):
     """Bind every standalone health response, including the final one, to this drive."""
     if not isinstance(obj, dict):
         raise runtime_errors.CheckError("Fresh SMART response is not an object")
@@ -1507,9 +1507,17 @@ def validate_smart_binding(device, obj):
                 raise runtime_errors.CheckError("Fresh SMART query reports a changed " + key)
     if wwn and device.wwn and wwn != (normalized_wwn(device.wwn) or device.wwn):
         raise runtime_errors.CheckError("Fresh SMART query reports a changed WWN")
-    if "rotation_rate" in obj and device.rpm is not None:
-        if value_parsing.exact_int(obj["rotation_rate"]) != device.rpm:
+    if reviewed and not device.vendor and obj.get("vendor"):
+        # Discovery may learn an identity. An approved operation may not
+        # silently adopt it, including when the initial vendor was blank.
+        raise runtime_errors.IdentityConflict("Fresh SMART vendor requires a new classification review")
+    if "rotation_rate" in obj:
+        rpm = value_parsing.exact_int(obj["rotation_rate"])
+        if device.rpm is not None and rpm != device.rpm:
             raise runtime_errors.IdentityConflict("Fresh SMART query reports a changed rotational speed")
+        if reviewed and device.media in ("hdd", "ssd") and (
+                rpm in (None, 1) or (rpm == 0) != (device.media == "ssd")):
+            raise runtime_errors.IdentityConflict("Fresh SMART rotation contradicts the reviewed media type")
     namespace_error = native_nvme_namespace_error(device, obj)
     if namespace_error:
         raise runtime_errors.CheckError(namespace_error)

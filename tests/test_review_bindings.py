@@ -125,6 +125,6 @@ class LaterMedia(unittest.TestCase):
                     dev.rpm = None
                 original = runner.telemetry()
                 original.pop(field, None)
-                disk_health.validate_smart_binding(dev, original)
+                disk_health.validate_smart_binding(dev, original, reviewed=True)
                 with self.assertRaises(runtime_errors.IdentityConflict):
-                    disk_health.validate_smart_binding(dev, dict(original, **{field: value}))
+                    disk_health.validate_smart_binding(dev, dict(original, **{field: value}), reviewed=True)

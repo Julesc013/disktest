@@ -255,7 +255,7 @@ class Execution:
             claimed = {key: value for key, value in obj.items() if not key.startswith("_disktest_")}
             if json.dumps(observed, sort_keys=True, allow_nan=False) != json.dumps(claimed, sort_keys=True, allow_nan=False):
                 raise runtime_errors.CheckError("Health values differ from the retained SMART response")
-            disk_health.validate_smart_binding(self.device, observed)
+            disk_health.validate_smart_binding(self.device, observed, reviewed=True)
             try:
                 self.evidence.source(result, successful=False)
             except runtime_errors.CheckError:
@@ -640,7 +640,7 @@ class Execution:
             self.check_diagnostic_health(retain_prior_error=True)
             raise
         if not self._same_reviewed_target(current):
-            raise runtime_errors.IdentityConflict("Drive classification changed since review. No further work is authorised.")
+            raise runtime_errors.IdentityConflict("Drive identity or classification binding changed since review. No further work is authorised.")
         source = vars(self.probe).get("last_smart_result")
         if isinstance(source, models.CommandResult):
             self.runner.confirm_discovery_observation(source, current)
@@ -659,7 +659,7 @@ class Execution:
         attempts = getattr(self.probe, "last_smart_query", {}).get("attempts", [])
         try:
             for attempt in attempts:
-                disk_health.validate_smart_binding(self.device, attempt.get("binding"))
+                disk_health.validate_smart_binding(self.device, attempt.get("binding"), reviewed=True)
         except (runtime_errors.CheckError, AttributeError):
             if retain_prior_error:
                 return
@@ -1015,7 +1015,7 @@ class Execution:
                 raise runtime_errors.ReviewRequired("Required SMART evidence for this mutation is unavailable: " + "; ".join(reasons))
         if any(note in issues for note in ("historical threshold failure", "historical error records", "self-test failure records")):
             self.outcome.warnings.append("SMART history requires interpretation: " + "; ".join(issues))
-        disk_health.validate_smart_binding(self.device, obj)
+        disk_health.validate_smart_binding(self.device, obj, reviewed=True)
         for note in getattr(self.probe, "last_smart_recovered", []):
             if note not in self.outcome.diagnostic_notes:
                 self.outcome.diagnostic_notes.append(note)
@@ -1098,7 +1098,7 @@ class Execution:
             self.watch_target()
             with self.ui.native_purpose("Self-test poll"):
                 current, issues = self.probe.smart(self.device, announce=False)
-            disk_health.validate_smart_binding(self.device, current)
+            disk_health.validate_smart_binding(self.device, current, reviewed=True)
             if any(note not in self.device.telemetry_limitations for note in getattr(self.probe, "last_smart_limitations", [])):
                 raise runtime_errors.CheckError("Self-test polling found a new unapproved SMART telemetry limitation")
             self.check_health_delta(health_observation.decode_health(current))
@@ -2224,7 +2224,7 @@ class Execution:
         while True:
             self.watch_target()
             obj, issues = self.recovery_observe(route, lambda: self.probe.smart(self.device, announce=False))
-            disk_health.validate_smart_binding(self.device, obj)
+            disk_health.validate_smart_binding(self.device, obj, reviewed=True)
             health = health_observation.decode_health(obj)
             self.observe_temperatures([health.get("temperature")])
             allowed = disk_health.runtime_smart_issues_allowed(health, self.config)
@@ -3112,7 +3112,7 @@ class Execution:
             except runtime_errors.CheckError as exc:
                 self.outcome.limitations.append("Investigation diagnostic-health observation: " + str(exc))
             obj = getattr(self.probe, "last_smart", {})
-            disk_health.validate_smart_binding(self.device, obj)
+            disk_health.validate_smart_binding(self.device, obj, reviewed=True)
             self.observe_temperatures([health_observation.decode_health(obj).get("temperature")])
             permitted = {"historical threshold failure", "historical error records", "self-test failure records",
                          "current health failure", "current attribute threshold failure"}

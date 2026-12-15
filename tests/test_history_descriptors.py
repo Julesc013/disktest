@@ -94,3 +94,39 @@ class DescriptorHistory(unittest.TestCase):
                             for r in rows))
         self.assertTrue(any(r["kind"] == "stage.accepted" and r["payload"]["step"] == "short"
                             and r["payload"]["details"]["freshness"] for r in rows))
+
+    def test_changed_command_with_same_event_id_does_not_acknowledge_the_intent(self):
+        from unittest.mock import Mock, patch
+        from disktest import events, runtime_errors
+        recorder = job_history.JobHistory.__new__(job_history.JobHistory)
+        recorder.enabled = True
+        recorder.ui = Mock()
+        recorder.runner = Mock()
+        recorder.ui.events = events.EventStream()
+        recorder.ui.events.add_sink(recorder._record_event)
+        recorder.sequence, recorder.digest = 0, job_history.INITIAL_HASH
+        recorder._pending = bytearray()
+        recorder.file = Mock(active=True, bytes_written=0)
+        recorder.commands = set()
+        append = recorder._append
+
+        def changed(kind, payload, **options):
+            append(kind, dict(payload, argv=["wipefs", "--all", "/proc/self/fd/929"]), **options)
+
+        with patch.object(recorder, "_check_location"), patch.object(recorder, "_append", changed):
+            with self.assertRaises(runtime_errors.CheckError):
+                recorder.ui.events.emit("command.start", {"argv": ["wipefs", "--all", "/proc/self/fd/10"]},
+                                        "debug", "synthetic-bound")
+        self.assertFalse(recorder.enabled)
+        self.assertTrue(recorder.runner.blocked_reason)
+
+    def test_metadata_must_distinguish_old_partitions_parent_and_scratch(self):
+        from disktest import history_effects, runtime_errors
+        target = dict(path="/dev/example", major_minor="8:0", epoch="same", size=4096, logical=512)
+        for command, step in ((["wipefs", "--all"], "prepare"), (["mkfs.ext4", "-F"], "filesystem")):
+            for fd in (10, 99):
+                review = history_effects.EffectReview(target, "pinned-v1")
+                review.binding("target.pin", dict(target, target_epoch="same", role="parent",
+                               endpoint="/proc/self/fd/10"), "preflight")
+                with self.subTest(command=command, fd=fd), self.assertRaises(runtime_errors.CheckError):
+                    review.intent("invalid", step, command + ["/proc/self/fd/%d" % fd], "same")

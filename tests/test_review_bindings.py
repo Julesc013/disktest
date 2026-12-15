@@ -109,3 +109,22 @@ class SurfaceOriginTests(RestoreFixture):
             self.record("0.9.0-rc.11", surface_action="smart-long"))
         self.assertEqual(disabled.step_overrides, {"long": "off"})
         self.assertNotEqual(disabled.surface_action, "smart-long")
+
+
+class LaterMedia(unittest.TestCase):
+    def test_standalone_health_cannot_change_kernel_only_media_or_supply_a_new_vendor(self):
+        from disktest import disk_health, runtime_errors, simulation, terminal_ui
+        for profile, field, value in (("sata-hdd", "rotation_rate", 0), ("sata-ssd", "rotation_rate", 7200),
+                                      ("sas-hdd", "vendor", "EMC")):
+            with self.subTest(profile=profile):
+                runner = simulation.SimRunner(profile, terminal_ui.UI("never"))
+                dev = runner.device
+                if field == "vendor":
+                    dev.vendor = ""
+                else:
+                    dev.rpm = None
+                original = runner.telemetry()
+                original.pop(field, None)
+                disk_health.validate_smart_binding(dev, original)
+                with self.assertRaises(runtime_errors.IdentityConflict):
+                    disk_health.validate_smart_binding(dev, dict(original, **{field: value}))

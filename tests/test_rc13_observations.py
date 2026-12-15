@@ -215,6 +215,10 @@ class DiscoveryEvidence(unittest.TestCase):
                         self.assertEqual(rows[0]["source_observation_ids"], [flow.runner.query_ids[1]])
                         self.assertEqual(rows[0]["evidence"]["intake_command_id"], flow.runner.query_ids[0])
                         self.assertFalse(any("exclusively eligible" in msg for msg in out.failures))
+                        view = flow.ui.stream.getvalue()
+                        self.assertIn("Input/output error", view)
+                        self.assertIn("Check SMART access", view)
+                        self.assertNotIn("Current target/ownership is unresolved", view)
                     else:
                         self.assertEqual(rows, [])
 

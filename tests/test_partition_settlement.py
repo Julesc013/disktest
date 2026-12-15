@@ -7,7 +7,7 @@ from unittest import mock
 import uuid
 import zlib
 
-from disktest import execution_flow, runtime_errors, simulation
+from disktest import execution_flow, models, runtime_errors, simulation
 from support.workflow import complete
 
 MIB = 1024 ** 2
@@ -110,3 +110,66 @@ class PartitionSettlement(unittest.TestCase):
                     file.truncate(capacity - 1)
                     with self.assertRaises(runtime_errors.CheckError):
                         gpt.inspect(fd, capacity, sector, child)
+
+
+class KernelVisibility(unittest.TestCase):
+    """Model late child arrival or removal at the inventory boundary, after a successful refresh."""
+
+    def run_case(self, stage, mode="", **options):
+        from support.workflow import environment
+        flow = execution_flow.Execution(*environment("hpe-hdd", **options))
+        refresh, discover = flow.refresh_partitions, flow.probe.discover
+        changing = False
+        samples = []
+
+        def capture():
+            nonlocal changing
+            changing = flow.active_step.key == stage
+            return refresh()
+
+        def inventory(*args, **kwargs):
+            current = discover(*args, **kwargs)
+            if changing and flow.active_step.key == stage:
+                samples.append(current.diskseq)
+                if len(samples) == 1 or mode == "persistent":
+                    current.children = [] if stage == "prepare" else [flow.partition]
+                    if mode == "wrong-child":
+                        current.children = [models.Child("/dev/other", "9:1", 0, 1024)]
+                elif mode == "replacement":
+                    current.diskseq = "changed"
+                elif mode == "busy":
+                    current.mounts = ["/synthetic"]
+            return current
+
+        flow.refresh_partitions = capture
+        flow.probe.discover = inventory
+        out = flow.execute()
+        return out, flow.runner.history, samples
+
+    def test_late_arrival_or_removal_uses_observations_only(self):
+        for stage in ("prepare", "teardown"):
+            with self.subTest(stage=stage):
+                out, history, samples = self.run_case(stage)
+                self.assertEqual(out.disposition, "pass", out.failures)
+                self.assertGreaterEqual(len(samples), 2)
+                self.assertEqual(out.assessment.pass_category, "recovered")
+                self.assertEqual(out.final_observation["state"], "current")
+                self.assertEqual(sum("mklabel" in a for a in history), 1)
+                self.assertEqual(sum("mkpart" in a for a in history), 1)
+                self.assertEqual(sum(a[0] == "mkfs.ext4" for a in history), 1)
+                self.assertEqual(sum(a[:2] == ["wipefs", "--all"] for a in history), 2)
+                self.assertEqual(sum(a[0] == "udevadm" for a in history), 2)
+
+    def test_wrong_or_permanently_stale_view_never_authorises_a_workload(self):
+        for stage in ("prepare", "teardown"):
+            for case in (dict(mode="persistent", retries=1), dict(mode="wrong-child"),
+                         dict(mode="busy"), dict(mode="replacement"), dict(recovery="stop"), dict(retries=0)):
+                with self.subTest(stage=stage, case=case):
+                    out, history, samples = self.run_case(stage, **case)
+                    self.assertFalse(out.internal_errors, out.internal_errors)
+                    self.assertNotIn(out.disposition, ("pass", "pass-fast"))
+                    self.assertFalse(any(a[0] == "dd" for a in history))
+                    if stage == "prepare":
+                        self.assertFalse(any("--rw=write" in a or a[0] == "mkfs.ext4" for a in history))
+                    if case.get("mode") in ("replacement", "busy"):
+                        self.assertTrue(out.stopped_unsafe)

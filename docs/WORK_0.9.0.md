@@ -2,6 +2,12 @@
 
 Start with the [release checklist](../TODO.md) and [current qualification status](0.9.0/QUALIFICATION-STATUS.md). Fetch `origin/dev`, check for newer commits and preserve any unfinished work before editing. The [earlier work log](WORK_0.9.0_HISTORY.md) records the original investigations, source moves, installation changes and previous release decisions.
 
+## 15 December 2026 AEDT — Independent terminal replay
+
+The [integrated runtime](https://github.com/Julesc013/disktest/commit/b5be6fade4152745193f6b410955225084eeb199) produced 275 matching transcript combinations, 131 startup sessions, 19 control sessions and 147 command and installation routes. The independent comparison against the inherited expectations failed on five frames. The [RC12 expectations](0.9.0/rc12/screen-markers.json) distinguish deliberate quit, input loss, mandatory omissions, a continuing worker and an interrupted qualification. Existing approval, hardware and coverage constraints still apply.
+
+A [negative test](../tests/test_rc5_control_verification.py) at `1c1e337a` showed that the first waiting frame could report two tasks when the worker record showed only one. The verifier now checks both initial and refreshed counts. All 47 focused methods, 19 control sessions and 436 frame bindings across 82 registered screens passed locally after the correction. Repeat the full acceptance run and suite on the integrated source. These are software checks. Keep all nine release gates open pending independent review.
+
 ## 15 December 2026 AEDT — Decision review and release boundary
 
 The [previous checkout](https://github.com/Julesc013/disktest/commit/106e145c721d4fc80c98c2f63c108bf8c2443d3f) passed the extended 528-case matrix, 51 scripted CLI cases, 275 transcript captures, 131 startup sessions, 19 control sessions, 147 route captures and eight packaged terminal journeys. Its scripted CLI expectations included 14 generic error outcomes. Inspection identified 13 cases with a current final health observation and an explicit restriction, missing prerequisite or workshop advisory. The [new outcome controls](../tests/test_public_outcomes.py) failed those 13 cases and kept the two refusal controls. The remaining scripted case could not obtain a trustworthy final health assessment. The new rules retain nonzero exits, missing proof and concrete guidance. No additional drive is promoted to PASS or FAIL by the display change.

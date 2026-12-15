@@ -51,6 +51,28 @@ class ScreenEvidenceTests(unittest.TestCase):
         self.assertEqual(checker.resolve_current_tokens(tokens, '1.0.0'),
                          ['disktest 1.0.0', 'installed disktest-1.0.0', 'disktest 0.9.0-rc.4'])
 
+    def test_rc12_requires_all_changed_outcomes_without_replacing_any_frames(self):
+        root = Path(__file__).resolve().parents[1] / "docs/0.9.0"
+        rows = json.loads((root / "rc10/screen-evidence.json").read_text(encoding="utf-8"))["screens"]
+        changes = json.loads((root / "rc12/screen-markers.json").read_text(encoding="utf-8"))
+        def markers():
+            return {(r["screen_id"], item["case"]): item["tokens"] for r in rows for item in r["evidence"]}
+        count = sum(len(r["evidence"]) for r in rows)
+        checker.rc12_markers(rows, changes)
+        actual = markers()
+        self.assertEqual(count, sum(len(r["evidence"]) for r in rows))
+        for case, reason in (("cancelled", "Operator confirmed quit"), ("eof", "Input ended")):
+            tokens = " ".join(actual["S32", "diagnostic-exception-" + case])
+            self.assertIn("CANCELLED", tokens)
+            self.assertIn(reason, tokens)
+            self.assertIn("No qualification stage started", tokens)
+        self.assertIn("INCOMPLETE — Testing interrupted", " ".join(actual["S67", "managed-rc10-job-cancel"]))
+        self.assertEqual(len(changes), 5)
+        for bad in (changes + changes[:1], [dict(changes[0], screen="S99")],
+                    [dict(changes[0], tokens=[])], [dict(changes[0], tokens=[" "])]):
+            with self.assertRaisesRegex(ValueError, "screen expectation"):
+                checker.rc12_markers(rows, bad)
+
     def test_explicit_gaps_are_not_complete(self):
         report = checker.verify(self.root)
         self.assertEqual(report["registered_screens"], 2)

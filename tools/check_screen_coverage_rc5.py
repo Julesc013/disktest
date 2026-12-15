@@ -39,6 +39,21 @@ def resolve_current_tokens(tokens, version):
     return [token.replace('@CURRENT_VERSION@', version).replace('@CURRENT_PACKAGE_VERSION@', package) for token in tokens]
 
 
+def rc12_markers(records, changes):
+    """Share all existing frames. Amend only the specified expectations."""
+    frames = {(row["screen_id"], item["frame"]): item for row in records for item in row["evidence"]}
+    require(isinstance(changes, list) and changes, "Missing RC12 screen expectations")
+    for change in changes:
+        require(isinstance(change, dict) and set(change) == {"screen", "frame", "tokens"}
+                and all(isinstance(change[k], str) for k in ("screen", "frame"))
+                and isinstance(change["tokens"], list) and change["tokens"]
+                and all(isinstance(t, str) and t.strip() for t in change["tokens"]),
+                "Invalid RC12 screen expectation")
+        item = frames.pop((change["screen"], change["frame"]), None)
+        require(item is not None, "Unknown or repeated RC12 screen expectation")
+        item["tokens"] = change["tokens"]
+
+
 def verify(root, *, require_complete=False, text_evidence=None):
     with (root / REGISTER).open(encoding="utf-8", newline="") as stream:
         register = list(csv.DictReader(stream))
@@ -54,6 +69,9 @@ def verify(root, *, require_complete=False, text_evidence=None):
     records = doc["screens"]
     require(isinstance(records, list) and len(records) == len(ids) and
             {row["screen_id"] for row in records} == ids, "Missing, duplicated or unexpected screen evidence identity")
+    if version == "0.9.0-rc.12":
+        path = root / "docs/0.9.0/rc12/screen-markers.json"
+        rc12_markers(records, json.loads(path.read_text(encoding="utf-8")))
     manifests = {}
     for key, (directory, filename) in CATALOGS.items():
         location = Path(text_evidence) / key if text_evidence is not None else root / directory

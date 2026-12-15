@@ -324,15 +324,18 @@ def frame_witnesses(role, viewport, prefix, kind, observations, plain=False, tex
                        'This command finishes at its safe boundary; no next command starts while this menu is open.'))
             require(all(token not in visible for token in ('Worker state: paused', 'Still paused.', 'Task states: T=', 'Task states: t=')),
                     'Continuing control frame falsely claims stopped tasks')
+            # Both boundaries now sample the owned group. A stale frame may
+            # have a valid hash and still show a count that was never observed.
+            censuses = ['Task states: ' + ', '.join('%s=%s' % item for item in
+                        sorted(status['observed_task_states'].items()))
+                        for status in observations['statuses'] if status.get('state') == 'waiting'
+                        and status.get('control_open') and status.get('observed_task_states')]
+            require(any(all(re.search(re.escape(census) + r'(?![0-9,])', body)
+                            for body in (visible, preceding)) for census in censuses),
+                    'Boundary frame lacks its observed continuing-task census')
             refresh = 'Control remains open; refreshing observed status.'
             if role == 'refreshed':
                 witnesses((refresh,))
-                censuses = ['Task states: ' + ', '.join('%s=%s' % item for item in
-                            sorted(status['observed_task_states'].items()))
-                            for status in observations['statuses'] if status.get('state') == 'waiting'
-                            and status.get('observed_task_states')]
-                require(any(census in visible and census in preceding for census in censuses),
-                        'Refreshed boundary frame lacks its observed continuing-task census')
             else:
                 require(refresh not in visible, 'Initial boundary frame shows the later refresh decision')
     if kind != 'boundary':

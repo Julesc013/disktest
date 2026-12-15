@@ -125,3 +125,10 @@ Paths are relative to [the 0.9.0 directory](../). Line numbers are one-based at 
 - **amend** requires an explicit change review. For old outcome rules use the [compatibility table](INTERACTION.md#outcome-and-compatibility). For recovery and evidence use [current custody and crash rules](EXECUTION.md#crash-and-recording-protocol). Preserve safe revalidation, optional operator logs and immutable decisions. Change the point of closure, interrupt handling and visibility of remaining work. Keep the original failure case alongside its successor.
 
 Before retiring a test, record its original ID, affected source entries, independent expected behaviour, successor case and reason. Before qualification, expand each applicable entry to actual method IDs or an observed task, a named reviewer and a result on the candidate. Resolve missing bindings, stale references, disposition disagreements and any unnumbered prose obligations discovered during implementation. Separate excluded capabilities with reasons. Preserve historical receipts unchanged.
+
+
+## Checking terminal meaning
+
+Use the [inherited frame catalogue](../rc10/screen-evidence.json) and [five RC12 marker changes](screen-markers.json) together. The latter can only change expected text for existing frames. Unknown frames, duplicate changes and empty expectations fail validation. The recorded viewport and its source prefix must both contain the expected text. Compare the worker counts on the first and refreshed waiting frames with observed task states. A sleeping worker continues to hold custody and does not grant completion.
+
+An operator quitting setup and input ending before approval both leave the procedure unstarted. The displayed reasons must distinguish them. Interrupting an approved command leaves incomplete work and must show the missing coverage. Disabling a required operation cannot remove the associated evidence requirement. Keep the older screen contracts and release receipts intact.

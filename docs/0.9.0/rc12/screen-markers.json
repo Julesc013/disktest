@@ -1,0 +1,27 @@
+[
+  {
+    "screen": "S32",
+    "frame": "diagnostic-exception-cancelled-conclusion.png",
+    "tokens": ["CANCELLED — Session closed before testing", "Operator confirmed quit before qualification", "No qualification stage started"]
+  },
+  {
+    "screen": "S32",
+    "frame": "diagnostic-exception-eof-conclusion.png",
+    "tokens": ["CANCELLED — Session closed before testing", "Input ended; no further work was approved", "No qualification stage started"]
+  },
+  {
+    "screen": "S45",
+    "frame": "settings-step-variant-step-off.png",
+    "tokens": ["[baseline: auto]", "PROHIBITED One full zero write with persistence [zero: auto]", "OFF One full logical read [read: off]", "Turning a required test off prevents qualification"]
+  },
+  {
+    "screen": "S62",
+    "frame": "continuing-boundary-80x40-continuing.png",
+    "tokens": ["Pause requested", "State: waiting", "Task states:", "ownership retained", "no next command starts while this menu is open"]
+  },
+  {
+    "screen": "S67",
+    "frame": "managed-rc10-job-cancel-result.png",
+    "tokens": ["INCOMPLETE — Testing interrupted. Coverage is incomplete", "Command stopped before verified completion", "Full readback: not established", "Still required: One full logical read", "Decision ID:", "Incomplete writes are not rolled back or automatically repeated"]
+  }
+]

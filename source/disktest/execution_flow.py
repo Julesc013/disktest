@@ -497,6 +497,8 @@ class Execution:
         self.outcome.diagnostic_notes += [note for note in getattr(current, "recovered_diagnostics", [])
                                          if note not in self.outcome.diagnostic_notes]
         admission.expect_identity(current, self.config)
+        # A refusal to continue must keep any bound rejection that caused it.
+        self.check_health_delta(current.health)
         key = self.active_step.key if self.active_step else ""
         reasons = plan_model.operation_gate_reasons(current, self.base_config, key)
         if reasons:
@@ -508,7 +510,6 @@ class Execution:
         for note in current.telemetry_limitations:
             if note not in self.outcome.limitations:
                 self.outcome.limitations.append(note)
-        self.check_health_delta(current.health)
         return self.temperature_ready(current, already_observed=True)
 
     def idle_wait(self, seconds, label, autonomous=False):
@@ -1007,12 +1008,15 @@ class Execution:
         continued_gap = authorized_gap or safe_read_gap
         if not obj or any(issue not in permitted for issue in issues):
             if not continued_gap:
-                if final and obj:
-                    # A diagnostic rejection prevents credit. It cannot erase
-                    # a coexisting, attributable media or activity observation.
+                if obj:
+                    # Always bind before grading. A diagnostic refusal can
+                    # coexist with a drive rejection or a changed target.
                     disk_health.validate_smart_binding(self.device, obj, reviewed=True)
                     self.smart_source(obj)
-                    self.retain_post_report(obj, issues, final=False)
+                    if final:
+                        self.retain_post_report(obj, issues, final=False)
+                    else:
+                        self.check_health_delta(health_observation.decode_health(obj))
                 raise runtime_errors.CheckError("Fresh SMART safety query failed: " + "; ".join(issues))
         if self.device.diagnostic_gap and not same_gap:
             raise runtime_errors.ReviewRequired("Diagnostic evidence changed; the prior limited plan or exception cannot authorize changed observations")
@@ -2275,7 +2279,8 @@ class Execution:
         self._baseline_source = self.smart_source(obj)
         running, _record, _summary = disk_health.selftest_state(obj, self.device.protocol)
         if running:
-            raise runtime_errors.CheckError("An autonomous self-test is already running, even though this plan may omit self-tests")
+            raise runtime_errors.TargetStateStop("consumer-conflict",
+                "An autonomous self-test is already running, even though this plan may omit self-tests")
         if running is None and self.device.selftest_supported is not False:
             raise runtime_errors.CheckError("Cannot prove autonomous self-test idle; this plan cannot start a workload")
         if self.config.step and not self.ui.interactive_control_available():

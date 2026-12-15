@@ -1507,6 +1507,9 @@ def validate_smart_binding(device, obj):
                 raise runtime_errors.CheckError("Fresh SMART query reports a changed " + key)
     if wwn and device.wwn and wwn != (normalized_wwn(device.wwn) or device.wwn):
         raise runtime_errors.CheckError("Fresh SMART query reports a changed WWN")
+    if "rotation_rate" in obj and device.rpm is not None:
+        if value_parsing.exact_int(obj["rotation_rate"]) != device.rpm:
+            raise runtime_errors.IdentityConflict("Fresh SMART query reports a changed rotational speed")
     namespace_error = native_nvme_namespace_error(device, obj)
     if namespace_error:
         raise runtime_errors.CheckError(namespace_error)

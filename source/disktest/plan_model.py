@@ -728,7 +728,7 @@ def reviewed_rows(device, config, policy):
 
 def classification_binding(device):
     """Physical classification inputs absent from the serial/geometry identity."""
-    return (device.vendor, device.transport, device.rpm, device.protocol, device.firmware,
+    return (device.vendor, device.transport, device.rpm, device.media, device.protocol, device.firmware,
             device.kernel_identity.get("vendor", ""), device.kernel_identity.get("model", ""))
 
 

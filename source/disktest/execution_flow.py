@@ -625,6 +625,11 @@ class Execution:
             self._cooling = False
             self.ui.finish_progress()
 
+    def _same_reviewed_target(self, current):
+        """Discovery-only queries must meet the same attribution test as a launch."""
+        return (current.identity() == self.kernel_epoch and current.sg == self.device.sg
+                and plan_model.classification_binding(current) == self.reviewed_classification)
+
     def revalidate(self):
         try:
             current = self.probe.revalidate(self.device)
@@ -634,7 +639,7 @@ class Execution:
             # never attribute an unbound/replaced target's counters to ours.
             self.check_diagnostic_health(retain_prior_error=True)
             raise
-        if plan_model.classification_binding(current) != self.reviewed_classification:
+        if not self._same_reviewed_target(current):
             raise runtime_errors.IdentityConflict("Drive classification changed since review. No further work is authorised.")
         source = vars(self.probe).get("last_smart_result")
         if isinstance(source, models.CommandResult):
@@ -1223,7 +1228,7 @@ class Execution:
         self.required(commands[0], timeout=30)
         self.required(commands[1], timeout=25)
         current = self.probe.discover(self.device.path, verbose=False)
-        if current.identity() != self.device.identity() or current.sg != self.device.sg:
+        if not self._same_reviewed_target(current):
             raise runtime_errors.IdentityConflict("Target identity changed during partition refresh")
         self.check_diagnostic_health()
         return current
@@ -1805,7 +1810,7 @@ class Execution:
         self.outcome.final_health = {}
         if self.policy.profile != "inventory":
             current = self.probe.discover(self.device.path, verbose=False)
-            if current.identity() != self.device.identity() or current.sg != self.device.sg:
+            if not self._same_reviewed_target(current):
                 raise runtime_errors.IdentityConflict("Final diagnostics cannot be attributed to a changed target")
             self.check_diagnostic_health()
             obj = self.checked_smart(final=True)
@@ -1859,6 +1864,14 @@ class Execution:
             complete=bool(obj) and not any(issue not in disk_health.runtime_smart_issues_allowed(final, self.config)
                                           or issue == "current health failure" for issue in issues))
         self.ui.text("Health comparison: " + ("; ".join(failures + warnings) if failures or warnings else "no new issue found in the checked fields"), minimum='concise')
+        if self.policy.profile != "inventory" and obj:
+            # Preserve the health evidence above even if we cannot establish
+            # idle. Neither observation may hide a competing controller task.
+            statuses = (current.selftest_active, disk_health.selftest_state(obj, self.device.protocol)[0])
+            if any(state is True for state in statuses):
+                raise runtime_errors.TargetStateStop("consumer-conflict", "Final observation found an active firmware test")
+            if None in statuses and self.device.selftest_supported is not False:
+                raise runtime_errors.TargetStateStop("observer-unavailable", "Final firmware activity is uncertain")
         return obj, issues, final_source
 
     def post(self):
@@ -3090,7 +3103,7 @@ class Execution:
         # a subsequent query succeeds. Recheck binding before each optional read.
         def recheck():
             current = self.recovery_observe(route, lambda: self.probe.discover(self.device.path, verbose=False))
-            if current.identity() != self.device.identity() or current.sg != self.device.sg:
+            if not self._same_reviewed_target(current):
                 raise runtime_errors.IdentityConflict("Original target binding changed; replacement-device evidence is not attributed to this test")
             try:
                 self.check_diagnostic_health()
@@ -3134,7 +3147,7 @@ class Execution:
                 self.recovery.authorize(route)
                 with self.recovery.safety():
                     current = self.probe.discover(self.device.path, verbose=False)
-                if current.identity() != self.device.identity() or current.sg != self.device.sg:
+                if not self._same_reviewed_target(current):
                     raise runtime_errors.IdentityConflict("Target changed during investigation; no more queries are attributed to it")
                 try:
                     self.check_diagnostic_health()
@@ -3168,7 +3181,7 @@ class Execution:
         log_backing.checkpoint_log(self.ui, self.device, self.runner)
         plan_model.validate_approved_plan(self.device, self.base_config, self.policy, self.plan)
         current = self.revalidate()
-        if current.identity() != self.device.identity() or current.sg != self.device.sg:
+        if not self._same_reviewed_target(current):
             raise runtime_errors.IdentityConflict("Targeted retest binding changed")
         storage_state.validate_scratch_binding(self.partition, current.children)
         admission.expect_identity(current, self.base_config)

@@ -346,7 +346,12 @@ def restore_recovery_settings(config, device, record):
     if config.self_test_origin in ("invocation", "editor"):
         current.add("self_test")
     restrictions = {"full_read_required", "full_compare", "preserve_data", "read_engine_policy"}
-    if current.intersection(surface_work.FIELDS) or any("step." + k in current for k in surface_work.STAGES):
+    if "surface_action" in current and config.surface_action == "smart-long" and overrides.get("long") == "off":
+        overrides.pop("long")
+    replaces_firmware = ("step.long" in current and config.step_overrides.get("long") == "off"
+                         and values.get("surface_action") == "smart-long")
+    if (replaces_firmware or current.intersection(surface_work.FIELDS)
+            or any("step." + k in current for k in surface_work.STAGES)):
         for stage in surface_work.STAGES:
             overrides.pop(stage, None)
         # One current choice selects the new workload as a whole. Do not

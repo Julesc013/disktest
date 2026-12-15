@@ -877,6 +877,15 @@ class UI:
             raise runtime_errors.CheckError("Terminal audit output failed: " + str(exc)) from exc
 
     @contextlib.contextmanager
+    def control_output(self):
+        """Expose a complete interactive choice, even on a quiet terminal."""
+        previous, self.control_required = self.control_required, True
+        try:
+            yield
+        finally:
+            self.control_required = previous
+
+    @contextlib.contextmanager
     def detail_level(self, minimum):
         previous, self.minimum = self.minimum, minimum
         try:

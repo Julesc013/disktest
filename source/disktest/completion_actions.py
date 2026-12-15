@@ -136,12 +136,8 @@ def ask(ui, label, choices, default, hint=""):
 
 def review_live(flow):
     """The complete approval context is mandatory even on a quiet terminal."""
-    previous = flow.ui.control_required
-    flow.ui.control_required = True
-    try:
+    with flow.ui.control_output():
         return _review_live(flow)
-    finally:
-        flow.ui.control_required = previous
 
 
 def _review_live(flow):

@@ -41,12 +41,8 @@ def _control_output(render):
     """Expose the entire control surface during a quiet interactive run."""
     @functools.wraps(render)
     def show(self, *args, **kwargs):
-        previous = self.ui.control_required
-        self.ui.control_required = True
-        try:
+        with self.ui.control_output():
             return render(self, *args, **kwargs)
-        finally:
-            self.ui.control_required = previous
     return show
 
 

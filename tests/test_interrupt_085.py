@@ -138,7 +138,7 @@ class CompletedBoundaryTests(unittest.TestCase):
         text = ex.ui.silent_control_stream.getvalue()
         self.assertIn("Stage complete", text)
         self.assertIn("baseline", text)
-        self.assertIn("Coverage", text)
+        self.assertIn("Minimum coverage: FULL", text)
         self.assertFalse(ex.ui.control_required)
         self.assertFalse(runner.history)
 

@@ -3028,17 +3028,18 @@ class Execution:
 
     def boundary(self, stage):
         """Pause only after the native child and the complete stage have finished."""
-        while True:
-            try:
-                self.ui.text("Stage complete: " + stage, role="strong")
-                self.ui.pause(
-                    help_text="This step is complete and ownership remains held. Enter resumes the approved plan after fresh safety checks; q or Ctrl+C opens quit controls; back reviews the plan.")
-                if self.policy.profile != "inventory":
-                    self.gate()
-                return
-            except runtime_errors.Back:
-                operator_review.print_plan(self.device, self.config, self.policy, self.plan, self.ui)
-                self.ui.say("Already completed work cannot be undone; back reviews the existing plan only.", "WARN")
+        with self.ui.control_output():
+            while True:
+                try:
+                    self.ui.text("Stage complete: " + stage, role="strong")
+                    self.ui.pause(
+                        help_text="This step is complete and ownership remains held. Enter resumes the approved plan after fresh safety checks. Use q or Ctrl+C to open quit controls or Back to review the plan.")
+                    break
+                except runtime_errors.Back:
+                    operator_review.print_plan(self.device, self.config, self.policy, self.plan, self.ui)
+                    self.ui.say("Back reviews the existing plan. Completed work cannot be undone.", "WARN")
+        if self.policy.profile != "inventory":
+            self.gate()
 
     def investigate(self):
         if self.outcome.internal_errors:

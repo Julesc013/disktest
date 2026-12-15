@@ -364,6 +364,8 @@ def _run_helper(request, args, parser, supplied, ui, record_request, explicit_lo
             ui.write_document(report)
         elif not ui.debug:
             ui.section("Historical job — no target accessed")
+            if report["header"].get("simulated"):
+                ui.text("SIMULATION | No real device was tested.", role="strong")
             ui.field("Job", report["job_id"])
             ui.field("State", report["status"])
             ui.field("Verified records", report["records_verified"])
@@ -383,9 +385,13 @@ def _run_helper(request, args, parser, supplied, ui, record_request, explicit_lo
             if decision:
                 ui.field("Saved decision", decision["decision_id"])
                 card = decision["card"]
+                if card.get("target"):
+                    ui.field("Recorded target", card["target"])
                 ui.field("Historical result", card.get("result", card["verdict"]))
                 if card.get("why"):
                     ui.field("Recorded reason", card["why"])
+                if card.get("next_action"):
+                    ui.field("Recorded next action", card["next_action"])
             ui.field("Historical coverage records", report["historical_coverage_records"])
             for row in report["historical_coverage"]:
                 ui.field("%s / %s" % (row["step"], row["kind"]),

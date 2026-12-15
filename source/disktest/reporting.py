@@ -453,7 +453,6 @@ class QualificationRecord:
                     ui.say(*args, **options)
                 else:
                     raise runtime_errors.CheckError("Unknown committed detail row")
-        ui.result(**view["card"], decision_id=self.decision_id)
 
     def digest(self):
         return hashlib.sha256(_compact([hashlib.sha256(self.contents).hexdigest(),

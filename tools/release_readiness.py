@@ -258,6 +258,16 @@ def validate_evidence(root, entries, references, version, runtime_digest, gate, 
         require(reference["sha256"] == info["sha256"], "Stale release evidence hash: " + name)
         evidence = load_json(raw, name)
         fields = {"schema", "document_type", "version", "runtime_tree_sha256", "gate", "status", "evidence_refs"}
+        # Preserve the sealed RC5 through RC11 evidence formats. Every
+        # subsequent prerelease needs a separate, source-specific reviewer.
+        if not version_scope(version)[1] and version not in {"0.9.0-rc.%d" % i for i in range(5, 12)}:
+            review = evidence.get("independent_review") if isinstance(evidence, dict) else None
+            require(isinstance(review, dict) and set(review) == {"kind", "id", "source_commit", "independent"}
+                    and review["kind"] in ("bot", "subagent") and review["independent"] is True
+                    and isinstance(review["id"], str) and review["id"].strip() and review["id"].isprintable()
+                    and isinstance(review["source_commit"], str) and re.fullmatch("[0-9a-f]{40}", review["source_commit"]),
+                    "Prerelease requires an independent bot or subagent review of the frozen input: " + name)
+            fields.add("independent_review")
         require(isinstance(evidence, dict) and fields.issubset(evidence) and
                 set(evidence).issubset(fields | {"component", "summary"}) and
                 ("summary" not in evidence or isinstance(evidence["summary"], str)) and

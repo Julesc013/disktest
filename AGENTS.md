@@ -18,6 +18,12 @@ Keep Adaptive LSBLK independent and its released archive and members byte-exact.
 
 Before merging or publishing, inspect the current automatic release route and validate the exact committed candidate and actual publication source. Actual publication also requires the reviewed input-bound RELEASE-READINESS.json gates; a software CI pass or dry-run does not seal them. Keep the register open until real gate-specific evidence exists. The owner already clarified HP/HPE policy on 4 December: full read is the workshop default; explicitly selected/required HDD zeroing remains available through ordinary gates. The erroneous RC5 brand-only dd hold was corrected at d500212 with focused positive/negative regressions. Preserve that restoration and explicit 3PAR distinction; preserve the adopted specialist-read, classification and status contracts in docs/0.9.0/rc5/ADAPTIVE-PROCEDURE-DECISIONS.md. Follow the [policy reconciliation](docs/0.9.0/rc5/POLICY-RECONCILIATION.md); obtain actual per-target effect authority before physical work. Report software, hardware and operator evidence separately. Original private workshop records and attachments are not public fixtures; use sanitized synthetic derivatives.
 
+## Independent review for every non-stable release
+
+Use independent review bots or subagents for every non-stable release, including development builds offered for release, alphas, betas and release candidates. The implementer cannot approve their own gates. Assign reviewers a read-only frozen commit, require reproducible positive and negative checks and retain their findings. Resolve blockers and have the independent reviewers recheck the affected input before publication. A CI success alone does not count as an independent decision.
+
+For each new DiskTest prerelease gate, record the reviewer under `independent_review` with `kind` set to `bot` or `subagent`, the reviewer’s `id`, the full frozen `source_commit` and `independent` set to true. Link the actual records and hashes. The publication guard checks the declaration and evidence binding. The maintainer remains responsible for confirming independence. Preserve historical receipts. Stable releases follow their existing human, physical, operator and company acceptance rules.
+
 ## Mandatory public Markdown and release formatting
 
 - Use one uninterrupted source line per prose paragraph and per prose list item. Never insert hard wraps at 72, 80, 100, 120 or any other column limit; let GitHub, browsers and editors wrap visually.

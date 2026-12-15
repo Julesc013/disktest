@@ -2,6 +2,7 @@
 import copy
 import hashlib
 import json
+import os
 from pathlib import Path
 import subprocess
 import sys
@@ -15,6 +16,7 @@ import check_screen_coverage_rc5 as screen_checker
 import delivery_formats
 import profile_release083
 import publish_release
+import qualify_managed_lifecycle_rc5 as lifecycle
 import verify_route_gallery_rc5 as route_verifier
 import validation_lanes as lanes
 import verify_published_release as verifier
@@ -31,6 +33,19 @@ RC9_RUNTIME_SHA = "2b21f4a48d8d2d7328773d2b7bcd5a95f6e985e97ccd4cf8506890b676eb6
 
 
 class RC10DeliveryTests(unittest.TestCase):
+    def test_current_recovery_journey_declines_without_start_then_uses_new_job(self):
+        # Exercise the same PTY sequence and evidence reader used after the
+        # managed installation. This instance uses the actual checkout CLI.
+        with tempfile.TemporaryDirectory() as directory:
+            env = dict(os.environ, HOME=directory, XDG_STATE_HOME=str(Path(directory) / "state"),
+                       PATH=str(Path(sys.executable).parent) + os.pathsep + os.environ["PATH"])
+            result = lifecycle.qualify_installed_jobs(ROOT / "run.py", ROOT, Path(directory), env, self.assertTrue)
+        self.assertFalse(result["declined"]["new_job_created"])
+        self.assertFalse(result["declined"]["fresh_start_approved"])
+        self.assertTrue(result["declined"]["old_job_unchanged"])
+        self.assertTrue(result["restarted"]["new_job_created"])
+        self.assertNotEqual(result["restarted"]["job_id"], result["interrupted"]["job_id"])
+
     def test_reviewed_rc10_settings_compatibility_and_restrictions(self):
         for reader in (RC10, "0.9.0", "1.0.0"):
             for producer in (RC9, RC10):

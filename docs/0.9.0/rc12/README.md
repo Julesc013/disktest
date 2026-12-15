@@ -2,6 +2,8 @@
 
 **Design revision 1 · 15 December 2026 AEDT · Planning only.** The [released RC11](../rc11/receipts/publication-0af9947/README.md) failed workshop acceptance. No drive in the observed pilot qualified. Keep RC11 out of unattended qualification. The [operator guide](../../SURFACE.md) describes the shipped behaviour. This plan describes the proposed successor. No RC12 implementation, qualification, publication or device authority is implied.
 
+[Operator experience and outcomes](INTERACTION.md) · [Coordinator and crash recovery](EXECUTION.md) · [All fourteen operations](OPERATIONS.md)
+
 ## What a technician should experience
 
 Select the drive, check its label and order, review one adaptive procedure and deliberately approve its effects. DiskTest should finish every useful permitted check, remember exactly what it proved, and say what it is doing when it has to wait. Leave it running without answering the same question twice.

@@ -4,7 +4,7 @@ Start with the [release checklist](../TODO.md) and [current qualification status
 
 ## 15 December 2026 AEDT — RC12 planning after failed workshop acceptance
 
-Start from the [RC12 requirements](0.9.0/rc12/README.md). The verified starting dev tip was `f29e9e2799ef4403c15eb523db210294ea0d0cef`. The runtime matches [published RC11](0.9.0/rc11/receipts/publication-0af9947/README.md). Nine approved workshop attempts yielded zero qualifications. The proposal preserves the job through review and replaces the single-attempt scheduling rule. Only documentation has changed. All RC12 implementation, qualification and release checks are open. Complete design traceability and independent acceptance examples before the first failing test. No release or hardware work.
+Start from the [RC12 requirements](0.9.0/rc12/README.md). The verified starting dev tip was `f29e9e2799ef4403c15eb523db210294ea0d0cef`. The runtime matches [published RC11](0.9.0/rc11/receipts/publication-0af9947/README.md). Nine approved workshop attempts yielded zero qualifications. The proposal preserves the job through review and replaces the single-attempt scheduling rule. Only documentation has changed. All RC12 implementation, qualification and release checks are open. The [coordinator](0.9.0/rc12/EXECUTION.md), [fourteen operation contracts](0.9.0/rc12/OPERATIONS.md) and [operator behaviour](0.9.0/rc12/INTERACTION.md) extend the first planning checkpoint at `0a077f2`. Complete traceability and independent acceptance examples before the first failing test. No release or hardware work.
 
 ## 15 December 2026 AEDT — RC11 published
 

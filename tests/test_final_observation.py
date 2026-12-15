@@ -45,6 +45,50 @@ class FinalObservationTests(unittest.TestCase):
         self.assertEqual(out.final_health["temperature"], 39)
         self.assertEqual(self.source(sim, flow)["temperature"]["current"], 39)
 
+    def test_late_diagnostic_work_precedes_the_accepted_health_sample(self):
+        from disktest import command_builders, execution_flow
+        from support.workflow import environment
+        flow = execution_flow.Execution(*environment("sata-hdd", LateRead))
+        diagnostics = flow.diagnostics
+        calls = []
+
+        def observe():
+            diagnostics()
+            if flow.active_step.key == "post":
+                calls.append(flow.active_step.key)
+                # A late read-only diagnostic may arrive after the first health sample.
+                flow.runner.run(command_builders.read_range_command(flow.device, flow.target(), 0, 4096),
+                                timeout=30, display=False)
+        flow.diagnostics = observe
+        out = flow.execute()
+        self.assertEqual(calls, ["post"])
+        self.assertEqual(len(flow.runner.reads()), 1)
+        self.assertEqual(out.disposition, "pass", (out.failures, out.internal_errors))
+        self.assertEqual(out.final_health["temperature"], 39)
+        self.assertTrue(flow.evidence.current_post())
+        self.assertEqual(sum(row["key"] == "post" for row in out.stage_results), 1)
+
+    def test_final_observation_after_failure_has_a_matching_work_selection(self):
+        from disktest import execution_flow
+        from support.workflow import environment
+        for scenario in ("sata-hdd", "flush-error", "write-local-fault", "cancel", "identity-change"):
+            with self.subTest(scenario=scenario):
+                flow = execution_flow.Execution(*environment(scenario))
+                events = []
+                flow.ui.events.add_sink(lambda row: events.append(row.as_dict()))
+                outcome = flow.execute()
+                post = [r for r in events if r["payload"].get("key") == "post"
+                        and (r["kind"] in ("stage.start", "stage.terminal")
+                             or r["kind"] == "procedure.selection" and r["payload"].get("action") == "attempt")]
+                if scenario == "identity-change":
+                    self.assertFalse(any(r["kind"] == "stage.start" for r in post))
+                    self.assertFalse(outcome.final_health)
+                else:
+                    self.assertEqual([r["kind"] for r in post],
+                                     ["procedure.selection", "stage.start", "stage.terminal"])
+                    self.assertTrue(flow.evidence.current_post())
+                self.assertFalse(outcome.internal_errors)
+
     def test_unchanged_control(self):
         out, sim, flow = self.observe("sata-hdd", LateRead)
         self.assertEqual(sim.reads(), [])

@@ -2,6 +2,12 @@
 
 Start with the [release checklist](../TODO.md) and [current qualification status](0.9.0/QUALIFICATION-STATUS.md). Fetch `origin/dev`, check for newer commits and preserve any unfinished work before editing. The [earlier work log](WORK_0.9.0_HISTORY.md) records the original investigations, source moves, installation changes and previous release decisions.
 
+## 15 December 2026 AEDT — Integration and static pause controls
+
+The [integrated snapshot](https://github.com/Julesc013/disktest/commit/6c755b1d70b155996a7794720a5a4588e75ff587) passed 51 synthetic CLI cases, 275 transcript invocations and eight packaged terminal scenarios. Full discovery also exposed a regression in the inherited standalone control fixture. The static prompt assumed a surface session attribute even when the runner only had a UI. The restored fallback and surface menu passed 25 focused checks. Repeat the full qualification on the corrected snapshot.
+
+The native regular-file harness on temporary storage passed 66 checks, with io_uring unavailable. A separate ext4 scratch path rejected a 512-byte direct write. A disposable-file control on the same filesystem reported 4096-byte direct I/O offset alignment and rejected 512, 1024 and 2048-byte writes at the same aligned offset while accepting 4096. These are host-specific observations. No physical device was tested. Native checks on a compatible hosted filesystem remain necessary.
+
 ## 15 December 2026 AEDT — RC12 implementation checkpoint
 
 Start with the current remote dev tip and the [acceptance register](0.9.0/rc12/ACCEPTANCE.md). The prior test checkpoint is `5176a962`. RC11 remains unsuitable for unattended work. No physical tests, device authorisations or new releases occurred.

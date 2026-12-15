@@ -78,10 +78,15 @@ Check the destination. Enter cancels the confirmation prompt. Type `APPLY` to in
 | --- | --- |
 | **PASS** | All required checks completed. Check the recorded action to distinguish a full read, persisted write and verified write. |
 | **PASS · FAST** | The approved shorter procedure passed. Full surface coverage remains unproved. Use only for an order accepting FAST. |
+| **CANCELLED** or **INCOMPLETE** | Setup ended without approval, or a session ended before qualification. Check the retained evidence for possible effects. |
+| **DIAGNOSTICS COMPLETE** | The requested information was collected. The drive remains unqualified. |
+| **BLOCKED** | Check the stated connection, temperature interlock or diagnostic restriction. |
 | **HOLD** | Set the drive aside. Review the missing requirement, failed observation or outstanding effect before any retry. |
 | **FAIL** | Evidence established a drive fault. Keep it out of service. |
 | **DISKTEST ERROR** | DiskTest could not complete or deliver the requested assessment. Keep the evidence and investigate the reported cause. |
 | **STOP** | The current setup or target cannot proceed safely under this procedure. |
+
+An eligible [open job](docs/SURFACE.md#continue-an-open-job) offers **Retry outstanding work**. Review the retained checks, missing ranges and effects. Choose **Go** to continue or **Back** to leave the job unchanged. **Done** closes it. **New test** starts fresh setup.
 
 For a qualification, wait for the result after **Finalizing evidence**. A completed step or a prepared job file cannot release stock. The screen and optional activity file have independent detail levels. The activity file defaults to off. `--no-log` still keeps private diagnostic and job records. Redact identifiers and personal paths before [reporting a problem](https://github.com/Julesc013/disktest/issues).
 

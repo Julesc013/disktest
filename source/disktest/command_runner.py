@@ -808,8 +808,13 @@ class Runner:
             self.ui.text('No returns to Resume; no work restarts.', role='secondary')
         else:
             self.ui.text('Ctrl+C keeps these controls open.', role='secondary')
-        panel = self.ui.panel('Quit this run?' if quitting else 'Resume this run',
-                              ('yes', 'no') if quitting else self._pause_actions() if control is not None or self.surface_session is not None else ('yes', 'no', 'skip'), 'no', 'no')
+        if quitting:
+            choices = ('yes', 'no')
+        elif control is None and getattr(self, 'surface_session', None) is None:
+            choices = ('yes', 'no', 'skip')
+        else:
+            choices = self._pause_actions()
+        panel = self.ui.panel('Quit this run?' if quitting else 'Resume this run', choices, 'no', 'no')
         if control is not None:
             control.reset(panel.label, panel.actions, panel.default, panel.escape)
         else:

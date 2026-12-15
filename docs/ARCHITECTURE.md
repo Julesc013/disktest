@@ -161,6 +161,14 @@ Interactive Ctrl+C opens or retains a status/pause decision; repeated Ctrl+C mus
 
 `EvidenceLedger` owns finding, coverage and assessment transitions behind the existing `Execution` entry points. It copies original and closure evidence, rejects closure of another invocation's finding, and rejects unknown coverage categories or nonintegral/invalid bounds. `OutcomeAssessment` captures a frozen decision snapshot. `Execution.finding()`, `resolve_finding()`, `open_findings()`, and `open_notices()` retain their tested call interfaces. `record_thermal_health()` separates a recorded firmware thermal event from an enabled guard interruption; only complete explicit final health can close the former. `runtime_smart_issues_allowed()` recognizes only the exact thermal-only status allowed by the chosen setting. `conclude()` applies safety/media/thermal/path dispositions and then checks requirements and remaining unresolved evidence. `summary()` explains coverage, stages, health changes, final state, disposition, and next action. A normal policy restriction is context, not a repaired fault. Typed admission codes and dispositions control decisions; display text does not grant scope or success. Unknown/untyped findings are conservatively restrictive.
 
+### Live review, controller queues and evidence
+
+[The scheduler](../source/disktest/pending_work.py) separates a proposed amendment from permission to dispatch. [Open-job review](../source/disktest/completion_actions.py) can offer an eligible surface amendment after current final health. Go checks the epoch, classification, policy and approved digest, refreshes identity and eligibility, and synchronises the revision before execution. The ledger keeps historical observations and retires dependent claims. Final health follows the amended work. The session is still open during this review. A closed decision cannot create another amendment.
+
+A controller FIFO covers preparation and cleanup separately from fault probes. Tickets follow the owned actors. An unknown controller topology supplies no queue and no new permission. Host traversals stay outside this FIFO. A paused or uninterruptible holder may delay other layout changes on its controller. Heartbeats sample process-group state for diagnosis. The supervisor still owns settlement.
+
+[The GPT reader](../source/disktest/gpt.py) independently checks both headers and arrays, layout and recorded checksums after a supported settled partition deadline. A matching protective signature alone earns nothing. Device gates, barriers, repeated observations and kernel state remain required. The original cause of a controller delay may remain unknown.
+
 ### Following a decision in the current implementation
 
 1. Start with the approved procedure and its target epoch. Compare each `procedure.selection` with the corresponding `stage.start`, `stage.accepted` and `stage.terminal` events in private Debug. A justified omission has a reason and no attempt. A failed attempt cannot supply completion proof.
@@ -169,7 +177,7 @@ Interactive Ctrl+C opens or retains a status/pause decision; repeated Ctrl+C mus
 4. Check `health.final` against the source ID and generation in the accepted post stage. A replacement prohibits measurement. In job history, `target_epoch` identifies the reviewed target and `observed_epoch` identifies the event context. Only a refusal without a source can span a replacement.
 5. Use the [decision reader](QUALIFICATION_REPORT.md) to reconcile the prepared result, journal receipts and final presentation. Acknowledgement recovery reads a matching published decision under supervision. It cannot run the procedure or publish again.
 
-The one-terminal-per-step boundary still needs a separate durable queue of attempts and deferred work. The restricted paths above cover specific evidence. They do not settle every failed mutation, path change, conflicting observation or interrupted publication.
+A step can be reconsidered in a subsequent live revision. General re-entry after a failed prerequisite and crash recovery of unsettled attempts remain incomplete. The restricted paths above cover specific evidence. They do not settle every failed mutation, path change, conflicting observation or interrupted publication.
 
 ## 7. Extending the tool without adding another decision system
 

@@ -10,7 +10,9 @@
 
 Follow the [implementation sequence](docs/0.9.0/rc12/DELIVERY.md) and [acceptance design](docs/0.9.0/rc12/ACCEPTANCE.md). Keep the [source index](docs/0.9.0/rc12/TRACEABILITY.csv) tied to specific checks as they are built.
 
-- [ ] Preserve the observed RC11 failure classes as sanitised inputs. Show same-job Retry failing and retain the changed-target negative control before production edits.
+- [x] Exercise the reduced storage race, settled GPT timeout, idle timer, ambiguous SSD progress and pause controls with positive and negative cases. Preserve the private evidence outside Git.
+- [x] Reopen eligible surface work before closing the job, handle changes to a full read or SMART Long where supported, and retire the linked restart code.
+- [ ] Extend the reduced cases to every command, unresolved finding and permission boundary in the acceptance register.
 - [ ] Replace one-shot stage completion with a single coordinator, per-attempt effect accounting and a review before closure.
 - [ ] Reconcile all operations, storage, firmware, parallel jobs, interruption and safe recovery. Remove superseded decision paths.
 - [ ] Qualify the live controls, retained output and delivery on the integrated source. Carry the unfinished RC11 pilot cases into distinct software and workshop evidence.

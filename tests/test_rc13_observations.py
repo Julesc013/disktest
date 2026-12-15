@@ -60,10 +60,14 @@ def inject(result, fault):
 
 def exercise(*, first="", final=(), surface="skip", profile="sata-hdd", during="", fault="", **settings):
     class Reports(simulation.SimRunner):
+        queries = 0
+
         def command_finished(self, result, provenance):
-            if (during and during in (getattr(self, "phase", "intake"), self.ui.presentation_purpose)
-                    and result.argv[:2] == ["smartctl", "--json=o"]
-                    and not getattr(self, "changed", False)):
+            query = result.argv[:2] == ["smartctl", "--json=o"]
+            if query:
+                self.queries += 1
+            if (query and during and not getattr(self, "changed", False)
+                    and during in (self.queries, getattr(self, "phase", "intake"), self.ui.presentation_purpose)):
                 self.changed = True
                 inject(result, fault)
             if (getattr(getattr(self, "flow", None), "active_step", None)
@@ -109,9 +113,10 @@ def exercise(*, first="", final=(), surface="skip", profile="sata-hdd", during="
         runner.flow, runner.reports, runner.injected = flow, [], False
         dispatch = flow.recovery.dispatch
 
-        def collect(*args, **kwargs):
-            gc.collect()
-            return dispatch(*args, **kwargs)
+        def collect(route, *args, **kwargs):
+            if route.kind in ("smart-deadline", "smart-empty"):
+                gc.collect()
+            return dispatch(route, *args, **kwargs)
 
         def preview(current):
             offers.append(bool(completion_actions.live_preview(current)))
@@ -126,6 +131,24 @@ def exercise(*, first="", final=(), surface="skip", profile="sata-hdd", during="
 
 
 class DiscoveryEvidence(unittest.TestCase):
+    def test_every_health_query_in_an_eligible_order_has_consequences(self):
+        # Derive positions from the clean fixture, never the expected grade.
+        clean, flow, offer = exercise()
+        self.assertEqual(clean.disposition, "pass-fast")
+        self.assertTrue(offer)
+        self.assertGreater(flow.runner.queries, 2)
+        for position in range(1, flow.runner.queries + 1):
+            for fault in ("health", "pending", "crc", "diagnostic"):
+                with self.subTest(position=position, fault=fault):
+                    out, _, offer = exercise(during=position, fault=fault)
+                    self.assertFalse(offer or out.disposition.startswith("pass") or out.internal_errors)
+                    if fault in ("health", "pending"):
+                        self.assertEqual(out.disposition, "fail-drive")
+                    else:
+                        self.assertFalse(out.media_failed)
+                        if fault == "crc" and position > 1:
+                            self.assertTrue(out.path_fault)
+
     def test_disappearing_attributable_defect_at_intake_still_blocks_writes(self):
         out, flow, offer = exercise(during="intake", fault="pending")
         self.assertEqual(out.disposition, "fail-drive")
@@ -143,9 +166,12 @@ class DiscoveryEvidence(unittest.TestCase):
                     self.assertFalse(offer or out.internal_errors)
 
     def test_firmware_seen_immediately_before_work_stops_without_a_software_fault(self):
-        out, _, offer = exercise(during="Pre-work health recheck", fault="active")
-        self.assertFalse(out.mutation_attempted or out.media_failed or offer)
-        self.assertEqual(out.disposition, "stopped-unsafe")
+        for phase in ("Pre-work health recheck", "Health recheck"):
+            with self.subTest(phase=phase):
+                out, flow, offer = exercise(during=phase, fault="active")
+                self.assertFalse(out.mutation_attempted or out.media_failed or offer)
+                self.assertFalse(any(a[0] == "smartctl" and "-t" in a for a in flow.runner.history))
+                self.assertEqual(out.disposition, "stopped-unsafe")
 
     def test_partition_refresh_cannot_drop_health_or_activity(self):
         for key in ("prepare", "teardown"):

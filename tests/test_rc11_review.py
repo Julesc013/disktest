@@ -134,9 +134,12 @@ class SurfaceAdmission(unittest.TestCase):
                                  for row in out.completion_records))
             self.assertFalse(any(row[0] == "dd" for row in flow.runner.history))
 
-    def test_unlaunched_zero_retains_prior_layout_and_allows_fresh_review(self):
-        for action in ("write", "write-compare"):
-            flow = execution_flow.Execution(*environment("sata-hdd", surface_action=action))
+    def test_prelaunch_finish_can_use_only_an_explicitly_reviewed_tail(self):
+        for options in (dict(), dict(surface_minimum="full"), dict(step_overrides={"tail": "off"}),
+                        dict(surface_action="write-compare")):
+            allowed = not options
+            options.setdefault("surface_action", "write")
+            flow = execution_flow.Execution(*environment("sata-hdd", **options))
             dispatch = flow.runner.dispatch_entered
 
             def finish(argv, identifier):
@@ -147,15 +150,17 @@ class SurfaceAdmission(unittest.TestCase):
                 return result
             flow.runner.dispatch_entered = finish
             out = flow.execute()
-            self.assertEqual(out.disposition, "hold")
-            self.assertFalse(any(e["step"] in ("zero", "tail") for e in flow.evidence._effects))
+            self.assertFalse(any(e["step"] == "zero" for e in flow.evidence._effects))
+            self.assertFalse(any(a[0] == "dd" for a in flow.runner.history))
+            self.assertEqual(out.full_written_bytes, 0)
+            self.assertFalse(flow.evidence.stage_current_ranges("zero", "persist"))
             self.assertIn("Zero write did not start", out.final_state)
             self.assertIn("unpartitioned", out.final_state)
             self.assertNotIn("Partial zero overwrite", out.final_state)
-            flow.decision = {"decision_id": "3" * 64}
-            proposal = completion_actions.propose(flow, flow.runner, "change", "read")
-            self.assertEqual(proposal.choices["surface_action"], "read")
-            self.assertFalse(proposal.apply(flow.device, models.Config()).allow_destructive)
+            self.assertTrue(flow.evidence.current_post())
+            self.assertEqual("tail" in out.completed, allowed)
+            self.assertEqual(sum("--rw=write" in a for a in flow.runner.history), 1 + int(allowed))
+            self.assertEqual(out.disposition, "pass-fast" if allowed else "hold")
 
     def test_stop_between_gate_and_launch_retains_earned_full_cycle(self):
         for action, stage in (("read", "read"), ("write", "zero"), ("write-compare", "compare")):

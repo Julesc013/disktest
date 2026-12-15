@@ -126,6 +126,10 @@ def result_guidance(device, config, policy, outcome, command_result=None, *, sim
         return ("PASS · FAST", "Required samples, cleanup and final health passed. Full surface coverage was omitted.",
                 demo if simulated else "Use only for an order accepting FAST. No full-surface or erasure claim.")
     if disposition == "hold":
+        if assessment.read_dispute:
+            return ("HOLD", assessment.open_notices[0],
+                    "Isolate the drive from the original controller path and verify the disputed range on a known-good path."
+                    + (" " + demo if simulated else " Keep the drive out of stock."))
         return ("HOLD", reason, demo if simulated else "Keep the drive aside and review outstanding work.")
     if disposition == "pass":
         next_action = demo if simulated else "Return to stock once the work-order acceptance checks are complete."

@@ -109,9 +109,24 @@ def _continue_after_gap(engine, item, route, start, length, accepted):
     message += "; suspect range %d through %d" % (start, start + length - 1) if accepted else "; no sibling earned coverage"
     if probes:
         message += "; fault recurred, %d of %d smaller probes succeeded without closing the gap" % (sum(probes), len(probes))
+    review = {}
+    if scope.mode == "read" and not item.linked and accepted and item.rounds == len(item.sources):
+        code, message = engine.evidence.retain_read_dispute(route.original_command, start, length, item.sources, message)
+        if code:
+            review = dict(reason_code=code, origin=route.original_command, attempts=list(item.sources),
+                          generation=generation, pending_wakes=[], actor="settled",
+                          alternatives={"split": "logical-block" if code == "logical-block" else "observed",
+                                        "repeat": "no-new-evidence", "different-reader": "outside-bound-method",
+                                        "correction": "no-isolated-medium-proof", "alternate-path": "external"},
+                          confidence="candidate range only")
     engine.outcome.limitations.append(message)
-    action = "Continue independent approved comparisons" if scope.mode == "compare" else "Continue independent approved reads"
-    engine.incident_notice(item, "unresolved", message, next_action=action)
+    if review:
+        action = "Complete remaining checks, then isolate the drive and controller path before retesting"
+    elif end < engine.device.size:
+        action = "Continue independent approved comparisons" if scope.mode == "compare" else "Continue independent approved reads"
+    else:
+        action = "Check remaining permitted work and final health"
+    engine.incident_notice(item, "unresolved", message, next_action=action, **review)
     return True
 
 

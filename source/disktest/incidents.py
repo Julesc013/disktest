@@ -57,6 +57,9 @@ class Incident:
     windows: list = field(default_factory=list)
     trend: str = "initial"
     refinements: list = field(default_factory=list)
+    # The runner stores results weakly. Retain only this bounded turn until
+    # adjudication has checked the native bytes, then release the handles.
+    live_reads: list = field(default_factory=list, repr=False, compare=False)
     ordinal: int = 0
     linked: List[LinkedObservations] = field(default_factory=list)
 
@@ -131,6 +134,7 @@ class Budget:
         try:
             yield
         finally:
+            item.live_reads.clear()
             self.total += max(0.0, self.clock() - self.entered)
             self.entered = None
 

@@ -1,4 +1,5 @@
 """Independent operation and range completion validation."""
+import re
 from pathlib import Path
 
 from . import command_builders
@@ -11,6 +12,11 @@ from . import surface_recovery
 
 
 def verify_subdivision(start, length, logical, attempts):
+    if _failed_leaf(start, length, logical, attempts):
+        raise runtime_errors.CheckError("An unresolved logical block remains")
+
+
+def _failed_leaf(start, length, logical, attempts):
     """Rebuild a complete binary partition from actual dispatches, in blocks.
 
     Failed interior nodes identify smaller questions. Successful leaves must
@@ -21,6 +27,7 @@ def verify_subdivision(start, length, logical, attempts):
         raise runtime_errors.CheckError("Invalid subdivision window")
     root = (start // logical, (start + length) // logical)
     stack, previous = [root], root
+    failed = False
     for offset, count, success in [(start, length, False), *attempts]:
         if not stack:
             raise runtime_errors.CheckError("Unexpected extra diagnostic subdivision")
@@ -30,13 +37,58 @@ def verify_subdivision(start, length, logical, attempts):
             raise runtime_errors.CheckError("Diagnostic subdivision differs from its exact parent")
         if success:
             continue
-        if not previous[0] <= lo < hi <= previous[1] or hi - lo < 2:
-            raise runtime_errors.CheckError("A separate failure or unresolved logical block remains")
+        if not previous[0] <= lo < hi <= previous[1]:
+            raise runtime_errors.CheckError("A separate failure remains")
         previous = (lo, hi)
+        if hi - lo == 1:
+            failed = True
+            continue
         mid = (lo + hi) // 2
         stack.extend([(mid, hi), (lo, mid)])
     if stack:
         raise runtime_errors.CheckError("Missing diagnostic subdivision")
+    return failed
+
+
+def read_dispute_reason(start, size, logical, attempts):
+    """Recognise only a completed negative experiment. Never return credit.
+
+    Reconstruct the exact order from admitted receipts. Outside controls
+    are separately checked against the whole original command by the ledger.
+    """
+    end = start + size
+    events, pieces = [], []
+    for offset, length, exact in attempts:
+        if offset + length <= start or offset >= end:
+            if not exact:
+                return ""
+            events.append("C")
+        elif (offset, length) == (start, size):
+            events.append("S" if exact else "F")
+        elif start <= offset < offset + length <= end:
+            pieces.append((offset, length, exact))
+            if not events or events[-1] != "P":
+                events.append("P")
+        else:
+            return ""
+    # S and F refer only to whole-window successes and failures.
+    # C is a disjoint exact control. P is one contiguous subdivision tree.
+    trace = "".join(events)
+    # A first or second failed confirmation with no successful observation
+    # is not a relapse. A later failure needs a different, complete test.
+    relapse = re.fullmatch(r"F?S{1,2}FC{1,2}P|F?SSSC{1,2}FP", trace)
+    deferred = re.fullmatch(r"FFCP(?:S{0,2}FC|SSSCF|C)", trace)
+    if not (relapse or deferred):
+        return ""
+    try:
+        failed_block = _failed_leaf(start, size, logical, pieces)
+    except runtime_errors.CheckError:
+        return ""
+    if failed_block:
+        return "logical-block" if trace == "FFCPC" or relapse else ""
+    if relapse:
+        return "relapse"
+    return "failed-validation" if trace != "FFCPC" else ""
 
 
 def verify_selection(decision, step, reviewed, settled, completed, restricted, current_post):

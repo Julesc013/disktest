@@ -87,7 +87,10 @@ class DeferredReadTests(unittest.TestCase):
         for limit in (4, 5, 6):
             with self.subTest(limit=limit):
                 out, runner, engine = self.run_trace("hpe-hdd", "EIO", "FSF", fault_rounds=limit)
-                self.assertEqual(out.disposition, "error-incomplete")
+                # Only six pays for both smaller probes. Their settled
+                # disagreement warrants review without closing the finding.
+                self.assertEqual(out.disposition, "hold" if limit == 6 else "error-incomplete")
+                self.assertEqual(out.assessment.read_dispute, "relapse" if limit == 6 else "")
                 self.assertEqual(len(runner.read_attempts), 7 if limit == 6 else 5)
                 self.assertIn((0, LOCATION), runner.read_attempts)
                 self.assertLessEqual(engine.fault_budget.regions[0].rounds, limit)

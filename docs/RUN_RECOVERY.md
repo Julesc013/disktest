@@ -38,6 +38,8 @@ Startup inventory preferences are invocation-only. The reviewed saved-run recove
 
 ## A read fails repeatedly
 
+**HOLD · read cause unresolved (exit 6)** means the drive remains unqualified. Look for the original interval, the response to smaller reads and the unverified byte count. A fault that returns after success, a failed validation after subdivision or an error down to one logical block may require a different controller path. Keep the drive out of stock. Isolate the connection and repeat the disputed checks under fresh approval. DiskTest cannot identify failed media from a host read error alone.
+
 A settled generic read error or credible short transfer can leave a suspected interval inside a larger unproved request. A byte count alone earns no coverage. DiskTest can recheck that interval using the same operation and prove the surrounding bytes independently. A comparison still needs current persisted data and the original expected pattern.
 
 If the first two confirmations both fail, DiskTest checks whether a different read is useful and permitted. It can prove one outside range, revalidate the path and health, then test the suspect range in two aligned pieces. These probes earn no coverage. Recovery still requires three fresh whole-range confirmations, an independent outside control, a later exact challenge and matching health and command records. The sequence needs enough room for both outside checks and enough remaining allowance. It cannot authorize a write.

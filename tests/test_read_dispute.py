@@ -71,3 +71,21 @@ class ReadDisputeTests(unittest.TestCase):
         out, runner, _, _ = self.run_case("FSF", fault_rounds=4)
         self.assertNotIn(out.disposition, ("hold", "pass", "fail-drive"))
         self.assertEqual(len(runner.read_attempts), 5)
+
+    def test_route_requires_complete_ordered_questions_and_a_real_relapse(self):
+        from disktest.completion_checks import read_dispute_reason
+
+        clean, failed = (512, 1024, True), (512, 1024, False)
+        advance, control = (0, 512, True), (1536, 512, True)
+        left, right = (512, 512, True), (1024, 512, True)
+        fault = (512, 512, False)
+        complete = [clean, failed, advance, control, left, right]
+        check = lambda trace: read_dispute_reason(512, 1024, 512, trace)
+        self.assertEqual(check(complete), "relapse")
+        self.assertEqual(check([failed, failed, advance, fault, right, control]), "logical-block")
+        self.assertEqual(check([failed, failed, advance, left, right, failed, control]), "failed-validation")
+        for trace in (complete[:-1], complete[:-2] + [right, left], complete + [clean],
+                      [failed, failed, advance, left, right, control], [clean, clean, advance, left, right],
+                      [clean, failed, left, right], [clean, failed, advance, fault, (1024, 512, False)]):
+            with self.subTest(trace=trace):
+                self.assertEqual(check(trace), "")

@@ -1653,6 +1653,7 @@ class Execution:
                 before_launch=self.gate, repeat_reason="Independent exact range confirmation")
         self.watch_target(force=True)
         item.sources.append(result.provenance.command_id)
+        item.live_reads.append(result)
         # Exact success, a provable short transfer, and malformed evidence
         # are distinct. Never let a later successful retry erase the last.
         if result.returncode == 0 and not command_output.native_warning_lines(result):

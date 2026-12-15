@@ -21,6 +21,8 @@ A separate set of 176 continuation reviews combines shortened work, FULL and FAS
 
 ## Recurrent reads remain a publication blocker
 
+The [negative decision tests](../../../tests/test_read_dispute.py) add independent receipt and interval checks after the [failing example](https://github.com/Julesc013/disktest/commit/dda0047a41ba7e215d4a9c77650b5498f3ae9797). R12-10 and R12-13 supersede the automation error expected for the six-round case of DeferredReadTests.test_selected_limit_cannot_be_extended_to_afford_a_different_probe. The same method still requires seven total commands including the original, both diagnostic halves, no extra work and the selected ceiling. Four or five rounds cannot complete the split. A12-22 requires checking every negative decision against the actual experiment. Current final health, every other required stage, all independent read bytes, a single unresolved finding and the original admitted route must agree. Extra faults, missing receipts and stale health cannot use this result. The conservative CLI probe still flags all non-passes for review.
+
 The [terminal decision probe](../../../tests/probe_rc12_read_resolution.py) exercises the public CLI in fresh processes with synthetic read faults. Run it separately from the regression methods. Exit 1 means at least one case needs further resolution or an independent review of exhaustion. A passing unit suite does not clear this result.
 
 ```sh

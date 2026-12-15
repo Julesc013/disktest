@@ -69,6 +69,7 @@ class EvidenceLedger:
         self._stages = {}
         self._gpt = {}
         self._retained = {}
+        self._read_disputes = {}
         self._post_values = None
         self.not_before = time.monotonic()
 
@@ -1201,6 +1202,104 @@ class EvidenceLedger:
             pending.append(message)
         return pending + list(self.outcome.limitations)
 
+    def read_dispute(self, origin, start, size, sources):
+        """Reconstruct a settled, inconclusive read from owned dispatches."""
+        target = self.target
+        owner = getattr(self.runner, "recovery_controller", None)
+        route = owner.routes.get((origin, target.epoch)) if owner else None
+        original = self.runner._terminal_sources.get(origin)
+        if (not route or route.original_command != origin or route.attempts != len(sources)
+                or not owner.settled_read_observations(route, target, list(sources))
+                or not surface_recovery.incident_read_eligible(original, target.logical, self.runner)):
+            return ""
+        record = self.source(original, successful=False)
+        parent = surface_recovery.extent(original.argv, target.logical)
+        scope, base, capacity = self._obligations.get("read", ({}, -1, 0))
+        end = parent.offset + parent.length
+        if (parent.mode != "read" or parent.endpoint != scope.get("endpoint") or base != 0
+                or not 0 <= parent.offset <= start < start + size <= end <= capacity == self.capacity
+                or start % target.logical or size % target.logical):
+            return ""
+        attempts, controls = [], []
+        after = record["provenance"]["finished_monotonic"]
+        for identifier in sources:
+            result = self.runner._terminal_sources.get(identifier)
+            if (result is None or result.recovery_route_id != route.identifier
+                    or result.recovery_owner_id != owner.identifier or result.dispatch_receipt is None
+                    or result.dispatch_receipt != owner.dispatch_receipts.get(result.dispatch_receipt.reservation_id)):
+                return ""
+            row = self.source(result, successful=False, since=after)
+            after = row["provenance"]["finished_monotonic"]
+            native = surface_recovery.extent(result.argv, target.logical)
+            lo, count = native.offset, native.length
+            if (native.mode != "read" or native.endpoint != parent.endpoint
+                    or result.argv[0] != original.argv[0] or lo < parent.offset or lo + count > end):
+                return ""
+            exact = not surface_recovery.incident_read_eligible(result, target.logical)
+            if exact:
+                self.source(result)
+                completion_checks.validate_range_completion("read", lo, count, [result], scope, target, "read")
+                if command_output.native_warning_lines(result):
+                    return ""
+            if lo + count <= start or lo >= start + size:
+                controls.append((lo, lo + count))
+            attempts.append((lo, count, exact))
+        # Both outside intervals must be observed exactly once. At a device
+        # edge two distinct adjacent controls may partition a single side.
+        cursor = parent.offset
+        for lo, hi in sorted([*controls, (start, start + size)]):
+            if lo != cursor:
+                return ""
+            cursor = hi
+        if cursor != end:
+            return ""
+        return completion_checks.read_dispute_reason(start, size, target.logical, attempts)
+
+    def _read_digest(self, origin, sources):
+        digest = hashlib.sha256()
+        for identifier in (origin, *sources):
+            row = self.source(identifier, successful=False)
+            digest.update(json.dumps(row, sort_keys=True, ensure_ascii=True).encode("ascii"))
+        return digest.hexdigest()
+
+    def retain_read_dispute(self, origin, start, size, sources, message):
+        """Bind the reviewed route to immutable observations before releasing native handles."""
+        code = self.read_dispute(origin, start, size, sources)
+        if code:
+            if code == "logical-block":
+                message += ". A read failed at one logical block. No smaller aligned probe exists."
+            elif code == "failed-validation":
+                message += ". The whole range failed validation after smaller probes."
+            else:
+                message += ". An exact read failed after earlier success on the same path."
+            self._read_disputes[origin] = (start, size, tuple(sources), self.generation, message,
+                                          self._read_digest(origin, sources), code)
+        return code, message
+
+    def _only_read_dispute(self, missing, notices):
+        if (missing != ("read",) or len(self._read_disputes) != 1 or len(notices) != 1
+                or self.outcome.partial_io_unknown or self.outcome.failures or not self.current_post()
+                or self.runner.active is not None or self.runner.firmware_actor or self.runner.internal_actor):
+            return False
+        origin, (start, size, sources, generation, message, digest, code) = next(iter(self._read_disputes.items()))
+        expected = tuple((a, b) for a, b in ((0, start), (start + size, self.capacity)) if a < b)
+        findings = self.open_findings()
+        if (generation != self.generation or notices[0] is not message or len(findings) != 1
+                or self.stage_current_ranges("read", "read") != expected
+                or any(row["status"] != ("LIMITED" if row["key"] == "read" else "COMPLETE")
+                       and row["status"] != "NOT NEEDED" for row in self.outcome.stage_results)):
+            return False
+        finding = findings[0]
+        owner = getattr(self.runner, "recovery_controller", None)
+        route = owner.routes.get((origin, self.target.epoch)) if owner else None
+        return (finding["step"] == "read" and finding["target_epoch"] == self.target.epoch
+                and finding["category"] in ("path-or-media", "surface-count") and finding["state"] == "unresolved"
+                and finding["source_observation_ids"] == [origin]
+                and self.command_record(finding["evidence"])["command_id"] == origin
+                and route is not None and route.original_command == origin and route.attempts == len(sources)
+                and owner.settled_read_observations(route, self.target, list(sources))
+                and self._read_digest(origin, sources) == digest and code)
+
     def _explained_restrictions(self, reviewed, missing, notices, telemetry_limits):
         """Require positive evidence for each refusal. Never excuse lost proof."""
         out = self.outcome
@@ -1242,6 +1341,7 @@ class EvidenceLedger:
             transfer_required is True and item in intended_system_pending))
         findings = tuple(item["id"] for item in self.open_findings())
         out = self.outcome
+        dispute = ""
         if out.session_failures or out.internal_errors:
             verdict, disposition = "DISKTEST ERROR — INTERNAL ERROR", "error-incomplete"
         elif out.session_interrupted or out.disposition == "interrupted":
@@ -1270,7 +1370,10 @@ class EvidenceLedger:
         elif self._shortened and (missing or blocking_notices or findings or out.partial_io_unknown):
             verdict, disposition = "HOLD — REQUIRED EVIDENCE OUTSTANDING", "hold"
         elif missing or blocking_notices or findings:
-            if self._explained_restrictions(reviewed, missing, blocking_notices, telemetry_limits):
+            dispute = self._only_read_dispute(missing, blocking_notices) or ""
+            if dispute:
+                verdict, disposition = "HOLD — READ CAUSE UNRESOLVED", "hold"
+            elif self._explained_restrictions(reviewed, missing, blocking_notices, telemetry_limits):
                 verdict, disposition = "BLOCKED — REQUIRED EVIDENCE OR ACCEPTANCE", "blocked-requirements"
             else:
                 verdict, disposition = "DISKTEST ERROR — INCOMPLETE", "error-incomplete"
@@ -1292,4 +1395,4 @@ class EvidenceLedger:
             else:
                 category = "clean"
         return result_model.OutcomeAssessment(verdict, missing, findings, notices, disposition,
-            result_model.DISPOSITION_EXITS[disposition], category, bool(out.media_failed), bool(out.stopped_unsafe))
+            result_model.DISPOSITION_EXITS[disposition], category, bool(out.media_failed), bool(out.stopped_unsafe), dispute)

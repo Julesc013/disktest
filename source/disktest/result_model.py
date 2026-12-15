@@ -101,6 +101,7 @@ class OutcomeAssessment:
     pass_category: str = ""
     drive_fault_confirmed: bool = False
     execution_stopped_unsafe: bool = False
+    read_dispute: str = ""
 
     @property
     def public_verdict(self):

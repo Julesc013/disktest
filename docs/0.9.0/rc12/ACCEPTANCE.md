@@ -19,6 +19,21 @@ A separate set of 176 continuation reviews combines shortened work, FULL and FAS
 
 [The 79-checkpoint control](../../../tests/test_workshop_boundaries.py) checks each dispatched zero-write interval and the exact last block on the two-cycle synthetic case. Timer idle plus Finish now leaves 79 checkpoints, a final sample and fresh health. Finish after cycle completes exactly 466 checkpoints once. An exclusive activity indication at the same boundary must leave only 79. The independent Linux activity guard was originally missing in the simulator. Keep both adapters on the shared guard.
 
+## Recurrent reads remain a publication blocker
+
+The [terminal decision probe](../../../tests/probe_rc12_read_resolution.py) exercises the public CLI in fresh processes with synthetic read faults. Run it separately from the regression methods. Exit 1 means at least one case needs further resolution or an independent review of exhaustion. A passing unit suite does not clear this result.
+
+```sh
+python3 -I -S -B tests/probe_rc12_read_resolution.py
+python3 -B tests/probe_rc10_continuation.py --sweep
+```
+
+On [261fc50e](https://github.com/Julesc013/disktest/commit/261fc50eee1dab13e0f383c0f8a40d95c0b33256) all 1,536 scheduled inputs reached final health. Of these, 876 qualified and 660 retained a 4 MiB read gap. Only 60 schedules reached eight requests at the injected location. Count the actual observations. The schedule suffix is a hypothetical input until a read reaches it. The sweep covers deliberately concentrated faults and cannot estimate workshop failure rates.
+
+The packaged replay used HPE HDD, SATA SSD and NVMe SSD fixtures, each with both I/O errors and short reads. Six isolated faults recovered. All 18 early recurrence, later recurrence and persistent cases returned DISKTEST ERROR. In the early recurrence example, both half-range probes completed after a second failure. The original 4 MiB window remained unproved. The last incident instruction asked to continue independent reads even after both siblings had completed. Counting all earlier sample comparisons obscured the gap on the final card.
+
+For A12-20 and A12-22, trace the original request, exact interval, subsequent exposure and final authority. A later success cannot erase a recurrence. Follow the [matched-window rule](../rc10/README.md#decision-rule). Present a new discriminating observation or a documented restriction for every remaining alternative, with an independent check of the proposed conclusion. Neither changing an error label nor repeating the same read until it passes resolves this finding. The probe is deliberately conservative. A non-pass needs review even when the final disposition is justified.
+
 ## First experiment
 
 Use an isolated synthetic generic HDD with the ordinary read profile, valid independent evidence storage, a clean baseline and an explicitly optional omitted surface read. Disable conditional destructive correction, discard and detach in this fixture. Require the short test, scratch lifecycle, front and tail sample comparisons, cleanup and final health. Drive the installed-style interactive entry through a real pseudo-terminal and a separately instrumented fake device. No physical target is needed.

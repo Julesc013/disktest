@@ -161,7 +161,8 @@ def continuation(plan, proved, required, key, gaps, revision, previous, digest, 
     selected = {step.key: step for step in plan}
     if (key not in selected or "post" not in proved or "post" not in selected or
             set(selected) & {"remove", "discard"} or key in proved or
-            set(required) - proved - {key} or not gaps):
+            set(required) - proved - ({"read"} if key == "long" else {key}) or
+            (bool(gaps) == (key == "long"))):
         return None
     keep = tuple(k for k in selected if k != "post" and k in proved)
     for step in plan:

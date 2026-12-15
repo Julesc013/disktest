@@ -2574,7 +2574,7 @@ class Execution:
                 requested.revision != self.revision + 1 or self.kernel_epoch != self.device.identity()):
             raise runtime_errors.AuthorityConflict("Expired job preview")
         plan_model.validate_approved_plan(self.device, self.base_config, self.policy, self.plan)
-        offer = completion_actions.live_preview(self)
+        offer = completion_actions.live_preview(self, requested.run[0])
         if not offer or offer[0] != requested:
             raise runtime_errors.AuthorityConflict("The outstanding procedure changed after review")
         delta, candidate, policy, steps = offer

@@ -1021,7 +1021,7 @@ def inspect_job(path, identity, *, device=None, simulated=False, include_sample=
                                 payload.get("previous") != header["reviewed_plan_sha256"] or
                                 payload.get("revision") != len(revisions) + 1 or
                                 not re.fullmatch("[0-9a-f]{64}", str(payload.get("digest", ""))) or
-                                payload.get("run") not in (["read", "post"], ["zero", "post"], ["compare", "post"])):
+                                payload.get("run") not in (["read", "post"], ["zero", "post"], ["compare", "post"], ["long", "post"])):
                             raise runtime_errors.CheckError("Invalid or stale job amendment")
                         revisions.append(payload)
                         header = dict(header, reviewed_plan_sha256=payload["digest"],

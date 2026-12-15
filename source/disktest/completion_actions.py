@@ -1,8 +1,4 @@
-"""Plan a fresh, linked review only after delivery of a closed decision.
-
-The earlier execution has already released custody. Its observations stay
-available in history but cannot supply current coverage, approval or health.
-"""
+"""Review live work before closure. Only New test starts another job."""
 import copy
 import dataclasses
 import json
@@ -241,7 +237,7 @@ def confirm(execution, runner, action, ui):
     return None
 
 
-def live_preview(flow):
+def live_preview(flow, selection=None):
     """Compile the difference without changing the approved job or its sinks."""
     from . import pending_work, plan_model
     config, out, runner = flow.base_config, flow.outcome, flow.runner
@@ -257,8 +253,19 @@ def live_preview(flow):
     pending_keys = (flow.required_steps - proved) & {"zero", "compare", "read"}
     if len(pending_keys) != 1:
         return None
-    key = next(iter(pending_keys))
-    if key == "zero":
+    original = next(iter(pending_keys))
+    key = selection or original
+    if key != original:
+        if not flow.evidence.fast_ready() or not plan_model.fast_allowed(flow.device, config, flow.policy):
+            return None
+        if key == "long":
+            if (original != "read" or flow.device.selftest_supported is False or "long" in proved or
+                    "long" in out.skipped or config.surface_action == "smart-long" or
+                    config.step_overrides.get("long", "auto") != "auto"):
+                return None
+        elif (original, key) != ("zero", "read"):
+            return None
+    if original == "zero":
         # Never turn Skip or an unapproved surface into a writer.
         if (not config.allow_destructive or flow.evidence.shortened_zero != "partial" or
                 not any(step.key == "zero" and step.mutation for step in flow.plan) or
@@ -269,7 +276,7 @@ def live_preview(flow):
     candidate = copy.copy(config)
     candidate._approved_procedure = None
     candidate.approved_plan_digest = ""
-    candidate.surface_action = {"read": "read", "zero": "write", "compare": "write-compare"}[key]
+    candidate.surface_action = {"read": "read", "zero": "write", "compare": "write-compare", "long": "smart-long"}[key]
     candidate.surface_area, candidate.surface_cycles, candidate.surface_seconds = "full", 1, 0
     # "No additional writes" includes optional local media correction.
     candidate.fault_write_rounds = 0
@@ -280,10 +287,11 @@ def live_preview(flow):
             policy.profile != flow.policy.profile):
         return None
     required = plan_model.plan_requirements(flow.device, candidate, policy)
-    if not flow.required_steps <= required:
+    retired = {"zero"} if original == "zero" and key == "read" else set()
+    if not flow.required_steps - retired <= required:
         return None
     digest = plan_model.plan_fingerprint(flow.device, candidate, policy, steps)
-    gaps = tuple(pending_work.outstanding_ranges(flow.device.size, flow.device.logical,
+    gaps = () if key == "long" else tuple(pending_work.outstanding_ranges(flow.device.size, flow.device.logical,
                   flow.evidence.stage_current_ranges(key, "persist" if key == "zero" else key)))
     delta = pending_work.continuation(steps, proved, required, key, gaps, flow.revision,
                                       config.approved_plan_digest, digest, flow.evidence.generation)
@@ -314,34 +322,62 @@ def review_live(flow):
     flow.checkpoint_session(stage="review")
     ui.event("procedure.review", {"revision": flow.revision, "eligibility": label,
                   "missing": list(delta.run)}, "debug")
+    names = {"read": "Full read", "zero": "Zero write", "compare": "Compare", "long": "SMART Long"}
+    choices = {delta.run[0]: delta}
+    for alternative in ("read", "long"):
+        if alternative not in choices:
+            preview = live_preview(flow, alternative)
+            if preview:
+                choices[alternative] = preview[0]
     while True:
-        operation = {"read": "Read", "zero": "Zero write", "compare": "Compare"}[delta.run[0]]
-        ui.field("Open job", label + " • " + operation + " outstanding • no decision committed")
+        ui.field("Open job", label + " • " + names[delta.run[0]] + " outstanding • no decision committed")
         try:
             action = ask(ui, "Review job", (("done", "Done", "e"), ("retry", "Retry outstanding work", "r"),
-                ("details", "Details", "d")), "done", "Done commits the result and releases the drive.")
-            if action == "done":
-                ui.live_review_done = True
+                ("details", "Details", "d"), ("save", "Finish and save report", "s"),
+                ("new", "Finish and start a new test", "n")), "done",
+                "Done, Save and New test commit the assessment and release the drive.")
+            if action in ("done", "save", "new"):
+                ui.live_review_done = action
                 return None
             if action == "details":
                 for row in flow.outcome.stage_results:
                     ui.field(row["title"], row["status"])
                 continue
-            ui.field("Continue this job", " • ".join(v for v in (flow.device.path, flow.device.serial,
-                     config.brand, config.order_ref) if v))
-            ui.field("Keep", ", ".join(delta.keep))
-            ui.field("Run", "%s %d remaining bytes in %d range(s), then fresh final health" %
-                     (operation, sum(length for _, length in delta.gaps), len(delta.gaps)))
-            if delta.run[0] == "zero":
-                ui.field("Effects", "Destructive zero write to all unproved ranges, including changed sample data.", role="danger")
-            else:
-                ui.field("Effects", "No additional writes. No repeated setup.")
-            if len(delta.gaps) <= 8:
-                ui.field("Byte ranges", ", ".join("%d–%d" % (lo, lo+n-1) for lo, n in delta.gaps))
-            if ask(ui, "Continue", (("go", "Go", "g"), ("back", "Back", "b")), "back") == "go":
-                return delta
+            proposal = delta
+            while True:
+                key = proposal.run[0]
+                ui.field("Continue this job", " • ".join(v for v in (flow.device.path, flow.device.serial,
+                         config.brand, config.order_ref) if v))
+                ui.field("Keep", ", ".join(proposal.keep))
+                if key == "long":
+                    ui.field("Next", "Run SMART Long, then fresh final health. No host read credit.")
+                    ui.field("Effects", "No additional writes. The firmware test continues while paused.")
+                else:
+                    ui.field("Run", "%s • %d remaining bytes in %d range(s), then fresh final health" %
+                             (names[key], sum(length for _, length in proposal.gaps), len(proposal.gaps)))
+                    if key == "zero":
+                        ui.field("Effects", "Destructive zero write to all unproved ranges, including changed sample data.", role="danger")
+                    else:
+                        ui.field("Effects", "No additional writes. No repeated setup.")
+                    if delta.run[0] == "zero" and key == "read":
+                        ui.field("Change", "Leave the earlier partial overwrite in place. A read cannot prove erasure.")
+                    if len(proposal.gaps) <= 8:
+                        ui.field("Byte ranges", ", ".join("%d–%d" % (lo, lo+n-1) for lo, n in proposal.gaps))
+                options = [("go", "Go", "g")]
+                if len(choices) > 1:
+                    options.append(("change", "Change", "c"))
+                options.append(("back", "Back", "b"))
+                answer = ask(ui, "Continue", options, "back")
+                if answer == "go":
+                    return proposal
+                if answer == "back":
+                    break
+                options = [(k, names[k], k[0]) for k in choices] + [("back", "Back", "b")]
+                selected = ask(ui, "Change surface test", options, "back")
+                if selected in choices:
+                    proposal = choices[selected]
         except runtime_errors.Back:
             continue
         except (runtime_errors.Cancelled, KeyboardInterrupt):
-            ui.live_review_done = True
+            ui.live_review_done = "done"
             return None

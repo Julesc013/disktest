@@ -1112,7 +1112,7 @@ class EvidenceLedger:
 
     def reopen(self, key):
         """Keep accepted observations immutable. Retire only current claims."""
-        if key not in ("read", "zero", "compare") or key in self._stages or not self.current_post():
+        if key not in ("read", "zero", "compare", "long") or key in self._stages or not self.current_post():
             raise runtime_errors.AuthorityConflict("Stale or unsupported continuation")
         self._retained[key] = {identifier for row in self._completions if row["kind"] != "stage"
             and row["step"] == key and self._current_fragments.get(row["id"])
@@ -1122,8 +1122,13 @@ class EvidenceLedger:
         self._post_values = None
         self.outcome.final_health = {}
         self.outcome.final_observation = {}
-        self._shortened.discard(key)
-        self._fast_order = False
+        if key != "long":
+            self._shortened.discard(key)
+            if key == "read" and self.shortened_zero == "partial":
+                # The physical write history remains. Only the optional
+                # traversal request changed after a fully settled sample.
+                self._shortened.discard("zero")
+            self._fast_order = False
         self.outcome.skipped[:] = [k for k in self.outcome.skipped if k != key]
         self.outcome.surface.pop(key, None)
         self.publish_completion()

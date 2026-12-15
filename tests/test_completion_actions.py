@@ -1,6 +1,7 @@
 """A completed run remains immutable across subsequent interactive requests."""
 import dataclasses
 import unittest
+import tempfile
 
 from disktest import completion_actions as actions, models, runtime_errors
 from support.question_pty import QuestionPTY
@@ -40,6 +41,9 @@ class CompletionReview(unittest.TestCase):
 
     def test_keyboard_retry_back_preserves_fast_without_new_setup(self):
         program = 'print("EXIT",d.main(["--simulate","sata-hdd","--surface-action","skip","--interactive","--no-log","--color","never"]),flush=True)'
+        storage = tempfile.TemporaryDirectory()
+        self.addCleanup(storage.cleanup)
+        program = "os.environ['XDG_STATE_HOME'] = %r\n" % storage.name + program
         term = QuestionPTY(self, program, width=96)
         self.addCleanup(term.close)
         for token, answer in (("Device:", "1"), ("Does this model and serial", "yes"),

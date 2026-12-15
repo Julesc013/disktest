@@ -180,6 +180,26 @@ class LiveJob(unittest.TestCase):
         self.assertEqual(report["revisions"][0]["run"], ["read", "post"])
         self.assertEqual(report["decision"]["result"]["disposition"], "pass")
 
+    def test_only_explicit_new_test_restarts_setup_and_save_follows_commit(self):
+        for key, prompt in (("n", "Device:"), ("s", "Report destination")):
+            with self.subTest(action=key):
+                t, mark, index = self.preview()
+                t.send("b\r")
+                t.wait("Review job", after=mark)
+                self.assertFalse(list(self.root.rglob("*.decision.json")))
+                offset = len(t.text)
+                t.send(key + "\r")
+                t.wait(prompt, after=offset, seconds=30)
+                self.assertIn("PASS · FAST", t.text[offset:])
+                self.assertEqual(len(list(self.root.rglob("*.decision.json"))), 1)
+                self.assertFalse(any(a[0] in ("dd", "fio", "parted", "mkfs.ext4") for _, a in self.calls()[index:]))
+                if key == "s":
+                    t.send(str(self.root / "assessment.txt") + "\r")
+                    t.wait("Completed run", after=offset, seconds=20)
+                    t.send("\r")
+                    t.wait("EXIT 5")
+                    self.assertIn("FAST", (self.root / "assessment.txt").read_text())
+
     def test_swap_at_go_refuses_dispatch(self):
         t, mark, index = self.preview()
         (self.root / "swap").touch()

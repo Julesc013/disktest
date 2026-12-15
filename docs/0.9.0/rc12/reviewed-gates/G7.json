@@ -1,0 +1,21 @@
+{
+  "schema": 1,
+  "document_type": "disktest-release-readiness-evidence",
+  "version": "0.9.0-rc.12",
+  "runtime_tree_sha256": "304950f6747b33e0a0f988e85e9f7abf8762a32f26483cc7f729266ea6ab87ae",
+  "gate": "R5-G7",
+  "status": "passed",
+  "independent_review": {
+    "kind": "subagent",
+    "id": "/root/review_delivery",
+    "source_commit": "f34ebbc97543da2414d7215441a7238e40f0f83c",
+    "independent": true
+  },
+  "summary": "Controlled software prerelease only. Nine interpreters ran 2,876 methods each. Twelve Linux userspaces, 36 delivery routes, 67 native file checks and 22 hosted archives verified. Python 3.16 is experimental. UBI 8, 9 and 10 lacked ext4 tools and fio. SystemRescue lacked fio. No boot or controller qualification.",
+  "evidence_refs": [
+    {
+      "reference": "Private DiskTest-RC12-f34ebbc9-Evidence.zip / evidence/review-g67/f34ebbc9/G7.json",
+      "sha256": "98718b052ad6b497bcdeb8e937a191d9bb6da319f5f3c01e60c7d8c9f7fa41ab"
+    }
+  ]
+}

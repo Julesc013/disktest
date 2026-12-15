@@ -1,0 +1,21 @@
+{
+  "schema": 1,
+  "document_type": "disktest-release-readiness-evidence",
+  "version": "0.9.0-rc.12",
+  "runtime_tree_sha256": "304950f6747b33e0a0f988e85e9f7abf8762a32f26483cc7f729266ea6ab87ae",
+  "gate": "R5-G8",
+  "status": "passed",
+  "independent_review": {
+    "kind": "subagent",
+    "id": "review_integration",
+    "source_commit": "f34ebbc97543da2414d7215441a7238e40f0f83c",
+    "independent": true
+  },
+  "summary": "Controlled software prerelease only. All ten suites matched 2,876 discovered methods. Independent assembly reproduced the validation bytes. Five performance budgets passed. Hosted wall medians rose 1.40% to 5.21%. All 144 simulated shift outcomes matched over 1,204.867 seconds including idle time. The 12-hour and 63-hour trials and physical qualification remain open.",
+  "evidence_refs": [
+    {
+      "reference": "Private DiskTest-RC12-f34ebbc9-Evidence.zip / evidence/review-g8/f34ebbc9/G8-review.json",
+      "sha256": "19b08045d9a72dd59aa2b3396947ca487f9f42bbc0666d25eb5c39687bce5a9c"
+    }
+  ]
+}

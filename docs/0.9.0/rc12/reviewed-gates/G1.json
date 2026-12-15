@@ -1,0 +1,21 @@
+{
+  "schema": 1,
+  "document_type": "disktest-release-readiness-evidence",
+  "version": "0.9.0-rc.12",
+  "runtime_tree_sha256": "304950f6747b33e0a0f988e85e9f7abf8762a32f26483cc7f729266ea6ab87ae",
+  "gate": "R5-G1",
+  "status": "passed",
+  "independent_review": {
+    "kind": "subagent",
+    "id": "/root/review_records",
+    "source_commit": "f34ebbc97543da2414d7215441a7238e40f0f83c",
+    "independent": true
+  },
+  "summary": "Controlled software prerelease only. 102 focused tests, 70 managed scenarios, 2,568 non-authorising prefixes and 77 altered histories. Five event substitutions stopped before dispatch. Three legacy decisions verified. Both file creation masks preserved conflicting bytes and withheld a decision, with a difference in the reported status.",
+  "evidence_refs": [
+    {
+      "reference": "Private DiskTest-RC12-f34ebbc9-Evidence.zip / evidence/review-g1/f34ebbc9.UHksBH7v/review.json",
+      "sha256": "e31fd08445701b31ab1ef21be3f5321571b796f2fc70bf95fcff138f83b93657"
+    }
+  ]
+}

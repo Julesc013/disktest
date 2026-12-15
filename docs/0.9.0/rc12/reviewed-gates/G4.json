@@ -1,0 +1,21 @@
+{
+  "schema": 1,
+  "document_type": "disktest-release-readiness-evidence",
+  "version": "0.9.0-rc.12",
+  "runtime_tree_sha256": "304950f6747b33e0a0f988e85e9f7abf8762a32f26483cc7f729266ea6ab87ae",
+  "gate": "R5-G4",
+  "status": "passed",
+  "independent_review": {
+    "kind": "subagent",
+    "id": "review_execution",
+    "source_commit": "f34ebbc97543da2414d7215441a7238e40f0f83c",
+    "independent": true
+  },
+  "summary": "Controlled software prerelease only. 246 selected tests, 69 parser controls, 55 interval and cycle checks, 1,536 traces, 24 CLI probes and 795 start-status cases met expectations. Eight adverse short starts blocked, ten adverse long starts held and twelve active or unknown final observations stopped. No hardware or automatic restart claim.",
+  "evidence_refs": [
+    {
+      "reference": "Private DiskTest-RC12-f34ebbc9-Evidence.zip / evidence/review-g4/f34ebbc9/G4.json",
+      "sha256": "cafaf773f336df08aa6d65ea338dddcea2a6185d06c51aab8e639af1178abc85"
+    }
+  ]
+}

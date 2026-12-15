@@ -1,0 +1,21 @@
+{
+  "schema": 1,
+  "document_type": "disktest-release-readiness-evidence",
+  "version": "0.9.0-rc.12",
+  "runtime_tree_sha256": "304950f6747b33e0a0f988e85e9f7abf8762a32f26483cc7f729266ea6ab87ae",
+  "gate": "R5-G9",
+  "status": "passed",
+  "independent_review": {
+    "kind": "subagent",
+    "id": "review_terminal",
+    "source_commit": "f34ebbc97543da2414d7215441a7238e40f0f83c",
+    "independent": true
+  },
+  "summary": "Controlled software prerelease only. Replayed all 275 transcript cases and 82 screen contracts with 436 frame bindings. Verified startup, control and route evidence, 14 guides, 134 local references and 29 anchors. Actual novice and experienced operator evaluation remains outstanding.",
+  "evidence_refs": [
+    {
+      "reference": "Private DiskTest-RC12-f34ebbc9-Evidence.zip / evidence/review-g59/round4/G9-f34ebbc9.json",
+      "sha256": "d34ffe74ac48c9d7176bb9e42e679af435b729de238a1449d971db59add4369f"
+    }
+  ]
+}

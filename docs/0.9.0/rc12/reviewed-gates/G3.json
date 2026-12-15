@@ -1,0 +1,21 @@
+{
+  "schema": 1,
+  "document_type": "disktest-release-readiness-evidence",
+  "version": "0.9.0-rc.12",
+  "runtime_tree_sha256": "304950f6747b33e0a0f988e85e9f7abf8762a32f26483cc7f729266ea6ab87ae",
+  "gate": "R5-G3",
+  "status": "passed",
+  "independent_review": {
+    "kind": "subagent",
+    "id": "/root/review_identity",
+    "source_commit": "f34ebbc97543da2414d7215441a7238e40f0f83c",
+    "independent": true
+  },
+  "summary": "Controlled software prerelease only. 266 inherited tests passed on unchanged replay and 113 independent controls passed. One 100 ms inventory fixture initially failed. Its twelve direct reruns passed. Deliberate delay left the target unauthorised. The first cause is unconfirmed.",
+  "evidence_refs": [
+    {
+      "reference": "Private DiskTest-RC12-f34ebbc9-Evidence.zip / evidence/review-g23/f34ebbc97543da2414d7215441a7238e40f0f83c/G3.review.json",
+      "sha256": "839656f88e1f5163ba29ab79c7a7a076c0ab94910f52e39d44223b34cdcaf4a5"
+    }
+  ]
+}

@@ -70,6 +70,26 @@ def checked_extent(argv, logical):
         return None
 
 
+def _dd_interruption(result, scope):
+    """Permit only GNU transfer statistics and a single matching transient errno."""
+    if result.stdout.strip():
+        return False
+    diagnostic = False
+    action = "reading" if scope.mode == "read" else "writing"
+    for text in result.stderr.splitlines():
+        line = text.strip()
+        if not line or re.fullmatch(r"[0-9]+\+[0-9]+ records (?:in|out)", line):
+            continue
+        if re.fullmatch(r"[0-9]{1,19} bytes?(?: \([^()]*\))? copied(?:,.*)?", line):
+            continue
+        if (diagnostic or result.returncode <= 0 or not re.fullmatch(
+                r"dd: error " + action + r" ['‘]?" + re.escape(scope.endpoint)
+                + r"['’]?: (?:Interrupted system call|Resource temporarily unavailable)", line)):
+            return False
+        diagnostic = True
+    return diagnostic or result.returncode < 0 or result.timed_out
+
+
 def retryable(result, logical, runner=None):
     """Only a pure settled local interruption is automatically replayable.
 
@@ -84,6 +104,8 @@ def retryable(result, logical, runner=None):
     if runner is not None and (runner.active is not None or runner.blocked_reason
             or runner.stop_reason or runner.quit_confirmed or runner.ui.audit_failed
             or runner.ui.output_failed or runner.ui.log_failed):
+        return False
+    if result.argv[0] == "dd" and not _dd_interruption(result, extent(result.argv, logical)):
         return False
     if result.argv[0] == "fio":
         # An empty capture or an interrupted job is compatible with a

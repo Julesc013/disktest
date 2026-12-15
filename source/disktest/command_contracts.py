@@ -315,7 +315,7 @@ def surface_errno_causes(result):
     if any(arg in ("--help", "--version", "--enghelp", "--cmdhelp=thread") for arg in result.argv):
         return ()
     if name == "dd":
-        if result.returncode <= 0:
+        if result.returncode == 0:
             return ()
         opts = dict(arg.split("=", 1) for arg in result.argv[1:])
         endpoint = opts.get("if") if opts.get("of") == "/dev/null" else opts.get("of")

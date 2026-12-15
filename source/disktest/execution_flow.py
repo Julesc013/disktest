@@ -887,8 +887,10 @@ class Execution:
             self.ui.say("Read-only diagnostic compatibility: " + reason, "RECOVERY")
             self.outcome.diagnostic_notes.append("Retried optional diagnostic syntax: " + shlex.join(original) + "; " + reason)
             self.outcome.path_fault = self.outcome.path_fault or bool(result.returncode and "path-or-media" in command_contracts.command_failure_causes(result))
-        if result.interrupted or result.timed_out or result.returncode < 0:
-            raise runtime_errors.Cancelled("Diagnostic command did not complete normally")
+        if result.timed_out or result.returncode < 0 and not result.interrupted:
+            raise runtime_errors.ReviewRequired("Supplementary diagnostic did not settle successfully: " + shlex.join(argv))
+        if result.interrupted:
+            raise runtime_errors.Cancelled("Diagnostic command interrupted by the operator")
         if getattr(result, "skipped", False):
             self.outcome.optional_gaps.append("Operator skipped supplementary report: " + shlex.join(argv))
             return None

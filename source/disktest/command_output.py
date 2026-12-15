@@ -92,7 +92,7 @@ def dd_transfer_count(result, length):
     # Every owned transfer uses an explicit output path. Never join streams
     # to construct a statistic that the worker did not emit.
     if result.stdout.strip() or (result.returncode == 0 and
-            re.search(r"^\s*dd:\s*\S", result.stderr, re.M | re.I)):
+            any(re.match(r"\s*dd:\s*\S", line, re.I) for line in result.stderr.splitlines())):
         return None
     previous = None
     for line in result.stderr.splitlines():
@@ -199,6 +199,21 @@ def fio_result_lines(obj):
     return lines
 
 
+def adverse_fio_snapshot(data):
+    """An earlier native error survives omission of periodic counters."""
+    for job in data["jobs"]:
+        if not isinstance(job, dict):
+            return True
+        for section, fields in ((job, ("error", "total_err", "first_error")),
+                                (job.get("read", {}), ("short_ios", "drop_ios")),
+                                (job.get("write", {}), ("short_ios", "drop_ios")),
+                                (job.get("trim", {}), ("short_ios", "drop_ios"))):
+            if not isinstance(section, dict) or any(
+                    value_parsing.exact_int(section.get(field, 0)) != 0 for field in fields):
+                return True
+    return False
+
+
 class FioJSONStream:
     """Bounded, linear framing for fio's concatenated JSON snapshots.
 
@@ -275,6 +290,11 @@ class FioJSONStream:
                         break
                     if not isinstance(obj, dict) or not isinstance(obj.get('jobs'), list):
                         self.error = 'fio JSON document has no job results'
+                        break
+                    # A single terminal error is still needed for typed
+                    # diagnosis. Only refuse to replace it with a later frame.
+                    if self.last_data is not None and adverse_fio_snapshot(self.last_data):
+                        self.error = "Earlier fio status reported an error, short or dropped operation"
                         break
                     self.last_text, self.last_data = frame, obj
                     self.frames += 1
@@ -441,7 +461,8 @@ def parse_fio_result(result):
         raise runtime_errors.CheckError('fio did not establish an uninterrupted complete command result')
     if fio_integrity_error(result):
         raise runtime_errors.CheckError("fio reported an integrity failure despite status zero")
-    if "io_u error on file" in result.stderr:
+    if ("io_u error on file" in result.stderr or native_warning_lines(result)
+            or re.search(r"(?i)\berr(?:or)?\s*=\s*(?!0\b)\S|input/output error|\bI/O error", result.stderr)):
         raise runtime_errors.CheckError("fio reported a request error despite status zero")
     return fio_terminal_report(result)
 

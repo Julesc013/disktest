@@ -31,7 +31,7 @@ class ReadFaultRunner(simulation.SimRunner):
     def fault_at_location(self):
         return not self.failures or self.persistent
 
-    def _run(self, argv, **kwargs):
+    def _simulate_result(self, argv, provenance):
         span = read_span(argv)
         if span is not None:
             self.read_attempts.append(span)
@@ -39,9 +39,6 @@ class ReadFaultRunner(simulation.SimRunner):
             hits = start <= LOCATION < start + length
             if hits and self.fault_at_location():
                 self.failures += 1
-                self.history.append(list(argv))
-                provenance = self.command_started(argv)
-                self.dispatch_entered(argv, provenance.command_id)
                 if self.short:
                     error = ""
                 else:
@@ -58,7 +55,7 @@ class ReadFaultRunner(simulation.SimRunner):
                     result.stdout = json.dumps({"jobs": [{"error": 0 if self.short else 5,
                         "read": {"io_bytes": amount}, "write": {"io_bytes": 0}}]})
                 return self.command_finished(result, provenance)
-        return super()._run(argv, **kwargs)
+        return super()._simulate_result(argv, provenance)
 
 
 class PersistentRead(ReadFaultRunner):

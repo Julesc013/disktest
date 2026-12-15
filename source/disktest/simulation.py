@@ -275,6 +275,10 @@ class SimRunner(command_runner.Runner):
         except BaseException as exc:
             self.record_unlaunched(provenance, exc, 'synthetic')
             raise
+        return self._simulate_result(argv, provenance)
+
+    def _simulate_result(self, argv, provenance):
+        """Inject outcomes only after the common intent, admission and launch."""
         name = Path(argv[0]).name
         result = models.CommandResult(argv, 0, elapsed=0.001)
         opts = {part.split("=", 1)[0].lstrip("-"): part.split("=", 1)[1] for part in argv[1:] if "=" in part}

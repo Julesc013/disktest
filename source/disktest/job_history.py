@@ -53,6 +53,16 @@ EVENTS = {
 }
 
 
+AUXILIARY = frozenset(("command.admitted", "command.launch", "observation.terminal",
+                       "stage.start", "target.context"))
+
+
+def _record_kind(original):
+    if original.startswith(("incident.", "coverage.", "recovery.")):
+        return original
+    return EVENTS.get(original)
+
+
 def state_directory(config, identity, simulated):
     if simulated and not config.recovery_state_dir:
         return journal_setup.operator_state_directory(identity).parent / "jobs"
@@ -163,7 +173,7 @@ class JobHistory:
                 "authority_reusable": False,
                 "coverage_reusable": False,
             })
-            self.ui.events.add_sink(self.accept_event)
+            self.ui.events.add_sink(self._record_event)
         except BaseException as exc:
             self._failed(exc)
             try:
@@ -265,6 +275,7 @@ class JobHistory:
         # a previously durable intent or fabricate an accepted settlement.
         if durable or flush or len(self._pending) >= RECORD_LIMIT:
             self._flush(synchronize=durable)
+        self._last_ack = kind, payload.get("event_id"), self.sequence
 
     def _flush(self, *, synchronize):
         if self._pending:
@@ -335,12 +346,25 @@ class JobHistory:
                 self._failed(exc)
             raise
 
-    def accept_event(self, event):
-        original = event.kind
-        kind = EVENTS.get(original)
-        if not kind and not original.startswith(("incident.", "coverage.", "recovery.")):
+    def _record_event(self, event):
+        """Do not let a dropped required event return control to dispatch."""
+        kind = _record_kind(event.kind)
+        if not kind or not self.enabled:
             return
-        kind = kind or original
+        before = self.sequence
+        event_id = "%s:%d" % (self.ui.events.session_id, event.sequence)
+        self.accept_event(event)
+        # A rollover can add a segment marker before this acknowledgement.
+        if (self.sequence <= before or self._last_ack != (kind, event_id, self.sequence)
+                or (kind not in AUXILIARY and self._synced_sequence != self.sequence)):
+            exc = runtime_errors.CheckError("Missing job event acknowledgement for " + kind)
+            self._failed(exc)
+            raise exc
+
+    def accept_event(self, event):
+        kind = _record_kind(event.kind)
+        if not kind:
+            return
         data = event.as_dict()
         payload = dict(data["payload"], event_id=data["event_id"],
                        target_epoch=data["target_epoch"], time_utc=data["time_utc"],
@@ -366,8 +390,7 @@ class JobHistory:
                 # file RPC adds no fresher observation. No effect can be
                 # dispatched before that exact successful acknowledgement.
                 self._check_location(before_durable_append=True)
-            durable = kind not in ("command.admitted", "command.launch", "observation.terminal",
-                                    "stage.start", "target.context")
+            durable = kind not in AUXILIARY
             self._append(kind, payload, durable=durable, flush=(kind == "command.launch"))
             if kind == "command.intent":
                 self.commands.add(command_id)
@@ -385,7 +408,7 @@ class JobHistory:
     def close(self, outcome=None):
         if self.closed:
             return self.closed_cleanly
-        self.ui.events.remove_sink(self.accept_event)
+        self.ui.events.remove_sink(self._record_event)
         closure_written = False
         try:
             # Give the blocks back only after the last dispatch. No file or

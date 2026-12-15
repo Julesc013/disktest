@@ -9,13 +9,10 @@ class StageFaultRunner(simulation.SimRunner):
     fault = "io"
     failed = False
 
-    def _run(self, argv, **kwargs):
+    def _simulate_result(self, argv, provenance):
         scope = surface_recovery.checked_extent(argv, self.device.logical)
         if scope is not None and scope.mode == self.mode and not self.failed:
             self.failed = True
-            self.history.append(list(argv))
-            provenance = self.command_started(argv)
-            self.dispatch_entered(argv, provenance.command_id)
             short = self.fault == "short"
             status = 0 if short else 1
             if argv[0] == "fio":
@@ -32,4 +29,4 @@ class StageFaultRunner(simulation.SimRunner):
                 diagnostic = "" if short else "dd: error writing '%s': Input/output error\n" % scope.endpoint
                 result = models.CommandResult(argv, status, stderr=diagnostic+"512 bytes copied, 1 s\n", actor_state="terminated")
             return self.command_finished(result, provenance)
-        return super()._run(argv, **kwargs)
+        return super()._simulate_result(argv, provenance)

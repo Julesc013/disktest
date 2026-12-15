@@ -15,7 +15,7 @@ from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT / "source"), str(ROOT / "tests")]
-from disktest import engine, simulation
+from disktest import engine, job_history, simulation
 from support.read_faults import ReadFaultRunner
 
 PROFILES = ("hpe-hdd", "sata-ssd", "nvme-ssd")
@@ -66,6 +66,9 @@ def observe(folder, profile, signal, series):
     history, = folder.rglob("*.job.jsonl")
     rows = [json.loads(line) for line in history.read_bytes().splitlines()]
     body = json.loads(decision.read_bytes())
+    report = job_history.inspect_job(history, {"uid": os.getuid()}, simulated=True)
+    assert report["status"] == "closed" and report["decision"] == body
+    assert not report["unreconciled_effects"]
     result = body["result"]
     hits = (folder / "hits").read_text()
     assert hits and (set(hits) == {"F"} if series == "*" else hits.startswith(series))

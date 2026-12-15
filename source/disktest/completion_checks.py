@@ -145,8 +145,8 @@ def final_observation_order(observations, source_id, *, detached=False):
                      "sg_sync", "sg_unmap", "blkdiscard", "partprobe")
                 or name == "sg_start" and not detached
                 or name == "wipefs" and "--all" in argv
-                or name == "smartctl" and "-t" in argv
-                or name == "nvme" and len(argv) > 1 and argv[1] in ("device-self-test", "flush", "dsm")
+                or name in ("smartctl", "nvme") and command_contracts.firmware_test_kind(argv)
+                or name == "nvme" and len(argv) > 1 and argv[1] in ("flush", "dsm")
                 or name == "blockdev" and ("--flushbufs" in argv or "--rereadpt" in argv)
                 or name == "hdparm" and "-F" in argv):
             last = index
@@ -262,8 +262,7 @@ def validate_stage_completion(key, sources, details, target):
     elif key in ("short", "long"):
         wanted = 1 if key == "short" else 2
         queries = [item for item in sources if Path(item.argv[0]).name == "smartctl" and "--json=o" in item.argv]
-        starts = [item for item in sources if (Path(item.argv[0]).name == "smartctl" and "-t" in item.argv or
-                  Path(item.argv[0]).name == "nvme" and "device-self-test" in item.argv)]
+        starts = [item for item in sources if command_contracts.firmware_test_kind(item.argv)]
         if len(queries) < 2 or len(starts) != 1 or details.get("requested_kind") != key:
             raise runtime_errors.CheckError("Firmware completion needs its baseline, requested start and fresh matching result")
         original_object = disk_health.smart_response(queries[0])
@@ -284,9 +283,8 @@ def validate_stage_completion(key, sources, details, target):
         if any(previous.provenance.finished_monotonic > current.provenance.started_monotonic
                for previous, current in zip(ordered, ordered[1:])):
             raise runtime_errors.CheckError("Firmware baseline, initiation and completion observations are out of sequence")
-        requested = (start.argv[start.argv.index("-t") + 1] if "-t" in start.argv else
-                     "short" if start.argv[start.argv.index("-s") + 1] == "1" else "long")
-        accepted = start.returncode == 0 or (target.protocol != "nvme" and start.returncode >= 0 and not start.returncode & 7)
+        requested = command_contracts.firmware_test_kind(start.argv)
+        accepted = command_contracts.accepted_test_start(start.returncode, target.protocol)
         if requested != key or not accepted or command_output.native_warning_lines(start):
             raise runtime_errors.CheckError("Firmware initiation does not match the recorded completed test")
         record = latest[1]

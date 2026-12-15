@@ -14,8 +14,7 @@ def _effect(argv):
     name, args = Path(argv[0]).name, argv[1:]
     if args in (["--version"], ["--help"], ["-V"], ["--enghelp"], ["--cmdhelp=thread"]):
         return "observe"
-    if (name == "smartctl" and any(a in ("-t", "--test") or a.startswith("--test=") for a in args)
-            or name == "nvme" and args[:1] == ["device-self-test"]):
+    if command_contracts.firmware_test_kind(argv):
         return "firmware"
     if name == "sg_start":
         return "device-state"
@@ -55,6 +54,7 @@ class EffectReview:
         self.barriers = {}
         self.operations = {}
         self.findings = {}
+        self.firmware_starts = set()
         self.gpt = {}
         self.persisted = None
         self.sequence = 0
@@ -139,6 +139,13 @@ class EffectReview:
         effect = self.pending.get(key)
         if effect is None:
             return
+        if effect["effect"] == "firmware":
+            if (phase == "observed" and payload.get("complete") is True and not payload.get("cleanup_causes")
+                    and command_contracts.accepted_test_start(payload.get("status"), self.protocol.protocol)):
+                self.firmware_starts.add(key)
+            if phase == "settled" and (payload.get("actor_state") != "terminated" or payload.get("cleanup_causes")
+                    or any(payload.get(flag) for flag in ("interrupted", "timed_out", "skipped", "capture_truncated", "stalled"))):
+                self.firmware_starts.discard(key)
         if phase == "settled" and payload["actor_state"] == "not-launched":
             self._retire(key)
         else:
@@ -150,6 +157,7 @@ class EffectReview:
     def _retire(self, key):
         del self.pending[key]
         del self.operations[key]
+        self.firmware_starts.discard(key)
 
     def _barrier_pair(self, sources, step, epoch, after, scope):
         if (not isinstance(sources, list) or len(sources) != 2 or sources[0] == sources[1]
@@ -295,13 +303,29 @@ class EffectReview:
                     raise runtime_errors.CheckError("GPT proof differs from its child extent")
                 self._retire(key)
                 del self.gpt[key]
+        elif step in ("short", "long"):
+            starts = [key for key in sources if key in self.firmware_starts]
+            record = details.get("record")
+            if (len(starts) != 1 or len(sources) < 3 or starts[0] in (sources[0], sources[-1])
+                    or details.get("requested_kind") != step or not isinstance(record, list) or len(record) < 3
+                    or record[0] is not True or record[1] != (1 if step == "short" else 2)
+                    or details.get("freshness") not in ("new-record", "ordered-history-insertion",
+                                                        "changed-single-record", "execution-transition")
+                    or details.get("freshness") == "execution-transition" and not details.get("matching_execution_witness")):
+                raise runtime_errors.CheckError("Historical firmware completion lacks a fresh matching result")
+            key = starts[0]
+            row = self.pending[key]
+            if (row["step"] != step or row["phase"] != "settled" or row["target_epoch"] != payload["target_epoch"]
+                    or command_contracts.firmware_test_kind(self.operations[key][1]) != step):
+                raise runtime_errors.CheckError("Firmware completion differs from its settled initiation")
+            self._retire(key)
         elif step == "teardown":
             self.child = None
         for key in sources:
             row = self.pending.get(key)
             if (row and row["step"] == step and row["phase"] == "settled" and key in successful
                     and row["target_epoch"] == payload["target_epoch"]
-                    and row["effect"] in ("metadata", "firmware", "device-state")):
+                    and row["effect"] in ("metadata", "device-state")):
                 self._retire(key)
         self.operations = {key: op for key, op in self.operations.items() if key in self.pending}
         self.barriers.clear()

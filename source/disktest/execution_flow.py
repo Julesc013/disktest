@@ -1062,7 +1062,7 @@ class Execution:
             raise runtime_errors.CheckError("Self-test start deadline expired. Firmware activity remains uncertain.")
         if result.interrupted:
             raise runtime_errors.Cancelled("Self-test start outcome uncertain; do not start another operation")
-        acceptable = result.returncode == 0 or (self.device.protocol != "nvme" and result.returncode >= 0 and not result.returncode & 7)
+        acceptable = command_contracts.accepted_test_start(result.returncode, self.device.protocol)
         if not acceptable:
             raise runtime_errors.CheckError("Self-test start failed; unsupported cannot be inferred from every failure")
         notices = command_output.native_warning_lines(result)

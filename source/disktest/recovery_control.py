@@ -22,8 +22,7 @@ def validate_recovery_command(argv):
                "sg_inq", "sg_readcap", "sg_logs", "sg_requests", "hdparm", "lspci", "lsusb"}
     if effect != "observe" or name not in allowed:
         raise runtime_errors.CheckError("Optional recovery admits only the code-owned read-only diagnostic adapters")
-    if (name == "nvme" and any(arg in ("flush", "device-self-test") for arg in argv[1:]) or
-            name == "smartctl" and any(arg in ("-t", "--test") or arg.startswith(("--test=", "-t=")) for arg in argv[1:]) or
+    if (command_contracts.firmware_test_kind(argv) or name == "nvme" and "flush" in argv[1:] or
             name == "hdparm" and argv[1:2] != ["-I"]):
         raise runtime_errors.CheckError("Optional recovery cannot start firmware activity or perform a cache/state change")
 

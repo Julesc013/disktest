@@ -43,7 +43,7 @@ class BoundaryCases(unittest.TestCase):
     def test_boundary_keeps_only_last_surface_row(self):
         for compact in (False, True):
             projection = transcript.ProgressRetention()
-            records = [("progress %d" % n, {"layout": "task_progress"}) for n in range(20)]
+            records = [("progress %d" % n, {"layout": "task_progress", "transfer": {"done": n}}) for n in range(20)]
             for item in records:
                 self.assertEqual(projection.observe(item, compact)[0], ())
             self.assertEqual(projection.flush(), (records[-1],))

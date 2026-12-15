@@ -47,17 +47,30 @@ class ProgressRetention:
     """
     def __init__(self):
         self.pending = None
+        self.task = None
 
-    def flush(self):
+    def flush(self, *, surface=True):
         previous, self.pending = self.pending, None
+        if surface and self.task is not None:
+            # A helper's last heartbeat cannot replace the whole operation.
+            previous, self.task = self.task, None
         return (previous,) if previous is not None else ()
+
+    def boundary(self, kind):
+        if kind in ("surface.pause", "surface.ended", "stage.terminal", "journal.close"):
+            return self.flush()
+        if kind == "progress.boundary":
+            return self.flush(surface=False)
+        return ()
 
     def observe(self, record, coalesce=False):
         _body, style = record
         layout = style.get('layout')
         if layout == 'task_progress':
-            # The task row is transient even on append-only recording. The
-            # stage terminal owns the durable progress/outcome record.
+            # Only explicit pause and operation boundaries retain this row.
+            # Helper output and checkpoint redraws leave it replaceable.
+            if style.get("transfer"):
+                self.task = record
             return (), record if coalesce else None
         if coalesce and layout == 'native_history':
             return (), None
@@ -67,7 +80,7 @@ class ProgressRetention:
                 return (record,), None
             self.pending = record
             return (), record
-        return self.flush() + (record,), None
+        return self.flush(surface=False) + (record,), None
 
 
 def label(key):

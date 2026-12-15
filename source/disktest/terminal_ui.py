@@ -627,8 +627,8 @@ class UI:
                 level = 'concise'
             else:
                 level = self.output
-            if event.kind in ('progress.boundary', 'journal.close'):
-                self._commit_progress()
+            for pending in self._progress_retention.boundary(event.kind):
+                self._render_human(*pending)
             for body, style in events_module.render_records(event, level):
                 if not body:
                     continue
@@ -933,7 +933,7 @@ class UI:
         The canonical observation has already been appended to the journal;
         committing a cursor row must not generate a second event or file row.
         """
-        for pending in self._progress_retention.flush():
+        for pending in self._progress_retention.flush(surface=False):
             self._render_human(*pending)
 
     def _draw_progress(self, body, metadata):

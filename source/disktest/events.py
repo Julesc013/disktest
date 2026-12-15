@@ -342,15 +342,14 @@ def render_event(event, level):
 
 def retained_records(event, level, retention, history='append'):
     """Select durable file records; Debug records are never coalesced."""
-    records = tuple((body, style) for body, style in render_records(event, level)
-                    if style.get('layout') != 'task_progress')
-    if level == 'debug' or history == 'append' or level == 'none':
+    records = tuple(render_records(event, level))
+    if level in ('debug', 'none'):
         return records
-    if history != 'display':
+    if history not in ('display', 'append'):
         raise ValueError('Unknown activity history mode')
-    output = list(retention.flush()) if event.kind in ('progress.boundary', 'journal.close') else []
+    output = list(retention.boundary(event.kind))
     for record in records:
-        durable, _transient = retention.observe(record, event.terminal_coalescing)
+        durable, _transient = retention.observe(record, history == 'display' and event.terminal_coalescing)
         output.extend(durable)
     return tuple(output)
 

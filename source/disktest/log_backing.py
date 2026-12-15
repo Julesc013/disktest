@@ -251,24 +251,56 @@ def _log_ext_journal_backing(filesystem_number, sys_root, proc_root):
         return set()
     if task is not None and not re.fullmatch(r"[1-9][0-9]*", task):
         raise runtime_errors.CheckError("Log filesystem journal status is not established")
-    journals = _log_entries(Path(proc_root) / "fs" / "jbd2")
-    if not journals:
-        raise runtime_errors.CheckError("No visible JBD2 journal evidence for the log filesystem")
-    blocks = {}
-    for number in _log_entries(root / "dev" / "block"):
-        node = _log_block_node(number, root)
-        blocks.setdefault(node.name, []).append(number)
-    backing = set()
-    for journal in journals:
-        candidates = []
-        for name, numbers in blocks.items():
-            if journal == name or (journal.startswith(name + "-")
-                                   and journal[len(name) + 1:].isdigit()):
-                candidates.extend(numbers)
-        if len(candidates) != 1:
-            raise runtime_errors.CheckError("JBD2 journal backing is unresolved or ambiguous: " + journal)
-        backing.update(_log_block_backing(candidates[0], root))
-    return backing
+    directory = Path(proc_root) / "fs" / "jbd2"
+
+    def snapshot():
+        journals = _log_entries(directory)
+        if not journals:
+            raise runtime_errors.CheckError("No visible JBD2 journal evidence for the log filesystem")
+        # Resolve only the exact external names and possible internal
+        # <disk>-<inode> owners. A neighbour may vanish between readdir and
+        # readlink. Never use a vanished name as proof of a journal owner.
+        names = set(journals)
+        for journal in journals:
+            name, dash, suffix = journal.rpartition("-")
+            if dash and suffix.isdigit():
+                names.add(name)
+        owners = {}
+        for number in _log_entries(root / "dev" / "block"):
+            try:
+                name = Path(os.readlink(root / "dev" / "block" / number)).name
+            except FileNotFoundError:
+                continue
+            except OSError as exc:
+                raise runtime_errors.CheckError("Cannot resolve journal device link: %s" % exc) from exc
+            if name in names:
+                node = _log_block_node(number, root)
+                if node.name != name or name in owners:
+                    raise runtime_errors.CheckError("Ambiguous journal backing identity: " + name)
+                owners[name] = number
+        result = {}
+        for journal in journals:
+            name, dash, suffix = journal.rpartition("-")
+            candidates = [owners[journal]] if journal in owners else []
+            if dash and suffix.isdigit() and name in owners:
+                candidates.append(owners[name])
+            if len(candidates) != 1:
+                raise runtime_errors.CheckError("JBD2 journal backing is unresolved or ambiguous: " + journal)
+            owner = candidates[0]
+            result[journal] = (owner, _log_block_backing(owner, root))
+        return result
+
+    # Require a stable pair. A changed pair can settle on the next sample,
+    # including an external journal that has just appeared on the target.
+    before = snapshot()
+    for _ in range(2):
+        after = snapshot()
+        if (before == after and sorted(after) == _log_entries(directory)
+                and _log_block_node(filesystem_number, root) == filesystem_node
+                and _log_optional_kernel(root / "fs" / "ext4" / filesystem_node.name / "journal_task") == task):
+            return set().union(*(physical for _, physical in after.values()))
+        before = after
+    raise runtime_errors.CheckError("JBD2 journal backing changed during verification")
 
 
 def visible_host_use(device, sys_root="/sys", proc_root="/proc"):

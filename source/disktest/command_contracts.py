@@ -356,10 +356,10 @@ def command_failure_causes(result):
     stop_kind = getattr(result, "stop_kind", "")
     if isinstance(stop_kind, str) and stop_kind:
         causes.append(stop_kind)
-    if result.interrupted or getattr(result, "skipped", False):
-        causes.append("operator")
     if result.timed_out:
         causes.append("timeout")
+    if getattr(result, "skipped", False) or result.interrupted and not result.timed_out and not result.stalled:
+        causes.append("operator")
     if result.truncated:
         causes.append("evidence")
     errno_causes = surface_errno_causes(result)

@@ -278,7 +278,7 @@ def surface_progress(values, width, blocks=False):
     speed = values.get("rate")
     verified = min(1.0, max(0.0, confirmed / total))
     fraction = ((cycle - 1 + verified) / goal) if goal else min(1.0, active / limit)
-    percent = "%.1f%%" % min(99.9, 100 * fraction)
+    percent = "100.0%" if goal and cycle == goal and confirmed == total else "%.1f%%" % min(99.9, 100 * fraction)
     valid = type(speed) in (float, int) and math.isfinite(speed) and speed > 0
     rate = ("%g MiB/s" % round(speed / 1048576, 1)) if valid else "rate ?"
     left = (max(0, (goal - cycle + 1) * total - confirmed) / speed if goal and valid else None)

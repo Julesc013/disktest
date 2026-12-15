@@ -39,6 +39,8 @@ class SurfaceDisplay(unittest.TestCase):
         records = [row.as_dict() for row in rows]
         for level in ("concise", "normal", "verbose"):
             words = "".join(events.project_events(records, level))
-            self.assertNotIn("Cycle 2/2", words)
+            self.assertEqual(words.count("Cycle 2/2"), 1)
+            self.assertNotIn("Cycle 1/2", words)
+            self.assertNotIn("99.9%", words)
             self.assertEqual(words, "".join(events.project_events(records, level, "display")))
             self.assertEqual(words.count("100.00%"), 1)

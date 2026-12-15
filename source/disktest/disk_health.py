@@ -204,6 +204,11 @@ def scsi_activity_observation(result):
         return ScsiActivityObservation(True if operation == "self-test" else None,
             "REQUEST SENSE reports %s in progress (not ready; ASC/ASCQ 04/%02x)" % (operation, ascq) + detail,
             operation=operation, exclusive=True, **values)
+    # T10 ASC/ASCQ 5E/01 describes a timer-activated idle power
+    # condition. Like 00/00 it asserts neither readiness nor test success.
+    if (key, asc, ascq) == (0, 0x5e, 1) and not sksv and progress is None and not descriptors:
+        return ScsiActivityObservation(False, "REQUEST SENSE reports idle power by timer (5E/01); no completion result inferred",
+                                       operation="idle-power", exclusive=False, **values)
     if (key, asc, ascq) == (0, 0, 0) and not sksv and progress is None and not descriptors:
         return ScsiActivityObservation(False, "REQUEST SENSE reports NO SENSE, ASC/ASCQ 00/00; no completion result inferred",
                                        operation="none-observed", exclusive=False, **values)

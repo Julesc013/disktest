@@ -788,10 +788,13 @@ class Execution:
             self.finding("operator", "Operator skipped an incomplete operation", "unresolved", evidence={"argv": argv, "status": result.returncode})
             raise runtime_errors.SkipStep("Current operation skipped after worker quiescence; incomplete evidence retained")
         if result.interrupted or result.timed_out:
-            cause = getattr(result, "stall_reason", "") or "Command stopped or deadline reached; its stage is incomplete"
-            self.finding("stall" if getattr(result, "stalled", False) else "operator" if result.interrupted else "timeout", cause,
-                         evidence={"argv": argv, "status": result.returncode})
-            raise runtime_errors.Cancelled(cause)
+            kind = "stall" if result.stalled else "timeout" if result.timed_out else "operator"
+            cause = result.stall_reason or ("Native command exceeded its deadline" if result.timed_out
+                                           else "Command stopped before verified completion")
+            finding = self.finding(kind, cause, evidence=command_contracts.command_evidence(result))
+            error = (runtime_errors.Cancelled if kind == "operator" else runtime_errors.CheckError)(cause)
+            error.command_result, error.finding_id = result, finding["id"]
+            raise error
         if result.truncated:
             raise runtime_errors.ReviewRequired("Native result exceeded the bounded capture; complete evidence was not established")
         if result.returncode != 0:

@@ -755,14 +755,21 @@ class Runner:
             self.ui.say('$ ' + command, minimum='verbose' if compact else 'concise')
 
     def _pause_display(self, state, command='', progress='', elapsed=0.0, autonomous=False, controls=True, snapshot=None):
+        surface = self.surface_session
+        if surface is not None:
+            self.ui.event("surface.pause", surface.progress.snapshot(), "debug")
         self.ui.finish_progress()
-        self.ui.section('Procedure paused' if state == 'paused' else 'Pause requested')
+        self.ui.section('Procedure paused' if state == 'paused' or surface is not None else 'Pause requested')
         if self.target_label:
             self.ui.field('Target', self.target_label)
         self.ui.field('Activity', self.operation_label or 'Current command')
-        self.ui.field('State', state)
+        if surface is None:
+            self.ui.field('State', state)
+        else:
+            self.ui.field('State', 'Paused between commands' if state == 'completed' else state)
         self._pause_status(snapshot, compact=True, command=command)
-        self.ui.field('Elapsed', '%.1fs wall time; ownership retained' % elapsed)
+        if surface is None:
+            self.ui.field('Elapsed', '%.1fs wall time; ownership retained' % elapsed)
         if progress and snapshot is None:
             self.ui.text("Worker report (not accepted coverage): " + progress)
         if autonomous:

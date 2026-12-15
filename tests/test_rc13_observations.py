@@ -66,6 +66,9 @@ def exercise(*, first="", final=(), surface="skip", profile="sata-hdd", during="
             query = result.argv[:2] == ["smartctl", "--json=o"]
             if query:
                 self.queries += 1
+                if self.queries == 1:
+                    self.query_ids = []
+                self.query_ids.append(provenance.command_id)
             if (query and during and not getattr(self, "changed", False)
                     and during in (self.queries, getattr(self, "phase", "intake"), self.ui.presentation_purpose)):
                 self.changed = True
@@ -148,6 +151,27 @@ class DiscoveryEvidence(unittest.TestCase):
                         self.assertFalse(out.media_failed)
                         if fault == "crc" and position > 1:
                             self.assertTrue(out.path_fault)
+
+    def test_investigation_retains_the_initial_smart_refusal_and_its_comparison(self):
+        # A reset is first visible in the second observation. An otherwise
+        # successful JSON report with a native I/O diagnostic is itself disputed.
+        for action, changed, observed in (("crc", 1, 2), ("diagnostic", 2, 2), ("diagnostic", 3, 3)):
+            with self.subTest(action=action, query=changed):
+                out, flow, offered = exercise(during=changed, fault=action)
+                self.assertFalse(offered or out.mutation_attempted or out.media_failed or out.internal_errors)
+                self.assertFalse(out.disposition.startswith("pass"))
+                self.assertTrue(flow.evidence.current_post())
+                ids = flow.runner.query_ids
+                self.assertGreater(len(ids), observed)
+                source = ids[observed - 1]
+                self.assertEqual(flow._stopped_command.provenance.command_id, source)
+                self.assertEqual([r.original_command for r in flow.recovery.routes.values()
+                                  if r.kind == "investigation"], [source])
+                finding, = [f for f in out.findings if f["category"] == "health-admission"]
+                self.assertEqual(finding["source_observation_ids"], [source])
+                self.assertEqual(finding["evidence"]["intake_command_id"], ids[0])
+                self.assertEqual(finding["state"], "unresolved")
+                self.assertNotIn("stdout", finding["evidence"])
 
     def test_disappearing_attributable_defect_at_intake_still_blocks_writes(self):
         out, flow, offer = exercise(during="intake", fault="pending")

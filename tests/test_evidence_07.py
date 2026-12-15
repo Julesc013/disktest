@@ -73,7 +73,7 @@ class EvidenceEndToEnd(unittest.TestCase):
         self.assertEqual(out.written_bytes, engine.device.size)
         self.assertEqual(out.full_written_bytes, 0)
         self.assertLess(out.persisted_bytes, engine.device.size)
-        self.assertEqual(out.verdict, "DISKTEST ERROR — CONNECTION")
+        self.assertEqual(out.verdict, "BLOCKED — CONNECTION")
         self.assertIn("synchronization failed", text)
 
     def test_hpe_qualifies_with_its_own_permitted_coverage(self):
@@ -104,7 +104,7 @@ class EvidenceEndToEnd(unittest.TestCase):
         out, _r, _t, _e = session("medium-error")
         self.assertEqual(out.verdict, "FAIL DRIVE")
         out, _r, _t, _e = session("crc-error")
-        self.assertEqual(out.verdict, "DISKTEST ERROR — CONNECTION")
+        self.assertEqual(out.verdict, "BLOCKED — CONNECTION")
         self.assertFalse(out.media_failed)
 
     def test_async_fallback_is_equivalent_read_only_and_preserves_cause(self):

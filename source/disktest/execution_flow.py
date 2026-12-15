@@ -2311,7 +2311,8 @@ class Execution:
     def conclude(self):
         assessment = self.evidence.assess(self.required_steps, self.policy.profile,
                                           transfer_required=self.policy.transfer_required,
-                                          intended_system_pending=self.policy.intended_system_gaps)
+                                          intended_system_pending=self.policy.intended_system_gaps,
+                                          diagnostics_requested=self.base_config.interactive and not self.base_config.yes)
         self.outcome.required_missing = list(assessment.required_missing)
         self.outcome.disposition = assessment.disposition
         self.outcome.assessment = assessment
@@ -2824,7 +2825,7 @@ class Execution:
             self.outcome.partial_io_unknown |= active_step is not None and self._pending_io is not None
             if self.outcome.mutation_attempted and self.outcome.partial_io_unknown:
                 self.outcome.final_state += "; interrupted operation: partial changes possible; no rollback"
-            self.outcome.verdict = "DISKTEST ERROR — INTERRUPTED"
+            self.outcome.verdict = "INCOMPLETE — INTERRUPTED"
             self.outcome.disposition = "interrupted"
             self.outcome.failures.append(getattr(self.runner, "stop_reason", "") or str(exc) or "Operator interruption")
             if isinstance(exc, runtime_errors.OperatorQuit) or getattr(self.runner, "quit_confirmed", False):

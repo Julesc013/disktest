@@ -831,10 +831,9 @@ def _run_main(argv=None, ui=None):
                             "Escape returns to the work-order review. Quit opens a protected No-default question. Expert plan/commands/settings/edit/investigate/exceptions words remain available. "
                             "Missing required evidence still prevents PASS.")
                         if action == "no":
-                            ui.result("DISKTEST ERROR — Not started — you chose to quit",
-                                      "The proposed work was not approved; no qualification stage executed.",
-                                      "Run DiskTest again when ready. Review the same drive and approve the intended procedure.",
-                                      verdict="DISKTEST ERROR")
+                            ui.result("CANCELLED — Not started — you chose to quit",
+                                      "No qualification stage executed.",
+                                      "Start a new test when ready.", verdict="CANCELLED")
                             return 130
                         if action == "quit":
                             if ui.question("Quit this run?", "no", ("yes", "no"), _quit_confirmation=True,
@@ -1009,11 +1008,11 @@ def _run_main(argv=None, ui=None):
                     raise runtime_errors.OperatorQuit("Operator confirmed quit after device selection failed: " + str(exc))
                 raise
     except (runtime_errors.Cancelled, KeyboardInterrupt) as exc:
-        ui.result("DISKTEST ERROR — Interrupted" if execution_started else "DISKTEST ERROR — Not started — session closed",
+        ui.result("INCOMPLETE — Session interrupted" if execution_started else "CANCELLED — Session closed before testing",
                   str(exc) or "The session was interrupted.",
                   "Keep the recorded stage results and recheck the same drive before restarting." if execution_started else
                   "No qualification stage started. Run DiskTest again when ready.",
-                  verdict="DISKTEST ERROR")
+                  verdict="INCOMPLETE" if execution_started else "CANCELLED")
         return 130
     except (runtime_errors.CheckError, OSError, ValueError, argparse.ArgumentTypeError) as exc:
         ui.result("DISKTEST ERROR — Testing incomplete" if execution_started else "DISKTEST ERROR — Not started — resolve this condition",
@@ -1067,9 +1066,9 @@ def _attempt(argv=None, followup=None):
     except (runtime_errors.Cancelled, KeyboardInterrupt) as exc:
         code = 130
         try:
-            ui.result("DISKTEST ERROR — Session interrupted", str(exc) or "The operator stopped the session.",
+            ui.result("INCOMPLETE — Session interrupted", str(exc) or "The session ended.",
                       "Keep the latest stage results. Recheck the same drive before starting another procedure.",
-                      verdict="DISKTEST ERROR")
+                      verdict="INCOMPLETE")
         except (runtime_errors.CheckError, OSError, ValueError):
             ui._fallback("Session interrupted; output delivery incomplete. No later work is permitted.\n")
     except (runtime_errors.CheckError, OSError, ValueError) as exc:
@@ -1129,10 +1128,11 @@ def _attempt(argv=None, followup=None):
             if execution is None and code in (3, 130):
                 # A stopped control session may return before a procedure
                 # is retained. Keep its failure code and never publish a drive result.
-                ui.result("DISKTEST ERROR — Procedure did not complete",
-                          "The session ended before a complete assessment was retained.",
-                          "Review the partial evidence and worker state before restarting.",
-                          verdict="DISKTEST ERROR", role="danger")
+                if code != 130:
+                    ui.result("DISKTEST ERROR — Procedure did not complete",
+                              "The session ended before a complete assessment was retained.",
+                              "Review the partial evidence and worker state before restarting.",
+                              verdict="DISKTEST ERROR", role="danger")
                 pending = None
         if pending is not None and not failed:
             try:
@@ -1225,7 +1225,7 @@ def main(argv=None):
         emergency = sys.stderr if requests.machine_stdout_requested(list(sys.argv[1:] if argv is None else argv)) else None
         terminal_ui.UI("never", stream=emergency).result("Session interrupted", str(exc) or "The operator stopped the session.",
                            "Keep the latest stage results. Recheck the same drive before starting another procedure.",
-                           verdict="DISKTEST ERROR")
+                           verdict="INCOMPLETE")
         return 130
     except (runtime_errors.CheckError, OSError, ValueError) as exc:
         try:

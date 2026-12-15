@@ -105,11 +105,18 @@ class OutcomeAssessment:
 
     @property
     def public_verdict(self):
-        """Four public drive decisions; internal cause/exit codes remain separate."""
+        """Project the current public label independently of the process exit."""
         return public_verdict(self.disposition)
 
 
-def public_verdict(disposition):
+def public_verdict(disposition, schema=2):
+    if schema >= 2:
+        if disposition == "diagnostics-complete":
+            return Verdict.DIAGNOSTICS
+        if disposition in ("error-connection", "error-thermal", "error-diagnostics"):
+            return Verdict.BLOCKED
+        if disposition == "interrupted":
+            return Verdict.INCOMPLETE
     if disposition == 'pass-fast':
         return Verdict.FAST
     if disposition == 'hold':
@@ -129,10 +136,14 @@ class Verdict(str, Enum):
     HOLD = 'HOLD'
     FAIL = 'FAIL'
     STOP = 'STOP'
+    INCOMPLETE = 'INCOMPLETE'
+    BLOCKED = 'BLOCKED'
+    DIAGNOSTICS = 'DIAGNOSTICS COMPLETE'
     ERROR = 'DISKTEST ERROR'
 
 
 DISPOSITION_EXITS = {
+    "diagnostics-complete": 4,
     "pass": 0, "pass-fast": 5, "hold": 6, "stop-diagnostics": 4, "stop-local": 4, "inventory": 4,
     "interrupted": 130, "incomplete": 130,
     "error-incomplete": 3, "error-diagnostics": 3, "error-thermal": 3,

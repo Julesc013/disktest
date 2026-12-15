@@ -81,7 +81,7 @@ class TranscriptProjection(unittest.TestCase):
 
     def test_public_outcomes_do_not_expose_internal_cause_codes_as_verdicts(self):
         for disposition, verdict in (('pass','PASS'),('fail-drive','FAIL'),('stop-local','STOP'),
-                                     ('stopped-unsafe','STOP'),('error-connection','DISKTEST ERROR'),('interrupted','DISKTEST ERROR')):
+                                     ('stopped-unsafe','STOP'),('error-connection','BLOCKED'),('interrupted','INCOMPLETE')):
             outcome = result_model.Outcome(disposition=disposition)
             self.assertEqual(result_model.outcome_assessment(outcome).public_verdict.value, verdict)
 

@@ -268,7 +268,7 @@ class Kernel08(unittest.TestCase):
         runner.simulated = False
         with mock.patch.object(ex, "optional", return_value=models.CommandResult(["journalctl"], 0, "sdz: I/O error\n")):
             ex.kernel_evidence()
-        self.assertEqual(ex.conclude(), "DISKTEST ERROR — CONNECTION")
+        self.assertEqual(ex.conclude(), "BLOCKED — CONNECTION")
         self.assertFalse(ex.outcome.media_failed)
 
     def test_repeated_kernel_read_does_not_duplicate_findings(self):

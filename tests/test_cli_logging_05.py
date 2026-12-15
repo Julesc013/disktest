@@ -112,6 +112,10 @@ class LoggingCLITests(unittest.TestCase):
         self.assertIn("Available diagnostics and testing restrictions", evidence)
         self.assertIn("Permission denied", evidence)
         self.assertIn("CANCELLED", evidence)
+        self.assertIn("Not started", evidence)
+        self.assertIn("you chose to quit", evidence)
+        self.assertIn(b'"exit_status": 4', stream_bytes(files[0]))
+        self.assertFalse(list(self.base.rglob("*.job.decision.json")))
         self.assertIn("CANCELLED", screen)
         self.assertNotIn("DISKTEST ERROR", evidence + screen + errors)
         self.assertFalse(any(r.payload_mutations for r in runners))
@@ -132,9 +136,6 @@ class LoggingCLITests(unittest.TestCase):
         result = json.loads(receipt.read_text())["result"]
         self.assertEqual(result["verdict"], "DIAGNOSTICS COMPLETE")
         self.assertEqual(result["exit_code"], 4)
-        self.assertIn("Not started", evidence)
-        self.assertIn(b'"exit_status": 4', stream_bytes(files[0]))
-        self.assertFalse(runners[0].payload_mutations)
 
     def test_rc8_back_and_same_drive_keep_order_and_no_orphan_activity(self):
         destination = self.base / "fixture.jsonl"

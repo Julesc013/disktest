@@ -132,7 +132,7 @@ def decision_message(decision, rows, code, internal_debug, journal, console_debu
     record = json.loads(decision)
     identifier = record.pop("decision_id")
     encoded = json.dumps(record, sort_keys=True, separators=(",", ":"), allow_nan=False).encode("ascii")
-    if hashlib.sha256(encoded).hexdigest() != identifier or record["schema"] != 1:
+    if hashlib.sha256(encoded).hexdigest() != identifier or record["schema"] != 2:
         raise ValueError("Invalid decision identity")
     approvals = [row for row in rows if row["kind"] == "procedure.approved"]
     post = [row["payload"] for row in rows if row["kind"] == "health.final"]

@@ -640,7 +640,7 @@ class ResultProjectionTests(unittest.TestCase):
         out.partial_io_unknown = True
         out.mutation_attempted = True
         out.final_state = 'temporary metadata may remain'
-        out.assessment = result_model.OutcomeAssessment('DISKTEST ERROR — INTERRUPTED', ('read',), (), (), 'interrupted', 130)
+        out.assessment = result_model.OutcomeAssessment('INCOMPLETE — INTERRUPTED', ('read',), (), (), 'interrupted', 130)
         out.stage_results = [{'key': 'short', 'status': 'INTERRUPTED', 'elapsed': 2.0}]
         exe.summary()
         text = exe.ui.stream.getvalue()

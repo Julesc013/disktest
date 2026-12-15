@@ -62,7 +62,7 @@ class RC10StateTests(StateFixture):
         self.assertIsNone(report["header"]["settings"])
         self.assertFalse(report["accepted_runtime_coverage"])
         self.assertFalse(report["operation_authorization"])
-        self.assertEqual(report["decision"]["result"]["verdict"], "DISKTEST ERROR")
+        self.assertEqual(report["decision"]["result"]["verdict"], "BLOCKED")
         with self.assertRaisesRegex(runtime_errors.CheckError, "no recoverable settings"):
             job_history.settings_record(report)
 
@@ -71,11 +71,11 @@ class RC10StateTests(StateFixture):
         from threading import Barrier
 
         cases = [("read-resume", 0, "pass", "PASS")] * 3 + [
-            ("crc-error", 3, "error-connection", "DISKTEST ERROR — CONNECTION"),
+            ("crc-error", 3, "error-connection", "BLOCKED — CONNECTION"),
             ("write-growing-fault", 2, "fail-drive", "FAIL DRIVE"),
             ("emc-520", 4, "stop-diagnostics", "STOP"),
             ("identity-change", 2, "stopped-unsafe", "STOPPED UNSAFE"),
-            ("cancel", 130, "interrupted", "DISKTEST ERROR — INCOMPLETE")]
+            ("cancel", 130, "interrupted", "INCOMPLETE — INTERRUPTED")]
         activity, debug, jobs = (self.root / name for name in ("orders", "debug", "jobs"))
         activity.mkdir(mode=0o700)
         prior = activity / "QA0001_SIMVENDOR_SIMULATED_WORKSHOP_SSD_SIM-READ-RESUME.log.txt"

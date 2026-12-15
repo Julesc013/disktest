@@ -54,13 +54,22 @@ The first proved traversal earns its coverage while additional cycles are pendin
 | PASS | 0 | The approved requirements passed. Inspect the reported type of coverage. |
 | PASS · FAST | 5 | The shorter procedure passed. A legacy zero-only consumer will not silently accept it. |
 | HOLD | 6 | Keep the drive aside and review the missing or adverse evidence. |
+| CANCELLED or INCOMPLETE | 130 | The operator left setup or stopped a session. Inspect any pending effects before further work. |
+| DIAGNOSTICS COMPLETE | 4 | The requested observations were collected. Read the limitations. The drive remains unqualified. |
+| BLOCKED | 3 | Check the reported path, temperature interlock or diagnostic access. No drive failure has been established by the restriction alone. |
 | FAIL, STOP or DISKTEST ERROR | Other nonzero | Read the exact recorded disposition and next action. |
 
 Set `--surface-minimum full` to disallow FAST for this attempt. Explicit order, policy, preservation and safety restrictions still apply. A successful firmware test supplies no full host coverage. No drive may be accepted on the live preview alone.
 
-The development build offers **Retry outstanding work** before closing an eligible skipped read. Check the drive, retained work, missing bytes and new final health check. **Go** runs the difference in the same job with local corrective writes disabled. **Back** leaves the review unchanged. **Done** closes the job. A changed drive instance stops continuation even if the name and serial still match.
+### Continue an open job
 
-Only **Start a new test** returns to device selection. After closure **Details** and **Save report** use the delivered decision. Stored settings and old job histories never grant authority to resume work. The published RC11 instead repeated setup on Retry. Its workshop evaluation failed.
+**Retry outstanding work** keeps the selected drive, order, settings, evidence and logging destinations. It is available for eligible live sessions with a clean omission or settled gap. Inspect the missing ranges, effects and fresh final health step. **Go** authorises only that difference. **Back** returns without running it. The default is never Go. A changed drive instance stops continuation even when its name and serial still match.
+
+- After Skip or a shortened read, finish the host read or use **Change** to select an eligible SMART Long. A successful firmware test still leaves full host coverage outstanding.
+- After a safely shortened write, check which intervals still require zeroing. An intervening sample can make earlier contents stale. **Change** can leave the partial overwrite in place and read the drive instead. This does not erase remaining contents.
+- Continuation disables optional local corrective writes. A blocked stage, uncertain write, open incident, unsupported method or change in authority can prevent the offer. Do not assume all failed operations are retryable in this development build.
+
+**Done** commits and closes the assessment. **Finish and save report** exports the committed assessment. Only **New test** returns to drive selection. A prior history or recovered settings cannot authorise a resumed write. The published RC11 repeated setup on Retry and failed its workshop evaluation.
 
 ## What gets logged
 

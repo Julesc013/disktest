@@ -1,6 +1,6 @@
 # RC12 · Finish the approved job
 
-**Design revision 1 · 15 December 2026 AEDT · Planning only.** The [released RC11](../rc11/receipts/publication-0af9947/README.md) failed workshop acceptance. No drive in the observed pilot qualified. Keep RC11 out of unattended qualification. The [operator guide](../../SURFACE.md) describes the shipped behaviour. This plan describes the proposed successor. No RC12 implementation, qualification, publication or device authority is implied.
+**Design revision 2 · 15 December 2026 AEDT · Development in progress.** The [released RC11](../rc11/receipts/publication-0af9947/README.md) failed workshop acceptance. Keep it out of unattended qualification. The [operator guide](../../SURFACE.md) describes what is implemented on dev. The requirements below remain the target. Check [current evidence and gaps](../../WORK_0.9.0.md) before assuming support. No RC12 publication or hardware acceptance is implied.
 
 [Operator experience and outcomes](INTERACTION.md) · [Coordinator and crash recovery](EXECUTION.md) · [All fourteen operations](OPERATIONS.md) · [Acceptance cases](ACCEPTANCE.md) · [Inherited requirements](TRACEABILITY.csv) · [Implementation sequence and handover](DELIVERY.md)
 

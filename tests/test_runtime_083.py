@@ -314,7 +314,7 @@ class EvidenceLedgerTests(unittest.TestCase):
 
     def test_disposition_precedence_for_all_safety_flag_combinations(self):
         names = ("stopped_unsafe", "media_failed", "thermal_fault", "path_fault")
-        verdicts = ("STOPPED UNSAFE", "FAIL DRIVE", "DISKTEST ERROR — THERMAL", "DISKTEST ERROR — CONNECTION")
+        verdicts = ("STOPPED UNSAFE", "FAIL DRIVE", "BLOCKED — THERMAL", "BLOCKED — CONNECTION")
         for flags in itertools.product((False, True), repeat=4):
             with self.subTest(flags=flags):
                 out = result_model.Outcome(completed=["read"], read_bytes=4096,

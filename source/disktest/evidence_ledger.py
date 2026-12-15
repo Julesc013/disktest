@@ -1190,7 +1190,8 @@ class EvidenceLedger:
             pending.append(message)
         return pending + list(self.outcome.limitations)
 
-    def assess(self, required, profile, transfer_required=False, intended_system_pending=()):
+    def assess(self, required, profile, transfer_required=False, intended_system_pending=(),
+               diagnostics_requested=False):
         self.publish_findings()
         missing = tuple(self.missing_requirements(required))
         fast = (len(missing) == 1 and self._shortened == set(missing)
@@ -1208,18 +1209,23 @@ class EvidenceLedger:
         if out.session_failures or out.internal_errors:
             verdict, disposition = "DISKTEST ERROR — INTERNAL ERROR", "error-incomplete"
         elif out.session_interrupted or out.disposition == "interrupted":
-            verdict, disposition = "DISKTEST ERROR — INTERRUPTED", "interrupted"
+            verdict, disposition = "INCOMPLETE — INTERRUPTED", "interrupted"
         elif out.stopped_unsafe:
             verdict, disposition = "STOPPED UNSAFE", "stopped-unsafe"
         elif out.media_failed:
             verdict, disposition = "FAIL DRIVE", "fail-drive"
         elif out.thermal_fault:
-            verdict, disposition = "DISKTEST ERROR — THERMAL", "error-thermal"
+            verdict, disposition = "BLOCKED — THERMAL", "error-thermal"
         elif out.path_fault:
-            verdict, disposition = "DISKTEST ERROR — CONNECTION", "error-connection"
+            verdict, disposition = "BLOCKED — CONNECTION", "error-connection"
+        elif (profile == "inventory" and diagnostics_requested and not transfer_required and
+              not out.failures and not out.mutation_attempted and
+              [(row["key"], row["status"] in ("COMPLETE", "LIMITED")) for row in out.stage_results]
+              == [("baseline", True), ("post", True)]):
+            verdict, disposition = "DIAGNOSTICS COMPLETE", "diagnostics-complete"
         elif profile == "inventory":
             verdict = ("STOP — DIAGNOSTICS ONLY" if transfer_required is True
-                       else "DISKTEST ERROR — DIAGNOSTICS ONLY")
+                       else "BLOCKED — DIAGNOSTICS ONLY")
             disposition = "stop-diagnostics" if transfer_required is True else "error-diagnostics"
         elif out.unsuccessful_firmware or out.prior_firmware_failure:
             verdict, disposition = "HOLD — FIRMWARE RESULT REQUIRES REVIEW", "hold"

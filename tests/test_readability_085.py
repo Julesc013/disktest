@@ -203,18 +203,18 @@ class ActionableResultTests(unittest.TestCase):
         with mock.patch.object(sys, "stderr", io.StringIO()), self.assertRaises(runtime_errors.CheckError):
             ui.result("Testing incomplete", "The target connection disappeared.",
                       "Check the target's cable and power before selecting it again.",
-                      verdict="DISKTEST ERROR — CONNECTION", target="/dev/SYNTHETIC")
+                      verdict="BLOCKED — CONNECTION", target="/dev/SYNTHETIC")
         first = log.rows[0][1]
         self.assertIn("Result", first)
         for value in ("Testing incomplete", "target connection disappeared", "cable and power"):
             self.assertIn(value, first)
-        self.assertEqual(captured[0].as_dict()["payload"]["result_guidance"]["verdict"], "DISKTEST ERROR — CONNECTION")
+        self.assertEqual(captured[0].as_dict()["payload"]["result_guidance"]["verdict"], "BLOCKED — CONNECTION")
 
     def test_failed_command_uses_observed_error_instead_of_long_argv(self):
         device = simulation.simulated_device("sata-hdd")
         config = models.Config()
         policy = plan_model.derive_policy(device, config)
-        outcome = result_model.Outcome(verdict="DISKTEST ERROR — CONNECTION", disposition="error-connection", path_fault=True,
+        outcome = result_model.Outcome(verdict="BLOCKED — CONNECTION", disposition="error-connection", path_fault=True,
                              failures=["Command failed with status 1: sg_sync /dev/SYNTHETIC"])
         command = models.CommandResult(["sg_sync", "/dev/SYNTHETIC"], 1,
                                     stderr="Device cache synchronization failed: Input/output error\n")
@@ -236,7 +236,7 @@ class ActionableResultTests(unittest.TestCase):
         self.assertEqual(code, 3)
         self.assertEqual(len(outcomes), 1)
         outcome = outcomes[0]
-        self.assertEqual(outcome.verdict, "DISKTEST ERROR — CONNECTION")
+        self.assertEqual(outcome.verdict, "BLOCKED — CONNECTION")
         self.assertIn("zero", outcome.required_missing)
         self.assertEqual(outcome.full_written_bytes, 0)
         self.assertGreater(outcome.written_bytes, outcome.persisted_bytes)

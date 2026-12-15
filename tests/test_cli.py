@@ -30,18 +30,18 @@ class CLITests(unittest.TestCase):
 
     def test_all_synthetic_fixtures_have_expected_dispositions_in_parallel(self):
         labels = {"PASS": "Required tests completed", "STOP": "Testing needs a compatible system",
-                  "DISKTEST ERROR — DIAGNOSTICS ONLY": "Diagnostics collected; testing is still required",
+                  "BLOCKED — DIAGNOSTICS ONLY": "Diagnostics collected. Testing is still required",
                   "FAIL DRIVE": "Drive failed required checks",
-                  "DISKTEST ERROR — CONNECTION": "Testing incomplete: connection needs attention",
+                  "BLOCKED — CONNECTION": "Testing incomplete: connection needs attention",
                   "STOPPED UNSAFE": "Testing stopped: target safety needs attention",
                   "DISKTEST ERROR — INCOMPLETE": "Not qualified for release",
-                  "DISKTEST ERROR — INTERRUPTED": "Testing interrupted; coverage is incomplete"}
+                  "INCOMPLETE — INTERRUPTED": "Testing interrupted. Coverage is incomplete"}
         cases = (("sata-hdd", 0, "PASS"), ("sas-hdd", 0, "PASS"), ("sata-ssd", 0, "PASS"),
                  ("nvme-ssd", 0, "PASS"), ("nvme-4kn", 0, "PASS"), ("hpe-hdd", 0, "PASS"),
-                 ("emc-520", 4, "STOP"), ("sun-disk", 3, "DISKTEST ERROR — INCOMPLETE"), ("usb-limited", 3, "DISKTEST ERROR — DIAGNOSTICS ONLY"),
-                 ("medium-error", 2, "FAIL DRIVE"), ("crc-error", 3, "DISKTEST ERROR — CONNECTION"),
+                 ("emc-520", 4, "STOP"), ("sun-disk", 3, "DISKTEST ERROR — INCOMPLETE"), ("usb-limited", 3, "BLOCKED — DIAGNOSTICS ONLY"),
+                 ("medium-error", 2, "FAIL DRIVE"), ("crc-error", 3, "BLOCKED — CONNECTION"),
                  ("unsupported-selftest", 3, "DISKTEST ERROR — INCOMPLETE"), ("identity-change", 2, "STOPPED UNSAFE"),
-                 ("discard-error", 3, "DISKTEST ERROR — INCOMPLETE"), ("cancel", 130, "DISKTEST ERROR — INTERRUPTED"))
+                 ("discard-error", 3, "DISKTEST ERROR — INCOMPLETE"), ("cancel", 130, "INCOMPLETE — INTERRUPTED"))
         def run_case(case):
             name, expected, disposition = case
             args = ["--simulate", name, "--job-checked", "--allow-destructive", "--yes",

@@ -453,7 +453,7 @@ def _proposal(history, execution):
     from . import result_model
     out = execution.outcome
     result = result_model.outcome_assessment(out)
-    return {"schema": 1, "job_id": history.job_id,
+    return {"schema": 2, "job_id": history.job_id,
             "plan_sha256": history.approved_plan_digest, "epoch": history.target_epoch,
             "facts_sha256": decision_facts(execution),
             "result": {"disposition": result.disposition, "exit_code": result_model.outcome_exit(out),
@@ -484,7 +484,7 @@ def _read_decision(parent, name, identity, header, chain, prepared):
         if not isinstance(record, dict):
             raise runtime_errors.CheckError("Invalid decision record")
         digest = record.pop("decision_id", None)
-        if (digest != hashlib.sha256(canonical(record)).hexdigest() or record.get("schema") != 1
+        if (digest != hashlib.sha256(canonical(record)).hexdigest() or record.get("schema") not in (1, 2)
                 or record.get("job_id") != header["job_id"] or record.get("job_sha256") != chain
                 or record.get("plan_sha256") != header["reviewed_plan_sha256"]
                 or record.get("epoch") != header["target"]["epoch"]):

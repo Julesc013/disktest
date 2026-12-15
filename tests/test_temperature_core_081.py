@@ -200,7 +200,7 @@ class FirmwareThermalEvidenceTests(unittest.TestCase):
         runner.warning = 0
         ex.record_thermal_health(health_observation.decode_health(probe.smart(ex.device)[0]), final=True)
         self.assertTrue(ex.outcome.thermal_fault)
-        self.assertEqual(ex.conclude(), "DISKTEST ERROR — THERMAL")
+        self.assertEqual(ex.conclude(), "BLOCKED — THERMAL")
 
     def test_thermal_resolution_closes_only_its_exact_notice(self):
         ex, runner, probe = thermal_session()

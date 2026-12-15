@@ -28,19 +28,19 @@ ROOT = Path(__file__).resolve().parent.parent
 EXPECTED = {
     'sata-hdd': (0, 'PASS'), 'sas-hdd': (0, 'PASS'), 'sata-ssd': (0, 'PASS'), 'ssd-no-discard': (0, 'PASS'),
     'nvme-ssd': (0, 'PASS'), 'nvme-4kn': (0, 'PASS'), 'nvme-legacy-dell': (0, 'PASS'),
-    'nvme-permission-denied': (3, 'DISKTEST ERROR'), 'hpe-hdd': (0, 'PASS'),
+    'nvme-permission-denied': (3, 'BLOCKED — DIAGNOSTICS ONLY'), 'hpe-hdd': (0, 'PASS'),
     'hpe-ssd': (0, 'PASS'), 'missing-host-tools': (3, 'DISKTEST ERROR — INCOMPLETE'),
     'read-backend-unavailable': (3, 'DISKTEST ERROR — INCOMPLETE'),
-    'emc-520': (4, 'STOP'), 'sun-disk': (4, 'STOP LOCAL'), 'usb-limited': (3, 'DISKTEST ERROR'),
-    'medium-error': (2, 'FAIL DRIVE'), 'crc-error': (3, 'DISKTEST ERROR — CONNECTION'),
+    'emc-520': (4, 'STOP'), 'sun-disk': (4, 'STOP LOCAL'), 'usb-limited': (3, 'BLOCKED — DIAGNOSTICS ONLY'),
+    'medium-error': (2, 'FAIL DRIVE'), 'crc-error': (3, 'BLOCKED — CONNECTION'),
     'unsupported-selftest': (0, 'PASS'), 'identity-change': (2, 'STOPPED UNSAFE'),
-    'discard-error': (3, 'DISKTEST ERROR — INCOMPLETE'), 'cancel': (130, 'DISKTEST ERROR — INTERRUPTED'),
+    'discard-error': (3, 'DISKTEST ERROR — INCOMPLETE'), 'cancel': (130, 'INCOMPLETE — INTERRUPTED'),
     'sata-hdd-1k': (0, 'PASS'), 'sata-hdd-2k': (0, 'PASS'),
     'sata-8k-physical': (0, 'PASS'),
     'nvme-8k': (3, 'DISKTEST ERROR — INCOMPLETE'), 'sas-4kn-pi2': (0, 'PASS'),
     'scsi-8k-native': (4, 'STOP'), 'ata-pending': (2, 'FAIL DRIVE'),
     'nvme-worn': (3, 'DISKTEST ERROR — INCOMPLETE'), 'scsi-history': (3, 'DISKTEST ERROR — INCOMPLETE'),
-    'async-fallback': (0, 'PASS'), 'flush-error': (3, 'DISKTEST ERROR — CONNECTION'),
+    'async-fallback': (0, 'PASS'), 'flush-error': (3, 'BLOCKED — CONNECTION'),
     'unknown-media': (0, 'PASS'), 'encrypted-layout': (3, 'DISKTEST ERROR — INCOMPLETE'),
     'inactive-member': (3, 'DISKTEST ERROR — INCOMPLETE'), 'sed-locked': (4, 'STOP'),
     'missing-metadata-tools': (3, 'DISKTEST ERROR — INCOMPLETE'),
@@ -50,7 +50,7 @@ EXPECTED = {
     'diagnostic-gap': (3, 'DISKTEST ERROR — INCOMPLETE'),
     'diagnostic-command-gap': (3, 'DISKTEST ERROR — INCOMPLETE'),
     'read-resume': (0, 'PASS'), 'write-resume': (0, 'PASS'),
-    'write-local-fault': (3, 'DISKTEST ERROR — CONNECTION'), 'write-growing-fault': (2, 'FAIL DRIVE'),
+    'write-local-fault': (3, 'BLOCKED — CONNECTION'), 'write-growing-fault': (2, 'FAIL DRIVE'),
     'sata-hdd-1536': (3, 'DISKTEST ERROR — INCOMPLETE'), 'sata-ssd-3072': (3, 'DISKTEST ERROR — INCOMPLETE'),
     'sas-short-same-hour': (0, 'PASS'),
 }
@@ -60,11 +60,11 @@ RESULT_LABELS = {
     'STOPPED UNSAFE': 'Testing stopped: target safety needs attention',
     'STOP': 'Testing needs a compatible system',
     'STOP LOCAL': 'Full logical read completed; specialist acceptance remains',
-    'DISKTEST ERROR': 'Diagnostics collected; testing is still required',
-    'DISKTEST ERROR — CONNECTION': 'Testing incomplete: connection needs attention',
+    'BLOCKED — DIAGNOSTICS ONLY': 'Diagnostics collected. Testing is still required',
+    'BLOCKED — CONNECTION': 'Testing incomplete: connection needs attention',
     'DISKTEST ERROR — INCOMPLETE': 'Not qualified for release',
-    'DISKTEST ERROR — INTERRUPTED': 'Testing interrupted; coverage is incomplete',
-    'DISKTEST ERROR — THERMAL': 'Testing incomplete: temperature needs attention',
+    'INCOMPLETE — INTERRUPTED': 'Testing interrupted. Coverage is incomplete',
+    'BLOCKED — THERMAL': 'Testing incomplete: temperature needs attention',
 }
 
 
@@ -224,7 +224,7 @@ def check_history(name, history, buffer):
     if not isinstance(history, dict):
         return False
     code, label = EXPECTED[name]
-    verdict = next((v for v in ("PASS", "FAIL", "STOP", "DISKTEST ERROR") if label.startswith(v)), None)
+    verdict = next((v for v in ("PASS", "FAIL", "STOP", "BLOCKED", "INCOMPLETE", "DISKTEST ERROR") if label.startswith(v)), None)
     post = {"identity-change": "prohibited", "nvme-permission-denied": "attempted-unavailable",
             "usb-limited": "attempted-unavailable", "diagnostic-command-gap": "attempted-unavailable"}
     return (history.get("status") == "closed" and history.get("post") == post.get(name, "current")

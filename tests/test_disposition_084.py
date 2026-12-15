@@ -24,7 +24,7 @@ class DiagnosticDispositionTests(unittest.TestCase):
         for scenario in ("nvme-permission-denied", "usb-limited"):
             with self.subTest(scenario=scenario):
                 out, runner, text, engine = session(scenario)
-                self.assertEqual(out.verdict, "DISKTEST ERROR — DIAGNOSTICS ONLY")
+                self.assertEqual(out.verdict, "BLOCKED — DIAGNOSTICS ONLY")
                 self.assertEqual(result_model.outcome_exit(out), 3)
                 self.assertFalse(engine.policy.transfer_required)
                 self.assertNotIn("Testing needs a compatible system", text)
@@ -65,7 +65,7 @@ class DiagnosticDispositionTests(unittest.TestCase):
         self.assertFalse(policy.transfer_required)
         result = evidence_ledger.EvidenceLedger(result_model.Outcome(), device.size).assess(
             policy.required_keys, policy.profile, policy.transfer_required)
-        self.assertEqual(result.verdict, "DISKTEST ERROR — DIAGNOSTICS ONLY")
+        self.assertEqual(result.verdict, "BLOCKED — DIAGNOSTICS ONLY")
         self.assertTrue(result.required_missing)
 
     def test_server_acceptance_requirement_does_not_reclassify_local_query_failure(self):
@@ -157,8 +157,8 @@ class DiagnosticDispositionTests(unittest.TestCase):
     def test_media_path_and_safety_failures_keep_precedence_over_diagnostic_disposition(self):
         for field, expected in (("stopped_unsafe", "STOPPED UNSAFE"),
                                 ("media_failed", "FAIL DRIVE"),
-                                ("thermal_fault", "DISKTEST ERROR — THERMAL"),
-                                ("path_fault", "DISKTEST ERROR — CONNECTION")):
+                                ("thermal_fault", "BLOCKED — THERMAL"),
+                                ("path_fault", "BLOCKED — CONNECTION")):
             for transfer in (True, False):
                 with self.subTest(field=field, transfer=transfer):
                     out = result_model.Outcome()

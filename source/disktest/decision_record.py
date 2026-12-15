@@ -18,7 +18,7 @@ def _digest(value):
 def verify(record):
     """Validate readers and the staged writer against the same result contract."""
     result, card, post = record.get("result"), record.get("card"), record.get("post")
-    if (type(record.get("schema")) is not int or record["schema"] != 1
+    if (type(record.get("schema")) is not int or record["schema"] not in (1, 2)
             or not _digest(record.get("facts_sha256")) or not isinstance(result, dict)
             or not isinstance(card, dict) or not isinstance(post, dict)):
         raise runtime_errors.CheckError("Invalid decision fields")
@@ -26,7 +26,8 @@ def verify(record):
     if (not isinstance(disposition, str) or disposition not in result_model.DISPOSITION_EXITS
             or type(result.get("exit_code")) is not int
             or result["exit_code"] != result_model.DISPOSITION_EXITS[disposition]
-            or result.get("verdict") != result_model.public_verdict(disposition).value
+            or record["schema"] == 1 and disposition == "diagnostics-complete"
+            or result.get("verdict") != result_model.public_verdict(disposition, record["schema"]).value
             or card.get("verdict") != result["verdict"]):
         raise runtime_errors.CheckError("Decision, display and exit status disagree")
     if disposition in ("pass", "pass-fast") and post.get("state") != "current":

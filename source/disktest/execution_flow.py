@@ -3238,7 +3238,7 @@ class Execution:
         for problem in self.outcome.failures:
             self.ui.say(problem, "FAIL")
         if self.outcome.stopped_unsafe:
-            self.outcome.limitations.append("Current target/ownership is unresolved; prior evidence retained without optional investigation")
+            self.outcome.limitations.append("Further access is blocked. Prior evidence retained without optional investigation.")
             return
         if self.ui.output_failed or getattr(self.runner, "blocked_reason", ""):
             self.outcome.limitations.append("Further diagnostics stopped because the output/log or command supervision failed; no unrecorded commands were issued")

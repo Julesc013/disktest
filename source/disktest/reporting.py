@@ -175,6 +175,13 @@ def result_guidance(device, config, policy, outcome, command_result=None, *, sim
     codes = {item.code for item in findings}
     if disposition == "stopped-unsafe":
         action = "Check the selected drive's model, serial, device path and current users, then review a fresh plan."
+        command_id = getattr(getattr(command_result, "provenance", None), "command_id", None)
+        if command_id and any(f["category"] == "health-admission" and f["source_observation_ids"] == [command_id]
+                              for f in open_findings):
+            lines, _ = command_output.diagnostic_excerpt(command_result.stderr.splitlines(), limit=1, line_limit=180)
+            if lines:
+                reason = "SMART reported " + lines[0]
+            action = "Check SMART access and controller passthrough. Review the original diagnostic before a fresh target check."
     elif "H-SECURITY-LOCKED" in codes:
         action = "Use the owning system's approved unlock process for this drive. Return to DiskTest only after fresh identity and security checks; DiskTest does not unlock it."
     elif "H-ACTIVE-USE" in codes:

@@ -4,6 +4,19 @@
 
 **Status at revision 1.** These cases specify expected behaviours. Execution is pending. There is no new passing claim. Start by demonstrating the legacy failure and a working negative control. Existing checks that require a second wizard are evidence of the old contract. Do not edit them first and then call the result an independent test.
 
+## Repeat the extended synthetic controls
+
+Run from the checkout root. Supply a fresh report path outside the checkout. This exercise uses in-memory command adapters and denies native subprocess creation during a case. The first command tests the actual scheduler at the 79-checkpoint boundary. The second measures the separate workload matrix.
+
+```sh
+PYTHONPATH=source:tests:tools:. python3 -B -m unittest -v test_workshop_boundaries test_live_job test_controller_pacing
+python3 -B tests/surface_matrix.py --workers 2 --output ../surface-results.json
+```
+
+[The matrix](../../../tests/surface_matrix.py) specifies 480 host cases across seven read profiles and three write profiles, 24 Auto, Skip and SMART Long selections, and 24 write-and-compare cases. It crosses coverage, approved minimum, cycle count and control actions. Its injected deadline checks dispatch logic without waiting five minutes. It cannot establish throughput, elapsed endurance or hardware behaviour. Of 528 expected results, 112 are full passes, 216 are FAST passes and 200 must withhold acceptance because the order explicitly demands full coverage. No eligible shortened order should reach HOLD.
+
+[The 79-checkpoint control](../../../tests/test_workshop_boundaries.py) checks each dispatched zero-write interval and the exact last block on the two-cycle synthetic case. Timer idle plus Finish now leaves 79 checkpoints, a final sample and fresh health. Finish after cycle completes exactly 466 checkpoints once. An exclusive activity indication at the same boundary must leave only 79. The independent Linux activity guard was originally missing in the simulator. Keep both adapters on the shared guard.
+
 ## First experiment
 
 Use an isolated synthetic generic HDD with the ordinary read profile, valid independent evidence storage, a clean baseline and an explicitly optional omitted surface read. Disable conditional destructive correction, discard and detach in this fixture. Require the short test, scratch lifecycle, front and tail sample comparisons, cleanup and final health. Drive the installed-style interactive entry through a real pseudo-terminal and a separately instrumented fake device. No physical target is needed.

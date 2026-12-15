@@ -2,6 +2,12 @@
 
 Start with the [release checklist](../TODO.md) and [current qualification status](0.9.0/QUALIFICATION-STATUS.md). Fetch `origin/dev`, check for newer commits and preserve any unfinished work before editing. The [earlier work log](WORK_0.9.0_HISTORY.md) records the original investigations, source moves, installation changes and previous release decisions.
 
+## 15 December 2026 AEDT — Firmware exclusion and repeatable workload qualification
+
+An independent full-size synthetic replay at `53c126ac` showed that the simulator had bypassed the Linux firmware exclusion check. It wrongly allowed 387 additional commands after an active self-test indication. The [paired regression](../tests/test_workshop_boundaries.py) at `02ce7202` captured this. Both adapters now call the same check. The three simulated 79-checkpoint paths and 134 focused tests passed on the correction at `5ecfd927`. The Linux predicate itself did not change. This is evidence of a simulator gap. It establishes no unsafe physical dispatch.
+
+Use [the repeatable matrix and run commands](0.9.0/rc12/ACCEPTANCE.md#repeat-the-extended-synthetic-controls) in addition to the full discovery suite. The initial 528-case exercise at `53c126ac` met all independently chosen expectations. Repeat it on the updated runtime, retain the receipt and validate revision inputs. The earlier [23-job run](https://github.com/Julesc013/disktest/actions/runs/49502251004) applies to `ba641aaf` only. Check the actual latest dev run before claiming integrated verification. Publication, sustained 12-hour and 63-hour acceptance, the wider operation-recovery work below and physical qualification remain open.
+
 ## 15 December 2026 AEDT — Integration and static pause controls
 
 The [integrated snapshot](https://github.com/Julesc013/disktest/commit/6c755b1d70b155996a7794720a5a4588e75ff587) passed 51 synthetic CLI cases, 275 transcript invocations and eight packaged terminal scenarios. Full discovery also exposed a regression in the inherited standalone control fixture. The static prompt assumed a surface session attribute even when the runner only had a UI. The restored fallback and surface menu passed 25 focused checks. Repeat the full qualification on the corrected snapshot.

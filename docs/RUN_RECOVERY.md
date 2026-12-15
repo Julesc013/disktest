@@ -150,6 +150,8 @@ The original 0.8.5 allowlist remains required. Its input mode starts at Auto. Pr
 
 ## Independent RC10 job history and profile-selected locations
 
+**Inspecting native handles.** The job records the measured parent and child paths, kernel device numbers and descriptor lifetimes. A descriptor number can be reused after a partition is removed. Treat it as meaningful only within the recorded lifetime. An unmatched intent is evidence of a possible effect even after a worker exits. Verify the actual target, activity and current layout before reviewing further work. Never copy a recorded descriptor into a new command.
+
 Before approved qualification begins, DiskTest establishes a new single-link private (0600) job record on a verified persistent filesystem independent of the target. The default is the verified account's state directory (direct root: `/var/lib/disktest/jobs`); `--recovery-state-dir DIR` or schema-4 `recovery_state_dir` selects another destination. A missing, volatile, unreadable, unsafe or newly failed mandatory state destination prevents further admitted work; it is not a drive fault. Simulation explicitly identifies synthetic backing and creates no physical-drive test result.
 
 ```sh

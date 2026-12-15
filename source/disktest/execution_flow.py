@@ -1007,6 +1007,12 @@ class Execution:
         continued_gap = authorized_gap or safe_read_gap
         if not obj or any(issue not in permitted for issue in issues):
             if not continued_gap:
+                if final and obj:
+                    # A diagnostic rejection prevents credit. It cannot erase
+                    # a coexisting, attributable media or activity observation.
+                    disk_health.validate_smart_binding(self.device, obj, reviewed=True)
+                    self.smart_source(obj)
+                    self.retain_post_report(obj, issues, final=False)
                 raise runtime_errors.CheckError("Fresh SMART safety query failed: " + "; ".join(issues))
         if self.device.diagnostic_gap and not same_gap:
             raise runtime_errors.ReviewRequired("Diagnostic evidence changed; the prior limited plan or exception cannot authorize changed observations")
@@ -1837,9 +1843,11 @@ class Execution:
         unexpected = [issue for issue in issues
                       if issue not in disk_health.runtime_smart_issues_allowed(health, self.config, final=True)]
         if not final and unexpected and not self.device.diagnostic_gap:
-            self.outcome.limitations.append("Final identity recheck: " + "; ".join(unexpected))
+            self.outcome.limitations.append("Final assessment query: " + "; ".join(unexpected))
         failures, warnings = self.retain_health_delta(health, self.baseline, final=final,
             complete=bool(obj) and not unexpected and "current health failure" not in issues)
+        if not final and disk_health.selftest_state(obj, self.device.protocol)[0] is True:
+            raise runtime_errors.TargetStateStop("consumer-conflict", "Final observation found an active firmware test")
         return health, failures, warnings
 
     def _post_sample(self):
@@ -1861,6 +1869,8 @@ class Execution:
                 self.retain_post_report(report, self.probe.last_smart_issues, final=False)
             else:
                 self.outcome.limitations.append("Final identity recheck lacked health telemetry")
+            if current.selftest_active is True:
+                raise runtime_errors.TargetStateStop("consumer-conflict", "Final discovery found an active firmware test")
             obj = self.checked_smart(final=True)
             issues = getattr(self.probe, "last_smart_issues", [])
         else:

@@ -348,8 +348,12 @@ class RecoveryController:
         return result
 
     def run(self, route, argv, before_launch=None, repeat_reason="", **kwargs):
-        kwargs["timeout"] = self.timeout(route, kwargs.get("timeout", 0))
-        return self.dispatch(route, argv, lambda: self.runner.run(argv, **kwargs), before_launch, repeat_reason)
+        requested = kwargs.pop("timeout", 0)
+
+        def launch():
+            return self.runner.run(argv, timeout=self.timeout(route, requested), **kwargs)
+
+        return self.dispatch(route, argv, launch, before_launch, repeat_reason)
 
     @staticmethod
     def timeout(route, requested):

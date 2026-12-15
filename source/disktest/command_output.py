@@ -566,6 +566,28 @@ def ata_zero_counter_context(obj, line):
         return False
 
 
+def current_smart_conflict(obj, result, diagnostics):
+    """A clean exit cannot overrule an explicit, current diagnostic failure."""
+    if result.returncode != 0:
+        return False
+    meta = obj.get("smartctl", {})
+    messages = meta.get("messages") if isinstance(meta, dict) else None
+    if isinstance(messages, list) and any(isinstance(m, dict) and str(m.get("severity", "")).lower()
+                                          in ("error", "fatal") for m in messages):
+        return True
+    # Restrict free text to the current health heading or a failed command.
+    # Device names, historical log entries and counter captions are data.
+    io_fault = r"\b(?:input/output error|I/O error|transport error|connection reset|no such device)\b"
+    if re.search(io_fault, result.stderr, re.I):
+        return True
+    failed = re.compile(r"^(?:SMART (?:overall-health self-assessment test result|Health Status):\s*(?:FAIL(?:ED|ING)?|BAD)\b"
+                        r"|(?:Read|Get|Fetch|Request) (?:SMART|SCSI|NVMe)\b.*?\bfailed\b"
+                        r"|(?:smartctl:\s*)?" + io_fault + ")", re.I)
+    native = meta.get("output", []) if isinstance(meta, dict) else []
+    return (any(failed.match(line.strip()) for line in diagnostics) or isinstance(native, list)
+            and any(isinstance(line, str) and failed.match(line.strip()) for line in native))
+
+
 def smart_diagnostic_lines(obj, result):
     """Classify native diagnostic roles without discarding raw observations.
 

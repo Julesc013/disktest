@@ -301,7 +301,8 @@ class Probe:
             "attempts": [admission.diagnostic_attempt(device, obj, result)],
             "supplementary": supplementary}
         native = command_output.extract_smart_native(obj) or ""
-        if command_output.native_warning_lines(models.CommandResult(args, result.returncode, native, result.stderr)):
+        if (command_output.native_warning_lines(models.CommandResult(args, result.returncode, native, result.stderr))
+                or command_output.current_smart_conflict(obj, result, self.last_smart_query["diagnostics"])):
             issues.append("native warning requires review")
         protocol = str(obj.get("device", {}).get("protocol", "")).lower()
         comparison_target = dataclasses.replace(device, protocol=protocol) if device.protocol in ("", "unknown") and protocol in ("ata", "scsi", "nvme") else device

@@ -210,7 +210,10 @@ class FrozenWorkloadAudit(unittest.TestCase):
         runner = simulation.SimRunner(scenario, ui)
         probe = simulation.SimProbe(runner, ui)
         config = models.Config(job_check='yes', **settings)
-        result = execution_flow.execute(runner.device, config, runner, probe, ui)
+        # The reviewed target must carry the same measured kernel classification
+        # as later gates. Keep the frozen commands and coverage oracle unchanged.
+        observed = probe.discover(runner.device.path, verbose=False)
+        result = execution_flow.execute(observed, config, runner, probe, ui)
         return result, runner.history
 
     def test_frozen_workloads_change_only_for_reviewed_contract_deltas(self):

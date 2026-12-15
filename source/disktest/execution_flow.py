@@ -3064,7 +3064,7 @@ class Execution:
                     break
                 except runtime_errors.Back:
                     operator_review.print_plan(self.device, self.config, self.policy, self.plan, self.ui)
-                    self.ui.say("Back reviews the existing plan. Completed work cannot be undone.", "WARN")
+                    self.ui.say("Already completed work cannot be undone. Back reviews the existing plan only.", "WARN")
         if self.policy.profile != "inventory":
             self.gate()
 

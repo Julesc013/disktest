@@ -493,6 +493,7 @@ class SimProbe(linux_discovery.Probe):
         current = self.discover(expected.path, verbose=False)
         if current.identity() != expected.identity():
             raise runtime_errors.IdentityConflict("Synthetic target identity/instance changed; binding invalidated before next operation")
+        self.require_idle_firmware(current)
         if current.mounts or current.holders or current.reasons:
             raise runtime_errors.TargetStateStop("consumer-conflict", "Synthetic target has unresolved ownership/eligibility")
         return current

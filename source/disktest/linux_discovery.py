@@ -1138,6 +1138,14 @@ class Probe:
             raise initial
         return self.reader_wait.resolve(initial, observe, notice, check)
 
+    def require_idle_firmware(self, current):
+        """Reject overlapping work using the same observation in every adapter."""
+        running, _record, _status = disk_health.selftest_state(self.last_smart, current.protocol)
+        if running is True:
+            raise runtime_errors.TargetStateStop("consumer-conflict", "An autonomous self-test is active; no overlapping workload or removal is authorized")
+        if running is None and current.selftest_supported is not False:
+            raise runtime_errors.TargetStateStop("observer-unavailable", "Autonomous self-test activity cannot be established; no overlapping workload is authorized")
+
     def revalidate(self, expected):
         with self.ui.inspection():
             return self._revalidate(expected)
@@ -1152,11 +1160,7 @@ class Probe:
         if (type(current.selftest_supported) is bool and type(expected.selftest_supported) is bool
                 and current.selftest_supported != expected.selftest_supported):
             raise runtime_errors.CheckError("Target selftest_supported changed between known capability observations; review the contradictory evidence before continuing")
-        running, _record, _status = disk_health.selftest_state(self.last_smart, current.protocol)
-        if running is True:
-            raise runtime_errors.TargetStateStop("consumer-conflict", "An autonomous self-test is active; no overlapping workload or removal is authorized")
-        if running is None and current.selftest_supported is not False:
-            raise runtime_errors.TargetStateStop("observer-unavailable", "Autonomous self-test activity cannot be established; no overlapping workload is authorized")
+        self.require_idle_firmware(current)
         busy = current.mounts + current.holders + [finding.message for finding in admission.admission_findings(current)
             if finding.hard and set(operation_catalog.ACTIVE_OPERATIONS) <= set(finding.operations)]
         busy += ["multipath alias " + x for x in current.aliases]

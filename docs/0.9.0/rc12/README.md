@@ -8,7 +8,7 @@
 
 Select the drive, check its label and order, review one adaptive procedure and deliberately approve its effects. DiskTest should finish every useful permitted check, remember exactly what it proved, and say what it is doing when it has to wait. Leave it running without answering the same question twice.
 
-**Retry outstanding work** goes straight to one review of the same job. Show what already passed, what will be retried, additional effects, and anything still blocked. **Go** runs that difference. **Change** edits only choices that can legally change. **Back** returns to the result without doing work. **Done** closes the job. Only an explicit **New test** goes to setup. A recheck of identity is automatic. A changed drive cannot inherit the old job.
+**Retry outstanding work** goes straight to one review of the same job. Show what already passed, what will be retried, additional effects, and anything still blocked. **Go** runs that difference. **Change** edits only choices that can legally change. **Back** returns to the result without doing work. **Done** closes the job. Only an explicit **New test** goes to setup. A recheck of identity is automatic. A changed drive cannot inherit the old job. [Reopening DiskTest](EXECUTION.md#where-retry-ends) starts a separate session. A saved job alone cannot authorise more writes.
 
 The first demonstration must start with a clean optional skip after applicable core work. Show FAST eligibility, then Retry → Go → the missed read → fresh final checks. Observe one drive selection, one job and no repeated partition or sample work. Replace the drive between preview and Go in the paired case. No device effect may reach the replacement. Both behaviours are required.
 

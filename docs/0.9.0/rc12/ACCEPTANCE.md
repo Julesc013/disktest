@@ -93,7 +93,7 @@ For matched performance trials record medians, tails, maxima, samples and censor
 
 ## Inherited requirements and test history
 
-Use [TRACEABILITY.csv](TRACEABILITY.csv) as a routing index. It contains 623 source entries, including overlapping obligations, examples, historical release tasks and presentation cases. It does not count distinct requirements or executable tests. The source text supplies the detailed acceptance conditions. No family label or historical pass constitutes proof for the new behaviour.
+Use [TRACEABILITY.csv](TRACEABILITY.csv) as a routing index. The [continuity boundary](EXECUTION.md#where-retry-ends) reconciles DT090-036, DT090-038, R10-07, T10-08 and R11-05. It contains 623 source entries, including overlapping obligations, examples, historical release tasks and presentation cases. It does not count distinct requirements or executable tests. The source text supplies the detailed acceptance conditions. No family label or historical pass constitutes proof for the new behaviour.
 
 | Entries | Source and treatment |
 | ---: | --- |

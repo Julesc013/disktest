@@ -1,0 +1,166 @@
+"""Disagreeing reports and missing replies on one real execution path, simulated devices only."""
+import copy
+import gc
+import json
+import unittest
+from unittest.mock import patch
+
+from disktest import admission, completion_actions, execution_flow, simulation
+from support.workflow import environment
+
+
+def inject(result, fault):
+    if fault in ("deadline", "blank", "partial", "stderr", "truncated", "cleanup"):
+        result.stdout = "{" if fault == "partial" else ""
+        if fault == "deadline":
+            result.timed_out = result.interrupted = True
+            result.stop_kind, result.returncode = "timeout", -15
+        elif fault == "stderr":
+            result.stderr = "Input/output error"
+        elif fault == "truncated":
+            result.truncated = True
+        elif fault == "cleanup":
+            result.cleanup_causes = ("unsettled",)
+        return
+    obj = json.loads(result.stdout)
+    if fault == "health":
+        obj["smart_status"]["passed"] = False
+        result.returncode = 8
+    elif fault in ("pending", "crc"):
+        ident, count = (197, 4) if fault == "pending" else (199, 1)
+        raw = next(row["raw"] for row in obj["ata_smart_attributes"]["table"] if row["id"] == ident)
+        raw.update(value=count, string=str(count))
+    elif fault == "identity":
+        obj["serial_number"] += "-OTHER"
+    elif fault == "active":
+        obj["ata_smart_data"]["self_test"]["status"] = {"value": 246, "remaining_percent": 60}
+    elif fault in ("threshold", "command"):
+        result.returncode = 16 if fault == "threshold" else 4
+    elif fault == "warm":
+        obj["temperature"]["current"] = 71
+    else:
+        raise AssertionError(fault)
+    obj["smartctl"]["exit_status"] = result.returncode
+    result.stdout = json.dumps(obj)
+
+
+def exercise(*, first="", final=(), surface="skip", **settings):
+    class Reports(simulation.SimRunner):
+        def command_finished(self, result, provenance):
+            if (getattr(getattr(self, "flow", None), "active_step", None)
+                    and self.flow.active_step.key == "post" and result.argv[:2] == ["smartctl", "--json=o"]):
+                if self.ui.presentation_purpose == "Final health read":
+                    self.reports.append(tuple(result.argv))
+                    if len(self.reports) <= len(final):
+                        inject(result, final[len(self.reports) - 1])
+                elif first and not self.injected:
+                    self.injected = True
+                    inject(result, first)
+            return super().command_finished(result, provenance)
+
+    def discover(probe, reference, verbose=True):
+        # Use production health enrichment without consulting native sysfs.
+        current = copy.deepcopy(probe.runner.device)
+        current.sys_path = ""
+        probe._enrich(current, verbose)
+        admission.normalize_admission_findings(current)
+        return current
+
+    offers = []
+    with patch.object(simulation.SimProbe, "_discover", discover), patch(
+            "subprocess.Popen", side_effect=AssertionError("unexpected native command")):
+        flow = execution_flow.Execution(*environment("sata-hdd", Reports, surface_action=surface, **settings))
+        runner = flow.runner
+        runner.flow, runner.reports, runner.injected = flow, [], False
+        dispatch = flow.recovery.dispatch
+
+        def collect(*args, **kwargs):
+            gc.collect()
+            return dispatch(*args, **kwargs)
+
+        def preview(current):
+            offers.append(bool(completion_actions.live_preview(current)))
+
+        with patch.object(flow.recovery, "dispatch", collect), patch.object(completion_actions, "review_live", preview):
+            out = flow.execute()
+        if first:
+            assert runner.injected
+        return out, flow, any(offers)
+
+
+class PairedReports(unittest.TestCase):
+    def test_failure_order_cannot_decide_fast_or_full_or_allow_retry(self):
+        for surface in ("skip", "auto"):
+            for fault in ("health", "pending", "crc"):
+                for location in ({"first": fault}, {"final": (fault,)}):
+                    with self.subTest(surface=surface, location=location):
+                        out, flow, offer = exercise(surface=surface, **location)
+                        self.assertEqual(out.disposition, "error-connection" if fault == "crc" else "fail-drive")
+                        self.assertEqual(out.media_failed, fault != "crc")
+                        self.assertFalse(offer)
+                        self.assertTrue(flow.evidence.current_post())
+                        self.assertEqual(out.final_health["passed"], location != {"final": ("health",)})
+                        self.assertEqual(len(flow.runner.reports), 1)
+
+    def test_missing_command_evidence_and_threshold_are_never_clean(self):
+        for fault in ("threshold", "command"):
+            for location in ({"first": fault}, {"final": (fault,)}):
+                with self.subTest(location=location):
+                    out, _, offer = exercise(**location)
+                    self.assertFalse(out.disposition.startswith("pass"))
+                    self.assertFalse(offer)
+
+    def test_replacement_and_competing_firmware_stop_both_orders(self):
+        for fault in ("identity", "active"):
+            for location in ({"first": fault}, {"final": (fault,)}):
+                with self.subTest(location=location):
+                    out, _, offer = exercise(**location)
+                    self.assertEqual(out.disposition, "stopped-unsafe")
+                    self.assertFalse(out.media_failed or offer)
+
+    def test_healthy_or_temperature_only_does_not_close_live_choice(self):
+        for first in ("", "warm"):
+            out, _, offer = exercise(first=first)
+            self.assertEqual(out.disposition, "pass-fast")
+            self.assertTrue(offer)
+
+
+class SettledRead(unittest.TestCase):
+    def test_keep_original_for_whole_bounded_route(self):
+        for fault in ("deadline", "blank"):
+            for surface in ("skip", "auto"):
+                with self.subTest(fault=fault, surface=surface):
+                    out, flow, _ = exercise(final=(fault, fault), surface=surface)
+                    self.assertEqual(out.disposition, "pass-fast" if surface == "skip" else "pass", out.failures)
+                    self.assertEqual(out.assessment.pass_category, "recovered")
+                    self.assertTrue(flow.evidence.current_post())
+                    self.assertEqual(len(flow.runner.reports), 3)
+                    self.assertEqual(len(set(flow.runner.reports)), 1)
+                    commands = flow.runner.history
+                    self.assertEqual(sum(a[0] == "mkfs.ext4" for a in commands), 1)
+                    self.assertEqual(sum(a[:2] == ["wipefs", "--all"] for a in commands), 2)
+                    self.assertEqual(sum(a[0] == "smartctl" and "-t" in a for a in commands), 1)
+
+    def test_no_fourth_read_no_unearned_pass(self):
+        for fault in ("deadline", "blank"):
+            with self.subTest(fault=fault):
+                out, flow, offer = exercise(final=(fault,) * 3)
+                self.assertEqual(len(flow.runner.reports), 3)
+                self.assertFalse(out.disposition.startswith("pass") or offer)
+                self.assertFalse(flow.evidence.current_post())
+
+    def test_blank_replacement_cannot_hide_fault_or_change_binding(self):
+        for fault, expected in (("health", "fail-drive"), ("identity", "stopped-unsafe")):
+            with self.subTest(fault=fault):
+                out, flow, offer = exercise(final=("blank", fault))
+                self.assertEqual(len(flow.runner.reports), 2)
+                self.assertEqual(out.disposition, expected)
+                self.assertFalse(offer)
+
+    def test_declined_exhausted_partial_mixed_or_unsettled_never_repeated(self):
+        for fault, options in (("blank", {"recovery": "stop"}), ("blank", {"retries": 0}),
+                               ("partial", {}), ("stderr", {}), ("truncated", {}), ("cleanup", {})):
+            with self.subTest(fault=fault, options=options):
+                out, flow, offer = exercise(final=(fault,), **options)
+                self.assertEqual(len(flow.runner.reports), 1)
+                self.assertFalse(out.disposition.startswith("pass") or offer)

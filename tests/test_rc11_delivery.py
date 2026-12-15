@@ -23,7 +23,7 @@ class RC11Delivery(unittest.TestCase):
         self.assertEqual(profiler.REFERENCE_BASELINES[RC10][2],
                          "bcb3436be94fa765e33dd6ce63310b918968871d399c684700c911f193589681")
         with self.assertRaises(ValueError):
-            lanes.workshop_predecessor("0.9.0-rc.13")
+            lanes.workshop_predecessor("0.9.0-rc.14")
 
     def test_rc12_uses_the_actual_rc11_runtime_and_reader(self):
         version = "0.9.0-rc.12"
@@ -34,6 +34,16 @@ class RC11Delivery(unittest.TestCase):
         self.assertEqual(saved_settings.recovery_settings_semantics(RC11, version), "settings-rc3")
         with self.assertRaises(runtime_errors.CheckError):
             saved_settings.recovery_settings_semantics(version, RC11)
+
+    def test_rc13_predecessor_without_rollback_of_saved_authority(self):
+        old, new = "0.9.0-rc.12", "0.9.0-rc.13"
+        self.assertEqual(lanes.baseline_reference(new), "v" + old)
+        self.assertEqual(lanes.baseline_commit(new), "08935e5118e73eed58fedba7ead2b222895d0c62")
+        self.assertEqual(profiler.REFERENCE_BASELINES[old][2],
+                         "304950f6747b33e0a0f988e85e9f7abf8762a32f26483cc7f729266ea6ab87ae")
+        self.assertEqual(saved_settings.recovery_settings_semantics(old, new), "settings-rc3")
+        with self.assertRaises(runtime_errors.CheckError):
+            saved_settings.recovery_settings_semantics(new, old)
 
     def test_explicit_recovery_reader(self):
         for version in (RC10, RC11):
@@ -46,11 +56,12 @@ class RC11Delivery(unittest.TestCase):
             str(ROOT / "tools/qualify_managed_lifecycle_rc5.py"), "--help"], text=True)
         self.assertIn("--rc10-source", help_text)
         self.assertIn("--rc11-source", help_text)
+        self.assertIn("--rc12-source", help_text)
 
     def test_public_rehearsal_extracts_the_pinned_predecessor_layout(self):
         import verify_published_release as verification
-        for previous in ("0.9.0-rc.4", "0.9.0-rc.9", RC10, RC11):
+        for previous in ("0.9.0-rc.4", "0.9.0-rc.9", RC10, RC11, "0.9.0-rc.12"):
             with self.subTest(version=previous):
-                expected = (("run.py", "source/disktest") if previous in (RC10, RC11)
+                expected = (("run.py", "source/disktest") if previous in (RC10, RC11, "0.9.0-rc.12")
                             else ("disktest.py", "disktest_core"))
                 self.assertEqual(verification.predecessor_runtime(previous), expected)

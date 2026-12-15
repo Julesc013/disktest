@@ -2208,6 +2208,7 @@ class Execution:
                 session = surface_session.SurfaceSession(step.key, self.config, self.runner, self.ui,
                     self.evidence, self.device, plan_model.fast_allowed(self.device, self.base_config, self.policy)
                     and any(row.key == "tail" for row in self.plan))
+                session.position = (self.plan.index(step) + 1, len(self.plan))
                 if self.amendment and step.key == self.amendment.run[0]:
                     session.remaining = self.amendment.gaps
                 # A verification cycle compares the same approved pattern.

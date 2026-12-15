@@ -1,7 +1,14 @@
 """Single host traversal scheduler. The existing handlers still own I/O."""
 import time
 
-from . import command_builders, pending_work, runtime_errors, surface_work
+from . import command_builders, pending_work, runtime_errors, surface_work, text_formatting
+
+
+def duration(seconds):
+    minutes, second = divmod(max(0, int(seconds)), 60)
+    hours, minute = divmod(minutes, 60)
+    return ("%dh %02dm %02ds" % (hours, minute, second) if hours else
+            "%dm %02ds" % (minute, second) if minute else "%ds" % second)
 
 
 class SurfaceSession:
@@ -12,6 +19,9 @@ class SurfaceSession:
         self.progress = surface_work.Progress(stage, config.surface_cycles, config.surface_seconds,
                                               config.surface_area, self.active_clock)
         self.full = False
+        self.position = None
+        self.retained_bytes = 0
+        self.previous_bytes = 0
         self.remaining = None
         self.interval = None
         self.next_byte = None
@@ -47,16 +57,31 @@ class SurfaceSession:
     def status(self):
         p = self.progress
         issues = self.issues()
-        grade = ("HOLD pending investigation" if issues else "FULL coverage earned" if self.full else
+        grade = ("Investigating open findings" if issues else "FULL coverage earned" if self.full else
                  "FAST coverage earned" if self.fast and p.completed else
                  "FAST possible" if self.fast else "Full proof pending")
-        return [("Surface", "%s • %s • cycle %d • %d completed of %s" % (
+        active = p.elapsed()
+        timed = " / " + duration(p.seconds) if p.seconds else ""
+        progress = "%d / %d bytes" % (p.credited, p.planned)
+        remaining = max(0, p.planned - p.credited)
+        if p.planned:
+            progress += " • %.2f%% • %s left" % (p.credited * 100 / p.planned, text_formatting.readable_bytes(remaining))
+        fields = [("Surface", "%s • %s • cycle %d • %d completed of %s" % (
                     p.stage, p.area, p.started, p.completed, p.cycles or "time only")),
-                ("Active time", "%.1f s%s" % (p.elapsed(), " / %d s" % p.seconds if p.seconds else "")),
-                ("Verified this cycle", "%d / %d bytes" % (p.credited, p.planned)),
+                ("Active time", duration(active) + timed),
+                ("Verified this cycle", progress),
                 ("Issues", "%d open%s" % (len(issues), " • " + str(issues[0]) if issues else "")),
                 ("Coverage", grade + " • final checks pending"),
                 ("Finish after", "cycle %d or earlier limit" % (p.stop_at or p.completed + 1))]
+
+        # Reused intervals are proof, but they did not consume active time
+        # in this traversal. Use only freshly verified bytes for this rate.
+        measured = self.previous_bytes + p.credited - self.retained_bytes
+        if measured > 0 and active > 0 and remaining:
+            rate = measured / active
+            fields.insert(3, ("Verified rate", "%s/s • cycle ETA ~%s" %
+                              (text_formatting.readable_bytes(int(rate)), duration(remaining / rate))))
+        return fields
 
     def request(self, choice):
         p = self.progress
@@ -87,10 +112,12 @@ class SurfaceSession:
                     raise runtime_errors.AuthorityConflict("Continuation scope changed after Go")
                 intervals = [(start + delta, count) for start, length in self.remaining
                              for delta, count in command_builders.checkpoint_ranges(length, self.device.logical)]
+            self.previous_bytes += p.credited
             if not p.begin(intervals):
                 break
             if kept:
                 p.credited = sum(hi - lo for lo, hi in kept)
+                self.retained_bytes = p.credited
                 p.planned += p.credited
             self.ui.event("surface.traversal", dict(p.snapshot(), retained=kept), "debug")
             finished = True

@@ -762,7 +762,10 @@ class Runner:
         self.ui.section('Procedure paused' if state == 'paused' or surface is not None else 'Pause requested')
         if self.target_label:
             self.ui.field('Target', self.target_label)
-        self.ui.field('Activity', self.operation_label or 'Current command')
+        if surface is not None and surface.position:
+            self.ui.field('Step %d of %d' % surface.position, self.operation_label or 'Surface test')
+        else:
+            self.ui.field('Activity', self.operation_label or 'Current command')
         if surface is None:
             self.ui.field('State', state)
         else:
@@ -806,7 +809,7 @@ class Runner:
         else:
             self.ui.text('Ctrl+C keeps these controls open.', role='secondary')
         panel = self.ui.panel('Quit this run?' if quitting else 'Resume this run',
-                              ('yes', 'no') if quitting else self._pause_actions() if control is not None else ('yes', 'no', 'skip'), 'no', 'no')
+                              ('yes', 'no') if quitting else self._pause_actions() if control is not None or self.surface_session is not None else ('yes', 'no', 'skip'), 'no', 'no')
         if control is not None:
             control.reset(panel.label, panel.actions, panel.default, panel.escape)
         else:
@@ -1520,7 +1523,7 @@ class Runner:
                     check_target()
                     now = last_check = time.monotonic()
                 leader_running = worker_alive()
-                group_observed = menu or not leader_running
+                group_observed = menu or pause_pending or not leader_running
                 group_states = process_supervision.owned_group_states(proc.pid) if group_observed else ['?']
                 group_running = leader_running or bool(group_states)
                 if menu:
@@ -1672,7 +1675,10 @@ class Runner:
                     stop(now)
                     self.ui.say(stall_reason + ' Stopping the owned worker before further investigation.', 'WARN')
                 if self.heartbeat > 0 and (not display or now - last_output >= self.heartbeat) and now - last_progress >= self.heartbeat and now - last_heartbeat >= self.heartbeat:
-                    snapshot = status_snapshot(now, group_states, group_observed)
+                    # Sample at a due heartbeat, never on every runner tick.
+                    # This is diagnostic evidence, independent of actor settlement.
+                    observed = group_states if group_observed else process_supervision.owned_group_states(proc.pid)
+                    snapshot = status_snapshot(now, observed, True)
                     self.ui.event('command.status', snapshot, 'debug', provenance.command_id)
                     name = Path(argv[0]).name
                     full_status = self._heartbeat_text(snapshot, name)

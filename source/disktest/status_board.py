@@ -93,6 +93,7 @@ def pause_snapshot(runner, native=None, *, command="", show_details=False):
     board = snapshot(runner, native, primary_present=True)
     board['control_required'] = True
     board['pause_control'] = True
+    board['surface_active'] = getattr(runner, 'surface_session', None) is not None
     board['show_details'] = bool(show_details)
     board['command'] = str(command)
     context = getattr(runner, 'status_context', None)
@@ -151,7 +152,7 @@ def pause_lines(board, detailed=False):
         if type(native.get('expected_bytes')) is int:
             value += ' / %s' % text_formatting.readable_bytes(native['expected_bytes'])
         yield 'In flight', value + '; not accepted coverage', 'activity'
-    elif native:
+    elif native and not board.get('surface_active'):
         yield 'In flight', 'No completed byte count reported; ETA unknown.', 'activity'
     if detailed:
         if native is None:

@@ -478,6 +478,19 @@ class Execution:
             raise runtime_errors.CheckError("No verified test partition outside an incomplete topology transition")
         return self.pin(self.partition.path, self.partition.major_minor, True)
 
+    def initial_health_refusal(self, error, obj):
+        """Keep a bound preflight dispute separate from the last workload command."""
+        if (self.active_step is not None or self._stage_attempts or not obj or not self.baseline_obj
+                or getattr(self.probe, "last_smart_result", None) is self._discovery_source):
+            return
+        source = self.smart_source(obj)
+        intake = self.smart_source(self.baseline_obj)
+        if source is not None and intake is not None:
+            self.finding("health-admission", str(error), evidence={
+                "intake_command_id": intake.provenance.command_id,
+                "provenance": dataclasses.asdict(source.provenance)})
+            self._stopped_command = source
+
     def gate(self):
         if self._topology_pending:
             raise runtime_errors.CheckError("Scratch topology transition is incomplete; no next workload is authorized")
@@ -498,11 +511,20 @@ class Execution:
                                          if note not in self.outcome.diagnostic_notes]
         admission.expect_identity(current, self.config)
         # A refusal to continue must keep any bound rejection that caused it.
-        self.check_health_delta(current.health)
+        try:
+            self.check_health_delta(current.health)
+        except runtime_errors.ReviewRequired as error:
+            obj = getattr(self.probe, "last_smart", {})
+            if obj and current.health == health_observation.decode_health(obj):
+                self.initial_health_refusal(error, obj)
+            raise
         key = self.active_step.key if self.active_step else ""
         reasons = plan_model.operation_gate_reasons(current, self.base_config, key)
         if reasons:
-            raise runtime_errors.ReviewRequired("Operation held: " + "; ".join(str(item) for item in reasons))
+            error = runtime_errors.ReviewRequired("Operation held: " + "; ".join(str(item) for item in reasons))
+            if not key and any(f.code == "H-DIAGNOSTIC-WARNING" for f in admission.admission_findings(current)):
+                self.initial_health_refusal(error, getattr(self.probe, "last_smart", {}))
+            raise error
         new_gaps = [note for note in current.telemetry_limitations if note not in self.device.telemetry_limitations]
         if new_gaps and ((self.active_step is not None and self.active_step.mutation) or
                          (self.active_step is None and any(step.mutation for step in self.plan))):
@@ -1017,7 +1039,10 @@ class Execution:
                         self.retain_post_report(obj, issues, final=False)
                     else:
                         self.check_health_delta(health_observation.decode_health(obj))
-                raise runtime_errors.CheckError("Fresh SMART safety query failed: " + "; ".join(issues))
+                error = runtime_errors.CheckError("Fresh SMART safety query failed: " + "; ".join(issues))
+                if announce:
+                    self.initial_health_refusal(error, obj)
+                raise error
         if self.device.diagnostic_gap and not same_gap:
             raise runtime_errors.ReviewRequired("Diagnostic evidence changed; the prior limited plan or exception cannot authorize changed observations")
         gaps = getattr(self.probe, "last_smart_limitations", [])
@@ -2792,7 +2817,8 @@ class Execution:
     def investigate_and_observe(self, interrupted, started):
         # A later health attempt owns its own worker and result. Retain the
         # earlier command separately for the explanation of the stop.
-        self._stopped_command = getattr(self, "last_result", None)
+        if self._stopped_command is None:
+            self._stopped_command = getattr(self, "last_result", None)
         self.investigate()
         try:
             self.observe_after_stop(interrupted, started)
@@ -3201,7 +3227,7 @@ class Execution:
         if self.ui.output_failed or getattr(self.runner, "blocked_reason", ""):
             self.outcome.limitations.append("Further diagnostics stopped because the output/log or command supervision failed; no unrecorded commands were issued")
             return
-        original = getattr(self, "last_result", None)
+        original = self._stopped_command or getattr(self, "last_result", None)
         # An addressable workload failure has priority over supplementary
         # controller reports, which do not resolve that address-specific question.
         # Its own retests revalidate identity, current use and health.

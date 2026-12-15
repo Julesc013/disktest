@@ -63,6 +63,14 @@ python3 -B tests/native_08/run_native_file_checks.py --output-dir /tmp/disktest-
 
 The native harness requires its listed installed utilities and creates disposable regular files. The Flexible I/O Tester (`fio`) is distinct from similarly named Python commands. A regular-file result does not validate a physical drive's cache barrier, controller, sector format, firmware, or hotplug behavior. Physical qualification must follow [the hardware guide](docs/PHYSICAL_QUALIFICATION.md) on explicitly approved expendable media.
 
+### Reproduce the operator's task
+
+Write down what the operator should see, which launches must occur, which effects must never recur and what durable record will settle the question. Demonstrate the first wrong observation at a named revision. A test that only checks the planner's own answer can reproduce the planner's mistake.
+
+Use the smallest complete journey that crosses the failing boundary. Keep a paired example that must still refuse work. For a renderer change include the raw event, visible output and retained transcript. For a recovery change inspect launches and resulting data separately from the decision. Challenge the verifier with one damaged witness at a time. Exercise the built package in isolation and report skipped environments and unexecuted paths alongside passes.
+
+The [engineering review](docs/ARCHITECTURE.md#rc12-review-and-rc13-priorities) gives concrete examples. The [continuation and concurrency controls](docs/0.9.0/rc12/ACCEPTANCE.md#repeat-the-extended-synthetic-controls) and [native receipt challenge](docs/0.9.0/rc12/ACCEPTANCE.md#native-receipt-challenge) are reusable across changes.
+
 ## Review boundaries
 
 | Area | Preserve |

@@ -12,6 +12,8 @@ Follow the [implementation sequence](docs/0.9.0/rc12/DELIVERY.md) and [acceptanc
 
 - [x] Exercise the reduced storage race, settled GPT timeout, idle timer, ambiguous SSD progress and pause controls with positive and negative cases. Preserve the private evidence outside Git.
 - [x] Reopen eligible surface work before closing the job, handle changes to a full read or SMART Long where supported, and retire the linked restart code.
+- [x] Extend the controller replay to eight simulated jobs and check that a damaged table and active firmware block only affected work.
+- [x] Recheck late partition visibility, settled read-only deadlines and missing mandatory firmware tests. Check FULL-only sparse continuation against actual launched ranges.
 - [ ] Extend the reduced cases to every command, unresolved finding and permission boundary in the acceptance register.
 - [ ] Replace one-shot stage completion with a single coordinator, per-attempt effect accounting and a review before closure.
 - [ ] Reconcile all operations, storage, firmware, parallel jobs, interruption and safe recovery. Remove superseded decision paths.

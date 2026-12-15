@@ -2,11 +2,11 @@
 
 ## RC12 development · 15 December 2026 AEDT
 
-**Unreleased.** [Implementation checkpoint](../WORK_0.9.0.md) and [required evidence](rc12/DELIVERY.md). The first live surface review passed its paired software controls. Workshop acceptance, real endurance, complete operation coverage and independent publication review remain open. Do not infer a physical result from a simulation.
+**Unreleased.** [Implementation checkpoint](../WORK_0.9.0.md) and [required evidence](rc12/DELIVERY.md). Paired controls now cover live continuation, omitted firmware checks, late partition visibility, read-only verification deadlines and progress counter regression. The [mixed workshop replay](rc12/ACCEPTANCE.md#concurrent-workshop-replay) exercises simulated jobs with a real queue. Workshop acceptance, real endurance, complete operation coverage and independent publication review remain open. Do not infer a physical result from a simulation.
 
 ## RC11 workshop acceptance failed · 15 December 2026 AEDT
 
-Eight drives, nine approved attempts including diagnostics, seven delivered decisions and two interrupted histories produced no qualified drives. This is a failure of workshop acceptance. It establishes no drive FAIL. Preserve the verified RC11 publication record below. Suspend unattended use and stable promotion. The [RC12 design](rc12/README.md) is planning evidence only. Software, delivery, field and independent operator gates remain open for RC12.
+Eight drives, nine approved attempts including diagnostics, seven delivered decisions and two interrupted histories produced no qualified drives. This is a failure of workshop acceptance. It establishes no drive FAIL. Preserve the verified RC11 publication record below. Suspend unattended use and stable promotion. The [RC12 design](rc12/README.md) defines the successor requirements. Software, delivery, field and independent operator gates remain open for RC12.
 
 ## RC11 published · 15 December 2026 AEDT
 

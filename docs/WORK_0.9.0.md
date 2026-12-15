@@ -2,6 +2,22 @@
 
 Start with the [release checklist](../TODO.md) and [current qualification status](0.9.0/QUALIFICATION-STATUS.md). Fetch `origin/dev`, check for newer commits and preserve any unfinished work before editing. The [earlier work log](WORK_0.9.0_HISTORY.md) records the original investigations, source moves, installation changes and previous release decisions.
 
+## 15 December 2026 AEDT — Mixed recovery and release input review
+
+The latest runtime here is [1fb3ead9](https://github.com/Julesc013/disktest/commit/1fb3ead98e2fae3528c3d024513d8e817106154d). Check the actual dev tip before resuming. The [architecture review](ARCHITECTURE.md#rc12-review-and-rc13-priorities) lists the main remaining ownership problems. The [acceptance guide](0.9.0/rc12/ACCEPTANCE.md) describes the repeatable matrix, controller replay and native receipt challenge.
+
+| Failing control | Corrective revision | Focused observation |
+| --- | --- | --- |
+| `7fd0186b` | `89b58ec5` | Recover an empty read-only filesystem or signature deadline without a second effect. Reject mixed faults, new users and stale identity. |
+| `cb8ccf26` | `4983a308` | Local regular-file receipt mutations rejected increased from 65 to 507 of 507. The separate io_uring host refusal remained explicit. |
+| `2e499a07` | `e30a6c6d` | A falling byte count raised IndexError. A completed helper also appeared to be awaiting suspension. Both controls now pass. |
+| `84cf9496` | `a4848988` | Share operation start and acceptance, record restricted selections and refresh health after late diagnostic work. |
+| `afeae47d` | `85ecc5d8` | A clean expired SMART report can be repeated under the live guard. No second self-test. |
+| `e94cfc73` | `d5ec4ff6` | Twelve FULL-only cases missed Retry. The 176 review cases and paired keyboard checks passed after removing the inapplicable sample prerequisite. |
+| `64497db3` | `1fb3ead9` | Delayed partition arrival and disappearance can settle through verified observation. The 86 focused methods passed. |
+
+The [mixed replay](../tests/parallel_workshop.py) at `cc95dbaf` brings the eight concurrent simulated jobs into the repository. It deliberately withholds acceptance for exclusive firmware activity and a damaged backup GPT. Recheck this alongside the complete software and delivery suite on the final input. Pending work includes unresolved effects that cannot safely be redispatched, independent exhaustion and closure checks, the genuinely elapsed shift and weekend experiments and all nine reviewed publication gates. The [readiness register](0.9.0/rc5/RELEASE-READINESS.json) remains open. No source fingerprint or seal may be inferred from a CI result. Do not schedule unattended physical use on the strength of these checks.
+
 ## 15 December 2026 AEDT — Continue omitted diagnostics
 
 At `184b04ef` an omitted required firmware test could leave no Retry even with no open incident. The [terminal journeys](../tests/test_live_job.py) at `a30586cb` expose four ways of leaving Short, Long or a combination with a read outstanding. The explicit read override also conflicted with the surface control in the [settings test](../tests/test_completion_actions.py) at `9958eeba`. Keep the existing job, admit only supported unstarted diagnostics alongside at most one host operation and require a new final health observation. Check command order and forbidden effects as well as the visible preview and the reopened history. The focused settings and continuation run passed 59 methods. Review of the remaining recovery paths and native receipts is next. All publication gates remain open.

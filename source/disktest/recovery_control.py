@@ -249,13 +249,13 @@ class RecoveryController:
             if (list(argv) != surface_recovery.incident_subread(original.argv, target.logical, requested.offset, requested.length)
                     or route.deadline_monotonic is None or route.attempts >= 64):
                 raise runtime_errors.CheckError("Incident read would exceed its owned range or request bound")
-        elif route.kind == "persistence-repeat":
+        elif route.kind in dispatch.EXACT_REPEATS:
             target = getattr(self.runner, "target_context", None)
             original = getattr(self.runner, "_terminal_sources", {}).get(route.original_command)
             if (before_launch is None or target is None or original is None or target.epoch != route.target_epoch
-                    or not command_contracts.persistence_barrier_retryable(original)
+                    or not command_contracts.exact_repeat_allowed(route.kind, original)
                     or list(argv) != list(original.argv)):
-                raise runtime_errors.CheckError("Persistence recovery needs its exact settled original barrier and a fresh effect gate")
+                raise runtime_errors.CheckError("A repeat needs its exact settled original command and a fresh gate")
             self.runner.terminal_observation(original, target)
         else:
             validate_recovery_command(argv)

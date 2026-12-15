@@ -388,6 +388,31 @@ def persistence_barrier_retryable(result):
         and set(command_failure_causes(result)) == {"access"})
 
 
+def verification_step(argv):
+    if argv and argv[:-1] == ["e2fsck", "-f", "-n"]:
+        return "filesystem"
+    if argv and argv[:-1] == ["wipefs", "--json"]:
+        return "teardown"
+    return None
+
+
+def exact_repeat_allowed(kind, result):
+    """A deadline with partial diagnostic output might conceal another fault."""
+    if kind == "persistence-repeat":
+        return persistence_barrier_retryable(result)
+    if (kind != "verification-repeat" or result is None or result.actor_state != "terminated"
+            or result.returncode not in (-9, -15) or result.stop_kind != "timeout" or not result.timed_out
+            or result.stalled or result.skipped or result.cleanup_causes or result.truncated
+            or result.stdout.strip() or set(command_failure_causes(result)) != {"timeout"}):
+        return False
+    step = verification_step(result.argv)
+    if not step or not result.argv[-1] or result.argv[-1].startswith("-"):
+        return False
+    # e2fsck normally writes its version to stderr before inspecting the medium.
+    return not result.stderr.strip() or (step == "filesystem" and bool(re.fullmatch(
+        r"e2fsck [0-9]+(?:\.[0-9]+){1,3} \([0-9]{1,2}-[A-Za-z]{3}-[0-9]{4}\)", result.stderr.strip())))
+
+
 def command_failure_kind(result):
     """Backward-compatible primary category; decisions use all causes."""
     return command_failure_causes(result)[0]

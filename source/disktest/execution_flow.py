@@ -1140,36 +1140,66 @@ class Execution:
 
     def persistence_barrier(self, argv):
         """Preserve a proven payload extent while resolving a temporary flush rejection."""
-        try:
+        if (self.active_step is None or self.active_step.key not in
+                ("zero", "front", "tail", "prepare", "filesystem", "teardown", "discard", "remove")
+                or self._topology_pending):
             return self.required(argv, timeout=120)
+        return self.exact_check(argv, 120, "persistence-repeat", self.gate,
+                                "temporarily rejected host persistence barrier")
+
+    def verify_cleanup_target(self):
+        """Inspect the parent during cleanup without reopening the workload gate."""
+        if not self._topology_pending or self.active_step.key != "teardown":
+            raise runtime_errors.CheckError("No pending parent cleanup to verify")
+        log_backing.checkpoint_log(self.ui, self.device, self.runner)
+        self.watch_target(force=True)
+        current = self.revalidate()
+        if current.children:
+            raise runtime_errors.CheckError("Partition children reappeared during requested cleanup")
+        self.check_health_delta(current.health)
+
+    def exact_check(self, argv, timeout, kind, gate, description):
+        """Repeat just the missing proof under one budget, never its preceding effect."""
+        try:
+            return self.required(argv, timeout=timeout)
         except runtime_errors.CheckError as error:
             original = getattr(error, "command_result", None)
-            if (self.active_step is None or self.active_step.key not in ("zero", "front", "tail", "prepare", "filesystem",
-                                                                 "teardown", "discard", "remove")
-                    or self._topology_pending or not command_contracts.persistence_barrier_retryable(original)):
+            if (not command_contracts.exact_repeat_allowed(kind, original) or original.argv != argv
+                    or kind == "verification-repeat" and
+                    (not self.active_step or command_contracts.verification_step(argv) != self.active_step.key)):
                 raise
             failures = [error]
-            route = self.recovery.route("persistence-repeat", original, repr(self.device.identity()),
-                "Repeat only the temporarily rejected host persistence barrier after fresh safety gates; do not repeat payload writes.")
+        route = self.recovery.route(kind, original, repr(self.device.identity()),
+            "Repeat only the %s after fresh safety checks. No payload or metadata writes." % description)
         while True:
-            if not self.runner.simulated:
-                self.idle_wait(0.25, "Waiting before the temporary persistence-barrier repeat")
+            if (self.runner.stop_reason or self.runner.quit_confirmed or self.runner.firmware_actor
+                    or self.runner.internal_actor or self.ui.audit_failed):
+                raise failures[-1]
             try:
-                result = self.recovery.dispatch(route, argv, lambda: self.required(argv, timeout=120),
-                                                before_launch=self.gate, repeat_reason="temporary host flush rejection")
+                self.recovery.require_eligible(route)
+            except dispatch.RecoveryDenied:
+                raise failures[-1]
+            self.ui.say(route.reason, "RECOVERY")
+            if not self.runner.simulated:
+                self.idle_wait(0.25, "Waiting to recheck the " + description)
+            try:
+                result = self.recovery.dispatch(route, argv,
+                    lambda: self.required(argv, timeout=self.recovery.timeout(route, timeout)),
+                    before_launch=gate, repeat_reason=description)
             except dispatch.RecoveryDenied:
                 raise failures[-1]
             except runtime_errors.CheckError as error:
-                if not command_contracts.persistence_barrier_retryable(getattr(error, "command_result", None)):
+                failed = getattr(error, "command_result", None)
+                if not command_contracts.exact_repeat_allowed(kind, failed) or failed.argv != argv:
                     raise
                 failures.append(error)
                 continue
             for error in failures:
                 finding = next((row for row in self.outcome.findings if row["id"] == getattr(error, "finding_id", "")), None)
                 if finding is None:
-                    raise runtime_errors.SupervisionError("Persistence recovery lost its original finding")
-                self.resolve_finding(finding, "The same host persistence barrier completed after renewed safety checks",
-                                     dict(command_contracts.command_evidence(result), remedy="persistence-repeat"))
+                    raise runtime_errors.SupervisionError("Repeat lost its original finding")
+                self.resolve_finding(finding, "The same %s completed after renewed safety checks" % description,
+                                     dict(command_contracts.command_evidence(result), remedy=kind))
             return result
 
     def refresh_partitions(self):
@@ -1413,7 +1443,8 @@ class Execution:
         part = self.part_target()
         self.required(command_builders.mkfs_command(part, self.config), timeout=300)
         self.flush(part)
-        self.required(command_builders.fsck_command(part), timeout=300)
+        self.exact_check(command_builders.fsck_command(part), 300, "verification-repeat", self.gate,
+                         "read-only filesystem check")
         self.operation_proof("filesystem", "filesystem-checked", {"endpoint": part, "parent_endpoint": self.target(), "filesystem": "ext4"})
 
     def teardown(self):
@@ -1433,12 +1464,9 @@ class Execution:
         current = self.refresh_partitions()
         if current.children:
             raise runtime_errors.CheckError("Partition children remain after requested cleanup")
-        result = self.required(command_builders.wipe_command(self.target(), True), timeout=30)
-        signatures = command_output.parse_json(result).get("signatures")
-        if not isinstance(signatures, list):
-            raise runtime_errors.CheckError("Cleanup signature response missing/malformed; absence of signatures not established")
-        if signatures:
-            raise runtime_errors.CheckError("Recognized parent signatures remain after cleanup")
+        inspection = self.exact_check(command_builders.wipe_command(self.target(), True), 30, "verification-repeat",
+                                      self.verify_cleanup_target, "parent signature inspection")
+        completion_checks.require_empty_signatures(inspection)
         self.partition = None
         self._topology_pending = False
         self.outcome.final_state = "unpartitioned; no recognized signatures (payload may remain)"

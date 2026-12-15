@@ -20,6 +20,10 @@ class ObservationRecovery(unittest.TestCase):
                         result.stderr = "e2fsck 1.47.2 (1-Jan-2025)\n" if name == "e2fsck" else ""
                         if mode == "mixed":
                             result.stderr += "Input/output error"
+                        if mode == "partial":
+                            result.stdout = "Partial output"
+                        if mode == "consumer":
+                            self.device.mounts = ["/synthetic"]
                         if mode == "truncated":
                             result.truncated = True
                         if mode == "unsettled":
@@ -54,10 +58,19 @@ class ObservationRecovery(unittest.TestCase):
                 self.assertTrue(flow.evidence.current_post())
                 self.assertEqual([r["state"] for r in out.findings if r["category"] == "timeout"], ["resolved"])
 
+    def test_two_deadlines_share_one_budget_and_both_remain_in_history(self):
+        out, _, runner, _ = self.exercise("e2fsck", faults=2, retries=2)
+        self.assertEqual(out.disposition, "pass")
+        self.assertEqual(runner.seen, 3)
+        self.assertEqual(sum(a[0] == "mkfs.ext4" for a in runner.history), 1)
+        self.assertEqual([r["state"] for r in out.findings if r["category"] == "timeout"],
+                         ["resolved", "resolved"])
+
     def test_stop_blockers_and_non_observations_cannot_repeat(self):
         for name in ("e2fsck", "wipefs"):
             for case in (dict(retries=0), dict(recovery="stop"), dict(mode="truncated"),
-                         dict(mode="unsettled"), dict(mode="mixed"), dict(mode="replacement")):
+                         dict(mode="unsettled"), dict(mode="mixed"), dict(mode="replacement"),
+                         dict(mode="consumer"), dict(mode="partial")):
                 with self.subTest(name=name, case=case):
                     out, _, runner, _ = self.exercise(name, **case)
                     self.assertEqual(runner.seen, 1)

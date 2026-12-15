@@ -501,25 +501,34 @@ class EvidenceLedger:
                            for row in self._completions):
                     raise runtime_errors.CheckError("Replayed write has no accepted device persistence evidence")
             return
+        if remedy in dispatch.EXACT_REPEATS and state == "resolved":
+            original = self.command_record(finding["evidence"])
+            replacement = self.command_record(evidence, successful=True,
+                                              since=original["provenance"]["finished_monotonic"])
+            before = self.runner._terminal_sources.get(original["command_id"])
+            after = self.runner._terminal_sources.get(replacement["command_id"])
+            controller = vars(self.runner).get("recovery_controller")
+            route = next((item for item in getattr(controller, "routes", {}).values()
+                if item.identifier == getattr(after, "recovery_route_id", "") and item.kind == remedy), None)
+            receipt = getattr(after, "dispatch_receipt", None)
+            if (route is None or not command_contracts.exact_repeat_allowed(remedy, before)
+                    or after.recovery_owner_id != controller.identifier
+                    or not isinstance(receipt, dispatch.DispatchReceipt) or not receipt.settled
+                    or controller.dispatch_receipts.get(receipt.reservation_id) != receipt
+                    or (route.original_command != original["command_id"] and before.recovery_route_id != route.identifier)
+                    or replacement["argv"] != original["argv"]):
+                raise runtime_errors.CheckError("Closure needs this exact admitted successful repeat")
+            if remedy == "verification-repeat":
+                step = command_contracts.verification_step(before.argv)
+                if category != "timeout" or finding["step"] != step or command_output.native_warning_lines(after):
+                    raise runtime_errors.CheckError("Repeated check does not establish this observation")
+                if step == "teardown":
+                    completion_checks.require_empty_signatures(after)
+            elif category not in ("capability", "access", "command"):
+                raise runtime_errors.CheckError("Persistence repeat cannot resolve an unrelated finding")
+            return
         if category in ("capability", "access", "command"):
             original = self.command_record(finding["evidence"])
-            if remedy == "persistence-repeat" and state == "resolved":
-                replacement = self.command_record(evidence, successful=True,
-                                                  since=original["provenance"]["finished_monotonic"])
-                before = self.runner._terminal_sources.get(original["command_id"])
-                after = self.runner._terminal_sources.get(replacement["command_id"])
-                controller = vars(self.runner).get("recovery_controller")
-                route = next((item for item in getattr(controller, "routes", {}).values()
-                    if item.identifier == getattr(after, "recovery_route_id", "") and item.kind == "persistence-repeat"), None)
-                receipt = getattr(after, "dispatch_receipt", None)
-                if (route is None or before is None or not command_contracts.persistence_barrier_retryable(before)
-                        or after.recovery_owner_id != controller.identifier
-                        or not isinstance(receipt, dispatch.DispatchReceipt) or not receipt.settled
-                        or controller.dispatch_receipts.get(receipt.reservation_id) != receipt
-                        or (route.original_command != original["command_id"] and before.recovery_route_id != route.identifier)
-                        or replacement["argv"] != original["argv"]):
-                    raise runtime_errors.CheckError("Persistence closure needs this exact admitted successful repeat")
-                return
             if remedy == "compatibility" and state == "resolved":
                 replacement = self.command_record(evidence, successful=True,
                                                   since=original["provenance"]["finished_monotonic"])
@@ -1275,7 +1284,7 @@ class EvidenceLedger:
                         if row["state"] == "resolved" for event in row.get("events", [])}
             if "incident-local-remedy" in remedies:
                 category = "remediated"
-            elif remedies.intersection(("incident-read-recovery", "settled-surface-resume", "persistence-repeat", "gpt-observed")):
+            elif remedies.intersection(("incident-read-recovery", "settled-surface-resume", "persistence-repeat", "verification-repeat", "gpt-observed")):
                 category = "recovered"
             else:
                 category = "clean"

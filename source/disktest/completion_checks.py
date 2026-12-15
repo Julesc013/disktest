@@ -149,6 +149,14 @@ def validate_range_completion(kind, start, length, sources, scope, target, step=
     return "dd-exact-read" if kind == "read" else "dd-exact-zero-write"
 
 
+def require_empty_signatures(result):
+    signatures = command_output.parse_json(result).get("signatures")
+    if not isinstance(signatures, list):
+        raise runtime_errors.CheckError("Cleanup signature response missing/malformed; absence of signatures not established")
+    if signatures:
+        raise runtime_errors.CheckError("Recognized parent signatures remain after cleanup")
+
+
 def validate_stage_completion(key, sources, details, target):
     """Require each stage's specific evidence, never a generic status-zero claim."""
     if any(not isinstance(item, models.CommandResult) for item in sources):
@@ -236,10 +244,10 @@ def validate_stage_completion(key, sources, details, target):
     elif key == "teardown":
         inspections = [item for item in sources if Path(item.argv[0]).name == "wipefs" and "--json" in item.argv]
         if (details != {"children": [], "signatures": []} or len(inspections) != 1 or
-                command_output.parse_json(inspections[0]).get("signatures") != [] or
                 not any(Path(argv[0]).name == "wipefs" and "--all" in argv for argv in commands) or
                 not any(Path(argv[0]).name == "udevadm" for argv in commands)):
             raise runtime_errors.CheckError("Cleanup needs empty observed topology and explicit empty signature evidence")
+        require_empty_signatures(inspections[0])
     elif key == "remove":
         if (details.get("instance_absent") is not True or details.get("diskseq") != target.diskseq or
                 not isinstance(details.get("slot"), str) or not details["slot"]):

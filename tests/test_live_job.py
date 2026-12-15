@@ -46,7 +46,7 @@ class LiveJob(unittest.TestCase):
     def calls(self):
         return [json.loads(row) for row in (self.root / "calls").read_text().splitlines()]
 
-    def preview(self, action="skip", *, options=(), short=True):
+    def preview(self, action="skip", *, options=(), short=True, samples=2):
         temp = tempfile.TemporaryDirectory()
         self.addCleanup(temp.cleanup)
         self.root = Path(temp.name)
@@ -76,7 +76,7 @@ class LiveJob(unittest.TestCase):
         before = self.calls()
         commands = [argv for _, argv in before]
         self.assertTrue(any("mklabel" in a for a in commands))
-        self.assertEqual(sum("--rw=write" in a for a in commands), 2)
+        self.assertEqual(sum("--rw=write" in a for a in commands), samples)
         self.assertTrue(any(a[0] == "e2fsck" for a in commands))
         self.assertTrue(any("--all" in a for a in commands))
         self.assertEqual(any("-t" in a and "short" in a for a in commands), short)
@@ -300,13 +300,23 @@ class LiveJob(unittest.TestCase):
                 result.append((start, start + int(opts["count"])))
             return result
 
-        for action in ("read", "write"):
-            with self.subTest(action=action):
-                t, mark, index = self.preview(action)
+        for action, minimum, short in (("read", "fast", True), ("write", "fast", True),
+                                       ("write", "full", True), ("write", "full", False)):
+            with self.subTest(action=action, minimum=minimum, short=short):
+                options = []
+                if minimum == "full":
+                    options = ["--surface-action", action, "--surface-area", "key", "--surface-minimum", minimum]
+                    if not short:
+                        options += ["--set-step", "short=off"]
+                t, mark, index = self.preview(action, options=options, short=short,
+                                              samples=1 if minimum == "full" else 2)
+                if minimum == "full":
+                    self.assertNotIn("FAST eligible", t.text[mark:])
+                    self.assertNotIn("Change surface test", t.text[mark:])
                 write = action == "write"
                 retained = extents(self.calls(), write)
                 self.assertGreater(len(retained), 1)
-                if write:
+                if write and minimum == "fast":
                     # The final sample overwrote part of the old zero pattern.
                     sample = next(a for _, a in self.calls() if "--rw=write" in a and "--filename=/dev/sdz" in a)
                     start = int(next(k[9:] for k in sample if k.startswith("--offset=")))
@@ -318,6 +328,7 @@ class LiveJob(unittest.TestCase):
                 self.assertIn("EXIT 0", t.text[mark:], t.text[-1200:])
                 self.assertNotIn("Coverage evidence incomplete", t.text[mark:])
                 added = self.calls()[index:]
+                self.assertEqual(sum("short" in a and "-t" in a for _, a in added), int(not short))
                 cursor = 0
                 for lo, hi in sorted(retained + extents(added, write)):
                     self.assertEqual(lo, cursor)

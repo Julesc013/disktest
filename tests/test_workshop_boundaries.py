@@ -22,6 +22,61 @@ class BoundaryCases(unittest.TestCase):
         for data in (progress, fixed_sense(2, 0x5e, 1), fixed_sense(0, 0x5e, 2), progress[:-2]):
             self.assertIsNone(classify(data).running)
 
+    def test_79_persisted_checkpoints_then_power_timer_or_exclusive_operation(self):
+        from disktest import execution_flow
+        from support.workflow import environment
+        from unittest.mock import patch
+        capacity, checkpoint = 8001563222016, 16 * 2**30
+        boundary = 79 * checkpoint
+
+        class WorkshopRunner(simulation.SimRunner):
+            paused = observed = False
+
+            def __init__(self, *args, **kwargs):
+                super().__init__(*args, **kwargs)
+                self.device.size = self.device.block_geometry["size"] = capacity
+                self.writes = []
+
+            def command_finished(self, result, provenance):
+                if self.paused and not self.observed and result.argv[0] == "sg_requests":
+                    self.observed = True
+                    result.stdout = sense_hex(fixed_sense(*self.sense))
+                if result.argv[0] == "dd" and "if=/dev/zero" in result.argv:
+                    args = dict(v.split("=", 1) for v in result.argv[1:])
+                    self.writes.append((int(args.get("seek", 0)), int(args["count"])))
+                return super().command_finished(result, provenance)
+
+        for action, sense, disposition in (("cycle", (2, 4, 9), "stopped-unsafe"),
+                                            ("finish", (0, 0x5e, 1), "pass-fast"),
+                                            ("cycle", (0, 0x5e, 1), "pass")):
+            with self.subTest(action=action, sense=sense), patch("subprocess.Popen", side_effect=AssertionError("native launch")):
+                flow = execution_flow.Execution(*environment("sas-hdd", WorkshopRunner, surface_action="write", surface_cycles=2))
+                runner, original = flow.runner, flow.gate
+                runner.sense = sense
+                before = []
+
+                def pause_after_settlement():
+                    session = runner.surface_session
+                    if session and session.progress.credited == boundary and not runner.paused:
+                        runner.paused = True
+                        before.append((len(runner.writes), flow.evidence.stage_current_ranges("zero", "persist")))
+                        session.request(action)
+                    return original()
+
+                flow.gate = pause_after_settlement
+                out = flow.execute()
+                self.assertEqual(before, [(79, ((0, boundary),))])
+                self.assertTrue(runner.observed)
+                self.assertFalse(out.internal_errors or out.partial_io_unknown)
+                expected = capacity if disposition == "pass" else boundary
+                self.assertEqual(runner.writes, [(lo, min(checkpoint, expected - lo))
+                                                 for lo in range(0, expected, checkpoint)])
+                self.assertEqual(out.disposition, disposition)
+                self.assertEqual(out.surface["zero"]["completed"], int(disposition == "pass"))
+                self.assertEqual("tail" in out.completed, disposition == "pass-fast")
+                if disposition != "stopped-unsafe":
+                    self.assertTrue(flow.evidence.current_post())
+
     def test_timeout_is_not_an_operator_action(self):
         class Delayed(simulation.SimRunner):
             def command_finished(self, result, provenance):

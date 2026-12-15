@@ -110,7 +110,7 @@ def validate_command_contract(argv):
                    "sg_readcap": ([], ["--readonly"], ["--long", "--readonly"], ["--readonly", "--long"]),
                    "sg_logs": (["--list"], ["--all"], ["--readonly", "--list"],
                                ["--readonly", "--page=0x05"], ["--readonly", "--page=0x06"],
-                               ["--readonly", "--page=0x0d"]),
+                               ["--readonly", "--page=0x0d"], ["--readonly", "--page=0x10", "-HHH"]),
                    "sg_requests": (["--hex", "--maxlen=252"], ["--hex", "--maxlen=252", "--desc"]),
                    "sg_sync": ([],), "sg_start": (["--readonly", "--stop"],)}
         if not args or args[-1].startswith("-") or args[:-1] not in allowed[name]:

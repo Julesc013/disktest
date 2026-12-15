@@ -221,6 +221,71 @@ def scsi_sense_state(result):
     return observed.running, observed.summary
 
 
+def scsi_zero_pair(first, second):
+    """A reason to ask a separate question. Neither response establishes idle."""
+    return (first.format == "fixed" and second.format == "descriptor"
+            and second.descriptor_types in ((2,), (2, 3), (2, 3, 128))
+            and all(row.current and row.complete and row.sksv and row.progress_value == 0
+                    and (row.key, row.asc, row.ascq) == (0, 0, 0)
+                    and row.running is None and row.exclusive is not True for row in (first, second)))
+
+
+def scsi_results_command(path):
+    return ["sg_logs", "--readonly", "--page=0x10", "-HHH", path]
+
+
+def scsi_correlated_activity(obj, fixed, descriptor, page, path):
+    """SPC self-test results page 10h plus two current REQUEST SENSE forms.
+
+    Decode a complete 20-parameter page. Require the current entry to
+    corroborate the SMART result, test type and power-on hour. A new active
+    entry wins. Never infer readiness, health or a fresh test completion.
+    """
+    first, second = map(scsi_activity_observation, (fixed, descriptor))
+    if (not scsi_zero_pair(first, second) or
+            fixed.argv != ["sg_requests", "--hex", "--maxlen=252", path] or
+            descriptor.argv != ["sg_requests", "--hex", "--maxlen=252", "--desc", path] or
+            page.argv != scsi_results_command(path) or page.actor_state != "terminated" or
+            page.returncode != 0 or page.interrupted or page.timed_out or page.skipped or page.truncated or
+            page.cleanup_causes or page.stop_kind or page.stderr.strip() or len(page.stdout) > 4096):
+        return first
+    sources = (fixed, descriptor, page)
+    if any(not item.provenance for item in sources) or any(
+            earlier.provenance.finished_monotonic > later.provenance.started_monotonic
+            for earlier, later in zip(sources, sources[1:])):
+        return first
+    tokens = page.stdout.split()
+    if len(tokens) != 404 or any(not re.fullmatch("[0-9a-fA-F]{2}", word) for word in tokens):
+        return first
+    data = bytes.fromhex("".join(tokens))
+    if data[:4] != bytes.fromhex("10 00 01 90"):
+        return first
+    for index in range(20):
+        offset = 4 + index * 20
+        if (int.from_bytes(data[offset:offset+2], "big") != index + 1 or data[offset+3] != 16
+                or data[offset+4] & 0x10 or index and data[offset+4] & 15 >= 8):
+            return first
+    result, kind = data[8] & 15, data[8] >> 5
+    entry = obj.get("scsi_self_test_0")
+    if result == 15:
+        running = True
+    elif (result == 0 and kind in (1, 2) and scsi_idle_probe_needed(obj) and isinstance(entry, dict)
+          and isinstance(entry.get("code"), dict) and entry["code"].get("value") == kind
+          and isinstance(entry.get("result"), dict) and entry["result"].get("value") == 0
+          and isinstance(entry.get("power_on_time"), dict)
+          and value_parsing.exact_int(entry["power_on_time"].get("hours")) == int.from_bytes(data[10:12], "big")
+          and isinstance(entry.get("failed_segment"), dict)
+          and value_parsing.exact_int(entry["failed_segment"].get("value")) == data[9]):
+        running = False
+    else:
+        return first
+    message = ("Self-test in progress on page 10h" if running else
+               "No active self-test reported by current sense and the corroborated page 10h entry")
+    return dataclasses.replace(first, running=running, summary=message, exclusive=running,
+        operation="self-test" if running else "none-observed", source=tuple(page.argv),
+        source_observation_id=page.provenance.command_id)
+
+
 def scsi_empty_selftest_log(obj):
     """Qualify a successful empty SCSI history for a separate idle probe.
 

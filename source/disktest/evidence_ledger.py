@@ -601,6 +601,15 @@ class EvidenceLedger:
                 if sense is None or Path(sense.argv[0]).name != "sg_requests":
                     raise runtime_errors.CheckError("Firmware idle closure has no matching REQUEST SENSE evidence")
                 running, summary = disk_health.scsi_sense_state(sense)
+                if "activity_ids" in evidence:
+                    ids = evidence["activity_ids"]
+                    if len(ids) != 3 or ids[0] != sense_id:
+                        raise runtime_errors.CheckError("Firmware activity evidence is incomplete")
+                    for identifier in ids:
+                        self.source(identifier, since=observation["provenance"]["finished_monotonic"])
+                    sources = [self.runner.terminal_source(identifier) for identifier in ids]
+                    combined = disk_health.scsi_correlated_activity(obj, *sources, self.target.path)
+                    running, summary = combined.running, combined.summary
                 obj["_disktest_scsi_sense"] = {"running": running, "summary": summary}
             if disk_health.selftest_state(obj, self.target.protocol)[0] is not False:
                 raise runtime_errors.CheckError("Firmware activity closure needs fresh current idle evidence")

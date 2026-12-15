@@ -183,6 +183,9 @@ class Execution:
             sense = getattr(self.probe, "last_sense_result", None)
             if sense is not None and sense.provenance is not None:
                 evidence["sense_observation_id"] = sense.provenance.command_id
+                extra = getattr(self.probe, "last_activity_sources", ())
+                if extra:
+                    evidence["activity_ids"] = [item.provenance.command_id for item in extra]
         self.evidence.resolve(finding, resolution, evidence, state)
 
     def open_findings(self):
@@ -1123,7 +1126,8 @@ class Execution:
                 {"requested_kind": kind, "record": list(record), "previous": list(previous) if previous else None,
                  "matching_execution_witness": execution_witness, "seen_running": seen_running, "freshness": fresh},
                 [before_source, result] + ([witness_source] if witness_source is not None else []) + [source] +
-                ([sense_source] if sense_source is not None else []))
+                (list(getattr(self.probe, "last_activity_sources", ())) or
+                 ([sense_source] if sense_source is not None else [])))
             self.runner.set_firmware_actor(kind + " self-test", "result validated", active=False)
             return
 

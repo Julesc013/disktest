@@ -184,6 +184,10 @@ def validate_stage_completion(key, sources, details, target):
                      item.provenance.started_monotonic >= queries[-1].provenance.finished_monotonic]
             if sense:
                 running, summary = disk_health.scsi_sense_state(sense[-1])
+                pages = [item for item in sources if item.argv == disk_health.scsi_results_command(target.path)]
+                if len(sense) == 2 and len(pages) == 1:
+                    combined = disk_health.scsi_correlated_activity(latest_object, *sense, pages[0], target.path)
+                    running, summary = combined.running, combined.summary
                 latest_object["_disktest_scsi_sense"] = {"running": running, "summary": summary}
         latest = disk_health.selftest_state(latest_object, target.protocol)
         start = starts[0]

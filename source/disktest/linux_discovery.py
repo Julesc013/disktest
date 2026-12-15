@@ -463,6 +463,7 @@ class Probe:
         when repeated. A background scan is a separate log role.
         """
         self.last_sense_result = None
+        self.last_activity_sources = ()
         history_issues = {"historical threshold failure", "historical error records", "self-test failure records"}
         activity_target = device
         independently_bound = False
@@ -535,7 +536,24 @@ class Probe:
                             candidate = disk_health.scsi_activity_observation(alternate)
                             observations.append(dataclasses.asdict(candidate))
                             explanation += "; descriptor request: " + candidate.summary
-                            if candidate.running is True or candidate.exclusive is True or (
+                            if (usual and 0x10 in self.last_scsi_log_pages and
+                                    disk_health.scsi_zero_pair(observed, candidate)):
+                                # Page support is cached. Evidence is always fresh.
+                                page = self.runner.run(disk_health.scsi_results_command(activity_target.path),
+                                                       timeout=30, display=False, announce=False)
+                                if page.interrupted or page.timed_out or page.returncode < 0:
+                                    raise runtime_errors.CheckError("Self-test results page did not settle cleanly")
+                                combined = disk_health.scsi_correlated_activity(
+                                    obj, sense, alternate, page, activity_target.path)
+                                if combined.running is not None:
+                                    observations.append(dataclasses.asdict(combined))
+                                    explanation += "; " + combined.summary
+                                    self.last_activity_sources = (sense, alternate, page)
+                                    self._scsi_activity_alternates.pop(cache_key, None)
+                                    observed = combined
+                            if self.last_activity_sources:
+                                self.last_sense_result = sense
+                            elif candidate.running is True or candidate.exclusive is True or (
                                     candidate.running is False and candidate.format == "descriptor"
                                     and candidate.current is True and candidate.complete
                                     and not native_running):

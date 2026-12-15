@@ -57,6 +57,7 @@ def execution(dev, cfg, missing=()):
     runner.run.side_effect = AssertionError("This test must not execute a native command")
     probe = mock.Mock()
     probe.discover.return_value = dev
+    probe.last_smart = {}  # The topology-only stub never produced native health.
     probe.last_smart_limitations = []
     probe.last_smart_recovered = []
     probe.last_smart_query = {}

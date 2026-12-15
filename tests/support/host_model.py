@@ -116,6 +116,8 @@ class ModelProbe:
         return self.device
 
     def discover(self, reference, verbose=True):
+        # Discovery performs a distinct health read before the final sample.
+        self.capture_smart(self.smart_object)
         return self.device
 
     def smart(self, device, announce=True):
@@ -137,7 +139,8 @@ class ModelProbe:
             self.runner.simulated = previous
         obj["_disktest_observation"] = self.runner.observation_record(self.last_smart_result)
         self.last_smart = obj
-        return obj, self.smart_issues[:] if issues is None else list(issues)
+        self.last_smart_issues = self.smart_issues[:] if issues is None else list(issues)
+        return obj, self.last_smart_issues
 
     def capture_device(self, current):
         """Represent a revalidation fixture's fresh thermal SMART observation."""

@@ -203,6 +203,13 @@ def preserved_candidates(client, repository, root, version):
     return {"preserved_rc%d" % n: functions[n](client, repository, root) for n in required}
 
 
+def predecessor_runtime(previous):
+    """Select the archived runtime layout by producer, including the RC11 upgrade to RC12."""
+    if previous in ("0.9.0-rc.10", "0.9.0-rc.11"):
+        return ("run.py", "source/disktest")
+    return ("disktest.py", "disktest_core")
+
+
 def smoke_entries(directory, manifest, version, root=ROOT):
     require(os.geteuid() != 0, "Public wheel verification must use an ordinary account")
     results = []
@@ -267,7 +274,7 @@ def smoke_entries(directory, manifest, version, root=ROOT):
             for previous in ("0.9.0-rc.4", previous_version):
                 old = temporary / previous
                 old.mkdir()
-                runtime = ("run.py", "source/disktest") if previous == "0.9.0-rc.10" else ("disktest.py", "disktest_core")
+                runtime = predecessor_runtime(previous)
                 archive = git(root, "archive", "v" + previous, "--", *runtime, "install.py",
                               "tools/disktest_launcher.py")
                 subprocess.run(["tar", "-x", "-C", str(old)], input=archive, check=True, timeout=30)

@@ -5,7 +5,7 @@ import json
 import unittest
 from unittest.mock import patch
 
-from disktest import admission, completion_actions, execution_flow, simulation
+from disktest import admission, completion_actions, dispatch, execution_flow, recovery_control, simulation
 from support.workflow import environment
 
 
@@ -177,6 +177,35 @@ class PairedReports(unittest.TestCase):
 
 
 class SettledRead(unittest.TestCase):
+    def test_final_launch_budget_excludes_guard_time(self):
+        run = recovery_control.RecoveryController.run
+        charged = []
+
+        def delayed(owner, route, argv, before_launch=None, **options):
+            if route.kind not in dispatch.HEALTH_REPEATS:
+                return run(owner, route, argv, before_launch, **options)
+            native = owner.runner.run
+
+            def gate():
+                before_launch()
+                clock.monotonic.return_value = 10.98
+
+            def observe(command, **kwargs):
+                if command == argv:
+                    charged.append(kwargs["timeout"])
+                return native(command, **kwargs)
+
+            route.deadline_monotonic = 11.0
+            with patch.object(owner.runner, "run", observe), patch.object(recovery_control, "time") as clock:
+                clock.monotonic.return_value = 10.0
+                return run(owner, route, argv, gate, **options)
+
+        with patch.object(recovery_control.RecoveryController, "run", delayed):
+            out, _, _ = exercise(final=("blank",))
+        self.assertEqual(out.disposition, "pass-fast")
+        self.assertEqual(len(charged), 1)
+        self.assertAlmostEqual(charged[0], 0.02)
+
     def test_keep_original_for_whole_bounded_route(self):
         for fault in ("deadline", "blank"):
             for surface in ("skip", "auto"):

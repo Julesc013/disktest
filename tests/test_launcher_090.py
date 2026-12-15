@@ -208,24 +208,38 @@ class LauncherTests(unittest.TestCase):
         heartbeat = self.root / "heartbeat"
         provider = self.root / "detach.py"
         provider.write_text("""import os,time
-from pathlib import Path
+# Exercise startup that takes longer than the measured cleanup stimulus.
+time.sleep(.25)
 if os.fork(): os._exit(0)
 os.setsid()
 os.close(1)
 os.close(2)
-p=Path(%r)
+fd=os.open(%r,os.O_WRONLY|os.O_CREAT|os.O_APPEND,0o600)
 for i in range(1000):
- p.write_text(str(i))
+ os.write(fd,b"x")
  time.sleep(.01)
 """ % str(heartbeat))
-        started = time.monotonic()
-        with launcher.custody.InventorySupervisor(0.25) as supervisor:
-            self.assertEqual(supervisor.run([sys.executable, str(provider)], .2), 124)
+
+        class ObservedStart(launcher.custody.InventorySupervisor):
+            def wait(self, pid, route_seconds):
+                # Exercise a real deadline on an already detached worker. A
+                # timeout before Python starts cannot demonstrate this case.
+                until = time.monotonic() + 3
+                while not (heartbeat.exists() and heartbeat.stat().st_size):
+                    if time.monotonic() >= until:
+                        raise AssertionError("Detached fixture never signalled readiness")
+                    time.sleep(.01)
+                self.ready = time.monotonic()
+                return super().wait(pid, route_seconds)
+
+        with ObservedStart(5) as supervisor:
+            self.assertEqual(supervisor.run([sys.executable, "-I", "-S", str(provider)], .2), 124)
             self.assertFalse(launcher.custody.owned_processes())
-        self.assertLess(time.monotonic() - started, 2.7)
-        before = heartbeat.read_text()
+        self.assertLess(time.monotonic() - supervisor.ready, 2.7)
+        before = heartbeat.read_bytes()
+        self.assertTrue(before)
         time.sleep(.08)
-        self.assertEqual(heartbeat.read_text(), before)
+        self.assertEqual(heartbeat.read_bytes(), before)
 
     def test_actual_success_waits_for_detached_child_natural_completion(self):
         marker = self.root / "done"

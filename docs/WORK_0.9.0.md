@@ -2,6 +2,12 @@
 
 Start with the [release checklist](../TODO.md) and [current qualification status](0.9.0/QUALIFICATION-STATUS.md). Fetch `origin/dev`, check for newer commits and preserve any unfinished work before editing. The [earlier work log](WORK_0.9.0_HISTORY.md) records the original investigations, source moves, installation changes and previous release decisions.
 
+## 15 December 2026 AEDT — Mixed contention and launcher timing
+
+The [screen verification checkpoint](https://github.com/Julesc013/disktest/commit/52eb9e6d4f55822425930b42f617f2a9150baabb) passed 528 synthetic workloads, 51 CLI scenarios and eight packaged journeys. A separate mixed exercise started eight simulated jobs behind one controller barrier. The two clean groups finished with either full or FAST evidence, including three reconciled partition deadlines per group. In the adverse group an active self-test prevented the next write and a damaged GPT backup prevented child creation. Six unaffected jobs finished. The damaged layout still produces an incomplete automation result with unknown effects. Do not treat a readable disk, valid primary header or refreshed health as proof of a valid pair.
+
+The independent companion run first failed because the launcher fixture timed out before observing its starting heartbeat. One of 20 additional runs failed the same way. The [updated custody fixture](../tests/test_launcher_090.py) delays startup beyond the original 200 ms stimulus, waits for an observed detached child under a separate setup bound, then uses the same real route deadline. All 20 repeats and the 28 launcher methods passed locally. This changes no runtime deadline or companion distribution. Verify the integrated revision from a clean checkout and retain the failed observations alongside the repeats. Open release and workshop work is unchanged.
+
 ## 15 December 2026 AEDT — Independent terminal replay
 
 The [integrated runtime](https://github.com/Julesc013/disktest/commit/b5be6fade4152745193f6b410955225084eeb199) produced 275 matching transcript combinations, 131 startup sessions, 19 control sessions and 147 command and installation routes. The independent comparison against the inherited expectations failed on five frames. The [RC12 expectations](0.9.0/rc12/screen-markers.json) distinguish deliberate quit, input loss, mandatory omissions, a continuing worker and an interrupted qualification. Existing approval, hardware and coverage constraints still apply.

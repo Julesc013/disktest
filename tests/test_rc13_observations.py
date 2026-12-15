@@ -61,7 +61,8 @@ def inject(result, fault):
 def exercise(*, first="", final=(), surface="skip", profile="sata-hdd", during="", fault="", **settings):
     class Reports(simulation.SimRunner):
         def command_finished(self, result, provenance):
-            if (during and during == getattr(self, "phase", "intake") and result.argv[:2] == ["smartctl", "--json=o"]
+            if (during and during in (getattr(self, "phase", "intake"), self.ui.presentation_purpose)
+                    and result.argv[:2] == ["smartctl", "--json=o"]
                     and not getattr(self, "changed", False)):
                 self.changed = True
                 inject(result, fault)
@@ -85,6 +86,13 @@ def exercise(*, first="", final=(), surface="skip", profile="sata-hdd", during="
         return current
 
     class Order(execution_flow.Execution):
+        def gate(self):
+            self.runner.phase = getattr(self.active_step, "key", "initial") + "-gate"
+            try:
+                return super().gate()
+            finally:
+                self.runner.phase = ""
+
         def refresh_partitions(self):
             self.runner.phase = self.active_step.key
             try:
@@ -124,6 +132,20 @@ class DiscoveryEvidence(unittest.TestCase):
         self.assertFalse(out.mutation_attempted or offer or out.internal_errors)
         self.assertFalse(any(a[0] in ("parted", "mkfs.ext4") or a[0] == "fio" and any(
             arg.startswith("--filename=") for arg in a) for a in flow.runner.history))
+
+    def test_health_rejection_is_retained_before_admission_denial(self):
+        for phase in ("Pre-work health recheck", "Health recheck", "short-gate", "front-gate", "teardown-gate"):
+            for fault in ("health", "health-identity"):
+                with self.subTest(phase=phase, fault=fault):
+                    out, flow, offer = exercise(during=phase, fault=fault)
+                    self.assertEqual(out.media_failed, fault == "health")
+                    self.assertEqual(out.disposition, "fail-drive" if fault == "health" else "stopped-unsafe")
+                    self.assertFalse(offer or out.internal_errors)
+
+    def test_firmware_seen_immediately_before_work_stops_without_a_software_fault(self):
+        out, _, offer = exercise(during="Pre-work health recheck", fault="active")
+        self.assertFalse(out.mutation_attempted or out.media_failed or offer)
+        self.assertEqual(out.disposition, "stopped-unsafe")
 
     def test_partition_refresh_cannot_drop_health_or_activity(self):
         for key in ("prepare", "teardown"):

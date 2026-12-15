@@ -254,12 +254,23 @@ class NativeStatusTests(unittest.TestCase):
         self.assertNotIn('still active', text)
 
     def test_interrupt_during_new_task_observation_cannot_refresh_stale_paused_state(self):
+        self._check_interrupt_refresh(initially_blocked=False)
+
+    def test_initial_kernel_wait_cannot_satisfy_a_later_interrupt_refresh(self):
+        self._check_interrupt_refresh(initially_blocked=True)
+
+    def _check_interrupt_refresh(self, initially_blocked):
         setup = ('from disktest import process_supervision\n'
                  'import os,signal\n'
                  'observed=process_supervision.owned_group_states\n'
                  'injected=[False]\n'
+                 f'initially_blocked={initially_blocked!r}\n'
                  'def changed_state(pgid):\n'
                  ' states=observed(pgid)\n'
+                 # A heartbeat may observe the worker before Ctrl+C. Keep
+                 # the first D condition until the control state changes.
+                 ' if initially_blocked and r.state=="running" and states and not injected[0]:\n'
+                 '  return ["D"]\n'
                  ' if r.state=="paused" and states and not injected[0]:\n'
                  '  injected[0]=True\n'
                  '  os.kill(os.getpid(),signal.SIGINT)\n'
@@ -283,19 +294,26 @@ class NativeStatusTests(unittest.TestCase):
         self.addCleanup(session.close)
         session.ready()
         session.interrupt()
-        session.wait('Worker state: kernel-blocked')
-        session.drain(.1)
+        # The initial pause can already observe D. Wait for the second
+        # interrupt and the renewed control prompt before sending an answer.
+        refresh = 'Control remains open; refreshing observed status.'
+        blocked = 'Worker state: kernel-blocked'
+        session.wait(blocked, after=refresh)
+        session.wait('Resume this run [No]', after=refresh)
+        if initially_blocked:
+            self.assertIn(blocked, session.text.split(refresh, 1)[0])
+        self.assertNotIn('Still paused.', session.text)
+        session.answer('yes')
+        self.assertEqual(session.result()['returncode'], 0)
         observed = []
         for line in path.read_text().splitlines():
             event = json.loads(line)
             if event['kind'] == 'command.status' and event['payload'].get('observed_task_states') == {'D': 1}:
                 observed.append(event['payload'])
-        self.assertTrue(observed, session.text)
+        self.assertGreaterEqual(len(observed), 2 if initially_blocked else 1, session.text)
         self.assertTrue(all(item['state'] == 'kernel-blocked' for item in observed))
-        self.assertIn('Control remains open; refreshing observed status.', session.text)
-        self.assertNotIn('Still paused.', session.text)
-        session.answer('yes')
-        self.assertEqual(session.result()['returncode'], 0)
+        self.assertFalse(any(item['hardware_quiescence_established'] or item['coverage_validated']
+                             for item in observed))
 
     def test_buffered_recording_is_not_presented_as_an_open_file_and_no_probe_runs(self):
         log = journal.EvidenceLog()

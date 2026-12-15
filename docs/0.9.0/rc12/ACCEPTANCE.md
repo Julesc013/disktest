@@ -2,7 +2,7 @@
 
 [Design index](README.md) · [Execution](EXECUTION.md) · [Operation predicates](OPERATIONS.md) · [Operator behaviour](INTERACTION.md)
 
-**Status at revision 1.** These are expected behaviours, not executed tests. There is no new passing claim. Start by demonstrating the legacy failure and a working negative control. Existing checks that require a second wizard are evidence of the old contract. Do not edit them first and then call the result an independent test.
+**Status at revision 1.** These cases specify expected behaviours. Execution is pending. There is no new passing claim. Start by demonstrating the legacy failure and a working negative control. Existing checks that require a second wizard are evidence of the old contract. Do not edit them first and then call the result an independent test.
 
 ## First experiment
 
@@ -19,6 +19,18 @@ Use an isolated synthetic generic HDD with the ordinary read profile, valid inde
 | Replacement twin | Swap the instance at the same path after preview. Keep the displayed serial identical. No inherited credit or authority applies to that target, no effect is dispatched. Show the binding conflict. |
 
 Use a second fixture with a 32 GiB plus 512 byte extent, 512-byte logical blocks and an already proved aligned 16 GiB prefix. Without approved overlap the next read begins at 17,179,869,184 and ends exclusively at 34,359,738,880. Preserve the final 512 bytes. Vary read chunking without changing the union. Assert the exclusive end separately from the total. Introduce a hole of one block and a duplicated neighbour of one block to defeat a sum-only oracle.
+
+## Workshop traces to preserve
+
+These reduced scenarios exercise different ways of losing the job. Use synthetic inputs and vary the times, identifiers, number of successful probes and sizes. Retain both sides of every decision. The numbers below are useful witnesses, never special cases in runtime logic.
+
+| Case | Input at the decision boundary | Required follow-through and counterexample |
+| --- | --- | --- |
+| A12-05, 08, 17 | 79 settled 16 GiB writes, each with persistence proof, then Ctrl+C while a helper completes. Finish this cycle is selected. A subsequent complete sense reply includes 5E/01. | Keep 1,357,209,665,536 bytes, zero complete cycles and the chosen endpoint. Show that the helper finished and surface work is paused. Re-observe activity through a permitted route. If safely cleared, resume from the next gap. If genuine competing activity appears, withhold conflicting work. Reject a blind 80th write, invented operator cancellation or a forgotten selection. |
+| A12-10, 11, 13 | Supervisor deadline during label creation. Both GPT signatures and protective MBR become visible. No expected child appears. More successful probes give the same answer. | Settle the process group, check actual table contents, expected partition extent, ownership, barriers and refreshed kernel view. A valid label without the required child is incomplete. Select an admitted missing substep or explain the specific obstacle. Repeat with an active descendant, malformed copy and foreign child. No blanket relabel or unlimited polling. |
+| A12-12, 15, 26 | Two recording checks observe a transient disappearance of an unrelated partition during enumeration. Vary which lookup wins. | Revalidate each held backing independently. Resume each job whose required evidence remains intact and independent. Repeat with an external journal, lost required receipt or genuine target overlap. A public path name or successful sibling cannot clear the block. |
+| A12-03, 07, 18 | Two SCSI SSDs report advancing background activity. Supply fixed and descriptor responses with valid zero fields. Add a specialist restriction on one. | Resolve each question independently. Preserve useful diagnostics and the restriction. Vary the case to include a true active self-test, unsupported elective test before launch and failed test after launch. The last two must never receive the same credit. |
+| A12-01, 02, 23 | After a clean optional skip, press Retry, Change, Back, Retry, Go and a second buffered Go. In a separate run explicitly choose New test. | Preserve the approved facts through Back. Show one difference on each entry and at most one effect for an accepted action. Only New test may return to device selection. Repeat with a stale target, changed policy and receipt loss between the first Go and its acknowledgement. |
 
 ## Case register
 

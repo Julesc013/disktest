@@ -2,7 +2,7 @@
 
 **Design revision 1 · 15 December 2026 AEDT · Planning only.** The [released RC11](../rc11/receipts/publication-0af9947/README.md) failed workshop acceptance. No drive in the observed pilot qualified. Keep RC11 out of unattended qualification. The [operator guide](../../SURFACE.md) describes the shipped behaviour. This plan describes the proposed successor. No RC12 implementation, qualification, publication or device authority is implied.
 
-[Operator experience and outcomes](INTERACTION.md) · [Coordinator and crash recovery](EXECUTION.md) · [All fourteen operations](OPERATIONS.md) · [Acceptance cases](ACCEPTANCE.md) · [Inherited requirements](TRACEABILITY.csv)
+[Operator experience and outcomes](INTERACTION.md) · [Coordinator and crash recovery](EXECUTION.md) · [All fourteen operations](OPERATIONS.md) · [Acceptance cases](ACCEPTANCE.md) · [Inherited requirements](TRACEABILITY.csv) · [Implementation sequence and handover](DELIVERY.md)
 
 ## What a technician should experience
 
@@ -66,4 +66,4 @@ For future work this revision supersedes conflicting behaviour in [RC10](../rc10
 
 All requirements above need implementation evidence or explicit preservation checks. RC11's software receipts remain evidence for that release alone. RC12 has no approved release input. This plan authorises neither physical operations nor promotion. Keep private logs, company identifiers, order text, serials and controller paths out of the repository.
 
-Begin with the paired demonstration above. For the existing failure history see [RC10's postmortem](../rc10/POSTMORTEM-AND-PLAN.md), [overnight cases](../rc10/OVERNIGHT.md) and [the RC11 release record](../rc11/README.md). Keep flash wear, encryption, specialist use, unsupported sectors and controller limits visible. No remote fencing, arbitrary shell extensions, sanitisation claims or new OS support are added.
+Begin with the [paired demonstration and controls](DELIVERY.md#where-to-begin). For the existing failure history see [RC10's postmortem](../rc10/POSTMORTEM-AND-PLAN.md), [overnight cases](../rc10/OVERNIGHT.md) and [the RC11 release record](../rc11/README.md). Keep flash wear, encryption, specialist use, unsupported sectors and controller limits visible. No remote fencing, arbitrary shell extensions, sanitisation claims or new OS support are added.

@@ -28,7 +28,7 @@ SMART Long has no fabricated byte count or transfer rate. Display the last credi
 
 After any outcome still open for review, present **Retry outstanding work**, **Change surface test**, **Details**, **Save report** and **Done** when applicable. Keep **New test** separate and deliberate. Offer a direct recheck for a blocker if that is the only useful next action. Hide redundant choices. Count executable actions separately from blocked obligations, conditional exclusions and already satisfied work. Finish full coverage is a request to change the remaining target through this same review. Do not maintain another planner.
 
-Illustrative review after deliberately skipping an optional full read on an eligible generic drive, with all other work valid:
+An eligible generic drive with a deliberately omitted optional full read and valid core work would show this review.
 
 | Continue this job | Review |
 | --- | --- |
@@ -41,7 +41,7 @@ Illustrative review after deliberately skipping an optional full read on an elig
 
 **Go** is the single deliberate confirmation for the displayed difference. No second Start wizard. If there is an expanded effect, make that specific effect and its approval explicit before launch, preserving stricter mandatory controls. Never allow stale key repeats or Enter on an unreviewed destructive default to authorise work. **Change** edits only eligible fields. It explains every invalidation and redisplays the new difference. **Back** returns to the same assessment with no mutation. A new observation can make the difference stale. Recompute it and repeat approval only if the effective action or risk changes.
 
-Examples that must use the same flow:
+These cases use the same review.
 
 - A partially persisted write shows remaining intervals and disputed effects separately. A read or firmware alternative can be offered only where the order permits and partial effects have been reconciled. Never imply that a read has finished the missing write.
 - A fully persisted pattern with a missing comparison offers comparison alone. A genuine mismatch survives a change of method.

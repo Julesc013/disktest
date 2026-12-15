@@ -6,6 +6,8 @@
 
 ## RC12 execution and acceptance
 
+Follow the [implementation sequence](docs/0.9.0/rc12/DELIVERY.md) and [acceptance design](docs/0.9.0/rc12/ACCEPTANCE.md). Keep the [source index](docs/0.9.0/rc12/TRACEABILITY.csv) tied to specific checks as they are built.
+
 - [ ] Preserve the observed RC11 failure classes as sanitised inputs. Show same-job Retry failing and retain the changed-target negative control before production edits.
 - [ ] Replace one-shot stage completion with a single coordinator, per-attempt effect accounting and a review before closure.
 - [ ] Reconcile all operations, storage, firmware, parallel jobs, interruption and safe recovery. Remove superseded decision paths.

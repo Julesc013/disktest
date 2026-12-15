@@ -576,6 +576,33 @@ class DiagnosticException084(unittest.TestCase):
         self.assertTrue(admission.validate_exception(device, config, finding, now=1001))
         self.assertFalse(admission.validate_exception(device, config, finding, now=1000 + 4 * 3600))
 
+    def test_partition_refresh_obeys_only_the_unchanged_approved_diagnostic_gap(self):
+        for changed in (False, True):
+            with self.subTest(changed=changed):
+                device, config, runner, probe, ui = setup("diagnostic-command-gap", allow_destructive=True)
+                grant(device, config)
+                plan_model.approve_plan(device, config)
+                execution = execution_flow.Execution(device, config, runner, probe, ui)
+                original, observed = execution.bound_discovery, []
+
+                def refresh():
+                    current, source = original()
+                    observed.append(source.provenance.command_id)
+                    if changed:
+                        probe.last_smart_query["diagnostics"].append("Input/output error")
+                    return current, source
+
+                with mock.patch.object(execution, "bound_discovery", refresh):
+                    out = execution.execute()
+                self.assertTrue(observed)
+                self.assertFalse(out.internal_errors or out.verdict.startswith("PASS"))
+                if changed:
+                    self.assertFalse(out.written_bytes or out.full_written_bytes)
+                    self.assertFalse(any(a[0] == "mkfs.ext4" for a in runner.history))
+                else:
+                    self.assertEqual(out.full_written_bytes, device.size)
+                    self.assertEqual(out.persisted_bytes, device.size)
+
     def test_new_diagnostic_cause_stops_further_work_after_start(self):
         device, config, runner, probe, ui = setup(allow_destructive=True)
         grant(device, config)

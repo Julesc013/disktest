@@ -128,6 +128,20 @@ class PendingDecisionTests(unittest.TestCase):
 
 
 class CompletedBoundaryTests(unittest.TestCase):
+    def test_quiet_step_shows_the_stage_and_back_preview_then_restores_silence(self):
+        ex, runner, _ = execution()
+        ex.ui.output = "none"
+        ex.ui.silent_control_stream = io.StringIO()
+        with mock.patch.object(ex.ui, "pause", side_effect=[runtime_errors.Back(), None]), \
+                mock.patch.object(ex, "gate", return_value=ex.device):
+            ex.boundary("baseline")
+        text = ex.ui.silent_control_stream.getvalue()
+        self.assertIn("Stage complete", text)
+        self.assertIn("baseline", text)
+        self.assertIn("Coverage", text)
+        self.assertFalse(ex.ui.control_required)
+        self.assertFalse(runner.history)
+
     def test_ctrl_c_and_declined_quit_return_to_enter_pause_then_revalidate(self):
         ex, runner, _probe = execution()
         ex.outcome.completed = ["baseline"]

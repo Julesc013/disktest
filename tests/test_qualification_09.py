@@ -341,7 +341,7 @@ class QualificationReports(unittest.TestCase):
         with self.assertRaisesRegex(runtime_errors.CheckError, "document limit"):
             reporting.qualification_report(execution, provenance.source_identity())
 
-    def test_details_replays_the_committed_card_and_evidence_without_reassessment(self):
+    def test_details_replays_frozen_evidence_without_reassessment_or_second_result(self):
         code, ui, execution = self.run_fixture()
         self.assertEqual(code, 0)
         execution.outcome.warnings.append("INJECTED AFTER CLOSE")
@@ -357,7 +357,9 @@ class QualificationReports(unittest.TestCase):
         self.assertTrue("Stage results" in text and "Health" in text)
         self.assertFalse("INJECTED AFTER CLOSE" in text or "999C" in text)
         self.assertEqual(execution.outcome.command_seconds, seconds)
-        display.assert_called_once_with(**original["card"], decision_id=original["decision_id"])
+        display.assert_not_called()
+        self.assertNotIn(original["decision_id"], text)
+        self.assertEqual(execution.decision, original)
 
     def test_pending_and_damaged_record_cannot_supply_a_report(self):
         from dataclasses import replace

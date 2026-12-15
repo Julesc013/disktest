@@ -359,13 +359,17 @@ class SelectiveScsiSsd(unittest.TestCase):
         obj["smartctl"]["output"] += ["Rotation Rate: Solid State Device", "Non-medium error count: %s" % counter]
         return obj
 
-    def queue(self, samples, idle=True, page_status=0, verify=0, verify_sequence=None):
+    def queue(self, samples, idle=True, page_status=0, verify=0, verify_sequence=None, log=None):
         class PageQueue(Queue):
             def run(inner, argv, **kwargs):
                 if argv[0] == "sg_logs" or "--desc" in argv:
                     inner.history.append(list(argv))
                     status = 0
-                    if "--desc" in argv:
+                    if "--page=0x10" in argv:
+                        output = log.hex(" ")
+                    elif "--desc" in argv and log is not None:
+                        output = sense_hex(bytes.fromhex("72 00 00 00 00 00 00 12 02 06 00 00 80 00 00 00 03 02 00 00 80 04 00 00 00 00"))
+                    elif "--desc" in argv:
                         output = sense_hex(bytes([0x72, 0, 0, 0, 0, 0, 0, 0])) if idle else sense_hex(data)
                     elif "--list" in argv:
                         output = "Supported log pages log page  [0x0]:\n" + "".join(
@@ -383,6 +387,39 @@ class SelectiveScsiSsd(unittest.TestCase):
         data = fixed_sense()
         data[15] = 0x80
         return PageQueue([reply(x) for x in samples], sense=models.CommandResult(["sg_requests"], 0, sense_hex(data)))
+
+    def test_raw_current_self_test_page_resolves_only_a_correlated_zero_progress_pair(self):
+        import struct
+        sample = self.sample()
+        sample["scsi_self_test_0"]["code"]["value"] = 1
+        page = bytearray.fromhex("10 00 01 90")
+        for index in range(1, 21):
+            page += struct.pack(">HBB16x", index, 3, 16)
+        page[8:12] = struct.pack(">BBH", 32, 96, 46014)
+        for variant in ("match", "active", "wrong-hours", "wrong-page", "truncated", "malformed-later"):
+            data = bytearray(page)
+            if variant == "active":
+                data[8] |= 15
+            elif variant == "wrong-hours":
+                data[11] ^= 1
+            elif variant == "wrong-page":
+                data[0] = 0x15
+            elif variant == "truncated":
+                data.pop()
+            elif variant == "malformed-later":
+                data[-17] = 7
+            with self.subTest(variant=variant):
+                queue = self.queue([sample], log=data)
+                probe, target = linux_discovery.Probe(queue), self.target()
+                probe._enrich(target, False)
+                self.assertEqual(sum("--page=0x10" in a for a in queue.history), 1)
+                self.assertIs(target.selftest_active, False if variant == "match" else
+                              True if variant == "active" else None)
+                self.assertFalse(any("-t" in a or a[0] in ("dd", "parted") for a in queue.history))
+                if variant == "match":
+                    self.assertIn("read", {s.key for s in plan_model.build_plan(target, models.Config())})
+                elif variant != "active":
+                    self.assertIn("H-IDLE", {f.code for f in target.admission_findings})
 
     def test_unknown_sas_endpoint_establishes_native_protocol_before_selected_pages(self):
         obj = self.sample()

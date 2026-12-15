@@ -74,6 +74,11 @@ class ObservationRecovery(unittest.TestCase):
                 with self.subTest(name=name, case=case):
                     out, _, runner, _ = self.exercise(name, **case)
                     self.assertEqual(runner.seen, 1)
+                    if case.get("mode") == "mixed":
+                        self.assertEqual(out.disposition, "error-connection")
+                        self.assertFalse(out.media_failed)
+                        self.assertIn("deadline", " ".join(out.failures).lower())
+                        self.assertIn("I/O", " ".join(out.failures))
                     self.assertNotIn(out.disposition, ("pass", "pass-fast"))
                     self.assertNotIn("read", out.completed)
         for name in ("mkfs.ext4", "wipefs"):

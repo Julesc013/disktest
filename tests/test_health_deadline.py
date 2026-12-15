@@ -57,6 +57,11 @@ class HealthDeadline(unittest.TestCase):
                 self.assertEqual(len(runner.samples), expected)
                 self.assertFalse(out.internal_errors)
                 self.assertEqual(out.disposition == "interrupted", mode == "operator")
+                self.assertEqual(out.path_fault, mode == "mixed")
+                if mode == "mixed":
+                    self.assertEqual(out.disposition, "error-connection")
+                    self.assertFalse(out.media_failed)
+                    self.assertIn("I/O", " ".join(out.failures))
                 self.assertFalse(out.disposition.startswith("pass"))
                 self.assertFalse(out.final_health)
                 self.assertNotEqual(out.final_observation["state"], "current")

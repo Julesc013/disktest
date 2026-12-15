@@ -150,21 +150,24 @@ class Probe:
             return self.recovery.run(self.recovery_observation_route, args, timeout=45,
                                      display=False, announce=announce), None
         runner = self.runner
-        result = runner.run(args, timeout=45, display=False, announce=announce)
+        # The terminal index is weak. Own exactly this original until the last
+        # dispatch has verified its evidence, even after a second empty read.
+        original = runner.run(args, timeout=45, display=False, announce=announce)
+        result = original
         route = None
         guard = getattr(runner, "resume_check", None)
-        while (command_contracts.settled_empty_deadline(result) and not result.stderr.strip()
+        while (command_contracts.empty_health_route(result)
                 and guard is not None and admission.independent_diagnostic_target(device)
                 and not self.recovery.active_route and not runner.firmware_actor and not runner.internal_actor
                 and not runner.stop_reason and not runner.quit_confirmed and not self.ui.audit_failed):
             if route is None:
-                route = self.recovery.route("smart-deadline", result, repr(device.identity()),
-                    "Repeat the timed-out health read after checking the same drive. No self-test will start.")
+                route = self.recovery.route(command_contracts.empty_health_route(original), original, repr(device.identity()),
+                    "Repeat the empty health read after checking the same drive. No self-test will start.")
             try:
                 self.recovery.require_eligible(route)
                 self.ui.say(route.reason, "RECOVERY")
-                result = self.recovery.run(route, args, before_launch=guard, timeout=45, display=False,
-                                           announce=announce, repeat_reason="empty health report after supervisor deadline")
+                result = self.recovery.run(route, original.argv, before_launch=guard, timeout=45, display=False,
+                                           announce=announce, repeat_reason="settled health read returned no report")
             except dispatch.RecoveryDenied:
                 break
         return result, route
@@ -245,7 +248,7 @@ class Probe:
             args = command_builders.smart_command(selective, core=True, minimal=True,
                                                    background=0x15 in pages, sasphy=0x18 in pages)
             self.last_scsi_log_pages = list(pages)
-        result, deadline_route = self._health_report(device, args, announce)
+        result, report_route = self._health_report(device, args, announce)
         self.last_smart_result = result
         if result.returncode and self.ui.quiet_depth and not self.ui.debug and hasattr(self.runner, "remember_diagnostic"):
             self.runner.remember_diagnostic(result)
@@ -258,13 +261,13 @@ class Probe:
                 self.runner.remember_diagnostic(result, str(exc))
             self.last_smart_issues = ["smartctl response unavailable or not machine-readable: " + str(exc)]
             return {}, self.last_smart_issues
-        if deadline_route is not None:
+        if report_route is not None:
             try:
                 disk_health.validate_smart_binding(device, obj)
             except runtime_errors.CheckError as exc:
                 self.last_smart_result = None
                 raise runtime_errors.IdentityConflict("Replacement health report lacks the original drive binding") from exc
-            self.recovery.event(deadline_route, "observed", command_id=result.provenance.command_id)
+            self.recovery.event(report_route, "observed", command_id=result.provenance.command_id)
         issues = disk_health.smart_exit_bits(result.returncode)
         if selective is not None:
             obj["_disktest_scsi_selective"] = True

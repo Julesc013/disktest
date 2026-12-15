@@ -1422,7 +1422,7 @@ class EvidenceLedger:
                 category = "remediated"
             elif (remedies.intersection(("incident-read-recovery", "settled-surface-resume", "persistence-repeat",
                                          "verification-repeat", "gpt-observed"))
-                  or any(row["route"] in ("smart-deadline", "layout-observation") and row["state"] == "observed"
+                  or any((row["route"] in dispatch.HEALTH_REPEATS or row["route"] == "layout-observation") and row["state"] == "observed"
                          for row in out.recovery_events)):
                 category = "recovered"
             else:

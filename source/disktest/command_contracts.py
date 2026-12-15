@@ -425,6 +425,21 @@ def settled_empty_deadline(result):
                 and set(command_failure_causes(result)) == {"timeout"})
 
 
+def empty_health_route(result):
+    """A settled, silent observation can be missing despite a successful exit."""
+    if (result is None or result.argv[:2] != ["smartctl", "--json=o"] or result.stderr.strip()
+            or result.pause_requested or result.progress_frames_omitted or firmware_test_kind(result.argv)):
+        return ""
+    if settled_empty_deadline(result):
+        return "smart-deadline"
+    if (result.actor_state == "terminated" and result.returncode == 0 and not result.stdout.strip()
+            and not (result.timed_out or result.interrupted or result.truncated or result.skipped
+                     or result.stalled or result.stall_reason or result.stop_kind or result.stop_details
+                     or result.cleanup_causes)):
+        return "smart-empty"
+    return ""
+
+
 def exact_repeat_allowed(kind, result):
     """A deadline with partial diagnostic output might conceal another fault."""
     if kind == "persistence-repeat":

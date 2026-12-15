@@ -2715,9 +2715,13 @@ class Execution:
         if self.runner.active is None and self.runner.reader_clear_check == self.clear_readers:
             self.runner.reader_clear_check = self._previous_observer_ports[2]
 
+    def unsettled(self):
+        return (self.runner.active is not None or bool(self.runner.firmware_actor)
+                or self.runner.internal_actor is not None)
+
     def next_work(self, **state):
         proved = {key for key in self.outcome.completed if ":" not in key}
-        decision = pending_work.select(self.plan, self._stage_terminals, proved,
+        decision = pending_work.select(self.plan, self._stage_terminals, proved, active=self.unsettled(),
             host_pass=self.evidence.completed_host_pass() or self.evidence.deliberate_finish(),
             tail_needed=self.evidence.needs_tail_sample(), cleanup_only=bool(self.evidence.verification_gap), **state)
         if not self.ui.audit_failed:
@@ -2732,9 +2736,7 @@ class Execution:
         unsafe = (self.outcome.stopped_unsafe or self.outcome.internal_errors or self.ui.audit_failed
                   or runner.blocked_reason or runner.stop_reason or runner.quit_confirmed
                   or self._topology_pending or self.config.job_check != "yes")
-        decision = self.next_work(observe_only=True, active=bool(
-            runner.active is not None or runner.firmware_actor),
-            fence="unresolved authority or custody" if unsafe else "")
+        decision = self.next_work(observe_only=True, fence="unresolved authority or custody" if unsafe else "")
         if decision.action != "attempt" or decision.key != "post":
             return
         if interrupted is not None and interrupted.key not in self._stage_terminals:
@@ -2748,10 +2750,8 @@ class Execution:
         self._post_only = True
         self.outcome.final_health = {}
         begun = time.monotonic()
-        prior = self.begin_attempt(step)
         try:
-            self.run_operation(step)
-            self.accept_attempt(step, begun, prior)
+            self.attempt(step, begun)
         except (runtime_errors.CheckError, runtime_errors.Cancelled, OSError, KeyboardInterrupt) as exc:
             if getattr(exc, "stop_kind", "") in runtime_errors.TARGET_STOP_KINDS - {"thermal-stop"}:
                 self.outcome.stopped_unsafe = True
@@ -2872,42 +2872,174 @@ class Execution:
         finally:
             self.ui.control_required = former_control
 
+    def start_procedure(self):
+        # There is no recovery file or sidecar custody when file logging
+        # is off. checkpoint_session still uses the primary log guard;
+        # summary already distinguishes the absent sidecar as Off.
+        log = getattr(self.ui, "log", None)
+        self.recovery_journal = None
+        if log is not None and log.active:
+            from . import saved_settings
+            self.recovery_journal = saved_settings.RecoveryJournal(log, self.runner, self.device, self.base_config)
+        self.checkpoint_session()
+        self.preflight()
+        reviewed = {step.key: step for step in self.plan}
+        if self.base_config.surface_action in surface_work.NO_HOST:
+            firmware = self.base_config.surface_action == "smart-long"
+            for key in sorted(self.required_steps.intersection(("read", "zero", "compare"))):
+                self.evidence.shorten(key, plan_model.fast_allowed(self.device, self.base_config, self.policy))
+                self.outcome.skipped.append(key)
+                self.outcome.surface[key] = {"stage": key, "completed": 0,
+                    "reason": "SMART Long selected" if firmware else "operator skip"}
+                self.ui.event("surface.ended", self.outcome.surface[key], "debug")
+            if firmware and "long" not in reviewed:
+                self.outcome.skipped.append("long")
+                why = disk_health.selftest_skip_reason(self.device, self.base_config) or "not available in the reviewed procedure"
+                self.ui.say("SMART Long unavailable. " + why + ". Other permitted checks continue.", "WARN")
+            elif not firmware:
+                self.ui.say("Extended surface test skipped. All other authorised checks remain scheduled.")
+        if len(reviewed) != len(self.plan):
+            raise runtime_errors.SupervisionError("Duplicate approved operation identity")
+        return reviewed
+
+    def selected_step(self, decision, reviewed):
+        """Check the proposal independently and account for any omission once."""
+        if (decision.action not in ("attempt", "blocked", "not-needed") or
+                decision.key not in reviewed or decision.key in self._stage_terminals):
+            raise runtime_errors.SupervisionError("Unresolved or inconsistent work selection: " + str(decision))
+        step = reviewed[decision.key]
+        completion_checks.verify_selection(decision, step, reviewed, self._stage_terminals,
+            self.outcome.completed, self._diagnostic_scope, step.key != "remove" or self.evidence.current_post(),
+            cleanup_only=bool(self.evidence.verification_gap))
+        if (decision.action == "not-needed" and step.key == "tail"
+                and step.condition == "settled-shortening" and not self.evidence.needs_tail_sample()):
+            self.record_stage_terminal(step, "NOT NEEDED", reason="No eligible settled shortening")
+            return None
+        if decision.action == "not-needed":
+            if not (step.key == "long" and step.condition == "host-coverage-incomplete"
+                    and (self.evidence.completed_host_pass() or self.evidence.deliberate_finish())):
+                raise runtime_errors.SupervisionError("Unsupported omission of an approved operation")
+            reason = ("A complete host pass satisfies the conditional fallback" if self.evidence.completed_host_pass()
+                      else "The operator deliberately shortened the surface test")
+            self.record_stage_terminal(step, "NOT NEEDED", reason=reason)
+            self.ui.text("Extended self-test not needed: " + reason + ".", role="secondary")
+            return None
+        if decision.action == "blocked":
+            reason = "Blocked by " + ", ".join(decision.reasons)
+            self.record_stage_terminal(step, "NOT RUN", reason=reason)
+            self.outcome.skipped.append(step.key)
+            self.ui.say("Not run: " + reason, "WARN")
+            return None
+        if step.condition == "settled-shortening":
+            if step.key != "tail" or not self.evidence.needs_tail_sample():
+                raise runtime_errors.AuthorityConflict("Conditional tail sample lacks a settled shortening")
+            prefix = ("Zero write did not start." if self.evidence.shortened_zero == "not-started"
+                      else "Partial overwrite persisted.")
+            self.ui.say(prefix + " Running the reviewed final sample and comparison.")
+        elif step.condition:
+            if step.key != "long" or step.condition != "host-coverage-incomplete":
+                raise runtime_errors.CheckError("Unknown conditional operation; review a fresh procedure")
+            self.ui.text("No full host pass completed. Running the reviewed extended self-test fallback; missing host checks remain incomplete.", role="warning")
+        return step
+
+    def retain_shortening(self, step, stage_started, prior_layout, exc):
+        receipt = self.outcome.surface[step.key]
+        clean_stop = (receipt["reason"] in ("operator finish at checkpoint", "active time limit")
+                      and self._pending_io is None and not self.runner.active
+                      and not self.runner.firmware_actor and not self.runner.internal_actor)
+        self.evidence.shorten(step.key, plan_model.fast_allowed(self.device, self.base_config, self.policy),
+                              before_first=clean_stop)
+        self.outcome.skipped.append(step.key)
+        sampled = receipt["area"] != "full" and receipt["completed"] and receipt["reason"] == "cycle goal"
+        self.record_stage_terminal(step, "SAMPLED" if sampled else "SHORTENED", stage_started,
+                                   "Planned sample cycles complete" if sampled else str(exc))
+        if step.key == "zero":
+            self.outcome.final_state = {
+                "not-started": "Zero write did not start. " + prior_layout,
+                "partial": "Partial zero overwrite. Only recorded persisted ranges are credited.",
+                "full": "Zero-write ranges persisted across the drive. Stage completion remains unproved.",
+                "unverified": "Unverified zero-write effects. Reconcile the recorded ranges before further work.",
+            }[self.evidence.shortened_zero]
+        if not sampled:
+            self.ui.say("Surface test ended at a settled checkpoint. Remaining checks continue.")
+
+    def attempt(self, step, started):
+        """One effect handler per attempt. A terminal without proof earns no credit."""
+        if self.unsettled():
+            raise runtime_errors.SupervisionError("Cannot start an operation while a worker is unsettled")
+        prior_layout = self.outcome.final_state
+        prior_limitations = self.begin_attempt(step)
+        try:
+            self.run_operation(step)
+        except runtime_errors.OptionalTestUnavailable as exc:
+            self.record_stage_terminal(step, "UNAVAILABLE", started, str(exc))
+            self.outcome.skipped.append(step.key)
+            self.ui.say("SMART Long unavailable. " + str(exc) + ". Remaining checks continue.", "WARN")
+        except runtime_errors.SurfaceFinished as exc:
+            self.retain_shortening(step, started, prior_layout, exc)
+        except (runtime_errors.ReviewRequired, runtime_errors.CheckError) as exc:
+            if step.key == "post":
+                raise
+            if self.retain_settled_read(step, exc):
+                status = "STOPPED"
+            elif self.retain_unverified_check(step, exc) or self.continue_independent_after(step, exc):
+                status = "UNAVAILABLE"
+            else:
+                raise
+            self.record_stage_terminal(step, status, started, str(exc))
+        else:
+            self.accept_attempt(step, started, prior_limitations)
+            return True
+        return False
+
+    def close_procedure(self, procedure_finished, active_step, stage_started):
+        self.config = self.base_config
+        self.base_config._exception_activation = {}
+        if active_step is not None and active_step.key not in self._stage_terminals:
+            try:
+                self.record_stage_terminal(active_step,
+                    "INTERRUPTED" if "INTERRUPTED" in self.outcome.verdict else "STOPPED",
+                    stage_started, self.outcome.failures[-1] if self.outcome.failures else
+                    self.outcome.warnings[-1] if self.outcome.warnings else "Stage did not establish completion")
+            except (runtime_errors.CheckError, OSError, ValueError) as exc:
+                self.internal_failure(exc, "stage terminal evidence")
+        try:
+            reasons = self.outcome.failures or self.outcome.limitations or self.outcome.warnings
+            for step in self.plan:
+                if step.key not in self._stage_terminals:
+                    cause = reasons[-1] if reasons else "No validated dispatch or settlement"
+                    self.record_stage_terminal(step, "NOT RUN", reason=cause)
+            self.outcome.final_observation = self.evidence.post_receipt("post" in self._stage_attempts,
+                reasons[-1] if reasons else "Final health lacks a current attributable observation")
+            context = getattr(self.runner, "target_context", None)
+            if self.evidence.target and context and context.epoch != self.evidence.target.epoch:
+                self.outcome.stopped_unsafe = True
+                self.outcome.final_observation = {"state": "prohibited",
+                    "target_epoch": self.evidence.target.epoch, "reason": "Target instance changed after admission"}
+            if self.outcome.final_observation["state"] != "current":
+                self.outcome.final_health = {}
+            if not self.ui.audit_failed:
+                self.ui.event("health.final", self.outcome.final_observation, "debug")
+            self.outcome.verdict = self.conclude()
+        except Exception as exc:
+            self.internal_failure(exc, "assessment")
+            # An unsuccessful assessment cannot manufacture a device PASS.
+            self.outcome.verdict = "DISKTEST ERROR — INTERNAL ERROR"
+            self.outcome.disposition = "error-incomplete"
+            self.outcome.assessment = result_model.OutcomeAssessment(self.outcome.verdict,
+                tuple(self.outcome.required_missing), (), tuple(self.outcome.failures),
+                "error-incomplete", 3)
+        self.finalize_execution(procedure_finished, active_step)
+
     def _execute(self):
         active_step = None
         stage_started = None
         procedure_finished = False
         try:
-            # There is no recovery file or sidecar custody when file logging
-            # is off. checkpoint_session still uses the primary log guard;
-            # summary already distinguishes the absent sidecar as Off.
-            log = getattr(self.ui, "log", None)
-            self.recovery_journal = None
-            if log is not None and log.active:
-                from . import saved_settings
-                self.recovery_journal = saved_settings.RecoveryJournal(log, self.runner, self.device, self.base_config)
-            self.checkpoint_session()
-            self.preflight()
-            reviewed = {step.key: step for step in self.plan}
-            if self.base_config.surface_action in surface_work.NO_HOST:
-                firmware = self.base_config.surface_action == "smart-long"
-                for key in sorted(self.required_steps.intersection(("read", "zero", "compare"))):
-                    self.evidence.shorten(key, plan_model.fast_allowed(self.device, self.base_config, self.policy))
-                    self.outcome.skipped.append(key)
-                    self.outcome.surface[key] = {"stage": key, "completed": 0,
-                        "reason": "SMART Long selected" if firmware else "operator skip"}
-                    self.ui.event("surface.ended", self.outcome.surface[key], "debug")
-                if firmware and "long" not in reviewed:
-                    self.outcome.skipped.append("long")
-                    why = disk_health.selftest_skip_reason(self.device, self.base_config) or "not available in the reviewed procedure"
-                    self.ui.say("SMART Long unavailable. " + why + ". Other permitted checks continue.", "WARN")
-                elif not firmware:
-                    self.ui.say("Extended surface test skipped. All other authorised checks remain scheduled.")
-            if len(reviewed) != len(self.plan):
-                raise runtime_errors.SupervisionError("Duplicate approved operation identity")
+            reviewed = self.start_procedure()
             while True:
                 plan_model.validate_approved_plan(self.device, self.base_config, self.policy, self.plan)
-                decision = self.next_work(active=bool(self.runner.active is not None or self.runner.firmware_actor),
-                    restricted_to=self._diagnostic_scope,
+                decision = self.next_work(restricted_to=self._diagnostic_scope,
                     post_current="remove" not in reviewed or "remove" in self._stage_terminals
                         or "post" not in self._stage_terminals or self.evidence.current_post())
                 if decision.action == "assess" and self._stage_terminals == set(reviewed):
@@ -2917,81 +3049,13 @@ class Execution:
                     self.apply_amendment(delta)
                     reviewed = {step.key: step for step in self.plan}
                     continue
-                if (decision.action not in ("attempt", "blocked", "not-needed") or
-                        decision.key not in reviewed or decision.key in self._stage_terminals):
-                    raise runtime_errors.SupervisionError("Unresolved or inconsistent work selection: " + str(decision))
-                step = reviewed[decision.key]
-                completion_checks.verify_selection(decision, step, reviewed, self._stage_terminals,
-                    self.outcome.completed, self._diagnostic_scope, step.key != "remove" or self.evidence.current_post(),
-                    cleanup_only=bool(self.evidence.verification_gap))
-                if (decision.action == "not-needed" and step.key == "tail"
-                        and step.condition == "settled-shortening" and not self.evidence.needs_tail_sample()):
-                    self.record_stage_terminal(step, "NOT NEEDED", reason="No eligible settled shortening")
+                step = self.selected_step(decision, reviewed)
+                if step is None:
                     self.checkpoint_session()
                     continue
-                if decision.action == "not-needed":
-                    if not (step.key == "long" and step.condition == "host-coverage-incomplete"
-                            and (self.evidence.completed_host_pass() or self.evidence.deliberate_finish())):
-                        raise runtime_errors.SupervisionError("Unsupported omission of an approved operation")
-                    reason = ("A complete host pass satisfies the conditional fallback" if self.evidence.completed_host_pass()
-                              else "The operator deliberately shortened the surface test")
-                    self.record_stage_terminal(step, "NOT NEEDED", reason=reason)
-                    self.ui.text("Extended self-test not needed: " + reason + ".", role="secondary")
-                    self.checkpoint_session()
-                    continue
-                if decision.action == "blocked":
-                    reason = "Blocked by " + ", ".join(decision.reasons)
-                    self.record_stage_terminal(step, "NOT RUN", reason=reason)
-                    self.outcome.skipped.append(step.key)
-                    self.ui.say("Not run: " + reason, "WARN")
-                    self.checkpoint_session()
-                    continue
-                if step.condition == "settled-shortening":
-                    if step.key != "tail" or not self.evidence.needs_tail_sample():
-                        raise runtime_errors.AuthorityConflict("Conditional tail sample lacks a settled shortening")
-                    prefix = ("Zero write did not start." if self.evidence.shortened_zero == "not-started"
-                              else "Partial overwrite persisted.")
-                    self.ui.say(prefix + " Running the reviewed final sample and comparison.")
-                elif step.condition:
-                    if step.key != "long" or step.condition != "host-coverage-incomplete":
-                        raise runtime_errors.CheckError("Unknown conditional operation; review a fresh procedure")
-                    self.ui.text("No full host pass completed. Running the reviewed extended self-test fallback; missing host checks remain incomplete.", role="warning")
-                active_step = step
-                stage_started = time.monotonic()
-                prior_layout = self.outcome.final_state
-                prior_limitations = self.begin_attempt(step)
+                active_step, stage_started = step, time.monotonic()
                 try:
-                    self.run_operation(step)
-                except runtime_errors.OptionalTestUnavailable as exc:
-                    self.record_stage_terminal(step, "UNAVAILABLE", stage_started, str(exc))
-                    self.outcome.skipped.append(step.key)
-                    self.ui.say("SMART Long unavailable. " + str(exc) + ". Remaining checks continue.", "WARN")
-                    active_step = None
-                    self.checkpoint_session()
-                    continue
-                except runtime_errors.SurfaceFinished as exc:
-                    receipt = self.outcome.surface[step.key]
-                    clean_stop = (receipt["reason"] in ("operator finish at checkpoint", "active time limit")
-                                  and self._pending_io is None and not self.runner.active
-                                  and not self.runner.firmware_actor and not self.runner.internal_actor)
-                    self.evidence.shorten(step.key, plan_model.fast_allowed(self.device, self.base_config, self.policy),
-                                          before_first=clean_stop)
-                    self.outcome.skipped.append(step.key)
-                    sampled = receipt["area"] != "full" and receipt["completed"] and receipt["reason"] == "cycle goal"
-                    self.record_stage_terminal(step, "SAMPLED" if sampled else "SHORTENED", stage_started,
-                                               "Planned sample cycles complete" if sampled else str(exc))
-                    if step.key == "zero":
-                        self.outcome.final_state = {
-                            "not-started": "Zero write did not start. " + prior_layout,
-                            "partial": "Partial zero overwrite. Only recorded persisted ranges are credited.",
-                            "full": "Zero-write ranges persisted across the drive. Stage completion remains unproved.",
-                            "unverified": "Unverified zero-write effects. Reconcile the recorded ranges before further work.",
-                        }[self.evidence.shortened_zero]
-                    if not sampled:
-                        self.ui.say("Surface test ended at a settled checkpoint. Remaining checks continue.")
-                    active_step = None
-                    self.checkpoint_session()
-                    continue
+                    accepted = self.attempt(step, stage_started)
                 except runtime_errors.SkipStep as exc:
                     self.outcome.skipped.append(step.key)
                     self.finding("operator", str(exc))
@@ -3007,25 +3071,11 @@ class Execution:
                             raise runtime_errors.IdentityConflict("Scratch partition binding changed after skip; no later mutation is authorized")
                         self.flush(self.part_target() if step.key == "front" else self.target())
                         self.outcome.final_state += "; skipped worker settled with persistence barriers, but incomplete coverage is not credited"
-                    self.checkpoint_session()
-                    continue
-                except (runtime_errors.ReviewRequired, runtime_errors.CheckError) as exc:
-                    if self.retain_settled_read(step, exc):
-                        self.record_stage_terminal(step, "STOPPED", stage_started, str(exc))
-                        active_step = None
-                        self.checkpoint_session()
-                        continue
-                    if not (self.retain_unverified_check(step, exc) or self.continue_independent_after(step, exc)):
-                        raise
-                    self.record_stage_terminal(step, "UNAVAILABLE", stage_started, str(exc))
-                    active_step = None
-                    self.checkpoint_session()
-                    continue
-                self.accept_attempt(step, stage_started, prior_limitations)
+                    accepted = False
                 active_step = None
                 self.checkpoint_session()
                 self.config = self.base_config
-                if self.config.step and len(self._stage_terminals) < len(reviewed):
+                if accepted and self.config.step and len(self._stage_terminals) < len(reviewed):
                     self.boundary(step.key)
             if self.policy.profile == "inventory":
                 self.outcome.limitations += self.policy.reasons
@@ -3084,43 +3134,7 @@ class Execution:
                 self.outcome.final_state += "; internal failure during operation: partial changes possible; no rollback"
             self.internal_failure(exc)
         finally:
-            self.config = self.base_config
-            self.base_config._exception_activation = {}
-            if active_step is not None and active_step.key not in self._stage_terminals:
-                try:
-                    self.record_stage_terminal(active_step,
-                        "INTERRUPTED" if "INTERRUPTED" in self.outcome.verdict else "STOPPED",
-                        stage_started, self.outcome.failures[-1] if self.outcome.failures else
-                        self.outcome.warnings[-1] if self.outcome.warnings else "Stage did not establish completion")
-                except (runtime_errors.CheckError, OSError, ValueError) as exc:
-                    self.internal_failure(exc, "stage terminal evidence")
-            try:
-                reasons = self.outcome.failures or self.outcome.limitations or self.outcome.warnings
-                for step in self.plan:
-                    if step.key not in self._stage_terminals:
-                        cause = reasons[-1] if reasons else "No validated dispatch or settlement"
-                        self.record_stage_terminal(step, "NOT RUN", reason=cause)
-                self.outcome.final_observation = self.evidence.post_receipt("post" in self._stage_attempts,
-                    reasons[-1] if reasons else "Final health lacks a current attributable observation")
-                context = getattr(self.runner, "target_context", None)
-                if self.evidence.target and context and context.epoch != self.evidence.target.epoch:
-                    self.outcome.stopped_unsafe = True
-                    self.outcome.final_observation = {"state": "prohibited",
-                        "target_epoch": self.evidence.target.epoch, "reason": "Target instance changed after admission"}
-                if self.outcome.final_observation["state"] != "current":
-                    self.outcome.final_health = {}
-                if not self.ui.audit_failed:
-                    self.ui.event("health.final", self.outcome.final_observation, "debug")
-                self.outcome.verdict = self.conclude()
-            except Exception as exc:
-                self.internal_failure(exc, "assessment")
-                # An unsuccessful assessment cannot manufacture a device PASS.
-                self.outcome.verdict = "DISKTEST ERROR — INTERNAL ERROR"
-                self.outcome.disposition = "error-incomplete"
-                self.outcome.assessment = result_model.OutcomeAssessment(self.outcome.verdict,
-                    tuple(self.outcome.required_missing), (), tuple(self.outcome.failures),
-                    "error-incomplete", 3)
-            self.finalize_execution(procedure_finished, active_step)
+            self.close_procedure(procedure_finished, active_step, stage_started)
         return self.outcome
 
     def boundary(self, stage):

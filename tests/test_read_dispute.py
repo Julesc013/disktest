@@ -111,3 +111,48 @@ class ReadDisputeTests(unittest.TestCase):
         self.assertEqual(flow.fault_budget.regions[0].refinements, [])
         self.assertFalse(out.assessment.read_dispute)
         self.assertIn("read", out.required_missing)
+
+    def test_later_cycle_withdraws_only_the_disputed_bytes(self):
+        for mode in ("read", "compare"):
+            for cycles in (1, 2):
+                with self.subTest(mode=mode, cycles=cycles):
+                    if mode == "read":
+                        out, _, _, flow = self.run_case("S" * (cycles-1) + "FSF", surface_cycles=cycles)
+                        lo = LOCATION
+                    else:
+                        from disktest import surface_recovery
+                        from support.stage_faults import StageFaultRunner
+                        schedule = iter("S" * (cycles-1) + "FSF")
+
+                        class Relapse(StageFaultRunner):
+                            def _run(self, argv, **kwargs):
+                                native = surface_recovery.checked_extent(argv, self.device.logical)
+                                self.failed = not (native and native.mode == "compare" and not native.offset
+                                                   and next(schedule, "S") == "F")
+                                return super()._run(argv, **kwargs)
+
+                        out, _, _, flow = session("sas-hdd", runner_class=Relapse,
+                                                 surface_action="write-compare", surface_cycles=cycles)
+                        lo = 0
+                        for kind in ("write", "persist"):
+                            self.assertEqual(flow.evidence.stage_current_ranges("zero", kind), ((0, flow.device.size),))
+                        self.assertEqual(out.full_compared_bytes, 0)
+                    expected = (((0, lo),) if lo else ()) + ((lo + 4194304, flow.device.size),)
+                    for kind in {mode, "read"}:
+                        self.assertEqual(flow.evidence.stage_current_ranges(mode, kind), expected)
+                    self.assertEqual(out.surface[mode]["completed"], cycles - 1)
+                    self.assertTrue(flow.evidence.current_post())
+                    self.assertEqual(out.required_missing, [mode])
+                    self.assertEqual(out.disposition, "hold")
+                    self.assertIn("4194304 unverified bytes", out.limitations[-1])
+
+    def test_last_sector_cannot_buy_an_out_of_scope_control(self):
+        for profile, size in (("sata-ssd", 512), ("nvme-4kn", 4096)):
+            for pattern in ("F", "FSF", "*"):
+                with self.subTest(profile=profile, pattern=pattern), patch(
+                        "support.read_faults.LOCATION", 2147483648):
+                    out, runner, _, flow = self.run_case(pattern, profile)
+                    self.assertEqual(out.disposition, "hold")
+                    self.assertEqual(flow.evidence.stage_current_ranges("read", "read"), ((0, 2147483648),))
+                    self.assertEqual(runner.read_attempts[1:], [(2147483648, size)] * (4 if pattern == "F" else 3))
+                    self.assertEqual(out.assessment.read_dispute, "no-control" if pattern == "F" else "logical-block")

@@ -205,6 +205,7 @@ def result_guidance(device, config, policy, outcome, command_result=None, *, sim
     title = ("STOP — Testing stopped: target safety needs attention" if disposition == "stopped-unsafe" else
              "INCOMPLETE — Testing interrupted. Coverage is incomplete" if disposition == "interrupted" else
              "BLOCKED — Diagnostics collected. Testing is still required" if disposition == "error-diagnostics" else
+             "BLOCKED — Not qualified for release" if disposition == "blocked-requirements" else
              "DISKTEST ERROR — Not qualified for release")
     return title, reason, action
 

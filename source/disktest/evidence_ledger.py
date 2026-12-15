@@ -1191,8 +1191,33 @@ class EvidenceLedger:
             pending.append(message)
         return pending + list(self.outcome.limitations)
 
+    def _explained_restrictions(self, reviewed, missing, notices, telemetry_limits):
+        """Require positive evidence for each refusal. Never excuse lost proof."""
+        out = self.outcome
+        if (not reviewed or not self.current_post() or out.failures or out.partial_io_unknown or
+                not out.stage_results or any(f["category"] not in ("capability", "required-capability")
+                                             for f in self.open_findings())):
+            return False
+        states = {step.key: step.state for step in reviewed.operations()}
+        terminals = {row["key"]: row["status"] for row in out.stage_results}
+        if any(status not in ("COMPLETE", "NOT NEEDED", "LIMITED", "UNAVAILABLE")
+               for status in terminals.values()):
+            return False
+        for key in missing:
+            if key in terminals:
+                if terminals[key] not in ("LIMITED", "UNAVAILABLE"):
+                    return False
+            elif states.get(key) not in ("OFF", "UNSUPPORTED", "BLOCKED", "PROHIBITED"):
+                return False
+        if missing:
+            return True
+        # An arbitrary late warning cannot become a known workshop limit.
+        # Reproduce each notice from the accepted health or bound telemetry.
+        health = disk_health.compare_health(out.final_health, out.final_health)[1]
+        return bool(notices) and all(item in health or item in telemetry_limits for item in notices)
+
     def assess(self, required, profile, transfer_required=False, intended_system_pending=(),
-               diagnostics_requested=False):
+               diagnostics_requested=False, reviewed=None, telemetry_limits=()):
         self.publish_findings()
         missing = tuple(self.missing_requirements(required))
         fast = (len(missing) == 1 and self._shortened == set(missing)
@@ -1235,7 +1260,10 @@ class EvidenceLedger:
         elif self._shortened and (missing or blocking_notices or findings or out.partial_io_unknown):
             verdict, disposition = "HOLD — REQUIRED EVIDENCE OUTSTANDING", "hold"
         elif missing or blocking_notices or findings:
-            verdict, disposition = "DISKTEST ERROR — INCOMPLETE", "error-incomplete"
+            if self._explained_restrictions(reviewed, missing, blocking_notices, telemetry_limits):
+                verdict, disposition = "BLOCKED — REQUIRED EVIDENCE OR ACCEPTANCE", "blocked-requirements"
+            else:
+                verdict, disposition = "DISKTEST ERROR — INCOMPLETE", "error-incomplete"
         elif transfer_required is True:
             verdict, disposition = "STOP — LOCAL CHECKS COMPLETED", "stop-local"
         else:

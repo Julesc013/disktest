@@ -229,7 +229,7 @@ class ReleaseEvidenceGateTests(unittest.TestCase):
                 validate_cli(report, self.root, self.root, "a" * 64, "3.12")
 
     def test_wrapped_command_cannot_hide_a_writer_in_a_read_only_cli_receipt(self):
-        card = ("SYNTHETIC\nResult\n------------\nNot qualified for release\n"
+        card = ("SYNTHETIC\nResult\n------------\nBLOCKED — Not qualified for release\n"
                 "  Why: Encrypted layout preserved\n  Next: Ask the data owner\n")
         self.assertTrue(check_cli_result("encrypted-layout", 3, card))
         wrapped = "[12:34:56] CMD [SYNTHETIC] dd\n               if=/dev/zero of=/dev/SYNTHETIC\n"

@@ -80,7 +80,7 @@ Check the destination. Enter cancels the confirmation prompt. Type `APPLY` to in
 | **PASS · FAST** | The approved shorter procedure passed. Full surface coverage remains unproved. Use only for an order accepting FAST. |
 | **CANCELLED** or **INCOMPLETE** | Setup ended without approval, or a session ended before qualification. Check the retained evidence for possible effects. |
 | **DIAGNOSTICS COMPLETE** | The requested information was collected. The drive remains unqualified. |
-| **BLOCKED** | Check the stated connection, temperature interlock or diagnostic restriction. |
+| **BLOCKED** | A documented restriction or outstanding acceptance decision prevents qualification. Inspect the missing checks and next action. |
 | **HOLD** | Set the drive aside. Review the missing requirement, failed observation or outstanding effect before any retry. |
 | **FAIL** | Evidence established a drive fault. Keep it out of service. |
 | **DISKTEST ERROR** | DiskTest could not complete or deliver the requested assessment. Keep the evidence and investigate the reported cause. |

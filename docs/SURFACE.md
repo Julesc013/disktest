@@ -56,7 +56,7 @@ The first proved traversal earns its coverage while additional cycles are pendin
 | HOLD | 6 | Keep the drive aside and review the missing or adverse evidence. |
 | CANCELLED or INCOMPLETE | 130 | The operator left setup or stopped a session. Inspect any pending effects before further work. |
 | DIAGNOSTICS COMPLETE | 4 | The requested observations were collected. Read the limitations. The drive remains unqualified. |
-| BLOCKED | 3 | Check the reported path, temperature interlock or diagnostic access. No drive failure has been established by the restriction alone. |
+| BLOCKED | 3 | Check the named restriction, tool, health advisory or acceptance requirement. A blocked check cannot qualify the drive or establish a drive failure by itself. |
 | FAIL, STOP or DISKTEST ERROR | Other nonzero | Read the exact recorded disposition and next action. |
 
 Set `--surface-minimum full` to disallow FAST for this attempt. Explicit order, policy, preservation and safety restrictions still apply. A successful firmware test supplies no full host coverage. No drive may be accepted on the live preview alone.

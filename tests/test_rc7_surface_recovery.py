@@ -53,7 +53,7 @@ class ExactReplayTests(unittest.TestCase):
             def available(self, name):
                 return name != "fio" and super().available(name)
         out, runner, text, workflow = session("read-resume", runner_class=DDOnly, preserve_data=True)
-        self.assertEqual(out.disposition, "error-incomplete", text)  # Preservation leaves destructive requirements unperformed.
+        self.assertEqual(out.disposition, "blocked-requirements", text)  # Preservation leaves destructive requirements unperformed.
         self.assertIn("read", out.completed)
         self.assertNotIn("read", out.required_missing)
         ranges = self.extents(runner, workflow, "read")

@@ -89,7 +89,7 @@ class SpecialistReadTests(unittest.TestCase):
                 out, work, runner, _text = complete("sun-disk", **changes)
                 self.assertEqual(out.read_bytes, work.device.size)
                 self.assertTrue(required <= set(out.required_missing))
-                self.assertEqual(out.disposition, "error-incomplete")
+                self.assertEqual(out.disposition, "blocked-requirements")
                 assert_preserved(self, runner, out)
 
     def test_site_firmware_and_write_obligations_survive_read_cap(self):
@@ -142,7 +142,7 @@ class SpecialistReadTests(unittest.TestCase):
         self.assertEqual(out.read_bytes, 0)
         self.assertIn("read", out.required_missing)
         self.assertNotIn("long", {step.key for step in work.plan})
-        self.assertEqual(out.disposition, "error-incomplete")
+        self.assertEqual(out.disposition, "blocked-requirements")
         assert_preserved(self, runner, out)
 
     def test_direct_operation_and_payload_boundaries_reject_forbidden_work(self):

@@ -112,7 +112,7 @@ def public_verdict(disposition, schema=2):
     if schema >= 2:
         if disposition == "diagnostics-complete":
             return Verdict.DIAGNOSTICS
-        if disposition in ("error-connection", "error-thermal", "error-diagnostics"):
+        if disposition in ("error-connection", "error-thermal", "error-diagnostics", "blocked-requirements"):
             return Verdict.BLOCKED
         if disposition == "interrupted":
             return Verdict.INCOMPLETE
@@ -142,7 +142,7 @@ class Verdict(str, Enum):
 
 
 DISPOSITION_EXITS = {
-    "diagnostics-complete": 4,
+    "diagnostics-complete": 4, "blocked-requirements": 3,
     "pass": 0, "pass-fast": 5, "hold": 6, "stop-diagnostics": 4, "stop-local": 4, "inventory": 4,
     "interrupted": 130, "incomplete": 130,
     "error-incomplete": 3, "error-diagnostics": 3, "error-thermal": 3,

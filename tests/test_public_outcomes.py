@@ -41,6 +41,9 @@ class PublicOutcomeTests(unittest.TestCase):
         flow.evidence._stages.pop("front")
         self.assertEqual(flow.conclude(), "DISKTEST ERROR — INCOMPLETE")
         self.assertIn("front", outcome.required_missing)
+        outcome, _, _, flow = session("sata-ssd")
+        outcome.warnings.append("Unattributed observation")
+        self.assertEqual(flow.conclude(), "DISKTEST ERROR — INCOMPLETE")
 
     def test_old_decision_accepts_only_its_own_vocabulary(self):
         from disktest import decision_record, runtime_errors

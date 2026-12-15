@@ -26,7 +26,7 @@ def verify(record):
     if (not isinstance(disposition, str) or disposition not in result_model.DISPOSITION_EXITS
             or type(result.get("exit_code")) is not int
             or result["exit_code"] != result_model.DISPOSITION_EXITS[disposition]
-            or record["schema"] == 1 and disposition == "diagnostics-complete"
+            or record["schema"] == 1 and disposition in ("diagnostics-complete", "blocked-requirements")
             or result.get("verdict") != result_model.public_verdict(disposition, record["schema"]).value
             or card.get("verdict") != result["verdict"]):
         raise runtime_errors.CheckError("Decision, display and exit status disagree")

@@ -95,7 +95,7 @@ class EvidenceEndToEnd(unittest.TestCase):
         for scenario in ("nvme-worn", "scsi-history"):
             with self.subTest(scenario=scenario):
                 out, _r, _text, _engine = session(scenario)
-                self.assertEqual(out.verdict, "DISKTEST ERROR — INCOMPLETE")
+                self.assertEqual(out.verdict, "BLOCKED — REQUIRED EVIDENCE OR ACCEPTANCE")
                 self.assertIn("post", out.completed)
                 self.assertFalse(out.media_failed)
                 self.assertTrue(out.warnings)
@@ -120,7 +120,7 @@ class EvidenceEndToEnd(unittest.TestCase):
 
     def test_disabled_required_write_still_reads_but_cannot_pass(self):
         out, runner, _text, engine = session(step_overrides={"zero": "off"})
-        self.assertEqual(out.verdict, "DISKTEST ERROR — INCOMPLETE")
+        self.assertEqual(out.verdict, "BLOCKED — REQUIRED EVIDENCE OR ACCEPTANCE")
         self.assertEqual(out.read_bytes, engine.device.size)
         self.assertIn("zero", out.required_missing)
         self.assertFalse(any("if=/dev/zero" in a for a in runner.history))
@@ -135,7 +135,7 @@ class EvidenceEndToEnd(unittest.TestCase):
     def test_required_selftest_off_and_none_have_same_hold(self):
         for options in ({"self_test": "none"}, {"step_overrides": {"short": "off"}}):
             out, _r, _t, _e = session(**options)
-            self.assertEqual(out.verdict, "DISKTEST ERROR — INCOMPLETE")
+            self.assertEqual(out.verdict, "BLOCKED — REQUIRED EVIDENCE OR ACCEPTANCE")
             self.assertIn("short", out.required_missing)
 
     def test_explicitly_unsupported_selftest_is_not_fake_media_failure(self):
@@ -145,7 +145,7 @@ class EvidenceEndToEnd(unittest.TestCase):
 
     def test_unsupported_discard_keeps_final_health_and_required_gap(self):
         out, runner, _t, _e = session("discard-error", discard=True)
-        self.assertEqual(out.verdict, "DISKTEST ERROR — INCOMPLETE")
+        self.assertEqual(out.verdict, "BLOCKED — REQUIRED EVIDENCE OR ACCEPTANCE")
         self.assertIn("discard", out.required_missing)
         self.assertIn("post", out.completed)
         self.assertFalse(out.media_failed)

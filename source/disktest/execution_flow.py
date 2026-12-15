@@ -2331,7 +2331,9 @@ class Execution:
         assessment = self.evidence.assess(self.required_steps, self.policy.profile,
                                           transfer_required=self.policy.transfer_required,
                                           intended_system_pending=self.policy.intended_system_gaps,
-                                          diagnostics_requested=self.base_config.interactive and not self.base_config.yes)
+                                          diagnostics_requested=self.base_config.interactive and not self.base_config.yes,
+                                          reviewed=plan_model.approved_procedure(self.base_config),
+                                          telemetry_limits=self.device.telemetry_limitations)
         self.outcome.required_missing = list(assessment.required_missing)
         self.outcome.disposition = assessment.disposition
         self.outcome.assessment = assessment

@@ -100,7 +100,9 @@ class DiagnosticException084(unittest.TestCase):
                 self.assertEqual(result.full_written_bytes, device.size, ui.stream.getvalue())
                 self.assertEqual(result.persisted_bytes, device.size)
                 self.assertEqual(result.compared_bytes, constants.GIB)
-                self.assertEqual(result.verdict, "DISKTEST ERROR — INCOMPLETE")
+                expected = ("BLOCKED — REQUIRED EVIDENCE OR ACCEPTANCE" if scenario == "diagnostic-gap"
+                            else "DISKTEST ERROR — INCOMPLETE")
+                self.assertEqual(result.verdict, expected)
                 self.assertIn("short", result.required_missing)
                 self.assertTrue(result.limitations)
                 self.assertFalse(any(a[0] == "smartctl" and "-t" in a or a[0] == "blkdiscard" for a in runner.history))
@@ -122,7 +124,7 @@ class DiagnosticException084(unittest.TestCase):
         # the unique union, leaving only the initial one-MiB prefix untouched.
         self.assertEqual(result.written_bytes, device.size - constants.MIB)
         self.assertEqual(result.compared_bytes, device.size - constants.MIB)
-        self.assertEqual(result.verdict, "DISKTEST ERROR — INCOMPLETE")
+        self.assertEqual(result.verdict, "BLOCKED — REQUIRED EVIDENCE OR ACCEPTANCE")
         self.assertNotIn("short", result.completed)
         self.assertEqual(plan_model.plan_name(plan_model.derive_policy(device, config).profile, device, plan_model.build_plan(device, config)),
                          "SSD procedure - verified sample writes and full read")

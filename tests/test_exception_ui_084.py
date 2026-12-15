@@ -76,7 +76,7 @@ class ExceptionUI084Tests(unittest.TestCase):
                                 argv[0] == "smartctl" and "-t" in argv or
                                 argv[0] == "dd" and "if=/dev/zero" in argv or
                                 argv[0] == "blkdiscard") for argv in history), history)
-        self.assertEqual(outcome.verdict, "DISKTEST ERROR — INCOMPLETE")
+        self.assertEqual(outcome.verdict, "BLOCKED — REQUIRED EVIDENCE OR ACCEPTANCE")
 
     def test_unaffected_healthy_start_has_no_exception_question(self):
         code, prompts, output, executions = self.journey("sata-hdd")
@@ -145,7 +145,9 @@ class ExceptionUI084Tests(unittest.TestCase):
                 self.assertEqual(output.count("Procedure for this drive"), 1)
                 self.assertIn("Erases existing partitions and data", output)
                 self.assertIn("Missing health evidence still prevents PASS", output)
-                self.assertEqual(outcome.verdict, "DISKTEST ERROR — INCOMPLETE")
+                expected = ("BLOCKED — REQUIRED EVIDENCE OR ACCEPTANCE" if scenario == "diagnostic-gap"
+                            else "DISKTEST ERROR — INCOMPLETE")
+                self.assertEqual(outcome.verdict, expected)
                 record = self.approved_configs[0].exceptions[0]
                 self.assertEqual(record["confirmation_method"], "yes-no")
                 self.assertEqual(record["confirmation"], "yes")

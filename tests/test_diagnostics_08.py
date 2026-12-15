@@ -338,7 +338,7 @@ class ScopedAssessment08(unittest.TestCase):
         ex.resolve_finding(f, "Proven equivalent", proof)
         self.assertEqual(ex.conclude(), "DISKTEST ERROR — INCOMPLETE")
         out, runner, text, ex = session(step_overrides={"zero": "off"})
-        self.assertEqual(ex.conclude(), "DISKTEST ERROR — INCOMPLETE")
+        self.assertEqual(ex.conclude(), "BLOCKED — REQUIRED EVIDENCE OR ACCEPTANCE")
         self.assertIn("zero", out.required_missing)
 
     def test_evidenced_closed_notice_does_not_block_already_approved_detach(self):
@@ -406,7 +406,7 @@ class ScopedAssessment08(unittest.TestCase):
         out, runner, text, ex = session("sata-ssd", runner_class=NoRead)
         self.assertIn("post", out.completed)
         self.assertIn("read", out.required_missing)
-        self.assertEqual(out.verdict, "DISKTEST ERROR — INCOMPLETE")
+        self.assertEqual(out.verdict, "BLOCKED — REQUIRED EVIDENCE OR ACCEPTANCE")
         self.assertIn("continuing independent", text.lower())
 
     def test_capability_error_during_write_never_retried_or_continued(self):

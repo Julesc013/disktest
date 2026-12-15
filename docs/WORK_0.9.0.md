@@ -2,6 +2,12 @@
 
 Start with the [release checklist](../TODO.md) and [current qualification status](0.9.0/QUALIFICATION-STATUS.md). Fetch `origin/dev`, check for newer commits and preserve any unfinished work before editing. The [earlier work log](WORK_0.9.0_HISTORY.md) records the original investigations, source moves, installation changes and previous release decisions.
 
+## 15 December 2026 AEDT — Decision review and release boundary
+
+The [previous checkout](https://github.com/Julesc013/disktest/commit/106e145c721d4fc80c98c2f63c108bf8c2443d3f) passed the extended 528-case matrix, 51 scripted CLI cases, 275 transcript captures, 131 startup sessions, 19 control sessions, 147 route captures and eight packaged terminal journeys. Its scripted CLI expectations included 14 generic error outcomes. Inspection identified 13 cases with a current final health observation and an explicit restriction, missing prerequisite or workshop advisory. The [new outcome controls](../tests/test_public_outcomes.py) failed those 13 cases and kept the two refusal controls. The remaining scripted case could not obtain a trustworthy final health assessment. The new rules retain nonzero exits, missing proof and concrete guidance. No additional drive is promoted to PASS or FAIL by the display change.
+
+Re-run the integrated suite and [acceptance checks](0.9.0/rc12/ACCEPTANCE.md) against this checkout. The matrix history, eight simultaneous simulated workflows, one-job keyboard trace and firmware exclusion test are independent software checks. Physical controller timing, actual SSD self-test page contents, unattended elapsed exercises, broader operation retries and independent gate sign-off remain unverified. Keep the release route closed.
+
 ## 15 December 2026 AEDT — Firmware exclusion and repeatable workload qualification
 
 An independent full-size synthetic replay at `53c126ac` showed that the simulator had bypassed the Linux firmware exclusion check. It wrongly allowed 387 additional commands after an active self-test indication. The [paired regression](../tests/test_workshop_boundaries.py) at `02ce7202` captured this. Both adapters now call the same check. The three simulated 79-checkpoint paths and 134 focused tests passed on the correction at `5ecfd927`. The Linux predicate itself did not change. This is evidence of a simulator gap. It establishes no unsafe physical dispatch.

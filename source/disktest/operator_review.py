@@ -889,7 +889,7 @@ def edit_steps(config, device, ui, parent_label="Review"):
             reason = row.reason if row.state in ("BLOCKED", "UNSUPPORTED", "PROHIBITED") or row.reason.startswith("requires") else ""
             selection = config.step_overrides.get(row.key, "auto")
             ui.operation(index, row.state, "%s [%s: %s]" % (row.title, row.key, selection), row.required, reason)
-        ui.text("* Required evidence. Turning a required test off leaves DISKTEST ERROR — INCOMPLETE.", role="warning")
+        ui.text("* Required evidence. Turning a required test off prevents qualification.", role="warning")
         ui.menu_item(0, "Back to " + parent_label)
         choice = ui.question("Step", "0", tuple(str(n) for n in range(len(rows) + 1)) + ("done",),
             actions=(terminal_ui.UIAction("0", "Back", "0", ("done",)),) + tuple(terminal_ui.UIAction(str(index), row.title, str(index)) for index, row in enumerate(rows, 1)),

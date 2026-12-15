@@ -84,7 +84,9 @@ class FieldExtentTests(unittest.TestCase):
                             self.assertFalse(current)
                             continue
                         self.assertGreater(runner.failures, 0)
-                        self.assertEqual(out.disposition, "error-connection" if factory is MixedRead else "error-incomplete")
+                        expected = {MixedRead: "error-connection", PersistentRead: "error-incomplete",
+                                    ReadFaultRunner: "blocked-requirements", ShortRead: "blocked-requirements"}
+                        self.assertEqual(out.disposition, expected[factory])
                         if factory in (ReadFaultRunner, ShortRead):
                             self.assertIn("read", out.completed)
                             self.assertEqual(current, ((0, engine.device.size),))

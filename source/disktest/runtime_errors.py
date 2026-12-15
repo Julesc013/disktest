@@ -9,6 +9,11 @@ class CheckError(Exception):
     """A failed safety gate or operation, never permission to continue writes."""
 
 
+class DiagnosticDeadline(CheckError):
+    """An expired observation is unavailable and grants no permission."""
+    stop_kind = "timeout"
+
+
 class MediaFinding(CheckError):
     """Keep the observed values separate from their human presentation."""
     def __init__(self, facts):

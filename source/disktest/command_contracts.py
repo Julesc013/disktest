@@ -396,14 +396,20 @@ def verification_step(argv):
     return None
 
 
+def settled_empty_deadline(result):
+    """A supervisor deadline alone, without a user request or diagnostic payload."""
+    return bool(result is not None and result.actor_state == "terminated"
+                and result.returncode in (-9, -15) and result.stop_kind == "timeout" and result.timed_out
+                and not (result.stalled or result.skipped or result.cleanup_causes or result.truncated
+                         or result.stdout.strip() or result.stop_details)
+                and set(command_failure_causes(result)) == {"timeout"})
+
+
 def exact_repeat_allowed(kind, result):
     """A deadline with partial diagnostic output might conceal another fault."""
     if kind == "persistence-repeat":
         return persistence_barrier_retryable(result)
-    if (kind != "verification-repeat" or result is None or result.actor_state != "terminated"
-            or result.returncode not in (-9, -15) or result.stop_kind != "timeout" or not result.timed_out
-            or result.stalled or result.skipped or result.cleanup_causes or result.truncated
-            or result.stdout.strip() or set(command_failure_causes(result)) != {"timeout"}):
+    if kind != "verification-repeat" or not settled_empty_deadline(result):
         return False
     step = verification_step(result.argv)
     if not step or not result.argv[-1] or result.argv[-1].startswith("-"):

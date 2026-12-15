@@ -1284,7 +1284,10 @@ class EvidenceLedger:
                         if row["state"] == "resolved" for event in row.get("events", [])}
             if "incident-local-remedy" in remedies:
                 category = "remediated"
-            elif remedies.intersection(("incident-read-recovery", "settled-surface-resume", "persistence-repeat", "verification-repeat", "gpt-observed")):
+            elif (remedies.intersection(("incident-read-recovery", "settled-surface-resume", "persistence-repeat",
+                                         "verification-repeat", "gpt-observed"))
+                  or any(row["route"] == "smart-deadline" and row["state"] == "observed"
+                         for row in out.recovery_events)):
                 category = "recovered"
             else:
                 category = "clean"

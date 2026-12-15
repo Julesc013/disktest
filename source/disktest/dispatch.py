@@ -33,7 +33,7 @@ class RecoveryDenied(runtime_errors.CheckError):
 # commands. Workload replay, cooling and firmware waits have their own data
 # scope, repeat/time budgets at their owning procedure boundaries.
 RECOVERY_ROUTES = {
-    "optional-syntax": 90.0, "read-engine": None, "smart-query": 90.0,
+    "smart-deadline": 90.0, "optional-syntax": 90.0, "read-engine": None, "smart-query": 90.0,
     "scsi-activity": 30.0, "inventory-syntax": 30.0, "kernel-syntax": 45.0, "diagnostic-range": 120.0,
     "cooling": None, "existing-firmware-wait": None, "surface-resume": None,
     "independent-continuation": None, "persistence-repeat": 300.0, "verification-repeat": 300.0, "fault-observation": None, "investigation": 225.0, "setup-investigation": 225.0,
@@ -41,7 +41,7 @@ RECOVERY_ROUTES = {
 POLL_ROUTES = frozenset(("cooling", "existing-firmware-wait"))
 PAYLOAD_ROUTES = frozenset(("surface-resume",))
 EXACT_REPEATS = frozenset(("persistence-repeat", "verification-repeat"))
-REPEATED_ROUTES = PAYLOAD_ROUTES | EXACT_REPEATS
+REPEATED_ROUTES = PAYLOAD_ROUTES | EXACT_REPEATS | {"smart-deadline"}
 
 
 @dataclass

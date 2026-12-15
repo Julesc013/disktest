@@ -259,6 +259,15 @@ class RecoveryController:
             self.runner.terminal_observation(original, target)
         else:
             validate_recovery_command(argv)
+            if route.kind == "smart-deadline":
+                target = self.runner.target_context
+                original = self.runner._terminal_sources.get(route.original_command)
+                if (target is None or target.epoch != route.target_epoch or before_launch is None
+                        or not command_contracts.settled_empty_deadline(original) or original.stderr.strip()
+                        or original.argv != list(argv) or original.argv[:2] != ["smartctl", "--json=o"]
+                        or original.argv[-1] != target.path):
+                    raise runtime_errors.CheckError("Health recovery requires the identical settled read and a fresh target check")
+                self.runner.terminal_observation(original, target)
         self.require_eligible(route)
         asking = route.decision is None and self.config.recovery == "ask"
         if before_launch is not None:

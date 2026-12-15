@@ -30,6 +30,14 @@ from . import storage_state
 from . import value_parsing
 
 
+def incomplete_diagnostic(result, message):
+    if result.timed_out and getattr(result, "stop_kind", "") == "timeout":
+        error = runtime_errors.DiagnosticDeadline("Diagnostic deadline exceeded. " + message)
+        error.command_result = result
+        return error
+    return runtime_errors.Cancelled(message)
+
+
 class Probe:
     def __init__(self, runner, ui=None):
         self.runner = runner
@@ -83,7 +91,7 @@ class Probe:
                 with self.ui.inspection():
                     return self._smart(device, announce=announce)
             return self._smart(device, announce=announce)
-        except runtime_errors.Cancelled:
+        except (runtime_errors.Cancelled, runtime_errors.DiagnosticDeadline):
             # The captured SMART response remains in Runner observations, but
             # an interrupted required activity query cannot leave a reusable
             # 'current' health/idle snapshot on Probe.
@@ -126,7 +134,7 @@ class Probe:
             argv = ["sg_logs", "--readonly", "--page=0x%02x" % page, target.path]
             result = self.runner.run(argv, timeout=30, display=False, announce=announce)
             if result.interrupted or result.timed_out or result.returncode < 0:
-                raise runtime_errors.Cancelled("Selected SCSI log page did not complete")
+                raise incomplete_diagnostic(result, "Selected SCSI log page did not complete")
             supplementary.append(self.runner.observation_record(result))
             try:
                 selected = health_observation.scsi_selected_log_metrics(page, result)
@@ -135,6 +143,31 @@ class Probe:
             metrics.update(selected)
             obj["_disktest_scsi_metrics"] = dict(metrics)
         return ""
+
+    def _health_report(self, device, args, announce):
+        """Repeat only an empty primary report within existing live custody."""
+        if self.recovery_observation_route is not None:
+            return self.recovery.run(self.recovery_observation_route, args, timeout=45,
+                                     display=False, announce=announce), None
+        runner = self.runner
+        result = runner.run(args, timeout=45, display=False, announce=announce)
+        route = None
+        guard = getattr(runner, "resume_check", None)
+        while (command_contracts.settled_empty_deadline(result) and not result.stderr.strip()
+                and guard is not None and admission.independent_diagnostic_target(device)
+                and not self.recovery.active_route and not runner.firmware_actor and not runner.internal_actor
+                and not runner.stop_reason and not runner.quit_confirmed and not self.ui.audit_failed):
+            if route is None:
+                route = self.recovery.route("smart-deadline", result, repr(device.identity()),
+                    "Repeat the timed-out health read after checking the same drive. No self-test will start.")
+            try:
+                self.recovery.require_eligible(route)
+                self.ui.say(route.reason, "RECOVERY")
+                result = self.recovery.run(route, args, before_launch=guard, timeout=45, display=False,
+                                           announce=announce, repeat_reason="empty health report after supervisor deadline")
+            except dispatch.RecoveryDenied:
+                break
+        return result, route
 
     def _smart(self, device, announce=True):
         if hasattr(self.runner, "set_target_context"):
@@ -170,7 +203,7 @@ class Probe:
             identity_args = ["smartctl", "--json=o", "-i", device.path]
             identity = self.runner.run(identity_args, timeout=45, display=False, announce=announce)
             if identity.interrupted or identity.timed_out or identity.returncode < 0:
-                raise runtime_errors.Cancelled("Native protocol identity observation did not complete")
+                raise incomplete_diagnostic(identity, "Native protocol identity observation did not complete")
             supplementary.append(self.runner.observation_record(identity))
             identity_obj = {}
             try:
@@ -199,7 +232,7 @@ class Probe:
                 listed = self.runner.run(["sg_logs", "--readonly", "--list", selective.path],
                                          timeout=30, display=False, announce=announce)
                 if listed.interrupted or listed.timed_out or listed.returncode < 0:
-                    raise runtime_errors.Cancelled("SCSI supported-page observation did not complete")
+                    raise incomplete_diagnostic(listed, "SCSI supported-page observation did not complete")
                 supplementary.append(self.runner.observation_record(listed))
                 try:
                     pages = health_observation.scsi_supported_pages(listed)
@@ -212,14 +245,12 @@ class Probe:
             args = command_builders.smart_command(selective, core=True, minimal=True,
                                                    background=0x15 in pages, sasphy=0x18 in pages)
             self.last_scsi_log_pages = list(pages)
-        result = (self.recovery.run(self.recovery_observation_route, args, timeout=45, display=False, announce=announce)
-                  if self.recovery_observation_route is not None else
-                  self.runner.run(args, timeout=45, display=False, announce=announce))
+        result, deadline_route = self._health_report(device, args, announce)
         self.last_smart_result = result
         if result.returncode and self.ui.quiet_depth and not self.ui.debug and hasattr(self.runner, "remember_diagnostic"):
             self.runner.remember_diagnostic(result)
         if result.interrupted or result.timed_out or result.returncode < 0:
-            raise runtime_errors.Cancelled("SMART query interrupted, killed or deadline exceeded; stale or partial output is not valid evidence")
+            raise incomplete_diagnostic(result, "SMART query did not complete. Stale or partial output cannot establish health.")
         try:
             obj = disk_health.smart_response(result)
         except runtime_errors.CheckError as exc:
@@ -227,6 +258,13 @@ class Probe:
                 self.runner.remember_diagnostic(result, str(exc))
             self.last_smart_issues = ["smartctl response unavailable or not machine-readable: " + str(exc)]
             return {}, self.last_smart_issues
+        if deadline_route is not None:
+            try:
+                disk_health.validate_smart_binding(device, obj)
+            except runtime_errors.CheckError as exc:
+                self.last_smart_result = None
+                raise runtime_errors.IdentityConflict("Replacement health report lacks the original drive binding") from exc
+            self.recovery.event(deadline_route, "observed", command_id=result.provenance.command_id)
         issues = disk_health.smart_exit_bits(result.returncode)
         if selective is not None:
             obj["_disktest_scsi_selective"] = True
@@ -319,7 +357,7 @@ class Probe:
                 "Collect the supported narrower read-only SMART query; original command and required evidence remain recorded.")
             alternative = self.recovery.run(route, core_args, timeout=45, display=False, announce=announce)
             if alternative.interrupted or alternative.timed_out or alternative.returncode < 0:
-                raise runtime_errors.Cancelled("Core SMART query did not complete; no testing can be approved")
+                raise incomplete_diagnostic(alternative, "Core SMART query did not complete; no testing can be approved")
             attempt = admission.diagnostic_attempt(comparison_target, None, alternative)
             self.last_smart_query["attempts"].append(attempt)
             core = None
@@ -343,7 +381,7 @@ class Probe:
                     trace_args = args[:-1] + ["-r", "scsiioctl,2", args[-1]]
                     trace = self.recovery.run(route, trace_args, timeout=45, display=False, announce=announce)
                     if trace.interrupted or trace.timed_out or trace.returncode < 0:
-                        raise runtime_errors.Cancelled("Expanded SCSI diagnostic did not complete; no testing can be approved")
+                        raise incomplete_diagnostic(trace, "Expanded SCSI diagnostic did not complete; no testing can be approved")
                     trace_attempt = admission.diagnostic_attempt(comparison_target, None, trace)
                     self.last_smart_query["attempts"].append(trace_attempt)
                     traced = disk_health.smart_response(trace)
@@ -386,7 +424,7 @@ class Probe:
                         issues.append("Selective SCSI diagnostic not admitted: " + str(denied))
                     else:
                         if selected.interrupted or selected.timed_out or selected.returncode < 0:
-                            raise runtime_errors.Cancelled("Selective SCSI diagnostic did not complete")
+                            raise incomplete_diagnostic(selected, "Selective SCSI diagnostic did not complete")
                         selected_attempt = admission.diagnostic_attempt(comparison_target, None, selected)
                         self.last_smart_query["attempts"].append(selected_attempt)
                         try:
@@ -500,7 +538,7 @@ class Probe:
                                         display=False, announce=True)
                 self.last_sense_result = sense
                 if sense.interrupted or sense.timed_out or sense.returncode < 0:
-                    raise runtime_errors.Cancelled("SCSI idle-state query did not complete; no test can start")
+                    raise incomplete_diagnostic(sense, "SCSI idle-state query did not complete; no test can start")
                 observed = disk_health.scsi_activity_observation(sense)
                 observations = [dataclasses.asdict(observed)]
                 explanation = observed.summary
@@ -532,7 +570,7 @@ class Probe:
                             explanation += "; descriptor observation not admitted: " + str(exc)
                         else:
                             if alternate.interrupted or alternate.timed_out or alternate.returncode < 0:
-                                raise runtime_errors.Cancelled("SCSI descriptor activity observation did not complete")
+                                raise incomplete_diagnostic(alternate, "SCSI descriptor activity observation did not complete")
                             candidate = disk_health.scsi_activity_observation(alternate)
                             observations.append(dataclasses.asdict(candidate))
                             explanation += "; descriptor request: " + candidate.summary
@@ -984,7 +1022,7 @@ class Probe:
         result = self.runner.run(command_builders.nvme_identify_command(device, machine=True), timeout=45,
                                  display=False, announce=True)
         if result.interrupted or result.timed_out or result.returncode < 0:
-            raise runtime_errors.Cancelled("NVMe capability query did not finish; partial output is not valid evidence")
+            raise incomplete_diagnostic(result, "NVMe capability query did not finish; partial output is not valid evidence")
         try:
             if result.returncode != 0:
                 raise runtime_errors.CheckError("Native NVMe Identify Controller failed with status %s" % result.returncode)

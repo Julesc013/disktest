@@ -369,6 +369,23 @@ def _run_helper(request, args, parser, supplied, ui, record_request, explicit_lo
             ui.field("Verified records", report["records_verified"])
             ui.field("Outstanding native intents", len(report["outstanding_commands"]))
             ui.field("Outstanding local intents", len(report["outstanding_local_io"]))
+            pending = report["unreconciled_effects"]
+            ui.field("Effects without completion proof", len(pending))
+            for effect in pending[:8]:
+                span = effect["potential_range"]
+                detail = "Possible parent bytes [%d, %d)" % tuple(span) if span else "Check actual device state"
+                ui.field(effect["step"] or "Before operation", "%s, %s. %s" %
+                         (effect["effect"], effect["phase"], detail))
+            if pending:
+                ui.text("Verify custody and device state before further work. Do not replay an uncertain effect. "
+                        "Use --json for all recorded command IDs.")
+            decision = report.get("decision")
+            if decision:
+                ui.field("Saved decision", decision["decision_id"])
+                card = decision["card"]
+                ui.field("Historical result", card.get("result", card["verdict"]))
+                if card.get("why"):
+                    ui.field("Recorded reason", card["why"])
             ui.field("Historical coverage records", report["historical_coverage_records"])
             for row in report["historical_coverage"]:
                 ui.field("%s / %s" % (row["step"], row["kind"]),

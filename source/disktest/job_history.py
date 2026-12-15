@@ -16,7 +16,7 @@ import stat
 import time
 
 from . import decision_record, destinations, journal, journal_setup, log_backing, provenance, recording
-from . import history_segments, pending_work, runtime_errors, status_board, surface_work, version
+from . import history_effects, history_segments, pending_work, runtime_errors, status_board, surface_work, version
 
 
 SCHEMA = 1
@@ -978,6 +978,7 @@ def inspect_job(path, identity, *, device=None, simulated=False, include_sample=
                             raise runtime_errors.CheckError("Job creation clock is malformed")
                         header = payload
                         historical = HistoricalCoverage(header)
+                        effects = history_effects.EffectReview(header['target'])
                     elif kind == "job.open":
                         raise runtime_errors.CheckError("Job history has duplicate opening record")
                     if kind == "command.intent":
@@ -989,11 +990,16 @@ def inspect_job(path, identity, *, device=None, simulated=False, include_sample=
                             raise runtime_errors.CheckError("Job command intent arguments are invalid")
                         commands[key] = _HistoricalCommand(payload.get("target_epoch"), argv)
                         seen_commands.add(key)
+                        effects.intent(key, active_stage, argv, payload.get('target_epoch'))
                     elif kind in ("command.admitted", "command.launch", "observation.terminal", "command.settled"):
                         key = payload.get("command_id")
                         if not isinstance(key, str) or key not in commands:
                             raise runtime_errors.CheckError("Job command evidence lacks an outstanding intent")
                         commands[key].advance(kind, payload)
+                        phase = commands[key].phase
+                        if kind == "command.settled" and payload["actor_state"] in ("terminated", "not-launched"):
+                            phase = "settled"
+                        effects.advance(key, phase, payload)
                         if kind == "observation.terminal":
                             historical.observation(payload, commands)
                         elif kind == "command.settled":
@@ -1039,8 +1045,10 @@ def inspect_job(path, identity, *, device=None, simulated=False, include_sample=
                         post_proof = final_health = None
                     elif kind == "health.final":
                         final_health = payload
-                    elif kind == "stage.accepted" and payload.get("step") == "post":
-                        post_proof = payload
+                    elif kind == "stage.accepted":
+                        effects.stage(payload, historical.successful)
+                        if payload.get("step") == "post":
+                            post_proof = payload
                     elif kind in ("surface.cycle", "surface.control", "surface.ended"):
                         stage = payload.get("stage")
                         if stage not in surface_work.STAGES or type(payload.get("completed")) is not int:
@@ -1060,6 +1068,7 @@ def inspect_job(path, identity, *, device=None, simulated=False, include_sample=
                     elif kind.startswith("coverage."):
                         if kind == "coverage.accepted":
                             historical.accept(payload)
+                            effects.coverage(payload)
                             accepted += 1
                         elif kind == "coverage.invalidated":
                             historical.invalidate(payload)
@@ -1112,6 +1121,8 @@ def inspect_job(path, identity, *, device=None, simulated=False, include_sample=
                     "historical_stage_terminals": stage_terminals, "active_stage": active_stage,
                     "mutation_may_have_been_attempted": mutation_attempted,
                     "outstanding_commands": sorted(commands), "outstanding_local_io": sorted(local),
+                    "unreconciled_effects": list(effects.pending.values()),
+                    "effect_detail": "Historical only. Half-open possible parent ranges are conservative. Worker exit alone cannot establish persistence, metadata or firmware completion.",
                     "historical_coverage_records": accepted, "historical_coverage_event_sample": coverage_events,
                     "historical_coverage": reviewed_coverage,
                     "coverage_detail": "Half-open byte intervals. Unverified complement refers to exposed capacity, not necessarily required sample scope. Last recorded current means after recorded invalidations only, not current physical contents. Omitted interval detail remains in the original job file; never runtime credit.",

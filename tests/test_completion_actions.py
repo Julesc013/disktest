@@ -27,6 +27,23 @@ class CompletionReview(unittest.TestCase):
             self.assertNotIn(flag, new.arguments)
         self.assertEqual(vars(new).keys(), {"arguments"})
 
+    def test_explicitly_disabled_read_uses_the_single_settings_contract(self):
+        from disktest import plan_model, surface_work
+        for profile in ("hpe-hdd", "sata-ssd"):
+            with self.subTest(profile=profile):
+                _, flow, runner, _ = complete(profile, step_overrides={"read": "off"})
+                prior = list(runner.history)
+                offer = actions.live_preview(flow)
+                self.assertIsNotNone(offer)
+                delta, revised, policy, steps = offer
+                self.assertEqual(delta.run, ("read", "post"))
+                self.assertEqual(revised.step_overrides["read"], "on")
+                self.assertEqual(flow.base_config.step_overrides["read"], "off")
+                surface_work.check(revised)
+                self.assertEqual(plan_model.surface_request(flow.device, revised, policy, steps)["effective_minimum"], "full")
+                self.assertEqual(plan_model.approve_plan(flow.device, revised, policy, steps), delta.digest)
+                self.assertEqual(runner.history, prior)
+
     def test_review_blocks_uncertain_overwrite(self):
         out, flow, runner, _ = complete("sata-hdd", surface_area="key")
         self.assertEqual(actions.live_preview(flow)[0].run, ("zero", "post"))

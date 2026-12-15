@@ -68,6 +68,9 @@ class LiveJob(unittest.TestCase):
             if "Completed run" in t.text or "EXIT " in t.text:
                 self.fail("Job closed without offering remaining work: " + t.text[-720:])
         self.assertIn("Retry outstanding work", t.text[-2500:])
+        # A rendered option precedes input readiness. The original prompt
+        # must be behind the offset before waiting for the next Review.
+        t.wait("Review job [Done]:", seconds=10)
         if not options:
             self.assertIn("FAST", t.text)
         before = self.calls()
@@ -87,7 +90,7 @@ class LiveJob(unittest.TestCase):
                 t.send("yes\r")
                 t.wait("Device:", after=mark, seconds=20)
                 self.fail("Retry started another device wizard after FAST")
-            if "Continue this job" in tail and "Go" in tail:
+            if "Continue this job" in tail and "Go" in tail and "Continue [Back]:" in tail:
                 break
         else:
             self.fail("Missing continuation preview: " + t.text[-1200:])
@@ -200,7 +203,7 @@ class LiveJob(unittest.TestCase):
         self.assertEqual(index, len(self.calls()))
         chosen = len(t.text)
         t.send("g\r")
-        t.wait("Review job", after=chosen, seconds=40)
+        t.wait("Review job [Done]:", after=chosen, seconds=40)
         self.assertIn("FAST", t.text[chosen:])
         self.assertFalse(list(self.root.rglob("*.decision.json")))
         after = [argv for _, argv in self.calls()[index:]]
@@ -208,7 +211,7 @@ class LiveJob(unittest.TestCase):
         self.assertFalse(any(a[0] in ("dd", "fio", "parted", "mkfs.ext4", "e2fsck") for a in after))
         second = len(t.text)
         t.send("r\r")
-        t.wait("Go", after=second)
+        t.wait("Continue [Back]:", after=second)
         t.send("g\r")
         t.wait("Completed run", after=second, seconds=40)
         t.send("\r")
@@ -251,7 +254,7 @@ class LiveJob(unittest.TestCase):
             with self.subTest(action=key):
                 t, mark, index = self.preview()
                 t.send("b\r")
-                t.wait("Review job", after=mark)
+                t.wait("Review job [Done]:", after=mark)
                 self.assertFalse(list(self.root.rglob("*.decision.json")))
                 offset = len(t.text)
                 t.send(key + "\r")

@@ -11,7 +11,6 @@ from disktest import execution_flow, runtime_errors, simulation
 from support.workflow import complete
 
 MIB = 1024 ** 2
-SIZE = 2048 * MIB + 512
 
 
 def image(size, sector, child=None):
@@ -48,15 +47,15 @@ def image(size, sector, child=None):
 class PartitionSettlement(unittest.TestCase):
     def exercise(self, operation="mklabel", corrupt=False, extra_fault=False):
         class Delayed(simulation.SimRunner):
-            def _run(self, argv, *args, **kwargs):
-                result = super()._run(argv, *args, **kwargs)
+            def command_finished(self, result, provenance):
+                argv = result.argv
                 if operation in argv:
                     result.interrupted = result.timed_out = True
                     result.returncode = -9
                     result.stop_kind = "timeout"
                     if extra_fault:
                         result.stderr = "Input/output error"
-                return result
+                return super().command_finished(result, provenance)
         def observe(flow, expected):
             from disktest import gpt
             children = flow.runner.device.children
@@ -90,3 +89,24 @@ class PartitionSettlement(unittest.TestCase):
                 self.assertNotIn(out.disposition, ("pass", "pass-fast"))
                 self.assertFalse(any("mkpart" in a or "--rw=write" in a for a in runner.history))
                 self.assertIn("post", out.completed)
+
+    def test_primary_backup_geometry_integrity_and_exact_child(self):
+        from disktest import gpt
+        for sector in (512, 4096):
+            capacity = 128 * MIB + sector
+            for child in (None, (MIB, 32 * MIB)):
+                with self.subTest(sector=sector, child=child), image(capacity, sector, child) as file:
+                    fd = file.fileno()
+                    proof = gpt.inspect(fd, capacity, sector, child)
+                    self.assertEqual(proof["scratch"], list(child or ()))
+                    with self.assertRaises(runtime_errors.CheckError):
+                        gpt.inspect(fd, capacity, sector, (MIB, 33 * MIB))
+                    for offset in (450, 462, 510, sector+16, sector*2+3, capacity-sector-1, capacity-sector+20):
+                        original = os.pread(fd, 1, offset)
+                        os.pwrite(fd, bytes([original[0] ^ 1]), offset)
+                        with self.assertRaises(runtime_errors.CheckError):
+                            gpt.inspect(fd, capacity, sector, child)
+                        os.pwrite(fd, original, offset)
+                    file.truncate(capacity - 1)
+                    with self.assertRaises(runtime_errors.CheckError):
+                        gpt.inspect(fd, capacity, sector, child)

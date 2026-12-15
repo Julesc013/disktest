@@ -1162,6 +1162,55 @@ class Execution:
         self.check_diagnostic_health()
         return current
 
+    def observe_gpt(self, expected):
+        from . import gpt
+        target = self.target()
+        if self.runner.simulated or not target.startswith("/proc/self/fd/"):
+            raise runtime_errors.CheckError("No pinned medium to establish the GPT postcondition")
+        fd = int(target.rsplit("/", 1)[-1])
+        if fd not in self.fds or fd not in self.runner.pass_fds:
+            raise runtime_errors.IdentityConflict("Lost pinned GPT descriptor")
+        return self.runner.local_io("Verifying both GPT copies on the held drive",
+            lambda: gpt.inspect(fd, self.device.size, self.device.logical, expected), timeout=30)
+
+    def partition_effect(self, argv, expected, previous=None):
+        """A timed-out writer never supplies successful command evidence."""
+        try:
+            self.required(argv, timeout=self.config.timeout or 120)
+            return None
+        except runtime_errors.CheckError as error:
+            result = getattr(error, "command_result", None)
+            finding = next((f for f in self.outcome.findings if f["id"] == getattr(error, "finding_id", "")), None)
+            if (not result or not finding or finding["category"] != "timeout" or
+                    command_output.native_warning_lines(result) or
+                    not result.timed_out or result.stop_kind != "timeout" or result.argv != argv or
+                    result.actor_state != "terminated" or result.cleanup_causes or result.skipped or
+                    result.truncated or result.stalled or result.stderr.strip() or
+                    set(command_contracts.command_failure_causes(result)) != {"timeout"} or
+                    self.runner.active or self.runner.internal_actor or self.runner.firmware_actor or
+                    self.runner.stop_reason or self.runner.quit_confirmed or self.runner.blocked_reason or
+                    self.ui.audit_failed or self.config.recovery != "auto"):
+                raise
+            failed = self.evidence.source(result, successful=False)
+        self.ui.say("Partition command timed out. Checking both GPT copies and kernel layout before continuing.", "RECOVERY")
+        self.gate()
+        barriers = self.flush()
+        first = self.observe_gpt(expected)
+        current = self.refresh_partitions()
+        actual = [(child.start, child.size) for child in current.children]
+        if actual != ([] if expected is None else [expected]):
+            raise runtime_errors.CheckError("Kernel partition view differs from the expected GPT")
+        fresh = self.gate()
+        if fresh.children != current.children or first != self.observe_gpt(expected):
+            raise runtime_errors.CheckError("Partition layout changed during reconciliation")
+        if previous and previous["disk_id"] != first["disk_id"]:
+            raise runtime_errors.IdentityConflict("GPT disk ID changed during preparation")
+        proof = dict(first, remedy="gpt-observed", failed=failed["command_id"],
+            barriers=[item.provenance.command_id for item in barriers], generation=self.evidence.generation)
+        self.evidence.accept_gpt(finding, proof, expected)
+        self.ui.say("Both GPT copies and the kernel agree. Continuing without repeating the partition command.", "RECOVERY")
+        return proof
+
     def prepare(self):
         current = self.gate()
         for child in current.children:
@@ -1173,17 +1222,26 @@ class Execution:
         self.gate()
         start, size = command_builders.scratch_layout(self.device, self.config.scratch_bytes)
         commands = command_builders.partition_commands(self.target(), start, size)
-        self.required(commands[0], timeout=120)
+        label = self.partition_effect(commands[0], None)
         self.gate()
-        self.required(commands[1], timeout=120)
+        partition = self.partition_effect(commands[1], (start, size), label)
         current = self.refresh_partitions()
         children = [x for x in current.children if x.start == start and x.size == size]
         if len(children) != 1 or len(current.children) != 1:
             raise runtime_errors.CheckError("New partition topology/start/length differs from planned range")
+        recovered = [proof for proof in (label, partition) if proof]
+        if recovered:
+            self.gate()
+            final = self.observe_gpt((start, size))
+            if any(proof["disk_id"] != final["disk_id"] for proof in recovered):
+                raise runtime_errors.IdentityConflict("Scratch table changed after a settled deadline")
         self.partition = children[0]
         self.ui.say("Verified scratch partition %s: offset=%s length=%s" % (self.partition.path, start, size), minimum='verbose')
         self.outcome.final_state = "temporary GPT/partition exists; cleanup not yet verified"
-        self.operation_proof("prepare", "scratch-topology-verified", {"child": dataclasses.asdict(self.partition)})
+        details = {"child": dataclasses.asdict(self.partition)}
+        if recovered:
+            details["reconciled_gpt"] = recovered
+        self.operation_proof("prepare", "scratch-topology-verified", details)
 
     def surface_run(self, argv):
         """Repeat a pure local interruption from this invocation's verified prefix.

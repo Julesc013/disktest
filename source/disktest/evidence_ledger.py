@@ -67,6 +67,7 @@ class EvidenceLedger:
         self._completion_by_id = {}
         self._range_sources = set()
         self._stages = {}
+        self._gpt = {}
         self._post_values = None
         self.not_before = time.monotonic()
 
@@ -423,8 +424,41 @@ class EvidenceLedger:
             self.runner.ui.event('finding.transition', {'finding_id': record['id'], 'transition': event}, 'debug')
         return copy.deepcopy(event)
 
+    def accept_gpt(self, finding, proof, expected):
+        """Bind independent media proof to the last admitted, now settled writer."""
+        original = self.command_record(finding["evidence"])
+        effect = self._effects[-1]
+        argv = original["argv"]
+        if (finding["category"] != "timeout" or finding["step"] != "prepare" or
+                original["stop_kind"] != "timeout" or original["actor_state"] != "terminated" or
+                original["cleanup_causes"] or original["capture_truncated"] or
+                set(original["causes"]) != {"timeout"} or effect["step"] != "prepare" or
+                tuple(argv) != effect["argv"] or effect["command_id"] or
+                effect["generation"] != proof["generation"] or original["command_id"] != proof["failed"] or
+                original["provenance"]["started_monotonic"] < effect["started"] or
+                proof["scratch"] != list(expected or ()) or proof["capacity"] != self.capacity or
+                proof["sector"] != self.target.logical or len(proof["media_sha256"]) != 64 or
+                (expected is None) != ("mklabel" in argv)):
+            raise runtime_errors.CheckError("GPT proof does not match the settled metadata writer")
+        if expected and (argv[-2:] != [str(expected[0]) + "B", str(sum(expected)-1) + "B"] or "mkpart" not in argv):
+            raise runtime_errors.CheckError("GPT proof has the wrong child extent")
+        issued = original["provenance"]["finished_monotonic"]
+        commands = []
+        for identifier in proof["barriers"]:
+            record = self.source(identifier, since=issued)
+            issued = record["provenance"]["finished_monotonic"]
+            commands.append(record["argv"])
+        completion_checks.validate_barrier_commands(commands, effect["scope"], self.target)
+        self._gpt[original["command_id"]] = copy.deepcopy(proof)
+        self.resolve(finding, "Timed-out effect verified independently on the pinned medium and in kernel topology", proof)
+
     def validate_closure(self, finding, state, evidence):
         category, remedy = finding["category"], evidence.get("remedy")
+        if category == "timeout" and remedy == "gpt-observed" and state == "resolved":
+            command = self.command_record(finding["evidence"])
+            if finding["step"] != "prepare" or self._gpt.get(command["command_id"]) != evidence:
+                raise runtime_errors.CheckError("No independent GPT observation for this deadline")
+            return
         if remedy == "incident-local-remedy":
             from . import local_remedy
             local_remedy.validate_closure(self, finding, state, evidence)
@@ -1043,6 +1077,8 @@ class EvidenceLedger:
                 raise runtime_errors.CheckError("Stage completion omits its accepted native range proof")
             if key not in ("baseline", "post", "remove") and not observations:
                 raise runtime_errors.CheckError("Stage completion has no owned command observations")
+            if key == "prepare" and details.get("reconciled_gpt", []) != list(self._gpt.values()):
+                raise runtime_errors.CheckError("Preparation evidence differs from retained GPT observations")
             completion_checks.validate_stage_completion(key, sources, details, self.target)
         row = {"id": "E%04d" % (len(self._completions) + 1), "kind": "stage", "step": key,
             "predicate": predicate, "target_epoch": self.target.epoch, "limited": limited,
@@ -1178,7 +1214,7 @@ class EvidenceLedger:
                         if row["state"] == "resolved" for event in row.get("events", [])}
             if "incident-local-remedy" in remedies:
                 category = "remediated"
-            elif remedies.intersection(("incident-read-recovery", "settled-surface-resume", "persistence-repeat")):
+            elif remedies.intersection(("incident-read-recovery", "settled-surface-resume", "persistence-repeat", "gpt-observed")):
                 category = "recovered"
             else:
                 category = "clean"

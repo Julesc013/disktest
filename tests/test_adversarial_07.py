@@ -171,8 +171,11 @@ class CompletionEvidence07(unittest.TestCase):
     def test_deadline_zero_exit_is_not_complete_required_command(self):
         ex, runner, _ = execution(profile='read')
         runner.run = mock.Mock(return_value=models.CommandResult(['dd'], 0, timed_out=True))
-        with self.assertRaises(runtime_errors.Cancelled):
+        with self.assertRaises(runtime_errors.CheckError) as caught:
             ex.required(['dd', 'if=/SYNTHETIC', 'of=/dev/null', 'count=4096'])
+        self.assertNotIsInstance(caught.exception, runtime_errors.Cancelled)
+        self.assertTrue(caught.exception.command_result.timed_out)
+        self.assertEqual(ex.outcome.findings[-1]["category"], "timeout")
 
 
 class SafetyIsolation07(unittest.TestCase):

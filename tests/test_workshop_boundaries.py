@@ -24,12 +24,12 @@ class BoundaryCases(unittest.TestCase):
 
     def test_timeout_is_not_an_operator_action(self):
         class Delayed(simulation.SimRunner):
-            def _run(self, argv, *args, **kwargs):
-                result = super()._run(argv, *args, **kwargs)
+            def command_finished(self, result, provenance):
+                argv = result.argv
                 if "mklabel" in argv:
                     result.interrupted = result.timed_out = True
                     result.returncode = -9
-                return result
+                return super().command_finished(result, provenance)
         out, _, runner, _ = complete("hpe-hdd", Delayed)
         self.assertEqual(sum("mklabel" in a for a in runner.history), 1)
         self.assertFalse(any("mkpart" in a for a in runner.history))

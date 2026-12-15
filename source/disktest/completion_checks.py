@@ -208,11 +208,17 @@ def validate_stage_completion(key, sources, details, target):
     elif key == "prepare":
         child = details.get("child")
         creation = next((argv for argv in commands if Path(argv[0]).name == "parted" and "mkpart" in argv), None)
-        if (not isinstance(child, dict) or not creation or
-                type(child.get("start")) is not int or type(child.get("size")) is not int or
-                child["start"] != int(creation[-2][:-1]) or child["size"] != int(creation[-1][:-1]) - child["start"] + 1 or
+        label = any(Path(argv[0]).name == "parted" and "mklabel" in argv for argv in commands)
+        proofs = details.get("reconciled_gpt", [])
+        verified_label = any(p["scratch"] == [] for p in proofs)
+        verified_partition = next((p["scratch"] for p in proofs if p["scratch"]), None)
+        if (not isinstance(child, dict) or not (creation or verified_partition) or not (label or verified_label)
+                or bool(creation) == bool(verified_partition) or label == verified_label
+                or type(child.get("start")) is not int or type(child.get("size")) is not int or
+                [child["start"], child["size"]] != (verified_partition if verified_partition else
+                    [int(creation[-2][:-1]), int(creation[-1][:-1]) - int(creation[-2][:-1]) + 1]) or
                 not child.get("path") or not child.get("major_minor") or
-                not any("mklabel" in argv for argv in commands) or not any(Path(argv[0]).name == "udevadm" for argv in commands)):
+                not any(Path(argv[0]).name == "udevadm" for argv in commands)):
             raise runtime_errors.CheckError("Metadata creation lacks the exact observed scratch topology")
     elif key == "filesystem":
         endpoint = details.get("endpoint")

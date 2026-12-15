@@ -302,7 +302,7 @@ def review_live(flow):
     grade = flow.evidence.assess(flow.required_steps, flow.policy.profile)
     label = "FAST eligible" if grade.disposition == "pass-fast" else "Full proof pending"
     flow.checkpoint_session(stage="review")
-    flow.ui.event("procedure.review", {"revision": flow.revision, "eligibility": label,
+    ui.event("procedure.review", {"revision": flow.revision, "eligibility": label,
                   "missing": list(delta.run)}, "debug")
     while True:
         ui.field("Open job", label + " • full read outstanding • no decision committed")

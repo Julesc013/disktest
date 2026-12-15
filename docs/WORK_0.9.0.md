@@ -1,5 +1,13 @@
 # DiskTest 0.9.0 development and crash-recovery checkpoint
 
+## 16 December 2026 AEDT — Investigate the first contradiction
+
+Resume at [the corrected runtime](https://github.com/Julesc013/disktest/commit/d714aca508a12729592a95e843ef98505ffa0902) and check the exact integrated dev SHA before further work. The [prior run](https://github.com/Julesc013/disktest/actions/runs/49664862428) rejected the partition refresh behaviour on several Python versions. The diagnostic exception controls reproduced it locally. The [new paired test](https://github.com/Julesc013/disktest/commit/6f91287895523213ef4074f95112938b7fc13ebb) and existing host and UI controls passed with a shared authority check. Independent rechecks confirmed no work following a new diagnostic, withdrawn permission or incomplete evidence. The unchanged explicitly authorised host work finished. Missing mandatory final health still prevents qualification. Use the per-test settings isolation in tests/run_suite_08.py for the wider run. Direct unittest runs sharing prior settings encountered an extra prompt.
+
+The [three early refusals](0.9.0/rc13/ACCEPTANCE.md#initial-health-disputes) now cite actual health observations. All three retained eight missing obligations. Thirty independent reassessments with invalid evidence rejected the special classification. The [Linux adapter control](0.9.0/rc13/ACCEPTANCE.md#adapter-and-authorisation-checks) still stops before inspecting consumers. The final wording check requires the actual diagnostic excerpt and SMART access guidance. The original refusal and a changed-target control passed.
+
+RC12 remains unsuitable for acceptance. RC13 is unreleased. All nine release decisions remain open. Next run Verify on the integrated tip, then compare the approved-plan compiler against the existing dispatcher in observation-only mode as specified in [the design](0.9.0/rc13/DESIGN.md#5-replacement-sequence-and-exit-criteria). Preserve incomplete orders as unfinished. No unattended, hardware, restart or endurance approval follows from this work.
+
 ## 16 December 2026 AEDT — Preserve the cancellation screen contract
 
 The [second hosted run](https://github.com/Julesc013/disktest/actions/runs/49659725200) failed in the managed cancellation route. The revised text had lost the required statement that full readback was never established. The new regression at `30dd8079` separates sample bytes from full-read evidence. Restored the screen contract without changing a marker or crediting an incomplete read. Both focused tests passed. The source cancellation simulation returned 130 and passed the existing route validator. Verify the managed route and all jobs again on the integrated commit.

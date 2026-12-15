@@ -302,7 +302,9 @@ class OptionalDiagnosticExecutionTests(unittest.TestCase):
         for flags in ({"interrupted": True}, {"timed_out": True}):
             with self.subTest(flags=flags):
                 ex, runner, _ = self.execution([self.result(0, "unknown option -H", **flags)])
-                with self.assertRaises(runtime_errors.Cancelled):
+                # A supervisor deadline must not claim operator cancellation.
+                reason = runtime_errors.ReviewRequired if flags.get("timed_out") else runtime_errors.Cancelled
+                with self.assertRaises(reason):
                     ex.optional(["nvme", "id-ctrl", "/dev/nvme999", "-H"])
                 self.assertEqual(runner.run.call_count, 1)
         ex, runner, _ = self.execution([self.result(0, "partial output", truncated=True)])

@@ -123,3 +123,31 @@ class MixedSurfaceStop(unittest.TestCase):
                 if not truncated:
                     with self.assertRaises(runtime_errors.CheckError):
                         parser.finish()
+
+    def test_firmware_start_is_not_clearance_when_current_health_failed(self):
+        for protocol in ("sata-hdd", "sas-hdd"):
+            for status, text in ((0, ""), (64, ""), (8, ""), (16, ""), (24, ""),
+                                 (0, "SMART overall-health self-assessment test result: FAILED!")):
+                class Start(simulation.SimRunner):
+                    observed = False
+
+                    def command_finished(self, result, provenance):
+                        if result.argv[:3] == ["smartctl", "-t", "short"]:
+                            self.observed = True
+                            result.returncode = status
+                            result.stdout += text + "\n"
+                        return super().command_finished(result, provenance)
+
+                with self.subTest(protocol=protocol, status=status, text=text):
+                    out, runner, _, flow = session(protocol, runner_class=Start, surface_action="read")
+                    self.assertTrue(runner.observed)
+                    self.assertFalse(out.internal_errors)
+                    self.assertFalse(runner.firmware_actor)
+                    self.assertTrue(flow.evidence.current_post())
+                    if status & 24 or text:
+                        self.assertFalse(out.disposition.startswith("pass"))
+                        self.assertFalse(any(a[0] in ("parted", "dd", "mkfs.ext4", "wipefs")
+                                             or "--rw=write" in a for a in runner.history))
+                        self.assertTrue(flow.open_findings())
+                    else:
+                        self.assertEqual(out.disposition, "pass")

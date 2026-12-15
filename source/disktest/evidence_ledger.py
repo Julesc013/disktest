@@ -70,6 +70,7 @@ class EvidenceLedger:
         self._gpt = {}
         self._retained = {}
         self._read_disputes = {}
+        self.verification_gap = ()
         self._post_values = None
         self.not_before = time.monotonic()
 
@@ -1313,6 +1314,40 @@ class EvidenceLedger:
                 and owner.settled_read_observations(route, self.target, list(sources))
                 and self._read_digest(origin, sources) == digest and code)
 
+    def record_check_limit(self, sources, checks, child, endpoint, parent):
+        """Only a proved format and persistence followed by silent read deadlines."""
+        prepared = self._stages.get("prepare", {})
+        if (self.verification_gap or not prepared or prepared["limited"]
+                or prepared["details"].get("child") != child or not self._effects
+                or self._effects[-1]["step"] != "filesystem" or len(sources) != 3
+                or Path(sources[0].argv[0]).name not in ("mkfs.ext4", "mke2fs")
+                or sources[0].argv[-1] != endpoint or len(checks) < 2):
+            return False
+        recorded = [self.source(row, since=self.not_before) for row in sources]
+        if recorded[0]["command_id"] != self._effects[-1]["command_id"]:
+            return False
+        completion_checks.validate_barrier_commands([row.argv for row in sources[1:]],
+            {"endpoint": endpoint, "parent_endpoint": parent}, self.target)
+        ids = []
+        for result in checks:
+            if (result.argv != ["e2fsck", "-f", "-n", endpoint]
+                    or not command_contracts.exact_repeat_allowed("verification-repeat", result)):
+                return False
+            ids.append(self.source(result, successful=False, since=self.not_before)["command_id"])
+        if len(set(ids)) != len(ids) or not self._only_check_timeouts(ids):
+            return False
+        self.verification_gap = tuple(ids)
+        self.runner.ui.event("procedure.unverified", {"step": "filesystem", "checks": ids,
+            "effects": [row["command_id"] for row in recorded], "remaining": ["teardown", "post"]}, "debug")
+        return True
+
+    def _only_check_timeouts(self, ids):
+        rows = self.open_findings()
+        return (len(rows) == len(ids) and all(row["step"] == "filesystem" and row["category"] == "timeout"
+                and row["state"] == "unresolved" and row["source_observation_ids"] == [source]
+                and self.command_record(row["evidence"])["command_id"] == source
+                for row, source in zip(rows, ids)))
+
     def _start_health_restriction(self):
         """Require the actual conflicting start, settled test and current post."""
         rows = self.open_findings()
@@ -1398,6 +1433,10 @@ class EvidenceLedger:
             verdict, disposition = "HOLD — FIRMWARE RESULT REQUIRES REVIEW", "hold"
         elif out.partial_io_unknown and not (missing or blocking_notices or findings):
             verdict, disposition = "HOLD — UNRESOLVED I/O EFFECTS", "hold"
+        elif (self.verification_gap and "filesystem" in missing and not out.failures and not out.partial_io_unknown
+              and self._only_check_timeouts(self.verification_gap) and self.current_post()
+              and "teardown" in self._stages and not self._stages["teardown"]["limited"]):
+            verdict, disposition = "BLOCKED — FILESYSTEM CHECK UNAVAILABLE", "blocked-requirements"
         elif self._shortened and (missing or blocking_notices or findings or out.partial_io_unknown):
             verdict, disposition = "HOLD — REQUIRED EVIDENCE OUTSTANDING", "hold"
         elif missing or blocking_notices or findings:

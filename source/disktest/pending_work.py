@@ -13,7 +13,7 @@ class Decision:
 
 
 def select(plan, settled, proved, *, host_pass=False, tail_needed=False, active=False, fence="",
-           observe_only=False, restricted_to=None, post_current=True):
+           observe_only=False, restricted_to=None, post_current=True, cleanup_only=False):
     """Select one reviewed obligation, keeping settlement separate from proof.
 
     The final observation follows all material operations. Removal needs
@@ -32,6 +32,8 @@ def select(plan, settled, proved, *, host_pass=False, tail_needed=False, active=
     for key, step in pending.items():
         if any(previous in pending for previous in step.after):
             continue
+        if cleanup_only and key not in ("teardown", "post"):
+            return Decision("blocked", key, ("filesystem check unavailable. Only cleanup and final health remain",))
         if restricted_to is not None and (key not in restricted_to or step.mutation):
             return Decision("blocked", key, ("health evidence restricts work to approved diagnostics",))
         if key == "tail" and step.condition == "settled-shortening" and not tail_needed:

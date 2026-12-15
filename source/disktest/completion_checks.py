@@ -108,7 +108,7 @@ def read_dispute_reason(start, size, logical, attempts):
     return "failed-validation" if trace != "FFCPC" else ""
 
 
-def verify_selection(decision, step, reviewed, settled, completed, restricted, current_post):
+def verify_selection(decision, step, reviewed, settled, completed, restricted, current_post, *, cleanup_only=False):
     """Reject an impossible proposal without choosing a replacement action."""
     pending = set(reviewed) - settled
     if (step.key not in pending or set(step.after) - settled
@@ -117,7 +117,8 @@ def verify_selection(decision, step, reviewed, settled, completed, restricted, c
             or step.key == "post" and pending - {"post", "remove"}
             or step.key == "remove" and pending - {"remove"}):
         raise runtime_errors.SupervisionError("A required earlier operation is still pending")
-    restricted_step = restricted is not None and (step.key not in restricted or step.mutation)
+    restricted_step = (restricted is not None and (step.key not in restricted or step.mutation)
+                       or cleanup_only and step.key not in ("teardown", "post"))
     missing = tuple(key for key in step.depends_on if key not in completed)
     if step.key == "remove" and ("post" not in completed or not current_post):
         missing += ("post",)

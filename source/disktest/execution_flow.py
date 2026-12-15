@@ -1222,6 +1222,10 @@ class Execution:
             try:
                 self.recovery.require_eligible(route)
             except dispatch.RecoveryDenied:
+                if (kind == "verification-repeat" and route.decision is True and route.attempts > 0
+                        and route.attempts == route.repeat_limit == len(failures) - 1
+                        and self.recovery.eligibility(route).reason_code == "repeat-limit"):
+                    failures[-1].exhausted_checks = tuple(item.command_result for item in failures)
                 raise failures[-1]
             self.ui.say(route.reason, "RECOVERY")
             if not self.runner.simulated:
@@ -2550,6 +2554,27 @@ class Execution:
         self._post_only = True
         return True
 
+    def retain_unverified_check(self, step, error):
+        """An exhausted read-only check may return to already approved cleanup."""
+        checks = getattr(error, "exhausted_checks", ())
+        runner, out = self.runner, self.outcome
+        if (step.key != "filesystem" or not checks or self.partition is None or self._topology_pending
+                or not any(row.key == "teardown" for row in self.plan) or self._diagnostic_scope is not None
+                or self.config.recovery != "auto" or out.partial_io_unknown or out.media_failed or out.path_fault
+                or out.stopped_unsafe or out.thermal_fault or out.internal_errors or out.session_failures
+                or self.ui.output_failed or self.ui.audit_failed or runner.active is not None
+                or runner.firmware_actor or runner.internal_actor or runner.stop_reason or runner.quit_confirmed
+                or runner.blocked_reason or not self.evidence.record_check_limit(self._stage_sources, checks,
+                    dataclasses.asdict(self.partition), self.part_target(), self.target())):
+            return False
+        self._pending_io = None
+        self._post_only = True
+        self.outcome.final_state = "temporary filesystem created and flushed. Verification incomplete. Cleanup pending"
+        reason = "Read-only filesystem verification timed out. Only approved cleanup and final health remain."
+        out.limitations.append(reason)
+        self.ui.say(reason, "WARN")
+        return True
+
     def continue_independent_after(self, step, error):
         """An unavailable read backend blocks its evidence, not unrelated work.
 
@@ -2694,7 +2719,7 @@ class Execution:
         proved = {key for key in self.outcome.completed if ":" not in key}
         decision = pending_work.select(self.plan, self._stage_terminals, proved,
             host_pass=self.evidence.completed_host_pass() or self.evidence.deliberate_finish(),
-            tail_needed=self.evidence.needs_tail_sample(), **state)
+            tail_needed=self.evidence.needs_tail_sample(), cleanup_only=bool(self.evidence.verification_gap), **state)
         if not self.ui.audit_failed:
             self.ui.event("procedure.selection", dataclasses.asdict(decision), "debug")
         return decision
@@ -2897,7 +2922,8 @@ class Execution:
                     raise runtime_errors.SupervisionError("Unresolved or inconsistent work selection: " + str(decision))
                 step = reviewed[decision.key]
                 completion_checks.verify_selection(decision, step, reviewed, self._stage_terminals,
-                    self.outcome.completed, self._diagnostic_scope, step.key != "remove" or self.evidence.current_post())
+                    self.outcome.completed, self._diagnostic_scope, step.key != "remove" or self.evidence.current_post(),
+                    cleanup_only=bool(self.evidence.verification_gap))
                 if (decision.action == "not-needed" and step.key == "tail"
                         and step.condition == "settled-shortening" and not self.evidence.needs_tail_sample()):
                     self.record_stage_terminal(step, "NOT NEEDED", reason="No eligible settled shortening")
@@ -2989,7 +3015,7 @@ class Execution:
                         active_step = None
                         self.checkpoint_session()
                         continue
-                    if not self.continue_independent_after(step, exc):
+                    if not (self.retain_unverified_check(step, exc) or self.continue_independent_after(step, exc)):
                         raise
                     self.record_stage_terminal(step, "UNAVAILABLE", stage_started, str(exc))
                     active_step = None

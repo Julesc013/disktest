@@ -14,6 +14,7 @@ import sys
 import tempfile
 import zipfile
 
+import native_receipt
 from validate_cli08 import EXPECTED, check_cli_result, check_history, runtime_metadata
 from build_release import adaptive_input, build_release, git
 from qualify_software083 import test_catalog
@@ -162,8 +163,7 @@ def validate_native(report, root, source_hash):
             report.get("harness_sha256") == digest(root / "tests/native_08/run_native_file_checks.py") and
             report.get("failure") is None and bool(report.get("checks")) and bool(report.get("commands")),
             "Native regular-file evidence is missing, failed or has changed inputs")
-    require(all(row["returncode"] == 0 for row in report["commands"] if row["expected_success"]),
-            "A required native command failed")
+    native_receipt.verify(report, require)
 
 
 def validate_archive(archive_path, root, version, commit):

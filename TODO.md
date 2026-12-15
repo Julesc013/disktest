@@ -23,7 +23,8 @@ Follow the [implementation sequence](docs/0.9.0/rc12/DELIVERY.md) and [acceptanc
 - [x] Complete integrated source review, qualification and the independent G1–G9 register. Rerun verification against the sealed commit before publication.
 - [x] Verify all seven public assets independently and retain the receipts.
 - [ ] Collect workshop evidence on the delivered version, including paired full and shortened results, SMART Long and linked retry.
-- [ ] Check provisional-only full-cycle redraws and strengthen the assembler’s independent native receipt completeness checks.
+- [x] Strengthen the assembler’s [native receipt completeness checks](docs/0.9.0/rc12/ACCEPTANCE.md#native-receipt-challenge) in the successor.
+- [ ] Check provisional-only full-cycle redraws.
 
 The [RC11 procedure contract](docs/0.9.0/rc11/README.md) is the historical baseline. Follow the [current checkpoint](docs/WORK_0.9.0.md) for successor work. Preserve the published RC10 input, native tooling provenance and pilot evidence. The RC10 review records apply to RC10 alone.
 

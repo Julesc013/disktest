@@ -5,6 +5,7 @@ import fcntl
 import json
 import math
 import os
+from pathlib import Path
 import re
 import stat
 import struct
@@ -64,6 +65,19 @@ def selftest_percent(obj, protocol):
     except (AttributeError, TypeError, ValueError):
         pass
     return None
+
+
+def firmware_start_health(result):
+    """Keep self-test initiation separate from concurrent smartctl health evidence."""
+    if not result.argv or Path(result.argv[0]).name != "smartctl":
+        return []
+    findings = smart_exit_bits(result.returncode & 0x18) if result.returncode >= 0 else []
+    for line in (result.stdout + "\n" + result.stderr).splitlines():
+        if re.match(r"^\s*SMART (?:overall-health self-assessment test result|Health Status)"
+                    r"\s*:\s*(?:FAIL(?:ED|ING)?|BAD|NOT OK)\b", line, re.I):
+            if "current health failure" not in findings:
+                findings.append("current health failure")
+    return findings
 
 
 def smart_exit_bits(code):

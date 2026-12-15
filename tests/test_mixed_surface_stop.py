@@ -145,7 +145,7 @@ class MixedSurfaceStop(unittest.TestCase):
                     self.assertFalse(runner.firmware_actor)
                     self.assertTrue(flow.evidence.current_post())
                     if status & 24 or text:
-                        self.assertFalse(out.disposition.startswith("pass"))
+                        self.assertEqual(out.disposition, "blocked-requirements")
                         self.assertFalse(any(a[0] in ("parted", "dd", "mkfs.ext4", "wipefs")
                                              or "--rw=write" in a for a in runner.history))
                         self.assertTrue(flow.open_findings())

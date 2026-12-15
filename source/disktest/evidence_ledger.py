@@ -1313,6 +1313,24 @@ class EvidenceLedger:
                 and owner.settled_read_observations(route, self.target, list(sources))
                 and self._read_digest(origin, sources) == digest and code)
 
+    def _start_health_restriction(self):
+        """Require the actual conflicting start, settled test and current post."""
+        rows = self.open_findings()
+        if (len(rows) != 1 or rows[0]["category"] != "firmware-start-health"
+                or self.outcome.partial_io_unknown or not self.current_post()
+                or self.outcome.failures != [rows[0]["summary"]]):
+            return False
+        problem, step = rows[0], rows[0]["step"]
+        stage = self._stages.get(step)
+        if not stage or stage["limited"] or step not in ("short", "long"):
+            return False
+        evidence = problem["evidence"]
+        record = self.command_record(evidence)
+        result = models.CommandResult(record["argv"], record["status"], evidence["stdout"], evidence["stderr"])
+        return (record["command_id"] in stage["source_observation_ids"]
+                and command_contracts.firmware_test_kind(result.argv) == step
+                and bool(disk_health.firmware_start_health(result)))
+
     def _explained_restrictions(self, reviewed, missing, notices, telemetry_limits):
         """Require positive evidence for each refusal. Never excuse lost proof."""
         out = self.outcome
@@ -1386,6 +1404,8 @@ class EvidenceLedger:
             dispute = self._only_read_dispute(missing, blocking_notices) or ""
             if dispute:
                 verdict, disposition = "HOLD — READ CAUSE UNRESOLVED", "hold"
+            elif self._start_health_restriction():
+                verdict, disposition = "BLOCKED — CURRENT FIRMWARE HEALTH WARNING", "blocked-requirements"
             elif self._explained_restrictions(reviewed, missing, blocking_notices, telemetry_limits):
                 verdict, disposition = "BLOCKED — REQUIRED EVIDENCE OR ACCEPTANCE", "blocked-requirements"
             else:

@@ -1068,6 +1068,16 @@ class Execution:
         notices = command_output.native_warning_lines(result)
         if notices:
             raise runtime_errors.ReviewRequired("Self-test start reported a warning; autonomous test may already be active: " + "; ".join(notices))
+        adverse = disk_health.firmware_start_health(result)
+        if adverse:
+            # Firmware can accept a test while warning that the drive is
+            # failing. Settle the existing test, then allow only final health.
+            message = "Self-test initiation reported " + ", ".join(adverse)
+            self.finding("firmware-start-health", message, evidence=command_contracts.command_evidence(result))
+            self.outcome.failures.append(message)
+            self._diagnostic_scope = frozenset(("post",))
+            self._post_only = True
+            self.ui.say(message + ". Waiting for the existing test. No further writes or removal.", "WARN")
         self.runner.set_firmware_actor(kind + " self-test", "start acknowledged; fresh device status pending")
         start = time.monotonic()
         seen_running = False
@@ -1873,7 +1883,12 @@ class Execution:
             if any(state is True for state in statuses):
                 raise runtime_errors.TargetStateStop("consumer-conflict", "Final observation found an active firmware test")
             if None in statuses and self.device.selftest_supported is not False:
-                raise runtime_errors.TargetStateStop("observer-unavailable", "Final firmware activity is uncertain")
+                if not self.outcome.media_failed:
+                    raise runtime_errors.TargetStateStop("observer-unavailable", "Final firmware activity is uncertain")
+                # A positive, attributable failure still stands. No later
+                # diagnostic workload, automatic removal or approval is due.
+                self.outcome.limitations.append("Final firmware activity is uncertain. Confirm idle before removal.")
+                self._post_only = True
         return obj, issues, final_source
 
     def post(self):
@@ -1886,7 +1901,7 @@ class Execution:
             obj, issues, source = self._post_sample()
             if not self._post_only:
                 self.investigate_health(obj)
-            if diagnostics_due:
+            if diagnostics_due and not self._post_only:
                 # Supplemental queries may lead to a material follow-up. Count
                 # that work before accepting the final sample, without replaying
                 # the whole diagnostic set on a refresh.

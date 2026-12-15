@@ -33,7 +33,7 @@ def select(plan, settled, proved, *, host_pass=False, tail_needed=False, active=
         if any(previous in pending for previous in step.after):
             continue
         if restricted_to is not None and (key not in restricted_to or step.mutation):
-            return Decision("blocked", key, ("confirmed media finding restricts work to approved diagnostics",))
+            return Decision("blocked", key, ("health evidence restricts work to approved diagnostics",))
         if key == "tail" and step.condition == "settled-shortening" and not tail_needed:
             return Decision("not-needed", key, ("no-settled-shortening",))
         if key == "long" and step.condition and host_pass:

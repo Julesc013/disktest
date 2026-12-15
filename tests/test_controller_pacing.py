@@ -41,6 +41,69 @@ class ControllerPacingTests(unittest.TestCase):
                      "/sys/devices/../0000:03:00.0/host1", "/sys/devices/SYNTHETIC/0000:03:00.0/sda"):
             self.assertFalse(key(SimpleNamespace(sys_path=path)))
 
+    def test_eight_jobs_serialize_partition_work_only_on_the_same_controller(self):
+        from concurrent.futures import ThreadPoolExecutor
+        from threading import Barrier, Lock
+        import time
+        from disktest import execution_flow, simulation
+        from support.workflow import environment
+
+        ready = Barrier(8, timeout=20)
+        simultaneous = Barrier(2, timeout=15)
+        guard = Lock()
+        started, counts, overlaps, tickets, leaked = set(), [0, 0], [], [], []
+
+        class Trace(simulation.SimRunner):
+            def _run(self, argv, *args, **kwargs):
+                controller = getattr(self, "controller", None)
+                if argv[0] == "parted" or argv[0] == "wipefs" and "--all" in argv:
+                    with guard:
+                        first = controller not in started
+                        started.add(controller)
+                        counts[controller] += 1
+                        overlaps.append(tuple(counts))
+                        tickets.append((self.slot, argv[0], bool(self.pass_fds)))
+                    try:
+                        if first:
+                            simultaneous.wait()
+                        time.sleep(.012)
+                        return super()._run(argv, *args, **kwargs)
+                    finally:
+                        with guard:
+                            counts[controller] -= 1
+                if argv[0] in ("dd", "fio") and self.pass_fds:
+                    leaked.append(self.slot)
+                return super()._run(argv, *args, **kwargs)
+
+        class Together(execution_flow.Execution):
+            def run_operation(self, step):
+                if step.key == "prepare":
+                    ready.wait()
+                return super().run_operation(step)
+
+        controllers = {}
+        def execute(slot):
+            device, config, runner, probe, ui = environment("hpe-hdd", Trace)
+            runner.slot, runner.controller = slot, slot // 4
+            controllers[id(device)] = runner.controller
+            flow = Together(device, config, runner, probe, ui)
+            outcome = flow.execute()
+            return outcome.disposition, outcome.required_missing, runner.pass_fds
+
+        def layout_turn(device, simulated):
+            self.assertTrue(simulated)
+            return self.turn("layout-%d" % controllers[id(device)])
+
+        with patch.object(ownership_locks, "layout_turn", layout_turn, create=True), ThreadPoolExecutor(8) as pool:
+            results = list(pool.map(execute, range(8)))
+        self.assertEqual(results, [("pass", [], [])] * 8)
+        self.assertEqual({slot for slot, command, _ in tickets if command == "parted"}, set(range(8)))
+        self.assertEqual({slot for slot, command, _ in tickets if command == "wipefs"}, set(range(8)))
+        self.assertLessEqual(max(map(max, overlaps)), 1)
+        self.assertIn((1, 1), overlaps)
+        self.assertTrue(all(held for _, _, held in tickets))
+        self.assertFalse(leaked)
+
     def test_shared_and_independent_turns_retain_fifo_order_after_cancellation(self):
         for count in (1, 2, 8, 16):
             for groups in sorted({1, 2, count}):

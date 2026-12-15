@@ -2,6 +2,10 @@
 
 Start with the [release checklist](../TODO.md) and [current qualification status](0.9.0/QUALIFICATION-STATUS.md). Fetch `origin/dev`, check for newer commits and preserve any unfinished work before editing. The [earlier work log](WORK_0.9.0_HISTORY.md) records the original investigations, source moves, installation changes and previous release decisions.
 
+## 15 December 2026 AEDT — Retain the initiating command through recovery
+
+The older [flush-failure regression](../tests/test_readability_085.py) caught the second integration failure on `90acba0c`. It reproduced independently on `338df1bd`. Sharing the attempt lifecycle had cleared the failed command before final guidance, letting an unrelated diagnostic summary take its place. Store the initiating result for the explanation while the latest observation continues to describe current activity. All 39 related methods passed. Requalify the new input and verify the actual packaged explanation. The nine source reviews and genuine long-duration trials are still outstanding.
+
 ## 15 December 2026 AEDT — Preserve simultaneous I/O faults
 
 The [75b6fc55 package](https://github.com/Julesc013/disktest/commit/75b6fc557c131b6afbd1b601937c6db25957d95a) passed the 528 workloads and 176 review cases. Injecting an I/O fault into a timed-out observer exposed a missing expectation in the refusal tests. Safe refusal alone left a generic automation error and an incomplete explanation. The three failing controls at `e0d85795` distinguish this from a clean timeout, a deliberate stop and a proven media failure. Retain both causes and the existing blocked path assessment. Rebuild and recheck the package before relying on these results. The [publication conditions](0.9.0/rc12/DELIVERY.md#software-review-delivery-and-evaluation) remain open.

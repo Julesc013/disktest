@@ -61,6 +61,7 @@ class Execution:
         self._stage_attempts = set()
         self._observation_admitted = False
         self._post_only = False
+        self._stopped_command = None
         self._rejection_facts = None
         self._diagnostic_scope = None
         self._removal_flushed = False
@@ -2648,6 +2649,9 @@ class Execution:
             self.record_stage_terminal(step, "UNAVAILABLE", begun, str(exc))
 
     def investigate_and_observe(self, interrupted, started):
+        # A later health attempt owns its own worker and result. Retain the
+        # earlier command separately for the explanation of the stop.
+        self._stopped_command = getattr(self, "last_result", None)
         self.investigate()
         try:
             self.observe_after_stop(interrupted, started)
@@ -3291,8 +3295,8 @@ class Execution:
         out.paused_seconds = getattr(self.runner, 'paused_seconds', 0.0)
         out.command_seconds = getattr(self.runner, 'command_seconds', 0.0)
         result, reason, next_action = reporting.result_guidance(
-            self.device, self.base_config, self.policy, out, getattr(self, 'last_result', None),
-            simulated=self.runner.simulated)
+            self.device, self.base_config, self.policy, out,
+            self._stopped_command or getattr(self, 'last_result', None), simulated=self.runner.simulated)
         activity = result_model.result_activity(out, self.runner, getattr(self, 'last_result', None))
         missing = [operation_catalog.OPERATION_BY_KEY[key].title if key in operation_catalog.OPERATION_BY_KEY else key
                    for key in assessment.required_missing]

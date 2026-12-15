@@ -24,6 +24,21 @@ with mock.patch.object(sys, "path", [str(ROOT / "tools")] + sys.path):
     from validate_cli08 import check_cli_result
 
 
+class NativeValidation(unittest.TestCase):
+    def test_source_binding_alone_does_not_establish_any_native_coverage(self):
+        digest = assembly.digest(ROOT / "run.py")
+        report = dict(assembly.runtime_binding(ROOT), status="passed", schema=2, source_sha256=digest,
+                      harness_sha256=assembly.digest(ROOT / "tests/native_08/run_native_file_checks.py"),
+                      python_version="3.12.0", native_executables_unchanged=True, harness_unchanged=True,
+                      source_unchanged=True, failure=None, unavailable=[])
+        for count in (1, 67):
+            with self.subTest(count=count):
+                report.update(checks=["one check"] * count, commands=[
+                    dict(expected_success=True, returncode=0, command_builder_argv=["fio", "--version"])] * count)
+                with self.assertRaises(ReceiptError):
+                    assembly.validate_native(report, ROOT, digest)
+
+
 class TestMethodReceipts(unittest.TestCase):
     def execute_case(self, case):
         return unittest.TextTestRunner(stream=io.StringIO(),

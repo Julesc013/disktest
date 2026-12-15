@@ -92,3 +92,34 @@ class MixedSurfaceStop(unittest.TestCase):
                 self.assertEqual(bool(runner.firmware_actor), action != "zero")
                 self.assertNotIn(result_model.outcome_exit(out), (0, 5, 130))
                 self.assertFalse(out.internal_errors)
+
+    def test_dd_timeout_with_other_diagnostics_never_replays(self):
+        from disktest import command_builders, models
+        device = simulation.simulated_device("sata-hdd")
+        argv = command_builders.zero_range_command(device, device.path, 0, 4194304)
+        for message in ("No data available", "Read-only file system", "unknown", "Input/output error"):
+            for timeout in (True, False):
+                with self.subTest(message=message, timeout=timeout):
+                    result = models.CommandResult(argv, -9, stderr="dd: error writing '%s': %s" % (device.path, message),
+                        actor_state="terminated", timed_out=timeout, interrupted=timeout,
+                        stop_kind="timeout" if timeout else "")
+                    self.assertFalse(surface_recovery.retryable(result, device.logical))
+
+    def test_earlier_adverse_fio_snapshot_cannot_disappear_at_materialization(self):
+        from disktest import command_output, runtime_errors
+        for field in ("error", "short_ios", "drop_ios", "total_err", "first_error"):
+            with self.subTest(field=field):
+                job = {"error": 0, "read": {"io_bytes": 512}, "write": {"io_bytes": 0}}
+                last = json.dumps({"jobs": [job]})
+                (job["read"] if field.endswith("_ios") else job)[field] = 84
+                data = json.dumps({"jobs": [job]}) + "\n" + last
+                capture = command_output.CommandOutputCapture(1024, fio_json=True)
+                capture.feed("stdout", data.encode())
+                capture.close("stdout")
+                capture.close("stderr")
+                output, _, truncated, _ = capture.materialize()
+                parser = command_output.FioJSONStream()
+                parser.feed(output)
+                if not truncated:
+                    with self.assertRaises(runtime_errors.CheckError):
+                        parser.finish()

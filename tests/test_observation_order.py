@@ -30,3 +30,17 @@ class OrderEvidence(unittest.TestCase):
             completion_checks.final_observation_order(observations, "health")
         with self.assertRaisesRegex(runtime_errors.CheckError, "absent"):
             completion_checks.final_observation_order(observations, "missing")
+
+    def test_all_admitted_smart_start_forms_invalidate_earlier_health(self):
+        from disktest import command_contracts, history_effects, recovery_control
+        for options in (["-t", "short"], ["--test", "long"], ["--test=short"], ["-t=long"]):
+            with self.subTest(options=options):
+                argv = ["smartctl"] + options + ["/dev/sdz"]
+                command_contracts.validate_command_contract(argv)
+                rows = [{"command_id": "health", "argv": ["smartctl", "-x"]},
+                        {"command_id": "start", "argv": argv}]
+                self.assertEqual(completion_checks.final_observation_order(rows, "health"), (1, 2))
+                self.assertEqual(history_effects._effect(argv), "firmware")
+                self.assertIn("firmware", command_contracts.command_transcript_policy(argv)[1])
+                with self.assertRaises(runtime_errors.CheckError):
+                    recovery_control.validate_recovery_command(argv)

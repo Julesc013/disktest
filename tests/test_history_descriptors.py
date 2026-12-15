@@ -13,7 +13,7 @@ sys.path.insert(0, sys.argv[1] + '/source')
 from disktest import engine, simulation, execution_flow
 real_pin = execution_flow.Execution.pin
 def pin(flow, path, major, write=False):
-    if sys.argv[2] == 'retries':
+    if sys.argv[2] in ('retries', 'ata-flags'):
         return path
     def receive(*args, **kwargs):
         # A read-only pipe FD represents an already verified descriptor.
@@ -27,6 +27,8 @@ class Probe(simulation.SimRunner):
     def command_finished(self, result, provenance, *args, **kwargs):
         if result.argv[:2] == ['wipefs','--all'] and result.argv[-1] == self.main:
             self.device.children, self.signatures = [], False
+        if sys.argv[2] == 'ata-flags' and result.argv[:3] == ['smartctl', '-t', 'short']:
+            result.returncode = 64
         if sys.argv[2] == 'retries' and self.attempts < 2 and 'if=/dev/zero' in result.argv:
             self.attempts += 1
             result.stdout = result.stderr = ''
@@ -85,3 +87,10 @@ class DescriptorHistory(unittest.TestCase):
         review.binding("target.unpin", dict(parent, binding_epoch="same"), "teardown")
         with self.assertRaises(runtime_errors.CheckError):
             review.intent("unknown", "zero", ["blockdev", "--flushbufs", parent["endpoint"]], "same")
+
+    def test_ata_start_status_with_only_upper_bits_still_requires_fresh_completion(self):
+        rows = self.run_case("ata-flags")
+        self.assertTrue(any(r["kind"] == "observation.terminal" and r["payload"]["status"] == 64
+                            for r in rows))
+        self.assertTrue(any(r["kind"] == "stage.accepted" and r["payload"]["step"] == "short"
+                            and r["payload"]["details"]["freshness"] for r in rows))

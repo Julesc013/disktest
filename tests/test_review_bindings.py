@@ -32,6 +32,37 @@ class ReviewedBinding(unittest.TestCase):
                 self.assertEqual(outcome.disposition == "pass", value is None)
                 self.assertFalse(outcome.internal_errors)
 
+    def test_late_classification_or_new_activity_prevents_final_pass(self):
+        from disktest import simulation
+        for failure in ("vendor", "activity", "rpm", "unknown", "clean"):
+            marker = []
+            class Final(simulation.SimRunner):
+                def telemetry(self, advance=True):
+                    post = bool(marker and advance)
+                    if post and marker[0] and failure == "activity":
+                        self.selftest_active, self.selftest_polls = True, -100
+                    obj = super().telemetry(advance)
+                    if post and marker[0]:
+                        if failure == "rpm":
+                            obj["rotation_rate"] = 5400
+                        if failure == "unknown":
+                            obj["ata_smart_data"]["self_test"].pop("status", None)
+                    if post:
+                        marker[0] += 1
+                    return obj
+            device, config, runner, probe, ui = environment("sata-hdd", Final, surface_action="read")
+            def start(event):
+                if event.kind == "stage.start" and event.as_dict()["payload"]["key"] == "post":
+                    marker.append(0)
+                    if failure == "vendor":
+                        runner.device.vendor = "EMC"
+            ui.events.add_sink(start)
+            with self.subTest(failure=failure):
+                out = execution_flow.Execution(device, config, runner, probe, ui).execute()
+                self.assertTrue(marker)
+                self.assertFalse(out.internal_errors)
+                self.assertEqual(out.disposition.startswith("pass"), failure == "clean")
+
     def test_changed_preview_values_keep_their_actual_origin(self):
         _, flow, _, _ = complete("sata-hdd", surface_action="skip", fault_write_rounds=2)
         for name in ("surface_action", "fault_write_rounds"):
@@ -65,3 +96,16 @@ class SurfaceOriginTests(RestoreFixture):
         self.assertEqual(recovered.surface_action, models.Config().surface_action)
         self.assertEqual(recovered.step_overrides, {"read": "on"})
         self.assertFalse(recovered.allow_destructive)
+
+    def test_long_firmware_request_and_long_override_supersede_incompatible_history(self):
+        from disktest import models, saved_settings
+        firmware = saved_settings.restore_recovery_settings(self.cli(surface_action="smart-long"), self.device,
+            self.record("0.9.0-rc.11", step_overrides={"short": "on", "long": "off"}))
+        self.assertEqual(firmware.step_overrides, {"short": "on"})
+        self.assertEqual(firmware.surface_action, "smart-long")
+        config = models.Config(step_overrides={"long": "off"})
+        settings.record_origin(config, "step.long", "invocation")
+        disabled = saved_settings.restore_recovery_settings(config, self.device,
+            self.record("0.9.0-rc.11", surface_action="smart-long"))
+        self.assertEqual(disabled.step_overrides, {"long": "off"})
+        self.assertNotEqual(disabled.surface_action, "smart-long")

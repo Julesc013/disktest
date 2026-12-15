@@ -10,6 +10,8 @@
 
 Read the [decision, deletion tests and migration sequence](docs/0.9.0/rc13/DESIGN.md) and [reproduction commands](docs/0.9.0/rc13/ACCEPTANCE.md). The published RC12 and its receipts are historical evidence.
 
+- [x] Exercise adverse reports at every primary SMART position in a clean SATA HDD Skip run.
+- [ ] Investigate the three early incomplete outcomes in the [expanded position sweep](docs/0.9.0/rc13/ACCEPTANCE.md#position-by-position-health-test).
 - [x] Retain both bound final reports, reject explicit current conflicts and recheck settled silent reports under existing custody and limits.
 - [x] Give normal and post-stop operation attempts one dispatch point. Verify restricted cleanup after an exhausted, proven read-only filesystem check.
 - [x] Recheck the corrected witnesses independently. Pin the prior release inputs and reopen the software gates.

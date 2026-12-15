@@ -4,6 +4,7 @@ Published release assets and validation receipts identify the exact delivered so
 
 ## 0.9.0-rc.13 · development
 
+- Check intake and partition refresh reports before another read can replace them. Preserve bound rejections at admission and stop on a competing firmware task.
 - Suspend RC12 acceptance. In a simulation, adverse evidence in the first final health report could disappear from the decision. Both FAST and FULL were affected.
 - Compare both bound reports with the baseline, keep attributable media and connection findings and show the most recent health separately.
 - Preserve the original failed health read across all authorised retries and retry a settled, silent missing report under the same live checks.

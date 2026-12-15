@@ -1,5 +1,11 @@
 # DiskTest 0.9.0 development and crash-recovery checkpoint
 
+## 16 December 2026 AEDT — Intake and topology review supersedes the first slice
+
+Do not qualify a drive from RC12. The [second sweep](0.9.0/rc13/ACCEPTANCE.md#position-by-position-health-test) also found nine false passes among 80 affected simulations on `66140b9e`. See its [Verify run](https://github.com/Julesc013/disktest/actions/runs/49659725200). A green historical result does not address a newly uncovered case. The [later runtime](https://github.com/Julesc013/disktest/commit/9952cb0cbbc8b34b972861d846341556c8960020) corrects intake, partition refresh binding, gate order and the firmware stop classification. Recheck the exact remote dev job and continue only from the latest receipt. All nine release gates remain open.
+
+Use `PYTHONPATH=source:tests:tools:. python3 -B -m unittest test_rc13_observations test_rc13_procedure`, then the [remaining checks](0.9.0/rc13/ACCEPTANCE.md). A prior local timed CLI test under overlapping full suites exceeded 15 seconds. Retain the failure, rerun under less load and preserve the original time bound. Three early incomplete outcomes still need investigation. Inspect the actual timeline before redispatch. A genuine absence of safe authority stays explicit. Preserve the outstanding controller, custody, storage, restart and physical requirements.
+
 ## 16 December 2026 AEDT — One operation runner and restricted cleanup
 
 Read the [RC13 design](0.9.0/rc13/DESIGN.md) and [acceptance and replay guide](0.9.0/rc13/ACCEPTANCE.md). RC12 is unsuitable for sign-off. The published tag and all receipts remain in place. RC13 is unreleased and the nine gates are open. No physical devices were accessed. The [first RC13 development integration](https://github.com/Julesc013/disktest/actions/runs/49655047612) passed all 23 Verify jobs on `e4ed21902564221323ebc5d28d6d2f88b4e35a09`. The later mixed-response, single-dispatch and cleanup corrections require their own Verify result. Do not count that earlier run against the new runtime.

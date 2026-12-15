@@ -74,6 +74,10 @@ RC12 had 29,868 lines after dropping blank, comment-only and docstring lines. Th
 
 On a simulated SATA SSD with Skip, measuring only `Execution.execute`, the release executed 8 operations, selected 9 times and assessed once. It rebuilt the command plan 19 times and generated 171 command rows. The corrected development input rebuilt it 20 times and generated 180 rows, with 62 simulated commands compared with 61. The extra gate protects a real boundary. Separate immutable construction from fresh checks before trying to reduce work. Counts are not elapsed-time measurements. Do not memoise the current mutable configuration or skip identity revalidation to improve them.
 
+### What the wider sweep changed
+
+The [second correction](ACCEPTANCE.md#position-by-position-health-test) adds another 26 physical lines to the application, bringing it to 35,091. The first controller replacement reduced the main method but has increased the size of its host module. The stronger conclusion is that each observer needs to deliver facts before any caller applies progression policy. Moving the loss from the last two reads to a topology refresh would still fail that requirement. Recheck every observed position after each new query route. The goal for the next slice is deletion of duplicated decision code while holding this complete set of controls fixed.
+
 ## 4. Target architecture
 
 The design below describes the intended end state. It is deliberately smaller than a workflow framework. The current catalogue remains the only list of operations. A procedure revision contains selected obligations, effects, predicates, constraints and ordered evidence dependencies. A job contains stable identity, current device instance, effect history, accepted proof, unresolved questions, cleanup obligations and a decision slot. Every transition returns to the same decision point. Display and exports have no authority to schedule or grade.

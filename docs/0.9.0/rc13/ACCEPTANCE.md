@@ -17,6 +17,21 @@ python3 -B tools/check_public_markdown.py --version 0.9.0-rc.13
 
 The selector experiment constructs all fourteen obligations in reverse presentation order. Its independent reference distinguishes prior settlement from prior proof. It considers all 16,384 binary assignments of available proof, including deliberately impossible real-world combinations. It verifies 229,376 proposals, 16,384 assessment exits, 56,320 rejected attempts with missing prerequisites and fifteen positions for suspension, lost custody, observation and restricted cleanup. It has no device execution path. It does not prove all real-world interleavings, the correctness of an adapter or the truth of the underlying hardware.
 
+## Position-by-position health test
+
+The clean synthetic SATA HDD order with extended work skipped made 20 primary SMART queries in the measured fixture. Capture the clean count, change one response at a time and exercise each of the four fault families in `test_rc13_observations.DiscoveryEvidence.test_every_health_query_in_an_eligible_order_has_consequences`. If a command is added, the test includes the new position. A native response from the wrong target is tested separately.
+
+| Injected once | Original passes out of 20 on 66140b9e | Required response |
+| --- | ---: | --- |
+| Current failed health | 2 | No PASS. Retain a bound rejection even if the next gate refuses work. |
+| Four current pending sectors | 3 | No PASS. Retain the rejection even at intake. |
+| ATA CRC count excursion | 2 | No PASS. Rising count means a path issue. A reset after intake leaves continuity uncertain. |
+| Current I/O diagnostic with an otherwise successful response | 2 | No PASS. Preserve the conflicting evidence and prevent live continuation. |
+
+The [intake and refresh witnesses](https://github.com/Julesc013/disktest/commit/94d4c80241ff81ce352e3352dc54e445a8e83ba0) and [guard refusal cases](https://github.com/Julesc013/disktest/commit/b8bb4364ad7e027a5fe444cb2d3d5d6686ceda59) are independent of the complete sweep. On the [second review input](https://github.com/Julesc013/disktest/commit/b83b97c0e30859919da04c42a1f090527b50eb69), the same four families yielded zero passes. All 40 attributable health and pending-sector failures were retained. Of the 20 CRC cases, 19 showed growth after baseline. The first-position case showed a later counter decrease. Of the 20 conflicting diagnostic cases, 17 were held, one was diagnostics-only and two still reached incomplete automation outcomes. The counter decrease also reached an incomplete outcome. All three incomplete cases remain investigation work. They are neither proved drive defects nor acceptable production behaviour.
+
+The second independent checks included 63 response cases. All 57 adverse controls withheld approval, further host work and live Retry. The six positive controls passed. Sixty cleanup records were unchanged. CLI and keyboard controls confirmed the initial rejection, the two refresh stops and an ordinary FAST followed by Retry and FULL. One additional firmware conflict was given an inconsistent status immediately before test initiation. The [last stop-kind correction](https://github.com/Julesc013/disktest/commit/9952cb0cbbc8b34b972861d846341556c8960020) preserves the refusal and identifies the active firmware task. An already changed layout can remain unverified after a new defect. Never assume cleanup succeeded from the drive grade.
+
 ## Corrective witnesses
 
 | Before correction | Expected after correction | Guard against a misleading green result |

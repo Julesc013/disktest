@@ -6,6 +6,10 @@ The [first controller slice](https://github.com/Julesc013/disktest/commit/62d938
 
 **16 December 2026 AEDT. Suspend acceptance on RC12.** Preserve both the exact delivered build and any full Debug journals. Set aside earlier passes pending review. A simulated drive produced a failing health report followed by a healthy report during the final check. RC12 printed the failure and returned PASS. This affected both FAST and FULL. It does not prove a physical drive was misclassified. RC13 is development work. This record grants no physical or release approval.
 
+## Second correction after the full report sweep
+
+**Use the later [9952cb0c runtime](https://github.com/Julesc013/disktest/commit/9952cb0cbbc8b34b972861d846341556c8960020) for further engineering checks.** After the targeted recheck passed, injecting one adverse report at every SMART position in turn uncovered earlier discovery losses on [66140b9e](https://github.com/Julesc013/disktest/commit/66140b9e143f8de7b018676b36dcffa404be2592). Nine of the 80 deliberately adverse jobs passed. That observation supersedes the narrower confidence in the first slice. The corrections now include intake, both partition refreshes and checks before starting an operation. The [expanded test](ACCEPTANCE.md#position-by-position-health-test) is part of the ordinary suite. A test-only observation can falsify the implementation without estimating the frequency on a physical controller.
+
 ## Reasons to change the design
 
 The package at `08935e5118e73eed58fedba7ead2b222895d0c62` passed the existing 51 synthetic CLI scenarios again. Eight simulated generic fixtures with Skip and FAST allowed reached first-attempt FAST. All eight corresponding FULL-required controls withheld approval. Those tests did not ask what happens when only the first of two current reports changes.

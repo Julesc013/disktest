@@ -1,0 +1,95 @@
+"""One approved workflow owns effects, remaining obligations and final observation."""
+import unittest
+from unittest.mock import patch
+
+from disktest import execution_flow, reporting, simulation
+from support.workflow import environment
+
+
+class Workflow(unittest.TestCase):
+    def run_order(self, problem="", **settings):
+        class FailedCheck(simulation.SimRunner):
+            checks = 0
+
+            def command_finished(self, result, provenance):
+                if result.argv[0] == "e2fsck":
+                    self.checks += 1
+                    if problem != "healthy":
+                        result.returncode, result.stop_kind = -15, "timeout"
+                        result.timed_out = result.interrupted = True
+                        result.stdout = result.stderr = ""
+                        if self.checks == 3:
+                            if problem == "consumer":
+                                self.device.mounts = ["/synthetic"]
+                            if problem == "target":
+                                self.device.diskseq = "OTHER"
+                            if problem == "scratch":
+                                self.device.children[0].size -= 4096
+                            if problem == "mixed":
+                                result.stderr = "Input/output error"
+                            if problem == "partial":
+                                result.stdout = "partial"
+                            if problem == "unsettled":
+                                result.cleanup_causes = [{"reason": "worker lost"}]
+                if problem == "writer" and result.argv[0] == "mkfs.ext4":
+                    result.returncode, result.stop_kind = -15, "timeout"
+                    result.timed_out = result.interrupted = True
+                    result.stdout = result.stderr = ""
+                if problem == "signature" and result.argv[:2] == ["wipefs", "--json"]:
+                    result.stdout = '{"signatures": [{"type": "gpt"}]}'
+                return super().command_finished(result, provenance)
+
+        with patch("subprocess.Popen", side_effect=AssertionError("unexpected native command")):
+            flow = execution_flow.Execution(*environment("hpe-hdd", FailedCheck, **settings))
+            out = flow.execute()
+        commands = flow.runner.history
+        wipes = [cmd[-1] for cmd in commands if cmd[:2] == ["wipefs", "--all"]]
+        self.assertEqual(sum(a[0] == "mkfs.ext4" for a in commands), 1)
+        return out, flow, wipes
+
+    def test_verification_exhaustion_rejoins_only_cleanup_and_final_health(self):
+        for surface in ("skip", "auto"):
+            with self.subTest(surface=surface):
+                out, flow, wipes = self.run_order(surface_action=surface)
+                self.assertEqual(flow.runner.checks, 3)
+                self.assertEqual(len(set(wipes)), 2)
+                self.assertEqual(len(wipes), 2)
+                self.assertIsNone(flow.partition)
+                self.assertTrue({"teardown", "post"} <= set(out.completed))
+                self.assertTrue(flow.evidence.current_post())
+                self.assertIn("filesystem", out.required_missing)
+                self.assertNotIn("filesystem", out.completed)
+                self.assertFalse(out.internal_errors or out.media_failed or out.partial_io_unknown)
+                self.assertIn(out.disposition, ("hold", "blocked-requirements"))
+                self.assertEqual(len([r for r in out.findings if r["category"] == "timeout"
+                                      and r["state"] == "unresolved"]), 3)
+                self.assertFalse(any(a[0] in ("dd", "fio", "mkfs.ext4") for a in
+                                 flow.runner.history[next(i for i, a in enumerate(flow.runner.history)
+                                                          if a[0] == "e2fsck") + 1:]))
+                self.assertEqual([r["key"] for r in out.stage_results].count("post"), 1)
+
+    def test_uncertain_or_unapproved_work_cannot_open_cleanup(self):
+        for problem, options in (("mixed", {}), ("unsettled", {}), ("target", {}), ("consumer", {}),
+                                 ("scratch", {}), ("partial", {}), ("writer", {}),
+                                 ("", {"recovery": "stop"}), ("", {"retries": 0})):
+            with self.subTest(problem=problem, options=options):
+                out, flow, wipes = self.run_order(problem, **options)
+                self.assertFalse(out.disposition.startswith("pass"))
+                self.assertEqual(wipes, [])
+                self.assertNotIn("teardown", out.completed)
+                self.assertFalse(out.internal_errors, out.internal_errors)
+
+    def test_unsuccessful_teardown_is_never_credited_or_repeated(self):
+        out, flow, wipes = self.run_order("signature")
+        self.assertEqual(len(wipes), 2)
+        self.assertNotIn("teardown", out.completed)
+        self.assertFalse(out.disposition.startswith("pass") or out.media_failed)
+        self.assertTrue(flow._topology_pending)
+
+    def test_clean_order_still_completes_every_selected_operation(self):
+        out, flow, wipes = self.run_order("healthy")
+        self.assertEqual(len(wipes), 2)
+        self.assertEqual(out.disposition, "pass")
+        self.assertTrue({"filesystem", "teardown", "read", "post"} <= set(out.completed))
+        self.assertEqual(len(out.stage_results), len(flow.plan))
+        self.assertIn("full logical read complete", reporting.readback_description(out, flow.device, flow.required_steps))

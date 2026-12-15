@@ -23,13 +23,25 @@ def inject(result, fault):
             result.cleanup_causes = ("unsettled",)
         return
     obj = json.loads(result.stdout)
-    if fault == "health":
+    if fault in ("health", "health-command", "health-identity"):
         obj["smart_status"]["passed"] = False
-        result.returncode = 8
+        result.returncode = 12 if fault == "health-command" else 8
+        if fault == "health-identity":
+            obj["serial_number"] += "-OTHER"
     elif fault in ("pending", "crc"):
         ident, count = (197, 4) if fault == "pending" else (199, 1)
         raw = next(row["raw"] for row in obj["ata_smart_attributes"]["table"] if row["id"] == ident)
         raw.update(value=count, string=str(count))
+    elif fault == "native":
+        obj["smartctl"]["output"].append("Read SMART Data failed: Input/output error")
+    elif fault == "contradiction":
+        obj["smartctl"]["output"].append("SMART overall-health self-assessment test result: FAILED")
+    elif fault == "history":
+        obj["smartctl"]["output"].append("# 1  Extended offline    Completed: read failure")
+    elif fault == "diagnostic":
+        result.stderr = "Input/output error"
+    elif fault == "message":
+        obj["smartctl"]["messages"] = [{"severity": "error", "string": "Read SMART Data failed: Input/output error"}]
     elif fault == "identity":
         obj["serial_number"] += "-OTHER"
     elif fault == "active":
@@ -44,7 +56,7 @@ def inject(result, fault):
     result.stdout = json.dumps(obj)
 
 
-def exercise(*, first="", final=(), surface="skip", **settings):
+def exercise(*, first="", final=(), surface="skip", profile="sata-hdd", **settings):
     class Reports(simulation.SimRunner):
         def command_finished(self, result, provenance):
             if (getattr(getattr(self, "flow", None), "active_step", None)
@@ -69,7 +81,7 @@ def exercise(*, first="", final=(), surface="skip", **settings):
     offers = []
     with patch.object(simulation.SimProbe, "_discover", discover), patch(
             "subprocess.Popen", side_effect=AssertionError("unexpected native command")):
-        flow = execution_flow.Execution(*environment("sata-hdd", Reports, surface_action=surface, **settings))
+        flow = execution_flow.Execution(*environment(profile, Reports, surface_action=surface, **settings))
         runner = flow.runner
         runner.flow, runner.reports, runner.injected = flow, [], False
         dispatch = flow.recovery.dispatch
@@ -121,6 +133,41 @@ class PairedReports(unittest.TestCase):
                     out, _, offer = exercise(**location)
                     self.assertEqual(out.disposition, "stopped-unsafe")
                     self.assertFalse(out.media_failed or offer)
+
+    def test_activity_is_not_lost_when_another_observation_is_missing(self):
+        for missing in (("partial",), ("deadline",) * 3):
+            with self.subTest(missing=missing):
+                out, flow, offer = exercise(first="active", final=missing)
+                self.assertTrue(out.stopped_unsafe)
+                self.assertFalse(offer or out.media_failed)
+                self.assertEqual(out.disposition, "stopped-unsafe")
+                self.assertFalse(flow.runner.reports)
+
+    def test_mixed_health_failure_requires_current_attribution_in_either_position(self):
+        for fault in ("health-command", "health-identity"):
+            for location in ({"first": fault}, {"final": (fault,)}):
+                with self.subTest(location=location):
+                    out, _, offer = exercise(**location)
+                    self.assertEqual(out.media_failed, fault == "health-command")
+                    self.assertEqual(out.disposition, "fail-drive" if fault == "health-command" else "stopped-unsafe")
+                    self.assertFalse(offer)
+
+    def test_explicit_native_conflict_cannot_be_hidden_by_successful_json(self):
+        for fault in ("native", "contradiction", "diagnostic", "message"):
+            for location in ({"first": fault}, {"final": (fault,)}, {"final": ("blank", fault)}):
+                with self.subTest(location=location):
+                    out, _, offer = exercise(**location)
+                    self.assertFalse(out.disposition.startswith("pass") or offer or out.media_failed)
+        out, _, offer = exercise(first="history", final=("history",))
+        self.assertEqual(out.disposition, "pass-fast")
+        self.assertTrue(offer)
+
+    def test_selective_scsi_rejection_in_either_report(self):
+        for location in ({"first": "health"}, {"final": ("health",)}):
+            with self.subTest(location=location):
+                out, _, offer = exercise(profile="hpe-ssd", **location)
+                self.assertEqual(out.disposition, "fail-drive")
+                self.assertFalse(offer)
 
     def test_healthy_or_temperature_only_does_not_close_live_choice(self):
         for first in ("", "warm"):

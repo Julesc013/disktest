@@ -38,7 +38,10 @@ class RecoveryWorkflowTests(unittest.TestCase):
         self.assertLess(accepted, workflow.device.size)
         self.assertGreater(accepted, workflow.device.size - 16 * 1024 * 1024)
         from disktest import reporting
-        self.assertNotIn("full logical read complete", reporting.readback_description(out, workflow.device, workflow.required_steps))
+        readback = reporting.readback_description(out, workflow.device, workflow.required_steps)
+        self.assertNotIn("full logical read complete", readback)
+        self.assertNotIn("not selected", readback)
+        self.assertIn("incomplete", readback)
         self.assertIn("post", out.completed)
         self.assertIn("read:limited", out.completed)
 

@@ -36,7 +36,7 @@ from . import operation_catalog
 from . import operator_review
 from . import ownership_locks
 from . import capabilities
-from . import pending_work
+from . import pending_work, completion_actions
 from . import plan_model
 from . import policy_rules
 from . import read_recovery
@@ -56,6 +56,7 @@ class Execution:
         self.device, self.config, self.runner, self.probe = device, config, runner, probe
         self.base_config = config
         self.ui = ui or runner.ui
+        self.revision = 0
         self._stage_attempts = set()
         self._observation_admitted = False
         self._post_only = False
@@ -2482,6 +2483,48 @@ class Execution:
         except Exception as exc:
             self.internal_failure(exc, "final observation")
 
+    def apply_amendment(self, requested):
+        """Consume a single preview while all original leases are still held."""
+        history = self.runner.job_history
+        if (not history or history.closed or history.commands or history.local_actors or
+                history.approved_plan_digest != requested.previous or
+                requested.revision != self.revision + 1 or self.kernel_epoch != self.device.identity()):
+            raise runtime_errors.AuthorityConflict("Expired job preview")
+        plan_model.validate_approved_plan(self.device, self.base_config, self.policy, self.plan)
+        offer = completion_actions.live_preview(self)
+        if not offer or offer[0] != requested:
+            raise runtime_errors.AuthorityConflict("The outstanding procedure changed after review")
+        delta, candidate, policy, steps = offer
+        if candidate.policy_file and policy_rules.read_policy_file(candidate.policy_file)[1] != candidate.policy_digest:
+            raise runtime_errors.AuthorityConflict("The policy changed after review")
+        history.checkpoint()
+        current = self.revalidate()
+        admission.expect_identity(current, candidate)
+        if (current.identity() != self.kernel_epoch or current.children or current.mounts or current.holders
+                or current.reasons or current.selftest_active is not False):
+            raise runtime_errors.IdentityConflict("The target or its eligibility changed after review")
+        if plan_model.approve_plan(self.device, candidate, policy, steps) != requested.digest:
+            raise runtime_errors.AuthorityConflict("The approved difference changed")
+        # A synced revision precedes dispatch. Its predecessor is evidence,
+        # never a reusable permit for a later process.
+        self.ui.event("procedure.amended", dict(dataclasses.asdict(delta),
+            surface_request=plan_model.surface_request(self.device, candidate, policy, steps),
+            plan=[dataclasses.asdict(step) for step in steps]), "debug")
+        history.checkpoint()
+        self.evidence.reopen(delta.run[0])
+        history.approved_plan_digest = delta.digest
+        history.conditional_envelope = None
+        self.revision = delta.revision
+        self.base_config = self.config = candidate
+        self.policy, self.plan = policy, steps
+        self.required_steps = set(plan_model.plan_requirements(self.device, candidate, policy))
+        self._stage_terminals = set(delta.keep)
+        self._stage_attempts = set(delta.keep)
+        self.fault_budget.limits["fault_write_rounds"] = 0
+        self.active_step = None
+        self.ui.say("Continuing the same job. Retained checks will not run again.")
+        self.checkpoint_session()
+
     def record_stage_start(self, step):
         """One reached attempt, before the code-owned effect handler."""
         if step.key in self._stage_attempts or step.key in self._stage_terminals:
@@ -2494,7 +2537,7 @@ class Execution:
             length = sample if step.key in ("front", "tail") else extent
             start = scope["base_offset"] + (extent - length if step.key == "tail" else 0)
             self.evidence.begin_obligation(step.key, scope, start, length)
-        self.ui.event("stage.start", {"key": step.key, "title": step.title,
+        self.ui.event("stage.start", {"revision": self.revision, "key": step.key, "title": step.title,
             "index": self.plan.index(step) + 1, "total": len(self.plan),
             "required": step.required, "effect": step.effect, "mutation": step.mutation,
             "condition": step.condition, "simulated": self.runner.simulated,
@@ -2506,7 +2549,7 @@ class Execution:
         if step.key in self._stage_terminals:
             raise runtime_errors.SupervisionError("Duplicate terminal stage outcome: " + step.key)
         elapsed = max(0.0, time.monotonic() - started) if started is not None else 0.0
-        row = {"key": step.key, "title": step.title, "status": status, "elapsed": elapsed,
+        row = {"key": step.key, "revision": self.revision, "title": step.title, "status": status, "elapsed": elapsed,
                "attempted": step.key in self._stage_attempts, "reason": str(reason)}
         self._stage_terminals.add(step.key)
         self.outcome.stage_results.append(row)
@@ -2567,7 +2610,12 @@ class Execution:
                         or "post" not in self._stage_terminals or self.evidence.current_post())
                 self.ui.event("procedure.selection", dataclasses.asdict(decision), "debug")
                 if decision.action == "assess" and self._stage_terminals == set(reviewed):
-                    break
+                    delta = completion_actions.review_live(self)
+                    if delta is None:
+                        break
+                    self.apply_amendment(delta)
+                    reviewed = {step.key: step for step in self.plan}
+                    continue
                 if (decision.action not in ("attempt", "blocked", "not-needed") or
                         decision.key not in reviewed or decision.key in self._stage_terminals):
                     raise runtime_errors.SupervisionError("Unresolved or inconsistent work selection: " + str(decision))
@@ -2750,6 +2798,11 @@ class Execution:
                         self.record_stage_terminal(step, "NOT RUN", reason=cause)
                 self.outcome.final_observation = self.evidence.post_receipt("post" in self._stage_attempts,
                     reasons[-1] if reasons else "Final health lacks a current attributable observation")
+                context = getattr(self.runner, "target_context", None)
+                if self.evidence.target and context and context.epoch != self.evidence.target.epoch:
+                    self.outcome.stopped_unsafe = True
+                    self.outcome.final_observation = {"state": "prohibited",
+                        "target_epoch": self.evidence.target.epoch, "reason": "Target instance changed after admission"}
                 if self.outcome.final_observation["state"] != "current":
                     self.outcome.final_health = {}
                 if not self.ui.audit_failed:

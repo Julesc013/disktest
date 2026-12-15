@@ -57,25 +57,18 @@ def finish_qualification_delivery(config, runner, ui):
     if (not config.interactive or not usable or getattr(runner, "active", None) is not None or
             getattr(runner, "stop_reason", "") or getattr(runner, "quit_confirmed", False) or ui.output_failed or ui.log_failed):
         return
-    outstanding = completion_actions.pending(execution)
+    if getattr(ui, "live_review_done", False):
+        return
     actions = [terminal_ui.UIAction("done", "Done", "e"), terminal_ui.UIAction("details", "Details", "d"),
-               terminal_ui.UIAction("save", "Save report", "s"),
-               terminal_ui.UIAction("retry", "Retry outstanding work (%d)" % len(outstanding), "r")]
-    if outstanding:
-        actions.append(terminal_ui.UIAction("change", "Change surface test", "c"))
-    if "read" in outstanding:
-        actions.append(terminal_ui.UIAction("full", "Finish full coverage", "f"))
+               terminal_ui.UIAction("save", "Save report", "s")]
     actions.append(terminal_ui.UIAction("new", "Start a new test", "n"))
     while True:
         try:
             action = ui.question("Completed run", "done", tuple(item.key for item in actions),
                 actions=tuple(actions), aliases={item.mnemonic: item.key for item in actions}, escape_value="done", back_value="done",
-                help_text="Done keeps the result. Retry reviews outstanding checks in a new attempt. New test returns to drive selection. Details and Save use retained evidence only.")
-            if action in ("retry", "full", "change", "new"):
-                review = completion_actions.confirm(execution, runner, action, ui)
-                if review is not None:
-                    return review
-                continue
+                help_text="Done keeps the result. New test returns to drive selection. Details and Save use retained evidence only.")
+            if action == "new":
+                return completion_actions.propose(execution, runner, "new")
             if action == "done":
                 return
             if action == "details":

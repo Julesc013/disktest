@@ -5,7 +5,7 @@ import tempfile
 import time
 import unittest
 
-from disktest import runtime_errors
+from disktest import job_history, journal_setup, runtime_errors
 from support.question_pty import QuestionPTY
 from support.workflow import environment
 
@@ -18,9 +18,13 @@ from disktest import simulation
 root = pathlib.Path(%r)
 os.environ.update(HOME=str(root), XDG_STATE_HOME=str(root / 'state'))
 original = simulation.SimRunner._run
-def observed(self, argv, *args, **kwargs):
+discover = simulation.SimProbe._discover
+def topology(self, *args, **kwargs):
     if (root / 'swap').exists():
-        self.device.diskseq = "7702"
+        self.runner.device.diskseq = "7702"
+    return discover(self, *args, **kwargs)
+simulation.SimProbe._discover = topology
+def observed(self, argv, *args, **kwargs):
     with (root / 'calls').open('a') as stream:
         print(json.dumps([getattr(self.job_history, "job_id", ""), list(argv)]), file=stream)
     return original(self, argv, *args, **kwargs)
@@ -86,9 +90,10 @@ class LiveJob(unittest.TestCase):
         t, mark, index = self.preview()
         t.send("g\r")
         t.wait("FULL", after=mark, seconds=45)
+        t.wait("Completed run", after=mark, seconds=30)
         t.send("\r")
         t.wait("EXIT 0", seconds=30)
-        self.assertEqual(t.text.count("Device:"), 1)
+        self.assertNotIn("Device:", t.text[mark:])
         self.assertNotIn("Brand/OEM", t.text[mark:])
         all_calls = self.calls()
         self.assertEqual(len({job for job, _ in all_calls if job}), 1)
@@ -100,17 +105,32 @@ class LiveJob(unittest.TestCase):
         self.assertTrue(any(a[0] == "smartctl" for a in after[after.index(reads[0])+1:]))
         for a in after:
             self.assertNotIn(a[0], ("fio", "parted", "mkfs.ext4", "e2fsck", "blkdiscard"))
-            self.assertFalse("--all" in a or "-t" in a)
+            self.assertFalse(a[0] == "wipefs" and "--all" in a or a[0] == "smartctl" and "-t" in a, a)
         self.assertEqual(len(list(self.root.rglob("*.decision.json"))), 1)
+        report = job_history.inspect_job(next(self.root.rglob("*.job.jsonl")),
+                                         journal_setup.log_operator_identity(), simulated=True)
+        self.assertEqual(report["status"], "closed")
+        self.assertEqual(report["decision"]["result"]["disposition"], "pass")
+        self.assertEqual(len(report["revisions"]), 1)
+        self.assertEqual(report["revisions"][0]["run"], ["read", "post"])
+        self.assertEqual(report["header"]["surface_request"]["effective_minimum"], "fast")
+        self.assertEqual(sum(row["key"] == "post" for row in report["historical_stage_terminals"]), 2)
 
     def test_swap_at_go_refuses_dispatch(self):
         t, mark, index = self.preview()
         (self.root / "swap").touch()
         t.send("g\r")
         t.wait("changed", after=mark, seconds=30)
+        t.wait("Completed run", after=mark, seconds=30)
         t.send("\r")
         t.wait("EXIT", seconds=30)
         self.assertNotIn("PASS · FULL", t.text[mark:])
+        self.assertNotIn("DISKTEST ERROR", t.text[mark:])
+        self.assertIn("STOP", t.text[mark:])
+        report = job_history.inspect_job(next(self.root.rglob("*.job.jsonl")),
+                                         journal_setup.log_operator_identity(), simulated=True)
+        self.assertEqual(report["decision"]["post"]["state"], "prohibited")
+        self.assertFalse(report["revisions"])
         for _, a in self.calls()[index:]:
             self.assertNotIn(a[0], ("dd", "fio", "parted", "mkfs.ext4", "e2fsck", "blkdiscard"))
-            self.assertFalse("--all" in a or "-t" in a)
+            self.assertFalse(a[0] == "wipefs" and "--all" in a or a[0] == "smartctl" and "-t" in a, a)

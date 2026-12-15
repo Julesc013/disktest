@@ -1058,6 +1058,20 @@ class EvidenceLedger:
             self.runner.ui.event("stage.accepted", row, "debug")
         return copy.deepcopy(row)
 
+    def reopen(self, key):
+        """Keep accepted observations immutable. Retire only current claims."""
+        if key != "read" or key in self._stages or not self.current_post():
+            raise runtime_errors.AuthorityConflict("Stale or unsupported continuation")
+        del self._stages["post"]
+        self._post_values = None
+        self.outcome.final_health = {}
+        self.outcome.final_observation = {}
+        self._shortened.discard(key)
+        self._fast_order = False
+        self.outcome.skipped[:] = [k for k in self.outcome.skipped if k != key]
+        self.outcome.surface.pop(key, None)
+        self.publish_completion()
+
     def current_post(self):
         post = self._stages.get("post")
         if not post or not self.strict or not self._post_values:

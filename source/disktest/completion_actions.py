@@ -239,3 +239,93 @@ def confirm(execution, runner, action, ui):
                    help_text="No returns to the completed result. Yes opens target review without approving work.") == "yes":
         return proposal
     return None
+
+
+def live_preview(flow):
+    """Compile the difference without changing the approved job or its sinks."""
+    from . import pending_work, plan_model
+    config, out, runner = flow.base_config, flow.outcome, flow.runner
+    if (config.exceptions or not config.approved_plan_digest or out.media_failed or out.path_fault or
+            out.stopped_unsafe or out.thermal_fault or out.partial_io_unknown or out.session_failures or
+            out.internal_errors or out.unsuccessful_firmware or out.prior_firmware_failure or
+            flow.open_findings() or flow.open_notices() or flow._topology_pending or flow.partition or
+            runner.active is not None or runner.firmware_actor or runner.internal_actor or
+            runner.blocked_reason or runner.quit_confirmed or runner.stop_reason or
+            not flow.evidence.current_post() or flow.ui.audit_failed or flow.ui.output_failed):
+        return None
+    proved = {k for k in out.completed if ":" not in k}
+    if "read" not in flow.required_steps or "read" in proved or "read" in flow._stage_attempts:
+        return None
+    candidate = copy.copy(config)
+    candidate._approved_procedure = None
+    candidate.approved_plan_digest = ""
+    candidate.surface_action = "read"
+    candidate.surface_area, candidate.surface_cycles, candidate.surface_seconds = "full", 1, 0
+    # "No additional writes" includes optional local media correction.
+    candidate.fault_write_rounds = 0
+    policy = plan_model.derive_policy(flow.device, candidate)
+    steps = plan_model.build_plan(flow.device, candidate, policy)
+    if ("read" not in {s.key for s in steps} or
+            plan_model.local_remedy_envelope(flow.device, candidate, policy, steps) or
+            policy.profile != flow.policy.profile):
+        return None
+    required = plan_model.plan_requirements(flow.device, candidate, policy)
+    if not flow.required_steps <= required:
+        return None
+    digest = plan_model.plan_fingerprint(flow.device, candidate, policy, steps)
+    gaps = tuple(pending_work.outstanding_ranges(flow.device.size, flow.device.logical,
+                  flow.evidence.stage_current_ranges("read", "read")))
+    delta = pending_work.continuation(steps, proved, required, "read", gaps, flow.revision,
+                                      config.approved_plan_digest, digest, flow.evidence.generation)
+    if delta is not None:
+        return delta, candidate, policy, steps
+
+
+def ask(ui, label, choices, default, hint=""):
+    from .terminal_ui import UIAction
+    actions = tuple(UIAction(key, title, alias) for key, title, alias in choices)
+    return ui.question(label, default, tuple(item.key for item in actions),
+        actions=actions, aliases={item.mnemonic: item.key for item in actions},
+        escape_value=default, back_value=default, hint=hint)
+
+
+def review_live(flow):
+    """The decision, report and resource release are all downstream of this review."""
+    ui, config = flow.ui, flow.base_config
+    if (not config.interactive or config.yes or not flow.runner.interactive or
+            not ui.interactive_control_available() or not flow.runner.job_history):
+        return None
+    offer = live_preview(flow)
+    if not offer:
+        return None
+    delta = offer[0]
+    grade = flow.evidence.assess(flow.required_steps, flow.policy.profile)
+    label = "FAST eligible" if grade.disposition == "pass-fast" else "Full proof pending"
+    flow.checkpoint_session(stage="review")
+    flow.ui.event("procedure.review", {"revision": flow.revision, "eligibility": label,
+                  "missing": list(delta.run)}, "debug")
+    while True:
+        ui.field("Open job", label + " • full read outstanding • no decision committed")
+        try:
+            action = ask(ui, "Review job", (("done", "Done", "e"), ("retry", "Retry outstanding work", "r"),
+                ("details", "Details", "d")), "done", "Done commits the result and releases the drive.")
+            if action == "done":
+                ui.live_review_done = True
+                return None
+            if action == "details":
+                for row in flow.outcome.stage_results:
+                    ui.field(row["title"], row["status"])
+                continue
+            ui.field("Continue this job", " • ".join(v for v in (flow.device.path, flow.device.serial,
+                     config.brand, config.order_ref) if v))
+            ui.field("Keep", ", ".join(delta.keep))
+            ui.field("Run", "Read %d remaining bytes in %d range(s), then fresh final health" %
+                     (sum(length for _, length in delta.gaps), len(delta.gaps)))
+            ui.field("Effects", "No additional writes. No repeated setup.")
+            if ask(ui, "Continue", (("go", "Go", "g"), ("back", "Back", "b")), "back") == "go":
+                return delta
+        except runtime_errors.Back:
+            continue
+        except (runtime_errors.Cancelled, KeyboardInterrupt):
+            ui.live_review_done = True
+            return None

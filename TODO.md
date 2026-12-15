@@ -6,6 +6,8 @@
 
 ## RC12 execution and acceptance
 
+- [x] Reproduce RC11 reopening setup. Exercise eligible Skip → Retry → Go with one read, refreshed health and one decision. Refuse a same-serial replacement at Go.
+
 Follow the [implementation sequence](docs/0.9.0/rc12/DELIVERY.md) and [acceptance design](docs/0.9.0/rc12/ACCEPTANCE.md). Keep the [source index](docs/0.9.0/rc12/TRACEABILITY.csv) tied to specific checks as they are built.
 
 - [ ] Preserve the observed RC11 failure classes as sanitised inputs. Show same-job Retry failing and retain the changed-target negative control before production edits.

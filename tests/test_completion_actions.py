@@ -38,29 +38,23 @@ class CompletionReview(unittest.TestCase):
         flow.decision = {"decision_id": "c" * 64}
         self.assertIn("partial overwrite", actions.restriction(flow, runner))
 
-    def test_keyboard_retry_opens_a_second_review(self):
+    def test_keyboard_retry_back_preserves_fast_without_new_setup(self):
         program = 'print("EXIT",d.main(["--simulate","sata-hdd","--surface-action","skip","--interactive","--no-log","--color","never"]),flush=True)'
         term = QuestionPTY(self, program, width=96)
         self.addCleanup(term.close)
         for token, answer in (("Device:", "1"), ("Does this model and serial", "yes"),
                               ("Brand/OEM on the physical", ""), ("Are all these work-order", "yes"),
-                              ("Start this procedure", "yes"), ("Completed run", "r"),
-                              ("Review a fresh attempt", "yes")):
+                              ("Start this procedure", "yes"), ("Review job", "r")):
             term.wait(token, seconds=40)
             term.send(answer + "\r")
-        term.wait("Device:", after=term.text.index("Review a fresh attempt"), seconds=25)
-        self.assertIn("PASS · FAST", term.text)
-        self.assertIn("Retry outstanding work", term.text)
-        term.send("1\r")
-        term.wait("Previous decision", seconds=15)
-        term.wait("Earlier evidence is historical only")
-        offset = term.text.index("Previous decision")
-        for token, answer in (("Does this model and serial", "yes"),
-                              ("Brand/OEM on the physical", ""), ("Are all these work-order", "yes"),
-                              ("Start this procedure", "yes")):
-            term.wait(token, seconds=20, after=offset)
-            term.send(answer + "\r")
-        term.wait("Completed run", seconds=40, after=offset)
-        self.assertIn("FULL", term.text[offset:])
+        term.wait("Continue this job", seconds=15)
+        offset = term.text.index("Continue this job")
+        term.wait("Go", after=offset)
+        term.send("b\r")
+        term.wait("Review job", after=offset)
         term.send("\r")
-        term.wait("EXIT 0")
+        term.wait("EXIT 5", seconds=30)
+        self.assertNotIn("Device:", term.text[offset:])
+        self.assertNotIn("Brand/OEM", term.text[offset:])
+        self.assertIn("PASS · FAST", term.text[offset:])
+        self.assertEqual(term.text.count("Decision ID:"), 1)

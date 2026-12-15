@@ -58,7 +58,9 @@ The first proved traversal earns its coverage while additional cycles are pendin
 
 Set `--surface-minimum full` to disallow FAST for this attempt. Explicit order, policy, preservation and safety restrictions still apply. A successful firmware test supplies no full host coverage. No drive may be accepted on the live preview alone.
 
-Choose **Done** to exit. **Details** and **Save report** reuse the delivered decision. **Retry outstanding work**, **Change surface test** and **Finish full coverage** open a proposed new attempt. The menu lists unresolved entries and explains restrictions. Because the completed job released custody, the new attempt rechecks the drive and policy, requires fresh approval and can repeat successful prerequisites, including destructive work. No old interval is silently credited. A prior failed firmware result follows a linked retry. **Start a new test** returns to drive selection.
+The development build offers **Retry outstanding work** before closing an eligible skipped read. Check the drive, retained work, missing bytes and new final health check. **Go** runs the difference in the same job with local corrective writes disabled. **Back** leaves the review unchanged. **Done** closes the job. A changed drive instance stops continuation even if the name and serial still match.
+
+Only **Start a new test** returns to device selection. After closure **Details** and **Save report** use the delivered decision. Stored settings and old job histories never grant authority to resume work. The published RC11 instead repeated setup on Retry. Its workshop evaluation failed.
 
 ## What gets logged
 

@@ -122,3 +122,53 @@ def deferred_read(offset, count, start, length, logical):
     else:
         advance, control = split_read(offset if left else start + length, count - length, logical)
     return DeferredRead(advance, split_read(start, length, logical), control)
+
+
+@dataclass(frozen=True)
+class Amendment:
+    """An operator-visible delta, never a dispatch permit."""
+    revision: int
+    previous: str
+    digest: str
+    keep: Tuple[str, ...]
+    run: Tuple[str, ...]
+    gaps: Tuple[Tuple[int, int], ...]
+    generation: int
+
+
+def outstanding_ranges(capacity, logical, current):
+    """Subtract sorted current proofs, without rounding away a final sector."""
+    if not 0 < logical <= capacity or capacity % logical:
+        raise ValueError("Invalid logical capacity")
+    cursor = 0
+    for lo, hi in current:
+        if not cursor <= lo < hi <= capacity or lo % logical or hi % logical:
+            raise ValueError("Invalid current interval map")
+        if lo > cursor:
+            yield cursor, lo - cursor
+        cursor = hi
+    if cursor < capacity:
+        yield cursor, capacity - cursor
+
+
+def continuation(plan, proved, required, key, gaps, revision, previous, digest, generation):
+    """Reopen only the named outstanding work and dependent final health.
+
+    Refuse a new scratch lifecycle, changed minimum, detach, discard or
+    independent mandatory firmware work. The ordinary selector handles the
+    retained barriers and any conditional non-effects on the next turn.
+    """
+    selected = {step.key: step for step in plan}
+    if (key not in selected or "post" not in proved or "post" not in selected or
+            set(selected) & {"remove", "discard"} or key in proved or
+            set(required) - proved - {key} or not gaps):
+        return None
+    keep = tuple(k for k in selected if k != "post" and k in proved)
+    for step in plan:
+        if (step.key in keep or step.key in (key, "post") or
+                step.key == "long" and step.condition == "host-coverage-incomplete"):
+            continue
+        return None
+    if not set(selected[key].depends_on) <= set(keep):
+        return None
+    return Amendment(revision + 1, previous, digest, keep, (key, "post"), gaps, generation)

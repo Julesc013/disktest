@@ -27,6 +27,8 @@ INITIAL_HASH = "0" * 64
 
 
 EVENTS = {
+    "procedure.review": "procedure.review",
+    "procedure.amended": "job.revision",
     "command.start": "command.intent",
     "command.admitted": "command.admitted",
     "command.launch": "command.launch",
@@ -931,6 +933,7 @@ def inspect_job(path, identity, *, device=None, simulated=False, include_sample=
             seen_commands, seen_local = set(), set()
             accepted, verified_bytes = 0, 0
             coverage_events, stage_terminals = [], []
+            revisions = []
             surface = {}
             active_stage = ""
             mutation_attempted = False
@@ -1012,6 +1015,26 @@ def inspect_job(path, identity, *, device=None, simulated=False, include_sample=
                             raise runtime_errors.CheckError("Local settlement lacks an outstanding intent")
                         _check_local_terminal(payload)
                         local.remove(key)
+                    elif kind == "job.revision":
+                        if (commands or local or active_stage or not post_proof or
+                                payload.get("target_epoch") != header["target"]["epoch"] or
+                                payload.get("previous") != header["reviewed_plan_sha256"] or
+                                payload.get("revision") != len(revisions) + 1 or
+                                not re.fullmatch("[0-9a-f]{64}", str(payload.get("digest", ""))) or
+                                payload.get("run") != ["read", "post"]):
+                            raise runtime_errors.CheckError("Invalid or stale job amendment")
+                        revisions.append(payload)
+                        header = dict(header, reviewed_plan_sha256=payload["digest"],
+                                      surface_request=payload["surface_request"], plan=payload["plan"],
+                                      conditional_local_effect=None)
+                        revised = HistoricalCoverage(header)
+                        if ("read" not in revised.stages or "post" not in revised.stages or
+                                revised.stages - historical.stages - {"read", "long"}):
+                            raise runtime_errors.CheckError("Continuation expanded its approved effects")
+                        historical.stages.update(revised.stages)
+                        historical.groups.update(revised.groups)
+                        surface.pop("read", None)
+                        post_proof = final_health = None
                     elif kind == "health.final":
                         final_health = payload
                     elif kind == "stage.accepted" and payload.get("step") == "post":
@@ -1083,7 +1106,7 @@ def inspect_job(path, identity, *, device=None, simulated=False, include_sample=
                     "records_verified": sequence, "segments_verified": stream.index.count, "last_sha256": digest,
                     "torn_tail": torn, "header": header, "closure": closure, "decision": decision,
                     "updated_unix": updated_unix, "bytes_verified": verified_bytes,
-                    "historical_surface": surface,
+                    "historical_surface": surface, "revisions": revisions,
                     "historical_stage_terminals": stage_terminals, "active_stage": active_stage,
                     "mutation_may_have_been_attempted": mutation_attempted,
                     "outstanding_commands": sorted(commands), "outstanding_local_io": sorted(local),

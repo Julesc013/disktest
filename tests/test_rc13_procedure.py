@@ -14,7 +14,7 @@ class Workflow(unittest.TestCase):
             def command_finished(self, result, provenance):
                 if result.argv[0] == "e2fsck":
                     self.checks += 1
-                    if problem != "healthy":
+                    if problem not in ("healthy", "late-healthy"):
                         result.returncode, result.stop_kind = -15, "timeout"
                         result.timed_out = result.interrupted = True
                         result.stdout = result.stderr = ""
@@ -25,6 +25,12 @@ class Workflow(unittest.TestCase):
                                 self.device.diskseq = "OTHER"
                             if problem == "scratch":
                                 self.device.children[0].size -= 4096
+                            if problem == "paused":
+                                result.pause_requested = True
+                            if problem == "missing-frames":
+                                result.progress_frames_omitted = 1
+                            if problem == "stall-reason":
+                                result.stall_reason = "different fault"
                             if problem == "mixed":
                                 result.stderr = "Input/output error"
                             if problem == "partial":
@@ -39,8 +45,27 @@ class Workflow(unittest.TestCase):
                     result.stdout = '{"signatures": [{"type": "gpt"}]}'
                 return super().command_finished(result, provenance)
 
+        class Order(execution_flow.Execution):
+            def accept_attempt(self, step, started, prior_limitations):
+                if step.key == "front":
+                    self.earlier = list(self._stage_sources)
+                return super().accept_attempt(step, started, prior_limitations)
+
+            def retain_unverified_check(self, step, error):
+                if problem == "stale" and step.key == "filesystem":
+                    self._stage_sources[1] = next(r for r in self.earlier if r.argv == self._stage_sources[1].argv)
+                if problem == "reordered" and step.key == "filesystem":
+                    error.exhausted_checks = error.exhausted_checks[::-1]
+                return super().retain_unverified_check(step, error)
+
+            def flush(self, *args, **kwargs):
+                result = super().flush(*args, **kwargs)
+                if self.active_step.key == "teardown" and problem in ("late-healthy", "late-exhausted"):
+                    self.runner.device.children[0].start += 4096
+                return result
+
         with patch("subprocess.Popen", side_effect=AssertionError("unexpected native command")):
-            flow = execution_flow.Execution(*environment("hpe-hdd", FailedCheck, **settings))
+            flow = Order(*environment("hpe-hdd", FailedCheck, **settings))
             out = flow.execute()
         commands = flow.runner.history
         wipes = [cmd[-1] for cmd in commands if cmd[:2] == ["wipefs", "--all"]]
@@ -71,6 +96,8 @@ class Workflow(unittest.TestCase):
     def test_uncertain_or_unapproved_work_cannot_open_cleanup(self):
         for problem, options in (("mixed", {}), ("unsettled", {}), ("target", {}), ("consumer", {}),
                                  ("scratch", {}), ("partial", {}), ("writer", {}),
+                                 ("late-healthy", {}), ("late-exhausted", {}), ("paused", {}),
+                                 ("missing-frames", {}), ("stall-reason", {}), ("stale", {}), ("reordered", {}),
                                  ("", {"recovery": "stop"}), ("", {"retries": 0})):
             with self.subTest(problem=problem, options=options):
                 out, flow, wipes = self.run_order(problem, **options)

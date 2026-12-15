@@ -36,6 +36,8 @@ def inject(result, fault):
         obj["smartctl"]["output"].append("Read SMART Data failed: Input/output error")
     elif fault == "contradiction":
         obj["smartctl"]["output"].append("SMART overall-health self-assessment test result: FAILED")
+    elif fault == "prediction":
+        obj["smartctl"]["output"].append("SMART Health Status: FAILURE PREDICTION THRESHOLD EXCEEDED")
     elif fault == "history":
         obj["smartctl"]["output"].append("# 1  Extended offline    Completed: read failure")
     elif fault == "diagnostic":
@@ -161,6 +163,12 @@ class PairedReports(unittest.TestCase):
         out, _, offer = exercise(first="history", final=("history",))
         self.assertEqual(out.disposition, "pass-fast")
         self.assertTrue(offer)
+
+    def test_current_scsi_failure_prediction_cannot_disappear(self):
+        for location in ({"first": "prediction"}, {"final": ("prediction",)}):
+            with self.subTest(location=location):
+                out, _, offer = exercise(profile="sas-hdd", **location)
+                self.assertFalse(offer or out.disposition.startswith("pass") or out.internal_errors)
 
     def test_selective_scsi_rejection_in_either_report(self):
         for location in ({"first": "health"}, {"final": ("health",)}):

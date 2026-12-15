@@ -101,6 +101,10 @@ class PairedReports(unittest.TestCase):
                         self.assertTrue(flow.evidence.current_post())
                         self.assertEqual(out.final_health["passed"], location != {"final": ("health",)})
                         self.assertEqual(len(flow.runner.reports), 1)
+                        proof = flow.evidence._stages["post"]
+                        self.assertGreaterEqual(len(set(proof["source_observation_ids"])), 2)
+                        if "first" in location:
+                            self.assertIn("Earlier adverse evidence still applies", flow.ui.stream.getvalue())
 
     def test_missing_command_evidence_and_threshold_are_never_clean(self):
         for fault in ("threshold", "command"):

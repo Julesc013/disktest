@@ -681,9 +681,9 @@ class Execution:
                               "before": baseline, "after": health})
             self.check_health_delta(health, baseline=baseline)
 
-    def check_health_delta(self, health, baseline=None):
+    def retain_health_delta(self, health, baseline, *, final=False, complete=True):
+        """Accumulate attributable facts. Only the caller decides what can run next."""
         self.observe_temperatures([health.get("temperature")])
-        baseline = self.baseline if baseline is None else baseline
         failures, warnings = disk_health.compare_health(baseline, health)
         old_crc = baseline.get("attributes", {}).get("199")
         new_crc = health.get("attributes", {}).get("199")
@@ -699,10 +699,15 @@ class Execution:
                 if message not in bucket:
                     self.ui.say("Health finding: " + message, "WARN")
                     bucket.append(message)
-        self.record_thermal_health(health)
+        self.outcome.media_failed = self.outcome.media_failed or bool(failures)
+        self.record_thermal_health(health, final=final, complete=complete)
+        return failures, warnings
+
+    def check_health_delta(self, health, baseline=None):
+        baseline = self.baseline if baseline is None else baseline
+        failures, warnings = self.retain_health_delta(health, baseline)
         unchanged_rejection = False
         if failures:
-            self.outcome.media_failed = True
             # A rejection stays latched. Only the same unchanged condition
             # can be observed again in the remaining approved diagnostic scope.
             facts = {k: v for k, v in health.items() if k != "temperature"}
@@ -1818,13 +1823,44 @@ class Execution:
         self.outcome.final_state = "unpartitioned; full exposed range zero-written and persistence barriers completed; no full readback claimed"
         self.operation_proof("zero", "full-write-persisted")
 
+    def retain_post_report(self, obj, issues, *, final):
+        """Both the identity recheck and final read contribute, even if they disagree."""
+        health = health_observation.decode_health(obj)
+        if any(x in issues for x in ("invalid invocation", "device open/identity failed", "a command failed")):
+            bucket = self.outcome.limitations if self.policy.profile == "inventory" else self.outcome.failures
+            bucket.append("Final SMART evidence has command/identity errors: " + "; ".join(issues))
+        if ("current attribute threshold failure" in issues or
+                "current health failure" in issues and not disk_health.thermal_only_health(health)):
+            self.outcome.failures.append("Final SMART status reports current failure")
+        if any(x in issues for x in ("historical threshold failure", "historical error records", "self-test failure records")):
+            self.outcome.warnings.append("SMART history requires interpretation: " + "; ".join(issues))
+        unexpected = [issue for issue in issues
+                      if issue not in disk_health.runtime_smart_issues_allowed(health, self.config, final=True)]
+        if not final and unexpected and not self.device.diagnostic_gap:
+            self.outcome.limitations.append("Final identity recheck: " + "; ".join(unexpected))
+        failures, warnings = self.retain_health_delta(health, self.baseline, final=final,
+            complete=bool(obj) and not unexpected and "current health failure" not in issues)
+        return health, failures, warnings
+
     def _post_sample(self):
         self.outcome.final_health = {}
+        discovery = None
         if self.policy.profile != "inventory":
             current = self.probe.discover(self.device.path, verbose=False)
             if not self._same_reviewed_target(current):
                 raise runtime_errors.IdentityConflict("Final diagnostics cannot be attributed to a changed target")
             self.check_diagnostic_health()
+            # A subsequent query replaces Probe's current snapshot. Validate
+            # the first native response now, before attributing its counters.
+            report = self.probe.last_smart
+            if report:
+                if self.probe.last_smart_result is None:
+                    raise runtime_errors.CheckError("Final identity report has no retained SMART source")
+                self.runner.confirm_discovery_observation(self.probe.last_smart_result, current)
+                discovery = self.smart_source(report)
+                self.retain_post_report(report, self.probe.last_smart_issues, final=False)
+            else:
+                self.outcome.limitations.append("Final identity recheck lacked health telemetry")
             obj = self.checked_smart(final=True)
             issues = getattr(self.probe, "last_smart_issues", [])
         else:
@@ -1839,15 +1875,7 @@ class Execution:
             self.runner.show_diagnostics()
         if not obj:
             self.outcome.limitations.append("Final health telemetry unavailable")
-        if any(x in issues for x in ("invalid invocation", "device open/identity failed", "a command failed")):
-            bucket = self.outcome.limitations if self.policy.profile == "inventory" else self.outcome.failures
-            bucket.append("Final SMART evidence has command/identity errors: " + "; ".join(issues))
-        final = health_observation.decode_health(obj)
-        if ("current attribute threshold failure" in issues or
-                "current health failure" in issues and not disk_health.thermal_only_health(final)):
-            self.outcome.failures.append("Final SMART status reports current failure")
-        if any(x in issues for x in ("historical threshold failure", "historical error records", "self-test failure records")):
-            self.outcome.warnings.append("SMART history requires interpretation: " + "; ".join(issues))
+        final, failures, warnings = self.retain_post_report(obj, issues, final=True)
         self.outcome.final_health = final
         attempts = getattr(self.probe, "last_smart_query", {}).get("attempts", [])
         if issues and attempts:
@@ -1862,20 +1890,11 @@ class Execution:
             for issue in issues:
                 if issue.startswith("SCSI idle state unresolved"):
                     self.outcome.limitations.append(issue)
-        self.observe_temperatures([final.get("temperature")])
         self.present_smart(obj, "Final SMART / health evidence")
-        failures, warnings = disk_health.compare_health(self.baseline, final)
-        self.outcome.failures += failures
-        self.outcome.media_failed = self.outcome.media_failed or bool(failures)
-        old_crc, new_crc = self.baseline.get("attributes", {}).get("199"), final.get("attributes", {}).get("199")
-        if type(old_crc) is int and type(new_crc) is int and new_crc > old_crc and health_observation.ata_counter_known(self.baseline, "199") and health_observation.ata_counter_known(final, "199"):
-            self.outcome.path_fault = True
-        self.outcome.warnings.extend(w for w in warnings if w not in self.outcome.warnings
-                                     and not isinstance(w, disk_health.TemperatureAdvisory))
-        self.record_thermal_health(final, final=True,
-            complete=bool(obj) and not any(issue not in disk_health.runtime_smart_issues_allowed(final, self.config)
-                                          or issue == "current health failure" for issue in issues))
-        self.ui.text("Health comparison: " + ("; ".join(failures + warnings) if failures or warnings else "no new issue found in the checked fields"), minimum='concise')
+        comparison = "; ".join(failures + warnings) or "no new issue found in the checked fields"
+        if not failures and not warnings and (self.outcome.media_failed or self.outcome.path_fault):
+            comparison = "latest read clear. Earlier adverse evidence still applies"
+        self.ui.text("Health comparison: " + comparison, minimum='concise')
         if self.policy.profile != "inventory" and obj:
             # Preserve the health evidence above even if we cannot establish
             # idle. Neither observation may hide a competing controller task.
@@ -1889,7 +1908,7 @@ class Execution:
                 # diagnostic workload, automatic removal or approval is due.
                 self.outcome.limitations.append("Final firmware activity is uncertain. Confirm idle before removal.")
                 self._post_only = True
-        return obj, issues, final_source
+        return obj, issues, final_source, discovery
 
     def post(self):
         """One post obligation may require several independent observations."""
@@ -1898,7 +1917,7 @@ class Execution:
         previous = None
         diagnostics_due = not self._post_only
         while True:
-            obj, issues, source = self._post_sample()
+            obj, issues, source, discovery = self._post_sample()
             if not self._post_only:
                 self.investigate_health(obj)
             if diagnostics_due and not self._post_only:
@@ -1930,7 +1949,7 @@ class Execution:
             "health_source_id": identifier, "source_sequence": position,
             "last_material_sequence": material, "plan_sha256": self.base_config.approved_plan_digest,
             "observation_state": "current" if identifier else "attempted-unavailable"},
-            [source] if source is not None else [])
+            [item for item in (discovery, source) if item is not None])
 
     def capture_kernel_context(self):
         """Capture host-only journal boundaries; never clear the shared kernel log."""

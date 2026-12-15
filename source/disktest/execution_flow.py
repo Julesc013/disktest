@@ -1250,14 +1250,40 @@ class Execution:
                                      dict(command_contracts.command_evidence(result), remedy=kind))
             return result
 
+    def bound_discovery(self):
+        """Take and bind a fresh snapshot before another query can replace it."""
+        started = time.monotonic()
+        current = self.probe.discover(self.device.path, verbose=False)
+        if not self._same_reviewed_target(current):
+            raise runtime_errors.IdentityConflict("Discovery cannot be attributed to a changed target")
+        self.check_diagnostic_health()
+        report = self.probe.last_smart
+        if not report:
+            return current, None
+        if self.probe.last_smart_result is None:
+            raise runtime_errors.CheckError("Discovery report has no retained SMART source")
+        self.runner.confirm_discovery_observation(self.probe.last_smart_result, current)
+        source = self.smart_source(report)
+        self.evidence.source(source, successful=False, since=started)
+        return current, source
+
     def refresh_partitions(self):
         commands = command_builders.partition_refresh_commands(self.target(), self.config)
         self.required(commands[0], timeout=30)
         self.required(commands[1], timeout=25)
-        current = self.probe.discover(self.device.path, verbose=False)
-        if not self._same_reviewed_target(current):
-            raise runtime_errors.IdentityConflict("Target identity changed during partition refresh")
-        self.check_diagnostic_health()
+        current, source = self.bound_discovery()
+        if source is None:
+            raise runtime_errors.CheckError("Missing health evidence during partition refresh")
+        report = self.probe.last_smart
+        health = health_observation.decode_health(report)
+        self.check_health_delta(health)
+        allowed = disk_health.runtime_smart_issues_allowed(health, self.config)
+        if any(issue not in allowed for issue in self.probe.last_smart_issues):
+            raise runtime_errors.ReviewRequired("Partition refresh found unresolved SMART diagnostics")
+        if current.selftest_active is True:
+            raise runtime_errors.TargetStateStop("consumer-conflict", "Firmware activity during partition refresh")
+        if current.selftest_active is None and current.selftest_supported is not False:
+            raise runtime_errors.TargetStateStop("observer-unavailable", "Unknown firmware activity during partition refresh")
         return current
 
     def await_partition_view(self, current, expected):
@@ -1861,19 +1887,9 @@ class Execution:
         self.outcome.final_health = {}
         discovery = None
         if self.policy.profile != "inventory":
-            current = self.probe.discover(self.device.path, verbose=False)
-            if not self._same_reviewed_target(current):
-                raise runtime_errors.IdentityConflict("Final diagnostics cannot be attributed to a changed target")
-            self.check_diagnostic_health()
-            # A subsequent query replaces Probe's current snapshot. Validate
-            # the first native response now, before attributing its counters.
-            report = self.probe.last_smart
-            if report:
-                if self.probe.last_smart_result is None:
-                    raise runtime_errors.CheckError("Final identity report has no retained SMART source")
-                self.runner.confirm_discovery_observation(self.probe.last_smart_result, current)
-                discovery = self.smart_source(report)
-                self.retain_post_report(report, self.probe.last_smart_issues, final=False)
+            current, discovery = self.bound_discovery()
+            if discovery is not None:
+                self.retain_post_report(self.probe.last_smart, self.probe.last_smart_issues, final=False)
             else:
                 self.outcome.limitations.append("Final identity recheck lacked health telemetry")
             if current.selftest_active is True:
@@ -2243,6 +2259,11 @@ class Execution:
         self._observation_admitted = True
         self.wait_existing_selftest()
         try:
+            # A defect already observed at intake cannot disappear when
+            # the first live recheck happens to return clean counters.
+            if disk_health.absolute_health(self.baseline)[0]:
+                self.smart_source(self.baseline_obj)
+                self.check_health_delta(health_observation.decode_health(self.baseline_obj))
             self.gate()
         except runtime_errors.MediaFinding as error:
             self.restrict_initial_media(error)

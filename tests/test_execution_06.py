@@ -175,7 +175,17 @@ class SelectedCommandExecutionTests(unittest.TestCase):
             events.append(tuple(argv))
             return models.CommandResult(argv, 0)
         runner.run.side_effect = run
-        probe.discover.side_effect = lambda *a, **k: events.append(("discover",) + a) or dev
+        def discover(path, verbose):
+            events.append(("discover", path))
+            obj = {"device": {"protocol": "ATA"}, "serial_number": dev.serial,
+                   "model_name": dev.model, "smart_status": {"passed": True}}
+            argv = command_builders.smart_command(dev)
+            source = runner.command_finished(models.CommandResult(argv, 0, json.dumps(obj)), runner.command_started(argv))
+            obj["_disktest_observation"] = runner.observation_record(source)
+            probe.last_smart, probe.last_smart_result, probe.last_smart_issues = obj, source, []
+            dev.selftest_active = False
+            return dev
+        probe.discover.side_effect = discover
         self.assertIs(ex.refresh_partitions(), dev)
         self.assertEqual(events, [("blockdev", "--rereadpt", "/SYNTHETIC-PINNED-TARGET"),
                                   ("udevadm", "settle", "--timeout=20"), ("discover", dev.path)])
@@ -445,13 +455,19 @@ class FreshBindingTests(unittest.TestCase):
         for key in list(bad):
             if key.startswith("scsi_self_test_") and key.rsplit("_", 1)[-1].isdigit():
                 del bad[key]
-        runner = Queue([reply(scsi(4, [SCSI_CAUSES[0]])), reply(scsi()), reply(bad)])
+        runner = Queue([reply(scsi(4, [SCSI_CAUSES[0]])), reply(scsi()), reply(scsi()), reply(bad)])
         probe = linux_discovery.Probe(runner)
         _obj, issues = probe.smart(dev)
         self.assertEqual(issues, [])
         self.assertTrue(probe.last_smart_recovered)
         ex = execution_flow.Execution(dev, config(profile="read"), runner, probe)
-        probe.discover = mock.Mock(return_value=dev)
+        def rediscover(path, verbose):
+            # The cached route must survive a fresh good identity report
+            # before the independent final read loses its test history.
+            _, refreshed = probe.smart(dev, announce=False)
+            self.assertFalse(refreshed)
+            return dev
+        probe.discover = rediscover
         ex.gate = mock.Mock(return_value=dev)
         ex.present_smart = mock.Mock()
         ex.diagnostics = mock.Mock()

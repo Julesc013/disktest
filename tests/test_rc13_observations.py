@@ -5,7 +5,7 @@ import json
 import unittest
 from unittest.mock import patch
 
-from disktest import admission, completion_actions, dispatch, execution_flow, recovery_control, simulation
+from disktest import admission, completion_actions, dispatch, execution_flow, plan_model, recovery_control, simulation
 from support.workflow import environment
 
 
@@ -172,6 +172,33 @@ class DiscoveryEvidence(unittest.TestCase):
                 self.assertEqual(finding["evidence"]["intake_command_id"], ids[0])
                 self.assertEqual(finding["state"], "unresolved")
                 self.assertNotIn("stdout", finding["evidence"])
+
+    def test_only_a_verified_preflight_dispute_explains_unstarted_work(self):
+        for action, query in (("crc", 1), ("diagnostic", 2), ("diagnostic", 3)):
+            with self.subTest(action=action, query=query):
+                out, flow, offered = exercise(during=query, fault=action)
+                self.assertEqual(out.disposition, "blocked-requirements")
+                self.assertEqual(out.completed, ["post"])
+                self.assertEqual(set(out.required_missing), flow.required_steps - {"post"})
+                self.assertFalse(offered or out.mutation_attempted or out.media_failed)
+                self.assertFalse(any(a[0] == "smartctl" and "-t" in a for a in flow.runner.history))
+                ledger = flow.evidence
+                def reassess():
+                    return ledger.assess(flow.required_steps, flow.policy.profile,
+                        reviewed=plan_model.approved_procedure(flow.base_config)).disposition
+                self.assertEqual(reassess(), "blocked-requirements")
+                dispute, = ledger._findings
+                ids = flow.runner.query_ids
+                for wrong in (ids[-1], "missing", flow._stopped_command.provenance.command_id):
+                    with patch.dict(dispute["evidence"], intake_command_id=wrong):
+                        self.assertEqual(reassess(), "error-incomplete")
+                for field in ("partial_io_unknown", "mutation_attempted"):
+                    with patch.object(out, field, True):
+                        self.assertEqual(reassess(), "error-incomplete")
+                with patch.object(flow.runner, "internal_actor", "unsettled"):
+                    self.assertEqual(reassess(), "error-incomplete")
+                out.failures.append("Independent failure")
+                self.assertEqual(reassess(), "error-incomplete")
 
     def test_disappearing_attributable_defect_at_intake_still_blocks_writes(self):
         out, flow, offer = exercise(during="intake", fault="pending")

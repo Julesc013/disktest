@@ -699,6 +699,12 @@ class SurfaceView:
     def begin_cycle(self, payload, timestamp):
         self.traversal = dict(payload, start=timestamp, paused=0.0)
         self.cycle_ranges = []
+        for span in payload.get("retained", ()):
+            if (isinstance(span, (list, tuple)) and len(span) == 2 and
+                    all(type(v) is int for v in span) and 0 <= span[0] < span[1] <= self.total):
+                self.ranges = self.union(self.ranges, *span)
+                self.cycle_ranges = self.union(self.cycle_ranges, *span)
+        self.traversal["previous_bytes"] = sum(hi - lo for lo, hi in self.cycle_ranges)
         self.rate_samples.clear()
         self.label = {"zero": "Write", "read": "Read", "compare": "Compare"}[self.key]
 
@@ -779,7 +785,8 @@ class SurfaceView:
         if self.traversal:
             state = self.traversal
             elapsed = max(0.0, timestamp - state["start"] - state["paused"])
-            average = confirmed / elapsed if confirmed > 0 and elapsed > 0 else None
+            fresh = confirmed - state["previous_bytes"]
+            average = fresh / elapsed if fresh > 0 and elapsed > 0 else None
             scope.update(cycle=state["cycle"], cycles=state["cycles"], total=state["planned_bytes"],
                          rate=speed or average, active=state["active_seconds"] + elapsed, limit=state["seconds"])
             row = text_formatting.surface_progress(scope, 100)

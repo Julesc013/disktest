@@ -254,18 +254,28 @@ def live_preview(flow):
             not flow.evidence.current_post() or flow.ui.audit_failed or flow.ui.output_failed):
         return None
     proved = {k for k in out.completed if ":" not in k}
-    if "read" not in flow.required_steps or "read" in proved or "read" in flow._stage_attempts:
+    pending_keys = (flow.required_steps - proved) & {"zero", "compare", "read"}
+    if len(pending_keys) != 1:
+        return None
+    key = next(iter(pending_keys))
+    if key == "zero":
+        # Never turn Skip or an unapproved surface into a writer.
+        if (not config.allow_destructive or flow.evidence.shortened_zero != "partial" or
+                not any(step.key == "zero" and step.mutation for step in flow.plan) or
+                "tail" not in proved):
+            return None
+    if key == "compare" and not ("zero" in proved and flow.evidence.current_host_pass("zero")):
         return None
     candidate = copy.copy(config)
     candidate._approved_procedure = None
     candidate.approved_plan_digest = ""
-    candidate.surface_action = "read"
+    candidate.surface_action = {"read": "read", "zero": "write", "compare": "write-compare"}[key]
     candidate.surface_area, candidate.surface_cycles, candidate.surface_seconds = "full", 1, 0
     # "No additional writes" includes optional local media correction.
     candidate.fault_write_rounds = 0
     policy = plan_model.derive_policy(flow.device, candidate)
     steps = plan_model.build_plan(flow.device, candidate, policy)
-    if ("read" not in {s.key for s in steps} or
+    if (key not in {s.key for s in steps} or
             plan_model.local_remedy_envelope(flow.device, candidate, policy, steps) or
             policy.profile != flow.policy.profile):
         return None
@@ -274,8 +284,8 @@ def live_preview(flow):
         return None
     digest = plan_model.plan_fingerprint(flow.device, candidate, policy, steps)
     gaps = tuple(pending_work.outstanding_ranges(flow.device.size, flow.device.logical,
-                  flow.evidence.stage_current_ranges("read", "read")))
-    delta = pending_work.continuation(steps, proved, required, "read", gaps, flow.revision,
+                  flow.evidence.stage_current_ranges(key, "persist" if key == "zero" else key)))
+    delta = pending_work.continuation(steps, proved, required, key, gaps, flow.revision,
                                       config.approved_plan_digest, digest, flow.evidence.generation)
     if delta is not None:
         return delta, candidate, policy, steps
@@ -305,7 +315,8 @@ def review_live(flow):
     ui.event("procedure.review", {"revision": flow.revision, "eligibility": label,
                   "missing": list(delta.run)}, "debug")
     while True:
-        ui.field("Open job", label + " • full read outstanding • no decision committed")
+        operation = {"read": "Read", "zero": "Zero write", "compare": "Compare"}[delta.run[0]]
+        ui.field("Open job", label + " • " + operation + " outstanding • no decision committed")
         try:
             action = ask(ui, "Review job", (("done", "Done", "e"), ("retry", "Retry outstanding work", "r"),
                 ("details", "Details", "d")), "done", "Done commits the result and releases the drive.")
@@ -319,9 +330,14 @@ def review_live(flow):
             ui.field("Continue this job", " • ".join(v for v in (flow.device.path, flow.device.serial,
                      config.brand, config.order_ref) if v))
             ui.field("Keep", ", ".join(delta.keep))
-            ui.field("Run", "Read %d remaining bytes in %d range(s), then fresh final health" %
-                     (sum(length for _, length in delta.gaps), len(delta.gaps)))
-            ui.field("Effects", "No additional writes. No repeated setup.")
+            ui.field("Run", "%s %d remaining bytes in %d range(s), then fresh final health" %
+                     (operation, sum(length for _, length in delta.gaps), len(delta.gaps)))
+            if delta.run[0] == "zero":
+                ui.field("Effects", "Destructive zero write to all unproved ranges, including changed sample data.", role="danger")
+            else:
+                ui.field("Effects", "No additional writes. No repeated setup.")
+            if len(delta.gaps) <= 8:
+                ui.field("Byte ranges", ", ".join("%d–%d" % (lo, lo+n-1) for lo, n in delta.gaps))
             if ask(ui, "Continue", (("go", "Go", "g"), ("back", "Back", "b")), "back") == "go":
                 return delta
         except runtime_errors.Back:

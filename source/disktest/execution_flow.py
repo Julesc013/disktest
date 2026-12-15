@@ -57,6 +57,7 @@ class Execution:
         self.base_config = config
         self.ui = ui or runner.ui
         self.revision = 0
+        self.amendment = None
         self._stage_attempts = set()
         self._observation_admitted = False
         self._post_only = False
@@ -1264,7 +1265,7 @@ class Execution:
             prefix = self.evidence.verified_prefix(self.active_step.key, kind)
             # Sparse and repeated traversals have no single stage-wide
             # frontier. An exact retry is independently validated by dispatch.
-            exact = session and (session.progress.area != "full" or session.progress.started > 1)
+            exact = session and (session.remaining is not None or session.progress.area != "full" or session.progress.started > 1)
             replacement = list(argv) if exact else surface_recovery.resume_command(argv, self.device.logical, prefix)
             resumed = surface_recovery.extent(replacement, self.device.logical)
             route = self.recovery.route("surface-resume", original, repr(self.device.identity()),
@@ -2188,6 +2189,8 @@ class Execution:
                 session = surface_session.SurfaceSession(step.key, self.config, self.runner, self.ui,
                     self.evidence, self.device, plan_model.fast_allowed(self.device, self.base_config, self.policy)
                     and any(row.key == "tail" for row in self.plan))
+                if self.amendment and step.key == self.amendment.run[0]:
+                    session.remaining = self.amendment.gaps
                 # A verification cycle compares the same approved pattern.
                 # Rewriting it on every repetition could erase the fault.
                 if step.key == "zero" and any(row.key == "compare" for row in self.plan):
@@ -2576,6 +2579,7 @@ class Execution:
         history.approved_plan_digest = delta.digest
         history.conditional_envelope = None
         self.revision = delta.revision
+        self.amendment = delta
         self.base_config = self.config = candidate
         self.policy, self.plan = policy, steps
         self.required_steps = set(plan_model.plan_requirements(self.device, candidate, policy))

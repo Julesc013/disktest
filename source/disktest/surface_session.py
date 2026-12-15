@@ -1,7 +1,7 @@
 """Single host traversal scheduler. The existing handlers still own I/O."""
 import time
 
-from . import runtime_errors, surface_work
+from . import command_builders, pending_work, runtime_errors, surface_work
 
 
 class SurfaceSession:
@@ -12,6 +12,7 @@ class SurfaceSession:
         self.progress = surface_work.Progress(stage, config.surface_cycles, config.surface_seconds,
                                               config.surface_area, self.active_clock)
         self.full = False
+        self.remaining = None
         self.interval = None
         self.next_byte = None
         self.pending_write = None
@@ -77,9 +78,21 @@ class SurfaceSession:
         p = self.progress
         while not p.stopped():
             intervals = surface_work.ranges(size, self.device.logical, p.area, p.completed + 1, self.sample)
+            kept = ()
+            if self.remaining is not None:
+                kind = "persist" if p.stage == "zero" else p.stage
+                kept = self.ledger.stage_current_ranges(p.stage, kind)
+                if (p.area != "full" or p.cycles != 1 or p.seconds or
+                        self.remaining != tuple(pending_work.outstanding_ranges(size, self.device.logical, kept))):
+                    raise runtime_errors.AuthorityConflict("Continuation scope changed after Go")
+                intervals = [(start + delta, count) for start, length in self.remaining
+                             for delta, count in command_builders.checkpoint_ranges(length, self.device.logical)]
             if not p.begin(intervals):
                 break
-            self.ui.event("surface.traversal", p.snapshot(), "debug")
+            if kept:
+                p.credited = sum(hi - lo for lo, hi in kept)
+                p.planned += p.credited
+            self.ui.event("surface.traversal", dict(p.snapshot(), retained=kept), "debug")
             finished = True
             for number, (offset, length) in enumerate(intervals, 1):
                 if p.stopped():

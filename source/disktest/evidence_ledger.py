@@ -68,6 +68,7 @@ class EvidenceLedger:
         self._range_sources = set()
         self._stages = {}
         self._gpt = {}
+        self._retained = {}
         self._post_values = None
         self.not_before = time.monotonic()
 
@@ -1073,6 +1074,12 @@ class EvidenceLedger:
             proof_ids = {identifier for row in self._completions if row["kind"] != "stage" and row["step"] == key
                          and self._current_fragments.get(row["id"])
                          for identifier in row["source_observation_ids"]}
+            for identifier in sorted(proof_ids & self._retained.get(key, set())):
+                # Only a still-current range of this invocation can supply
+                # an earlier source. New observations still obey "since".
+                self.source(identifier, since=self.not_before)
+                if identifier not in identifiers:
+                    identifiers.append(identifier)
             if not proof_ids.issubset(identifiers):
                 raise runtime_errors.CheckError("Stage completion omits its accepted native range proof")
             if key not in ("baseline", "post", "remove") and not observations:
@@ -1096,8 +1103,12 @@ class EvidenceLedger:
 
     def reopen(self, key):
         """Keep accepted observations immutable. Retire only current claims."""
-        if key != "read" or key in self._stages or not self.current_post():
+        if key not in ("read", "zero", "compare") or key in self._stages or not self.current_post():
             raise runtime_errors.AuthorityConflict("Stale or unsupported continuation")
+        self._retained[key] = {identifier for row in self._completions if row["kind"] != "stage"
+            and row["step"] == key and self._current_fragments.get(row["id"])
+            for identifier in row["source_observation_ids"]}
+        self._obligations.pop(key, None)
         del self._stages["post"]
         self._post_values = None
         self.outcome.final_health = {}

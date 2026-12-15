@@ -185,3 +185,17 @@ class LiveJob(unittest.TestCase):
                                                  journal_setup.log_operator_identity(), simulated=True)
                 self.assertEqual(report["status"], "closed")
                 self.assertEqual(report["decision"]["result"]["disposition"], "pass")
+
+
+class IntervalProof(unittest.TestCase):
+    def test_last_sector_and_equal_total_do_not_hide_holes(self):
+        from disktest.pending_work import outstanding_ranges
+        half, block = 16 * 2**30, 512
+        size = half * 2 + block
+        self.assertEqual(list(outstanding_ranges(size, block, [(0, half)])), [(half, half + block)])
+        self.assertEqual(list(outstanding_ranges(size, block, [(0, size-block)])), [(size-block, block)])
+        self.assertEqual(list(outstanding_ranges(size, block, [(0, half), (half+block, size)])), [(half, block)])
+        for broken in ([(0, half), (0, half)], [(half, size), (0, half)],
+                       [(0, half+1)], [(0, size+block)], [(-block, half)]):
+            with self.assertRaises(ValueError):
+                list(outstanding_ranges(size, block, broken))

@@ -1021,19 +1021,20 @@ def inspect_job(path, identity, *, device=None, simulated=False, include_sample=
                                 payload.get("previous") != header["reviewed_plan_sha256"] or
                                 payload.get("revision") != len(revisions) + 1 or
                                 not re.fullmatch("[0-9a-f]{64}", str(payload.get("digest", ""))) or
-                                payload.get("run") != ["read", "post"]):
+                                payload.get("run") not in (["read", "post"], ["zero", "post"], ["compare", "post"])):
                             raise runtime_errors.CheckError("Invalid or stale job amendment")
                         revisions.append(payload)
                         header = dict(header, reviewed_plan_sha256=payload["digest"],
                                       surface_request=payload["surface_request"], plan=payload["plan"],
                                       conditional_local_effect=None)
                         revised = HistoricalCoverage(header)
-                        if ("read" not in revised.stages or "post" not in revised.stages or
+                        operation = payload["run"][0]
+                        if (operation not in revised.stages or "post" not in revised.stages or
                                 revised.stages - historical.stages - {"read", "long"}):
                             raise runtime_errors.CheckError("Continuation expanded its approved effects")
                         historical.stages.update(revised.stages)
                         historical.groups.update(revised.groups)
-                        surface.pop("read", None)
+                        surface.pop(operation, None)
                         post_proof = final_health = None
                     elif kind == "health.final":
                         final_health = payload

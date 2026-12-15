@@ -46,8 +46,10 @@ def _generations(payload, logical):
 class EffectReview:
     """Retain unresolved effects and candidate command links for the active step."""
 
-    def __init__(self, target):
+    def __init__(self, target, binding=None):
         self.target = target
+        self.binding_mode = binding
+        self.pins = {}
         self.pending = {}
         self.writes = {}
         self.barriers = {}
@@ -60,16 +62,47 @@ class EffectReview:
                                       ("protocol", "controller", "nsid", "sg", "path", "logical", "size")})
         self.child = None
 
+    def binding(self, kind, payload, step):
+        endpoint, path = payload.get("endpoint"), payload.get("path")
+        if kind == "target.unpin":
+            if (endpoint not in self.pins or self.pins[endpoint]["path"] != path
+                    or payload.get("binding_epoch") != self.target["epoch"]):
+                raise runtime_errors.CheckError("Unmatched historical descriptor release")
+            del self.pins[endpoint]
+            return
+        role, major = payload.get("role"), payload.get("major_minor")
+        if (payload.get("target_epoch") != self.target["epoch"] or not isinstance(path, str) or not path
+                or not isinstance(endpoint, str) or not re.fullmatch(r"/proc/self/fd/(?:0|[1-9][0-9]{0,9})", endpoint)
+                or not isinstance(major, str) or not re.fullmatch(r"[0-9]+:[0-9]+", major)
+                or endpoint in self.pins or any(p["path"] == path or p["major_minor"] == major for p in self.pins.values())):
+            raise runtime_errors.CheckError("Invalid or reused historical descriptor binding")
+        if role == "existing":
+            if step != "prepare" or self.child or path == self.protocol.path or major == self.target.get("major_minor"):
+                raise runtime_errors.CheckError("Unexpected historical source partition")
+        else:
+            expected = self.target if role == "parent" else self.child if role == "scratch" else None
+            if not expected or expected.get("path") != path or expected.get("major_minor") != major:
+                raise runtime_errors.CheckError("Descriptor differs from measured target or scratch partition")
+        self.pins[endpoint] = dict(path=path, endpoint=endpoint, major_minor=major, role=role)
+
+    def _endpoint(self, role):
+        for pin in self.pins.values():
+            if pin["role"] == role:
+                return pin["endpoint"]
+        if self.binding_mode == "pinned-v1":
+            return None
+        return self.protocol.path if role == "parent" else self.child and self.child["path"]
+
     def _potential_range(self, kind, native):
         if kind in ("firmware", "device-state"):
             return None
         maximum = self.target["size"]
         if native:
             base = 0
-            if self.child and self.child.get("path") == native.endpoint:
+            if self.child and self._endpoint("scratch") == native.endpoint:
                 base = self.child["start"]
                 maximum = self.child["size"]
-            elif native.endpoint != self.target.get("path"):
+            elif native.endpoint != self._endpoint("parent"):
                 return [0, maximum]
             if native.offset + native.length <= maximum:
                 return [base + native.offset, base + native.offset + native.length]
@@ -78,6 +111,11 @@ class EffectReview:
     def intent(self, key, step, argv, epoch):
         self.sequence += 1
         kind = _effect(argv)
+        if self.binding_mode is not None and argv[0] in ("dd", "fio", "blkdiscard", "parted", "blockdev"):
+            for argument in argv[1:]:
+                endpoint = argument.partition("=")[2] if "=" in argument else argument
+                if endpoint.startswith("/proc/self/fd/") and endpoint not in self.pins:
+                    raise runtime_errors.CheckError("Command uses an unbound historical descriptor")
         if kind != "observe" or argv[0] in ("dd", "fio"):
             self.operations[key] = (step, argv, epoch, self.sequence, set())
         if kind == "observe":
@@ -124,10 +162,10 @@ class EffectReview:
         completion_checks.validate_barrier_commands([first[2], last[2]], scope, self.protocol)
 
     def _scope(self, scope):
-        path = self.target.get("path")
+        path = self._endpoint("parent")
         if scope["endpoint"] == path:
             bounds = 0, self.target["size"]
-        elif self.child and scope["endpoint"] == self.child["path"]:
+        elif self.child and scope["endpoint"] == self._endpoint("scratch"):
             bounds = self.child["start"], self.child["size"]
         else:
             raise runtime_errors.CheckError("Historical proof has no matching measured endpoint")
@@ -213,10 +251,11 @@ class EffectReview:
             if (proof.get("provenance", {}).get("command_id") == replacement and finished > settled
                     and stage == step and target == epoch and proof.get("argv") == actual
                     and surface_recovery.allowed_resume(argv, actual, self.protocol)):
+                # Several interrupted attempts at the exact same range may
+                # share one later verified replacement. Each must match it.
                 self._retire(key)
-                self.persisted = None
         elif (remedy == "gpt-observed" and category == "timeout" and step == "prepare"
-              and argv[:3] == ["parted", "--script", self.protocol.path] and proof.get("failed") == key):
+              and argv[:3] == ["parted", "--script", self._endpoint("parent")] and proof.get("failed") == key):
             barriers = proof.get("barriers", [])
             if (proof.get("capacity") != self.protocol.size or proof.get("sector") != self.protocol.logical
                     or type(proof.get("generation")) is not int or proof["generation"] <= 0
@@ -225,7 +264,7 @@ class EffectReview:
                     or not all(source in successful for source in barriers)):
                 raise runtime_errors.CheckError("Incomplete historical GPT observation")
             self._barrier_pair(barriers, step, epoch, settled,
-                               dict(endpoint=self.protocol.path, parent_endpoint=self.protocol.path))
+                               dict(endpoint=self._endpoint("parent"), parent_endpoint=self._endpoint("parent")))
             self.gpt[key] = proof
 
     def stage(self, payload, successful):

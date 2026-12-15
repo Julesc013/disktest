@@ -50,6 +50,8 @@ EVENTS = {
     "internal_io.start": "local.intent",
     "internal_io.terminal": "local.settled",
     "target.context": "target.context",
+    "target.pin": "target.pin",
+    "target.unpin": "target.unpin",
 }
 
 
@@ -154,6 +156,7 @@ class JobHistory:
                 "version": version.VERSION,
                 "decision_binding": "prepared-v1",
                 "segment_binding": "linked-v1",
+                "endpoint_binding": "named" if runner.simulated else "pinned-v1",
                 "closure_reserve_bytes": history_segments.closure_bytes(RECORD_LIMIT) if self.reservation is not None else 0,
                 "source": provenance.source_identity(),
                 "target": dataclasses.asdict(runner.target_context),
@@ -607,7 +610,7 @@ def commit_decision(history, execution, journals):
                              include_sample=False, segment_index=segments, prepared=record)
         if (prefix["last_sha256"] != history.digest or prefix["torn_tail"]
                 or prefix["segments_verified"] != history._part + 1 or not prefix["closure"]
-                or prefix["outstanding_commands"] or prefix["outstanding_local_io"]):
+                or prefix["outstanding_commands"] or prefix["outstanding_local_io"] or prefix["open_bindings"]):
             raise runtime_errors.CheckError("Job history handover is incomplete")
         if result.disposition in ("pass", "pass-fast") and prefix["unreconciled_effects"]:
             raise runtime_errors.CheckError("Acceptance has an effect without completion proof")
@@ -1003,7 +1006,9 @@ def inspect_job(path, identity, *, device=None, simulated=False, include_sample=
                             raise runtime_errors.CheckError("Job creation clock is malformed")
                         header = payload
                         historical = HistoricalCoverage(header)
-                        effects = history_effects.EffectReview(header['target'])
+                        effects = history_effects.EffectReview(header["target"], header.get("endpoint_binding"))
+                    elif kind in ("target.pin", "target.unpin"):
+                        effects.binding(kind, payload, active_stage)
                     elif kind == "job.open":
                         raise runtime_errors.CheckError("Job history has duplicate opening record")
                     if kind == "command.intent":
@@ -1151,6 +1156,7 @@ def inspect_job(path, identity, *, device=None, simulated=False, include_sample=
                     "historical_stage_terminals": stage_terminals, "active_stage": active_stage,
                     "mutation_may_have_been_attempted": mutation_attempted,
                     "outstanding_commands": sorted(commands), "outstanding_local_io": sorted(local),
+                    "open_bindings": list(effects.pins.values()),
                     "unreconciled_effects": list(effects.pending.values()),
                     "effect_detail": "Historical only. Half-open possible parent ranges are conservative. Worker exit alone cannot establish persistence, metadata or firmware completion.",
                     "historical_coverage_records": accepted, "historical_coverage_event_sample": coverage_events,
@@ -1158,7 +1164,7 @@ def inspect_job(path, identity, *, device=None, simulated=False, include_sample=
                     "coverage_detail": "Half-open byte intervals. Unverified complement refers to exposed capacity, not necessarily required sample scope. Last recorded current means after recorded invalidations only, not current physical contents. Omitted interval detail remains in the original job file; never runtime credit.",
                     "operation_authorization": False,
                     "accepted_runtime_coverage": False, "target_accessed": False}
-        except (OSError, ValueError, TypeError, RecursionError) as exc:
+        except (OSError, ValueError, TypeError, AttributeError, IndexError, KeyError, RecursionError) as exc:
             raise runtime_errors.CheckError("Job history inspection failed: " + str(exc)) from exc
         finally:
             os.close(fd)

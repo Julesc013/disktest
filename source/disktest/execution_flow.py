@@ -461,6 +461,10 @@ class Execution:
         self.runner.pass_fds.append(fd)
         name = "/proc/self/fd/%s" % fd
         self.pinned[path] = name
+        role = ("parent" if path == self.device.path else
+                "scratch" if self.partition and self.partition.path == path else "existing")
+        self.ui.event("target.pin", {"endpoint": name, "path": path, "role": role,
+                      "major_minor": metadata["major_minor"]}, "debug")
         self.ui.say("Pinned descriptor %s -> %s (%s). Native tools reopen this descriptor path; immediate identity checks remain required." %
                     (name, path, metadata["major_minor"]))
         return name
@@ -1530,8 +1534,17 @@ class Execution:
                 fd = int(fdpath.rsplit("/", 1)[-1])
                 self.runner.pass_fds.remove(fd)
                 self.fds.remove(fd)
-                os.close(fd)
-                del self.pinned[path]
+                self._close_target_fd(fd)
+
+    def _close_target_fd(self, fd):
+        """Do not let an old path binding follow a reused descriptor number."""
+        endpoint = "/proc/self/fd/%s" % fd
+        path = next((path for path, name in self.pinned.items() if name == endpoint), None)
+        os.close(fd)
+        if path is not None:
+            del self.pinned[path]
+            self.ui.event("target.unpin", {"endpoint": endpoint, "path": path,
+                          "binding_epoch": self.evidence.target.epoch}, "debug")
 
     def incident_notice(self, item, state, reason, **extra):
         item.state, item.reason = state, reason
@@ -2099,11 +2112,10 @@ class Execution:
         if not self.runner.simulated and value_parsing.read_text(Path(self.device.sys_path) / "diskseq") != self.device.diskseq:
             raise runtime_errors.IdentityConflict("Device instance changed before detach; no removal performed")
         # Clear inherited data descriptors only after all work and flushes completed.
-        for fd in self.fds:
+        while self.fds:
+            fd = self.fds.pop()
             self.runner.pass_fds.remove(fd)
-            os.close(fd)
-        self.fds = []
-        self.pinned = {}
+            self._close_target_fd(fd)
         if not self.runner.simulated:
             target = Path(command_builders.detach_path(self.device))
             self.ui.say("Internal sysfs operation: write '1' to " + str(target))
@@ -2591,7 +2603,7 @@ class Execution:
             for index, fd in enumerate(descriptors):
                 if fd in self.runner.pass_fds:
                     self.runner.pass_fds.remove(fd)
-                self.finalize_action("close target descriptor %s" % (index + 1), lambda fd=fd: os.close(fd))
+                self.finalize_action("close target descriptor %s" % (index + 1), lambda fd=fd: self._close_target_fd(fd))
             lock, self.lock = self.lock, None
             if lock is not None and lock.fd is not None:
                 if lock.fd in self.runner.pass_fds:

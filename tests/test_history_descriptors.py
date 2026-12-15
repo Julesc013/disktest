@@ -68,3 +68,20 @@ class DescriptorHistory(unittest.TestCase):
         rows = self.run_case("retries")
         settled = [row["payload"]["transition"] for row in rows if row["kind"] == "finding.transition"]
         self.assertEqual([s["evidence"]["remedy"] for s in settled], ["settled-surface-resume"] * 2)
+
+    def test_wrong_major_stale_epoch_and_descriptor_reuse_need_new_measurement(self):
+        from disktest import history_effects, runtime_errors
+        target = dict(path="/dev/example", major_minor="8:0", epoch="same", size=4096, logical=512)
+        review = history_effects.EffectReview(target, "pinned-v1")
+        parent = dict(path=target["path"], major_minor="8:0", target_epoch="same",
+                      endpoint="/proc/self/fd/10", role="parent")
+        for bad in (dict(major_minor="8:1"), dict(target_epoch="older"), dict(role="scratch"),
+                    dict(path="/dev/elsewhere"), dict(endpoint="/proc/self/fd/10/../11")):
+            with self.assertRaises(runtime_errors.CheckError):
+                review.binding("target.pin", dict(parent, **bad), "preflight")
+        review.binding("target.pin", parent, "preflight")
+        with self.assertRaises(runtime_errors.CheckError):
+            review.binding("target.pin", parent, "preflight")
+        review.binding("target.unpin", dict(parent, binding_epoch="same"), "teardown")
+        with self.assertRaises(runtime_errors.CheckError):
+            review.intent("unknown", "zero", ["blockdev", "--flushbufs", parent["endpoint"]], "same")

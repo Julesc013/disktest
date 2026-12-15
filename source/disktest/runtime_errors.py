@@ -41,6 +41,13 @@ class TargetStateStop(CheckError):
         self.stop_details = dict(details or {})
 
 
+class HealthObservationStop(TargetStateStop):
+    """A matching device was observed, but its diagnostic gate refused further access."""
+    def __init__(self, current, message):
+        super().__init__("observer-unavailable", message)
+        self.current = current
+
+
 class ReaderContention(TargetStateStop):
     """All observed foreign consumers are verified read-only whole-disk FDs.
 

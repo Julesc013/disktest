@@ -1203,13 +1203,19 @@ class Probe:
                 and current.selftest_supported != expected.selftest_supported):
             raise runtime_errors.CheckError("Target selftest_supported changed between known capability observations; review the contradictory evidence before continuing")
         self.require_idle_firmware(current)
-        busy = current.mounts + current.holders + [finding.message for finding in admission.admission_findings(current)
-            if finding.hard and set(operation_catalog.ACTIVE_OPERATIONS) <= set(finding.operations)]
+        restrictions = [f for f in admission.admission_findings(current)
+                        if f.hard and set(operation_catalog.ACTIVE_OPERATIONS) <= set(f.operations)]
+        busy = current.mounts + current.holders
         busy += ["multipath alias " + x for x in current.aliases]
         for child in current.children:
             busy += child.mounts + child.holders
-        if busy:
-            raise runtime_errors.TargetStateStop("consumer-conflict", "Target is not exclusively eligible: " + "; ".join(busy))
+        if not busy and restrictions and all(f.code == "H-DIAGNOSTIC-WARNING" for f in restrictions):
+            # Refuse before opening any further observer. The refusal is not
+            # evidence that a different process owns the disk.
+            raise runtime_errors.HealthObservationStop(current, restrictions[0].message)
+        if busy or restrictions:
+            raise runtime_errors.TargetStateStop("consumer-conflict",
+                "Target is not exclusively eligible: " + "; ".join(busy + [f.message for f in restrictions]))
         paths = list(dict.fromkeys([current.path] + [c.path for c in current.children] +
                                   [path for path in (current.sg, current.controller) if path]))
         if not self.runner.available("fuser"):

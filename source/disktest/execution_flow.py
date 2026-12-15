@@ -656,6 +656,14 @@ class Execution:
     def revalidate(self):
         try:
             current = self.probe.revalidate(self.device)
+        except runtime_errors.HealthObservationStop as error:
+            if self._same_reviewed_target(error.current):
+                try:
+                    self.runner.confirm_discovery_observation(self.probe.last_smart_result, error.current)
+                    self.initial_health_refusal(error, self.probe.last_smart)
+                except runtime_errors.CheckError as unbound:
+                    self.outcome.limitations.append("Unconfirmed diagnostic source: " + str(unbound))
+            raise
         except runtime_errors.CheckError:
             # Discovery may already hold contradictory snapshots. Retain the
             # actual health findings before the generic admission error, but

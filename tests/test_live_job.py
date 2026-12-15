@@ -124,6 +124,62 @@ class LiveJob(unittest.TestCase):
         self.assertEqual(report["header"]["surface_request"]["effective_minimum"], "fast")
         self.assertEqual(sum(row["key"] == "post" for row in report["historical_stage_terminals"]), 2)
 
+    def test_change_to_long_then_finish_read_retains_the_same_job(self):
+        t, mark, index = self.preview()
+        self.assertIn("Change", t.text[mark:])
+        t.send("c\r")
+        t.wait("SMART Long", after=mark)
+        t.send("l\r")
+        t.wait("Run SMART Long", after=mark)
+        self.assertEqual(index, len(self.calls()))
+        chosen = len(t.text)
+        t.send("g\r")
+        t.wait("Review job", after=chosen, seconds=40)
+        self.assertIn("FAST", t.text[chosen:])
+        self.assertFalse(list(self.root.rglob("*.decision.json")))
+        after = [argv for _, argv in self.calls()[index:]]
+        self.assertEqual(sum("-t" in a and "long" in a for a in after), 1)
+        self.assertFalse(any(a[0] in ("dd", "fio", "parted", "mkfs.ext4", "e2fsck") for a in after))
+        second = len(t.text)
+        t.send("r\r")
+        t.wait("Go", after=second)
+        t.send("g\r")
+        t.wait("Completed run", after=second, seconds=40)
+        t.send("\r")
+        t.wait("EXIT 0", seconds=15)
+        self.assertNotIn("Device:", t.text[mark:])
+        self.assertEqual(len({job for job, _ in self.calls() if job}), 1)
+        self.assertEqual(sum(a[0] == "dd" for _, a in self.calls()[index:]), 1)
+        self.assertEqual(sum("-t" in a for _, a in self.calls()[index:]), 1)
+        self.assertEqual(sum("mklabel" in a for _, a in self.calls()), 1)
+        report = job_history.inspect_job(next(self.root.rglob("*.job.jsonl")),
+                                         journal_setup.log_operator_identity(), simulated=True)
+        self.assertEqual([r["run"] for r in report["revisions"]], [["long", "post"], ["read", "post"]])
+        self.assertEqual(sum(r["key"] == "post" for r in report["historical_stage_terminals"]), 3)
+        self.assertEqual(report["decision"]["result"]["disposition"], "pass")
+
+    def test_change_partial_zero_to_read_never_restarts_a_write(self):
+        t, mark, index = self.preview("write")
+        self.assertIn("Change", t.text[mark:])
+        t.send("c\r")
+        t.wait("Full read", after=mark)
+        t.send("r\r")
+        t.wait("No additional writes", after=mark)
+        self.assertEqual(index, len(self.calls()))
+        t.send("g\r")
+        t.wait("Completed run", after=mark, seconds=35)
+        t.send("\r")
+        t.wait("EXIT 0", seconds=15)
+        after = [argv for _, argv in self.calls()[index:]]
+        self.assertEqual(sum(a[0] == "dd" and "of=/dev/null" in a for a in after), 1)
+        self.assertFalse(any(a[0] in ("fio", "parted", "mkfs.ext4") or
+                             a[0] == "dd" and "of=/dev/sdz" in a or "--all" in a and a[0] == "wipefs"
+                             for a in after))
+        report = job_history.inspect_job(next(self.root.rglob("*.job.jsonl")),
+                                         journal_setup.log_operator_identity(), simulated=True)
+        self.assertEqual(report["revisions"][0]["run"], ["read", "post"])
+        self.assertEqual(report["decision"]["result"]["disposition"], "pass")
+
     def test_swap_at_go_refuses_dispatch(self):
         t, mark, index = self.preview()
         (self.root / "swap").touch()

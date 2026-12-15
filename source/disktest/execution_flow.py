@@ -66,7 +66,7 @@ class Execution:
         self._removal_flushed = False
         self._investigated_windows = set()
         self._stage_terminals = set()
-        self._stage_host_io_attempted = False
+        self._pending_io = None
         self.policy = plan_model.derive_policy(device, config)
         procedure = plan_model.approved_procedure(config)
         self.plan = procedure.selected() if procedure else plan_model.build_plan(device, config, self.policy)
@@ -205,6 +205,14 @@ class Execution:
         prior = self.evidence.verified_prefix(step, kind) if progress_kind == kind else None
         result = self.evidence.record_range(kind, start, length, source=source,
             step=step, scope=scope, dependencies=dependencies)
+        pending = self._pending_io
+        if isinstance(pending, surface_recovery.SurfaceExtent):
+            # Count neither a successful write without persistence nor the
+            # read half of a comparison as proof of a settled transfer.
+            required = {"zero": "persist", "sample": "persist", "read": "read", "compare": "compare"}
+            if (kind == required[pending.mode] and scope["endpoint"] == pending.endpoint
+                    and start == scope["base_offset"] + pending.offset and length == pending.length):
+                self._pending_io = None
         if prior is not None and self.evidence.verified_prefix(step, kind) > prior:
             self.reader_wait.credit_progress()
         return result
@@ -221,7 +229,9 @@ class Execution:
         for source in sources:
             if not any(item is source for item in unique):
                 unique.append(source)
-        return self.evidence.record_stage(step.key, proof["predicate"], unique, proof["details"], limited, started)
+        receipt = self.evidence.record_stage(step.key, proof["predicate"], unique, proof["details"], limited, started)
+        self._pending_io = None
+        return receipt
 
     def smart_source(self, obj):
         try:
@@ -758,7 +768,9 @@ class Execution:
             self.outcome.mutation_attempted = True
             self.outcome.final_state = "mutation attempted; previous contents may have changed; completion/cleanup not yet established"
         if workload or mutates:
-            self._stage_host_io_attempted = True
+            # Track the command whose proof is still owed. Metadata is
+            # conservative until its full operation predicate is established.
+            self._pending_io = surface_recovery.checked_extent(argv, self.device.logical) or tuple(argv)
         try:
             result = self.runner.run(argv, timeout=timeout, display=display)
         except BaseException as exc:
@@ -768,6 +780,9 @@ class Execution:
             terminal = getattr(exc, 'command_result', None)
             if terminal is not None:
                 self.last_result = terminal
+                if (workload and getattr(terminal, "actor_state", "") == "not-launched"
+                        and not terminal.cleanup_causes):
+                    self._pending_io = None
             raise
         finally:
             if session:
@@ -2335,7 +2350,7 @@ class Execution:
         receipt = self.runner.terminal_observation(source, self.evidence.target)
         if receipt["actor_state"] != "terminated" or receipt["cleanup_causes"] or receipt["stop_kind"]:
             return False
-        self.outcome.partial_io_unknown |= self._stage_host_io_attempted
+        self.outcome.partial_io_unknown |= self._pending_io is not None
         self.outcome.failures.append(str(error))
         self.investigate()
         if (self.outcome.stopped_unsafe or self.outcome.internal_errors or self.outcome.path_fault
@@ -2725,7 +2740,7 @@ class Execution:
                 prior_limitations = len(self.outcome.limitations)
                 prior_layout = self.outcome.final_state
                 self.last_result = None
-                self._stage_host_io_attempted = False
+                self._pending_io = None
                 self._stage_sources = []
                 self._stage_proof = None
                 try:
@@ -2802,7 +2817,7 @@ class Execution:
         except (runtime_errors.Cancelled, KeyboardInterrupt) as exc:
             # Preflight and completed-stage pauses do not transfer payload.
             # Preserve uncertainty from any actually interrupted earlier step.
-            self.outcome.partial_io_unknown |= active_step is not None and self._stage_host_io_attempted
+            self.outcome.partial_io_unknown |= active_step is not None and self._pending_io is not None
             if self.outcome.mutation_attempted and self.outcome.partial_io_unknown:
                 self.outcome.final_state += "; interrupted operation: partial changes possible; no rollback"
             self.outcome.verdict = "DISKTEST ERROR — INTERRUPTED"
@@ -2822,10 +2837,10 @@ class Execution:
             self.outcome.warnings.append(str(exc))
             self.investigate_and_observe(active_step, stage_started)
         except runtime_errors.SupervisionError as exc:
-            self.outcome.partial_io_unknown |= active_step is not None and self._stage_host_io_attempted
+            self.outcome.partial_io_unknown |= active_step is not None and self._pending_io is not None
             self.internal_failure(exc, "supervision")
         except (runtime_errors.CheckError, OSError) as exc:
-            self.outcome.partial_io_unknown |= active_step is not None and self._stage_host_io_attempted
+            self.outcome.partial_io_unknown |= active_step is not None and self._pending_io is not None
             message = str(exc)
             terminal = getattr(exc, 'command_result', None)
             if terminal is not None:
@@ -2840,7 +2855,7 @@ class Execution:
             self.outcome.failures.append(message)
             self.investigate_and_observe(active_step, stage_started)
         except Exception as exc:
-            self.outcome.partial_io_unknown |= active_step is not None and self._stage_host_io_attempted
+            self.outcome.partial_io_unknown |= active_step is not None and self._pending_io is not None
             if self.outcome.mutation_attempted and self.outcome.partial_io_unknown:
                 self.outcome.final_state += "; internal failure during operation: partial changes possible; no rollback"
             self.internal_failure(exc)

@@ -20,6 +20,39 @@ class SurfaceDisplay(unittest.TestCase):
         values.update(done=0, rate=None)
         self.assertIn("ETA ?", text_formatting.surface_progress(values, 80))
 
+    def test_falling_native_count_preserves_the_peak_without_granting_credit(self):
+        from disktest import command_builders, models
+        rows = []
+        feed = events.EventStream()
+        feed.add_sink(rows.append)
+        feed.bind_target("test")
+        size = 16 * 1024**2
+        device = models.Device("/dev/sdz", "sdz", "8:208", size=size, logical=512, physical=512)
+        feed.emit("stage.start", dict(key="zero", title="Write", index=7, total=9,
+                                      surface_total=size, surface_logical=512))
+        feed.emit("surface.traversal", dict(cycle=1, cycles=1, planned_bytes=size, seconds=0,
+                                            active_seconds=0), "debug")
+        argv = command_builders.zero_range_command(device, "/dev/sdz", 0, size)
+        for key, counts in (("first", [8, 6, None, 10]), ("second", [1])):
+            feed.start_command(key, argv, simulated=True, normal_visibility="live",
+                               presentation_effect="writes target payload")
+            for elapsed, count in enumerate(counts, 1):
+                obs = dict(done=count * 1024**2, total=size, elapsed=elapsed) if count else None
+                feed.emit("message", dict(text="worker progress", layout="progress", transfer=obs), "progress")
+            feed.close_stream(key, "stdout")
+            feed.close_stream(key, "stderr")
+            feed.finish_command(key, dict(status=-2, interrupted=True, actor_state="terminated"))
+        raw = [row.as_dict()["payload"]["transfer"] for row in rows if row.kind == "message"]
+        self.assertEqual(raw[1]["done"], 6 * 1024**2)
+        for level in ("concise", "normal", "verbose"):
+            live = [(body, style["transfer"]) for event in rows for body, style in events.render_records(event, level)
+                    if style.get("layout") == "task_progress"]
+            self.assertEqual([v["reported"] // 1024**2 for _, v in live], [0, 8, 8, 8, 10, 1])
+            self.assertTrue(all(v["done"] == 0 for _, v in live))
+            self.assertIn("peak", live[2][0].lower())
+            self.assertNotIn("peak", live[-1][0].lower())
+            self.assertIsNone(live[2][1]["rate"])
+
     def test_previous_cycle_never_fills_the_next_bar(self):
         rows = []
         feed = events.EventStream()

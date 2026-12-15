@@ -118,8 +118,17 @@ class BoundaryCases(unittest.TestCase):
                          "Paused between commands", "FAST possible", "final checks pending", "Finish surface now",
                          "Finish after cycle", "Issues"):
                 self.assertIn(fact, output)
-            for stale in ("State: completed", "ETA unknown", "Elapsed: 0.1s"):
+            for stale in ("State: completed", "ETA unknown", "Elapsed: 0.1s",
+                          "suspension is unconfirmed", "Native worker: PID 52", "This command finishes",
+                          "no native output yet"):
                 self.assertNotIn(stale, output)
+            self.assertIn("No next command starts", output)
+            runner._pause_display("paused", snapshot=dict(snapshot, state="paused", pid=83,
+                                                         observed_task_states={"T": 1}))
+            live = " ".join(ui.stream.getvalue().split())
+            self.assertIn("PID 83", live)
+            self.assertIn("T=1", live)
+            self.assertNotIn("PID 52", live)
 
     def test_boundary_keeps_only_last_surface_row(self):
         for compact in (False, True):

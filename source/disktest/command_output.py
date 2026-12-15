@@ -91,7 +91,8 @@ def dd_transfer_count(result, length):
     """Use only monotonically advancing GNU dd statistics from stderr."""
     # Every owned transfer uses an explicit output path. Never join streams
     # to construct a statistic that the worker did not emit.
-    if result.stdout.strip():
+    if result.stdout.strip() or (result.returncode == 0 and
+            re.search(r"^\s*dd:\s*\S", result.stderr, re.M | re.I)):
         return None
     previous = None
     for line in result.stderr.splitlines():
@@ -421,6 +422,14 @@ def fio_job_counts(data, *, initialization=False):
     return error, counts["read"], counts["write"]
 
 
+def fio_integrity_error(result):
+    """A concurrent native verification error cannot be superseded by counters."""
+    return bool(re.search(r"(?:verify|verification) (?:failed|failure|error)|"
+                          r"(?:pattern|data|checksum|crc) mismatch|unexpected pattern|"
+                          r"bad (?:magic|header)|miscompare|data integrity",
+                          result.stderr + "\n" + result.stdout, re.I))
+
+
 def parse_fio_result(result):
     """Require supervised completion before accepting the last native object.
 
@@ -430,6 +439,8 @@ def parse_fio_result(result):
     if (result.returncode != 0 or result.interrupted or result.timed_out or
             getattr(result, 'skipped', False) or result.truncated):
         raise runtime_errors.CheckError('fio did not establish an uninterrupted complete command result')
+    if fio_integrity_error(result):
+        raise runtime_errors.CheckError("fio reported an integrity failure despite status zero")
     if "io_u error on file" in result.stderr:
         raise runtime_errors.CheckError("fio reported a request error despite status zero")
     return fio_terminal_report(result)

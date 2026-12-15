@@ -103,6 +103,7 @@ class Execution:
         self.kernel_since = datetime.datetime.now().astimezone().strftime("%Y-%m-%d %H:%M:%S")
         self.kernel_context = {}
         self.kernel_epoch = self.device.identity()
+        self.reviewed_classification = plan_model.classification_binding(self.device)
         self.kernel_seen = set()
         self._kernel_observation = None
         self._kernel_boundary_observation = None
@@ -629,6 +630,8 @@ class Execution:
             # never attribute an unbound/replaced target's counters to ours.
             self.check_diagnostic_health(retain_prior_error=True)
             raise
+        if plan_model.classification_binding(current) != self.reviewed_classification:
+            raise runtime_errors.IdentityConflict("Drive classification changed since review. No further work is authorised.")
         source = vars(self.probe).get("last_smart_result")
         if isinstance(source, models.CommandResult):
             self.runner.confirm_discovery_observation(source, current)
@@ -800,7 +803,9 @@ class Execution:
                 and surface_recovery.retryable(result, self.device.logical, self.runner)):
             finding = self.finding("surface-interruption", "Settled native data worker interrupted before exact completion",
                                    evidence=command_contracts.command_evidence(result))
-            error = runtime_errors.Cancelled("Surface command stopped before verified completion")
+            error = (runtime_errors.CheckError if result.timed_out else runtime_errors.Cancelled)(
+                "Surface command exceeded its deadline" if result.timed_out else
+                "Surface command stopped before verified completion")
             error.command_result, error.finding_id = result, finding["id"]
             raise error
         if getattr(result, "skipped", False):
@@ -1041,7 +1046,10 @@ class Execution:
         self.runner.set_firmware_actor(kind + " self-test", "start requested; device state unconfirmed")
         result = self.runner.run(argv, timeout=45)
         self.last_result = result
-        if result.interrupted or result.timed_out:
+        if result.timed_out:
+            self.finding("timeout", "Self-test start deadline expired", evidence=command_contracts.command_evidence(result))
+            raise runtime_errors.CheckError("Self-test start deadline expired. Firmware activity remains uncertain.")
+        if result.interrupted:
             raise runtime_errors.Cancelled("Self-test start outcome uncertain; do not start another operation")
         acceptable = result.returncode == 0 or (self.device.protocol != "nvme" and result.returncode >= 0 and not result.returncode & 7)
         if not acceptable:
@@ -1062,7 +1070,7 @@ class Execution:
             interval = max(60, interval)
         while True:
             if time.monotonic() - start > wait_limit:
-                raise runtime_errors.Cancelled("Self-test deadline reached without proven completion; autonomous test may still be active")
+                raise runtime_errors.CheckError("Self-test deadline reached without proven completion. The autonomous test may still be active.")
             if not self.runner.simulated:
                 try:
                     poll_deadline = min(start + wait_limit, time.monotonic() + interval)
@@ -1362,7 +1370,9 @@ class Execution:
             if route.kind != "surface-resume":
                 raise
             failed = first
-            findings = [finding]
+            # Keep each owned result alive until coverage and persistence
+            # allow independent closure, including a second interrupted try.
+            findings = [(finding, original)]
             while True:
                 try:
                     self.ui.say("Proposed recovery: %s at byte %s, including %s bytes of accepted overlap; rechecking the target before retry." %
@@ -1376,13 +1386,14 @@ class Execution:
                     new = next((row for row in self.outcome.findings if row["id"] == getattr(exc, "finding_id", None)), None)
                     if new is None or new["category"] != "surface-interruption":
                         raise
-                    findings.append(new)
+                    findings.append((new, exc.command_result))
                     failed = exc
                     continue
                 return result, findings
 
     def close_surface_recovery(self, result, findings):
-        for finding in findings:
+        for finding, source in findings:
+            self.evidence.source(source, successful=False)
             self.resolve_finding(finding, "The admitted replacement proved its exact range and any required persistence; the original interruption remains recorded",
                                  dict(command_contracts.command_evidence(result), remedy="settled-surface-resume"))
 
@@ -2678,8 +2689,7 @@ class Execution:
         history.checkpoint()
         current = self.revalidate()
         admission.expect_identity(current, candidate)
-        if (plan_model.classification_binding(current) != plan_model.classification_binding(self.device) or
-                current.identity() != self.kernel_epoch or current.children or current.mounts or current.holders
+        if (current.identity() != self.kernel_epoch or current.children or current.mounts or current.holders
                 or current.reasons or current.selftest_active is not False):
             raise runtime_errors.IdentityConflict("The target or its eligibility changed after review")
         if plan_model.approve_plan(self.device, candidate, policy, steps) != requested.digest:

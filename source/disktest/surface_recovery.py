@@ -85,6 +85,21 @@ def retryable(result, logical, runner=None):
             or runner.stop_reason or runner.quit_confirmed or runner.ui.audit_failed
             or runner.ui.output_failed or runner.ui.log_failed):
         return False
+    if result.argv[0] == "fio":
+        # An empty capture or an interrupted job is compatible with a
+        # supervisor stop. Never retry a second cause or an unreadable report.
+        if result.stderr.strip() or pattern_discrepancy(result):
+            return False
+        if result.stdout.strip():
+            try:
+                report = command_output.fio_terminal_report(result)
+                number, read, written = command_output.fio_job_counts(report)
+            except (runtime_errors.CheckError, KeyError, AttributeError, TypeError, ValueError, RecursionError):
+                return False
+            scope = extent(result.argv, logical)
+            if (number not in (0, errno.EINTR) or read > scope.length or written > scope.length
+                    or written and scope.mode != "sample"):
+                return False
     causes = set(command_contracts.command_failure_causes(result))
     if result.timed_out:
         # The supervisor may mark its own deadline stop interrupted as well.
@@ -246,11 +261,7 @@ def health_windows(before, after, device):
 
 
 def pattern_discrepancy(result):
-    """Do not treat a failed expected-data comparison as a generic I/O retry."""
-    text = command_contracts.command_failure_text(result)
-    return bool(re.search(r"(?:verify|verification) (?:failed|failure|error)|"
-                          r"(?:pattern|data|checksum|crc) mismatch|unexpected pattern|"
-                          r"bad (?:magic|header)|miscompare|data integrity", text, re.I))
+    return command_output.fio_integrity_error(result)
 
 
 def fio_read_fault(result, scope):

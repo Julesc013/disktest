@@ -67,3 +67,28 @@ class MixedSurfaceStop(unittest.TestCase):
                 self.assertNotIn("front" if mode == "sample" else mode, out.completed)
                 self.assertTrue(flow.evidence.current_post())
                 self.assertFalse(out.internal_errors)
+
+    def test_autonomous_deadline_does_not_imply_operator_quit(self):
+        from disktest import result_model
+        for action in ("short", "long", "zero"):
+            with self.subTest(action=action):
+                class Late(simulation.SimRunner):
+                    hit = None
+
+                    def command_finished(self, result, provenance):
+                        argv = result.argv
+                        if self.hit is None and (argv[:3] == ["smartctl", "-t", action]
+                                or action == "zero" and "if=/dev/zero" in argv):
+                            self.hit = list(argv)
+                            result.interrupted = result.timed_out = True
+                            result.stop_kind = "timeout"
+                            result.returncode = -9
+                            result.stdout = result.stderr = ""
+                        return super().command_finished(result, provenance)
+
+                out, runner, _, _ = session("sas-hdd", runner_class=Late, recovery="stop",
+                                             surface_action="smart-long" if action == "long" else "write")
+                self.assertEqual(runner.history.count(runner.hit), 1)
+                self.assertEqual(bool(runner.firmware_actor), action != "zero")
+                self.assertNotIn(result_model.outcome_exit(out), (0, 5, 130))
+                self.assertFalse(out.internal_errors)

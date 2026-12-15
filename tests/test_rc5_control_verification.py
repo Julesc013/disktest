@@ -481,6 +481,15 @@ class ControlGalleryVerificationTests(unittest.TestCase):
                 with self.assertRaisesRegex(verifier.ControlCaptureError, 'semantic witnesses|different control decision'):
                     self.verify()
 
+    def test_initial_continuing_frame_requires_the_observed_task_count(self):
+        case = self.case('boundary')
+        frame = case['images'][0]
+        view = (self.gallery / frame['viewport']).read_bytes()
+        self.assertIn(b'Task states: S=1', view)
+        self.rewrite(frame['viewport'], view.replace(b'Task states: S=1', b'Task states: S=2'))
+        with self.assertRaisesRegex(verifier.ControlCaptureError, 'continuing-task census'):
+            self.verify()
+
     def test_plausible_viewport_requires_its_witness_in_the_exact_raw_prefix(self):
         case = self.case()
         case['images'][1]['source_end_byte'] = case['images'][0]['source_end_byte'] + 1

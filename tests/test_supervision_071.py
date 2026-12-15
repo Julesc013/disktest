@@ -450,6 +450,16 @@ class TransferStall071(unittest.TestCase):
         self.assertIsNone(self.runner.active)
         self.assertIn('not proof of a defective drive', ' '.join(self.stream.getvalue().split()))
 
+    def test_silent_owned_worker_has_periodic_task_observations(self):
+        worker = self.worker('parted', 'time.sleep(.45)')
+        with mock.patch.object(self.runner.ui, 'event', wraps=self.runner.ui.event) as observed:
+            result = self.runner.run([worker, '--version'], timeout=3)
+        self.assertEqual(result.returncode, 0)
+        samples = [args[1] for args, _ in observed.call_args_list if args[0] == 'command.status']
+        self.assertTrue(samples)
+        self.assertTrue(any(row['observed_task_states'] and 'S' in row['observed_task_states'] for row in samples))
+        self.assertFalse(any(row['coverage_validated'] or row['hardware_quiescence_established'] for row in samples))
+
     def test_quiet_initial_open_uses_deadline_not_byte_watchdog(self):
         worker = self.worker('dd', 'time.sleep(.32)')
         result = self.runner.run([worker, 'if=/SYNTHETIC-ONLY', 'of=/dev/null', 'iflag=count_bytes', 'count=4096', 'status=progress'], timeout=2)

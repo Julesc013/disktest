@@ -40,6 +40,32 @@ class BoundaryCases(unittest.TestCase):
         self.assertIn("timeout", kinds)
         self.assertNotEqual(out.disposition, "interrupted")
 
+    def test_pause_is_about_the_surface_not_the_completed_helper(self):
+        from disktest import surface_session
+        from support.workflow import environment
+        from types import SimpleNamespace
+        for level in ("concise", "normal", "verbose"):
+            device, config, runner, _, ui = environment("sata-hdd")
+            ui.output = level
+            runner.operation_label = "Full zero write"
+            ledger = SimpleNamespace(open_findings=lambda: [], open_notices=lambda: [])
+            session = surface_session.SurfaceSession("zero", config, runner, ui, ledger, device, True)
+            runner.surface_session = session
+            session.position = (7, 9)
+            p = session.progress
+            p.started, p.planned, p.credited = 1, 8001563222016, 79 * 16 * 2**30
+            p.clock = lambda: p.origin + 5910.2
+            snapshot = dict(command_id="helper", state="completed", pid=52, pgid=52,
+                            active_seconds=.1, wall_seconds=.1, stop_pending=False)
+            runner._pause_display("completed", "smartctl -a /dev/sdz", elapsed=.1, snapshot=snapshot)
+            output = " ".join(ui.stream.getvalue().split())
+            for fact in ("Step 7 of 9", "16.96%", "1h 38m 30s", "1357209665536", "0 completed of 1",
+                         "Paused between commands", "FAST possible", "final checks pending", "Finish surface now",
+                         "Finish after cycle", "Issues"):
+                self.assertIn(fact, output)
+            for stale in ("State: completed", "ETA unknown", "Elapsed: 0.1s"):
+                self.assertNotIn(stale, output)
+
     def test_boundary_keeps_only_last_surface_row(self):
         for compact in (False, True):
             projection = transcript.ProgressRetention()

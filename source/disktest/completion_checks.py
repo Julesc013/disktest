@@ -74,6 +74,14 @@ def read_dispute_reason(start, size, logical, attempts):
     # S and F refer only to whole-window successes and failures.
     # C is a disjoint exact control. P is one contiguous subdivision tree.
     trace = "".join(events)
+    if size == logical:
+        # A terminal one-sector request cannot be widened to obtain
+        # separation. A failure on a single block cannot be halved.
+        if trace in ("SSS", "FSSS"):
+            return "no-control"
+        if re.fullmatch(r"(?:FF|F?S{1,2}F)C?|F?SSSCF", trace):
+            return "logical-block"
+        return ""
     # A first or second failed confirmation with no successful observation
     # is not a relapse. A later failure needs a different, complete test.
     relapse = re.fullmatch(r"F?S{1,2}FC{1,2}P|F?SSSC{1,2}FP", trace)

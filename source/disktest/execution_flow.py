@@ -2359,7 +2359,11 @@ class Execution:
             for offset, length in self.surface_checkpoints(self.device.size, "Full zero comparison"):
                 self.fio(self.target(), offset, length, "compare")
         if self.evidence.stage_current_ranges("compare", "compare") != ((0, self.device.size),):
-            raise runtime_errors.CheckError("Zero comparison has unverified bytes after all eligible checkpoints")
+            if not any(row[3] == "compare" for row in self._retained_reads.values()):
+                raise runtime_errors.CheckError("Zero comparison has unverified bytes after all eligible checkpoints")
+            self.outcome.final_state = "Persisted zero write retained. Full comparison has unverified bytes."
+            self.operation_proof("compare", "full-expected-data-comparison")
+            return
         self.outcome.final_state = "unpartitioned; entire exposed logical range independently compared equal to zero"
         self.operation_proof("compare", "full-expected-data-comparison")
 

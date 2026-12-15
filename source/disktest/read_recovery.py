@@ -110,7 +110,7 @@ def _continue_after_gap(engine, item, route, start, length, accepted):
     if probes:
         message += "; fault recurred, %d of %d smaller probes succeeded without closing the gap" % (sum(probes), len(probes))
     review = {}
-    if scope.mode == "read" and not item.linked and accepted and item.rounds == len(item.sources):
+    if not item.linked and (accepted or scope.length == engine.device.logical) and item.rounds == len(item.sources):
         code, message = engine.evidence.retain_read_dispute(route.original_command, start, length, item.sources, message)
         if code:
             review = dict(reason_code=code, origin=route.original_command, attempts=list(item.sources),
@@ -289,6 +289,7 @@ def recover(engine, original, finding, target):
             max(1, surface_recovery.DIAGNOSTIC_BYTES // engine.device.logical) * engine.device.logical),
             "candidate near short transfer boundary")
     start, length, _ = candidate or (scope.offset, scope.length, "unlocalized full request")
+    engine.evidence.dispute_read(start, length, original)
     item = engine.fault_budget.incident(engine.evidence.target.epoch, start, length, engine.device.size)
     engine._incident_origins.add(original.provenance.command_id)
     route = engine.recovery.route("fault-observation", original, engine.evidence.target.epoch,

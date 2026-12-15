@@ -262,9 +262,20 @@ class EvidenceLedger:
                  "argv": tuple(argv), "started": time.monotonic() if when is None else when,
                  "command_id": ""}
         self._effects.append(event)
+        self._invalidate(start, length, generation)
+        return generation
+
+    def dispute_read(self, start, length, source):
+        """Withdraw current read-dependent proof, preserving earlier cycle history."""
+        self.source(source, successful=False)
+        self._invalidate(start, length, self.generation, disputed_by=source.provenance.command_id)
+
+    def _invalidate(self, start, length, generation, *, disputed_by=""):
         notifications = []
         for identifier, fragments in self._current_fragments.items():
             row = self._completion_by_id[identifier]
+            if disputed_by and row["kind"] not in ("read", "compare"):
+                continue
             for lo, hi in fragments:
                 overlap_lo, overlap_hi = max(start, lo), min(start + length, hi)
                 if overlap_hi > overlap_lo:
@@ -276,8 +287,9 @@ class EvidenceLedger:
         self._rebuild_current()
         if self.runner is not None:
             for event in notifications:
+                if disputed_by:
+                    event["disputed_by"] = disputed_by
                 self.runner.ui.event("coverage.invalidated", event, "debug")
-        return generation
 
     def bind_effect(self, generation, source):
         """Associate an already recorded intent with its immutable terminal result."""
@@ -1214,9 +1226,11 @@ class EvidenceLedger:
             return ""
         record = self.source(original, successful=False)
         parent = surface_recovery.extent(original.argv, target.logical)
-        scope, base, capacity = self._obligations.get("read", ({}, -1, 0))
+        mode = parent.mode
+        scope, base, capacity = self._obligations.get(mode, ({}, -1, 0))
         end = parent.offset + parent.length
-        if (parent.mode != "read" or parent.endpoint != scope.get("endpoint") or base != 0
+        if (mode not in ("read", "compare") or mode == "compare" and not self.current_host_pass("zero")
+                or parent.endpoint != scope.get("endpoint") or base != 0
                 or not 0 <= parent.offset <= start < start + size <= end <= capacity == self.capacity
                 or start % target.logical or size % target.logical):
             return ""
@@ -1232,13 +1246,14 @@ class EvidenceLedger:
             after = row["provenance"]["finished_monotonic"]
             native = surface_recovery.extent(result.argv, target.logical)
             lo, count = native.offset, native.length
-            if (native.mode != "read" or native.endpoint != parent.endpoint
+            if (native.mode != mode or native.endpoint != parent.endpoint
                     or result.argv[0] != original.argv[0] or lo < parent.offset or lo + count > end):
                 return ""
             exact = not surface_recovery.incident_read_eligible(result, target.logical)
             if exact:
                 self.source(result)
-                completion_checks.validate_range_completion("read", lo, count, [result], scope, target, "read")
+                for kind in ("read", "compare") if mode == "compare" else ("read",):
+                    completion_checks.validate_range_completion(kind, lo, count, [result], scope, target, mode)
                 if command_output.native_warning_lines(result):
                     return ""
             if lo + count <= start or lo >= start + size:
@@ -1266,7 +1281,9 @@ class EvidenceLedger:
         """Bind the reviewed route to immutable observations before releasing native handles."""
         code = self.read_dispute(origin, start, size, sources)
         if code:
-            if code == "logical-block":
+            if code == "no-control":
+                message += ". The one-block request has no independent in-scope control."
+            elif code == "logical-block":
                 message += ". A read failed at one logical block. No smaller aligned probe exists."
             elif code == "failed-validation":
                 message += ". The whole range failed validation after smaller probes."
@@ -1277,22 +1294,24 @@ class EvidenceLedger:
         return code, message
 
     def _only_read_dispute(self, missing, notices):
-        if (missing != ("read",) or len(self._read_disputes) != 1 or len(notices) != 1
+        if (missing not in (("read",), ("compare",)) or len(self._read_disputes) != 1 or len(notices) != 1
                 or self.outcome.partial_io_unknown or self.outcome.failures or not self.current_post()
                 or self.runner.active is not None or self.runner.firmware_actor or self.runner.internal_actor):
             return False
         origin, (start, size, sources, generation, message, digest, code) = next(iter(self._read_disputes.items()))
+        mode = missing[0]
         expected = tuple((a, b) for a, b in ((0, start), (start + size, self.capacity)) if a < b)
         findings = self.open_findings()
         if (generation != self.generation or notices[0] is not message or len(findings) != 1
-                or self.stage_current_ranges("read", "read") != expected
-                or any(row["status"] != ("LIMITED" if row["key"] == "read" else "COMPLETE")
+                or self.stage_current_ranges(mode, mode) != expected or self.stage_current_ranges(mode, "read") != expected
+                or mode == "compare" and not self.current_host_pass("zero")
+                or any(row["status"] != ("LIMITED" if row["key"] == mode else "COMPLETE")
                        and row["status"] != "NOT NEEDED" for row in self.outcome.stage_results)):
             return False
         finding = findings[0]
         owner = getattr(self.runner, "recovery_controller", None)
         route = owner.routes.get((origin, self.target.epoch)) if owner else None
-        return (finding["step"] == "read" and finding["target_epoch"] == self.target.epoch
+        return (finding["step"] == mode and finding["target_epoch"] == self.target.epoch
                 and finding["category"] in ("path-or-media", "surface-count") and finding["state"] == "unresolved"
                 and finding["source_observation_ids"] == [origin]
                 and self.command_record(finding["evidence"])["command_id"] == origin

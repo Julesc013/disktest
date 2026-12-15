@@ -1024,18 +1024,22 @@ class Execution:
         if self.device.protocol == 'nvme' and self.device.selftest_supported is False:
             self.ui.text('NVMe self-test log unsupported by the controller.', minimum='verbose')
 
+    def diagnostic_permission(self, obj, issues):
+        """Validate this actual response against the reviewed limitation and authority."""
+        gap = admission.diagnostic_gap_evidence(self.device, obj, issues, getattr(self.probe, "last_smart_query", {}))
+        same_gap = bool(gap and gap == self.device.diagnostic_gap)
+        finding = next((item for item in admission.admission_findings(self.device) if item.code == operation_catalog.DIAGNOSTIC_EXCEPTION), None)
+        authorized_gap = same_gap and finding is not None and admission.validate_exception(self.device, self.base_config, finding)
+        safe_read_gap = same_gap and not gap["command_gap"] and not any(step.mutation or step.effect == "self-test" for step in self.plan)
+        return same_gap, authorized_gap or safe_read_gap
+
     def checked_smart(self, final=False, announce=False):
         """The fresh query after a gate is evidence too, not an unchecked retry."""
         with self.ui.native_purpose('Final health read' if final else 'Pre-work health recheck' if announce else 'Health recheck'):
             obj, issues = self.probe.smart(self.device, announce=final or announce)
         self.check_diagnostic_health()
         permitted = disk_health.runtime_smart_issues_allowed(health_observation.decode_health(obj), self.config, final=final)
-        gap = admission.diagnostic_gap_evidence(self.device, obj, issues, getattr(self.probe, "last_smart_query", {}))
-        same_gap = bool(gap and gap == self.device.diagnostic_gap)
-        finding = next((item for item in admission.admission_findings(self.device) if item.code == operation_catalog.DIAGNOSTIC_EXCEPTION), None)
-        authorized_gap = same_gap and finding is not None and admission.validate_exception(self.device, self.base_config, finding)
-        safe_read_gap = same_gap and not gap["command_gap"] and not any(step.mutation or step.effect == "self-test" for step in self.plan)
-        continued_gap = authorized_gap or safe_read_gap
+        same_gap, continued_gap = self.diagnostic_permission(obj, issues)
         if not obj or any(issue not in permitted for issue in issues):
             if not continued_gap:
                 if obj:
@@ -1315,7 +1319,11 @@ class Execution:
         health = health_observation.decode_health(report)
         self.check_health_delta(health)
         allowed = disk_health.runtime_smart_issues_allowed(health, self.config)
-        if any(issue not in allowed for issue in self.probe.last_smart_issues):
+        issues = self.probe.last_smart_issues
+        same_gap, continued_gap = self.diagnostic_permission(report, issues)
+        if self.device.diagnostic_gap and (not same_gap or current.diagnostic_gap != self.device.diagnostic_gap):
+            raise runtime_errors.ReviewRequired("Diagnostic evidence changed during partition refresh")
+        if any(issue not in allowed for issue in issues) and not continued_gap:
             raise runtime_errors.ReviewRequired("Partition refresh found unresolved SMART diagnostics")
         if current.selftest_active is True:
             raise runtime_errors.TargetStateStop("consumer-conflict", "Firmware activity during partition refresh")

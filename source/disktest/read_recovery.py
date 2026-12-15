@@ -159,16 +159,42 @@ def investigate_relapse(engine, item, route, start, length):
     engine.incident_notice(item, "deferred", "Read fault recurred after a clean observation",
                          subdivisions=pieces, trend=item.trend,
                          next_action="Check smaller ranges without granting coverage")
+    _, answers = probe_partition(engine, item, route, original, pieces, ReadObservations())
+    return answers
+
+
+def probe_partition(engine, item, route, original, pieces, observations):
+    """Ask the same strictly descending questions on either recovery path.
+
+    Only the deferred sequence may use a complete partition to schedule
+    fresh whole-range validation. No diagnostic leaf supplies coverage.
+    """
+    pending = list(pieces)
     answers = []
-    for offset, count in pieces:
-        if not budget.eligibility(item).allowed:
-            break
+    covered = True
+    while pending:
+        if not engine.fault_budget.eligibility(item).allowed:
+            return None, tuple(answers)
+        offset, count = pending.pop(0)
         result, valid = engine.fault_read_attempt(item, route, original, offset, count)
         answers.append(valid)
+        generation = engine.evidence.generation
         engine.ui.event("incident.subdivision", {"id": item.identifier, "trend": item.trend,
             "source": result.provenance.command_id, "range_start": offset,
-            "range_bytes": count, "exact": valid, "generation": engine.evidence.generation}, "debug")
-    return tuple(answers)
+            "range_bytes": count, "exact": valid, "generation": generation}, "debug")
+        if valid:
+            observations.probes.append(result)
+            continue
+        observations.branch_failures.append(result)
+        children = pending_work.split_read(offset, count, engine.device.logical)
+        if not children or not engine.fault_budget.refine_read(
+                item, result.provenance.command_id, offset, count, engine.device.logical):
+            covered = False
+            continue
+        engine.incident_notice(item, "deferred", "Inspect both halves of the failed probe",
+            origin=result.provenance.command_id, subdivisions=children, generation=generation)
+        pending[:0] = children
+    return covered, tuple(answers)
 
 
 def check_suspect_range(engine, item, route, original, recipe, separation=""):
@@ -223,28 +249,9 @@ def deferred_validation(engine, item, route, original, recipe, plan, observation
             or not engine.runner.simulated and getattr(engine, "_kernel_observation", None) is None):
         engine.incident_notice(item, "unresolved", "Path or generation changed before deferred validation")
         return False
-    pending = list(plan.subdivisions)
-    covered = True
-    while pending:
-        offset, count = pending.pop(0)
-        if not engine.fault_budget.eligibility(item).allowed:
-            return False
-        result, valid = engine.fault_read_attempt(item, route, original, offset, count)
-        engine.ui.event("incident.subdivision", {"id": item.identifier,
-            "source": result.provenance.command_id, "range_start": offset,
-            "range_bytes": count, "exact": valid, "generation": recipe.generation}, "debug")
-        if valid:
-            observations.probes.append(result)
-            continue
-        observations.branch_failures.append(result)
-        children = pending_work.split_read(offset, count, engine.device.logical)
-        if not children or not engine.fault_budget.refine_read(
-                item, result.provenance.command_id, offset, count, engine.device.logical):
-            covered = False
-            continue
-        engine.incident_notice(item, "deferred", "Inspect both halves of the failed probe",
-            origin=result.provenance.command_id, subdivisions=children, generation=recipe.generation)
-        pending[:0] = children
+    covered, _ = probe_partition(engine, item, route, original, plan.subdivisions, observations)
+    if covered is None:
+        return False
     if covered:
         for _ in range(incidents.STABILITY):
             if not engine.fault_budget.eligibility(item).allowed:

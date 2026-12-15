@@ -77,7 +77,10 @@ class DeferredReadTests(unittest.TestCase):
                     self.assertEqual(len(incident.sources), len(set(incident.sources)))
                     self.assertEqual(incident.rounds, len(incident.sources))
                     attempts = runner.read_attempts[:incident.rounds + 1]
-                    self.assertEqual(attempts[-2:], [(LOCATION, 2 * MIB), (LOCATION + 2 * MIB, 2 * MIB)])
+                    split = [(LOCATION, 2 * MIB), (LOCATION + 2 * MIB, 2 * MIB)]
+                    if schedule == "FSFF":
+                        split[1:1] = [(LOCATION, MIB), (LOCATION + MIB, MIB)]
+                    self.assertEqual(attempts[-len(split):], split)
                     self.assertIn((0, LOCATION), attempts[:-2])
                     self.assertEqual(engine.evidence.stage_current_ranges("read", "read"),
                                      ((0, LOCATION), (LOCATION + 4 * MIB, engine.device.size)))

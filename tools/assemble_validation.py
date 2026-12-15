@@ -279,7 +279,7 @@ def validate_managed_lifecycle(report, root, version, commit, package):
         require(git(root, "rev-parse", "v" + previous + "^{commit}").decode().strip() == pinned and
                 hashlib.sha256(git(root, "show", "v" + previous + ":install.py")).hexdigest() == workshop["historical_installer_sha256"],
                 "Workshop lifecycle did not use the immutable prior installer")
-        if version in ("0.9.0-rc.10", "0.9.0-rc.11"):
+        if version in ("0.9.0-rc.10", "0.9.0-rc.11", "0.9.0-rc.12"):
             require(workshop.get("historical_runtime_tree_sha256") == PREDECESSOR_RUNTIME[version],
                     "RC10 workshop transition did not bind the complete immutable RC9 runtime")
             maintenance = workshop.get("maintenance")
@@ -362,7 +362,7 @@ def assemble(root, evidence_root, versions, archive_path, commit, workflow_url):
     if text_transcripts(version):
         from verify_rc7_text import verify_all
         receipt["text_acceptance"] = verify_all(root, evidence_root / "validation-3.12/text-acceptance")
-        if version in ("0.9.0-rc.10", "0.9.0-rc.11"):
+        if version in ("0.9.0-rc.10", "0.9.0-rc.11", "0.9.0-rc.12"):
             require(receipt["text_acceptance"]["route"].get("installable_sha256") == receipt["package"]["sha256"],
                     "Current route captures used a different delivered ZIP")
     return receipt

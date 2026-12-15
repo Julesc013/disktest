@@ -2,6 +2,12 @@
 
 Published release assets and validation receipts identify the exact delivered source. Historical entries describe their own revisions, not a validation of later changes.
 
+## 0.9.0-rc.12 (in development)
+
+- Keep eligible Retry in the current job and recheck the drive before resuming missing intervals. Retain earlier evidence and refresh final health.
+- Check the actual journal dependencies during partition churn. Reconcile a settled partition deadline against both GPT copies, the kernel and the expected layout.
+- Distinguish timer-activated idle power from a self-test. Keep the last surface row visible through pauses and closeout.
+
 ## 0.9.0-rc.11
 
 - Add a reviewed surface action, coverage area, cycle count and active-time budget. Keep the default full traversal and offer SMART Long as a firmware alternative. Distinguish FAST and HOLD in the terminal, decision, report and exit status.

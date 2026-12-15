@@ -140,7 +140,7 @@ def run_capture(destination, text_only=False):
         # RC10 templates preserve explicit choices only. Round-trip an
         # actual queue setting and reset all four paths to account defaults.
         profile = ["--read-depth", "8", "--operator-log-dir", "", "--internal-debug-dir", "",
-                   "--recovery-state-dir", "", "--qualification-report-dir", ""] if VERSION in ("0.9.0-rc.10", "0.9.0-rc.11") else []
+                   "--recovery-state-dir", "", "--qualification-report-dir", ""] if VERSION in ("0.9.0-rc.10", "0.9.0-rc.11", "0.9.0-rc.12") else []
         template = execute("config-template", base+["config", "template", "--no-log"]+profile)
         pref = root/"preferences.json"; pref.write_bytes(template.stdout)
         execute("config-valid", base+["config", "validate", "--preferences-file", pref]+no)
@@ -232,7 +232,7 @@ def run_capture(destination, text_only=False):
         execute("managed-rollback", manage(installer, "rollback", "--transaction", txn, "--apply"))
         execute("managed-old-version", [entry, "--version"])
         execute("managed-reinstall", install(installer, source_archive, True))
-        if VERSION in ("0.9.0-rc.10", "0.9.0-rc.11"):
+        if VERSION in ("0.9.0-rc.10", "0.9.0-rc.11", "0.9.0-rc.12"):
             # Actual independently encoded synthetic correction, not a mock
             # screenshot; keep specific material transitions as true prefixes.
             execute("rc10-correction-witness", base[:-1]+[ROOT/"tools/capture_rc10_correction.py"],

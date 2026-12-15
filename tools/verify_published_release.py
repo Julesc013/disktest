@@ -190,11 +190,16 @@ def verify_rc10_baseline(client, repository, root):
     return verify_candidate_baseline(client, repository, root, "docs/0.9.0/rc11/receipts/rc10-public-baseline.json")
 
 
+def verify_rc11_baseline(client, repository, root):
+    return verify_candidate_baseline(client, repository, root, "docs/0.9.0/rc12/receipts/rc11-public-baseline.json")
+
+
 def preserved_candidates(client, repository, root, version):
     """Recheck each already-published workshop candidate in its historical scope."""
     required = {"0.9.0-rc.8": (7,), "0.9.0-rc.9": (7, 8), "0.9.0-rc.10": (7, 8, 9),
-                "0.9.0-rc.11": (7, 8, 9, 10)}.get(version, ())
-    functions = {7: verify_rc7_baseline, 8: verify_rc8_baseline, 9: verify_rc9_baseline, 10: verify_rc10_baseline}
+                "0.9.0-rc.11": (7, 8, 9, 10), "0.9.0-rc.12": (7, 8, 9, 10, 11)}.get(version, ())
+    functions = {7: verify_rc7_baseline, 8: verify_rc8_baseline, 9: verify_rc9_baseline, 10: verify_rc10_baseline,
+                 11: verify_rc11_baseline}
     return {"preserved_rc%d" % n: functions[n](client, repository, root) for n in required}
 
 
@@ -279,7 +284,7 @@ def smoke_entries(directory, manifest, version, root=ROOT):
                     lifecycle["workshop_transition"]["from"] == previous_version and
                     lifecycle["workshop_transition"]["to"] == version,
                     "Downloaded prior-version transition evidence is not bound to the actual archive")
-            if version in ("0.9.0-rc.10", "0.9.0-rc.11"):
+            if version in ("0.9.0-rc.10", "0.9.0-rc.11", "0.9.0-rc.12"):
                 from validation_lanes import PREDECESSOR_RUNTIME
                 transition = lifecycle["workshop_transition"]
                 flags = transition.get("maintenance", {})

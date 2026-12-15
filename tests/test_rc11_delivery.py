@@ -23,7 +23,17 @@ class RC11Delivery(unittest.TestCase):
         self.assertEqual(profiler.REFERENCE_BASELINES[RC10][2],
                          "bcb3436be94fa765e33dd6ce63310b918968871d399c684700c911f193589681")
         with self.assertRaises(ValueError):
-            lanes.workshop_predecessor("0.9.0-rc.12")
+            lanes.workshop_predecessor("0.9.0-rc.13")
+
+    def test_rc12_uses_the_actual_rc11_runtime_and_reader(self):
+        version = "0.9.0-rc.12"
+        self.assertEqual(lanes.baseline_reference(version), "v" + RC11)
+        self.assertEqual(lanes.baseline_commit(version), "0af99477aa6f5ac4d3c9b7c81412e59c70d892ae")
+        self.assertEqual(profiler.REFERENCE_BASELINES[RC11][2],
+                         "a4952a74b75b4d82ff8fb1d6471a4923f93505127a08312b258d768a01b1cede")
+        self.assertEqual(saved_settings.recovery_settings_semantics(RC11, version), "settings-rc3")
+        with self.assertRaises(runtime_errors.CheckError):
+            saved_settings.recovery_settings_semantics(version, RC11)
 
     def test_explicit_recovery_reader(self):
         for version in (RC10, RC11):
@@ -35,3 +45,4 @@ class RC11Delivery(unittest.TestCase):
         help_text = subprocess.check_output([sys.executable, "-I", "-S", "-B",
             str(ROOT / "tools/qualify_managed_lifecycle_rc5.py"), "--help"], text=True)
         self.assertIn("--rc10-source", help_text)
+        self.assertIn("--rc11-source", help_text)

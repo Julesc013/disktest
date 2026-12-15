@@ -114,7 +114,7 @@ jobs:
           if [[ -n "$previous" ]]; then
             mkdir -p "$RUNNER_TEMP/workshop-install-source"
             paths=(disktest.py disktest_core)
-            if [[ "$previous" == "0.9.0-rc.10" ]]; then paths=(run.py source/disktest); fi
+            if [[ "$previous" == "0.9.0-rc.10" || "$previous" == "0.9.0-rc.11" ]]; then paths=(run.py source/disktest); fi
             git archive "v$previous" -- "${paths[@]}" install.py tools/disktest_launcher.py | tar -x -C "$RUNNER_TEMP/workshop-install-source"
             extra=("--rc${previous##*.}-source" "$RUNNER_TEMP/workshop-install-source")
           fi

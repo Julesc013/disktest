@@ -755,6 +755,8 @@ class Runner:
             self.ui.say('$ ' + command, minimum='verbose' if compact else 'concise')
 
     def _pause_display(self, state, command='', progress='', elapsed=0.0, autonomous=False, controls=True, snapshot=None):
+        if snapshot is not None:
+            state = snapshot['state']
         surface = self.surface_session
         if surface is not None:
             self.ui.event("surface.pause", surface.progress.snapshot(), "debug")
@@ -1102,8 +1104,14 @@ class Runner:
                 for observed in group_states or ():
                     state = observed if observed in ('R', 'S', 'D', 'T', 't', 'I', 'Z', 'X') else '?'
                     states[state] = states.get(state, 0) + 1
+            # A heartbeat or first Ctrl+C can see a kernel wait before the
+            # control loop has classified the group. Describe this sample
+            # without suspending the active clock or changing stop handling.
+            label = self.state
+            if states and 'D' in states and label in ('running', 'pause requested', 'paused'):
+                label = 'kernel-blocked'
             return {'command_id': provenance.command_id, 'pid': proc.pid, 'pgid': proc.pid,
-                    'process_model': process_model, 'state': self.state,
+                    'process_model': process_model, 'state': label,
                     'observed_task_states': states, 'control_open': menu,
                     'stop_pending': stopping is not None,
                     'wall_seconds': max(0.0, now - started), 'active_seconds': active,

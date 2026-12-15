@@ -16,7 +16,7 @@ import stat
 import time
 
 from . import decision_record, destinations, journal, journal_setup, log_backing, provenance, recording
-from . import history_segments, runtime_errors, status_board, surface_work, version
+from . import history_segments, pending_work, runtime_errors, status_board, surface_work, version
 
 
 SCHEMA = 1
@@ -1020,20 +1020,22 @@ def inspect_job(path, identity, *, device=None, simulated=False, include_sample=
                                 payload.get("previous") != header["reviewed_plan_sha256"] or
                                 payload.get("revision") != len(revisions) + 1 or
                                 not re.fullmatch("[0-9a-f]{64}", str(payload.get("digest", ""))) or
-                                payload.get("run") not in (["read", "post"], ["zero", "post"], ["compare", "post"], ["long", "post"])):
+                                not pending_work.valid_revision(payload.get("run"))):
                             raise runtime_errors.CheckError("Invalid or stale job amendment")
                         revisions.append(payload)
                         header = dict(header, reviewed_plan_sha256=payload["digest"],
                                       surface_request=payload["surface_request"], plan=payload["plan"],
                                       conditional_local_effect=None)
                         revised = HistoricalCoverage(header)
-                        operation = payload["run"][0]
-                        if (operation not in revised.stages or "post" not in revised.stages or
-                                revised.stages - historical.stages - {"read", "long"}):
+                        order = payload["run"]
+                        if (not set(order) <= revised.stages or
+                                revised.stages - historical.stages - {"read", "long", "short"} or
+                                set(order) & historical.stages & {"short"}):
                             raise runtime_errors.CheckError("Continuation expanded its approved effects")
                         historical.stages.update(revised.stages)
                         historical.groups.update(revised.groups)
-                        surface.pop(operation, None)
+                        for operation in order[:-1]:
+                            surface.pop(operation, None)
                         post_proof = final_health = None
                     elif kind == "health.final":
                         final_health = payload

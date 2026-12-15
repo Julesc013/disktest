@@ -2,6 +2,10 @@
 
 Start with the [release checklist](../TODO.md) and [current qualification status](0.9.0/QUALIFICATION-STATUS.md). Fetch `origin/dev`, check for newer commits and preserve any unfinished work before editing. The [earlier work log](WORK_0.9.0_HISTORY.md) records the original investigations, source moves, installation changes and previous release decisions.
 
+## 15 December 2026 AEDT — Continue omitted diagnostics
+
+At `184b04ef` an omitted required firmware test could leave no Retry even with no open incident. The [terminal journeys](../tests/test_live_job.py) at `a30586cb` expose four ways of leaving Short, Long or a combination with a read outstanding. The explicit read override also conflicted with the surface control in the [settings test](../tests/test_completion_actions.py) at `9958eeba`. Keep the existing job, admit only supported unstarted diagnostics alongside at most one host operation and require a new final health observation. Check command order and forbidden effects as well as the visible preview and the reopened history. The focused settings and continuation run passed 59 methods. Review of the remaining recovery paths and native receipts is next. All publication gates remain open.
+
 ## 15 December 2026 AEDT — Managed recovery and end-to-end verification
 
 The [41b0bf84 verification](https://github.com/Julesc013/disktest/actions/runs/49513918943) failed the managed lifecycle check. Its local run passed 2,816 regression methods, 35 source and package checks, 528 workload cases, 275 transcript cases and all 82 screen contracts. Eleven eight-job batches over 303.9 seconds yielded the expected 66 passes and 22 injected failures. The 11 bounded event stress cases passed. These results do not establish overnight endurance. Retain that failed hosted attempt as a separate checkpoint.

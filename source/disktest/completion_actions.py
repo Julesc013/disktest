@@ -30,11 +30,11 @@ def new_test(config):
 
 def live_preview(flow, selection=None):
     """Compile the difference without changing the approved job or its sinks."""
-    from . import pending_work, plan_model
+    from . import pending_work, plan_model, settings, surface_work
     config, out, runner = flow.base_config, flow.outcome, flow.runner
     if (getattr(flow, "decision", None) is not None or
             runner.job_history and runner.job_history.closed or
-            config.exceptions or not config.approved_plan_digest or out.media_failed or out.path_fault or
+            config.exceptions or out.session_interrupted or not config.approved_plan_digest or out.media_failed or out.path_fault or
             out.stopped_unsafe or out.thermal_fault or out.partial_io_unknown or out.session_failures or
             out.internal_errors or out.unsuccessful_firmware or
             flow.open_findings() or flow.open_notices() or flow._topology_pending or flow.partition or
@@ -46,20 +46,31 @@ def live_preview(flow, selection=None):
         raise runtime_errors.AuthorityConflict("The reviewed drive identity changed before continuation")
     plan_model.validate_approved_plan(flow.device, config, flow.policy, flow.plan)
     proved = {k for k in out.completed if ":" not in k}
-    pending_keys = (flow.required_steps - proved) & {"zero", "compare", "read"}
-    if len(pending_keys) != 1:
+    missing = flow.required_steps - proved
+    firmware = missing & pending_work.FIRMWARE_STEPS
+    host = missing & pending_work.HOST_STEPS
+    if (not missing or len(host) > 1 or missing - firmware - host or
+            "short" in firmware and any(step.key == "short" for step in flow.plan) or
+            firmware and (flow.device.selftest_supported is not True or
+                          any(row["key"] in firmware and row["attempted"] for row in out.stage_results))):
         return None
-    original = next(iter(pending_keys))
-    key = selection or original
-    if key != original:
-        if not flow.evidence.fast_ready() or not plan_model.fast_allowed(flow.device, config, flow.policy):
+    original = next(iter(host), None)
+    key = original
+    if selection is not None and selection != original:
+        if not original:
+            if selection not in firmware:
+                return None
+        elif firmware or not flow.evidence.fast_ready() or not plan_model.fast_allowed(flow.device, config, flow.policy):
             return None
-        if key == "long":
+        elif selection == "long":
             if (original != "read" or flow.device.selftest_supported is False or "long" in proved or
                     "long" in out.skipped or config.surface_action == "smart-long" or
                     config.step_overrides.get("long", "auto") != "auto"):
                 return None
-        elif (original, key) != ("zero", "read"):
+            key = selection
+        elif (original, selection) == ("zero", "read"):
+            key = selection
+        else:
             return None
     if original == "zero":
         # Never turn Skip or an unapproved surface into a writer.
@@ -72,13 +83,25 @@ def live_preview(flow, selection=None):
     candidate = copy.copy(config)
     candidate._approved_procedure = None
     candidate.approved_plan_digest = ""
-    candidate.surface_action = {"read": "read", "zero": "write", "compare": "write-compare", "long": "smart-long"}[key]
-    candidate.surface_area, candidate.surface_cycles, candidate.surface_seconds = "full", 1, 0
+    work = firmware | ({key} if key else set())
+    candidate.step_overrides = dict(config.step_overrides)
+    for step in firmware:
+        candidate.step_overrides[step] = "on"
+        settings.record_origin(candidate, "step." + step, "editor")
+    if key:
+        individual = any(config.step_overrides.get(k, "auto") != "auto" for k in surface_work.STAGES)
+        if not individual:
+            candidate.surface_action = {"read": "read", "zero": "write", "compare": "write-compare", "long": "smart-long"}[key]
+        candidate.surface_area, candidate.surface_cycles, candidate.surface_seconds = "full", 1, 0
+        if key == "read" and candidate.step_overrides.get("read") == "off":
+            candidate.step_overrides["read"] = "on"
+            settings.record_origin(candidate, "step.read", "editor")
     # "No additional writes" includes optional local media correction.
     candidate.fault_write_rounds = 0
+    surface_work.check(candidate)
     policy = plan_model.derive_policy(flow.device, candidate)
     steps = plan_model.build_plan(flow.device, candidate, policy)
-    if (key not in {s.key for s in steps} or
+    if (not work <= {s.key for s in steps} or
             plan_model.local_remedy_envelope(flow.device, candidate, policy, steps) or
             policy.profile != flow.policy.profile):
         return None
@@ -87,9 +110,9 @@ def live_preview(flow, selection=None):
     if not flow.required_steps - retired <= required:
         return None
     digest = plan_model.plan_fingerprint(flow.device, candidate, policy, steps)
-    gaps = () if key == "long" else tuple(pending_work.outstanding_ranges(flow.device.size, flow.device.logical,
+    gaps = () if key not in pending_work.HOST_STEPS else tuple(pending_work.outstanding_ranges(flow.device.size, flow.device.logical,
                   flow.evidence.stage_current_ranges(key, "persist" if key == "zero" else key)))
-    delta = pending_work.continuation(steps, proved, required, key, gaps, flow.revision,
+    delta = pending_work.continuation(steps, proved, required, work, gaps, flow.revision,
                                       config.approved_plan_digest, digest, flow.evidence.generation)
     if delta is not None:
         return delta, candidate, policy, steps
@@ -118,15 +141,15 @@ def review_live(flow):
     flow.checkpoint_session(stage="review")
     ui.event("procedure.review", {"revision": flow.revision, "eligibility": label,
                   "missing": list(delta.run)}, "debug")
-    names = {"read": "Full read", "zero": "Zero write", "compare": "Compare", "long": "SMART Long"}
-    choices = {delta.run[0]: delta}
+    names = {"short": "SMART Short", "read": "Full read", "zero": "Zero write", "compare": "Compare", "long": "SMART Long"}
+    choices = {delta.choice: delta}
     for alternative in ("read", "long"):
-        if alternative not in choices:
+        if alternative not in choices and len(delta.run) == 2 and delta.choice != "short":
             preview = live_preview(flow, alternative)
             if preview:
                 choices[alternative] = preview[0]
     while True:
-        ui.field("Open job", label + " • " + names[delta.run[0]] + " outstanding • no decision committed")
+        ui.field("Open job", label + " • " + ", ".join(names[k] for k in delta.run[:-1]) + " outstanding • no decision committed")
         try:
             action = ask(ui, "Review job", (("done", "Done", "e"), ("retry", "Retry outstanding work", "r"),
                 ("details", "Details", "d"), ("save", "Finish and save report", "s"),
@@ -141,22 +164,22 @@ def review_live(flow):
                 continue
             proposal = delta
             while True:
-                key = proposal.run[0]
+                key = proposal.choice
                 ui.field("Continue this job", " • ".join(v for v in (flow.device.path, flow.device.serial,
                          config.brand, config.order_ref) if v))
                 ui.field("Keep", ", ".join(proposal.keep))
-                if key == "long":
-                    ui.field("Next", "Run SMART Long, then fresh final health. No host read credit.")
-                    ui.field("Effects", "No additional writes. The firmware test continues while paused.")
+                ui.field("Next", "Run " + ", then ".join(names[k] for k in proposal.run[:-1]) + ", then fresh final health.")
+                if any(k in proposal.run for k in ("short", "long")):
+                    ui.field("Firmware", "Starts the listed firmware tests. Pausing does not stop them. No host read credit.")
+                if key == "zero":
+                    ui.field("Effects", "Destructive zero write to all unproved ranges, including changed sample data.", role="danger")
                 else:
-                    ui.field("Run", "%s • %d remaining bytes in %d range(s), then fresh final health" %
+                    ui.field("Effects", "No additional writes. No repeated setup.")
+                if delta.choice == "zero" and key == "read" and flow.evidence.shortened_zero == "partial":
+                    ui.field("Change", "Leave the earlier partial overwrite in place. A read cannot prove erasure.")
+                if proposal.gaps:
+                    ui.field("Run", "%s • %d remaining bytes in %d range(s)" %
                              (names[key], sum(length for _, length in proposal.gaps), len(proposal.gaps)))
-                    if key == "zero":
-                        ui.field("Effects", "Destructive zero write to all unproved ranges, including changed sample data.", role="danger")
-                    else:
-                        ui.field("Effects", "No additional writes. No repeated setup.")
-                    if delta.run[0] == "zero" and key == "read" and flow.evidence.shortened_zero == "partial":
-                        ui.field("Change", "Leave the earlier partial overwrite in place. A read cannot prove erasure.")
                     if len(proposal.gaps) <= 8:
                         ui.field("Byte ranges", ", ".join("%d–%d" % (lo, lo+n-1) for lo, n in proposal.gaps))
                 options = [("go", "Go", "g")]

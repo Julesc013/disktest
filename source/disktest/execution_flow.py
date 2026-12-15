@@ -2219,7 +2219,7 @@ class Execution:
                     self.evidence, self.device, plan_model.fast_allowed(self.device, self.base_config, self.policy)
                     and any(row.key == "tail" for row in self.plan))
                 session.position = (self.plan.index(step) + 1, len(self.plan))
-                if self.amendment and step.key == self.amendment.run[0]:
+                if self.amendment and step.key == self.amendment.choice:
                     session.remaining = self.amendment.gaps
                 # A verification cycle compares the same approved pattern.
                 # Rewriting it on every repetition could erase the fault.
@@ -2596,7 +2596,7 @@ class Execution:
                 requested.revision != self.revision + 1 or self.kernel_epoch != self.device.identity()):
             raise runtime_errors.AuthorityConflict("Expired job preview")
         plan_model.validate_approved_plan(self.device, self.base_config, self.policy, self.plan)
-        offer = completion_actions.live_preview(self, requested.run[0])
+        offer = completion_actions.live_preview(self, requested.choice)
         if not offer or offer[0] != requested:
             raise runtime_errors.AuthorityConflict("The outstanding procedure changed after review")
         delta, candidate, policy, steps = offer
@@ -2617,7 +2617,7 @@ class Execution:
             surface_request=plan_model.surface_request(self.device, candidate, policy, steps),
             plan=[dataclasses.asdict(step) for step in steps]), "debug")
         history.checkpoint()
-        self.evidence.reopen(delta.run[0])
+        self.evidence.reopen(delta.run)
         history.approved_plan_digest = delta.digest
         history.conditional_envelope = None
         self.revision = delta.revision

@@ -65,6 +65,7 @@ Set `--surface-minimum full` to disallow FAST for this attempt. Explicit order, 
 
 **Retry outstanding work** keeps the selected drive, order, settings, evidence and logging destinations. It is available for eligible live sessions with a clean omission or settled gap. Inspect the missing ranges, effects and fresh final health step. **Go** authorises only that difference. **Back** returns without running it. The default is never Go. A changed drive instance stops continuation even when its name and serial still match.
 
+- If the approved procedure still requires a SMART Short or Long test that was switched off, Retry can offer the missing test on a supported drive. When a host read is also missing, the preview lists the pending checks in execution order. Review firmware activity separately from host coverage. A failed or uncertain self-test cannot be cleared by changing the plan.
 - After Skip or a shortened read, finish the host read or use **Change** to select an eligible SMART Long. A successful firmware test still leaves full host coverage outstanding.
 - After a safely shortened write, check which intervals still require zeroing. An intervening sample can make earlier contents stale. **Change** can leave the partial overwrite in place and read the drive instead. This does not erase remaining contents.
 - Continuation disables optional local corrective writes. A blocked stage, uncertain write, open incident, unsupported method or change in authority can prevent the offer. Do not assume all failed operations are retryable in this development build.

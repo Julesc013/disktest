@@ -1111,27 +1111,28 @@ class EvidenceLedger:
             self.runner.ui.event("stage.accepted", row, "debug")
         return copy.deepcopy(row)
 
-    def reopen(self, key):
-        """Keep accepted observations immutable. Retire only current claims."""
-        if key not in ("read", "zero", "compare", "long") or key in self._stages or not self.current_post():
+    def reopen(self, run):
+        """Retire current post once. Only unfinished work may be reopened."""
+        from . import pending_work
+        if (not pending_work.valid_revision(run) or any(k in self._stages for k in run[:-1])
+                or not self.current_post()):
             raise runtime_errors.AuthorityConflict("Stale or unsupported continuation")
-        self._retained[key] = {identifier for row in self._completions if row["kind"] != "stage"
-            and row["step"] == key and self._current_fragments.get(row["id"])
-            for identifier in row["source_observation_ids"]}
-        self._obligations.pop(key, None)
         del self._stages["post"]
         self._post_values = None
         self.outcome.final_health = {}
         self.outcome.final_observation = {}
-        if key != "long":
-            self._shortened.discard(key)
-            if key == "read" and self.shortened_zero in ("partial", "not-started"):
-                # The physical write history remains. Only the optional
-                # traversal request changed after a fully settled sample.
-                self._shortened.discard("zero")
-            self._fast_order = False
-        self.outcome.skipped[:] = [k for k in self.outcome.skipped if k != key]
-        self.outcome.surface.pop(key, None)
+        for key in run[:-1]:
+            if key in pending_work.HOST_STEPS:
+                self._retained[key] = {identifier for row in self._completions if row["kind"] != "stage"
+                    and row["step"] == key and self._current_fragments.get(row["id"])
+                    for identifier in row["source_observation_ids"]}
+                self._obligations.pop(key, None)
+                self._shortened.discard(key)
+                if key == "read" and self.shortened_zero in ("partial", "not-started"):
+                    self._shortened.discard("zero")
+                self._fast_order = False
+            self.outcome.surface.pop(key, None)
+        self.outcome.skipped[:] = [k for k in self.outcome.skipped if k not in run]
         self.publish_completion()
 
     def current_post(self):

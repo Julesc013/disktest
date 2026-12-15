@@ -2,7 +2,7 @@
 from dataclasses import dataclass
 from typing import Tuple
 
-from . import operation_catalog
+from . import operation_catalog, surface_work
 
 
 @dataclass(frozen=True)
@@ -135,6 +135,25 @@ class Amendment:
     gaps: Tuple[Tuple[int, int], ...]
     generation: int
 
+    @property
+    def choice(self):
+        """Only the surface alternative varies between eligible previews."""
+        return next((key for key in self.run if key in HOST_STEPS), self.run[0])
+
+
+HOST_STEPS = surface_work.STAGES
+FIRMWARE_STEPS = frozenset(("short", "long"))
+
+
+def valid_revision(run):
+    """Closed, ordered review vocabulary. Never infer authorisation from this."""
+    if (not isinstance(run, (list, tuple)) or not 2 <= len(run) <= 4 or run[-1] != "post"
+            or not all(isinstance(key, str) for key in run)):
+        return False
+    work = set(run[:-1])
+    return (work <= HOST_STEPS | FIRMWARE_STEPS and len(work & HOST_STEPS) <= 1
+            and tuple(run[:-1]) == tuple(key for key in operation_catalog.OPERATION_BY_KEY if key in work))
+
 
 def outstanding_ranges(capacity, logical, current):
     """Subtract sorted current proofs, without rounding away a final sector."""
@@ -151,25 +170,26 @@ def outstanding_ranges(capacity, logical, current):
         yield cursor, capacity - cursor
 
 
-def continuation(plan, proved, required, key, gaps, revision, previous, digest, generation):
-    """Reopen only the named outstanding work and dependent final health.
-
-    Refuse a new scratch lifecycle, changed minimum, detach, discard or
-    independent mandatory firmware work. The ordinary selector handles the
-    retained barriers and any conditional non-effects on the next turn.
-    """
+def continuation(plan, proved, required, work, gaps, revision, previous, digest, generation):
+    """Select only reviewed missing proof and a fresh post, in catalogue order."""
     selected = {step.key: step for step in plan}
-    if (key not in selected or "post" not in proved or "post" not in selected or
-            set(selected) & {"remove", "discard"} or key in proved or
-            set(required) - proved - ({"read"} if key == "long" else {key}) or
-            (bool(gaps) == (key == "long"))):
+    work = set(work)
+    run = tuple(key for key in selected if key in work) + ("post",)
+    if (not valid_revision(run) or work - selected.keys() or work & proved
+            or not {"baseline", "post"} <= proved or "post" not in selected
+            or selected.keys() & {"remove", "discard"}
+            or bool(gaps) != bool(work & HOST_STEPS)):
+        return None
+    # Optional SMART Long never satisfies a host requirement.
+    if set(required) - proved - work - ({"read"} if "long" in work else set()):
         return None
     keep = tuple(k for k in selected if k != "post" and k in proved)
     for step in plan:
-        if (step.key in keep or step.key in (key, "post") or
-                step.key == "long" and step.condition == "host-coverage-incomplete"):
-            continue
-        return None
-    if not set(selected[key].depends_on) <= set(keep):
-        return None
-    return Amendment(revision + 1, previous, digest, keep, (key, "post"), gaps, generation)
+        if step.key in work:
+            if not set(step.depends_on) <= set(keep):
+                return None
+        elif step.key not in keep and step.key != "post" and not (
+                step.key == "long" and step.condition == "host-coverage-incomplete"
+                or step.key == "tail" and step.condition == "settled-shortening" and "zero" in keep):
+            return None
+    return Amendment(revision + 1, previous, digest, keep, run, gaps, generation)

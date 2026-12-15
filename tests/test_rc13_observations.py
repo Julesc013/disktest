@@ -5,7 +5,7 @@ import json
 import unittest
 from unittest.mock import patch
 
-from disktest import admission, completion_actions, dispatch, execution_flow, plan_model, recovery_control, simulation
+from disktest import admission, completion_actions, dispatch, execution_flow, linux_discovery, plan_model, recovery_control, simulation
 from support.workflow import environment
 
 
@@ -199,6 +199,24 @@ class DiscoveryEvidence(unittest.TestCase):
                     self.assertEqual(reassess(), "error-incomplete")
                 out.failures.append("Independent failure")
                 self.assertEqual(reassess(), "error-incomplete")
+
+    def test_linux_preflight_preserves_a_hard_warning_before_consumer_inspection(self):
+        with patch.object(simulation.SimProbe, "_revalidate", linux_discovery.Probe._revalidate), patch.object(
+                simulation.SimProbe, "_check_idle_consumers", side_effect=AssertionError("unexpected inspection")):
+            for fault in ("diagnostic", "identity"):
+                with self.subTest(fault=fault):
+                    out, flow, offered = exercise(during=2, fault=fault)
+                    self.assertEqual(out.disposition, "stopped-unsafe")
+                    self.assertFalse(out.mutation_attempted or out.media_failed or out.completed or offered or out.internal_errors)
+                    self.assertFalse(flow.recovery.routes)
+                    rows = [f for f in out.findings if f["category"] == "health-admission"]
+                    if fault == "diagnostic":
+                        self.assertEqual(flow._stopped_command.provenance.command_id, flow.runner.query_ids[1])
+                        self.assertEqual(rows[0]["source_observation_ids"], [flow.runner.query_ids[1]])
+                        self.assertEqual(rows[0]["evidence"]["intake_command_id"], flow.runner.query_ids[0])
+                        self.assertFalse(any("exclusively eligible" in msg for msg in out.failures))
+                    else:
+                        self.assertEqual(rows, [])
 
     def test_disappearing_attributable_defect_at_intake_still_blocks_writes(self):
         out, flow, offer = exercise(during="intake", fault="pending")

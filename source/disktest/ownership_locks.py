@@ -148,6 +148,14 @@ def probe_turn(device, simulated):
     return ProbeTurn(key)
 
 
+def layout_turn(device, simulated):
+    """Only partition publication and removal share this controller queue."""
+    key = controller_scope(device)
+    if simulated or not key:
+        return contextlib.nullcontext()
+    return ProbeTurn("layout:" + key)
+
+
 class ProbeBackoff:
     """Short waits near admission, bounded load on slow controllers.
 
@@ -171,7 +179,7 @@ class ProbeBackoff:
 
 
 class ProbeTurn:
-    """FIFO for a single diagnostic dispatch, separate from target ownership.
+    """Cooperative FIFO for a controller operation, separate from target ownership.
 
     The boot-local directory mutex protects only nonblocking queue maintenance.
     Each ticket remains live until its last inherited descriptor closes. No

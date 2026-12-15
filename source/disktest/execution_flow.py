@@ -1516,13 +1516,18 @@ class Execution:
         return scope
 
     @contextlib.contextmanager
-    def controller_turn(self, item):
-        """Pace probes only. A turn never grants target or operation authority."""
+    def controller_turn(self, item=None, *, layout=""):
+        """Pace one probe or one layout transition. Check authority after admission."""
+        if (item is None) != (layout in ("prepare", "teardown")):
+            raise runtime_errors.SupervisionError("Missing or conflicting controller queue role")
+        queue = ownership_locks.layout_turn if layout else ownership_locks.probe_turn
+        identity = "layout-" + layout if layout else item.identifier
+        label = "partition update" if layout else "probe"
         started = time.monotonic()
-        with ownership_locks.probe_turn(self.device, self.runner.simulated) as turn:
+        with queue(self.device, self.runner.simulated) as turn:
             if turn is None:
                 if not self.runner.simulated:
-                    self.ui.event("incident.controller", {"id": item.identifier, "state": "topology-unavailable"}, "debug")
+                    self.ui.event("incident.controller", {"id": identity, "state": "topology-unavailable"}, "debug")
                 yield
                 return
             last_notice = None
@@ -1532,24 +1537,29 @@ class Execution:
                     ahead = turn.ahead()
                     if ahead == 0:
                         break
-                    allowed = self.fault_budget.eligibility(item)
-                    if not allowed.allowed:
-                        self.incident_notice(item, "unresolved", allowed.reason, reason_code=allowed.reason_code)
-                        raise dispatch.RecoveryDenied(allowed.reason)
+                    control_state._raise_if_session_stopped(self.runner)
+                    if item is not None:
+                        allowed = self.fault_budget.eligibility(item)
+                        if not allowed.allowed:
+                            self.incident_notice(item, "unresolved", allowed.reason, reason_code=allowed.reason_code)
+                            raise dispatch.RecoveryDenied(allowed.reason)
                     now = time.monotonic()
-                    self._probe_wait = "Waiting for a shared controller probe turn"
+                    self._probe_wait = "Waiting for a shared controller " + label + " turn"
                     if last_notice is None or now - last_notice >= 15:
-                        self.ui.event("incident.controller", {"id": item.identifier, "state": "queued",
+                        self.ui.event("incident.controller", {"id": identity, "state": "queued",
                             "ahead": ahead, "queue_seconds": now - started}, "debug")
                         self.ui.progress(self._probe_wait + " | %.1fs elapsed | ETA unavailable" % (now - started))
                         last_notice = now
                     self.watch_target()
                     delay = backoff.next_delay(ahead, getattr(turn, "ticket", ""))
-                    self.idle_wait(min(delay, self.fault_budget.remaining(item)), self._probe_wait)
+                    if item is not None:
+                        delay = min(delay, self.fault_budget.remaining(item))
+                    self.idle_wait(delay, self._probe_wait)
             finally:
                 self._probe_wait = ""
-            self.ui.event("incident.controller", {"id": item.identifier, "state": "admitted",
+            self.ui.event("incident.controller", {"id": identity, "state": "admitted",
                 "queue_seconds": time.monotonic() - started, "scope": ownership_locks.controller_scope(self.device)}, "debug")
+            control_state._raise_if_session_stopped(self.runner)
             if turn.fd is not None:
                 self.runner.pass_fds.append(turn.fd)
             try:
@@ -2233,6 +2243,11 @@ class Execution:
                     self.outcome.surface[step.key] = session.progress.snapshot()
                     if not self.ui.audit_failed:
                         self.ui.event("surface.ended", self.outcome.surface[step.key], "debug")
+        elif step.key in ("prepare", "teardown"):
+            # Gate inside each handler after waiting. Keep refresh and the
+            # resulting kernel observation in the same turn as the writer.
+            with self.controller_turn(layout=step.key):
+                handler(*spec.arguments)
         else:
             handler(*spec.arguments)
 

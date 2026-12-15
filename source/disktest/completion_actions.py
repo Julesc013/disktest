@@ -74,9 +74,12 @@ def live_preview(flow, selection=None):
             return None
     if original == "zero":
         # Never turn Skip or an unapproved surface into a writer.
+        # FULL-only zero plans deliberately omit the conditional FAST sample.
+        # If a sample was in scope, its proof is still required for this offer.
+        full_only = config.surface_minimum == "full" and not any(step.key == "tail" for step in flow.plan)
         if (not config.allow_destructive or flow.evidence.shortened_zero not in ("partial", "not-started") or
                 not any(step.key == "zero" and step.mutation for step in flow.plan) or
-                "tail" not in proved):
+                not full_only and "tail" not in proved):
             return None
     if key == "compare" and not ("zero" in proved and flow.evidence.current_host_pass("zero")):
         return None

@@ -41,6 +41,8 @@ An eligible generic drive with a deliberately omitted optional full read and val
 
 **Go** is the single deliberate confirmation for the displayed difference. No second Start wizard. If there is an expanded effect, make that specific effect and its approval explicit before launch, preserving stricter mandatory controls. Never allow stale key repeats or Enter on an unreviewed destructive default to authorise work. **Change** edits only eligible fields. It explains every invalidation and redisplays the new difference. **Back** returns to the same assessment with no mutation. A new observation can make the difference stale. Recompute it and repeat approval only if the effective action or risk changes.
 
+A live review can include a never-started, supported mandatory SMART Short or Long with a settled host gap. The preview lists the actual order, including fresh final health. An uncertain or unsuccessful firmware operation is outside this route. A shortened FULL-only zero write cannot earn FAST. When the approved FULL-only plan contains no conditional tail, an operator can review and finish the exact missing zero intervals without creating an extra sample.
+
 These cases use the same review.
 
 - A partially persisted write shows remaining intervals and disputed effects separately. A read or firmware alternative can be offered only where the order permits and partial effects have been reconciled. Never imply that a read has finished the missing write.

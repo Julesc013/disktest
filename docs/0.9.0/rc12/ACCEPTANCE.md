@@ -15,6 +15,8 @@ python3 -B tests/surface_matrix.py --workers 2 --output ../surface-results.json
 
 [The matrix](../../../tests/surface_matrix.py) specifies 480 host cases across seven read profiles and three write profiles, 24 Auto, Skip and SMART Long selections, and 24 write-and-compare cases. It crosses coverage, approved minimum, cycle count and control actions. Its injected deadline checks dispatch logic without waiting five minutes. It cannot establish throughput, elapsed endurance or hardware behaviour. Of 528 expected results, 112 are full passes, 216 are FAST passes and 200 must withhold acceptance because the order explicitly demands full coverage. No eligible shortened order should reach HOLD.
 
+A separate set of 176 continuation reviews combines shortened work, FULL and FAST minimums, optional SMART Long and an omitted mandatory Short. Check the exact ordered difference, nonempty host gaps, settings validity and repeatable preview with no launches. These are review checks. [Keyboard cases](../../../tests/test_live_job.py) separately test what Go actually dispatches, including sparse writes with and without a conditional tail.
+
 [The 79-checkpoint control](../../../tests/test_workshop_boundaries.py) checks each dispatched zero-write interval and the exact last block on the two-cycle synthetic case. Timer idle plus Finish now leaves 79 checkpoints, a final sample and fresh health. Finish after cycle completes exactly 466 checkpoints once. An exclusive activity indication at the same boundary must leave only 79. The independent Linux activity guard was originally missing in the simulator. Keep both adapters on the shared guard.
 
 ## First experiment

@@ -73,6 +73,64 @@ class ScreenEvidenceTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "screen expectation"):
                 checker.rc12_markers(rows, bad)
 
+    def test_rc13_text_uses_resume_default_and_preserves_historical_markers(self):
+        source = Path(__file__).resolve().parents[1] / "docs/0.9.0"
+        mapping = json.loads((source / "rc10/screen-evidence.json").read_text(encoding="utf-8"))
+        markers = json.loads((source / "rc12/screen-markers.json").read_text(encoding="utf-8"))
+        expected = [("S60", "debug-active-80x40-paused.png"),
+                    ("S60", "debug-active-80x40-review.png"),
+                    ("S72", "debug-active-80x40-paused.png")]
+        evidence = self.root / "evidence"
+        for catalog, (_, filename) in checker.CATALOGS.items():
+            (evidence / catalog).mkdir(parents=True)
+            (evidence / catalog / filename).write_text('{"cases": []}')
+        retained = {(item["screen"], item["frame"]) for item in markers} | set(expected)
+        rows, cases = [], {}
+        for row in mapping["screens"]:
+            bindings = [item for item in row["evidence"] if (row["screen_id"], item["frame"]) in retained]
+            if not bindings:
+                continue
+            rows.append(dict(row, evidence=bindings))
+            for binding in bindings:
+                identity = binding["catalog"], binding["case"]
+                frame = Path(binding["frame"]).with_suffix(".viewport.txt").name
+                tokens = next((item["tokens"] for item in markers if item["screen"] == row["screen_id"] and
+                               item["frame"] == binding["frame"]), binding["tokens"])
+                content = "\n".join(tokens).replace("Resume this run [No]", "Resume this run [Yes]")
+                captures = cases.setdefault(identity, {})
+                captures[frame] = captures.get(frame, "") + content + "\n"
+        for (catalog, case), frames in cases.items():
+            folder = evidence / catalog
+            raw = "\n".join(frames.values()).encode("utf-8")
+            (folder / (case + ".ansi.txt")).write_bytes(raw)
+            path = folder / checker.CATALOGS[catalog][1]
+            manifest = json.loads(path.read_text(encoding="utf-8"))
+            captures = []
+            for frame, content in frames.items():
+                viewport = folder / frame
+                viewport.write_text(content, encoding="utf-8")
+                captures.append(dict(file=frame, viewport_sha256=checker.sha(viewport),
+                                     source_end_byte=len(raw), source_sha256=hashlib.sha256(raw).hexdigest()))
+            manifest["cases"].append(dict(name=case, images=captures))
+            path.write_text(json.dumps(manifest), encoding="utf-8")
+        (self.root / checker.REGISTER).write_text("screen_id\n" + "\n".join(row["screen_id"] for row in rows))
+        for version, name, content in (("rc10", "screen-evidence.json", dict(mapping, screens=rows)),
+                                       ("rc12", "screen-markers.json", markers)):
+            path = self.root / "docs/0.9.0" / version / name
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text(json.dumps(content), encoding="utf-8")
+        overlay = source / "rc13/screen-markers.json"
+        if overlay.exists():
+            path = self.root / "docs/0.9.0/rc13/screen-markers.json"
+            path.parent.mkdir()
+            path.write_bytes(overlay.read_bytes())
+        with mock.patch.object(checker, "runtime_declarations", return_value={"VERSION": "0.9.0-rc.12"}):
+            with self.assertRaisesRegex(ValueError, "Semantic markers missing.*S60"):
+                checker.verify(self.root, require_complete=True, text_evidence=evidence)
+        with mock.patch.object(checker, "runtime_declarations", return_value={"VERSION": "0.9.0-rc.13"}):
+            report = checker.verify(self.root, require_complete=True, text_evidence=evidence)
+        self.assertEqual(report["semantic_frame_bindings"], len(retained))
+
     def test_explicit_gaps_are_not_complete(self):
         report = checker.verify(self.root)
         self.assertEqual(report["registered_screens"], 2)

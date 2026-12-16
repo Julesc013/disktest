@@ -256,29 +256,35 @@ def scsi_correlated_activity(obj, fixed, descriptor, page, path):
     entry wins. Never infer readiness, health or a fresh test completion.
     """
     first, second = map(scsi_activity_observation, (fixed, descriptor))
-    if (not scsi_zero_pair(first, second) or
-            fixed.argv != ["sg_requests", "--hex", "--maxlen=252", path] or
+    if not scsi_zero_pair(first, second):
+        return first
+
+    def disputed(reason):
+        return dataclasses.replace(first, summary="Self-test results page 10h " + reason, source=tuple(page.argv),
+            source_observation_id=getattr(page.provenance, "command_id", ""))
+
+    if (fixed.argv != ["sg_requests", "--hex", "--maxlen=252", path] or
             descriptor.argv != ["sg_requests", "--hex", "--maxlen=252", "--desc", path] or
             page.argv != scsi_results_command(path) or page.actor_state != "terminated" or
             page.returncode != 0 or page.interrupted or page.timed_out or page.skipped or page.truncated or
             page.cleanup_causes or page.stop_kind or page.stderr.strip() or len(page.stdout) > 4096):
-        return first
+        return disputed("did not settle with clean evidence from the bound request")
     sources = (fixed, descriptor, page)
     if any(not item.provenance for item in sources) or any(
             earlier.provenance.finished_monotonic > later.provenance.started_monotonic
             for earlier, later in zip(sources, sources[1:])):
-        return first
+        return disputed("does not follow the two settled sense observations")
     tokens = page.stdout.split()
     if len(tokens) != 404 or any(not re.fullmatch("[0-9a-fA-F]{2}", word) for word in tokens):
-        return first
+        return disputed("has incomplete or malformed parameter data")
     data = bytes.fromhex("".join(tokens))
     if data[:4] != bytes.fromhex("10 00 01 90"):
-        return first
+        return disputed("has incomplete or malformed parameter data")
     for index in range(20):
         offset = 4 + index * 20
         if (int.from_bytes(data[offset:offset+2], "big") != index + 1 or data[offset+3] != 16
                 or data[offset+4] & 0x10 or index and data[offset+4] & 15 >= 8):
-            return first
+            return disputed("has incomplete or malformed parameter data")
     result, kind = data[8] & 15, data[8] >> 5
     entry = obj.get("scsi_self_test_0")
     if result == 15:
@@ -292,7 +298,7 @@ def scsi_correlated_activity(obj, fixed, descriptor, page, path):
           and value_parsing.exact_int(entry["failed_segment"].get("value")) == data[9]):
         running = False
     else:
-        return first
+        return disputed("does not corroborate the current SMART self-test entry")
     message = ("Self-test in progress on page 10h" if running else
                "No active self-test reported by current sense and the corroborated page 10h entry")
     return dataclasses.replace(first, running=running, summary=message, exclusive=running,

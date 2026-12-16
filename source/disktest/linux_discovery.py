@@ -587,12 +587,12 @@ class Probe:
                                 page = self.runner.run(disk_health.scsi_results_command(activity_target.path),
                                                        timeout=30, display=False, announce=False)
                                 if page.interrupted or page.timed_out or page.returncode < 0:
-                                    raise runtime_errors.CheckError("Self-test results page did not settle cleanly")
+                                    raise incomplete_diagnostic(page, "Self-test results page 10h did not finish")
                                 combined = disk_health.scsi_correlated_activity(
                                     obj, sense, alternate, page, activity_target.path)
+                                observations.append(dataclasses.asdict(combined))
+                                explanation += "; " + combined.summary
                                 if combined.running is not None:
-                                    observations.append(dataclasses.asdict(combined))
-                                    explanation += "; " + combined.summary
                                     self.last_activity_sources = (sense, alternate, page)
                                     self._scsi_activity_alternates.pop(cache_key, None)
                                     observed = combined

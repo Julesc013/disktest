@@ -10,6 +10,8 @@ Recovered `work/rc13/convergence` at `a5fb0938`, three commits ahead of `c150db4
 
 The new [control witness](https://github.com/Julesc013/disktest/commit/7fb156d42562d34857bb49b230ae1a558c4fa08d) exposed an overwritten deadline reason and three finish-order scenarios with no record of the submitted finish intent. The surface session now keeps the earlier safe stop, records whether a request actually changes it, and projects the effective stop on the panel. The 34 focused procedure, actual PTY, skip, workshop boundary, completion and reopening methods passed. This slice does not change the supervisor's signal ownership or allow an extra transfer.
 
+The [SCSI binding witness](https://github.com/Julesc013/disktest/commit/9616015cbce3763423d14b29c5bae0e18c8ae20a) showed an extra REQUEST SENSE after a successful-looking report named a different serial. A binding failure now retains the original diagnostic and a scoped activity finding before any follow-up command. The matching report still issues one REQUEST SENSE, and separately bound counter-growth cases retain the path finding and query page 10h. Eight inherited assertions and a trace initially depended on an identity-free synthetic SMART response. The fixture now supplies matching serials in the approved target and response, preserving those assertions. All 117 focused SCSI, intake, health-position and capacity methods passed.
+
 ### Integrated changes and retained first divergences
 
 | Unit | First failing revision or witness | Corrective implementation or current status |

@@ -5,6 +5,9 @@ from disktest import models
 from disktest import terminal_ui
 
 
+SENSE_FIXTURE_SERIAL = "SENSE-FIXTURE"
+
+
 def sense_hex(data, ascii_column=False):
     lines = []
     for start in range(0, len(data), 16):
@@ -40,7 +43,8 @@ class SmartSenseRunner:
 
     def __init__(self, obj=None, sense=None, code=0, missing=False):
         self.ui = terminal_ui.UI("never", io.StringIO())
-        self.obj = empty_scsi_json() if obj is None else obj
+        self.obj = empty_scsi_json() if obj is None else obj.copy()
+        self.obj.setdefault("serial_number", SENSE_FIXTURE_SERIAL)
         self.sense = fixed_sense() if sense is None else sense
         self.code, self.missing, self.history = code, missing, []
         self.pass_fds = []

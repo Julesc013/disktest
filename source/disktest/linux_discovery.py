@@ -508,20 +508,21 @@ class Probe:
         self.last_activity_sources = ()
         history_issues = {"historical threshold failure", "historical error records", "self-test failure records"}
         activity_target = device
-        independently_bound = False
-        try:
-            protocol = str(obj.get("device", {}).get("protocol") or device.protocol).lower()
-            if device.protocol in ("", "unknown") and protocol in ("ata", "scsi", "nvme"):
-                activity_target = dataclasses.replace(device, protocol=protocol)
-            independently_bound = admission.independent_diagnostic_target(activity_target)
-            if obj.get("device"):
-                disk_health.validate_smart_binding(activity_target, obj)
-        except (runtime_errors.CheckError, AttributeError, TypeError):
-            independently_bound = False
-            protocol = ""
-        usual = not (set(issues) - history_issues) and disk_health.scsi_idle_probe_needed(obj)
-        if protocol != "scsi" and not usual:
+        native_device = obj.get("device")
+        protocol = str(native_device.get("protocol", "")).strip().lower() if isinstance(native_device, dict) else ""
+        if "scsi" not in (device.protocol, protocol):
             return
+        if device.protocol in ("", "unknown") and protocol == "scsi":
+            activity_target = dataclasses.replace(device, protocol=protocol)
+        try:
+            disk_health.validate_smart_binding(activity_target, obj)
+        except runtime_errors.CheckError as error:
+            message = "SCSI activity query withheld after SMART binding failed: " + str(error)
+            issues.append(message)
+            self.last_smart_findings.append(admission_codes.finding("H-IDLE", message))
+            return
+        independently_bound = admission.independent_diagnostic_target(activity_target)
+        usual = not (set(issues) - history_issues) and disk_health.scsi_idle_probe_needed(obj)
         health = health_observation.decode_health(obj)
         background = health.get("scsi_background_status")
         self.last_smart_query["background_scan_status"] = background

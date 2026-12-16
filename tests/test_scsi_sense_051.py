@@ -15,7 +15,10 @@ from disktest import runtime_errors
 from disktest import terminal_ui
 
 from support.linux_probe import LinuxFixture
-from support.scsi_sense import sense_hex, fixed_sense, empty_scsi_json, completed_scsi_json, SmartSenseRunner, install_sense_fixture
+from support.scsi_sense import (
+    SENSE_FIXTURE_SERIAL, SmartSenseRunner, completed_scsi_json, empty_scsi_json,
+    fixed_sense, install_sense_fixture, sense_hex,
+)
 
 
 class ScsiSenseStateTests(unittest.TestCase):
@@ -215,7 +218,8 @@ class ScsiEmptyLogQualificationTests(unittest.TestCase):
 
 class ScsiSenseProbeIntegrationTests(unittest.TestCase):
     def device(self):
-        return models.Device("/dev/FAKE-NOT-OPENED", protocol="scsi", smart_type="scsi")
+        return models.Device("/dev/FAKE-NOT-OPENED", protocol="scsi", smart_type="scsi",
+                             serial=SENSE_FIXTURE_SERIAL)
 
     def test_empty_history_runs_one_sense_query_on_exact_selected_endpoint(self):
         runner = SmartSenseRunner()

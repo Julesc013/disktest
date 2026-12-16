@@ -89,6 +89,8 @@ The same archive passed 83 additional process-loss cases during rollback, includ
 
 A disposable-file check for T13-25 used the native `wipefs` listing and direct raw reads. With a 512-byte GPT image, the recognized primary, backup and protective MBR signatures disappeared. With a 4 KiB GPT image presented as an ordinary file, `wipefs` recognized and removed the protective MBR only. Its final listing was empty while direct reads still found `EFI PART` at both expected 4 KiB header locations. This test demonstrates the difference between the two observations on a file, with the host sector interpretation for that file. Direct postconditions on real 4Kn media still require their own implementation and authorised qualification.
 
+The full `2dddb6f2` suite passed all 2,954 methods with zero failures or skips in 666.239 seconds. The same extracted package passed 4,192 checks with that suite receipt. Software qualification mapped 190 physical checklist entries to 65 executable software tests and conducted zero physical checks. An additional disposable native `dd` read with a deliberately slow feeder passed three terminal runs in concise, normal and verbose modes. Each used nine resizes, showed actual worker suspension, retained the default Resume through redraw and resumed the same worker to an exact 8 MiB native terminal count. The pause frame distinguished reported bytes from accepted coverage. This check exercised the actual worker and terminal. Full procedure and export combinations remain open under T13-12 through T13-15.
+
 ### Integrated changes and retained first divergences
 
 | Unit | First failing revision or witness | Corrective implementation or current status |

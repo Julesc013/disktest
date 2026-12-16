@@ -251,6 +251,10 @@ def validate_managed_lifecycle(report, root, version, commit, package):
             report.get("installer_sha256") == digest(root / "install.py") and
             report.get("harness_sha256") == digest(root / "tools/qualify_managed_lifecycle_rc5.py"),
             "Managed lifecycle evidence does not bind the exact installer, harness and delivered archive")
+    archive_source_uid = report.get("archive_source_uid")
+    if version == "0.9.0-rc.13":
+        require(type(archive_source_uid) is int and archive_source_uid > 0,
+                "Managed lifecycle must exercise an ordinary-user-owned archive with the administrator manager")
     checks = report.get("checks")
     require(isinstance(checks, list) and len(checks) >= 52 and
             type(report.get("count")) is int and report["count"] == len(checks) and all(isinstance(x, str) and x for x in checks),

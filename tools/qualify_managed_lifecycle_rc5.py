@@ -337,9 +337,8 @@ def main():
         root = Path(directory)
         prefix, home = root / "isolated prefix", root / "home"
         home.mkdir(mode=0o700)
-        # A disposable root qualification uses root-owned copies of the
-        # deliberately selected input bytes. Do not relax production trust
-        # checks just because the hosted checkout belongs to the runner user.
+        # Running code and loose historical sources need private root-owned
+        # copies. RC13 can verify a caller-owned archive as data in place.
         effective_installer, effective_old, effective_current = installer, old, current
         if args.system:
             if not old.is_dir() or not current.is_file() or any(p.is_symlink() for p in old.rglob("*")):
@@ -348,8 +347,9 @@ def main():
             shutil.copytree(old, effective_old, symlinks=False)
             effective_installer = root / "current-installer.py"
             shutil.copyfile(installer, effective_installer)
-            effective_current = root / "current-source.zip"
-            shutil.copyfile(current, effective_current)
+            if candidate != "0.9.0-rc.13" or current.stat().st_uid == 0:
+                effective_current = root / "current-source.zip"
+                shutil.copyfile(current, effective_current)
         environment = {"PATH": os.defpath, "HOME": str(home), "XDG_STATE_HOME": str(root / "state"),
                        "LC_ALL": "C.UTF-8", "PYTHONDONTWRITEBYTECODE": "1"}
         entry = prefix / "bin/disktest"
@@ -364,6 +364,7 @@ def main():
             return json.loads(run([sys.executable, "-I", "-S", "-B", tool, action,
                 "--scope", scope, "--prefix", prefix, "--interpreter", sys.executable, "--json", *extra], selected_env))
         current_digest = hashlib.sha256(current.read_bytes()).hexdigest() if current.is_file() else None
+        archive_source_uid = effective_current.stat().st_uid if effective_current.is_file() else None
         def selected_source(source):
             return ("--source", source) + (("--expected-sha256", current_digest) if source == effective_current and current_digest else ())
         def install(tool, source, apply=True):
@@ -594,6 +595,7 @@ def main():
         "entry_guards": entry_guards,
         "historical_source": "v0.9.0-rc.4 (caller-supplied immutable source)",
         "current_archive_sha256": current_digest,
+        "archive_source_uid": archive_source_uid,
         "installer_sha256": hashlib.sha256(installer.read_bytes()).hexdigest(),
         "harness_sha256": hashlib.sha256(Path(__file__).read_bytes()).hexdigest(),
         "historical_launcher_sha256": hashlib.sha256((old / "tools/disktest_launcher.py").read_bytes()).hexdigest(),

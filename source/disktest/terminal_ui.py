@@ -271,7 +271,7 @@ class ControlInput:
     def reset(self, label, choices, default='no', escape='back', show_choices=True, input_hint='', *, keep_focus=False):
         focused = default
         if keep_focus and self.panel.label == label and self.panel.actions:
-            focused = self.panel.actions[self.focus].key
+            focused = self.panel.actions[self.navigation_focus].key
         self.resolve_decision(None, None, 'refreshed')
         self.end_region()
         self.panel = self.ui.panel(label, choices, default, escape, show_choices, input_hint)
@@ -289,6 +289,7 @@ class ControlInput:
         if focused not in keys:
             focused = default
         self.focus = keys.index(focused) if focused in keys else 0
+        self.navigation_focus = self.focus
         self.notice = ''
         self.ui._input_generation += 1
         self.generation = self.ui._input_generation
@@ -396,6 +397,7 @@ class ControlInput:
         self.text, self.cursor = '', 0
         keys = [action.key for action in self.panel.actions]
         self.focus = keys.index(self.panel.default) if self.panel.default in keys else 0
+        self.navigation_focus = self.focus
         self.notice = message + '; choose again.'
         self.render()
 
@@ -453,6 +455,7 @@ class ControlInput:
                 return None
             if kind in ('next', 'previous') and self.panel.actions:
                 self.focus = (self.focus + (1 if kind == 'next' else -1)) % len(self.panel.actions)
+                self.navigation_focus = self.focus
                 self.text, self.cursor = '', 0
                 self.notice = ''
             elif kind == 'text':

@@ -34,6 +34,8 @@ The frozen `83ddc411` software checks produced 51 of 51 scripted CLI passes, 528
 
 The [keyboard focus witness](https://github.com/Julesc013/disktest/commit/7171d2c90f973a63d53ef888b43e764b2720c90d) reproduced a Ctrl+C refresh replacing deliberate No focus with the initial Resume default. A same-panel refresh now keeps the selected valid action while opening a fresh input generation. The protected Quit prompt and return to a fresh Resume keep their original defaults. All 72 focused terminal and control methods passed.
 
+Independent PTY review of `1564cd86` found that Ctrl+C and an already-read Quit answer could commit the old answer. The [retained witness](https://github.com/Julesc013/disktest/commit/06150ef40e5ea02aa44a0f910a622862309690e9) reproduced the stop in four combinations of worker and input mode. The same issue reproduced on an autonomous pause point. Native and boundary controllers now discard any answer superseded by a pending interrupt or termination, before applying its action. Only deliberate keyboard navigation carries its focus into a refresh. Existing fresh approval and Resume guards still apply. The expanded witness covers six PTY combinations, and the complete focus, control and interruption selection passed 110 methods. The independent packet control also passed 12 times across suspendable, continuing and autonomous boundaries. The current input needs a frozen recheck.
+
 ### Integrated changes and retained first divergences
 
 | Unit | First failing revision or witness | Corrective implementation or current status |

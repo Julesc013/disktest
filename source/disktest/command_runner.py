@@ -946,6 +946,9 @@ class Runner:
                     choice = answer.strip().lower() or control.panel.default
                     self.ui.record('Pause action%s: %s\n' % (' (skip confirmation)' if quitting == 'skip' else ' (quit confirmation)' if quitting else '', text_formatting.safe_text(choice) or 'no'))
                     action = self._control_action(choice, quitting, surface_skip)
+                    if pending[0] or pending[1] or control_state.CONTROL_MAILBOX.pause_pending:
+                        control.resolve_decision(choice, None, 'pause-before-acceptance')
+                        continue
                     if action in ('resume', 'finish', 'cycle'):
                         try:
                             if self.resume_check:
@@ -1290,6 +1293,9 @@ class Runner:
             choice = choice.strip().lower() or control.panel.default
             self.ui.record('Pause action%s: %s\n' % (' (skip confirmation)' if quitting == 'skip' else ' (quit confirmation)' if quitting else '', text_formatting.safe_text(choice)))
             action = self._control_action(choice, quitting, surface_skip)
+            if pause_pending or cancel_pending or control_state.CONTROL_MAILBOX.pause_pending:
+                control.resolve_decision(choice, None, 'pause-before-acceptance')
+                return
             if action in ('resume', 'finish', 'cycle'):
                 try:
                     if self.resume_check:
@@ -1302,7 +1308,6 @@ class Runner:
                     raise
                 if pause_pending or cancel_pending or control_state.CONTROL_MAILBOX.pause_pending:
                     control.resolve_decision(choice, None, 'pause-before-acceptance')
-                    self._pause_controls(quitting, control, surface_skip)
                     return
                 self._accept_resume(control, choice, action)
                 observed_suspension = self.state == 'paused'

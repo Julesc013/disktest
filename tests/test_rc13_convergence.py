@@ -1,0 +1,83 @@
+"""RC13 cleanup predicates are tested against producer receipts, not canned success."""
+import copy
+import unittest
+from unittest.mock import patch
+
+from disktest import completion_checks, execution_flow, history_effects, runtime_errors, simulation
+from support.workflow import environment
+
+
+class Capture(execution_flow.Execution):
+    def operation_proof(self, key, predicate, details=None, sources=()):
+        if key == "prepare":
+            self.child = copy.deepcopy(details["child"])
+        if key == "teardown":
+            self.cleanup_receipts = list(self._stage_sources) + list(sources)
+            self.cleanup_details = copy.deepcopy(details)
+        return super().operation_proof(key, predicate, details, sources)
+
+
+class CleanupProof(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        with patch("subprocess.Popen", side_effect=AssertionError("unexpected native command")):
+            cls.flow = Capture(*environment("hpe-hdd"))
+            cls.out = cls.flow.execute()
+        assert cls.out.disposition == "pass", cls.out
+        cls.receipts = cls.flow.cleanup_receipts
+        cls.details = cls.flow.cleanup_details
+        cls.target = cls.flow.evidence.target
+
+    def live(self, rows):
+        completion_checks.validate_stage_completion("teardown", rows, self.details, self.target)
+
+    def historical(self, rows):
+        reader = history_effects.EffectReview(dict(epoch=1, path=self.target.path,
+            protocol=self.target.protocol, sg=self.target.sg, logical=self.target.logical,
+            size=self.target.size), "named")
+        reader.child = self.flow.child
+        reader.stage_commands = {str(i): ("teardown", 1, row.argv, i)
+                                 for i, row in enumerate(self.receipts)}
+        ids = [str(next(i for i, source in enumerate(self.receipts) if source is row)) for row in rows]
+        reader._stage_sources("teardown", ids, set(ids), self.details)
+
+    def test_complete_ordered_receipts(self):
+        self.live(self.receipts)
+        self.historical(self.receipts)
+
+    def test_missing_or_reordered_receipts_are_not_cleanup(self):
+        for altered in ([r for r in self.receipts if r.argv[:2] != ["wipefs", "--all"]],
+                        self.receipts[::-1],
+                        *[self.receipts[:i] + self.receipts[i+1:]
+                          for i, r in enumerate(self.receipts)
+                          if r.argv[0] in ("blockdev", "sg_sync") or r.argv[:2] == ["wipefs", "--all"]]):
+            for reviewer in (self.live, self.historical):
+                with self.subTest(reviewer=reviewer.__name__, commands=[r.argv for r in altered]):
+                    with self.assertRaises(runtime_errors.CheckError):
+                        reviewer(altered)
+
+
+class CleanupConvergence(unittest.TestCase):
+    def test_already_converged_parent_does_not_depend_on_second_notification(self):
+        class RefreshTimeout(simulation.SimRunner):
+            refreshes = 0
+
+            def command_finished(self, result, provenance):
+                if result.argv[0] == "partprobe":
+                    self.refreshes += 1
+                    if self.refreshes == 2:
+                        result.returncode, result.stop_kind = -15, "timeout"
+                        result.timed_out = result.interrupted = True
+                        result.stdout = result.stderr = ""
+                return super().command_finished(result, provenance)
+
+        with patch("subprocess.Popen", side_effect=AssertionError("unexpected native command")):
+            flow = Capture(*environment("hpe-hdd", RefreshTimeout))
+            out = flow.execute()
+        wipes = [a[-1] for a in flow.runner.history if a[:2] == ["wipefs", "--all"]]
+        self.assertEqual(len(wipes), 2)
+        self.assertEqual(len(set(wipes)), 2)
+        self.assertFalse(out.internal_errors)
+        self.assertEqual(out.disposition, "pass")
+        self.assertTrue({"teardown", "tail", "read", "post"} <= set(out.completed))
+        self.assertTrue(flow.evidence.current_post())

@@ -5,6 +5,7 @@ import os
 import signal
 import stat
 import subprocess
+import sys
 import tempfile
 import time
 import unittest
@@ -155,14 +156,20 @@ class NativeSettlement(unittest.TestCase):
             storage_state.ReaderWaitBudget(per_event=5, total=5, interval=.001).resolve(
                 cause, observe, lambda *args: None, lambda: None, settled=late)
         runner.tick_check, runner.reader_clear_check = tick, clear
-        # For the mid-worker case place the actual spawned native process in a
-        # deterministic stopped state before the monitor races its tiny write.
-        # The supervisor must independently prove suspension and resume it.
+        # Stop before exec so the scheduler cannot let the tiny write exit
+        # before we observe suspension. Exec retains the PID, group and file
+        # descriptor while launching the exact real dd after the supervisor resumes it.
         real_popen = subprocess.Popen
-        def spawn(*args, **kwargs):
-            proc = real_popen(*args, **kwargs)
-            os.killpg(proc.pid, signal.SIGSTOP)
-            os.waitid(os.P_PID, proc.pid, os.WSTOPPED | os.WNOWAIT)
+        def spawn(native_argv, **kwargs):
+            stop_before_exec = "import os, signal, sys; os.kill(os.getpid(), signal.SIGSTOP); os.execv(sys.argv[1], sys.argv[1:])"
+            proc = real_popen([sys.executable, "-I", "-S", "-B", "-c", stop_before_exec, *native_argv], **kwargs)
+            try:
+                state = os.waitid(os.P_PID, proc.pid, os.WSTOPPED | os.WEXITED | os.WNOWAIT)
+                self.assertEqual((state.si_code, state.si_status), (os.CLD_STOPPED, signal.SIGSTOP))
+            except BaseException:
+                proc.kill()
+                proc.communicate(timeout=3)
+                raise
             return proc
         with path.open("r+b") as descriptor:
             self.assertTrue(stat.S_ISREG(os.fstat(descriptor.fileno()).st_mode))

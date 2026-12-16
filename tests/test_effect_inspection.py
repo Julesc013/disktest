@@ -92,6 +92,7 @@ class EffectInspection(unittest.TestCase):
         for mutation in ("missing", "legacy", "mixed-legacy", "reordered", "body", "matching-hash-wrong-start",
                          "refresh-unlinked", "refresh-absent", "refresh-other-parent", "refresh-after-proof",
                          "guard-absent", "guard-health-failed", "guard-open-failed", "guard-hash-altered", "guard-foreign",
+                         "guard-active-test",
                          "writer-absent", "writer-wrong-end"):
             with self.subTest(mutation=mutation):
                 prefix = copy.deepcopy(rows[:end + 1])
@@ -122,10 +123,13 @@ class EffectInspection(unittest.TestCase):
                     status = {"guard-health-failed": 8, "guard-open-failed": 2}.get(mutation, 0)
                     guard = sources[-2]
                     altered_digest = "f" * 64
-                    if mutation == "guard-foreign":
+                    if mutation in ("guard-foreign", "guard-active-test"):
                         body = stage["details"]["health_observation"]
                         observation = json.loads(body[0])
-                        observation["serial_number"] = "foreign-serial"
+                        if mutation == "guard-foreign":
+                            observation["serial_number"] = "foreign-serial"
+                        else:
+                            observation["ata_smart_data"]["self_test"]["status"] = {"value": 249}
                         body[0] = json.dumps(observation)
                         raw = json.dumps(dict(zip(("stdout", "stderr"), body)), sort_keys=True, ensure_ascii=False)
                         altered_digest = hashlib.sha256(raw.encode("utf-8")).hexdigest()
@@ -133,7 +137,7 @@ class EffectInspection(unittest.TestCase):
                         payload = row["payload"]
                         if payload.get("command_id") == guard and row["kind"] in ("observation.terminal", "command.settled"):
                             payload["status"] = status
-                            if mutation in ("guard-hash-altered", "guard-foreign") and row["kind"] == "observation.terminal":
+                            if mutation in ("guard-hash-altered", "guard-foreign", "guard-active-test") and row["kind"] == "observation.terminal":
                                 payload["raw_reference"]["sha256"] = altered_digest
                 elif mutation.startswith(("refresh-", "writer-")):
                     def operation(argv):

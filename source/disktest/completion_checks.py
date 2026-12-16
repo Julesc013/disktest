@@ -289,8 +289,8 @@ def scratch_guard_body(details):
 
 
 def require_scratch_guard(result, target):
-    if result.returncode < 0 or result.returncode & 0x0b:
-        raise runtime_errors.CheckError("Scratch guard reported failed health or could not open the approved drive")
+    if result.returncode < 0 or result.returncode & 0x03:
+        raise runtime_errors.CheckError("Scratch guard could not obtain health from the approved drive")
     if not isinstance(target.identity, (list, tuple)) or len(target.identity) < 3:
         raise runtime_errors.CheckError("Scratch guard has no recorded target identity")
     serial, model, wwn = target.identity[:3]
@@ -302,8 +302,13 @@ def require_scratch_guard(result, target):
         disk_health.validate_smart_binding(bound, report)
     except runtime_errors.CheckError as error:
         raise runtime_errors.CheckError("Scratch guard health evidence could not be bound: " + str(error)) from error
-    if disk_health.absolute_health(health_observation.decode_health(report))[0]:
+    health = health_observation.decode_health(report)
+    thermal_only = target.protocol == "nvme" and disk_health.thermal_only_health(health)
+    if ((result.returncode & 0x08 and not thermal_only) or
+            disk_health.absolute_health(health)[0]):
         raise runtime_errors.CheckError("Scratch guard health evidence reports an attributable drive failure")
+    if disk_health.selftest_state(report, target.protocol)[0] is True:
+        raise runtime_errors.CheckError("Scratch guard reports active firmware testing")
 
 
 def validate_scratch_transition(commands, details, target, parent_endpoint=None):

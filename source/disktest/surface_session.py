@@ -71,8 +71,11 @@ class SurfaceSession:
                 ("Active time", duration(active) + timed),
                 ("Verified this cycle", progress),
                 ("Issues", "%d open%s" % (len(issues), " • " + str(issues[0]) if issues else "")),
-                ("Coverage", grade + " • final checks pending"),
-                ("Finish after", "cycle %d or earlier limit" % (p.stop_at or p.completed + 1))]
+                ("Coverage", grade + " • final checks pending")]
+        if p.reason:
+            fields.append(("Surface stop", p.reason))
+        else:
+            fields.append(("Finish after", "cycle %d or earlier limit" % (p.stop_at or p.completed + 1)))
 
         # Reused intervals are proof, but they did not consume active time
         # in this traversal. Use only freshly verified bytes for this rate.
@@ -85,11 +88,17 @@ class SurfaceSession:
 
     def request(self, choice):
         p = self.progress
-        p.request(choice)
-        message = ("Finishing surface work after the current checkpoint settles." if choice == "finish" else
-                   "Finishing after cycle %d or the earlier time limit." % p.stop_at)
+        changed = p.request(choice)
+        if p.reason == "operator finish at checkpoint":
+            message = "Finishing surface work after the current checkpoint settles."
+        elif p.reason:
+            message = "Surface stop already reached (%s)." % p.reason
+        else:
+            message = "Finishing after cycle %d or the earlier time limit." % p.stop_at
+        if not changed and not (p.reason and p.reason != "operator finish at checkpoint"):
+            message = "Keeping the earlier stop. " + message
         self.ui.say(message + " Remaining required checks will continue.")
-        self.ui.event("surface.control", p.snapshot(), "debug")
+        self.ui.event("surface.control", dict(p.snapshot(), request=choice, changed=changed), "debug")
 
     def summary(self, final=False):
         p = self.progress

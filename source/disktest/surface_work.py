@@ -137,12 +137,19 @@ class Progress:
         return max(0.0, self.clock() - self.origin)
 
     def request(self, choice):
+        if choice not in ("finish", "cycle"):
+            raise ValueError("Unknown surface finish request")
+        if self.stopped():
+            return False
         if choice == "finish":
             self.reason = "operator finish at checkpoint"
-        elif choice == "cycle":
-            self.stop_at = self.completed + 1
+            self.stop_at = 0
         else:
-            raise ValueError("Unknown surface finish request")
+            boundary = self.completed + 1
+            if self.stop_at and self.stop_at <= boundary:
+                return False
+            self.stop_at = boundary
+        return True
 
     def stopped(self):
         if not self.reason:

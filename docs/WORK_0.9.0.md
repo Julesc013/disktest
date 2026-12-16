@@ -8,6 +8,8 @@
 
 Recovered `work/rc13/convergence` at `a5fb0938`, three commits ahead of `c150db43`, and ran its red projection witness. The exact [hosted Python 3.12 job](https://github.com/Julesc013/disktest/actions/runs/49732355430/job/153201493495) retained a failing 80-column stalled Quit frame. Scrolling removed the native heartbeat while the pause panel showed a rounded 3.19 MiB. The raw journal had 3,342,336 reported of 8,388,608 bytes. All other ten native frames in the hosted gallery retained their exact count. The pause projection now preserves the exact reported count after the heartbeat scrolls away, including completed commands and unknown lengths, and keeps confirmed bytes on a separate row. The verifier remains unchanged. The recovered assertion for the separate zero-byte row now checks its existing `0 bytes` wording. All 41 focused methods passed. Recheck the exact integrated hosted result and resume the seven open units below.
 
+The new [control witness](https://github.com/Julesc013/disktest/commit/7fb156d42562d34857bb49b230ae1a558c4fa08d) exposed an overwritten deadline reason and three finish-order scenarios with no record of the submitted finish intent. The surface session now keeps the earlier safe stop, records whether a request actually changes it, and projects the effective stop on the panel. The 34 focused procedure, actual PTY, skip, workshop boundary, completion and reopening methods passed. This slice does not change the supervisor's signal ownership or allow an extra transfer.
+
 ### Integrated changes and retained first divergences
 
 | Unit | First failing revision or witness | Corrective implementation or current status |

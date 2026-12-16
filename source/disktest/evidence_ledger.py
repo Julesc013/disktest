@@ -1085,7 +1085,7 @@ class EvidenceLedger:
                 self.runner.ui.event("coverage.accepted", record, "debug")
         return copy.deepcopy(record)
 
-    def record_stage(self, key, predicate, sources, details, limited=False, since=None):
+    def record_stage(self, key, predicate, sources, details, limited=False, since=None, *, temperature_off=False):
         if key in self._stages or completion_checks.STAGE_PREDICATES.get(key) != predicate or type(limited) is not bool or not isinstance(details, dict):
             raise runtime_errors.CheckError("Stage completion is duplicated or has no supported evidence predicate")
         observations = [self.source(item, successful=False,
@@ -1129,7 +1129,8 @@ class EvidenceLedger:
                                  self._verification_cleanup_scope)
                 if not cleanup_scope or not cleanup_scope.get("endpoint") or not cleanup_scope.get("parent_endpoint"):
                     raise runtime_errors.CheckError("Cleanup lacks the previously bound scratch range")
-            completion_checks.validate_stage_completion(key, sources, details, self.target, cleanup_scope)
+            completion_checks.validate_stage_completion(key, sources, details, self.target, cleanup_scope,
+                                                        temperature_off=temperature_off)
             if key == "teardown" and "refresh_timeout" in details:
                 failed = self.runner.terminal_source(details["refresh_timeout"])
                 self.source(failed, successful=False, since=sources[7].provenance.finished_monotonic)

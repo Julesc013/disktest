@@ -288,7 +288,7 @@ def scratch_guard_body(details):
     return body
 
 
-def require_scratch_guard(result, target):
+def require_scratch_guard(result, target, temperature_off):
     if result.returncode < 0 or result.returncode & 0x03:
         raise runtime_errors.CheckError("Scratch guard could not obtain health from the approved drive")
     if not isinstance(target.identity, (list, tuple)) or len(target.identity) < 3:
@@ -304,6 +304,8 @@ def require_scratch_guard(result, target):
         raise runtime_errors.CheckError("Scratch guard health evidence could not be bound: " + str(error)) from error
     health = health_observation.decode_health(report)
     thermal_only = target.protocol == "nvme" and disk_health.thermal_only_health(health)
+    if result.returncode & 0x08 and thermal_only and not temperature_off:
+        raise runtime_errors.CheckError("Scratch guard reported a temperature warning with safeguards enabled")
     if ((result.returncode & 0x08 and not thermal_only) or
             disk_health.absolute_health(health)[0]):
         raise runtime_errors.CheckError("Scratch guard health evidence reports an attributable drive failure")
@@ -413,7 +415,7 @@ def require_empty_signatures(result):
         raise runtime_errors.CheckError("Recognized parent signatures remain after cleanup")
 
 
-def validate_stage_completion(key, sources, details, target, cleanup_scope=None):
+def validate_stage_completion(key, sources, details, target, cleanup_scope=None, *, temperature_off=False):
     """Require each stage's specific evidence, never a generic status-zero claim."""
     if any(not isinstance(item, models.CommandResult) for item in sources):
         raise runtime_errors.CheckError("Stage evidence needs retained command results")
@@ -482,7 +484,7 @@ def validate_stage_completion(key, sources, details, target, cleanup_scope=None)
                     earlier.provenance.finished_monotonic > later.provenance.started_monotonic
                     for earlier, later in zip(sources, sources[1:]))):
             raise runtime_errors.CheckError("Scratch settlement evidence is incomplete or out of order")
-        require_scratch_guard(guard, target)
+        require_scratch_guard(guard, target, temperature_off)
         for item in views:
             require_scratch_view(item, target, details["child"])
     elif key == "filesystem":

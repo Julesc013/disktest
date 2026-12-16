@@ -54,9 +54,10 @@ def _generations(payload, logical):
 class EffectReview:
     """Retain unresolved effects and candidate command links for the active step."""
 
-    def __init__(self, target, binding=None):
+    def __init__(self, target, binding=None, *, temperature_off=False):
         self.target = target
         self.binding_mode = binding
+        self.temperature_off = temperature_off
         self.pins = {}
         self.legacy_endpoints = {}
         self.stage_commands = {}
@@ -498,7 +499,8 @@ class EffectReview:
                 raw = json.dumps({"stdout": out, "stderr": err}, sort_keys=True, ensure_ascii=False).encode("utf-8")
                 if digest != hashlib.sha256(raw).hexdigest():
                     raise runtime_errors.CheckError("Historical scratch guard differs from its raw health receipt")
-                completion_checks.require_scratch_guard(models.CommandResult(commands[-2], status, out, err), self.protocol)
+                completion_checks.require_scratch_guard(models.CommandResult(commands[-2], status, out, err), self.protocol,
+                                                        self.temperature_off)
                 for proof, key in zip(details.get("reconciled_gpt", []), recorded):
                     barriers = proof.get("barriers", [])
                     barrier_end = (self.stage_command_settled.get(barriers[-1]) if isinstance(barriers, list)

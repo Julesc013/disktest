@@ -1031,7 +1031,10 @@ def inspect_job(path, identity, *, device=None, simulated=False, include_sample=
                             binding = "legacy"
                         elif binding not in (None, "named", "pinned-v1"):
                             raise runtime_errors.CheckError("Unknown job endpoint binding")
-                        effects = history_effects.EffectReview(header["target"], binding)
+                        settings = header.get("settings")
+                        values = settings.get("values") if isinstance(settings, dict) else None
+                        temperature_off = isinstance(values, dict) and values.get("max_temperature") == "off"
+                        effects = history_effects.EffectReview(header["target"], binding, temperature_off=temperature_off)
                     elif kind in ("target.pin", "target.unpin"):
                         effects.binding(kind, payload, active_stage)
                     elif kind == "job.open":

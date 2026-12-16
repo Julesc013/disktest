@@ -235,7 +235,8 @@ class Execution:
         for source in sources:
             if not any(item is source for item in unique):
                 unique.append(source)
-        receipt = self.evidence.record_stage(step.key, proof["predicate"], unique, proof["details"], limited, started)
+        receipt = self.evidence.record_stage(step.key, proof["predicate"], unique, proof["details"], limited, started,
+                                             temperature_off=self.config.max_temperature == 0)
         self._pending_io = None
         return receipt
 

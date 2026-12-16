@@ -279,6 +279,53 @@ with m.Transaction(p) as t: t.apply([a],['disktest'],lambda *_:os._exit(37))
 
 
 class ProductTests(InstallFixture):
+    def test_trusted_system_manager_accepts_only_the_reviewed_archive_as_data(self):
+        files = {path.relative_to(self.source).as_posix(): path.read_bytes()
+                 for path in self.source.rglob("*") if path.is_file()}
+        files["install.py"] = b'raise AssertionError("Archive installer must not run during preview")\n'
+        records = [{"path": name, "sha256": installer.digest(data), "bytes": len(data), "mode": "100644"}
+                   for name, data in files.items()]
+        files["RELEASE_MANIFEST.json"] = installer.json_bytes({"schema": 1, "version": "0.9.0", "files": records,
+                                                              "runtime_sha256": installer.digest(files["run.py"])})
+        files["SHA256SUMS"] = "".join(installer.digest(data) + "  " + name + "\n"
+                                     for name, data in sorted(files.items())).encode("utf-8")
+        download = self.root / "user download"
+        download.mkdir()
+        package = download / "DiskTest release.zip"
+        with zipfile.ZipFile(package, "w") as archive:
+            for name, data in files.items():
+                archive.writestr("DiskTest-0.9.0-python/" + name, data)
+        expected = installer.digest(package.read_bytes())
+
+        def ownership(path):
+            path = Path(path)
+            if download in path.parents or path == self.source:
+                raise installer.InstallError("Fixture path is not administrator-controlled")
+            return path
+
+        argv = ["setup", "--scope", "system", "--prefix", str(self.prefix), "--json"]
+        for source, checksum, status, error in (
+                (package, expected, 0, None), (package, "0" * 64, 2, "differs from expected SHA-256"),
+                (package, None, 2, "independently selected"),
+                (self.source, None, 2, "administrator-controlled")):
+            with self.subTest(source=source, checksum=checksum):
+                args = argv + ["--source", str(source)]
+                if checksum:
+                    args += ["--expected-sha256", checksum]
+                stdout, stderr = io.StringIO(), io.StringIO()
+                with mock.patch.object(installer.os, "geteuid", return_value=0), \
+                        mock.patch.object(installer, "checked_path", side_effect=ownership), \
+                        mock.patch.object(installer.subprocess, "run", side_effect=AssertionError("preview executed a command")), \
+                        contextlib.redirect_stdout(stdout), contextlib.redirect_stderr(stderr):
+                    self.assertEqual(installer.main(args), status, stderr.getvalue())
+                self.assertEqual(list(self.prefix.iterdir()), [])
+                if error:
+                    self.assertIn(error, stderr.getvalue())
+                else:
+                    preview = json.loads(stdout.getvalue())
+                    self.assertEqual(preview["selected_products"][0]["selected_version"], "0.9.0")
+                    self.assertFalse(preview["applied"] or preview["writes_performed"])
+
     def test_source_archive_acquisition_is_separately_bounded(self):
         path = self.root / "source.zip"
         path.write_bytes(b"0123456789ab")

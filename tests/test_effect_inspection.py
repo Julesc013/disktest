@@ -128,12 +128,24 @@ with patch.object(execution_flow.Execution, 'pending_parent_state', view), patch
         closure_index = next(i for i, row in enumerate(rows) if row["kind"] == "finding.transition"
                              and row["payload"]["finding_id"] == finding)
         final_view = stage["payload"]["source_observation_ids"][-1]
-        for change in ("omit-link", "prior-notification", "foreign-finding", "foreign-command", "foreign-closure", "false-view"):
+        warning = "lsblk: warning: Could not report the requested partition"
+        first = stage["payload"]["source_observation_ids"][0]
+        first_intent = next(i for i, row in enumerate(rows) if row["kind"] == "command.intent"
+                            and row["payload"]["command_id"] == first)
+        changes = ("omit-link", "prior-notification", "foreign-finding", "foreign-command", "foreign-closure", "false-view",
+                   "duplicate-before-barriers", "duplicate-after-views", "matched-view-warning")
+        for change in changes:
             with self.subTest(change=change):
                 lines = []
                 previous = rows[0]["previous_sha256"]
                 end = rows.index(stage) if change == "omit-link" else closure_index
-                for row in rows[:end + 1]:
+                prefix = rows[:end + 1]
+                if change in ("duplicate-before-barriers", "duplicate-after-views"):
+                    at = first_intent if change == "duplicate-before-barriers" else rows.index(stage)
+                    duplicate = [json.loads(json.dumps(row).replace(failed, failed + "-duplicate"))
+                                 for row in prefix if row["payload"].get("command_id") == failed]
+                    prefix[at:at] = duplicate
+                for row in prefix:
                     original = json.loads(json.dumps(row))
                     del original["sha256"]
                     payload = original["payload"]
@@ -142,6 +154,8 @@ with patch.object(execution_flow.Execution, 'pending_parent_state', view), patch
                         payload["details"].pop("refresh_observations", None)
                     elif row is stage and change == "prior-notification":
                         payload["details"]["refresh_timeout"] = other
+                    elif row is stage and change == "matched-view-warning":
+                        payload["details"]["refresh_observations"][-1][1] = warning
                     elif row["kind"] == "finding.created" and payload["id"] == finding:
                         if change == "foreign-finding":
                             payload["target_epoch"] = "foreign"
@@ -151,6 +165,11 @@ with patch.object(execution_flow.Execution, 'pending_parent_state', view), patch
                         payload["target_epoch"] = "foreign"
                     elif row["kind"] == "observation.terminal" and payload["command_id"] == final_view and change == "false-view":
                         payload["raw_reference"]["sha256"] = "1" * 64
+                    elif row["kind"] == "observation.terminal" and payload["command_id"] == final_view and change == "matched-view-warning":
+                        out = stage["payload"]["details"]["refresh_observations"][-1][0]
+                        raw = json.dumps({"stdout": out, "stderr": warning}, sort_keys=True, ensure_ascii=False).encode("utf-8")
+                        payload["raw_reference"]["sha256"] = hashlib.sha256(raw).hexdigest()
+                    original["sequence"] = len(lines) + 1
                     original["previous_sha256"] = previous
                     previous = hashlib.sha256(job_history.canonical(original)).hexdigest()
                     lines.append(job_history.canonical(dict(original, sha256=previous)) + b"\n")

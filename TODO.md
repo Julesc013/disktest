@@ -4,7 +4,7 @@
 
 ## RC13 controller replacement
 
-The first corrective series is recorded in the [current handoff](docs/WORK_0.9.0.md#current-handoff--16-december-2026-aedt). Resume at the actual dev tip. Red/green teardown, SCSI, control, readback and scope witnesses are retained; the selector trace baseline exists. All seven work units remain open until their entire acceptance contracts are satisfied. W13-07 depends on all six.
+The first corrective series is recorded in the [current handoff](docs/WORK_0.9.0.md#current-handoff--16-december-2026-aedt). Resume at the actual dev tip. Red/green teardown, SCSI, control, readback, progress-handoff, principal surface Skip and scope witnesses are retained; the selector trace baseline exists. All seven work units remain open until their entire acceptance contracts are satisfied. W13-07 depends on all six.
 
 - [ ] W13-01 · One approved revision, operation definitions, typed questions, settings and policy precedence, one selector and bounded recovery. Verify T13-23, T13-24 and T13-27. Remove competing decisions after independent trace comparison.
 - [ ] W13-02 · Target-scoped setup, teardown, conditional refresh and matching live and historical proof. Verify T13-01 through T13-04 and T13-25, including the missing-wipe and reordered evidence controls.

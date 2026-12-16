@@ -1644,25 +1644,48 @@ class Execution:
         self._topology_pending = True
         self.required(command_builders.wipe_command(self.target()), timeout=120)
         self.flush()
+        details = {"children": [], "signatures": [], "topology": "paired-parent-view"}
+        recovery = None
         current = self.await_partition_view(self.pending_parent_state(), None)
         if current.children:
             # Do not notify an already-converged kernel view. A surviving
             # exact scratch child can still use the approved refresh backend.
             storage_state.validate_scratch_binding(self.partition, current.children)
             refresh = command_builders.partition_refresh_commands(self.target(), self.config)[0]
-            self.required(refresh, timeout=30)
+            try:
+                self.required(refresh, timeout=30)
+            except runtime_errors.CheckError as error:
+                failed = getattr(error, "command_result", None)
+                if (not completion_checks.clean_refresh_timeout(failed, self.target())
+                        or not self.config.retries or self.config.recovery == "stop"):
+                    raise
+                observed = self.evidence.source(failed, successful=False)
+                details["refresh_timeout"] = observed["command_id"]
+                recovery = self.recovery.route("layout-observation", failed, repr(self.device.identity()),
+                    "The notification deadline elapsed. Verify empty topology and signatures without repeating the notification.")
+                self.recovery.authorize(recovery)
+                self.ui.say(recovery.reason, "RECOVERY")
             current = self.await_partition_view(self.pending_parent_state(), None)
         if current.children:
             raise runtime_errors.CheckError("Partition children remain after requested cleanup")
         view = command_builders.cleanup_view_command(self.device.path)
-        completion_checks.require_empty_parent_view(self.required(view, timeout=30), self.evidence.target)
-        inspection = self.exact_check(command_builders.wipe_command(self.target(), True), 30, "verification-repeat",
-                                      self.verify_cleanup_target, "parent signature inspection")
+        def observation_timeout():
+            if recovery is None:
+                return 30
+            self.recovery.require_eligible(recovery)
+            return self.recovery.timeout(recovery, 30)
+
+        completion_checks.require_empty_parent_view(self.required(view, timeout=observation_timeout()), self.evidence.target)
+        signature_query = command_builders.wipe_command(self.target(), True)
+        inspection = (self.required(signature_query, timeout=observation_timeout()) if recovery else
+                      self.exact_check(signature_query, 30, "verification-repeat", self.verify_cleanup_target,
+                                       "parent signature inspection"))
         completion_checks.require_empty_signatures(inspection)
         self.verify_cleanup_target()
-        completion_checks.require_empty_parent_view(self.required(view, timeout=30), self.evidence.target)
-        self.operation_proof("teardown", "cleanup-observed",
-                             {"children": [], "signatures": [], "topology": "paired-parent-view"})
+        completion_checks.require_empty_parent_view(self.required(view, timeout=observation_timeout()), self.evidence.target)
+        if recovery:
+            self.recovery.require_eligible(recovery)
+        self.operation_proof("teardown", "cleanup-observed", details)
 
     def close_child_pins(self):
         # A child block FD can keep a partition in use during BLKRRPART.
@@ -2936,8 +2959,16 @@ class Execution:
 
     def accept_attempt(self, step, started, prior_limitations):
         limited = len(self.outcome.limitations) > prior_limitations
-        self.complete_stage(step, limited, started)
+        proof = self.complete_stage(step, limited, started)
         if step.key == "teardown" and not limited:
+            deadline = proof["details"].get("refresh_timeout")
+            if deadline:
+                finding = next((row for row in self.outcome.findings if row["source_observation_ids"] == [deadline]
+                                and row["step"] == "teardown" and row["category"] == "timeout"), None)
+                if finding is None:
+                    raise runtime_errors.SupervisionError("Cleanup lost its original notification deadline finding")
+                self.resolve_finding(finding, "Independent parent observations established cleanup after the notification deadline",
+                                     {"remedy": "cleanup-observed", "stage_receipt": proof["id"]})
             self.partition = None
             self._topology_pending = False
             self.outcome.final_state = "unpartitioned; no recognized signatures (payload may remain)"

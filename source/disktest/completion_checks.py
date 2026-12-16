@@ -168,6 +168,28 @@ def validate_barrier_commands(commands, scope, target):
         raise runtime_errors.CheckError("Persistence needs the current device's hardware barrier")
 
 
+def is_parent_refresh(argv, parent):
+    return argv in (["partprobe", parent], ["blockdev", "--rereadpt", parent])
+
+
+def clean_refresh_timeout(result, parent):
+    return bool(result and is_parent_refresh(result.argv, parent) and result.timed_out
+                and result.actor_state == "terminated" and result.stop_kind == "timeout"
+                and not (result.truncated or result.skipped or result.stalled or result.cleanup_causes
+                         or result.stdout or result.stderr)
+                and set(command_contracts.command_failure_causes(result)) == {"timeout"})
+
+
+def paired_cleanup(details):
+    expected = {"children": [], "signatures": [], "topology": "paired-parent-view"}
+    if "refresh_timeout" in details:
+        identifier = details["refresh_timeout"]
+        if not isinstance(identifier, str) or not identifier:
+            raise runtime_errors.CheckError("Cleanup notification deadline has no retained command ID")
+        expected["refresh_timeout"] = identifier
+    return details == expected
+
+
 def validate_cleanup_commands(commands, target, child_endpoint=None, parent_endpoint=None, paired=False):
     """Require the ordered effects and all barriers before any final observation."""
     if len(commands) not in ((11, 12) if paired else (11,)) or any(not argv for argv in commands):
@@ -183,7 +205,7 @@ def validate_cleanup_commands(commands, target, child_endpoint=None, parent_endp
     for pair, endpoint in ((commands[:2], child), (commands[3:5], child), (commands[6:8], parent)):
         validate_barrier_commands(pair, {"endpoint": endpoint, "parent_endpoint": parent}, target)
     if not paired or len(commands) == 12:
-        if (commands[8] not in (["partprobe", parent], ["blockdev", "--rereadpt", parent]) or
+        if (not is_parent_refresh(commands[8], parent) or
                 not paired and commands[9] != ["udevadm", "settle", "--timeout=20"]):
             raise runtime_errors.CheckError("Cleanup notification differs from the reviewed parent refresh")
     inspection = ["wipefs", "--json", parent]
@@ -364,7 +386,7 @@ def validate_stage_completion(key, sources, details, target, cleanup_scope=None)
         validate_range_completion("persist", 0, target.logical, sources[1:3],
             {"endpoint": endpoint, "parent_endpoint": details.get("parent_endpoint")}, target)
     elif key == "teardown":
-        paired = details == {"children": [], "signatures": [], "topology": "paired-parent-view"}
+        paired = paired_cleanup(details)
         if not paired and details != {"children": [], "signatures": []}:
             raise runtime_errors.CheckError("Cleanup needs empty observed topology and explicit empty signature evidence")
         scope = cleanup_scope or {}

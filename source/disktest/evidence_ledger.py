@@ -471,6 +471,14 @@ class EvidenceLedger:
 
     def validate_closure(self, finding, state, evidence):
         category, remedy = finding["category"], evidence.get("remedy")
+        if category == "timeout" and remedy == "cleanup-observed" and state == "resolved":
+            original = self.command_record(finding["evidence"])
+            proof = self._stages.get("teardown", {})
+            if (finding["step"] != "teardown" or proof.get("limited") is not False
+                    or proof.get("id") != evidence.get("stage_receipt")
+                    or proof["details"].get("refresh_timeout") != original["command_id"]):
+                raise runtime_errors.CheckError("No accepted cleanup proof for this notification deadline")
+            return
         if category == "timeout" and remedy == "gpt-observed" and state == "resolved":
             command = self.command_record(finding["evidence"])
             if finding["step"] != "prepare" or self._gpt.get(command["command_id"]) != evidence:
@@ -1122,6 +1130,12 @@ class EvidenceLedger:
                 if not cleanup_scope or not cleanup_scope.get("endpoint") or not cleanup_scope.get("parent_endpoint"):
                     raise runtime_errors.CheckError("Cleanup lacks the previously bound scratch range")
             completion_checks.validate_stage_completion(key, sources, details, self.target, cleanup_scope)
+            if key == "teardown" and "refresh_timeout" in details:
+                failed = self.runner.terminal_source(details["refresh_timeout"])
+                self.source(failed, successful=False, since=sources[7].provenance.finished_monotonic)
+                if (len(sources) != 11 or failed.provenance.finished_monotonic > sources[-3].provenance.started_monotonic
+                        or not completion_checks.clean_refresh_timeout(failed, cleanup_scope["parent_endpoint"])):
+                    raise runtime_errors.CheckError("Cleanup deadline is incomplete or out of order")
         row = {"id": "E%04d" % (len(self._completions) + 1), "kind": "stage", "step": key,
             "predicate": predicate, "target_epoch": self.target.epoch, "limited": limited,
             "source_observation_ids": identifiers, "details": copy.deepcopy(details), "time": self.timestamp()}

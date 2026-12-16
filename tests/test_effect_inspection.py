@@ -82,6 +82,59 @@ class EffectInspection(unittest.TestCase):
         self.assertEqual(job.with_suffix(".decision.json").read_bytes(), original)
         self.assertEqual(list(self.root.rglob("*.job.jsonl")), [job])
 
+    def test_teardown_notification_deadline_reopens_with_exact_failed_receipt(self):
+        import hashlib
+        import subprocess
+        import sys
+        script = """
+import sys
+from unittest.mock import patch
+sys.path.insert(0, sys.argv[1] + '/source')
+from disktest import engine, execution_flow, simulation
+observe = execution_flow.Execution.pending_parent_state
+complete = simulation.SimRunner.command_finished
+def view(self):
+    current = observe(self)
+    if sum(argv[0] == 'partprobe' for argv in self.runner.history) == 1:
+        current.children = [self.partition]
+    return current
+def finish(self, result, source):
+    if result.argv[0] == 'partprobe' and sum(argv[0] == 'partprobe' for argv in self.history) == 2:
+        result.returncode, result.stop_kind = -15, 'timeout'
+        result.timed_out = result.interrupted = True
+        result.stdout = result.stderr = ''
+    return complete(self, result, source)
+with patch.object(execution_flow.Execution, 'pending_parent_state', view), patch.object(simulation.SimRunner, 'command_finished', finish):
+    sys.exit(engine.main(['--simulate','hpe-hdd','--yes','--job-checked','--allow-destructive','--no-log']))
+"""
+        result = subprocess.run([sys.executable, "-I", "-S", "-B", "-c", script, str(state.ROOT)],
+                                cwd=self.root, env=self.env, timeout=60, capture_output=True, text=True)
+        self.assertEqual(result.returncode, 0, result.stderr + result.stdout[-2600:])
+        job, = self.root.rglob("*.job.jsonl")
+        rows = [json.loads(line) for line in job.read_bytes().splitlines()]
+        stage = next(row for row in rows if row["kind"] == "stage.accepted" and row["payload"]["step"] == "teardown")
+        failed = stage["payload"]["details"]["refresh_timeout"]
+        self.assertNotIn(failed, stage["payload"]["source_observation_ids"])
+        reopened = self.invoke("job", "inspect", str(job), "--no-log", "--color", "never")
+        self.assertEqual(reopened.returncode, 0, reopened.stderr + reopened.stdout)
+        self.assertIn("PASS", reopened.stdout)
+
+        # Rehash a prefix with a prep notification in place of the failed
+        # teardown notification. The earlier actual command cannot prove it.
+        other = next(row["payload"]["command_id"] for row in rows if row["kind"] == "command.intent"
+                     and row["payload"]["argv"][0] == "partprobe" and row["payload"]["command_id"] != failed)
+        lines = []
+        previous = rows[0]["previous_sha256"]
+        for row in rows[:rows.index(stage) + 1]:
+            original = {name: value for name, value in row.items() if name != "sha256"}
+            if row is stage:
+                original["payload"]["details"]["refresh_timeout"] = other
+            original["previous_sha256"] = previous
+            previous = hashlib.sha256(job_history.canonical(original)).hexdigest()
+            lines.append(job_history.canonical(dict(original, sha256=previous)) + b"\n")
+        with self.assertRaisesRegex(job_history.runtime_errors.CheckError, "deadline is missing or out of order"):
+            self.inspect_prefix(lines)
+
     def test_rehashed_history_cannot_use_another_barrier_or_ordinary_queries(self):
         import hashlib
         from disktest import runtime_errors

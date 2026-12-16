@@ -3,11 +3,15 @@
 A command terminal settles the host worker. It cannot also settle persistence,
 metadata predicates or an autonomous self-test. This reader has no dispatcher.
 """
+import hashlib
 from pathlib import Path
 import re
 from types import SimpleNamespace
 
 from . import command_contracts, completion_checks, runtime_errors, surface_recovery
+
+
+EMPTY_NATIVE_OUTPUT = hashlib.sha256(b'{"stderr": "", "stdout": ""}').hexdigest()
 
 
 def _descriptor(endpoint):
@@ -57,6 +61,9 @@ class EffectReview:
         self.stage_commands = {}
         self.stage_command_settled = {}
         self.cleanup_scope = None
+        self.empty_refresh_observations = set()
+        self.cleanup_timeouts = set()
+        self.cleanup_proofs = {}
         self.pending = {}
         self.writes = {}
         self.barriers = {}
@@ -176,12 +183,24 @@ class EffectReview:
                                  length=native.length if native else None)
 
     def advance(self, key, phase, payload):
+        stage = self.stage_commands.get(key)
+        if (phase == "observed" and stage and stage[:2] == ("teardown", self.target["epoch"])
+                and self.cleanup_scope and completion_checks.is_parent_refresh(stage[2], self.cleanup_scope[1])
+                and payload.get("raw_reference", {}).get("sha256") == EMPTY_NATIVE_OUTPUT):
+            self.empty_refresh_observations.add(key)
         if phase == "settled":
             self.sequence += 1
             if key in self.barriers:
                 self.barriers[key][3] = self.sequence
             if key in self.stage_commands:
                 self.stage_command_settled[key] = self.sequence
+            if key in self.empty_refresh_observations:
+                self.empty_refresh_observations.discard(key)
+                if (payload.get("stop_kind") == "timeout" and payload.get("timed_out") is True
+                        and payload.get("actor_state") == "terminated" and payload.get("failure_causes") == ["timeout"]
+                        and not any(payload.get(flag) for flag in ("capture_truncated", "skipped", "stalled",
+                                                                  "cleanup_causes", "evidence_finalization_error"))):
+                    self.cleanup_timeouts.add(key)
         effect = self.pending.get(key)
         if effect is None:
             return
@@ -289,6 +308,10 @@ class EffectReview:
         """Keep the original unsettled effect until a specific remedy closes it."""
         if kind == "finding.created":
             ids = payload.get("source_observation_ids", [])
+            if len(ids) == 1 and ids[0] in self.cleanup_timeouts:
+                if payload.get("step") == "teardown" and payload.get("category") == "timeout":
+                    self.findings[payload["id"]] = (ids[0], "timeout")
+                return
             if len(ids) != 1 or ids[0] not in self.pending or ids[0] in successful:
                 return
             key = ids[0]
@@ -302,6 +325,12 @@ class EffectReview:
         if transition.get("state") != "resolved" or identifier not in self.findings:
             return
         key, category = self.findings.pop(identifier)
+        if key in self.cleanup_timeouts:
+            proof = transition.get("evidence", {})
+            if (proof.get("remedy") != "cleanup-observed" or self.cleanup_proofs.get(key) != proof.get("stage_receipt")
+                    or key not in self.cleanup_proofs):
+                raise runtime_errors.CheckError("Historical cleanup deadline lacks its accepted stage receipt")
+            return
         if key not in self.pending:
             return
         step, argv, epoch, settled, _ = self.operations[key]
@@ -356,7 +385,7 @@ class EffectReview:
             completion_checks.validate_barrier_commands(commands[1:3], details, self.protocol)
         if step == "teardown":
             positions = [(self.stage_commands[key][3], self.stage_command_settled.get(key)) for key in sources]
-            paired = details == {"children": [], "signatures": [], "topology": "paired-parent-view"}
+            paired = completion_checks.paired_cleanup(details)
             if ((not paired and details != {"children": [], "signatures": []})
                     or not self.child or any(end is None or start >= end for start, end in positions)
                     or any(prior[1] >= later[0] for prior, later in zip(positions, positions[1:]))):
@@ -368,6 +397,13 @@ class EffectReview:
             child, parent = self.cleanup_scope or (self.legacy_endpoints.get("scratch"),
                                                   self.legacy_endpoints.get("parent"))
             completion_checks.validate_cleanup_commands(commands, self.protocol, child, parent, paired)
+            if "refresh_timeout" in details:
+                timeout = details["refresh_timeout"]
+                item = self.stage_commands.get(timeout)
+                if (len(commands) != 11 or timeout not in self.cleanup_timeouts or timeout in successful
+                        or (timeout, "timeout") not in self.findings.values()
+                        or item is None or not positions[7][1] < item[3] < self.stage_command_settled[timeout] < positions[-3][0]):
+                    raise runtime_errors.CheckError("Historical cleanup notification deadline is missing or out of order")
 
     def stage(self, payload, successful):
         if payload.get("limited") is not False or payload.get("target_epoch") != self.target["epoch"]:
@@ -416,6 +452,8 @@ class EffectReview:
                 raise runtime_errors.CheckError("Firmware completion differs from its settled initiation")
             self._retire(key)
         elif step == "teardown":
+            if "refresh_timeout" in details:
+                self.cleanup_proofs[details["refresh_timeout"]] = payload["id"]
             self.child = None
         for key in sources:
             row = self.pending.get(key)

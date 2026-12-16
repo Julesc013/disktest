@@ -79,7 +79,8 @@ class ModelRunner(command_runner.Runner):
             output = json.dumps({"blockdevices": [{"name": d.path, "maj:min": d.major_minor,
                 "type": "disk", "size": d.size, "log-sec": d.logical, "phy-sec": d.physical,
                 "children": [{"name": child.path, "maj:min": child.major_minor,
-                              "type": "part", "size": child.size} for child in d.children]}]})
+                              "type": "part", "size": child.size,
+                              "start": child.start // 512} for child in d.children]}]})
         elif command == "wipefs" and "--all" in argv and argv[-1] == self.device.path:
             if self.fault != "lingering-partition":
                 self.device.children = []

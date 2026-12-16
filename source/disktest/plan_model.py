@@ -295,8 +295,10 @@ def step_command_rows(device, config, key, policy=None, steps=None):
         start, size = command_builders.scratch_layout(device, config.scratch_bytes)
         for argv in command_builders.partition_commands(target, start, size):
             add(argv, "Create the approved GPT/scratch geometry; safety gate before each partition operation")
-        for argv in command_builders.partition_refresh_commands(target, config):
-            add(argv, "Refresh partition discovery")
+        add(command_builders.partition_refresh_command(target, config), "Notify the kernel of the reviewed partition change")
+        view = command_builders.scratch_view_command(device.path)
+        add(view, "Observe the exact parent and planned scratch child")
+        add(view, "Confirm the same child after revalidating target identity, use and health")
         add(None, "Accept exactly one scratch child at byte offset %s with length %s; bind it as %s" %
             (start, size, part))
     elif key == "front":
@@ -316,7 +318,7 @@ def step_command_rows(device, config, key, policy=None, steps=None):
         add(command_builders.wipe_command(target), "Clear parent partition-table signatures")
         barriers(target)
         add(None, "Observe the current bound parent before considering a notification")
-        add(command_builders.partition_refresh_commands(target, config)[0],
+        add(command_builders.partition_refresh_command(target, config),
             "Notify the parent; no global settle", "Only if the exact reviewed child remains after fresh observations")
         view = command_builders.cleanup_view_command(device.path)
         add(view, "Require a current empty, identity/geometry-matched parent view")

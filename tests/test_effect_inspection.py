@@ -82,6 +82,45 @@ class EffectInspection(unittest.TestCase):
         self.assertEqual(job.with_suffix(".decision.json").read_bytes(), original)
         self.assertEqual(list(self.root.rglob("*.job.jsonl")), [job])
 
+    def test_scratch_proof_requires_both_bound_observations(self):
+        import copy
+        import hashlib
+
+        _, _, rows = self.recording()
+        end = next(i for i, row in enumerate(rows) if row["kind"] == "stage.accepted"
+                   and row["payload"]["step"] == "prepare")
+        for mutation in ("missing", "legacy", "reordered", "body", "matching-hash-wrong-start"):
+            with self.subTest(mutation=mutation):
+                prefix = copy.deepcopy(rows[:end + 1])
+                stage = prefix[-1]["payload"]
+                sources = stage["source_observation_ids"]
+                bodies = stage["details"]["kernel_views"]
+                if mutation == "missing":
+                    sources.pop()
+                elif mutation == "legacy":
+                    del stage["details"]["kernel_views"]
+                elif mutation == "reordered":
+                    sources[-2:] = sources[-2:][::-1]
+                    bodies.reverse()
+                else:
+                    observation = json.loads(bodies[-1][0])
+                    observation["blockdevices"][0]["children"][0]["start"] += 8
+                    bodies[-1][0] = json.dumps(observation)
+                    if mutation == "matching-hash-wrong-start":
+                        native = next(row["payload"] for row in prefix if row["kind"] == "observation.terminal"
+                                      and row["payload"]["command_id"] == sources[-1])
+                        raw = json.dumps(dict(zip(("stdout", "stderr"), bodies[-1])), sort_keys=True, ensure_ascii=False)
+                        native["raw_reference"]["sha256"] = hashlib.sha256(raw.encode("utf-8")).hexdigest()
+                previous = "0" * 64
+                encoded = []
+                for row in prefix:
+                    row.pop("sha256")
+                    row["previous_sha256"] = previous
+                    previous = hashlib.sha256(job_history.canonical(row)).hexdigest()
+                    encoded.append(job_history.canonical(dict(row, sha256=previous)) + b"\n")
+                with self.assertRaisesRegex(job_history.runtime_errors.CheckError, "[Ss]cratch"):
+                    self.inspect_prefix(encoded)
+
     def test_teardown_notification_deadline_reopens_with_exact_failed_receipt(self):
         import hashlib
         import subprocess

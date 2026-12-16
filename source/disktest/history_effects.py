@@ -67,6 +67,7 @@ class EffectReview:
         self.cleanup_timeouts = set()
         self.cleanup_proofs = {}
         self.cleanup_observation_hashes = {}
+        self.scratch_observation_hashes = {}
         self.pending = {}
         self.writes = {}
         self.barriers = {}
@@ -189,14 +190,17 @@ class EffectReview:
 
     def advance(self, key, phase, payload):
         stage = self.stage_commands.get(key)
-        if phase == "observed" and stage and stage[:2] == ("teardown", self.target["epoch"]) and self.cleanup_scope:
+        if phase == "observed" and stage and stage[1] == self.target["epoch"]:
             argv = stage[2]
             raw = payload.get("raw_reference")
             digest = raw.get("sha256") if isinstance(raw, dict) else None
-            if completion_checks.is_parent_refresh(argv, self.cleanup_scope[1]) and digest == EMPTY_NATIVE_OUTPUT:
-                self.empty_refresh_observations.add(key)
-            elif argv[0] == "lsblk" or argv[:2] == ["wipefs", "--json"]:
-                self.cleanup_observation_hashes[key] = digest
+            if stage[0] == "prepare" and argv[0] == "lsblk":
+                self.scratch_observation_hashes[key] = digest
+            if stage[0] == "teardown" and self.cleanup_scope:
+                if completion_checks.is_parent_refresh(argv, self.cleanup_scope[1]) and digest == EMPTY_NATIVE_OUTPUT:
+                    self.empty_refresh_observations.add(key)
+                elif argv[0] == "lsblk" or argv[:2] == ["wipefs", "--json"]:
+                    self.cleanup_observation_hashes[key] = digest
         if phase == "settled":
             self.sequence += 1
             if key in self.barriers:
@@ -455,6 +459,20 @@ class EffectReview:
                     or not child["path"] or child["path"] == self.protocol.path
                     or not 0 <= child["start"] < child["start"] + child["size"] <= self.target["size"]):
                 raise runtime_errors.CheckError("Historical scratch topology is incomplete")
+            commands = [self.stage_commands[key][2] for key in sources]
+            if "kernel_views" in details:
+                positions = [(self.stage_commands[key][3], self.stage_command_settled.get(key)) for key in sources]
+                if (len(sources) < 3 or any(end is None or start >= end for start, end in positions) or
+                        any(prior[1] >= later[0] for prior, later in zip(positions, positions[1:]))):
+                    raise runtime_errors.CheckError("Historical scratch observations are absent or out of order")
+                bodies = completion_checks.scratch_view_bodies(details)
+                for key, argv, (out, err) in zip(sources[-2:], commands[-2:], bodies):
+                    raw = json.dumps({"stdout": out, "stderr": err}, sort_keys=True, ensure_ascii=False).encode("utf-8")
+                    if self.scratch_observation_hashes.get(key) != hashlib.sha256(raw).hexdigest():
+                        raise runtime_errors.CheckError("Historical scratch observation body differs from its raw receipt")
+                    completion_checks.require_scratch_view(models.CommandResult(argv, 0, out, err), self.protocol, child)
+            elif ["udevadm", "settle", "--timeout=20"] not in commands:
+                raise runtime_errors.CheckError("Historical scratch proof has neither paired views nor the legacy settled refresh")
             self.child = child
             for proof in details.get("reconciled_gpt", ()):
                 key = proof.get("failed")
@@ -496,6 +514,7 @@ class EffectReview:
                 self._retire(key)
         self.stage_commands.clear()
         self.stage_command_settled.clear()
+        self.scratch_observation_hashes.clear()
         self.cleanup_scope = None
         self.operations = {key: op for key, op in self.operations.items() if key in self.pending}
         self.barriers.clear()

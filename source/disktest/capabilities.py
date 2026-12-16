@@ -61,7 +61,7 @@ def read_backend_observation(device, config):
 
 
 def snapshot_tool_availability(config, device, runner):
-    names = {"smartctl", "blockdev", "fuser", "lsblk", "wipefs", "parted", "udevadm",
+    names = {"smartctl", "blockdev", "fuser", "lsblk", "wipefs", "parted",
              "e2fsck", "sg_requests", "sg_start", "sg_sync", "hdparm", "blkdiscard"}
     names |= {argv[0] for argv in command_builders.diagnostic_commands(device)}
     names |= {"nvme", "journalctl", "dmesg", "mke2fs", "partprobe", "mkfs.ext4", "dd", "fio"}

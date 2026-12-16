@@ -4,7 +4,7 @@ import gc
 import unittest
 from unittest.mock import patch
 
-from disktest import completion_checks, execution_flow, history_effects, plan_model, runtime_errors, simulation
+from disktest import command_builders, completion_checks, execution_flow, history_effects, plan_model, runtime_errors, simulation
 from support.workflow import environment
 
 
@@ -107,16 +107,15 @@ class CleanupConvergence(unittest.TestCase):
                 self.assertEqual(out.disposition, "pass", out.failures)
                 self.assertTrue({"teardown", "tail", "read", "post"} <= set(out.completed))
                 self.assertEqual(deadline["state"], "resolved")
-                self.assertEqual(sum(a[0] == "lsblk" for a in flow.runner.history), 2)
+                self.assertEqual(flow.runner.history.count(command_builders.cleanup_view_command(flow.device.path)), 2)
                 self.assertTrue(flow.evidence.current_post())
 
     def test_tool_contract_matches_target_scoped_cleanup(self):
         device, config, *_ = environment("hpe-hdd")
         self.assertEqual(plan_model.operation_tools(device, config, "teardown"),
                          {"wipefs", "partprobe", "lsblk", "blockdev", "sg_sync"})
-        # Preparation still needs its existing notification contract. Cleanup
-        # must not label a removed controller-wide observer as necessary.
-        self.assertIn("udevadm", plan_model.operation_tools(device, config, "prepare"))
+        self.assertEqual(plan_model.operation_tools(device, config, "prepare"),
+                         {"parted", "wipefs", "partprobe", "lsblk", "blockdev", "sg_sync"})
 
     def test_already_converged_parent_does_not_depend_on_second_notification(self):
         class RefreshTimeout(simulation.SimRunner):
@@ -138,7 +137,7 @@ class CleanupConvergence(unittest.TestCase):
         self.assertEqual(len(wipes), 2)
         self.assertEqual(len(set(wipes)), 2)
         self.assertEqual(flow.runner.refreshes, 1)
-        self.assertEqual(sum(a[0] == "lsblk" for a in flow.runner.history), 2)
+        self.assertEqual(flow.runner.history.count(command_builders.cleanup_view_command(flow.device.path)), 2)
         self.assertFalse(out.internal_errors)
         self.assertEqual(out.disposition, "pass")
         self.assertTrue({"teardown", "tail", "read", "post"} <= set(out.completed))
@@ -157,7 +156,7 @@ class CleanupConvergence(unittest.TestCase):
             views = 0
 
             def command_finished(self, result, provenance):
-                if result.argv[0] == "lsblk":
+                if result.argv == command_builders.cleanup_view_command(self.device.path):
                     self.views += 1
                     if self.views == 2:
                         import json

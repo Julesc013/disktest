@@ -31,7 +31,7 @@ class RequiredToolBoundaryTests(unittest.TestCase):
                 required = plan_model.required_tools(device(protocol), config(), "metadata")
                 self.assertIn(barrier, required)
                 self.assertNotIn("fio", required)
-                self.assertTrue({"parted", "partprobe", "udevadm", "mkfs.ext4", "e2fsck"} <= required)
+                self.assertTrue({"parted", "partprobe", "lsblk", "mkfs.ext4", "e2fsck"} <= required)
 
     def test_inventory_never_requires_workload_programs(self):
         self.assertEqual(plan_model.required_tools(device(), config(discard=True, remove="scsi"), "inventory"), set())
@@ -79,7 +79,7 @@ class NarrowedPlanTests(unittest.TestCase):
         return policy
 
     def test_each_missing_mutation_program_preserves_only_safe_read_plan(self):
-        for tool in ("fio", "parted", "partprobe", "udevadm", "mkfs.ext4", "e2fsck", "hdparm"):
+        for tool in ("fio", "parted", "partprobe", "mkfs.ext4", "e2fsck", "hdparm"):
             with self.subTest(tool=tool):
                 dev, cfg = device(), config(missing={tool})
                 policy = self.assert_read_plan(dev, cfg)

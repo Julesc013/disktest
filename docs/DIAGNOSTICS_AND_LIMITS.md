@@ -33,6 +33,8 @@ An addressable I/O fault is investigated before spending the remaining optional 
 
 Diagnostic work does not claim full-stage coverage. A transient explained interruption can close after complete validated replay. Unexplained I/O errors remain path/media ambiguity even after successful local retests; worsening attributable media evidence can establish FAIL. The result includes the reason and specific next action; do not replace it with a generic pass simply because a later command succeeded.
 
+For temporary scratch setup, the selected partition notification is followed by two views of the exact target and a fresh identity, use and health check between them. Both views must name the same approved parent and prove the intended child path, device number, byte offset and length. Waiting for the reviewed child uses bounded observations of that target. A missing, conflicting or changed view prevents the filesystem or sample write from starting. Cleanup separately verifies an empty target view, an empty signature listing and a repeated empty view. A global udev queue drain is outside both paths. [Partition convergence and receipt rules](0.9.0/rc13/WORKSHOP-PLAN.md#cleanup)
+
 For an unavailable prerequisite, dependent steps remain unrun. Independent final health and diagnostics can still provide useful evidence. They do not substitute for the missing full read, full write, self-test, or other original requirement.
 
 ## Reading a finding

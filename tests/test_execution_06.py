@@ -97,11 +97,11 @@ class SelectedToolTests(unittest.TestCase):
                 cfg = selected(dev, missing={"mkfs.ext4", "partprobe"})
                 self.assertEqual(plan_model.derive_policy(dev, cfg).profile, expected)
                 required = plan_model.required_tools(dev, cfg, expected)
-                self.assertTrue({"mke2fs", "blockdev", "udevadm"} <= required)
-                self.assertFalse({"mkfs.ext4", "partprobe"} & required)
+                self.assertTrue({"mke2fs", "blockdev", "lsblk"} <= required)
+                self.assertFalse({"mkfs.ext4", "partprobe", "udevadm"} & required)
 
     def test_missing_non_equivalent_write_tools_only_narrows_scope(self):
-        for absent in ({"e2fsck"}, {"parted"}, {"udevadm"}, {"mkfs.ext4", "mke2fs"}):
+        for absent in ({"e2fsck"}, {"parted"}, {"mkfs.ext4", "mke2fs"}):
             with self.subTest(missing=absent):
                 dev = device(media="ssd")
                 cfg = selected(dev, missing=absent)
@@ -187,8 +187,10 @@ class SelectedCommandExecutionTests(unittest.TestCase):
             return dev
         probe.discover.side_effect = discover
         self.assertIs(ex.refresh_partitions(), dev)
+        # The notification worker settles before discovery. The deprecated global
+        # queue drain must no longer appear in this existing ordering witness.
         self.assertEqual(events, [("blockdev", "--rereadpt", "/SYNTHETIC-PINNED-TARGET"),
-                                  ("udevadm", "settle", "--timeout=20"), ("discover", dev.path)])
+                                  ("discover", dev.path)])
 
     def test_failed_partition_refresh_does_not_try_second_refresh_program(self):
         dev = device()

@@ -25,7 +25,7 @@ OPERATIONS = (
     OperationSpec("short", "Short internal self-test", "self-test", parameters=("selftest_timeout", "poll_seconds"), handler="run_selftest", arguments=("short",),
                   tool_roles=("selftest-tool",)),
     OperationSpec("prepare", "Temporary GPT and scratch partition", "metadata", parameters=("scratch_bytes",), handler="prepare",
-                  tool_roles=("parted", "refresh-tool", "udevadm", "wipefs", "blockdev", "barrier-tool")),
+                  tool_roles=("parted", "refresh-tool", "lsblk", "wipefs", "blockdev", "barrier-tool")),
     OperationSpec("front", "Front sample write and comparison", "payload", ("prepare",), ("sample_bytes",), "front_sample",
                   tool_roles=("fio", "blockdev", "barrier-tool")),
     OperationSpec("filesystem", "Temporary ext4 creation and read-only check", "metadata", ("prepare",), handler="filesystem",

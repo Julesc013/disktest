@@ -1328,9 +1328,7 @@ class Execution:
         return current, source
 
     def refresh_partitions(self):
-        commands = command_builders.partition_refresh_commands(self.target(), self.config)
-        self.required(commands[0], timeout=30)
-        self.required(commands[1], timeout=25)
+        self.required(command_builders.partition_refresh_command(self.target(), self.config), timeout=30)
         current, source = self.bound_discovery()
         if source is None:
             raise runtime_errors.CheckError("Missing health evidence during partition refresh")
@@ -1456,16 +1454,22 @@ class Execution:
         children = [x for x in current.children if x.start == start and x.size == size]
         if len(children) != 1 or len(current.children) != 1:
             raise runtime_errors.CheckError("New partition topology/start/length differs from planned range")
+        child = dataclasses.asdict(children[0])
+        view = command_builders.scratch_view_command(self.device.path)
+        first_view = self.required(view, timeout=30)
+        completion_checks.require_scratch_view(first_view, self.evidence.target, child)
+        storage_state.validate_scratch_binding(children[0], self.gate().children)
         recovered = [proof for proof in (label, partition) if proof]
         if recovered:
-            self.gate()
             final = self.observe_gpt((start, size))
             if any(proof["disk_id"] != final["disk_id"] for proof in recovered):
                 raise runtime_errors.IdentityConflict("Scratch table changed after a settled deadline")
+        final_view = self.required(view, timeout=30)
+        completion_checks.require_scratch_view(final_view, self.evidence.target, child)
         self.partition = children[0]
         self.ui.say("Verified scratch partition %s: offset=%s length=%s" % (self.partition.path, start, size), minimum='verbose')
         self.outcome.final_state = "temporary GPT/partition exists; cleanup not yet verified"
-        details = {"child": dataclasses.asdict(self.partition)}
+        details = {"child": child, "kernel_views": [[item.stdout, item.stderr] for item in (first_view, final_view)]}
         if recovered:
             details["reconciled_gpt"] = recovered
         self.operation_proof("prepare", "scratch-topology-verified", details)
@@ -1651,7 +1655,7 @@ class Execution:
             # Do not notify an already-converged kernel view. A surviving
             # exact scratch child can still use the approved refresh backend.
             storage_state.validate_scratch_binding(self.partition, current.children)
-            refresh = command_builders.partition_refresh_commands(self.target(), self.config)[0]
+            refresh = command_builders.partition_refresh_command(self.target(), self.config)
             try:
                 self.required(refresh, timeout=30)
             except runtime_errors.CheckError as error:

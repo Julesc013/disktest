@@ -213,15 +213,20 @@ def flush_commands(device, target, whole_target=None):
     return commands
 
 
-def partition_refresh_commands(target, config=None):
-    refresh = ["blockdev", "--rereadpt", target] if config and config.command_backends.get("refresh") == "blockdev" else ["partprobe", target]
-    return [refresh, ["udevadm", "settle", "--timeout=20"]]
+def partition_refresh_command(target, config=None):
+    return (["blockdev", "--rereadpt", target] if config and config.command_backends.get("refresh") == "blockdev"
+            else ["partprobe", target])
 
 
 def cleanup_view_command(path):
     """Read only the named parent and its current kernel children."""
     return ["lsblk", "--bytes", "--json", "--paths", "--output",
             "NAME,MAJ:MIN,TYPE,SIZE,LOG-SEC,PHY-SEC", path]
+
+
+def scratch_view_command(path):
+    return ["lsblk", "--bytes", "--json", "--paths", "--output",
+            "NAME,MAJ:MIN,TYPE,SIZE,LOG-SEC,PHY-SEC,START", path]
 
 
 def wipe_command(target, inspect=False):

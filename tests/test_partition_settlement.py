@@ -1,4 +1,5 @@
 """A12-10/11: table bytes, process deadline and visible children are independent."""
+import json
 import os
 import unittest
 from unittest import mock
@@ -82,18 +83,20 @@ class KernelVisibility(unittest.TestCase):
     """Model late child arrival or removal at the inventory boundary, after a successful refresh."""
 
     def test_unrelated_udev_work_cannot_hold_setup_or_authorise_a_mismatched_view(self):
-        for mismatch in (False, True):
-            with self.subTest(mismatch=mismatch):
+        for condition in ("busy-queue", "udevadm-missing", "changed-view"):
+            with self.subTest(condition=condition):
                 class Visibility(simulation.SimRunner):
                     setup_views = 0
+
+                    def available(self, name):
+                        return False if name == "udevadm" and condition == "udevadm-missing" else super().available(name)
 
                     def command_finished(self, result, provenance):
                         if result.argv[:2] == ["udevadm", "settle"]:
                             result.returncode, result.stderr = 1, "Unrelated udev event is still pending"
                         if result.argv[0] == "lsblk" and self.device.children:
                             self.setup_views += 1
-                            if mismatch and self.setup_views == 2:
-                                import json
+                            if condition == "changed-view" and self.setup_views == 2:
                                 data = json.loads(result.stdout)
                                 data["blockdevices"][0]["children"][0]["start"] += 8
                                 result.stdout = json.dumps(data)
@@ -104,7 +107,7 @@ class KernelVisibility(unittest.TestCase):
                 self.assertFalse(any(argv[0] == "udevadm" for argv in runner.history))
                 self.assertEqual(runner.setup_views, 2)
                 self.assertEqual(sum("mkpart" in argv for argv in runner.history), 1)
-                if mismatch:
+                if condition == "changed-view":
                     self.assertNotIn("prepare", out.completed)
                     self.assertNotIn("front", out.completed)
                     self.assertNotIn("filesystem", out.completed)
@@ -164,8 +167,8 @@ class KernelVisibility(unittest.TestCase):
                 self.assertEqual(sum("mkpart" in a for a in history), 1)
                 self.assertEqual(sum(a[0] == "mkfs.ext4" for a in history), 1)
                 self.assertEqual(sum(a[:2] == ["wipefs", "--all"] for a in history), 2)
-                self.assertEqual(sum(a[0] == "udevadm" for a in history), 1)
-                self.assertEqual(sum(a[0] == "lsblk" for a in history), 2)
+                self.assertEqual(sum(a[0] == "udevadm" for a in history), 0)
+                self.assertEqual(sum(a[0] == "lsblk" for a in history), 4)
 
     def test_wrong_or_permanently_stale_view_never_authorises_a_workload(self):
         for stage in ("prepare", "teardown"):

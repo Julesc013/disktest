@@ -7,5 +7,6 @@ Development build only. RC12 acceptance is suspended after a false PASS in simul
 - Use one operation runner for ordinary work and a restricted observation after a stop. Block new work while any worker remains unsettled.
 - On eligible exhausted read-only filesystem checks, verify format and persistence history and allow only the original approved cleanup and final health. Missing evidence still prevents a pass.
 - Block contradictory current native diagnostics. Distinguish attempted but incomplete readback from unselected work.
+- Verify scratch setup and cleanup directly on the selected target. Remove global udev queue drains from both paths. Keep dependent writes blocked when the observed layout differs from the reviewed procedure.
 
 The development version separates new evidence from the published RC12 files. All candidate reviews, physical qualification and elapsed endurance tests remain outstanding.

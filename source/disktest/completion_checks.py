@@ -225,17 +225,49 @@ def validate_cleanup_commands(commands, target, child_endpoint=None, parent_endp
         raise runtime_errors.CheckError("Cleanup needs the final parent signature inspection")
 
 
-def require_empty_parent_view(result, target):
-    """Reject ambiguous inventory, extra children and geometry or endpoint changes."""
+def _parent_view(result, target):
     rows = command_output.parse_json(result).get("blockdevices")
     if (not isinstance(rows, list) or len(rows) != 1 or not isinstance(rows[0], dict)):
-        raise runtime_errors.CheckError("Cleanup parent view is missing or ambiguous")
+        raise runtime_errors.CheckError("Parent view is missing or ambiguous")
     row = rows[0]
     if (row.get("name") != target.path or row.get("maj:min") != target.major_minor or
-            row.get("type") != "disk" or row.get("children", []) != [] or
+            row.get("type") != "disk" or
             any(value_parsing.exact_int(row.get(key)) != expected for key, expected in
                 (("size", target.size), ("log-sec", target.logical), ("phy-sec", target.physical)))):
+        raise runtime_errors.CheckError("Parent view differs from the exact target identity or geometry")
+    return row
+
+
+def require_empty_parent_view(result, target):
+    """Reject ambiguous inventory, extra children and geometry or endpoint changes."""
+    if _parent_view(result, target).get("children", []) != []:
         raise runtime_errors.CheckError("Cleanup parent view does not establish exact empty target topology")
+
+
+def require_scratch_view(result, target, child):
+    argv = ["lsblk", "--bytes", "--json", "--paths", "--output",
+            "NAME,MAJ:MIN,TYPE,SIZE,LOG-SEC,PHY-SEC,START", target.path]
+    if result.argv != argv or result.returncode or result.stderr.strip() or command_output.native_warning_lines(result):
+        raise runtime_errors.CheckError("Scratch view differs from the approved target query")
+    rows = _parent_view(result, target).get("children")
+    if not isinstance(rows, list) or len(rows) != 1 or not isinstance(rows[0], dict):
+        raise runtime_errors.CheckError("Scratch view must contain exactly one partition")
+    row = rows[0]
+    if (row.get("name") != child.get("path") or row.get("maj:min") != child.get("major_minor") or
+            row.get("type") != "part" or row.get("children", []) != [] or
+            value_parsing.exact_int(row.get("size")) != child.get("size") or
+            value_parsing.exact_int(row.get("start")) != child["start"] // 512 or child["start"] % 512):
+        raise runtime_errors.CheckError("Scratch view does not establish the exact child identity and geometry")
+
+
+def scratch_view_bodies(details):
+    streams = details.get("kernel_views")
+    if (not isinstance(streams, list) or len(streams) != 2 or
+            any(not isinstance(pair, list) or len(pair) != 2
+                or any(not isinstance(value, str) or len(value.encode("utf-8")) > 4096 for value in pair)
+                for pair in streams)):
+        raise runtime_errors.CheckError("Scratch proof lacks two bounded native observations")
+    return streams
 
 
 def validate_range_completion(kind, start, length, sources, scope, target, step=""):
@@ -380,9 +412,15 @@ def validate_stage_completion(key, sources, details, target, cleanup_scope=None)
                 or type(child.get("start")) is not int or type(child.get("size")) is not int or
                 [child["start"], child["size"]] != (verified_partition if verified_partition else
                     [int(creation[-2][:-1]), int(creation[-1][:-1]) - int(creation[-2][:-1]) + 1]) or
-                not child.get("path") or not child.get("major_minor") or
-                not any(Path(argv[0]).name == "udevadm" for argv in commands)):
+                not child.get("path") or not child.get("major_minor")):
             raise runtime_errors.CheckError("Metadata creation lacks the exact observed scratch topology")
+        if (len(sources) < 3 or scratch_view_bodies(details) != [[item.stdout, item.stderr] for item in sources[-2:]]
+                or any(not item.provenance for item in sources) or any(
+                    earlier.provenance.finished_monotonic > later.provenance.started_monotonic
+                    for earlier, later in zip(sources, sources[1:]))):
+            raise runtime_errors.CheckError("Scratch settlement evidence is incomplete or out of order")
+        for item in sources[-2:]:
+            require_scratch_view(item, target, child)
     elif key == "filesystem":
         endpoint = details.get("endpoint")
         if (details.get("filesystem") != "ext4" or not isinstance(endpoint, str) or

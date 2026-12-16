@@ -268,7 +268,10 @@ class ControlInput:
     def __exit__(self, *_exc):
         self.close()
 
-    def reset(self, label, choices, default='no', escape='back', show_choices=True, input_hint=''):
+    def reset(self, label, choices, default='no', escape='back', show_choices=True, input_hint='', *, keep_focus=False):
+        focused = default
+        if keep_focus and self.panel.label == label and self.panel.actions:
+            focused = self.panel.actions[self.focus].key
         self.resolve_decision(None, None, 'refreshed')
         self.end_region()
         self.panel = self.ui.panel(label, choices, default, escape, show_choices, input_hint)
@@ -283,7 +286,9 @@ class ControlInput:
             self.control_schema = ((6 if "skip" in keys and "finish" in keys else 5 if "finish" in keys
                                     else 4 if "skip" in keys else 7)
                                    if default == "yes" else (3 if "finish" in keys else 2))
-        self.focus = keys.index(default) if default in keys else 0
+        if focused not in keys:
+            focused = default
+        self.focus = keys.index(focused) if focused in keys else 0
         self.notice = ''
         self.ui._input_generation += 1
         self.generation = self.ui._input_generation

@@ -834,7 +834,7 @@ class Runner:
                                                   accepted_control=action), "debug")
 
     @_control_output
-    def _pause_controls(self, quitting=False, control=None, surface_skip=False):
+    def _pause_controls(self, quitting=False, control=None, surface_skip=False, *, keep_focus=False):
         if quitting == 'skip':
             self.ui.text('Skip ' + self.operation_label + ': its outstanding required evidence stays missing. '
                          'Only this owned step is stopped or omitted; completed evidence is retained. '
@@ -853,7 +853,7 @@ class Runner:
         panel = self.ui.panel(label, choices,
                               'no' if quitting else 'yes', 'no' if quitting else 'stay')
         if control is not None:
-            control.reset(panel.label, panel.actions, panel.default, panel.escape)
+            control.reset(panel.label, panel.actions, panel.default, panel.escape, keep_focus=keep_focus)
         else:
             self.ui.text(self.ui.choice_text(panel), role='strong')
             self.ui.text(self.ui.prompt_text(panel), role='strong')
@@ -919,7 +919,7 @@ class Runner:
                     self.ui.text('Still paused.' if self.state == 'paused' else
                                  'Control remains open; refreshing observed status.')
                     self._pause_display(self.state, elapsed=now - started, autonomous=autonomous, controls=False, surface_skip=surface_skip)
-                    self._pause_controls(quitting, control, surface_skip)
+                    self._pause_controls(quitting, control, surface_skip, keep_focus=True)
                 answers = []
                 for _key, _event in selector.select(0.25):
                     data = os.read(fd, 4096)
@@ -1600,7 +1600,7 @@ class Runner:
                                         if progress_measurement else 'No completed byte count reported; ETA unknown.')
                             self._pause_display(self.state, shlex.join(argv), progress, now - started, controls=False,
                                                 snapshot=status_snapshot(now, group_states, group_observed), surface_skip=surface_skip)
-                            self._pause_controls(quitting, control, surface_skip)
+                            self._pause_controls(quitting, control, surface_skip, keep_focus=True)
                 if menu:
                     observe_control_state(now, group_running, group_states)
                     if self.state != last_pause_state:

@@ -123,17 +123,39 @@ with patch.object(execution_flow.Execution, 'pending_parent_state', view), patch
         # teardown notification. The earlier actual command cannot prove it.
         other = next(row["payload"]["command_id"] for row in rows if row["kind"] == "command.intent"
                      and row["payload"]["argv"][0] == "partprobe" and row["payload"]["command_id"] != failed)
-        lines = []
-        previous = rows[0]["previous_sha256"]
-        for row in rows[:rows.index(stage) + 1]:
-            original = {name: value for name, value in row.items() if name != "sha256"}
-            if row is stage:
-                original["payload"]["details"]["refresh_timeout"] = other
-            original["previous_sha256"] = previous
-            previous = hashlib.sha256(job_history.canonical(original)).hexdigest()
-            lines.append(job_history.canonical(dict(original, sha256=previous)) + b"\n")
-        with self.assertRaisesRegex(job_history.runtime_errors.CheckError, "deadline is missing or out of order"):
-            self.inspect_prefix(lines)
+        finding = next(row["payload"]["id"] for row in rows if row["kind"] == "finding.created"
+                       and row["payload"]["source_observation_ids"] == [failed])
+        closure_index = next(i for i, row in enumerate(rows) if row["kind"] == "finding.transition"
+                             and row["payload"]["finding_id"] == finding)
+        final_view = stage["payload"]["source_observation_ids"][-1]
+        for change in ("omit-link", "prior-notification", "foreign-finding", "foreign-command", "foreign-closure", "false-view"):
+            with self.subTest(change=change):
+                lines = []
+                previous = rows[0]["previous_sha256"]
+                end = rows.index(stage) if change == "omit-link" else closure_index
+                for row in rows[:end + 1]:
+                    original = json.loads(json.dumps(row))
+                    del original["sha256"]
+                    payload = original["payload"]
+                    if row is stage and change == "omit-link":
+                        payload["details"].pop("refresh_timeout")
+                        payload["details"].pop("refresh_observations", None)
+                    elif row is stage and change == "prior-notification":
+                        payload["details"]["refresh_timeout"] = other
+                    elif row["kind"] == "finding.created" and payload["id"] == finding:
+                        if change == "foreign-finding":
+                            payload["target_epoch"] = "foreign"
+                        if change == "foreign-command":
+                            payload["evidence"]["argv"][-1] = "/dev/foreign"
+                    elif row is rows[closure_index] and change == "foreign-closure":
+                        payload["target_epoch"] = "foreign"
+                    elif row["kind"] == "observation.terminal" and payload["command_id"] == final_view and change == "false-view":
+                        payload["raw_reference"]["sha256"] = "1" * 64
+                    original["previous_sha256"] = previous
+                    previous = hashlib.sha256(job_history.canonical(original)).hexdigest()
+                    lines.append(job_history.canonical(dict(original, sha256=previous)) + b"\n")
+                with self.assertRaisesRegex(job_history.runtime_errors.CheckError, "[Cc]leanup|[Dd]eadline"):
+                    self.inspect_prefix(lines)
 
     def test_rehashed_history_cannot_use_another_barrier_or_ordinary_queries(self):
         import hashlib

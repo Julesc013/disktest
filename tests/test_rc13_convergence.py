@@ -1,5 +1,6 @@
 """RC13 cleanup predicates are tested against producer receipts, not canned success."""
 import copy
+import gc
 import unittest
 from unittest.mock import patch
 
@@ -8,6 +9,11 @@ from support.workflow import environment
 
 
 class Capture(execution_flow.Execution):
+    def accept_attempt(self, step, *args):
+        if step.key == "teardown":
+            gc.collect()
+        return super().accept_attempt(step, *args)
+
     def operation_proof(self, key, predicate, details=None, sources=()):
         if key == "prepare":
             self.child = copy.deepcopy(details["child"])

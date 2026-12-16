@@ -26,6 +26,8 @@ The independent recheck of `37bf72c4` passed the original 11 live and 11 offline
 
 The [target-bound pause witness](https://github.com/Julesc013/disktest/commit/e6afec773b92527e086829d5a2beb587e0b7fd8b) reproduced an offered Skip at a required safety boundary in both terminal input modes. The worker and safe-boundary routes now resolve responses against the actions offered by the same applicability check. An owned target without an eligible principal surface transfer withholds Skip and explains the boundary. A typed Skip cannot stop the required worker. In both controls, Enter still resumes the same disposable worker. The historical capture schema remains readable alongside the new panel variant.
 
+All 97 focused control methods passed. The independent cleanup reviewer confirmed the prior 32 controls on `18423feb` across Python 3.12 and 3.13 and found one final chronology case. The [retained witness](https://github.com/Julesc013/disktest/commit/0ec698f8701ba33e2c14fc0a6c7499f6d9b1f349) inserts an extra notification immediately after acceptance. Historical inspection now retains the accepted parent endpoint beyond the release of its cleanup scope and refuses that command. The combined closure, pause and fixture check passed 55 methods. This correction still needs the independent frozen recheck.
+
 ### Integrated changes and retained first divergences
 
 | Unit | First failing revision or witness | Corrective implementation or current status |

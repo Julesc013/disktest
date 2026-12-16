@@ -62,6 +62,7 @@ class EffectReview:
         self.stage_commands = {}
         self.stage_command_settled = {}
         self.cleanup_scope = None
+        self.accepted_cleanup_parent = None
         self.empty_refresh_observations = set()
         self.cleanup_timeouts = set()
         self.cleanup_proofs = {}
@@ -160,8 +161,7 @@ class EffectReview:
     def intent(self, key, step, argv, epoch):
         self.sequence += 1
         kind = _effect(argv)
-        if (step == "teardown" and self.cleanup_scope and self.child is None
-                and completion_checks.is_parent_refresh(argv, self.cleanup_scope[1])):
+        if self.accepted_cleanup_parent and completion_checks.is_parent_refresh(argv, self.accepted_cleanup_parent):
             raise runtime_errors.CheckError("Historical cleanup notification followed its accepted stage")
         if self.binding_mode in ("named", "pinned-v1"):
             self._require_endpoint(step, argv, epoch)
@@ -486,6 +486,7 @@ class EffectReview:
         elif step == "teardown":
             if "refresh_timeout" in details:
                 self.cleanup_proofs[details["refresh_timeout"]] = payload["id"]
+            self.accepted_cleanup_parent = self.cleanup_scope[1] if self.cleanup_scope else self._endpoint("parent")
             self.child = None
         for key in sources:
             row = self.pending.get(key)

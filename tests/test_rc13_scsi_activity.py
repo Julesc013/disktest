@@ -4,9 +4,29 @@ import unittest
 
 from disktest import linux_discovery
 from support.scsi_ssd import SelectiveScsiSsdFixture
+from support.scsi_smart import Queue
+from support.scsi_statistics import capture, device, reply
 
 
 class IndependentActivity(unittest.TestCase):
+    def test_failed_smart_binding_cannot_dispatch_a_new_activity_query(self):
+        for changed in (False, True):
+            with self.subTest(changed=changed):
+                target = device()
+                observation = capture("core")
+                if changed:
+                    observation["serial_number"] = "replacement fixture"
+                queue = Queue([reply(observation)])
+                probe = linux_discovery.Probe(queue)
+                _, issues = probe.smart(target)
+                sense = [argv for argv in queue.history if argv[0] == "sg_requests"]
+                self.assertEqual(len(sense), 0 if changed else 1)
+                if changed:
+                    self.assertTrue(probe.last_smart_query["attempts"][0]["binding_error"])
+                    self.assertTrue(any("binding" in value for value in issues), issues)
+                    self.assertIsNone(probe.last_sense_result)
+                    self.assertNotIn("activity_result", probe.last_smart_query)
+
     def test_counter_increase_preserves_warning_and_observes_current_activity(self):
         helper = SelectiveScsiSsdFixture()
         page = bytearray.fromhex("10 00 01 90")

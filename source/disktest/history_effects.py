@@ -9,7 +9,7 @@ from pathlib import Path
 import re
 from types import SimpleNamespace
 
-from . import command_contracts, completion_checks, models, runtime_errors, surface_recovery
+from . import command_contracts, command_output, completion_checks, models, runtime_errors, surface_recovery
 
 
 EMPTY_NATIVE_OUTPUT = hashlib.sha256(b'{"stderr": "", "stdout": ""}').hexdigest()
@@ -160,6 +160,9 @@ class EffectReview:
     def intent(self, key, step, argv, epoch):
         self.sequence += 1
         kind = _effect(argv)
+        if (step == "teardown" and self.cleanup_scope and self.child is None
+                and completion_checks.is_parent_refresh(argv, self.cleanup_scope[1])):
+            raise runtime_errors.CheckError("Historical cleanup notification followed its accepted stage")
         if self.binding_mode in ("named", "pinned-v1"):
             self._require_endpoint(step, argv, epoch)
         if step in ("short", "long", "prepare", "teardown", "filesystem", "remove"):
@@ -408,9 +411,8 @@ class EffectReview:
                                                   self.legacy_endpoints.get("parent"))
             completion_checks.validate_cleanup_commands(commands, self.protocol, child, parent, paired)
             if paired:
-                notifications = [key for key, (stage, epoch, argv, begin) in self.stage_commands.items()
+                notifications = [key for key, (stage, epoch, argv, _) in self.stage_commands.items()
                                  if stage == step and epoch == self.target["epoch"]
-                                 and positions[0][0] <= begin <= positions[-1][1]
                                  and completion_checks.is_parent_refresh(argv, parent)]
                 expected = ([details["refresh_timeout"]] if "refresh_timeout" in details else
                             sources[8:9] if len(commands) == 12 else [])
@@ -429,6 +431,8 @@ class EffectReview:
                     if self.cleanup_observation_hashes.get(key) != hashlib.sha256(raw).hexdigest():
                         raise runtime_errors.CheckError("Historical cleanup observation body differs from its raw receipt")
                     observations.append(models.CommandResult(argv, 0, out, err))
+                if any(command_output.native_warning_lines(result) for result in observations):
+                    raise runtime_errors.CheckError("Historical cleanup observation contains an unresolved native warning")
                 completion_checks.require_empty_parent_view(observations[0], self.protocol)
                 completion_checks.require_empty_signatures(observations[1])
                 completion_checks.require_empty_parent_view(observations[2], self.protocol)

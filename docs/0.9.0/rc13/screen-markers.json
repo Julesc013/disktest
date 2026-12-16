@@ -1,0 +1,17 @@
+[
+  {
+    "screen": "S60",
+    "frame": "debug-active-80x40-paused.png",
+    "tokens": ["Worker state: paused", "Task states: T=", "Resume this run [Yes]", "Details [d]"]
+  },
+  {
+    "screen": "S60",
+    "frame": "debug-active-80x40-review.png",
+    "tokens": ["Resume this run [Yes]", "Ctrl+C keeps these controls open.", "Details [d]"]
+  },
+  {
+    "screen": "S72",
+    "frame": "debug-active-80x40-paused.png",
+    "tokens": ["Worker state: paused", "Task states: T=", "Resume this run [Yes]"]
+  }
+]

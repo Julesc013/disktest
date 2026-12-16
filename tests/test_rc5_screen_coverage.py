@@ -58,7 +58,7 @@ class ScreenEvidenceTests(unittest.TestCase):
         def markers():
             return {(r["screen_id"], item["case"]): item["tokens"] for r in rows for item in r["evidence"]}
         count = sum(len(r["evidence"]) for r in rows)
-        checker.rc12_markers(rows, changes)
+        checker.apply_markers(rows, changes)
         actual = markers()
         self.assertEqual(count, sum(len(r["evidence"]) for r in rows))
         for case, reason in (("cancelled", "Operator confirmed quit"), ("eof", "Input ended")):
@@ -71,7 +71,7 @@ class ScreenEvidenceTests(unittest.TestCase):
         for bad in (changes + changes[:1], [dict(changes[0], screen="S99")],
                     [dict(changes[0], tokens=[])], [dict(changes[0], tokens=[" "])]):
             with self.assertRaisesRegex(ValueError, "screen expectation"):
-                checker.rc12_markers(rows, bad)
+                checker.apply_markers(rows, bad)
 
     def test_rc13_text_uses_resume_default_and_preserves_historical_markers(self):
         source = Path(__file__).resolve().parents[1] / "docs/0.9.0"
@@ -120,10 +120,9 @@ class ScreenEvidenceTests(unittest.TestCase):
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_text(json.dumps(content), encoding="utf-8")
         overlay = source / "rc13/screen-markers.json"
-        if overlay.exists():
-            path = self.root / "docs/0.9.0/rc13/screen-markers.json"
-            path.parent.mkdir()
-            path.write_bytes(overlay.read_bytes())
+        path = self.root / "docs/0.9.0/rc13/screen-markers.json"
+        path.parent.mkdir()
+        path.write_bytes(overlay.read_bytes())
         with mock.patch.object(checker, "runtime_declarations", return_value={"VERSION": "0.9.0-rc.12"}):
             with self.assertRaisesRegex(ValueError, "Semantic markers missing.*S60"):
                 checker.verify(self.root, require_complete=True, text_evidence=evidence)

@@ -559,6 +559,17 @@ class Execution:
                     raise  # SIGTERM/SIGHUP or noninteractive cancellation.
                 handle_pause()
 
+    def retain_temperature_limit(self, limit):
+        previous = self._temperature_ceiling
+        if (getattr(self.runner, "job_history", None) is not None and self.base_config.max_temperature is None and
+                limit is not None and previous is not None and limit < previous):
+            source = self.smart_source(self.probe.last_smart)
+            body = [source.stdout, source.stderr]
+            completion_checks.scratch_guard_body({"health_observation": body})
+            self.ui.event("temperature.limit", {"limit": limit, "command_id": source.provenance.command_id,
+                                                 "health_observation": body}, "debug")
+        self._temperature_ceiling = limit
+
     def temperature_ready(self, current, already_observed=False):
         """Bounded cooling at an idle boundary; never restart an interrupted write.
 
@@ -575,7 +586,7 @@ class Execution:
             limit = trip
         if limit is not None and self._temperature_ceiling is not None:
             limit = min(limit, self._temperature_ceiling)
-        self._temperature_ceiling = limit
+        self.retain_temperature_limit(limit)
         self.record_thermal_health(current.health)
         if disk_health.thermal_warning(current.health) and self.config.max_temperature != 0:
             self.outcome.thermal_fault = self._temperature_stopped = True
@@ -636,7 +647,7 @@ class Execution:
                 trip = current.health.get("temperature_trip")
                 if self.config.max_temperature is None and type(trip) in (int, float) and math.isfinite(trip) and 0 < trip < limit:
                     limit = trip
-                    self._temperature_ceiling = limit
+                    self.retain_temperature_limit(limit)
                 if value < limit - 3.0 and all(sample < limit - 3.0 for sample in self._live_temperatures):
                     disk_health.temperature_guard(self.device, self.config, current.health)
                     self.resolve_finding(finding, "Temperature fell to %.1fC; identity, consumers and current health revalidated before the step" % value,

@@ -70,6 +70,7 @@ EVENTS = {
     "stage.terminal": "stage.terminal",
     "stage.accepted": "stage.accepted",
     "health.final": "health.final",
+    "temperature.limit": "temperature.limit",
     "coverage.accepted": "coverage.accepted",
     "coverage.invalidated": "coverage.invalidated",
     "finding.created": "finding.created",
@@ -193,6 +194,7 @@ class JobHistory:
                 "identity": identity,
                 "settings": settings,
                 "temperature_policy": disk_health.temperature_policy(device, config),
+                "temperature_receipts": "lowering-v1",
                 "surface_request": plan_model.surface_request(device, config, policy, plan),
                 "reviewed_plan_sha256": config.approved_plan_digest,
                 "conditional_local_effect": self.conditional_envelope,
@@ -1062,7 +1064,8 @@ def inspect_job(path, identity, *, device=None, simulated=False, include_sample=
                         elif binding not in (None, "named", "pinned-v1"):
                             raise runtime_errors.CheckError("Unknown job endpoint binding")
                         effects = history_effects.EffectReview(header["target"], binding,
-                                                             temperature_policy=_recorded_temperature_policy(header))
+                                                             temperature_policy=_recorded_temperature_policy(header),
+                                                             temperature_receipts=header.get("temperature_receipts") == "lowering-v1")
                     elif kind in ("target.pin", "target.unpin"):
                         effects.binding(kind, payload, active_stage)
                     elif kind == "job.open":
@@ -1133,6 +1136,8 @@ def inspect_job(path, identity, *, device=None, simulated=False, include_sample=
                         effects.finding(kind, payload, historical.successful)
                     elif kind == "health.final":
                         final_health = payload
+                    elif kind == "temperature.limit":
+                        effects.temperature_lowered(payload)
                     elif kind == "stage.accepted":
                         effects.stage(payload, historical.successful)
                         if payload.get("step") == "post":

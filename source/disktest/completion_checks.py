@@ -289,9 +289,7 @@ def scratch_guard_body(details):
     return body
 
 
-def require_scratch_guard(result, target, temperature_policy, observed_limit):
-    if result.returncode < 0 or result.returncode & 0x03:
-        raise runtime_errors.CheckError("Scratch guard could not obtain health from the approved drive")
+def scratch_guard_report(result, target):
     if not isinstance(target.identity, (list, tuple)) or len(target.identity) < 3:
         raise runtime_errors.CheckError("Scratch guard has no recorded target identity")
     serial, model, wwn = target.identity[:3]
@@ -303,6 +301,13 @@ def require_scratch_guard(result, target, temperature_policy, observed_limit):
         disk_health.validate_smart_binding(bound, report)
     except runtime_errors.CheckError as error:
         raise runtime_errors.CheckError("Scratch guard health evidence could not be bound: " + str(error)) from error
+    return report, bound
+
+
+def require_scratch_guard(result, target, temperature_policy, observed_limit):
+    if result.returncode < 0 or result.returncode & 0x03:
+        raise runtime_errors.CheckError("Scratch guard could not obtain health from the approved drive")
+    report, bound = scratch_guard_report(result, target)
     health = health_observation.decode_health(report)
     thermal_only = target.protocol == "nvme" and disk_health.thermal_only_health(health)
     if temperature_policy is None:

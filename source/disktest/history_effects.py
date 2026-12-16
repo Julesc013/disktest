@@ -9,7 +9,7 @@ from pathlib import Path
 import re
 from types import SimpleNamespace
 
-from . import command_contracts, command_output, completion_checks, models, runtime_errors, surface_recovery
+from . import command_contracts, command_output, completion_checks, health_observation, models, runtime_errors, surface_recovery
 
 
 EMPTY_NATIVE_OUTPUT = hashlib.sha256(b'{"stderr": "", "stdout": ""}').hexdigest()
@@ -54,10 +54,12 @@ def _generations(payload, logical):
 class EffectReview:
     """Retain unresolved effects and candidate command links for the active step."""
 
-    def __init__(self, target, binding=None, *, temperature_policy=None):
+    def __init__(self, target, binding=None, *, temperature_policy=None, temperature_receipts=False):
         self.target = target
         self.binding_mode = binding
         self.temperature_policy = temperature_policy
+        self.temperature_receipts = temperature_receipts
+        self.temperature_source = None
         self.pins = {}
         self.legacy_endpoints = {}
         self.stage_commands = {}
@@ -168,6 +170,8 @@ class EffectReview:
         kind = _effect(argv)
         if self.accepted_scratch and step == "prepare" and completion_checks.is_partition_refresh(argv):
             raise runtime_errors.CheckError("Historical scratch notification followed its accepted stage")
+        if self.temperature_receipts and epoch == self.target["epoch"] and completion_checks.is_scratch_guard(argv, self.protocol):
+            self.temperature_source = {"command_id": key, "argv": argv}
         if self.accepted_cleanup_parent and completion_checks.is_parent_refresh(argv, self.accepted_cleanup_parent):
             raise runtime_errors.CheckError("Historical cleanup notification followed its accepted stage")
         if self.binding_mode in ("named", "pinned-v1"):
@@ -195,6 +199,16 @@ class EffectReview:
                                  length=native.length if native else None)
 
     def advance(self, key, phase, payload):
+        source = self.temperature_source
+        if source is not None and source["command_id"] == key:
+            if (phase == "observed" and payload.get("complete") is True and payload.get("actor_state") == "terminated"
+                    and not payload.get("cleanup_causes") and type(payload.get("status")) is int and payload["status"] >= 0):
+                raw = payload.get("raw_reference")
+                source.update(status=payload["status"], digest=raw.get("sha256") if isinstance(raw, dict) else None)
+            if phase == "settled":
+                source["settled"] = ("status" in source and payload.get("status") == source["status"]
+                    and payload.get("actor_state") == "terminated" and not any(payload.get(flag) for flag in
+                        ("interrupted", "timed_out", "skipped", "capture_truncated", "stalled", "cleanup_causes")))
         stage = self.stage_commands.get(key)
         if phase == "observed" and stage and stage[1] == self.target["epoch"]:
             argv = stage[2]
@@ -392,6 +406,22 @@ class EffectReview:
             self.gpt[key] = proof
             self.gpt_chronology[key] = self.sequence
 
+    def temperature_lowered(self, payload):
+        source, measured = self.temperature_source, payload.get("limit")
+        if (not self.temperature_receipts or self.temperature_policy is None or self.temperature_policy[0] != "auto"
+                or self.temperature_policy[1] is None or type(measured) not in (int, float)
+                or not 0 < measured < self.temperature_policy[1] or source is None or not source.get("settled")
+                or payload.get("command_id") != source["command_id"]):
+            raise runtime_errors.CheckError("Historical scratch temperature ceiling lacks its latest settled observation")
+        out, err = completion_checks.scratch_guard_body(payload)
+        raw = json.dumps({"stdout": out, "stderr": err}, sort_keys=True, ensure_ascii=False).encode("utf-8")
+        if source["digest"] != hashlib.sha256(raw).hexdigest():
+            raise runtime_errors.CheckError("Historical scratch temperature ceiling differs from its recorded observation")
+        report, _ = completion_checks.scratch_guard_report(models.CommandResult(source["argv"], source["status"], out, err), self.protocol)
+        if health_observation.decode_health(report).get("temperature_trip") != measured:
+            raise runtime_errors.CheckError("Historical scratch temperature ceiling differs from the native trip threshold")
+        self.temperature_policy = ("auto", measured)
+
     def _stage_sources(self, step, sources, successful, details):
         if (not isinstance(sources, list) or not sources or len(set(sources)) != len(sources)
                 or any(key not in self.stage_commands or self.stage_commands[key][:2] != (step, self.target["epoch"])
@@ -499,6 +529,9 @@ class EffectReview:
                 raw = json.dumps({"stdout": out, "stderr": err}, sort_keys=True, ensure_ascii=False).encode("utf-8")
                 if digest != hashlib.sha256(raw).hexdigest():
                     raise runtime_errors.CheckError("Historical scratch guard differs from its raw health receipt")
+                if (self.temperature_receipts and self.temperature_policy is not None and
+                        ("temperature_limit" not in details or details["temperature_limit"] != self.temperature_policy[1])):
+                    raise runtime_errors.CheckError("Historical scratch stage lost its retained temperature ceiling")
                 completion_checks.require_scratch_guard(models.CommandResult(commands[-2], status, out, err), self.protocol,
                                                         self.temperature_policy, details.get("temperature_limit"))
                 for proof, key in zip(details.get("reconciled_gpt", []), recorded):

@@ -373,6 +373,60 @@ with patch.object(execution_flow.Execution, 'pending_parent_state', view), patch
         with self.assertRaisesRegex(job_history.runtime_errors.CheckError, "reconciliation notification is out of order"):
             self.inspect_prefix(encoded)
 
+    def test_later_scratch_receipt_cannot_relax_a_previously_lowered_temperature_limit(self):
+        import copy
+        import hashlib
+        import os
+        from disktest import simulation
+        from support.invocation import invoke
+
+        class LowerTrip(simulation.SimRunner):
+            def command_finished(self, result, provenance):
+                if (result.argv[:2] == ["smartctl", "--json=o"] and any("mklabel" in argv for argv in self.history)
+                        and not any("mkpart" in argv for argv in self.history)):
+                    report = json.loads(result.stdout)
+                    report["temperature"]["drive_trip"] = 60
+                    result.stdout = json.dumps(report)
+                return super().command_finished(result, provenance)
+
+        with patch.dict(os.environ, self.env), patch.object(simulation, "SimRunner", LowerTrip), \
+                patch("subprocess.Popen", side_effect=AssertionError("Unexpected native command")):
+            code, output, _, _ = invoke(["--simulate", "nvme-ssd", "--no-preferences", "--yes", "--job-checked",
+                                         "--allow-destructive", "--no-log", "--color", "never", "--max-temperature", "auto"])
+        self.assertEqual(code, 0, output[-2000:])
+        job, = self.root.rglob("*.job.jsonl")
+        raw = job.read_bytes().splitlines(keepends=True)
+        rows = [json.loads(line) for line in raw]
+        end = next(i for i, row in enumerate(rows) if row["kind"] == "stage.accepted" and row["payload"]["step"] == "prepare")
+        self.assertEqual(rows[end]["payload"]["details"]["temperature_limit"], 60)
+        self.assertEqual(self.inspect_prefix(raw[:end + 1])["unreconciled_effects"], [])
+        for limit in (None, 70):
+            with self.subTest(limit=limit):
+                prefix = copy.deepcopy(rows[:end + 1])
+                stage = prefix[-1]["payload"]
+                body = stage["details"]["health_observation"]
+                report = json.loads(body[0])
+                report["temperature"]["current"] = 65
+                report["nvme_smart_health_information_log"]["temperature"] = 65
+                body[0] = json.dumps(report)
+                if limit is None:
+                    del stage["details"]["temperature_limit"]
+                else:
+                    stage["details"]["temperature_limit"] = limit
+                digest = hashlib.sha256(json.dumps(dict(zip(("stdout", "stderr"), body)), sort_keys=True,
+                                                    ensure_ascii=False).encode("utf-8")).hexdigest()
+                guard = next(row["payload"] for row in prefix if row["kind"] == "observation.terminal"
+                             and row["payload"]["command_id"] == stage["source_observation_ids"][-2])
+                guard["raw_reference"]["sha256"] = digest
+                previous, encoded = "0" * 64, []
+                for row in prefix:
+                    row.pop("sha256")
+                    row["previous_sha256"] = previous
+                    previous = hashlib.sha256(job_history.canonical(row)).hexdigest()
+                    encoded.append(job_history.canonical(dict(row, sha256=previous)) + b"\n")
+                with self.assertRaisesRegex(job_history.runtime_errors.CheckError, "retained temperature ceiling"):
+                    self.inspect_prefix(encoded)
+
     def test_rehashed_history_cannot_use_another_barrier_or_ordinary_queries(self):
         import hashlib
         from disktest import runtime_errors

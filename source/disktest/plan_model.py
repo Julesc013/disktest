@@ -714,6 +714,7 @@ class ApprovedProcedure:
     digest: str
     rows: tuple
     requirements: frozenset
+    surface_checkpoints: tuple
 
     def operations(self):
         return [models.Step(*row) for row in self.rows]
@@ -746,10 +747,16 @@ def plan_fingerprint(device, config, policy=None, steps=None):
     required = plan_requirements(device, config, policy)
     if steps is None:
         steps = [row for row in _operation_states(device, config, policy, required) if row.state == "ON"]
-    return _plan_material_digest(device, config, policy, steps, required)
+    return _plan_material_digest(device, config, policy, steps, required, _surface_checkpoints(device, steps))
 
 
-def _plan_material_digest(device, config, policy, steps, required):
+def _surface_checkpoints(device, steps):
+    if any(step.key in ("read", "zero", "compare") for step in steps):
+        return tuple(command_builders.checkpoint_ranges(device.size, device.logical))
+    return ()
+
+
+def _plan_material_digest(device, config, policy, steps, required, checkpoints):
     """Bind one compilation; external validation always rebuilds current material."""
     material = {
         "classification": classification_binding(device),
@@ -771,8 +778,7 @@ def _plan_material_digest(device, config, policy, steps, required):
         "overrides": config.step_overrides, "step_parameters": config.step_parameters,
         "backends": config.command_backends, "tool_features": config.tool_features,
         "commands": [[row.argv for row in stage.rows] for stage in command_plan(device, config, policy, steps)],
-        "surface_checkpoints": command_builders.checkpoint_ranges(device.size, device.logical)
-            if any(step.key in ("read", "zero", "compare") for step in steps) else [],
+        "surface_checkpoints": checkpoints,
     }
     return hashlib.sha256(json.dumps(material, sort_keys=True, separators=(",", ":"), ensure_ascii=True).encode("utf-8")).hexdigest()
 
@@ -809,9 +815,10 @@ def approve_plan(device, config, policy=None, steps=None):
     validate_surface_selection(config, selected)
     if steps is not None and list(steps) != selected:
         raise runtime_errors.AuthorityConflict("The displayed procedure differs from current eligible operations")
-    config.approved_plan_digest = _plan_material_digest(device, config, policy, selected, required)
+    checkpoints = _surface_checkpoints(device, selected)
+    config.approved_plan_digest = _plan_material_digest(device, config, policy, selected, required, checkpoints)
     config._approved_procedure = ApprovedProcedure(config.approved_plan_digest,
-        tuple(dataclasses.astuple(row) for row in rows), required)
+        tuple(dataclasses.astuple(row) for row in rows), required, checkpoints)
     if config.exceptions:
         config._exception_activation = {"pid": os.getpid(), "uid": os.getuid(),
             "binding": admission._exception_binding(device, config), "plan_digest": config.approved_plan_digest,

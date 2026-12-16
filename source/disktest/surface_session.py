@@ -12,7 +12,7 @@ def duration(seconds):
 
 
 class SurfaceSession:
-    def __init__(self, stage, config, runner, ui, ledger, device, fast):
+    def __init__(self, stage, config, runner, ui, ledger, device, fast, *, approved_checkpoints=()):
         self.runner, self.ui, self.ledger = runner, ui, ledger
         self.fast = fast and stage in ("read", "zero")
         self.device, self.sample = device, config.sample_bytes
@@ -23,6 +23,7 @@ class SurfaceSession:
         self.retained_bytes = 0
         self.previous_bytes = 0
         self.remaining = None
+        self.approved_checkpoints = approved_checkpoints
         self.interval = None
         self.next_byte = None
         self.pending_write = None
@@ -111,7 +112,6 @@ class SurfaceSession:
     def checkpoints(self, size, label):
         p = self.progress
         while not p.stopped():
-            intervals = surface_work.ranges(size, self.device.logical, p.area, p.completed + 1, self.sample)
             kept = ()
             if self.remaining is not None:
                 kind = "persist" if p.stage == "zero" else p.stage
@@ -121,6 +121,12 @@ class SurfaceSession:
                     raise runtime_errors.AuthorityConflict("Continuation scope changed after Go")
                 intervals = [(start + delta, count) for start, length in self.remaining
                              for delta, count in command_builders.checkpoint_ranges(length, self.device.logical)]
+            elif p.area == "full" and self.approved_checkpoints:
+                if size != sum(self.approved_checkpoints[-1]):
+                    raise runtime_errors.AuthorityConflict("Full surface geometry differs from its approved checkpoints")
+                intervals = self.approved_checkpoints
+            else:
+                intervals = surface_work.ranges(size, self.device.logical, p.area, p.completed + 1, self.sample)
             self.previous_bytes += p.credited
             if not p.begin(intervals):
                 break

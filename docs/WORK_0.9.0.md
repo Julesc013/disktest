@@ -18,6 +18,8 @@ The [slow-path cleanup witness](https://github.com/Julesc013/disktest/commit/edd
 
 On frozen `29037b58` the Python 3.12.16 offline suite executed 2,936 methods in 592.806 seconds. It reported 2,922 passes, 14 skips and no failures or errors. The locally captured native control gallery verified 19 sessions and 44 frames. The selector oracle examined 16,384 proof masks and 15 control boundaries. The skipped native capabilities and later development changes require their own qualification evidence.
 
+The [approved range witness](https://github.com/Julesc013/disktest/commit/db6d28f79829e66b9c300ac2d58e52a70a931ffa) exposed recomputation inside full surface traversal. The approved immutable checkpoint ranges now feed execution and the same canonical digest. Live guards still recompute current material, so a changed capacity refuses work. Sparse windows and continuation gaps retain their separate reviewed selection rules. The 71 focused approval, live job, selection, surface and command-plan methods passed. The full controller replacement remains open.
+
 ### Integrated changes and retained first divergences
 
 | Unit | First failing revision or witness | Corrective implementation or current status |

@@ -3,7 +3,7 @@
 import unittest
 from unittest.mock import patch
 
-from disktest import execution_flow, plan_model, runtime_errors, surface_work
+from disktest import execution_flow, plan_model, runtime_errors, surface_session, surface_work
 from support.workflow import environment
 
 
@@ -11,11 +11,11 @@ class ApprovedWorkTests(unittest.TestCase):
     def test_full_surface_traverses_the_ranges_bound_to_the_approved_revision(self):
         device, config, runner, probe, ui = environment("hpe-hdd", surface_minimum="full")
         flow = execution_flow.Execution(device, config, runner, probe, ui)
-        with patch.object(surface_work, "ranges", wraps=surface_work.ranges) as dynamic_ranges:
+        with patch.object(surface_session, "surface_work", wraps=surface_work) as traversal:
             outcome = flow.execute()
         self.assertEqual(outcome.disposition, "pass", outcome.failures)
         self.assertEqual(flow.evidence.stage_current_ranges("read", "read"), ((0, 2147484160),))
-        dynamic_ranges.assert_not_called()
+        traversal.ranges.assert_not_called()
         self.assertEqual(plan_model.approved_procedure(config).surface_checkpoints, ((0, 2147484160),))
 
         device.size += device.logical

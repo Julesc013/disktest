@@ -2500,9 +2500,11 @@ class Execution:
             raise runtime_errors.CheckError("Registered operation has no callable executor: " + step.key)
         if step.key in ("zero", "read", "compare"):
             with self.surface_device_lock():
+                approved = plan_model.approved_procedure(self.base_config)
                 session = surface_session.SurfaceSession(step.key, self.config, self.runner, self.ui,
                     self.evidence, self.device, plan_model.fast_allowed(self.device, self.base_config, self.policy)
-                    and any(row.key == "tail" for row in self.plan))
+                    and any(row.key == "tail" for row in self.plan),
+                    approved_checkpoints=approved.surface_checkpoints if approved else ())
                 session.position = (self.plan.index(step) + 1, len(self.plan))
                 if self.amendment and step.key == self.amendment.choice:
                     session.remaining = self.amendment.gaps

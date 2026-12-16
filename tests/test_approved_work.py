@@ -30,6 +30,25 @@ class ApprovedWorkTests(unittest.TestCase):
         self.assertGreater(sum(gates), 0)
         self.assertEqual(calls.call_count - sum(gates), 0)
 
+    def test_approval_compiles_requirements_once_but_live_validation_rechecks(self):
+        for scenario, options in (("sata-ssd", {}), ("sata-hdd", {"full_compare": True}),
+                                  ("hpe-hdd", {}), ("emc-520", {})):
+            with self.subTest(scenario=scenario):
+                device, config, *_ = environment(scenario, **options)
+                original = config.approved_plan_digest
+                with patch.object(plan_model, "plan_requirements", wraps=plan_model.plan_requirements) as compile:
+                    self.assertEqual(plan_model.approve_plan(device, config), original)
+                    self.assertEqual(compile.call_count, 1)
+                    procedure = plan_model.approved_procedure(config)
+                    self.assertEqual(procedure.requirements, plan_model.plan_requirements(device, config))
+                    compile.reset_mock()
+                    self.assertTrue(plan_model.validate_approved_plan(device, config, steps=procedure.selected()))
+                    self.assertEqual(compile.call_count, 1)
+                    config.timeout += 1
+                    with self.assertRaises(runtime_errors.AuthorityConflict):
+                        plan_model.validate_approved_plan(device, config, steps=procedure.selected())
+                    self.assertEqual(compile.call_count, 2)
+
     def test_approval_is_detached_and_commands_remain_bound(self):
         device, config, _, _, _ = environment("sata-hdd")
         rows = plan_model.build_plan(device, config)

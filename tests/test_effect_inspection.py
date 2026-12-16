@@ -89,7 +89,9 @@ class EffectInspection(unittest.TestCase):
         _, _, rows = self.recording()
         end = next(i for i, row in enumerate(rows) if row["kind"] == "stage.accepted"
                    and row["payload"]["step"] == "prepare")
-        for mutation in ("missing", "legacy", "reordered", "body", "matching-hash-wrong-start"):
+        for mutation in ("missing", "legacy", "reordered", "body", "matching-hash-wrong-start",
+                         "refresh-unlinked", "refresh-absent", "refresh-other-parent", "guard-absent",
+                         "writer-absent", "writer-wrong-end"):
             with self.subTest(mutation=mutation):
                 prefix = copy.deepcopy(rows[:end + 1])
                 stage = prefix[-1]["payload"]
@@ -102,6 +104,28 @@ class EffectInspection(unittest.TestCase):
                 elif mutation == "reordered":
                     sources[-2:] = sources[-2:][::-1]
                     bodies.reverse()
+                elif mutation == "guard-absent":
+                    intents = [row["payload"] for row in prefix if row["kind"] == "command.intent"]
+                    first = next(i for i, row in enumerate(intents) if row["command_id"] == sources[-2])
+                    final = next(i for i, row in enumerate(intents) if row["command_id"] == sources[-1])
+                    guard, = [row["command_id"] for row in intents[first + 1:final] if row["argv"][0] == "smartctl"]
+                    prefix = [row for row in prefix if row["payload"].get("command_id") != guard]
+                elif mutation.startswith(("refresh-", "writer-")):
+                    def operation(argv):
+                        return "mkpart" in argv if mutation.startswith("writer-") else argv[0] == "partprobe"
+                    command = next(row["payload"]["command_id"] for row in prefix if row["kind"] == "command.intent"
+                                   and operation(row["payload"]["argv"]))
+                    if mutation in ("refresh-unlinked", "refresh-absent", "writer-absent"):
+                        sources.remove(command)
+                        if mutation.endswith("-absent"):
+                            prefix = [row for row in prefix if row["payload"].get("command_id") != command]
+                    else:
+                        for row in prefix:
+                            payload = row["payload"]
+                            if payload.get("command_id") == command and "argv" in payload:
+                                argv = payload["argv"]
+                                argv[-1] = (str(int(argv[-1][:-1]) - 512) + "B" if mutation == "writer-wrong-end"
+                                            else "/dev/other")
                 else:
                     observation = json.loads(bodies[-1][0])
                     observation["blockdevices"][0]["children"][0]["start"] += 8
@@ -113,8 +137,9 @@ class EffectInspection(unittest.TestCase):
                         native["raw_reference"]["sha256"] = hashlib.sha256(raw.encode("utf-8")).hexdigest()
                 previous = "0" * 64
                 encoded = []
-                for row in prefix:
+                for sequence, row in enumerate(prefix, start=1):
                     row.pop("sha256")
+                    row["sequence"] = sequence
                     row["previous_sha256"] = previous
                     previous = hashlib.sha256(job_history.canonical(row)).hexdigest()
                     encoded.append(job_history.canonical(dict(row, sha256=previous)) + b"\n")

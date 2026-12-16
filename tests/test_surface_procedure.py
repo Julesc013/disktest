@@ -2,7 +2,7 @@
 import unittest
 from unittest.mock import patch
 
-from disktest import execution_flow, plan_model, runtime_errors, settings, models, events, transcript
+from disktest import execution_flow, plan_model, runtime_errors, settings, models, events, surface_work, transcript
 from support.workflow import environment
 from support.worker_pty import PtySession
 
@@ -70,6 +70,36 @@ class SurfaceProcedure(unittest.TestCase):
         self.assertIn("FAST possible", observed[0]["Coverage"])
         self.assertNotIn("long", out.completed)
         self.assertNotIn("read", out.completed)
+
+    def test_finish_repeated_at_one_checkpoint_keeps_earliest_boundary(self):
+        for choices, messages in (
+                (("finish", "cycle"), (True, False)), (("cycle", "finish"), (True, True)),
+                (("finish", "finish"), (True, False))):
+            with self.subTest(choices=choices):
+                receipts = []
+
+                def choose(session):
+                    session.ui.events.add_sink(lambda event: receipts.append(event.as_dict()["payload"])
+                                                if event.kind == "surface.control" else None)
+                    for choice in choices:
+                        session.request(choice)
+
+                out, _ = self.run_case(surface_area="key", surface_cycles=4, control=choose)
+                self.assertEqual(out.disposition, "pass-fast")
+                self.assertEqual([r["request"] for r in receipts], list(choices))
+                self.assertEqual([r["changed"] for r in receipts], list(messages))
+                self.assertEqual(receipts[-1]["finish_after"], 0)
+                self.assertEqual(out.surface["read"]["reason"], "operator finish at checkpoint")
+                self.assertEqual(out.surface["read"]["completed"], 0)
+
+    def test_reached_deadline_remains_the_stop_reason_after_a_finish_request(self):
+        now = [0]
+        progress = surface_work.Progress("read", 4, 5, "full", lambda: now[0])
+        self.assertTrue(progress.begin([(0, 4096)]))
+        now[0] = 5
+        self.assertFalse(progress.request("finish"))
+        self.assertTrue(progress.stopped())
+        self.assertEqual(progress.reason, "active time limit")
 
     def test_sampled_cycle_does_not_claim_full_coverage(self):
         for area in ("key", "distributed"):

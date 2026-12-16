@@ -56,6 +56,19 @@ class SuccessorQualificationTests(unittest.TestCase):
                 with self.subTest(value=value), self.assertRaises(assemble_validation.ReceiptError):
                     assemble_validation.validate_managed_lifecycle(value, root, version, commit, package)
 
+            candidate = "0.9.0-rc.13"
+            current = copy.deepcopy(report)
+            current["version"] = candidate
+            current["transitions"][1]["version"] = candidate
+            for uid in (None, 0, True, -1):
+                with self.subTest(archive_source_uid=uid):
+                    current["archive_source_uid"] = uid
+                    with self.assertRaisesRegex(assemble_validation.ReceiptError, "ordinary-user-owned archive"):
+                        assemble_validation.validate_managed_lifecycle(current, root, candidate, commit, package)
+            current["archive_source_uid"] = 1001
+            with self.assertRaisesRegex(assemble_validation.ReceiptError, "previous-version"):
+                assemble_validation.validate_managed_lifecycle(current, root, candidate, commit, package)
+
     def test_workflow_policy_includes_rc6_and_stable_without_changing_history(self):
         for version, expected in (("0.9.0-rc.4", "false"), ("0.9.0-rc.5", "true"),
                                   ("0.9.0-rc.6", "true"), ("0.9.0", "true"), ("1.0.0", "true")):

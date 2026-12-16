@@ -12,6 +12,8 @@ The new [control witness](https://github.com/Julesc013/disktest/commit/7fb156d42
 
 The [SCSI binding witness](https://github.com/Julesc013/disktest/commit/9616015cbce3763423d14b29c5bae0e18c8ae20a) showed an extra REQUEST SENSE after a successful-looking report named a different serial. A binding failure now retains the original diagnostic and a scoped activity finding before any follow-up command. The matching report still issues one REQUEST SENSE, and separately bound counter-growth cases retain the path finding and query page 10h. Eight inherited assertions and a trace initially depended on an identity-free synthetic SMART response. The fixture now supplies matching serials in the approved target and response, preserving those assertions. All 117 focused SCSI, intake, health-position and capacity methods passed.
 
+The [installer witness](https://github.com/Julesc013/disktest/commit/65bcdf26d56977837aa7cf16c6b4b914d01d42f5) found that an administrator-owned manager rejected a user's exact release ZIP before checking its digest. The manager can now verify a bounded archive and stage its bytes privately. It still checks the ownership of the running script and loose source paths. A mismatching or absent hash refuses the archived input. The test models privileged ownership while using a real temporary ZIP and planner. The installer and delivery suite passed 68 methods, including existing isolated apply, rollback and launcher checks. A privileged apply on a workshop machine remains untested.
+
 ### Integrated changes and retained first divergences
 
 | Unit | First failing revision or witness | Corrective implementation or current status |

@@ -1605,10 +1605,9 @@ For workshop use, follow the system guide in docs/INSTALLATION.md.""",
             raise InstallError("Repair/reset uses recorded activation and its own explicit settings scope; omit other launcher selections")
         if not installing and args.download_tag:
             raise InstallError("Removal/cleanup uses recorded ownership only; omit --download-tag")
-        if installing and os.geteuid() == 0:
+        administrator = installing and os.geteuid() == 0
+        if administrator:
             checked_path(Path(__file__))
-            if not args.download_tag:
-                checked_path(args.source)
         with tempfile.TemporaryDirectory(prefix="disktools-source-") as temporary:
             source, package = args.source, args.lsblk_package
             if args.download_tag:
@@ -1619,14 +1618,19 @@ For workshop use, follow the system guide in docs/INSTALLATION.md.""",
                     package = Path(temporary) / "lsblk-auto-2.0.zip"
                     package.write_bytes(raw)
             elif installing and source.is_file():
+                # The trusted running installer reads the download as data.
+                # Only the verified bytes enter its private staging directory.
                 if not isinstance(args.expected_sha256, str) or not re.fullmatch(r"[a-f0-9]{64}", args.expected_sha256):
                     raise InstallError("Local source ZIP requires the independently selected --expected-sha256 digest")
                 raw = read_file(source, limit=MAX_SOURCE_ARCHIVE)
                 if digest(raw) != args.expected_sha256:
                     raise InstallError("Local archive differs from expected SHA-256")
                 source = unpack_disktest(raw, Path(temporary))
-            elif installing and args.expected_sha256:
-                raise InstallError("An archive SHA-256 cannot establish the identity of a loose source directory")
+            elif installing:
+                if administrator:
+                    checked_path(source)
+                if args.expected_sha256:
+                    raise InstallError("An archive SHA-256 cannot establish the identity of a loose source directory")
             planner = Planner(prefix)
             # Removing recorded bytes and shell blocks does not depend on the
             # interpreter that was selected when the product was installed.

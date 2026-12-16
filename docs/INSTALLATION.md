@@ -185,6 +185,8 @@ In an extracted, verified source folder, `python3 -I -S -B install.py setup --sc
 
 The installed `disktest-manage` command uses the same installer and its own prefix, so no working copy of the repository or shell alias is required for local maintenance. Use the absolute path for a manager that is not on PATH. For system administration use only the verified administrator-owned command, not a user-writable copy. Examples below assume ordinary-user management; an upgrade requires the selected verified local ZIP.
 
+An administrator-owned system manager that supports local archive staging can upgrade directly from an ordinary user's downloaded ZIP. Pass the archive path using `--source` and the independently reviewed release hash using `--expected-sha256`. The running manager verifies and stages the exact archive bytes before planning changes. Review the selected version and prefix first, then repeat with `--apply`. For a first system install or an older manager that requires a protected source path, use the [verified ZIP entry](#first-workshop-system-installation).
+
 ```sh
 disktest-manage status --json
 disktest-manage doctor

@@ -303,6 +303,13 @@ class ProductTests(InstallFixture):
                 raise installer.InstallError("Fixture path is not administrator-controlled")
             return path
 
+        run = subprocess.run
+
+        def interpreter_only(command, **options):
+            self.assertEqual(command, [self.python, "-I", "-S", "-c",
+                                       "import json,sys; print(json.dumps(list(sys.version_info[:2])))"])
+            return run(command, **options)
+
         argv = ["setup", "--scope", "system", "--prefix", str(self.prefix), "--json"]
         for source, checksum, status, error in (
                 (package, expected, 0, None), (package, "0" * 64, 2, "differs from expected SHA-256"),
@@ -315,10 +322,11 @@ class ProductTests(InstallFixture):
                 stdout, stderr = io.StringIO(), io.StringIO()
                 with mock.patch.object(installer.os, "geteuid", return_value=0), \
                         mock.patch.object(installer, "checked_path", side_effect=ownership), \
-                        mock.patch.object(installer.subprocess, "run", side_effect=AssertionError("preview executed a command")), \
+                        mock.patch.object(installer.subprocess, "run", side_effect=interpreter_only) as invoked, \
                         contextlib.redirect_stdout(stdout), contextlib.redirect_stderr(stderr):
                     self.assertEqual(installer.main(args), status, stderr.getvalue())
                 self.assertEqual(list(self.prefix.iterdir()), [])
+                self.assertEqual(invoked.call_count, int(error is None))
                 if error:
                     self.assertIn(error, stderr.getvalue())
                 else:

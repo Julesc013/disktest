@@ -76,7 +76,7 @@ def capture_extra(case, destination, render_frame, printable):
             # redirected. Record a late frame with the invocation's error exit.
             pass
         elif kind == 'worker-firmware':
-            at = mark('firmware', 'Resume this run [No]:')
+            at = mark('firmware', 'Resume this run [Yes]:')
             session.answer('no')
             at = mark('quit', 'Quit this run? [No]:', at)
             session.answer('yes')
@@ -90,18 +90,18 @@ def capture_extra(case, destination, render_frame, printable):
             wait_worker(session)
             session.interrupt()
             at = see('Worker state: kernel-blocked.' if kind == 'worker-kernel' else 'Worker state: paused.')
-            at = mark('held' if kind == 'worker-kernel' else 'paused', 'Resume this run [No]:', at)
+            at = mark('held' if kind == 'worker-kernel' else 'paused', 'Resume this run [Yes]:', at)
             if kind == 'worker-skip':
                 session.answer('skip')
             elif kind == 'worker-eof':
                 import os
                 os.write(session.fd, b'\x04')
             else:
-                session.answer('')
+                session.answer('no')
                 at = mark('quit', 'Quit this run? [No]:', at)
                 if kind == 'worker-quit':
                     session.answer('')
-                    at = mark('review', 'Resume this run [No]:', at)
+                    at = mark('review', 'Resume this run [Yes]:', at)
                     session.answer('no')
                     at = see('Quit this run? [No]:', at)
                 session.answer('yes')

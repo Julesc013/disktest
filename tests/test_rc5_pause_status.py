@@ -299,7 +299,7 @@ class NativeStatusTests(unittest.TestCase):
         refresh = 'Control remains open; refreshing observed status.'
         blocked = 'Worker state: kernel-blocked'
         session.wait(blocked, after=refresh)
-        session.wait('Resume this run [No]', after=refresh)
+        session.wait('Resume this run [Yes]', after=refresh)
         if initially_blocked:
             self.assertIn(blocked, session.text.split(refresh, 1)[0])
         self.assertNotIn('Still paused.', session.text)

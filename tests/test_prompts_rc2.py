@@ -106,7 +106,7 @@ class ShortPromptTests(unittest.TestCase):
         runner._pause_controls()
         text = stream.getvalue()
         self.assertEqual(text.count("Skip step [s]"), 1)
-        self.assertIn("Yes [y] | No [n] | Skip step [s]\nResume this run [No]:", text)
+        self.assertIn("Yes [y] | No [n] | Skip step [s]\nResume this run [Yes]:", text)
         self.assertNotIn("Other action:", text)
 
     def test_invalid_retry_warns_without_repeating_the_menu_or_hidden_aliases(self):
@@ -209,7 +209,7 @@ class KeyboardPromptTests(unittest.TestCase):
         for answer, expected in (("Skip step", "skip"), ("", "confirm"), ("banana", "invalid")):
             with self.subTest(answer=answer):
                 process = self.start('with ui.control_input("Resume fixture",("yes","no","skip"),default="no",escape="no") as control:\n'
-                    ' value=control.read()\nprint("ACTION",d.Runner._pause_choice(value),flush=True)', mode="line")
+                    ' value=control.read() or control.panel.default\nprint("ACTION",d.Runner._pause_choice(value),flush=True)', mode="line")
                 process.wait("Resume fixture [No]: ")
                 self.assertIn("Skip step [s]", process.text)
                 process.send(answer + "\n")

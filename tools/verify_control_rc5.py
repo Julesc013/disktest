@@ -304,8 +304,10 @@ def frame_witnesses(role, viewport, prefix, kind, observations, plain=False, tex
         witnesses(('Native worker: PID %s / group %s; same-session' % (observations['pid'], observations['pgid']),
                    'Freshness: last native output', 'Deadline:', 'active time remaining; confirmed pauses excluded',
                    'Recording: debug; writer PID', 'acknowledged event', 'synchronized event',
-                   'Arrows/Tab: focus | Enter: select | Esc: No', 'Yes [y] | > No [n] <',
-                   'Resume this run [No]:'))
+                   * (('Arrows/Tab: focus | Enter: select | Esc: stay here', '> Yes [y] < | No [n]',
+                        'Resume this run [Yes]:') if 'Resume this run [Yes]:' in preceding else
+                       ('Arrows/Tab: focus | Enter: select | Esc: No', 'Yes [y] | > No [n] <',
+                        'Resume this run [No]:'))))
         if role in ('paused', 'quit'):
             witnesses(('Worker state: paused.', 'Userspace suspended; queued I/O may still complete.',
                        'Suspending userspace does not cancel queued I/O or prove persistence.'))
@@ -571,14 +573,17 @@ def verify_extra_events(raw, kind):
         for index, (shown, chosen) in enumerate(zip(presented, resolved), 1):
             quit_prompt = shown.get('label') == 'Quit this run?'
             schema = shown.get('control_schema', 1)
-            actions = ['yes', 'no'] if quit_prompt else ['yes', 'no', 'skip'] + (['details'] if schema == 2 else [])
-            meanings = ('quit','review') if quit_prompt else ('confirm','resume','skip') + (('details',) if schema == 2 else ())
-            if schema == 3 and not quit_prompt:
+            actions = ['yes', 'no'] if quit_prompt else ['yes', 'no', 'skip'] + (['details'] if schema in (2, 4) else [])
+            meanings = ('quit','review') if quit_prompt else ('confirm','resume','skip') + (('details',) if schema in (2, 4) else ())
+            if schema in (3, 5) and not quit_prompt:
                 actions = ["yes", "no", "finish", "cycle", "details"]
                 meanings = ("confirm", "resume", "finish", "cycle", "details")
-            require(type(schema) is int and schema in (1, 2, 3) and
+            if schema in (4, 5) and not quit_prompt:
+                meanings += ("review",)
+            expected_default, expected_escape = ("yes", "stay") if schema in (4, 5) and not quit_prompt else ("no", "no")
+            require(type(schema) is int and schema in (1, 2, 3, 4, 5) and
                     type(chosen.get('control_schema', 1)) is int and chosen.get('control_schema', 1) == schema and
-                    schema == presented[0].get('control_schema', 1) and shown.get('default') == shown.get('escape') == 'no' and
+                    schema == presented[0].get('control_schema', 1) and shown.get('default') == expected_default and shown.get('escape') == expected_escape and
                     shown.get('attempt') == chosen.get('attempt') == index and
                     shown.get('decision_id') == chosen.get('decision_id') and
                     shown.get('input_generation') == chosen.get('input_generation') and
@@ -664,20 +669,21 @@ def extra_frame_witness(kind, role, viewport, prefix, text_only=False):
     def normalize(raw):
         return ' '.join(re.sub(r'\x1b\[[0-?]*[ -/]*[@-~]', '', raw.decode('utf-8')).split())
     visible, raw = normalize(viewport), normalize(prefix)
+    resume = 'Resume this run [Yes]' if 'Resume this run [Yes]' in raw else 'Resume this run [No]'
     frames = {
         'stage': ('Stage complete: baseline','Next action [Continue]'),
         'back': ('Already completed work cannot be undone','existing plan only.','Stage complete: baseline'),
         'resumed': ('Stage complete: short','Next action [Continue]'),
         'rejected': ('Redirect','DISKTEST ERROR'),
-        'paused': ('Worker state: paused.','Task states: T=','Resume this run [No]'),
+        'paused': ('Worker state: paused.','Task states: T=',resume),
         'held': ('Worker state: kernel-blocked.','Task states: D=','Modelled kernel-blocked observation'),
-        'review': ('No returns to Resume; no work restarts.','Resume this run [No]'),
+        'review': ('No returns to Resume; no work restarts.',resume),
         'stopped': ('Cancel requested','partial work is not a pass.'),
         'skipped': ('Skip requested','partial work is not a pass.'),
         'deadline': ('Command deadline exceeded','not claiming quiescence.'),
         'failed': ('AUDIT OUTPUT FAILED:',),
         'settled': ('Evidence incomplete','requested log or display could not be finalized'),
-        'firmware': ('Modelled autonomous self-test','synthetic fixture','Firmware activity continues.','Resume this run [No]'),
+        'firmware': ('Modelled autonomous self-test','synthetic fixture','Firmware activity continues.',resume),
         'choice': ('Async initialization was rejected.','same read-only range','Try this recovery route [No]'),
         'remedy': ('read-only range with psync/depth 1','no writes are added.'),
         'strict': ('Strict read-engine selection','synchronous fallback is not authorized','failed range remains uncredited.'),

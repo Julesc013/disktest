@@ -781,7 +781,7 @@ class Runner:
         else:
             self.ui.field('Activity', self.operation_label or 'Current command')
         if surface is None:
-            self.ui.field('State', state)
+            self.ui.field('State', state + '; ownership retained')
         else:
             self.ui.field('State', 'Paused between commands' if state == 'completed' else state)
         self._pause_status(snapshot, compact=True, command=command)
@@ -831,7 +831,8 @@ class Runner:
             choices = ('yes', 'no', 'skip')
         else:
             choices = self._pause_actions()
-        panel = self.ui.panel('Quit this run?' if quitting else 'Resume this run', choices, 'no', 'no')
+        panel = self.ui.panel('Quit this run?' if quitting else 'Resume this run', choices,
+                              'no' if quitting else 'yes', 'no' if quitting else 'stay')
         if control is not None:
             control.reset(panel.label, panel.actions, panel.default, panel.escape)
         else:
@@ -841,16 +842,16 @@ class Runner:
     @staticmethod
     def _pause_choice(choice, quitting=False):
         if choice == '\x1b':
-            choice = 'no'
+            return 'review'
         if quitting:
             if choice in ('y', 'yes'):
                 return 'quit'
             if choice in ('', 'n', 'no', 'b', 'back'):
                 return 'review'
             return 'invalid'
-        if choice in ('y', 'yes', 'r', 'resume'):
+        if choice in ('', 'y', 'yes', 'r', 'resume'):
             return 'resume'
-        if choice in ('', 'n', 'no', 'c', 'cancel', 'q', 'quit', 'stop', 'exit'):
+        if choice in ('n', 'no', 'c', 'cancel', 'q', 'quit', 'stop', 'exit'):
             return 'confirm'
         if choice in ('d', 'details'):
             return 'details'
@@ -896,7 +897,7 @@ class Runner:
             selector.register(fd, selectors.EVENT_READ)
             self.state = 'waiting' if autonomous else 'paused'
             self._pause_display(self.state, autonomous=autonomous, controls=False)
-            control = self.ui.control_input('Resume this run', self._pause_actions(), default='no', escape='no', fd=fd, trace_owner='runner-control')
+            control = self.ui.control_input('Resume this run', self._pause_actions(), default='yes', escape='stay', fd=fd, trace_owner='runner-control')
             quitting = False
             while True:
                 now = time.monotonic()
@@ -937,7 +938,7 @@ class Runner:
                     if answer is not None:
                         answers.append(answer)
                 for answer in answers[:1]:
-                    choice = answer.strip().lower()
+                    choice = answer.strip().lower() or control.panel.default
                     self.ui.record('Pause action%s: %s\n' % (' (quit confirmation)' if quitting else '', text_formatting.safe_text(choice) or 'no'))
                     action = self._control_action(choice, quitting)
                     if action in ('resume', 'finish', 'cycle'):
@@ -1278,8 +1279,9 @@ class Runner:
 
         def choose_pause_action(choice):
             nonlocal menu, quitting, stdin_registered, menu_quiet, control
-            self.ui.record('Pause action%s: %s\n' % (' (quit confirmation)' if quitting else '', text_formatting.safe_text(choice) or 'no'))
-            action = self._control_action(choice.strip().lower(), quitting)
+            choice = choice.strip().lower() or control.panel.default
+            self.ui.record('Pause action%s: %s\n' % (' (quit confirmation)' if quitting else '', text_formatting.safe_text(choice)))
+            action = self._control_action(choice, quitting)
             if action in ('resume', 'finish', 'cycle'):
                 try:
                     if self.resume_check:
@@ -1582,7 +1584,7 @@ class Runner:
                             progress = text_formatting.progress_text(progress_measurement[0], progress_total) if progress_measurement else 'No completed byte count reported; ETA unknown.'
                             self._pause_display(self.state, shlex.join(argv), progress, now - started, controls=False,
                                                 snapshot=status_snapshot(now, group_states, group_observed))
-                            control = self.ui.control_input('Resume this run', self._pause_actions(), default='no', escape='no', fd=stdin_fd, trace_owner='runner-control')
+                            control = self.ui.control_input('Resume this run', self._pause_actions(), default='yes', escape='stay', fd=stdin_fd, trace_owner='runner-control')
                         else:
                             self.ui.text('Still paused.' if self.state == 'paused' else
                                          'Control remains open; refreshing observed status.')
@@ -1708,11 +1710,15 @@ class Runner:
                     observed = group_states if group_observed else process_supervision.owned_group_states(proc.pid)
                     snapshot = status_snapshot(now, observed, True)
                     self.ui.event('command.status', snapshot, 'debug', provenance.command_id)
-                    name = Path(argv[0]).name
-                    full_status = self._heartbeat_text(snapshot, name)
-                    self.ui._refresh_terminal()
-                    self.ui.heartbeat(full_status, display_text=self._heartbeat_display(snapshot, name, self.ui.width - 1)
-                                      if self.ui.live else None, transfer_quiet=self.heartbeat)
+                    if not menu:
+                        # Interactive controls own the terminal while open.
+                        # The canonical command.status still records every
+                        # due observation, including paused and blocked tasks.
+                        name = Path(argv[0]).name
+                        full_status = self._heartbeat_text(snapshot, name)
+                        self.ui._refresh_terminal()
+                        self.ui.heartbeat(full_status, display_text=self._heartbeat_display(snapshot, name, self.ui.width - 1)
+                                          if self.ui.live else None, transfer_quiet=self.heartbeat)
                     last_heartbeat = now
             code = proc.wait()
         except BaseException as exc:

@@ -136,7 +136,7 @@ class InterruptPTYTests(unittest.TestCase):
         end=time.monotonic()+3
         while not s.counter.exists() and time.monotonic()<end: s.drain(.02)
         self.assertTrue(s.counter.exists())
-        s.interrupt();s.wait('Resume this run');s.wait('> No [n] <');s.answer('r');result=s.result()
+        s.interrupt();s.wait('Resume this run');s.wait('> Yes [y] <');s.answer('r');result=s.result()
         self.assertFalse(result['interrupted'])
 
     def test_metadata_pause_allows_command_to_finish_then_holds_result(self):

@@ -277,7 +277,11 @@ class ControlInput:
         self.text, self.cursor = '', 0
         keys = [action.key for action in self.panel.actions]
         if self.trace_owner == 'runner-control' and 'details' in keys:
-            self.control_schema = 3 if "finish" in keys else 2
+            # Preserve the older recorded generations when verifying old
+            # captures; the revised initial Resume and Escape contract has
+            # its own schema, including the subsequent Quit confirmation.
+            self.control_schema = ((5 if "finish" in keys else 4) if default == "yes" else
+                                   (3 if "finish" in keys else 2))
         self.focus = keys.index(default) if default in keys else 0
         self.notice = ''
         self.ui._input_generation += 1

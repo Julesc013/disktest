@@ -180,11 +180,11 @@ class DebugControlFinishing(unittest.TestCase):
         self.wait_worker_bytes(session)
         session.interrupt()
         at = session.wait('Worker state: paused.')
-        at = session.wait('Resume this run [No]:', after=at)
-        session.answer('')
+        at = session.wait('Resume this run [Yes]:', after=at)
+        session.answer('no')
         at = session.wait('Quit this run? [No]:', after=at)
         session.answer('')
-        at = session.wait('Resume this run [No]:', after=at)
+        at = session.wait('Resume this run [Yes]:', after=at)
         session.answer('no')
         at = session.wait('Quit this run? [No]:', after=at)
         session.answer('yes')
@@ -211,7 +211,7 @@ class DebugControlFinishing(unittest.TestCase):
                 elif defect == 'wrong-cause':
                     next(r['payload'] for r in changed if r['kind']=='fixture.later-held')['reason'] = 'unknown'
                 elif defect == 'unsafe-default':
-                    next(r['payload'] for r in changed if r['kind']=='dialogue.presented' and r['payload'].get('owner')=='runner-control')['default']='yes'
+                    next(r['payload'] for r in changed if r['kind']=='dialogue.presented' and r['payload'].get('owner')=='runner-control')['default']='no'
                 elif defect == 'stale-generation':
                     next(r['payload'] for r in changed if r['kind']=='dialogue.resolved' and r['payload'].get('owner')=='runner-control')['input_generation']=0
                 else:
@@ -223,7 +223,7 @@ class DebugControlFinishing(unittest.TestCase):
 
     def test_actual_firmware_model_is_visible_on_separate_human_control(self):
         session = self.session(BASE + ('--control-terminal',), fixture_source=worker_source('firmware'))
-        at = session.wait('Resume this run [No]:')
+        at = session.wait('Resume this run [Yes]:')
         self.assertIn('Modelled autonomous self-test', strip_ansi(session.buffer))
         self.assertIn('Firmware activity continues.', strip_ansi(session.buffer))
         session.answer('no')

@@ -55,6 +55,8 @@ class EffectReview:
         self.pins = {}
         self.legacy_endpoints = {}
         self.stage_commands = {}
+        self.stage_command_settled = {}
+        self.cleanup_scope = None
         self.pending = {}
         self.writes = {}
         self.barriers = {}
@@ -153,6 +155,11 @@ class EffectReview:
             self._require_endpoint(step, argv, epoch)
         if step in ("short", "long", "prepare", "teardown", "filesystem", "remove"):
             self.stage_commands[key] = (step, epoch, argv, self.sequence)
+        if (step == "teardown" and argv[:2] == ["wipefs", "--all"]
+                and self.binding_mode in ("named", "pinned-v1")
+                and argv[-1] == self._endpoint("scratch")):
+            # Remember the measured scope before releasing the child pin.
+            self.cleanup_scope = (self._endpoint("scratch"), self._endpoint("parent"))
         if kind != "observe" or argv[0] in ("dd", "fio"):
             self.operations[key] = (step, argv, epoch, self.sequence, set())
         if kind == "observe":
@@ -173,6 +180,8 @@ class EffectReview:
             self.sequence += 1
             if key in self.barriers:
                 self.barriers[key][3] = self.sequence
+            if key in self.stage_commands:
+                self.stage_command_settled[key] = self.sequence
         effect = self.pending.get(key)
         if effect is None:
             return
@@ -346,15 +355,18 @@ class EffectReview:
                 raise runtime_errors.CheckError("Historical filesystem proof is incomplete")
             completion_checks.validate_barrier_commands(commands[1:3], details, self.protocol)
         if step == "teardown":
-            positions = [self.stage_commands[key][3] for key in sources]
+            positions = [(self.stage_commands[key][3], self.stage_command_settled.get(key)) for key in sources]
             paired = details == {"children": [], "signatures": [], "topology": "paired-parent-view"}
             if ((not paired and details != {"children": [], "signatures": []})
-                    or positions != sorted(positions) or not self.child):
+                    or not self.child or any(end is None or start >= end for start, end in positions)
+                    or any(prior[1] >= later[0] for prior, later in zip(positions, positions[1:]))):
                 raise runtime_errors.CheckError("Historical cleanup lacks ordered receipts or observed scratch topology")
             # The scratch descriptor is released before the parent wipe, but
             # its actual wipe was independently role-checked when admitted.
-            child = self.child["path"] if self.binding_mode == "named" else None
-            parent = self._endpoint("parent") if self.binding_mode in ("named", "pinned-v1") else None
+            if self.binding_mode in ("named", "pinned-v1") and not self.cleanup_scope:
+                raise runtime_errors.CheckError("Historical cleanup lacks its admitted scratch wipe binding")
+            child, parent = self.cleanup_scope or (self.legacy_endpoints.get("scratch"),
+                                                  self.legacy_endpoints.get("parent"))
             completion_checks.validate_cleanup_commands(commands, self.protocol, child, parent, paired)
 
     def stage(self, payload, successful):
@@ -412,6 +424,8 @@ class EffectReview:
                     and row["effect"] in ("metadata", "device-state")):
                 self._retire(key)
         self.stage_commands.clear()
+        self.stage_command_settled.clear()
+        self.cleanup_scope = None
         self.operations = {key: op for key, op in self.operations.items() if key in self.pending}
         self.barriers.clear()
         self.persisted = None

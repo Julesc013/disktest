@@ -36,8 +36,9 @@ class CleanupProof(unittest.TestCase):
             protocol=self.target.protocol, sg=self.target.sg, logical=self.target.logical,
             size=self.target.size), "named")
         reader.child = self.flow.child
-        reader.stage_commands = {str(i): ("teardown", 1, row.argv, i)
-                                 for i, row in enumerate(self.receipts)}
+        for i, row in enumerate(self.receipts):
+            reader.intent(str(i), "teardown", row.argv, 1)
+            reader.advance(str(i), "settled", {"actor_state": "terminated"})
         ids = [str(next(i for i, source in enumerate(self.receipts) if source is row)) for row in rows]
         reader._stage_sources("teardown", ids, set(ids), self.details)
 

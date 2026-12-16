@@ -2,11 +2,26 @@
 import unittest
 from unittest.mock import patch
 
-from disktest import completion_checks, execution_flow, pending_work, reporting, runtime_errors, simulation
+from disktest import completion_checks, execution_flow, pending_work, plan_model, reporting, runtime_errors, simulation
+from support.invocation import invoke
 from support.workflow import environment
 
 
 class Workflow(unittest.TestCase):
+    def test_show_only_compiles_the_visible_commands_once(self):
+        for scenario in ("sata-hdd", "emc-520"):
+            with self.subTest(scenario=scenario), patch.object(
+                    plan_model, "command_plan", wraps=plan_model.command_plan) as commands, patch.object(
+                    plan_model, "approve_plan", side_effect=AssertionError("A preview cannot approve work")):
+                status, output, prompts, runners = invoke([
+                    "--simulate", scenario, "--plan-only", "--no-preferences", "--no-log", "--color", "never"])
+                self.assertEqual(status, 0)
+                self.assertIn("Command detail - review before starting", output)
+                self.assertIn("PLAN ONLY: no test", output)
+                self.assertEqual(prompts, [])
+                self.assertFalse(runners[0].payload_mutations)
+                self.assertEqual(commands.call_count, 1)
+
     def run_order(self, problem="", **settings):
         class FailedCheck(simulation.SimRunner):
             checks = 0

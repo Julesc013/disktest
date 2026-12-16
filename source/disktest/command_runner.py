@@ -766,7 +766,7 @@ class Runner:
             self.ui.say('$ ' + command, minimum='verbose' if compact else 'concise')
 
     @_control_output
-    def _pause_display(self, state, command='', progress='', elapsed=0.0, autonomous=False, controls=True, snapshot=None):
+    def _pause_display(self, state, command='', progress='', elapsed=0.0, autonomous=False, controls=True, snapshot=None, surface_skip=False):
         if snapshot is not None:
             state = snapshot['state']
         surface = self.surface_session
@@ -797,19 +797,37 @@ class Runner:
             self.ui.text('Suspending userspace does not cancel queued I/O or prove persistence.')
         else:
             self.ui.text('This command finishes at its safe boundary; no next command starts while this menu is open.')
+        if surface is not None and not surface_skip:
+            self.ui.text('Skip step unavailable at this required helper or safety boundary.', role='secondary')
         if controls:
-            self._pause_controls()
+            self._pause_controls(surface_skip=surface_skip)
 
-    def _pause_actions(self):
-        return (("yes", "no", "finish", "cycle", "details") if self.surface_session is not None else
-                ("yes", "no", "skip", "details"))
+    def _surface_skip_eligible(self, argv):
+        # Only the principal reviewed transfer, never a persistence barrier,
+        # observation, local remedy write during read, or unrelated worker.
+        from . import surface_recovery
+        session = self.surface_session
+        if self.pause_mode != 'worker' or session is None or session.device is None or session.interval is None:
+            return False
+        scope = surface_recovery.checked_extent(argv, session.device.logical)
+        start, count = session.interval
+        return bool(scope and scope.mode == session.progress.stage and
+                    start <= scope.offset < scope.offset + scope.length <= start + count)
 
-    def _control_action(self, choice, quitting):
+    def _pause_actions(self, surface_skip=False):
+        if self.surface_session is not None:
+            return ("yes", "no") + (("skip",) if surface_skip else ()) + ("finish", "cycle", "details")
+        return ("yes", "no", "skip", "details")
+
+    def _control_action(self, choice, quitting, surface_skip=False):
+        if quitting == 'skip':
+            action = self._pause_choice(choice, True)
+            return ('skip' if surface_skip else 'invalid') if action == 'quit' else action
         if not quitting and self.surface_session is not None:
             if choice in ("f", "finish"):
                 return "finish"
             if choice in ("s", "skip"):
-                return "invalid"
+                return "skip-confirm" if surface_skip else "invalid"
             if choice in ("e", "cycle"):
                 return "cycle"
         return self._pause_choice(choice, quitting)
@@ -823,8 +841,12 @@ class Runner:
                                                   accepted_control=action), "debug")
 
     @_control_output
-    def _pause_controls(self, quitting=False, control=None):
-        if quitting:
+    def _pause_controls(self, quitting=False, control=None, surface_skip=False):
+        if quitting == 'skip':
+            self.ui.text('Skip ' + self.operation_label + ': its outstanding required evidence stays missing. '
+                         'Only this owned step is stopped or omitted; completed evidence is retained. '
+                         'No returns to the pause menu.', role='warning')
+        elif quitting:
             self.ui.text('No returns to Resume; no work restarts.', role='secondary')
         else:
             self.ui.text('Ctrl+C keeps these controls open.', role='secondary')
@@ -833,8 +855,9 @@ class Runner:
         elif control is None and getattr(self, 'surface_session', None) is None:
             choices = ('yes', 'no', 'skip')
         else:
-            choices = self._pause_actions()
-        panel = self.ui.panel('Quit this run?' if quitting else 'Resume this run', choices,
+            choices = self._pause_actions(surface_skip)
+        label = 'Skip this step?' if quitting == 'skip' else 'Quit this run?' if quitting else 'Resume this run'
+        panel = self.ui.panel(label, choices,
                               'no' if quitting else 'yes', 'no' if quitting else 'stay')
         if control is not None:
             control.reset(panel.label, panel.actions, panel.default, panel.escape)
@@ -865,7 +888,7 @@ class Runner:
             return self.tick_due[1](now)
         return now - last_check >= self.tick_interval
 
-    def pause_point(self, label='', autonomous=False):
+    def pause_point(self, label='', autonomous=False, *, surface_skip=False):
         """Interactive hold at an existing safe boundary, e.g. a firmware wait.
 
         Consume a deferred request in ordinary code, never a signal handler. SIGTERM,
@@ -899,8 +922,8 @@ class Runner:
             selector = selectors.DefaultSelector()
             selector.register(fd, selectors.EVENT_READ)
             self.state = 'waiting' if autonomous else 'paused'
-            self._pause_display(self.state, autonomous=autonomous, controls=False)
-            control = self.ui.control_input('Resume this run', self._pause_actions(), default='yes', escape='stay', fd=fd, trace_owner='runner-control')
+            self._pause_display(self.state, autonomous=autonomous, controls=False, surface_skip=surface_skip)
+            control = self.ui.control_input('Resume this run', self._pause_actions(surface_skip), default='yes', escape='stay', fd=fd, trace_owner='runner-control')
             quitting = False
             while True:
                 now = time.monotonic()
@@ -916,8 +939,8 @@ class Runner:
                     pending[0] = False
                     self.ui.text('Still paused.' if self.state == 'paused' else
                                  'Control remains open; refreshing observed status.')
-                    self._pause_display(self.state, elapsed=now - started, autonomous=autonomous, controls=False)
-                    self._pause_controls(quitting, control)
+                    self._pause_display(self.state, elapsed=now - started, autonomous=autonomous, controls=False, surface_skip=surface_skip)
+                    self._pause_controls(quitting, control, surface_skip)
                 answers = []
                 for _key, _event in selector.select(0.25):
                     data = os.read(fd, 4096)
@@ -942,8 +965,8 @@ class Runner:
                         answers.append(answer)
                 for answer in answers[:1]:
                     choice = answer.strip().lower() or control.panel.default
-                    self.ui.record('Pause action%s: %s\n' % (' (quit confirmation)' if quitting else '', text_formatting.safe_text(choice) or 'no'))
-                    action = self._control_action(choice, quitting)
+                    self.ui.record('Pause action%s: %s\n' % (' (skip confirmation)' if quitting == 'skip' else ' (quit confirmation)' if quitting else '', text_formatting.safe_text(choice) or 'no'))
+                    action = self._control_action(choice, quitting, surface_skip)
                     if action in ('resume', 'finish', 'cycle'):
                         try:
                             if self.resume_check:
@@ -966,14 +989,14 @@ class Runner:
                         raise runtime_errors.SkipStep('Operator skipped this step at a safe boundary')
                     if action == 'quit':
                         raise runtime_errors.OperatorQuit('Operator confirmed quit at a safe boundary')
-                    if action in ('confirm', 'review'):
-                        quitting = action == 'confirm'
+                    if action in ('confirm', 'skip-confirm', 'review'):
+                        quitting = 'skip' if action == 'skip-confirm' else action == 'confirm'
                     elif action == 'details':
                         self.ui.subheading('Control details')
                         self._pause_status()
                     else:
                         self.ui.text('Choose a displayed action.', role='warning')
-                    self._pause_controls(quitting, control)
+                    self._pause_controls(quitting, control, surface_skip)
         finally:
             original_error = sys.exc_info()[1]
             close_error = None
@@ -1091,6 +1114,7 @@ class Runner:
         control = None
         stdin_fd = self._interactive_input()
         pause_capable = self.pause_mode == 'worker'
+        surface_skip = self._surface_skip_eligible(argv)
         last_pause_state = ''
         old_handlers = {s: signal.getsignal(s) for s in (signal.SIGINT, signal.SIGTERM, signal.SIGHUP)}
 
@@ -1285,8 +1309,8 @@ class Runner:
         def choose_pause_action(choice):
             nonlocal menu, quitting, stdin_registered, menu_quiet, control
             choice = choice.strip().lower() or control.panel.default
-            self.ui.record('Pause action%s: %s\n' % (' (quit confirmation)' if quitting else '', text_formatting.safe_text(choice)))
-            action = self._control_action(choice, quitting)
+            self.ui.record('Pause action%s: %s\n' % (' (skip confirmation)' if quitting == 'skip' else ' (quit confirmation)' if quitting else '', text_formatting.safe_text(choice)))
+            action = self._control_action(choice, quitting, surface_skip)
             if action in ('resume', 'finish', 'cycle'):
                 try:
                     if self.resume_check:
@@ -1299,7 +1323,7 @@ class Runner:
                     raise
                 if pause_pending or cancel_pending or control_state.CONTROL_MAILBOX.pause_pending:
                     control.resolve_decision(choice, None, 'pause-before-acceptance')
-                    self._pause_controls(quitting, control)
+                    self._pause_controls(quitting, control, surface_skip)
                     return
                 self._accept_resume(control, choice, action)
                 observed_suspension = self.state == 'paused'
@@ -1335,15 +1359,15 @@ class Runner:
             else:
                 control.resolve_decision(choice, None if action == 'invalid' else action,
                                          'invalid-choice' if action == 'invalid' else 'accepted')
-                if action in ('confirm', 'review'):
-                    quitting = action == 'confirm'
+                if action in ('confirm', 'skip-confirm', 'review'):
+                    quitting = 'skip' if action == 'skip-confirm' else action == 'confirm'
                 elif action == 'details':
                     self.ui.subheading('Control details')
                     self._pause_status(status_snapshot(time.monotonic(), group_states, group_observed),
                                        command=shlex.join(argv))
                 else:
                     self.ui.text('Choose a displayed action.', role='warning')
-                self._pause_controls(quitting, control)
+                self._pause_controls(quitting, control, surface_skip)
 
         def check_target():
             nonlocal pause_seconds, pause_pending, cancel_pending
@@ -1516,7 +1540,7 @@ class Runner:
                 control_state.CONTROL_MAILBOX.clear_pause()
                 pause_pending = False
                 ever_paused = True
-                pause_seconds += self.pause_point('Before command launch')
+                pause_seconds += self.pause_point('Before command launch', surface_skip=surface_skip)
                 self.pending_surface_pause = pause_seconds
                 if cancel_pending:
                     raise runtime_errors.SessionStopped(self.stop_reason or 'Stopped before command launch')
@@ -1588,16 +1612,16 @@ class Runner:
                             last_pause_state = self.state
                             progress = text_formatting.progress_text(progress_measurement[0], progress_total) if progress_measurement else 'No completed byte count reported; ETA unknown.'
                             self._pause_display(self.state, shlex.join(argv), progress, now - started, controls=False,
-                                                snapshot=status_snapshot(now, group_states, group_observed))
-                            control = self.ui.control_input('Resume this run', self._pause_actions(), default='yes', escape='stay', fd=stdin_fd, trace_owner='runner-control')
+                                                snapshot=status_snapshot(now, group_states, group_observed), surface_skip=surface_skip)
+                            control = self.ui.control_input('Resume this run', self._pause_actions(surface_skip), default='yes', escape='stay', fd=stdin_fd, trace_owner='runner-control')
                         else:
                             self.ui.text('Still paused.' if self.state == 'paused' else
                                          'Control remains open; refreshing observed status.')
                             progress = (text_formatting.progress_text(progress_measurement[0], progress_total)
                                         if progress_measurement else 'No completed byte count reported; ETA unknown.')
                             self._pause_display(self.state, shlex.join(argv), progress, now - started, controls=False,
-                                                snapshot=status_snapshot(now, group_states, group_observed))
-                            self._pause_controls(quitting, control)
+                                                snapshot=status_snapshot(now, group_states, group_observed), surface_skip=surface_skip)
+                            self._pause_controls(quitting, control, surface_skip)
                 if menu:
                     observe_control_state(now, group_running, group_states)
                     if self.state != last_pause_state:

@@ -446,7 +446,7 @@ def command_plan(device, config, policy, steps=None):
                 row.condition = "Only after deliberate shortening or sampling, including a clean finish before any zero write. All earlier writes must be settled and persisted."
         if step.condition == "host-coverage-incomplete":
             for row in rows:
-                row.condition = "Only if no complete host read, persisted full write or comparison was recorded" + (
+                row.condition = "Only if no complete host read, persisted full write or comparison was recorded and the operator did not Skip the surface step" + (
                     "; " + row.condition if row.condition else "")
         stages.append(command_builders.PlanStage(step.key, step.title, step.mutation, rows))
     return stages
@@ -677,7 +677,7 @@ def operation_states(device, config, policy=None):
         if spec.key == "long" and conditional_long and state == "ON":
             rows[-1].condition = "host-coverage-incomplete"
             rows[-1].title = "Extended self-test if no full host pass completes"
-            rows[-1].reason = "reviewed fallback; omitted after a complete host read, persisted write or comparison"
+            rows[-1].reason = "reviewed fallback; omitted after complete host work or deliberate surface Skip"
     by_key = {row.key: row for row in rows}
     prepare = by_key["prepare"]
     # Cleanup is not an optional independent operation once metadata creation

@@ -280,8 +280,8 @@ class ControlInput:
             # Preserve the older recorded generations when verifying old
             # captures; the revised initial Resume and Escape contract has
             # its own schema, including the subsequent Quit confirmation.
-            self.control_schema = ((5 if "finish" in keys else 4) if default == "yes" else
-                                   (3 if "finish" in keys else 2))
+            self.control_schema = ((6 if "skip" in keys and "finish" in keys else 5 if "finish" in keys else 4)
+                                   if default == "yes" else (3 if "finish" in keys else 2))
         self.focus = keys.index(default) if default in keys else 0
         self.notice = ''
         self.ui._input_generation += 1

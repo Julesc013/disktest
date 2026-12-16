@@ -67,6 +67,7 @@ class Execution:
         self._removal_flushed = False
         self._investigated_windows = set()
         self._stage_terminals = set()
+        self._operator_skipped_surface = False
         self._pending_io = None
         self.policy = plan_model.derive_policy(device, config)
         procedure = plan_model.approved_procedure(config)
@@ -855,7 +856,14 @@ class Execution:
             raise error
         if getattr(result, "skipped", False):
             self.outcome.partial_io_unknown |= workload or mutates
-            self.finding("operator", "Operator skipped an incomplete operation", "unresolved", evidence={"argv": argv, "status": result.returncode})
+            self.finding("operator", "Operator skipped an incomplete operation", "unresolved", evidence=command_contracts.command_evidence(result))
+            causes = set(command_contracts.command_failure_causes(result)) - {"operator", "operator-skip"}
+            if causes or result.cleanup_causes or result.actor_state != "terminated":
+                self.outcome.path_fault |= "path-or-media" in causes
+                error = runtime_errors.CheckError("Operator skip coincided with unresolved command evidence: " +
+                                                  ", ".join(sorted(causes or {"worker settlement"})))
+                error.command_result = result
+                raise error
             raise runtime_errors.SkipStep("Current operation skipped after worker quiescence; incomplete evidence retained")
         if result.interrupted or result.timed_out:
             kind = "stall" if result.stalled else "timeout" if result.timed_out else "operator"
@@ -2808,7 +2816,8 @@ class Execution:
         proved = {key for key in self.outcome.completed if ":" not in key}
         decision = pending_work.select(self.plan, self._stage_terminals, proved, active=self.unsettled(),
             host_pass=self.evidence.completed_host_pass() or self.evidence.deliberate_finish(),
-            tail_needed=self.evidence.needs_tail_sample(), cleanup_only=bool(self.evidence.verification_gap), **state)
+            tail_needed=self.evidence.needs_tail_sample(), cleanup_only=bool(self.evidence.verification_gap),
+            operator_skipped_surface=self._operator_skipped_surface, **state)
         if not self.ui.audit_failed:
             self.ui.event("procedure.selection", dataclasses.asdict(decision), "debug")
         return decision
@@ -3006,6 +3015,13 @@ class Execution:
             self.record_stage_terminal(step, "NOT NEEDED", reason="No eligible settled shortening")
             return None
         if decision.action == "not-needed":
+            if (step.key == "long" and step.condition == "host-coverage-incomplete"
+                    and decision.reasons == ("operator-skipped-surface",) and self._operator_skipped_surface):
+                reason = "Automatic extended fallback not started after deliberate surface Skip; missing host evidence is retained"
+                self.record_stage_terminal(step, "NOT RUN", reason=reason)
+                self.outcome.skipped.append(step.key)
+                self.ui.text(reason, role="warning")
+                return None
             if not (step.key == "long" and step.condition == "host-coverage-incomplete"
                     and (self.evidence.completed_host_pass() or self.evidence.deliberate_finish())):
                 raise runtime_errors.SupervisionError("Unsupported omission of an approved operation")
@@ -3147,12 +3163,14 @@ class Execution:
                 try:
                     accepted = self.attempt(step, stage_started)
                 except runtime_errors.SkipStep as exc:
+                    if step.key in ("read", "zero", "compare"):
+                        self._operator_skipped_surface = True
                     self.outcome.skipped.append(step.key)
                     self.finding("operator", str(exc))
-                    self.record_stage_terminal(step, "SKIPPED", stage_started, str(exc))
-                    active_step = None
                     self.ui.say("Step skipped. Its required evidence remains missing; completed work is retained.", "WARN")
                     if step.key in ("prepare", "teardown", "filesystem"):
+                        self.record_stage_terminal(step, "SKIPPED", stage_started, str(exc))
+                        active_step = None
                         raise runtime_errors.Cancelled("Temporary layout/cleanup was interrupted; later workload is held until its actual state is re-audited")
                     if step.mutation:
                         self.ui.say("The worker has exited. Revalidating and completing device-scoped persistence barriers before any later operation.")
@@ -3161,6 +3179,8 @@ class Execution:
                             raise runtime_errors.IdentityConflict("Scratch partition binding changed after skip; no later mutation is authorized")
                         self.flush(self.part_target() if step.key == "front" else self.target())
                         self.outcome.final_state += "; skipped worker settled with persistence barriers, but incomplete coverage is not credited"
+                    self.record_stage_terminal(step, "SKIPPED", stage_started, str(exc))
+                    active_step = None
                     accepted = False
                 active_step = None
                 self.checkpoint_session()

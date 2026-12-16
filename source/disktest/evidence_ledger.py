@@ -1450,6 +1450,14 @@ class EvidenceLedger:
             transfer_required is True and item in intended_system_pending))
         findings = tuple(item["id"] for item in self.open_findings())
         out = self.outcome
+        skipped_surface = {row.get("key") for row in out.stage_results
+                           if row.get("status") == "SKIPPED" and row.get("attempted") is True
+                           and row.get("key") in ("zero", "read", "compare")}
+        skip_gaps = skipped_surface | ({"compare"} if "zero" in skipped_surface else set())
+        deliberate_skip_only = (bool(skipped_surface) and bool(findings) and not out.failures
+                                and not blocking_notices and not self.verification_gap and self.current_post()
+                                and set(missing) <= skip_gaps
+                                and all(f["category"] == "operator" for f in self.open_findings()))
         dispute = ""
         if out.session_failures or out.internal_errors:
             verdict, disposition = "DISKTEST ERROR — INTERNAL ERROR", "error-incomplete"
@@ -1474,6 +1482,8 @@ class EvidenceLedger:
             disposition = "stop-diagnostics" if transfer_required is True else "error-diagnostics"
         elif out.unsuccessful_firmware:
             verdict, disposition = "HOLD — FIRMWARE RESULT REQUIRES REVIEW", "hold"
+        elif deliberate_skip_only:
+            verdict, disposition = "BLOCKED — OPERATOR SKIPPED SURFACE EVIDENCE", "blocked-requirements"
         elif out.partial_io_unknown and not (missing or blocking_notices or findings):
             verdict, disposition = "HOLD — UNRESOLVED I/O EFFECTS", "hold"
         elif (self.verification_gap and "filesystem" in missing and not out.failures and not out.partial_io_unknown

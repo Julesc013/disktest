@@ -13,7 +13,7 @@ class Decision:
 
 
 def select(plan, settled, proved, *, host_pass=False, tail_needed=False, active=False, fence="",
-           observe_only=False, restricted_to=None, post_current=True, cleanup_only=False):
+           observe_only=False, restricted_to=None, post_current=True, cleanup_only=False, operator_skipped_surface=False):
     """Select one reviewed obligation, keeping settlement separate from proof.
 
     The final observation follows all material operations. Removal needs
@@ -38,6 +38,8 @@ def select(plan, settled, proved, *, host_pass=False, tail_needed=False, active=
             return Decision("blocked", key, ("health evidence restricts work to approved diagnostics",))
         if key == "tail" and step.condition == "settled-shortening" and not tail_needed:
             return Decision("not-needed", key, ("no-settled-shortening",))
+        if key == "long" and step.condition == "host-coverage-incomplete" and operator_skipped_surface:
+            return Decision("not-needed", key, ("operator-skipped-surface",))
         if key == "long" and step.condition and host_pass:
             return Decision("not-needed", key, ("host-coverage-complete",))
         if any(dep in pending for dep in step.depends_on):

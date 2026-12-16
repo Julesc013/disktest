@@ -274,6 +274,32 @@ with patch.object(execution_flow.Execution, 'pending_parent_state', view), patch
                 with self.assertRaisesRegex(job_history.runtime_errors.CheckError, "[Cc]leanup|[Dd]eadline"):
                     self.inspect_prefix(lines)
 
+    def test_scratch_replay_checks_whether_thermal_safeguards_were_enabled(self):
+        import copy
+        import hashlib
+
+        run = self.invoke("--simulate", "nvme-temperature", "--yes", "--job-checked", "--allow-destructive",
+                          "--no-log", "--color", "never", "--max-temperature", "off")
+        self.assertEqual(run.returncode, 0, run.stderr)
+        history, = self.root.rglob("*.job.jsonl")
+        rows = [json.loads(line) for line in history.read_bytes().splitlines()]
+        end = next(i for i, row in enumerate(rows) if row["kind"] == "stage.accepted" and row["payload"]["step"] == "prepare")
+        for setting in ("off", "auto", "75"):
+            with self.subTest(setting=setting):
+                prefix = copy.deepcopy(rows[:end + 1])
+                prefix[0]["payload"]["settings"]["values"]["max_temperature"] = setting
+                previous, encoded = "0" * 64, []
+                for row in prefix:
+                    row.pop("sha256")
+                    row["previous_sha256"] = previous
+                    previous = hashlib.sha256(job_history.canonical(row)).hexdigest()
+                    encoded.append(job_history.canonical(dict(row, sha256=previous)) + b"\n")
+                if setting == "off":
+                    self.assertEqual(self.inspect_prefix(encoded)["unreconciled_effects"], [])
+                else:
+                    with self.assertRaisesRegex(job_history.runtime_errors.CheckError, "Scratch guard.*temperature"):
+                        self.inspect_prefix(encoded)
+
     def test_gpt_deadline_notification_requires_the_settled_writer_and_barriers(self):
         import hashlib
         import os

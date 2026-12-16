@@ -91,7 +91,7 @@ class EffectInspection(unittest.TestCase):
                    and row["payload"]["step"] == "prepare")
         for mutation in ("missing", "legacy", "mixed-legacy", "reordered", "body", "matching-hash-wrong-start",
                          "refresh-unlinked", "refresh-absent", "refresh-other-parent", "refresh-after-proof",
-                         "guard-absent", "guard-health-failed", "guard-open-failed", "guard-hash-altered",
+                         "guard-absent", "guard-health-failed", "guard-open-failed", "guard-hash-altered", "guard-foreign",
                          "writer-absent", "writer-wrong-end"):
             with self.subTest(mutation=mutation):
                 prefix = copy.deepcopy(rows[:end + 1])
@@ -119,14 +119,22 @@ class EffectInspection(unittest.TestCase):
                     sources.remove(guard)
                     prefix = [row for row in prefix if row["payload"].get("command_id") != guard]
                 elif mutation.startswith("guard-"):
-                    status = {"guard-health-failed": 8, "guard-open-failed": 2, "guard-hash-altered": 0}[mutation]
+                    status = {"guard-health-failed": 8, "guard-open-failed": 2}.get(mutation, 0)
                     guard = sources[-2]
+                    altered_digest = "f" * 64
+                    if mutation == "guard-foreign":
+                        body = stage["details"]["health_observation"]
+                        observation = json.loads(body[0])
+                        observation["serial_number"] = "foreign-serial"
+                        body[0] = json.dumps(observation)
+                        raw = json.dumps(dict(zip(("stdout", "stderr"), body)), sort_keys=True, ensure_ascii=False)
+                        altered_digest = hashlib.sha256(raw.encode("utf-8")).hexdigest()
                     for row in prefix:
                         payload = row["payload"]
                         if payload.get("command_id") == guard and row["kind"] in ("observation.terminal", "command.settled"):
                             payload["status"] = status
-                            if mutation == "guard-hash-altered" and row["kind"] == "observation.terminal":
-                                payload["raw_reference"]["sha256"] = "f" * 64
+                            if mutation in ("guard-hash-altered", "guard-foreign") and row["kind"] == "observation.terminal":
+                                payload["raw_reference"]["sha256"] = altered_digest
                 elif mutation.startswith(("refresh-", "writer-")):
                     def operation(argv):
                         return "mkpart" in argv if mutation.startswith("writer-") else argv[0] == "partprobe"
@@ -261,6 +269,57 @@ with patch.object(execution_flow.Execution, 'pending_parent_state', view), patch
                     lines.append(job_history.canonical(dict(original, sha256=previous)) + b"\n")
                 with self.assertRaisesRegex(job_history.runtime_errors.CheckError, "[Cc]leanup|[Dd]eadline"):
                     self.inspect_prefix(lines)
+
+    def test_gpt_deadline_notification_requires_the_settled_writer_and_barriers(self):
+        import hashlib
+        import os
+        from disktest import execution_flow, gpt, simulation
+        from support.gpt_image import image
+        from support.invocation import invoke
+
+        class Delayed(simulation.SimRunner):
+            def command_finished(self, result, provenance):
+                if "mkpart" in result.argv:
+                    result.interrupted = result.timed_out = True
+                    result.returncode, result.stop_kind = -9, "timeout"
+                return super().command_finished(result, provenance)
+
+        def observe(flow, expected):
+            child, = flow.runner.device.children
+            with image(flow.device.size, flow.device.logical, (child.start, child.size)) as table:
+                return gpt.inspect(table.fileno(), flow.device.size, flow.device.logical, expected)
+
+        with patch.dict(os.environ, self.env), patch.object(simulation, "SimRunner", Delayed), \
+                patch.object(execution_flow.Execution, "observe_gpt", observe), \
+                patch("subprocess.Popen", side_effect=AssertionError("Unexpected native command")):
+            status, output, _, _ = invoke(["--simulate", "hpe-hdd", "--no-preferences", "--yes", "--job-checked",
+                                          "--allow-destructive", "--no-log", "--color", "never"])
+        self.assertEqual(status, 0, output[-2000:])
+        job, = self.root.rglob("*.job.jsonl")
+        raw = job.read_bytes().splitlines(keepends=True)
+        rows = [json.loads(line) for line in raw]
+        end = next(i for i, row in enumerate(rows) if row["kind"] == "stage.accepted" and row["payload"]["step"] == "prepare")
+        prefix = rows[:end + 1]
+        self.assertEqual(self.inspect_prefix(raw[:end + 1])["unreconciled_effects"], [])
+        stage = prefix[-1]["payload"]
+        failed = stage["details"]["reconciled_gpt"][0]["failed"]
+        refresh = next(row["payload"]["command_id"] for row in prefix if row["kind"] == "command.intent"
+                       and row["payload"]["argv"][0] == "partprobe")
+        moved = [row for row in prefix if row["payload"].get("command_id") == refresh]
+        prefix = [row for row in prefix if row["payload"].get("command_id") != refresh]
+        cut = next(i for i, row in enumerate(prefix) if row["payload"].get("command_id") == failed)
+        prefix[cut:cut] = moved
+        admitted = set(stage["source_observation_ids"])
+        stage["source_observation_ids"] = [row["payload"]["command_id"] for row in prefix if row["kind"] == "command.intent"
+                                           and row["payload"]["command_id"] in admitted]
+        previous, encoded = "0" * 64, []
+        for sequence, row in enumerate(prefix, start=1):
+            row.pop("sha256")
+            row.update(sequence=sequence, previous_sha256=previous)
+            previous = hashlib.sha256(job_history.canonical(row)).hexdigest()
+            encoded.append(job_history.canonical(dict(row, sha256=previous)) + b"\n")
+        with self.assertRaisesRegex(job_history.runtime_errors.CheckError, "reconciliation notification is out of order"):
+            self.inspect_prefix(encoded)
 
     def test_rehashed_history_cannot_use_another_barrier_or_ordinary_queries(self):
         import hashlib

@@ -1,4 +1,5 @@
 """Independent operation and range completion validation."""
+import json
 import re
 from pathlib import Path
 
@@ -6,6 +7,7 @@ from . import command_builders
 from . import command_contracts
 from . import command_output
 from . import disk_health
+from . import health_observation
 from . import models
 from . import observation_store
 from . import runtime_errors
@@ -278,6 +280,32 @@ def is_scratch_guard(argv, target):
     return argv[:2] == ["smartctl", "--json=o"] and argv[-1] == target.path
 
 
+def scratch_guard_body(details):
+    body = details.get("health_observation")
+    if (not isinstance(body, list) or len(body) != 2 or any(not isinstance(value, str) for value in body)
+            or len(json.dumps(body, ensure_ascii=False).encode("utf-8")) > 128 * 1024):
+        raise runtime_errors.CheckError("Scratch guard lacks its bounded native health evidence")
+    return body
+
+
+def require_scratch_guard(result, target):
+    if result.returncode < 0 or result.returncode & 0x0b:
+        raise runtime_errors.CheckError("Scratch guard reported failed health or could not open the approved drive")
+    if not isinstance(target.identity, (list, tuple)) or len(target.identity) < 3:
+        raise runtime_errors.CheckError("Scratch guard has no recorded target identity")
+    serial, model, wwn = target.identity[:3]
+    bound = models.Device(target.path, model=model, serial=serial, wwn=wwn, protocol=target.protocol,
+                          size=target.size, logical=target.logical, physical=target.physical,
+                          controller=target.controller, nsid=target.nsid, kernel_identity={"model": model})
+    try:
+        report = disk_health.smart_response(result)
+        disk_health.validate_smart_binding(bound, report)
+    except runtime_errors.CheckError as error:
+        raise runtime_errors.CheckError("Scratch guard health evidence could not be bound: " + str(error)) from error
+    if disk_health.absolute_health(health_observation.decode_health(report))[0]:
+        raise runtime_errors.CheckError("Scratch guard health evidence reports an attributable drive failure")
+
+
 def validate_scratch_transition(commands, details, target, parent_endpoint=None):
     """Match writers and notifications to the child observed after settlement."""
     child = details.get("child")
@@ -440,13 +468,16 @@ def validate_stage_completion(key, sources, details, target, cleanup_scope=None)
             raise runtime_errors.CheckError("Firmware completion summary differs from its native result")
     elif key == "prepare":
         validate_scratch_transition(commands, details, target)
-        views = (sources[-3], sources[-1])
+        first_view, guard, final_view = sources[-3:]
+        views = (first_view, final_view)
         if (any(item.returncode for item in sources[:-2] + sources[-1:]) or
                 scratch_view_bodies(details) != [[item.stdout, item.stderr] for item in views]
+                or scratch_guard_body(details) != [guard.stdout, guard.stderr]
                 or any(not item.provenance for item in sources) or any(
                     earlier.provenance.finished_monotonic > later.provenance.started_monotonic
                     for earlier, later in zip(sources, sources[1:]))):
             raise runtime_errors.CheckError("Scratch settlement evidence is incomplete or out of order")
+        require_scratch_guard(guard, target)
         for item in views:
             require_scratch_view(item, target, details["child"])
     elif key == "filesystem":

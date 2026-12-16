@@ -63,12 +63,13 @@ class EffectReview:
         self.stage_command_settled = {}
         self.cleanup_scope = None
         self.accepted_cleanup_parent = None
+        self.accepted_scratch = False
         self.empty_refresh_observations = set()
         self.cleanup_timeouts = set()
         self.cleanup_proofs = {}
         self.cleanup_observation_hashes = {}
         self.scratch_observation_hashes = {}
-        self.scratch_guards = set()
+        self.scratch_guards = {}
         self.pending = {}
         self.writes = {}
         self.barriers = {}
@@ -76,10 +77,11 @@ class EffectReview:
         self.findings = {}
         self.firmware_starts = set()
         self.gpt = {}
+        self.gpt_chronology = {}
         self.persisted = None
         self.sequence = 0
         self.protocol = SimpleNamespace(**{k: target.get(k) for k in
-                                      ("protocol", "controller", "nsid", "sg", "path", "logical", "physical", "size", "major_minor")})
+                                      ("protocol", "controller", "nsid", "sg", "path", "logical", "physical", "size", "major_minor", "identity")})
         self.child = None
 
     def binding(self, kind, payload, step):
@@ -163,6 +165,8 @@ class EffectReview:
     def intent(self, key, step, argv, epoch):
         self.sequence += 1
         kind = _effect(argv)
+        if self.accepted_scratch and step == "prepare" and completion_checks.is_partition_refresh(argv):
+            raise runtime_errors.CheckError("Historical scratch notification followed its accepted stage")
         if self.accepted_cleanup_parent and completion_checks.is_parent_refresh(argv, self.accepted_cleanup_parent):
             raise runtime_errors.CheckError("Historical cleanup notification followed its accepted stage")
         if self.binding_mode in ("named", "pinned-v1"):
@@ -200,7 +204,7 @@ class EffectReview:
             if (stage[0] == "prepare" and completion_checks.is_scratch_guard(argv, self.protocol) and
                     payload.get("complete") is True and payload.get("actor_state") == "terminated" and
                     not payload.get("cleanup_causes") and type(payload.get("status")) is int and payload["status"] >= 0):
-                self.scratch_guards.add(key)
+                self.scratch_guards[key] = (payload["status"], digest)
             if stage[0] == "teardown" and self.cleanup_scope:
                 if completion_checks.is_parent_refresh(argv, self.cleanup_scope[1]) and digest == EMPTY_NATIVE_OUTPUT:
                     self.empty_refresh_observations.add(key)
@@ -212,9 +216,10 @@ class EffectReview:
                 self.barriers[key][3] = self.sequence
             if key in self.stage_commands:
                 self.stage_command_settled[key] = self.sequence
-            if key in self.scratch_guards and (payload.get("actor_state") != "terminated" or any(payload.get(flag) for flag in
+            if key in self.scratch_guards and (payload.get("status") != self.scratch_guards[key][0] or
+                    payload.get("actor_state") != "terminated" or any(payload.get(flag) for flag in
                     ("interrupted", "timed_out", "skipped", "capture_truncated", "stalled", "cleanup_causes"))):
-                self.scratch_guards.discard(key)
+                del self.scratch_guards[key]
             if key in self.empty_refresh_observations:
                 self.empty_refresh_observations.discard(key)
                 if (payload.get("stop_kind") == "timeout" and payload.get("timed_out") is True
@@ -384,6 +389,7 @@ class EffectReview:
             self._barrier_pair(barriers, step, epoch, settled,
                                dict(endpoint=self._endpoint("parent"), parent_endpoint=self._endpoint("parent")))
             self.gpt[key] = proof
+            self.gpt_chronology[key] = self.sequence
 
     def _stage_sources(self, step, sources, successful, details):
         if (not isinstance(sources, list) or not sources or len(set(sources)) != len(sources)
@@ -487,6 +493,21 @@ class EffectReview:
                 if (any(end is None or start >= end for start, end in positions) or
                         any(prior[1] >= later[0] for prior, later in zip(positions, positions[1:]))):
                     raise runtime_errors.CheckError("Historical scratch observations are absent or out of order")
+                out, err = completion_checks.scratch_guard_body(details)
+                status, digest = self.scratch_guards[sources[-2]]
+                raw = json.dumps({"stdout": out, "stderr": err}, sort_keys=True, ensure_ascii=False).encode("utf-8")
+                if digest != hashlib.sha256(raw).hexdigest():
+                    raise runtime_errors.CheckError("Historical scratch guard differs from its raw health receipt")
+                completion_checks.require_scratch_guard(models.CommandResult(commands[-2], status, out, err), self.protocol)
+                for proof, key in zip(details.get("reconciled_gpt", []), recorded):
+                    barriers = proof.get("barriers", [])
+                    barrier_end = (self.stage_command_settled.get(barriers[-1]) if isinstance(barriers, list)
+                                   and len(barriers) == 2 and isinstance(barriers[-1], str) else None)
+                    refresh_start = self.stage_commands[key][3]
+                    refresh_end = self.stage_command_settled[key]
+                    if (barrier_end is None or not barrier_end < refresh_start < refresh_end <=
+                            self.gpt_chronology.get(proof.get("failed"), -1)):
+                        raise runtime_errors.CheckError("Historical scratch reconciliation notification is out of order")
                 bodies = completion_checks.scratch_view_bodies(details)
                 for i, (out, err) in zip((-3, -1), bodies):
                     key, argv = sources[i], commands[i]
@@ -500,6 +521,7 @@ class EffectReview:
                         if name == step and epoch == self.target["epoch"])):
                 raise runtime_errors.CheckError("Historical scratch proof has neither paired views nor the legacy settled refresh")
             self.child = child
+            self.accepted_scratch = True
             for proof in details.get("reconciled_gpt", ()):
                 key = proof.get("failed")
                 if self.gpt.get(key) != proof or not set(proof["barriers"]) <= set(sources):
@@ -511,6 +533,7 @@ class EffectReview:
                     raise runtime_errors.CheckError("GPT proof differs from its child extent")
                 self._retire(key)
                 del self.gpt[key]
+                del self.gpt_chronology[key]
         elif step in ("short", "long"):
             starts = [key for key in sources if key in self.firmware_starts]
             record = details.get("record")

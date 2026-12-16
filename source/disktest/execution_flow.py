@@ -1473,7 +1473,8 @@ class Execution:
         self.partition = children[0]
         self.ui.say("Verified scratch partition %s: offset=%s length=%s" % (self.partition.path, start, size), minimum='verbose')
         self.outcome.final_state = "temporary GPT/partition exists; cleanup not yet verified"
-        details = {"child": child, "kernel_views": [[item.stdout, item.stderr] for item in (first_view, final_view)]}
+        details = {"child": child, "kernel_views": [[item.stdout, item.stderr] for item in (first_view, final_view)],
+                   "health_observation": [guard.stdout, guard.stderr]}
         if recovered:
             details["reconciled_gpt"] = recovered
         self.operation_proof("prepare", "scratch-topology-verified", details)

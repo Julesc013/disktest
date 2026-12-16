@@ -1459,6 +1459,9 @@ class Execution:
         first_view = self.required(view, timeout=30)
         completion_checks.require_scratch_view(first_view, self.evidence.target, child)
         storage_state.validate_scratch_binding(children[0], self.gate().children)
+        guard = self.smart_source(self.probe.last_smart)
+        self.evidence.source(guard, successful=False, since=first_view.provenance.finished_monotonic)
+        self._stage_sources.append(guard)
         recovered = [proof for proof in (label, partition) if proof]
         if recovered:
             final = self.observe_gpt((start, size))
@@ -1466,6 +1469,7 @@ class Execution:
                 raise runtime_errors.IdentityConflict("Scratch table changed after a settled deadline")
         final_view = self.required(view, timeout=30)
         completion_checks.require_scratch_view(final_view, self.evidence.target, child)
+        self.watch_target(force=True)
         self.partition = children[0]
         self.ui.say("Verified scratch partition %s: offset=%s length=%s" % (self.partition.path, start, size), minimum='verbose')
         self.outcome.final_state = "temporary GPT/partition exists; cleanup not yet verified"

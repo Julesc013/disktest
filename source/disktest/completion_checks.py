@@ -172,6 +172,10 @@ def is_parent_refresh(argv, parent):
     return argv in (["partprobe", parent], ["blockdev", "--rereadpt", parent])
 
 
+def is_partition_refresh(argv):
+    return argv[:1] == ["partprobe"] or argv[:2] == ["blockdev", "--rereadpt"]
+
+
 def clean_refresh_timeout(result, parent):
     return bool(result and is_parent_refresh(result.argv, parent) and result.timed_out
                 and result.actor_state == "terminated" and result.stop_kind == "timeout"
@@ -270,6 +274,40 @@ def scratch_view_bodies(details):
     return streams
 
 
+def is_scratch_guard(argv, target):
+    return argv[:2] == ["smartctl", "--json=o"] and argv[-1] == target.path
+
+
+def validate_scratch_transition(commands, details, target, parent_endpoint=None):
+    """Match writers and notifications to the child observed after settlement."""
+    child = details.get("child")
+    if (not isinstance(child, dict) or not child.get("path") or not child.get("major_minor") or
+            type(child.get("start")) is not int or type(child.get("size")) is not int or
+            not 0 <= child["start"] < child["start"] + child["size"] <= target.size):
+        raise runtime_errors.CheckError("Scratch transition has no complete child extent")
+    if len(commands) < 5 or not is_scratch_guard(commands[-2], target):
+        raise runtime_errors.CheckError("Scratch transition lacks its intervening target health observation")
+    notification = commands[-4]
+    parent = parent_endpoint or notification[-1]
+    if ((parent != target.path and not re.fullmatch(r"/proc/self/fd/[0-9]+", parent)) or
+            not is_parent_refresh(notification, parent)):
+        raise runtime_errors.CheckError("Scratch notification does not match the reviewed parent")
+    extent = [child["start"], child["size"]]
+    proofs = details.get("reconciled_gpt", [])
+    if (not isinstance(proofs, list) or any(not isinstance(row, dict) for row in proofs) or
+            [row.get("scratch") for row in proofs] not in ([], [[]], [extent], [[], extent])):
+        raise runtime_errors.CheckError("Scratch transition has inconsistent recovered GPT evidence")
+    recovered = [row["scratch"] for row in proofs]
+    label = ["parted", "--script", parent, "mklabel", "gpt"]
+    create = ["parted", "--script", parent, "unit", "B", "mkpart", "primary", "ext4",
+              str(extent[0]) + "B", str(sum(extent) - 1) + "B"]
+    expected_writers = [argv for argv, geometry in ((label, []), (create, extent)) if geometry not in recovered]
+    recorded_writers = [argv for argv in commands if argv[0] == "parted"]
+    notifications = [argv for argv in commands if is_partition_refresh(argv)]
+    if recorded_writers != expected_writers or notifications != [notification] * (1 + len(proofs)):
+        raise runtime_errors.CheckError("Scratch transition lacks the exact GPT writers and reviewed notifications")
+
+
 def validate_range_completion(kind, start, length, sources, scope, target, step=""):
     """Check native meaning separately from status, range arithmetic and ownership."""
     if any(not isinstance(item, models.CommandResult) for item in sources):
@@ -347,7 +385,7 @@ def validate_stage_completion(key, sources, details, target, cleanup_scope=None)
     if any(not isinstance(item, models.CommandResult) for item in sources):
         raise runtime_errors.CheckError("Stage evidence needs retained command results")
     commands = [item.argv for item in sources]
-    if key not in ("baseline", "post", "short", "long") and any(item.returncode != 0 for item in sources):
+    if key not in ("baseline", "post", "short", "long", "prepare") and any(item.returncode != 0 for item in sources):
         raise runtime_errors.CheckError("An unsuccessful native command cannot complete this stage")
     if key in ("baseline", "post"):
         available, identifier = details.get("health_available"), details.get("health_source_id", "")
@@ -401,26 +439,16 @@ def validate_stage_completion(key, sources, details, target, cleanup_scope=None)
         if details.get("record") != list(record) or details.get("freshness") != freshness:
             raise runtime_errors.CheckError("Firmware completion summary differs from its native result")
     elif key == "prepare":
-        child = details.get("child")
-        creation = next((argv for argv in commands if Path(argv[0]).name == "parted" and "mkpart" in argv), None)
-        label = any(Path(argv[0]).name == "parted" and "mklabel" in argv for argv in commands)
-        proofs = details.get("reconciled_gpt", [])
-        verified_label = any(p["scratch"] == [] for p in proofs)
-        verified_partition = next((p["scratch"] for p in proofs if p["scratch"]), None)
-        if (not isinstance(child, dict) or not (creation or verified_partition) or not (label or verified_label)
-                or bool(creation) == bool(verified_partition) or label == verified_label
-                or type(child.get("start")) is not int or type(child.get("size")) is not int or
-                [child["start"], child["size"]] != (verified_partition if verified_partition else
-                    [int(creation[-2][:-1]), int(creation[-1][:-1]) - int(creation[-2][:-1]) + 1]) or
-                not child.get("path") or not child.get("major_minor")):
-            raise runtime_errors.CheckError("Metadata creation lacks the exact observed scratch topology")
-        if (len(sources) < 3 or scratch_view_bodies(details) != [[item.stdout, item.stderr] for item in sources[-2:]]
+        validate_scratch_transition(commands, details, target)
+        views = (sources[-3], sources[-1])
+        if (any(item.returncode for item in sources[:-2] + sources[-1:]) or
+                scratch_view_bodies(details) != [[item.stdout, item.stderr] for item in views]
                 or any(not item.provenance for item in sources) or any(
                     earlier.provenance.finished_monotonic > later.provenance.started_monotonic
                     for earlier, later in zip(sources, sources[1:]))):
             raise runtime_errors.CheckError("Scratch settlement evidence is incomplete or out of order")
-        for item in sources[-2:]:
-            require_scratch_view(item, target, child)
+        for item in views:
+            require_scratch_view(item, target, details["child"])
     elif key == "filesystem":
         endpoint = details.get("endpoint")
         if (details.get("filesystem") != "ext4" or not isinstance(endpoint, str) or

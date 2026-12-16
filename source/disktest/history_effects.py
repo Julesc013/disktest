@@ -68,6 +68,7 @@ class EffectReview:
         self.cleanup_proofs = {}
         self.cleanup_observation_hashes = {}
         self.scratch_observation_hashes = {}
+        self.scratch_guards = set()
         self.pending = {}
         self.writes = {}
         self.barriers = {}
@@ -196,6 +197,10 @@ class EffectReview:
             digest = raw.get("sha256") if isinstance(raw, dict) else None
             if stage[0] == "prepare" and argv[0] == "lsblk":
                 self.scratch_observation_hashes[key] = digest
+            if (stage[0] == "prepare" and completion_checks.is_scratch_guard(argv, self.protocol) and
+                    payload.get("complete") is True and payload.get("actor_state") == "terminated" and
+                    not payload.get("cleanup_causes") and type(payload.get("status")) is int and payload["status"] >= 0):
+                self.scratch_guards.add(key)
             if stage[0] == "teardown" and self.cleanup_scope:
                 if completion_checks.is_parent_refresh(argv, self.cleanup_scope[1]) and digest == EMPTY_NATIVE_OUTPUT:
                     self.empty_refresh_observations.add(key)
@@ -207,6 +212,9 @@ class EffectReview:
                 self.barriers[key][3] = self.sequence
             if key in self.stage_commands:
                 self.stage_command_settled[key] = self.sequence
+            if key in self.scratch_guards and (payload.get("actor_state") != "terminated" or any(payload.get(flag) for flag in
+                    ("interrupted", "timed_out", "skipped", "capture_truncated", "stalled", "cleanup_causes"))):
+                self.scratch_guards.discard(key)
             if key in self.empty_refresh_observations:
                 self.empty_refresh_observations.discard(key)
                 if (payload.get("stop_kind") == "timeout" and payload.get("timed_out") is True
@@ -381,7 +389,8 @@ class EffectReview:
         if (not isinstance(sources, list) or not sources or len(set(sources)) != len(sources)
                 or any(key not in self.stage_commands or self.stage_commands[key][:2] != (step, self.target["epoch"])
                        for key in sources)):
-            raise runtime_errors.CheckError("Historical stage references absent, repeated or unrelated commands")
+            scope = "scratch stage" if step == "prepare" else "stage"
+            raise runtime_errors.CheckError("Historical %s references absent, repeated or unrelated commands" % scope)
         if step in ("short", "long"):
             queries = [self.stage_commands[key][3] for key in sources
                        if self.stage_commands[key][2][0] == "smartctl"
@@ -391,7 +400,12 @@ class EffectReview:
             if len(starts) != 1 or len(queries) < 2 or not queries[0] < starts[0] < queries[-1]:
                 raise runtime_errors.CheckError("Firmware proof lacks baseline and later target observation")
             return
-        if not set(sources) <= successful:
+        required = set(sources)
+        if step == "prepare" and "kernel_views" in details and len(sources) >= 4:
+            if sources[-2] not in self.scratch_guards:
+                raise runtime_errors.CheckError("Historical scratch stage lacks its settled health observation")
+            required.discard(sources[-2])
+        if not required <= successful:
             raise runtime_errors.CheckError("Metadata proof uses an unsuccessful observation")
         commands = [self.stage_commands[key][2] for key in sources]
         if step == "filesystem":
@@ -461,17 +475,29 @@ class EffectReview:
                 raise runtime_errors.CheckError("Historical scratch topology is incomplete")
             commands = [self.stage_commands[key][2] for key in sources]
             if "kernel_views" in details:
+                parent = self._endpoint("parent")
+                if parent is None:
+                    raise runtime_errors.CheckError("Historical scratch stage has no held parent binding")
+                completion_checks.validate_scratch_transition(commands, details, self.protocol, parent)
+                recorded = [key for key, (name, epoch, argv, _) in self.stage_commands.items()
+                            if name == step and epoch == self.target["epoch"] and completion_checks.is_partition_refresh(argv)]
+                if recorded != [key for key, argv in zip(sources, commands) if completion_checks.is_partition_refresh(argv)]:
+                    raise runtime_errors.CheckError("Historical scratch stage has an unlinked partition notification")
                 positions = [(self.stage_commands[key][3], self.stage_command_settled.get(key)) for key in sources]
-                if (len(sources) < 3 or any(end is None or start >= end for start, end in positions) or
+                if (any(end is None or start >= end for start, end in positions) or
                         any(prior[1] >= later[0] for prior, later in zip(positions, positions[1:]))):
                     raise runtime_errors.CheckError("Historical scratch observations are absent or out of order")
                 bodies = completion_checks.scratch_view_bodies(details)
-                for key, argv, (out, err) in zip(sources[-2:], commands[-2:], bodies):
+                for i, (out, err) in zip((-3, -1), bodies):
+                    key, argv = sources[i], commands[i]
                     raw = json.dumps({"stdout": out, "stderr": err}, sort_keys=True, ensure_ascii=False).encode("utf-8")
                     if self.scratch_observation_hashes.get(key) != hashlib.sha256(raw).hexdigest():
                         raise runtime_errors.CheckError("Historical scratch observation body differs from its raw receipt")
                     completion_checks.require_scratch_view(models.CommandResult(argv, 0, out, err), self.protocol, child)
-            elif ["udevadm", "settle", "--timeout=20"] not in commands:
+            elif (commands[-1] != ["udevadm", "settle", "--timeout=20"] or
+                    any(argv[0] == "lsblk" and len(argv) >= 2 and "START" in argv[-2].split(",")
+                        for name, epoch, argv, _ in self.stage_commands.values()
+                        if name == step and epoch == self.target["epoch"])):
                 raise runtime_errors.CheckError("Historical scratch proof has neither paired views nor the legacy settled refresh")
             self.child = child
             for proof in details.get("reconciled_gpt", ()):
@@ -515,6 +541,7 @@ class EffectReview:
         self.stage_commands.clear()
         self.stage_command_settled.clear()
         self.scratch_observation_hashes.clear()
+        self.scratch_guards.clear()
         self.cleanup_scope = None
         self.operations = {key: op for key, op in self.operations.items() if key in self.pending}
         self.barriers.clear()

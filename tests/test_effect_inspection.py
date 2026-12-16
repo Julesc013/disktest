@@ -89,7 +89,7 @@ class EffectInspection(unittest.TestCase):
         _, _, rows = self.recording()
         end = next(i for i, row in enumerate(rows) if row["kind"] == "stage.accepted"
                    and row["payload"]["step"] == "prepare")
-        for mutation in ("missing", "legacy", "reordered", "body", "matching-hash-wrong-start",
+        for mutation in ("missing", "legacy", "mixed-legacy", "reordered", "body", "matching-hash-wrong-start",
                          "refresh-unlinked", "refresh-absent", "refresh-other-parent", "guard-absent",
                          "writer-absent", "writer-wrong-end"):
             with self.subTest(mutation=mutation):
@@ -99,16 +99,23 @@ class EffectInspection(unittest.TestCase):
                 bodies = stage["details"]["kernel_views"]
                 if mutation == "missing":
                     sources.pop()
-                elif mutation == "legacy":
+                elif mutation in ("legacy", "mixed-legacy"):
                     del stage["details"]["kernel_views"]
+                    if mutation == "mixed-legacy":
+                        for row in prefix:
+                            payload = row["payload"]
+                            if payload.get("command_id") == sources[-1] and "argv" in payload:
+                                payload["argv"] = ["udevadm", "settle", "--timeout=20"]
+                        sources.remove(sources[-2])
                 elif mutation == "reordered":
-                    sources[-2:] = sources[-2:][::-1]
+                    sources[-3], sources[-1] = sources[-1], sources[-3]
                     bodies.reverse()
                 elif mutation == "guard-absent":
                     intents = [row["payload"] for row in prefix if row["kind"] == "command.intent"]
-                    first = next(i for i, row in enumerate(intents) if row["command_id"] == sources[-2])
+                    first = next(i for i, row in enumerate(intents) if row["command_id"] == sources[-3])
                     final = next(i for i, row in enumerate(intents) if row["command_id"] == sources[-1])
                     guard, = [row["command_id"] for row in intents[first + 1:final] if row["argv"][0] == "smartctl"]
+                    sources.remove(guard)
                     prefix = [row for row in prefix if row["payload"].get("command_id") != guard]
                 elif mutation.startswith(("refresh-", "writer-")):
                     def operation(argv):

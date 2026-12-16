@@ -45,3 +45,28 @@ class PauseDefault(unittest.TestCase):
         self.assertEqual(worker.text.count("Resume this run"), before)
         worker.answer("yes")
         self.assertEqual(worker.result()["returncode"], 0)
+
+    def test_target_bound_non_surface_worker_cannot_accept_skip(self):
+        for input_mode in ("auto", "line"):
+            with self.subTest(input_mode=input_mode):
+                setup = ("r.set_target_context(reference='/dev/SYNTHETIC-NOT-OPENED')\n"
+                         "r.operation_label='Required barrier fixture'\n"
+                         "r.ui.input_mode=%r" % input_mode)
+                worker = PtySession(self, mode="boundary", duration=20, timeout=25,
+                                    setup=setup, lock=True, controlled_release=True)
+                self.addCleanup(worker.close)
+                pid = worker.ready()
+                worker.interrupt()
+                worker.wait("Resume this run [Yes]")
+                self.assertNotIn("Skip step [s]", worker.text)
+                worker.answer("skip")
+                worker.wait("Choose a displayed action.")
+                worker.wait("Resume this run [Yes]", after="Choose a displayed action.")
+                worker.wait_for_counter_advance()
+                worker.answer("")
+                worker.wait("RESUME_CHECK_OK")
+                worker.release_marker.touch(mode=0o600, exist_ok=False)
+                result = worker.result()
+                self.assertFalse(result["skipped"] or result["interrupted"])
+                self.assertEqual(result["returncode"], 0)
+                self.assertIn("WORKER_DONE %s" % pid, result["stdout"])

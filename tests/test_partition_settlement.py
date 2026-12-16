@@ -81,6 +81,38 @@ class PartitionSettlement(unittest.TestCase):
 class KernelVisibility(unittest.TestCase):
     """Model late child arrival or removal at the inventory boundary, after a successful refresh."""
 
+    def test_unrelated_udev_work_cannot_hold_setup_or_authorise_a_mismatched_view(self):
+        for mismatch in (False, True):
+            with self.subTest(mismatch=mismatch):
+                class Visibility(simulation.SimRunner):
+                    setup_views = 0
+
+                    def command_finished(self, result, provenance):
+                        if result.argv[:2] == ["udevadm", "settle"]:
+                            result.returncode, result.stderr = 1, "Unrelated udev event is still pending"
+                        if result.argv[0] == "lsblk" and self.device.children:
+                            self.setup_views += 1
+                            if mismatch and self.setup_views == 2:
+                                import json
+                                data = json.loads(result.stdout)
+                                data["blockdevices"][0]["children"][0]["start"] += 8
+                                result.stdout = json.dumps(data)
+                        return super().command_finished(result, provenance)
+
+                with mock.patch("subprocess.Popen", side_effect=AssertionError("Unexpected native command")):
+                    out, _, runner, _ = complete("hpe-hdd", Visibility)
+                self.assertFalse(any(argv[0] == "udevadm" for argv in runner.history))
+                self.assertEqual(runner.setup_views, 2)
+                self.assertEqual(sum("mkpart" in argv for argv in runner.history), 1)
+                if mismatch:
+                    self.assertNotIn("prepare", out.completed)
+                    self.assertNotIn("front", out.completed)
+                    self.assertNotIn("filesystem", out.completed)
+                    self.assertFalse(out.disposition.startswith("pass"))
+                else:
+                    self.assertEqual(out.disposition, "pass", out.failures)
+                    self.assertTrue({"prepare", "front", "filesystem", "teardown", "post"} <= set(out.completed))
+
     def run_case(self, stage, mode="", **options):
         from support.workflow import environment
         flow = execution_flow.Execution(*environment("hpe-hdd", **options))

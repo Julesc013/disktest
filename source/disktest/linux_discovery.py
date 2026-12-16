@@ -578,9 +578,11 @@ class Probe:
                             candidate = disk_health.scsi_activity_observation(alternate)
                             observations.append(dataclasses.asdict(candidate))
                             explanation += "; descriptor request: " + candidate.summary
-                            if (usual and 0x10 in self.last_scsi_log_pages and
+                            if (separate and 0x10 in self.last_scsi_log_pages and
                                     disk_health.scsi_zero_pair(observed, candidate)):
-                                # Page support is cached. Evidence is always fresh.
+                                # The health dispute remains unresolved. A bound activity
+                                # question is distinct; the decoder independently guards
+                                # an idle conclusion. Page support is cached, evidence is not.
                                 page = self.runner.run(disk_health.scsi_results_command(activity_target.path),
                                                        timeout=30, display=False, announce=False)
                                 if page.interrupted or page.timed_out or page.returncode < 0:

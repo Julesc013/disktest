@@ -1,6 +1,6 @@
 # DiskTest roadmap
 
-**RC13 development.** Follow the [controller replacement decision](0.9.0/rc13/DESIGN.md) and [acceptance sequence](0.9.0/rc13/ACCEPTANCE.md). RC12 acceptance is suspended.
+**RC13 development.** Follow the [implementation specification](0.9.0/rc13/WORKSHOP-PLAN.md), [active queue](../TODO.md) and [test continuity protocol](0.9.0/rc13/ACCEPTANCE.md#test-continuity). RC12 acceptance is suspended.
 
 DiskTest has one Linux application and one adaptive procedure, delivered as complete source, single-file Python archive and a managed command, with ordinary Python packaging for development. The goal is an auditable, workshop-ready foundation rather than an expanding series of unrelated rewrites. [Current qualification](0.9.0/QUALIFICATION-STATUS.md) · [Support envelope](SUPPORT_MATRIX.md) · [Working checklist](../TODO.md).
 
@@ -26,7 +26,11 @@ Historical planning/failed attempts remain in the [RC5 dossier](0.9.0/rc5/README
 
 ## Incremental architecture work
 
-The RC10 software review used the [replacement order](0.9.0/rc10/README.md#incremental-replacement). The [architecture map](ARCHITECTURE.md#target-layout) assigns one decision path to DiskTest, an independent source root to Adaptive LSBLK and one shared test tree. The [structural cases](0.9.0/rc10/CONTINUATION-VALIDATION.md#structural-acceptance) cover retiring obsolete code, tests and delivery paths. Evaluate breaking changes on their effects on recovery, operator intent and maintainability. Keep the deployed contract visible until the replacement ships.
+**RC13.** Replace competing scheduling, cleanup, diagnostic and presentation decisions in place. Keep the [architecture map](ARCHITECTURE.md#target-layout), existing proof boundaries and independent product sources. Use the [seven units](0.9.0/rc13/WORKSHOP-PLAN.md#first-development-session) and require T13-01 through T13-31 before a supervised candidate. This is the software threshold. The actual field decision follows delivery.
+
+**Next field iteration.** Start with T13-32. Redesign a backend only when named evidence shows a support gap. First reproduce the new failure on the same source and matched controls. Require measured improvement with no hidden lost cases. Consider a clean restart only if the [same independent traces](0.9.0/rc13/DESIGN.md#when-to-abandon-this-implementation) demonstrate that existing boundaries cannot support the required proof. Defer new effects, automated cross-process mutation and additional operating systems.
+
+**Before stable.** Require separate elapsed endurance, named bench, unassisted operator and company acceptance, prior settings and history compatibility, installation and rollback, and the exact stable-source release checks. Stabilise Linux contracts before adding new platforms.
 
 ## First practical qualification
 

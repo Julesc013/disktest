@@ -1,8 +1,10 @@
 # One DiskTest procedure · RC13 engineering decision
 
-**Start the next development session with the [RC12 field review](FIELD-REVIEW.md) and [RC13 implementation order](WORKSHOP-PLAN.md).** Eight approved jobs closed, none qualified. The first new regression to preserve is the second partition refresh timing out after both wipes. Also reproduce the SSD counter change, missing activity query, disappearing progress and pause controls on the same input. The field plan refines the sequence below and leaves all release gates open.
+**Use the [implementation specification](WORKSHOP-PLAN.md) for new work.** The [queue](../../../TODO.md) tracks integration and the [checkpoint](../../WORK_0.9.0.md) gives the first failing fixture. Use the [test map](TRACEABILITY.csv) and [verification protocol](ACCEPTANCE.md) together. RC12 acceptance is suspended. RC13 is unreleased.
 
-[Master design and replacement sequence](DESIGN.md) · [Engineering checks and field evidence](ACCEPTANCE.md) · [Current work log](../../WORK_0.9.0.md)
+[Eight field orders](FIELD-REVIEW.md) · [Controller design history](DESIGN.md) · [Cleanup proof findings](ACCEPTANCE.md#cleanup-proof-challenge)
+
+## Earlier engineering evidence
 
 The [first controller slice](https://github.com/Julesc013/disktest/commit/62d938c4e55f08a8aaaf0c077c8f5f8870fae5cc) has passed two independent, scoped engineering rechecks. The partial corrections during development also generated new failing witnesses. These checks grant no release approval.
 
@@ -10,7 +12,7 @@ The [first controller slice](https://github.com/Julesc013/disktest/commit/62d938
 
 ## Second correction after the full report sweep
 
-**Use the later [9952cb0c runtime](https://github.com/Julesc013/disktest/commit/9952cb0cbbc8b34b972861d846341556c8960020) for further engineering checks.** After the targeted recheck passed, injecting one adverse report at every SMART position in turn uncovered earlier discovery losses on [66140b9e](https://github.com/Julesc013/disktest/commit/66140b9e143f8de7b018676b36dcffa404be2592). Nine of the 80 deliberately adverse jobs passed. That observation supersedes the narrower confidence in the first slice. The corrections now include intake, both partition refreshes and checks before starting an operation. The [expanded test](ACCEPTANCE.md#position-by-position-health-test) is part of the ordinary suite. A test-only observation can falsify the implementation without estimating the frequency on a physical controller.
+**Historical correction at [9952cb0c](https://github.com/Julesc013/disktest/commit/9952cb0cbbc8b34b972861d846341556c8960020).** After the targeted recheck passed, injecting one adverse report at every SMART position in turn uncovered earlier discovery losses on [66140b9e](https://github.com/Julesc013/disktest/commit/66140b9e143f8de7b018676b36dcffa404be2592). Nine of the 80 deliberately adverse jobs passed. That observation supersedes the narrower confidence in the first slice. The corrections now include intake, both partition refreshes and checks before starting an operation. The [expanded test](ACCEPTANCE.md#position-by-position-health-test) is part of the ordinary suite. A test-only observation can falsify the implementation without estimating the frequency on a physical controller.
 
 ## Reasons to change the design
 
@@ -28,6 +30,4 @@ Two independent reviews found these falsifiable defects. Reproduce against the f
 
 ## Scope
 
-Replace the control logic in measurable slices. Retain the operation catalogue, coverage ledger, typed evidence, operator approvals, proof checks and guarded command execution. There is one workflow selector. Evidence from a recheck is just as real as evidence from a command labelled final. Keep the last current observation separately from the cumulative findings. Recheck a settled missing observation under the same authority. Reconcile an uncertain effect before repeating work. Refuse changed identity, a live conflicting actor or missing custody. Re-enter the same outstanding obligation after a bounded recovery. Retain reason, time, evidence and next permitted action whenever completion remains impossible.
-
-The first slice covers the paired observations, lifetime defects, a common attempt boundary and restricted cleanup. Next compare proposed and observed selection traces without dispatch. A green ordinary run cannot close any of these cases. Each needs a failing witness before implementation, independent controls and a replay against the integrated build. Keep the [RC12 evaluation record](../rc12/receipts/publication-08935e5/README.md) immutable.
+The [published RC12 evidence](../rc12/receipts/publication-08935e5/README.md) remains immutable. Reproduce the findings above on the identified source and repeat their controls on current dev. A previous scoped review grants no approval for a successor. Only the active specification and checklist assign future work.

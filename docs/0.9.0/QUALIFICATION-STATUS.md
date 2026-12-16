@@ -1,5 +1,7 @@
 # DiskTest 0.9.0 candidate qualification status
 
+**Active engineering status.** Follow the [RC13 specification](rc13/WORKSHOP-PLAN.md) and [release queue](../../TODO.md). The [cleanup proof challenge](rc13/ACCEPTANCE.md#cleanup-proof-challenge) remains open even though the focused tests passed. [Traceability](rc13/TRACEABILITY.csv) is an index only. The numbered entries below are dated evidence. No earlier approval or plan closes an RC13 case.
+
 ## RC12 field evaluation · 16 December 2026 AEDT
 
 [Eight approved orders closed](rc13/FIELD-REVIEW.md) with three confirmed interruptions, three cleanup deadline errors and two unresolved activity stops. No final health, drive qualification or demonstrated drive failure. RC12 remains unsuitable for sign-off. [RC13 corrective work](rc13/WORKSHOP-PLAN.md) is planned. No hardware or release approval follows.

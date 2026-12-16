@@ -1,8 +1,6 @@
 # DiskTest architecture and maintenance guide
 
-The [RC13 engineering decision](0.9.0/rc13/DESIGN.md) distinguishes current source ownership, the implemented observation and cleanup changes, and the proposed single-controller end state. Its next step is an offline comparison of decision traces.
-
-**Implementation and target design.** This guide describes the current source. The [RC10 specification](0.9.0/rc10/README.md) governs the proposed overhaul. The [execution ownership table](0.9.0/rc10/README.md#one-procedure-and-one-evidence-trail), [baseline reproductions](0.9.0/rc10/CONTINUATION-AUDIT.md#final-health-and-shared-load) and [qualification status](0.9.0/QUALIFICATION-STATUS.md) separate intended changes from verified behaviour.
+**Current code and future changes.** Use the [RC13 implementation specification](0.9.0/rc13/WORKSHOP-PLAN.md#one-executable-procedure) for decisions, [operation contracts](0.9.0/rc13/WORKSHOP-PLAN.md#operation-contracts) for closure and [classification rules](0.9.0/rc13/WORKSHOP-PLAN.md#drive-classification-and-evidence) for the code and data boundary. This document is a source map. Prior design proposals describe their named inputs. [Design history](0.9.0/rc13/DESIGN.md) · [Field failures](0.9.0/rc13/FIELD-REVIEW.md) · [Qualification status](0.9.0/QUALIFICATION-STATUS.md)
 
 This guide describes the authored [DiskTest package](../source/disktest), with [engine.py](../source/disktest/engine.py) as the workflow composition root. It uses searchable class and function names rather than line numbers, so ordinary edits do not invalidate navigation. The [diagnostics guide](DIAGNOSTICS_AND_LIMITS.md) explains what the evidence can establish; this document explains where those decisions happen and how to change them safely.
 
@@ -10,7 +8,7 @@ The application has one parent-owned event/journal and separate settings, observ
 
 **Current delivery boundary.** Run `python3 -I -S -B run.py --version` from the checkout or extracted source ZIP. Run the offline suite using `python3 -B tests/run_suite_08.py --report-json ../suite.json`. The suite and [source inventory](../tools/source_metadata.py) select the DiskTest product explicitly. Use `PYTHONPATH=source:tests:tools:.` for individual developer tests. The historical paths in section 8 describe the audited input.
 
-**RC10 changes to verify.** [Settings](../source/disktest/settings.py) resolves current intent and historical suggestions before planning. [Health observation](../source/disktest/health_observation.py) retains raw evidence and [disk health](../source/disktest/disk_health.py) classifies advisories, restrictions and independent faults. The [selector](0.9.0/rc10/CONTINUATION-PLAN.md#2-proposed-control-flow) chooses eligible work. The ledger independently reconstructs completion and [engine](../source/disktest/engine.py) coordinates the [durable decision](0.9.0/rc10/README.md#durable-evidence-and-one-decision). These are design changes. The [observed conflicts](0.9.0/rc10/CONTINUATION-AUDIT.md#revision-2-baseline) remain in the current source.
+**Replacement boundary.** Retain [the catalogue](../source/disktest/operation_catalog.py), [selector](../source/disktest/pending_work.py), [worker supervisor](../source/disktest/command_runner.py) and proof owners. Compare the current `_execute` and `observe_after_stop` routes to one proposed next action without dispatching it. Start with the [isolated cleanup proof gap](0.9.0/rc13/ACCEPTANCE.md#cleanup-proof-challenge). Only the active checklist assigns work.
 
 ## RC12 review and RC13 design questions
 

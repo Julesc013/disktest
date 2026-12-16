@@ -1,8 +1,56 @@
 # RC13 engineering checks and field evidence
 
-The [RC12 hardware observations](FIELD-REVIEW.md) and [T13-01 through T13-22](WORKSHOP-PLAN.md) extend the engineering checks below. Preserve the first failed trace and independent refusal controls. These new cases are requirements. No RC13 physical result has been recorded.
+The [RC12 hardware observations](FIELD-REVIEW.md) and [T13-01 through T13-32](WORKSHOP-PLAN.md) extend the engineering checks below. Preserve the first failed trace and independent refusal controls. These new cases are requirements. No RC13 physical result has been recorded.
 
 **Development only.** Keep RC12 passes out of sign-off and preserve full logs. No actual drive has been evaluated by these engineering checks. Do not use an eligible FAST as a substitute for required FULL, secure erasure or company acceptance.
+
+## Cleanup proof challenge
+
+**New finding on [44bb5f2d](https://github.com/Julesc013/disktest/tree/44bb5f2d2ba1742fd23b930875481821287b31f1), 16 December 2026 AEDT.** Run `support.workflow.environment("hpe-hdd", surface_action="skip")` through `Execution.execute` with native subprocess launch forbidden. Capture the teardown sources and details at `Execution.operation_proof`. The intact synthetic order reached FAST. Its eleven receipts in order were the child pre-flush pair, child wipe, child persistence pair, parent wipe, parent persistence pair, refresh, queue wait and empty signature inspection.
+
+For each altered list, call [validate_stage_completion](../../../source/disktest/completion_checks.py) with the original empty detail record and also [EffectReview._stage_sources](../../../source/disktest/history_effects.py) with distinct same-epoch command IDs, corresponding arguments in the supplied sequence, and those IDs marked successful. These are isolated predicate probes. They do not test every preceding guard, establish a whole-job false pass or show any incorrect physical action.
+
+| Input to the two checks | Live at baseline | Historical source check at baseline | RC13 requirement |
+| --- | --- | --- | --- |
+| Intact order | Accept | Accept | Accept an independently complete new proof. Preserve old reader semantics. |
+| Remove any single member of the three barrier pairs, one at a time | Accept all six | Accept all six | Reject each gap. |
+| Remove only child wipe or only parent wipe | Accept either | Accept either | Reject either gap when both effects are owed. |
+| Remove both wipes | Reject | Accept | Reject in both paths. |
+| Reverse the whole list | Accept | Accept | Reject wrong chronology even when every command succeeded. |
+| Remove just `partprobe` | Accept | Accept | Require fresh converged observations. A command name alone decides nothing. |
+| Remove just `udevadm` | Reject | Reject | Accept only when the replacement target proof is complete. Test an incomplete twin. |
+| Remove the empty signature inspection | Reject | Reject | Reject absent final disk evidence. |
+
+Reproduce through the public workflow and independent history reader as well. Challenge the actual effect log, including event order, altered endpoints with the same names, wrong parent, generation, barrier type and foreign source IDs. Preserve an earlier guard's rejection if one already protects the integrated path. Keep the existing hard failure test for an unsuccessful teardown. Add a distinct case where only notification failed and complete, later observations resolve it. Test failure after proof, during commit and on reopening. A test that merely changes an expected exception to success is insufficient.
+
+## Test continuity
+
+The [case map](TRACEABILITY.csv) contains work assignments and predecessor examples only. The [RC12 register](../rc12/TRACEABILITY.csv) contains 623 distinct source IDs, with 450 retained, 19 amended and 154 review views. Join by A12 family and retain the R12 rules. Preserve the meaning of review views. Counting them again as new tests would inflate coverage. Keep A12-01 through A12-34 and [their detailed controls](../rc12/ACCEPTANCE.md) including the historical CLI, 80 health injections, S64 screen expectations, recovery and native proof challenges. Keep the published RC12 and audited dev baselines distinct.
+
+Run the read-only index check from the repository root. It uses the existing `test_catalog` without importing the device runtime. It compares method IDs and test-module bytes with the inspected dev baseline. When tests change, provide the prior checkout separately. A Git worktree is one way to obtain it.
+
+```sh
+python3 -B tools/check_rc13_plan.py
+git worktree add --detach ../disktest-before-rc13 44bb5f2d2ba1742fd23b930875481821287b31f1
+python3 -B tools/check_rc13_plan.py --baseline ../disktest-before-rc13
+```
+
+The initial inventory is 2,910 declared methods in 224 DiskTest test modules. The index detects missing predecessor names, changed predecessor inputs, broken identifiers and loss of family links. With the original present it lists changed modules for review. It does not grade assertion strength, check every scenario inside a method, compare support fixtures, execute tests, close an item or replace release assembly. Keep the predecessor fingerprints fixed. If a method must be retired, add an explicit reviewed migration path to this check in the same change. Preserve original ID, successor IDs, full named input set, behavioural difference, old assertion, new independent positive and refusal controls, reason and reviewer. Test that missing mappings, many-to-one loss and stale evidence fail. Do not simply bless a new count or silently rename a method.
+
+### What counts as evidence
+
+1. Bind the input. Record the full base and candidate commits, runtime digest, test, fixture, support, policy, settings, tool and package hashes, schema, interpreter, Linux image, scenario seed, exact reproduction and observation clock. Keep private media and order data outside Git. Compare matched simulated targets using sanitized derivatives.
+2. Predeclare an expected trace independently of the function being changed. Include question, guard, allowed and forbidden launches, exact endpoint, extent, generation, actor settlement, ledger changes, terminal cells and durable decision. Show the first differing event on the original input. A model that calls the implementation to compute expectations is circular.
+3. Run unchanged baseline controls and the candidate on identical inputs. Include controls for removed alternate routes. Add subcase IDs for generated scenarios and a reached-path witness. A passing empty parameter loop cannot stand for coverage. Preserve the full case set, settings, refusals and expected raw facts even when helpers or tests are combined.
+4. For each changed decision make the candidate fail deliberately by restoring one old behaviour in an isolated copy or removing one required observation. Check the specific failure and its matched healthy twin. Repeat with the clean candidate. Preserve the negative result and its cause. Compare command counts, unintended effects and scope, not just the last label.
+5. Keep [suite reporting](../../../tests/run_suite_08.py) and [release assembly](../../../tools/assemble_validation.py) intact. The latter already requires the complete current catalog and rejects skips, expected failures, stale inputs and duplicate results. It cannot infer that a behaviour or subcase disappeared from both the source and new assertions. Add the predecessor comparison and case-level challenge as a separate review. A focused run or unchallenged software pass cannot close a gate.
+6. Record one evidence row per applicable case, variant, environment and build. Include T13 ID, inherited IDs, method and subcase IDs, fixture digest, expected and observed facts, forbidden action counts, first divergence, result, receipt path and digest, reviewer and explicitly untested boundary. Distinguish failed, skipped, unavailable, pending, passed and inapplicable with rationale. Collect once in existing verification artifacts. Link them from the checkpoint. Never duplicate raw logs in Markdown. Changes to the approved input reopen affected checks and require a fresh full frozen-source run.
+
+### Candidate scorecard
+
+Report counts and denominators by class, controller, route and first attempt. Count retries within the original order and later approved orders separately. Record issued, approved, eligible on intake, interrupted, fully qualified, FAST with satisfied minimum, confirmed drive failure, blocked by reason, unresolved, newly discovered software failure and durable close. Freeze eligibility before seeing outcomes and report late losses separately. Include time to a useful diagnosis and the exact next action. Never improve a percentage by filtering out tool faults, declined retries or unobserved health.
+
+Require every eligible clean control to reach its expected decision and every refusal twin to forbid the unsafe action. Any unsupported verdict, dropped adverse observation, duplicate effect, wrong endpoint, unresolved software exception, lost decision, falsely closed proof or orphan actor blocks promotion. Compare the original and candidate distributions of queue, service, observation, deadline escalation and settlement times separately. Report sample counts and maxima with medians. Keep actual hardware and accelerated-clock values separate. A new unsupported path is a documented limit. A regression on a supported path is a defect.
 
 ## Reproduce the software decision
 

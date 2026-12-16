@@ -1,5 +1,32 @@
 # DiskTest 0.9.0 development and crash-recovery checkpoint
 
+## Current handoff · 16 December 2026 AEDT
+
+**RC13 planning only.** The [single forward specification](0.9.0/rc13/WORKSHOP-PLAN.md), [queue](../TODO.md) and [test map](0.9.0/rc13/TRACEABILITY.csv) supersede older work orders. Runtime, policy, installer, tests, CI and release gates are unchanged by this planning update. The offline index check is a development tool. It changes the tool inventory. Regenerate all input-bound evidence before any release decision.
+
+The reviewed base is [44bb5f2d](https://github.com/Julesc013/disktest/tree/44bb5f2d2ba1742fd23b930875481821287b31f1) with [Verify](https://github.com/Julesc013/disktest/actions/runs/49695292820) and [publication preflight](https://github.com/Julesc013/disktest/actions/runs/49695292626) successful. Resume from the actual current dev tip. Inspect current remote SHA, other work, exact diff, runtime and CI again. Never reset to a recorded base. All nine RC13 gate decisions remain open. RC12 is published and unsuitable for sign-off. No candidate, physical run or unattended use follows from this update.
+
+**Evidence at the base.** The [eight RC12 orders](0.9.0/rc13/FIELD-REVIEW.md) had three confirmed quits, three cleanup timeouts and two SSD stops. None reached post. Separate false PASS controls remain required. On Python 3.12.16 the focused command below passed 103 methods without skips. Isolated teardown predicates still accepted either missing wipe and reversed command order. The historical source check also accepted both wipes missing. See the [new proof challenge](0.9.0/rc13/ACCEPTANCE.md#cleanup-proof-challenge) for the scope. No full local suite or physical qualification is claimed.
+
+```sh
+git status --short --branch
+git rev-parse HEAD
+git ls-remote origin refs/heads/dev
+python3 -B tools/check_rc13_plan.py
+PYTHONPATH=source:tests:tools:. python3 -B -m unittest test_rc13_observations test_rc13_procedure test_health_deadline test_controller_pacing test_workshop_boundaries test_rc8_surface_presentation test_rc5_pause_status test_scsi_sense_051
+```
+
+**First recoverable change.** On a fresh work branch from verified dev, extend `tests/test_rc13_procedure.py` and `tests/test_effect_inspection.py` with T13-02, T13-03 and T13-25. Inject the second refresh timeout only after the two successful wipes and barrier pairs. Force the slow path explicitly after the fast path exists. Record the baseline's five completed steps, pending topology and prohibited post. Predeclare exactly one child wipe, one parent wipe, proven cleanup, tail, full read and fresh post on the successful twin. Keep live helper, mixed fault, changed child, new consumer and missing proof as refusals. Commit the first failing evidence on the work branch with exact inputs. No weakening of the existing unsuccessful teardown refusal.
+
+Then capture W13-01 selector traces without dispatch. Start the W13-02 vertical change through planner, admission, execution, ledger, offline replay and result together. Preserve the ninth-query SSD failure, real terminal controls, progress gaps and installer scope before editing their owners. After each integration update the checklist and replace this handoff with the new evidence and first remaining failure. Do not accumulate competing forward plans.
+
+## Previous checkpoints
+
+The following original chronology is retained for traceability and existing deep links. Its instructions and release decisions are historical. [View the previous log on its original input](https://github.com/Julesc013/disktest/blob/44bb5f2d2ba1742fd23b930875481821287b31f1/docs/WORK_0.9.0.md).
+
+<details>
+<summary>Earlier engineering records from RC10 through the first RC13 review</summary>
+
 ## 16 December 2026 AEDT — RC12 field findings and RC13 work order
 
 Read the [field review](0.9.0/rc13/FIELD-REVIEW.md) and [implementation order](0.9.0/rc13/WORKSHOP-PLAN.md). The [development input](https://github.com/Julesc013/disktest/tree/246cfa454448e8de4854a53d96f1e36ea842cbea) passed [23 Verify jobs](https://github.com/Julesc013/disktest/actions/runs/49667987203) and [preflight](https://github.com/Julesc013/disktest/actions/runs/49667987191). Check the exact current dev tip and its own hosted results before implementation. This is a documentation change. No runtime, installer, gate, released asset or physical device was changed.
@@ -281,3 +308,5 @@ Six independent read-only reviewers approved [G1 through G9](0.9.0/rc10/reviewed
 **R10-29/38, T10-49/58, U12.** The [original seven controls](https://github.com/Julesc013/disktest/commit/31b5c0b19ca6cc38519fa4a060edb3819ab5f708) and [backdated plan](https://github.com/Julesc013/disktest/commit/1fd6cd4c2f586b171253a5211b880a6f9888e810) detected invalid duration, worker and status claims. The [elapsed verifier](QUALIFICATION_REPORT.md#repeating-an-elapsed-software-check) now uses first registration and final worker exit. Python 3.12.16 passed all 14 methods in `test_shift_receipts test_shift_clock test_batch_handover`. A two-worker, four-second minimum exercise completed six jobs over 4.924 seconds. Reinspection matched all four expected passes and two expected rejections. No long-duration credit follows from this smoke check.
 
 **Recovery point.** The input [a269f0ff](https://github.com/Julesc013/disktest/actions/runs/49203384103) passed Verify after retrying the rejected UBI 9 image pull. [Publication preflight](https://github.com/Julesc013/disktest/actions/runs/49203384026) passed. All 23 commits following the previous assessment were present on dev. In four simulated 14 TB replays all 801 subsequent checkpoints ran and final health completed. The three cases with a target medium report retained a 4 MiB gap and withheld PASS. The clean control proved full coverage. No correction was issued. The 1,536-case continuation sweep on that input recorded 876 passes, 660 incomplete reads and 1,536 completed post stages (JSONL SHA-256 `5981d29305a5a45158607424eded8edf74ba4f9b19272812253320081cab0354`). Check the failed challenges for reachable work and repeat on integrated source. The [publication register](0.9.0/rc5/RELEASE-READINESS.json) remains open. There was no physical run.
+
+</details>

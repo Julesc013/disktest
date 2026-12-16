@@ -1,0 +1,33 @@
+case_id,unit,stage,inherited_families,scope,predecessor_example
+T13-01,W13-02,engineering,A12-10 A12-11,prepare teardown,test_partition_settlement.KernelVisibility.test_late_arrival_or_removal_uses_observations_only
+T13-02,W13-02,engineering,A12-10 A12-11 A12-34,teardown,test_partition_settlement.PartitionSettlement.test_deadline_after_complete_table_does_not_repeat_the_effect
+T13-03,W13-02,engineering,A12-02 A12-11 A12-12 A12-13,teardown,test_partition_settlement.KernelVisibility.test_wrong_or_permanently_stale_view_never_authorises_a_workload
+T13-04,W13-02,engineering,A12-10 A12-26,prepare teardown,test_controller_pacing.ControllerPacingTests.test_eight_jobs_serialize_partition_work_only_on_the_same_controller
+T13-05,W13-03,engineering,A12-07 A12-08,baseline short prepare post,test_rc9_field_diagnostics.SelectiveScsiSsd.test_raw_current_self_test_page_resolves_only_a_correlated_zero_progress_pair
+T13-06,W13-03,engineering,A12-06 A12-07 A12-08 A12-18,short long,test_rc9_field_diagnostics.SelectiveScsiSsd.test_real_counter_growth_and_failed_advertised_page_do_not_qualify
+T13-07,W13-03,engineering,A12-06 A12-07 A12-09 A12-20,all,test_rc13_observations.DiscoveryEvidence.test_partition_refresh_cannot_drop_health_or_activity
+T13-08,W13-04,engineering,A12-05 A12-13 A12-23,all,test_rc5_pause_status.NativeStatusTests.test_confirmed_pause_shows_task_observation_and_repeated_ctrl_c_refreshes
+T13-09,W13-04,engineering,A12-01 A12-02 A12-23,all,test_rc5_prompt_frames.ExactPromptBindingTests.test_occurrence_and_parent_resolve_distinct_real_decisions
+T13-10,W13-04,engineering,A12-04 A12-05 A12-17 A12-23,zero compare read,test_rc8_surface_presentation.SurfacePresentationTests.test_skip_keeps_confirmed_coverage_and_failed_actual_command
+T13-11,W13-04,engineering,A12-05 A12-16 A12-17,zero compare read,test_rc11_review.SurfaceAdmission.test_finish_at_prelaunch_gate_starts_no_new_surface_work
+T13-12,W13-05,engineering,A12-05 A12-24,zero compare read,test_workshop_boundaries.BoundaryCases.test_pause_is_about_the_surface_not_the_completed_helper
+T13-13,W13-05,engineering,A12-23 A12-24,all,test_rc7_dual_logging.DualJournalRetention.test_live_history_replays_both_policies_without_rewriting
+T13-14,W13-05,engineering,A12-15 A12-24,all,test_rc7_dual_logging.DualJournalCLI.test_explicit_named_verbose_and_independent_debug
+T13-15,W13-05,engineering,A12-15 A12-17 A12-24 A12-27,all,test_rc5_recording_segments.RecordingSegments.test_none_summary_full_none_full_and_segment_bounds
+T13-16,W13-06,engineering,A12-29 A12-30,delivery,test_install_090.ProductTests.test_preview_displays_scope_versions_and_actual_path_resolution
+T13-17,W13-06,engineering,A12-02 A12-29 A12-30,delivery,test_install_090.TransactionTests.test_unchanged_plan_still_detects_an_edit_after_preview
+T13-18,W13-06,engineering,A12-30 A12-33,delivery,test_install_090.TransactionTests.test_real_process_loss_leaves_recoverable_journal
+T13-19,W13-07,engineering,A12-01 A12-04 A12-09 A12-10 A12-11 A12-16 A12-17 A12-18 A12-19 A12-20 A12-21 A12-22 A12-34,all,test_approved_work.ProcedureSelectionTests.test_each_approved_obligation_has_one_traceable_disposition
+T13-20,W13-07,engineering,A12-06 A12-07 A12-08 A12-09 A12-16 A12-18 A12-20 A12-25 A12-28,all,test_rc13_observations.DiscoveryEvidence.test_every_health_query_in_an_eligible_order_has_consequences
+T13-21,W13-07,engineering,A12-09 A12-12 A12-13 A12-14 A12-15 A12-26,all,test_controller_pacing.ProcessPressureTests.test_timed_probe_evidence_rejects_missing_overlapping_and_reordered_admissions
+T13-22,W13-07,engineering,A12-29 A12-30 A12-33,delivery,test_rc5_validation_lanes.ValidationLaneTests.test_assembly_rejects_old_subset_and_duplicates_before_accepting_any_receipts
+T13-23,W13-01,engineering,A12-01 A12-02 A12-03 A12-16 A12-21 A12-27,all,test_approved_work.ApprovedWorkTests.test_validation_execution_and_reporting_do_not_reselect_operations
+T13-24,W13-01,engineering,A12-01 A12-05 A12-08 A12-09 A12-13 A12-19 A12-20 A12-22 A12-26 A12-34,all,test_rc13_observations.SettledRead.test_keep_original_for_whole_bounded_route
+T13-25,W13-02,engineering,A12-10 A12-11 A12-14 A12-34,prepare teardown,test_effect_inspection.EffectInspection.test_rehashed_native_relabel_and_inverted_barriers_are_not_coverage
+T13-26,W13-03,engineering,A12-06 A12-07 A12-08 A12-18 A12-28,baseline short long post,test_native_capacity_090.NativeCapacityTests.test_pi_metadata_is_not_added_to_logical_data_capacity
+T13-27,W13-01,engineering,A12-02 A12-03 A12-16 A12-25 A12-27 A12-28,all,test_classification_review_rc5.ClassificationTests.test_exact_record_requires_deliberate_review_and_fresh_approval
+T13-28,W13-07,engineering,A12-02 A12-13 A12-14 A12-15 A12-21,all,test_effect_inspection.EffectInspection.test_reopen_committed_decision_without_target_or_second_grade
+T13-29,W13-07,engineering,A12-30 A12-33 A12-34,all,test_validation_receipts_083.ReleaseEvidenceGateTests.test_removed_input_new_test_or_changed_tool_invalidates_receipt
+T13-30,W13-07,engineering,A12-01 A12-03 A12-04 A12-17 A12-20 A12-21 A12-22 A12-25,all,test_rc11_review.LiveReview.test_uncertainty_alone_cannot_pass
+T13-31,W13-07,engineering,A12-12 A12-13 A12-15 A12-26 A12-31,all,test_performance_gates_rc3.PerformanceGateTests.test_wall_regression_needs_both_relative_and_absolute_increase
+T13-32,W13-07,field,A12-26 A12-31 A12-32,all,test_validation_receipts_083.NativeValidation.test_source_binding_alone_does_not_establish_any_native_coverage

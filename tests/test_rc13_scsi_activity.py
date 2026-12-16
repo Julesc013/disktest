@@ -9,6 +9,33 @@ from support.scsi_statistics import capture, device, reply
 
 
 class IndependentActivity(unittest.TestCase):
+    def test_disputed_page_retains_its_cause_and_does_not_prove_idle(self):
+        helper = SelectiveScsiSsdFixture()
+        complete = bytearray.fromhex("10 00 01 90")
+        for index in range(1, 21):
+            complete += struct.pack(">HBB16x", index, 3, 16)
+        complete[8:12] = struct.pack(">BBH", 32, 96, 46014)
+        faults = {"incomplete or malformed": complete[:-1], "does not corroborate": complete[:10] + b"\x00\x01" + complete[12:]}
+        for reason, bad_page in faults.items():
+            with self.subTest(reason=reason):
+                first, second = helper.sample(50), helper.sample(51)
+                for sample in (first, second):
+                    sample["scsi_self_test_0"]["code"]["value"] = 1
+                page = bytearray(complete)
+                queue = helper.queue([first, second], log=page)
+                probe, target = linux_discovery.Probe(queue), helper.target()
+                probe._enrich(target, False)
+                self.assertIs(target.selftest_active, False)
+                page[:] = bad_page
+                result, issues = probe.smart(target)
+                self.assertNotIn("_disktest_scsi_sense", result)
+                self.assertTrue(any("non-medium errors increased" in issue for issue in issues), issues)
+                self.assertTrue(any(reason in issue and "page 10h" in issue for issue in issues), issues)
+                rejected = probe.last_smart_query["activity"][-1]
+                self.assertIn("--page=0x10", rejected["source"])
+                self.assertTrue(rejected["source_observation_id"])
+                self.assertIsNone(rejected["running"])
+
     def test_failed_smart_binding_cannot_dispatch_a_new_activity_query(self):
         for changed in (False, True):
             with self.subTest(changed=changed):

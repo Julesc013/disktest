@@ -236,7 +236,7 @@ class Execution:
             if not any(item is source for item in unique):
                 unique.append(source)
         receipt = self.evidence.record_stage(step.key, proof["predicate"], unique, proof["details"], limited, started,
-                                             temperature_off=self.config.max_temperature == 0)
+                                             temperature_policy=disk_health.temperature_policy(self.device, self.config))
         self._pending_io = None
         return receipt
 
@@ -1475,7 +1475,7 @@ class Execution:
         self.ui.say("Verified scratch partition %s: offset=%s length=%s" % (self.partition.path, start, size), minimum='verbose')
         self.outcome.final_state = "temporary GPT/partition exists; cleanup not yet verified"
         details = {"child": child, "kernel_views": [[item.stdout, item.stderr] for item in (first_view, final_view)],
-                   "health_observation": [guard.stdout, guard.stderr]}
+                   "health_observation": [guard.stdout, guard.stderr], "temperature_limit": self._temperature_ceiling}
         if recovered:
             details["reconciled_gpt"] = recovered
         self.operation_proof("prepare", "scratch-topology-verified", details)

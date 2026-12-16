@@ -1,5 +1,6 @@
 """Independent operation and range completion validation."""
 import json
+import math
 import re
 from pathlib import Path
 
@@ -288,7 +289,7 @@ def scratch_guard_body(details):
     return body
 
 
-def require_scratch_guard(result, target, temperature_off):
+def require_scratch_guard(result, target, temperature_policy, observed_limit):
     if result.returncode < 0 or result.returncode & 0x03:
         raise runtime_errors.CheckError("Scratch guard could not obtain health from the approved drive")
     if not isinstance(target.identity, (list, tuple)) or len(target.identity) < 3:
@@ -304,13 +305,29 @@ def require_scratch_guard(result, target, temperature_off):
         raise runtime_errors.CheckError("Scratch guard health evidence could not be bound: " + str(error)) from error
     health = health_observation.decode_health(report)
     thermal_only = target.protocol == "nvme" and disk_health.thermal_only_health(health)
-    if result.returncode & 0x08 and thermal_only and not temperature_off:
+    if temperature_policy is None:
+        raise runtime_errors.CheckError("Scratch guard lacks a consistent recorded temperature policy")
+    setting, limit = temperature_policy
+    if thermal_only and setting != "off":
         raise runtime_errors.CheckError("Scratch guard reported a temperature warning with safeguards enabled")
     if ((result.returncode & 0x08 and not thermal_only) or
             disk_health.absolute_health(health)[0]):
         raise runtime_errors.CheckError("Scratch guard health evidence reports an attributable drive failure")
     if disk_health.selftest_state(report, target.protocol)[0] is True:
         raise runtime_errors.CheckError("Scratch guard reports active firmware testing")
+    if observed_limit is not None:
+        if (type(observed_limit) not in (int, float) or not math.isfinite(observed_limit) or observed_limit <= 0
+                or limit is None or observed_limit > limit):
+            raise runtime_errors.CheckError("Scratch guard recorded a contradictory temperature limit")
+        limit = observed_limit
+    if limit is not None:
+        trip = health.get("temperature_trip")
+        if setting == "auto" and type(trip) in (int, float) and 0 < trip < limit:
+            limit = trip
+        try:
+            disk_health.temperature_guard(bound, models.Config(max_temperature=limit), health)
+        except runtime_errors.CheckError as error:
+            raise runtime_errors.CheckError("Scratch guard temperature evidence contradicts the active limit: " + str(error)) from error
 
 
 def validate_scratch_transition(commands, details, target, parent_endpoint=None):
@@ -415,7 +432,7 @@ def require_empty_signatures(result):
         raise runtime_errors.CheckError("Recognized parent signatures remain after cleanup")
 
 
-def validate_stage_completion(key, sources, details, target, cleanup_scope=None, *, temperature_off=False):
+def validate_stage_completion(key, sources, details, target, cleanup_scope=None, *, temperature_policy=None):
     """Require each stage's specific evidence, never a generic status-zero claim."""
     if any(not isinstance(item, models.CommandResult) for item in sources):
         raise runtime_errors.CheckError("Stage evidence needs retained command results")
@@ -484,7 +501,7 @@ def validate_stage_completion(key, sources, details, target, cleanup_scope=None,
                     earlier.provenance.finished_monotonic > later.provenance.started_monotonic
                     for earlier, later in zip(sources, sources[1:]))):
             raise runtime_errors.CheckError("Scratch settlement evidence is incomplete or out of order")
-        require_scratch_guard(guard, target, temperature_off)
+        require_scratch_guard(guard, target, temperature_policy, details.get("temperature_limit"))
         for item in views:
             require_scratch_view(item, target, details["child"])
     elif key == "filesystem":

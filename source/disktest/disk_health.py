@@ -1256,6 +1256,10 @@ def temperature_setting(config):
     return "%g" % config.max_temperature
 
 
+def temperature_policy(device, config):
+    return temperature_setting(config), temperature_limit(device, config)[0]
+
+
 def protection_observation(obj, kernel=None):
     """Keep data-sector geometry separate from optional protection metadata.
 

@@ -279,22 +279,28 @@ with patch.object(execution_flow.Execution, 'pending_parent_state', view), patch
         import hashlib
         from itertools import product
 
-        run = self.invoke("--simulate", "nvme-temperature", "--yes", "--job-checked", "--allow-destructive",
-                          "--no-log", "--color", "never", "--max-temperature", "off")
-        self.assertEqual(run.returncode, 0, run.stderr)
-        history, = self.root.rglob("*.job.jsonl")
-        rows = [json.loads(line) for line in history.read_bytes().splitlines()]
-        end = next(i for i, row in enumerate(rows) if row["kind"] == "stage.accepted" and row["payload"]["step"] == "prepare")
-        for setting, (status, warning) in product(("off", "auto", "75"), ((8, 2), (0, 2), (0, 0))):
+        captures = {}
+        for setting in ("off", "auto", "75"):
+            directory = self.root / ("state-" + setting)
+            self.env["XDG_STATE_HOME"] = str(directory)
+            run = self.invoke("--simulate", "nvme-ssd", "--yes", "--job-checked", "--allow-destructive",
+                              "--no-log", "--color", "never", "--max-temperature", setting)
+            self.assertEqual(run.returncode, 0, run.stderr)
+            history, = directory.rglob("*.job.jsonl")
+            rows = [json.loads(line) for line in history.read_bytes().splitlines()]
+            end = next(i for i, row in enumerate(rows) if row["kind"] == "stage.accepted" and row["payload"]["step"] == "prepare")
+            captures[setting] = rows[:end + 1]
+        for setting, (status, warning) in product(captures, ((8, 2), (0, 2), (0, 0))):
             with self.subTest(setting=setting, status=status, warning=warning):
-                prefix = copy.deepcopy(rows[:end + 1])
-                prefix[0]["payload"]["settings"]["values"]["max_temperature"] = setting
+                prefix = copy.deepcopy(captures[setting])
                 stage = prefix[-1]["payload"]
                 guard = stage["source_observation_ids"][-2]
                 body = stage["details"]["health_observation"]
                 observation = json.loads(body[0])
                 observation["smartctl"]["exit_status"] = status
                 observation["smart_status"]["passed"] = status == 0
+                observation["temperature"]["current"] = 88
+                observation["nvme_smart_health_information_log"]["temperature"] = 88
                 observation["nvme_smart_health_information_log"]["critical_warning"] = warning
                 body[0] = json.dumps(observation)
                 raw = json.dumps(dict(zip(("stdout", "stderr"), body)), sort_keys=True, ensure_ascii=False)

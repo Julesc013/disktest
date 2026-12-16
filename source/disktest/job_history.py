@@ -9,14 +9,15 @@ import dataclasses
 import datetime
 import hashlib
 import json
+import math
 import os
 from pathlib import Path
 import re
 import stat
 import time
 
-from . import decision_record, destinations, journal, journal_setup, log_backing, provenance, recording
-from . import history_effects, history_segments, pending_work, runtime_errors, status_board, surface_work, version
+from . import decision_record, destinations, disk_health, journal, journal_setup, log_backing, provenance, recording
+from . import history_effects, history_segments, models, pending_work, runtime_errors, status_board, surface_work, value_parsing, version
 
 
 SCHEMA = 1
@@ -24,6 +25,34 @@ RECORD_LIMIT = 512 * 1024
 FILE_LIMIT = 128 * 1024 * 1024
 RECORD_COUNT_LIMIT = 100000
 INITIAL_HASH = "0" * 64
+
+
+def _recorded_temperature_policy(header):
+    settings = header.get("settings")
+    values = settings.get("values") if isinstance(settings, dict) else None
+    setting = values.get("max_temperature") if isinstance(values, dict) else None
+    if not isinstance(setting, str):
+        return None
+    try:
+        configured = value_parsing.parse_temperature_limit(setting)
+    except (TypeError, ValueError):
+        return None
+    recorded = header.get("temperature_policy")
+    if "temperature_policy" in header:
+        if not isinstance(recorded, list) or len(recorded) != 2 or recorded[0] != setting:
+            return None
+        limit = recorded[1]
+        if limit is not None and (type(limit) not in (int, float) or not math.isfinite(limit) or limit <= 0):
+            return None
+        if configured is not None and limit != (configured or None):
+            return None
+        return setting, limit
+    if configured is None:
+        identity = header.get("identity", {})
+        media = identity.get("media", "") if isinstance(identity, dict) else ""
+        observed = models.Device("", media=media, health={"temperature": 0})
+        return disk_health.temperature_policy(observed, models.Config(max_temperature=None))
+    return setting, configured or None
 
 
 EVENTS = {
@@ -163,6 +192,7 @@ class JobHistory:
                 "target": dataclasses.asdict(runner.target_context),
                 "identity": identity,
                 "settings": settings,
+                "temperature_policy": disk_health.temperature_policy(device, config),
                 "surface_request": plan_model.surface_request(device, config, policy, plan),
                 "reviewed_plan_sha256": config.approved_plan_digest,
                 "conditional_local_effect": self.conditional_envelope,
@@ -1031,10 +1061,8 @@ def inspect_job(path, identity, *, device=None, simulated=False, include_sample=
                             binding = "legacy"
                         elif binding not in (None, "named", "pinned-v1"):
                             raise runtime_errors.CheckError("Unknown job endpoint binding")
-                        settings = header.get("settings")
-                        values = settings.get("values") if isinstance(settings, dict) else None
-                        temperature_off = isinstance(values, dict) and values.get("max_temperature") == "off"
-                        effects = history_effects.EffectReview(header["target"], binding, temperature_off=temperature_off)
+                        effects = history_effects.EffectReview(header["target"], binding,
+                                                             temperature_policy=_recorded_temperature_policy(header))
                     elif kind in ("target.pin", "target.unpin"):
                         effects.binding(kind, payload, active_stage)
                     elif kind == "job.open":

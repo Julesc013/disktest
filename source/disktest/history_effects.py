@@ -345,10 +345,15 @@ class EffectReview:
                     or commands[-1] != ["e2fsck", "-f", "-n", details["endpoint"]]):
                 raise runtime_errors.CheckError("Historical filesystem proof is incomplete")
             completion_checks.validate_barrier_commands(commands[1:3], details, self.protocol)
-        if step == "teardown" and (details != {"children": [], "signatures": []}
-                or not any(a[0] == "udevadm" for a in commands)
-                or not any(a[:2] == ["wipefs", "--json"] for a in commands)):
-            raise runtime_errors.CheckError("Historical teardown lacks final topology or inspection")
+        if step == "teardown":
+            positions = [self.stage_commands[key][3] for key in sources]
+            if details != {"children": [], "signatures": []} or positions != sorted(positions) or not self.child:
+                raise runtime_errors.CheckError("Historical cleanup lacks ordered receipts or observed scratch topology")
+            # The scratch descriptor is released before the parent wipe, but
+            # its actual wipe was independently role-checked when admitted.
+            child = self.child["path"] if self.binding_mode == "named" else None
+            parent = self._endpoint("parent") if self.binding_mode in ("named", "pinned-v1") else None
+            completion_checks.validate_cleanup_commands(commands, self.protocol, child, parent)
 
     def stage(self, payload, successful):
         if payload.get("limited") is not False or payload.get("target_epoch") != self.target["epoch"]:

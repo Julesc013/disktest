@@ -1113,7 +1113,12 @@ class EvidenceLedger:
                 raise runtime_errors.CheckError("Stage completion has no owned command observations")
             if key == "prepare" and details.get("reconciled_gpt", []) != list(self._gpt.values()):
                 raise runtime_errors.CheckError("Preparation evidence differs from retained GPT observations")
-            completion_checks.validate_stage_completion(key, sources, details, self.target)
+            cleanup_scope = None
+            if key == "teardown":
+                cleanup_scope = self._obligations.get("front", (None,))[0]
+                if not cleanup_scope:
+                    raise runtime_errors.CheckError("Cleanup lacks the previously bound scratch range")
+            completion_checks.validate_stage_completion(key, sources, details, self.target, cleanup_scope)
         row = {"id": "E%04d" % (len(self._completions) + 1), "kind": "stage", "step": key,
             "predicate": predicate, "target_epoch": self.target.epoch, "limited": limited,
             "source_observation_ids": identifiers, "details": copy.deepcopy(details), "time": self.timestamp()}

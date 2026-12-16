@@ -167,6 +167,31 @@ def validate_barrier_commands(commands, scope, target):
         raise runtime_errors.CheckError("Persistence needs the current device's hardware barrier")
 
 
+def validate_cleanup_commands(commands, target, child_endpoint=None, parent_endpoint=None):
+    """Require the complete ordered legacy cleanup grammar, not a status subset.
+
+    Endpoint authority is supplied by the ledger's earlier range binding or
+    by the historical reader's independently checked descriptor lifecycle.
+    This function does not authorize commands or establish topology by itself.
+    """
+    if len(commands) != 11 or any(not argv for argv in commands):
+        raise runtime_errors.CheckError("Cleanup needs both ordered wipes, all barriers, refresh and inspection")
+    child, parent = commands[2][-1], commands[5][-1]
+    if (child == parent or child == target.path or
+            child_endpoint is not None and child != child_endpoint or
+            parent_endpoint is not None and parent != parent_endpoint or
+            parent != target.path and not parent.startswith("/proc/self/fd/") or
+            commands[2] != ["wipefs", "--all", child] or
+            commands[5] != ["wipefs", "--all", parent]):
+        raise runtime_errors.CheckError("Cleanup wipe endpoints differ from the reviewed child and parent")
+    for pair, endpoint in ((commands[:2], child), (commands[3:5], child), (commands[6:8], parent)):
+        validate_barrier_commands(pair, {"endpoint": endpoint, "parent_endpoint": parent}, target)
+    if (commands[8] not in (["partprobe", parent], ["blockdev", "--rereadpt", parent]) or
+            commands[9] != ["udevadm", "settle", "--timeout=20"] or
+            commands[10] != ["wipefs", "--json", parent]):
+        raise runtime_errors.CheckError("Cleanup needs its exact parent refresh and subsequent signature inspection")
+
+
 def validate_range_completion(kind, start, length, sources, scope, target, step=""):
     """Check native meaning separately from status, range arithmetic and ownership."""
     if any(not isinstance(item, models.CommandResult) for item in sources):
@@ -239,7 +264,7 @@ def require_empty_signatures(result):
         raise runtime_errors.CheckError("Recognized parent signatures remain after cleanup")
 
 
-def validate_stage_completion(key, sources, details, target):
+def validate_stage_completion(key, sources, details, target, cleanup_scope=None):
     """Require each stage's specific evidence, never a generic status-zero claim."""
     if any(not isinstance(item, models.CommandResult) for item in sources):
         raise runtime_errors.CheckError("Stage evidence needs retained command results")
@@ -322,12 +347,15 @@ def validate_stage_completion(key, sources, details, target):
         validate_range_completion("persist", 0, target.logical, sources[1:3],
             {"endpoint": endpoint, "parent_endpoint": details.get("parent_endpoint")}, target)
     elif key == "teardown":
-        inspections = [item for item in sources if Path(item.argv[0]).name == "wipefs" and "--json" in item.argv]
-        if (details != {"children": [], "signatures": []} or len(inspections) != 1 or
-                not any(Path(argv[0]).name == "wipefs" and "--all" in argv for argv in commands) or
-                not any(Path(argv[0]).name == "udevadm" for argv in commands)):
+        if details != {"children": [], "signatures": []}:
             raise runtime_errors.CheckError("Cleanup needs empty observed topology and explicit empty signature evidence")
-        require_empty_signatures(inspections[0])
+        scope = cleanup_scope or {}
+        validate_cleanup_commands(commands, target, scope.get("endpoint"), scope.get("parent_endpoint"))
+        if any(not item.provenance for item in sources) or any(
+                earlier.provenance.finished_monotonic > later.provenance.started_monotonic
+                for earlier, later in zip(sources, sources[1:])):
+            raise runtime_errors.CheckError("Cleanup receipts are not in settled chronological order")
+        require_empty_signatures(sources[-1])
     elif key == "remove":
         if (details.get("instance_absent") is not True or details.get("diskseq") != target.diskseq or
                 not isinstance(details.get("slot"), str) or not details["slot"]):

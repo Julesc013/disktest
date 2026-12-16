@@ -10,6 +10,11 @@ Published release assets and validation receipts identify the exact delivered so
 - Preserve the original failed health read across all authorised retries and retry a settled, silent missing report under the same live checks.
 - Unify operation dispatch after a stop. Retain the read-only verification gap while safely completing eligible cleanup and final assessment. Revalidate after the scratch flush and reject earlier barriers.
 - Block conflicting current health evidence and preserve historical controls. Show attempted incomplete readback accurately.
+- Retain the reviewed operation requirements and surface ranges throughout the run. Recheck the target and current authority before any dependent effect.
+- Verify scratch setup and teardown with target-specific observations and ordered barriers. Drop the global udev drain and omit the teardown notification when the kernel view has already converged. Keep the original failed command when an independently verified teardown recovers from a settled notification deadline.
+- Retain SCSI path counter changes alongside current firmware activity evidence. Preserve the failure reason when the current self-test status cannot be corroborated.
+- Default Ctrl+C to Resume and default the separate Quit confirmation to No. Require deliberate confirmation for an eligible principal transfer Skip. Preserve keyboard focus during refreshes and show native reported bytes separately from confirmed coverage.
+- Discover managed user and system copies before interactive setup. Display the actual PATH match and require a choice for multiple copies. Allow a trusted administrator installer to digest-check a user-owned archive before private staging. Keep installation verification from leaving unowned Python cache files.
 
 ## 0.9.0-rc.12
 

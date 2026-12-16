@@ -15,6 +15,12 @@ import sys
 import time
 
 
+if __name__ == "__main__":
+    # Version verification runs this launcher before the transaction commits.
+    # Keep its custody import from writing outside the installation manifest.
+    sys.dont_write_bytecode = True
+
+
 SCHEMA = 2
 REENTRY = "DISKTEST_LAUNCH_DEPTH"
 ADVISORY_DEFAULT = "DISKTEST_ADVISORY_DEFAULT"

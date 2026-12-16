@@ -17,7 +17,7 @@ The `.pyz` is the single-file distribution. The full source ZIP uses the same au
 
 Running a portable copy retains a private Debug journal. Use `--no-log` in the synthetic examples to disable the optional human file; `--help` and `--version` never create activity files. Installation and runtime recording are independent choices.
 
-For a workshop installation, use the [verified ZIP entry](#first-workshop-system-installation) below. It identifies the installable asset from its exact digest and stages the selected installer and archive for a single preview/confirmation. Ordinary users default to their user scope. Root must supply a scope or explicit prefix.
+For a workshop installation, use the [verified ZIP entry](#first-workshop-system-installation) below. It identifies the installable asset from its exact digest and stages the selected installer and archive for a single preview/confirmation. Interactive setup without a scope first reports existing user and system managed copies and the executable resolved on PATH. It defaults to the user scope only on a fresh ordinary-account installation or an unambiguous healthy user installation. Other cases require deliberate scope selection. Explicit scope or prefix bypasses this selection; unattended ordinary-account setup retains its user default.
 
 The names above contain placeholders; use the exact filenames from the release you choose. For a single asset, compare its SHA-256 with its exact entry in the downloaded release checksum list. To verify the entire release, put every listed file and the checksum list in one directory and use `sha256sum -c SHA256SUMS`. Linux with Python 3.8 or newer is required; use a maintained interpreter when available. Native .deb/.rpm packages and package repository hosting are not promised by the GitHub distributions.
 
@@ -113,7 +113,7 @@ The temporary staging directory is removed when the loader and installer return 
 
 ## Local installation
 
-For an ordinary account, extract the verified `-python.zip` and run `python3 -I -S install.py setup --scope user` from the extracted folder. Review the plan and type `APPLY` to confirm or press Enter to cancel. The installer prints the exact commands to check and manage the installation. ZIP, wheel and portable Python archive compression requires Python with zlib support.
+For an ordinary account, extract the verified `-python.zip` and run `python3 -I -S install.py setup` from the extracted folder to inspect the two standard scopes, or add `--scope user` to explicitly select the user copy. Discovery is read-only and does not elevate privileges or change PATH. Review the plan and type `APPLY` to confirm or press Enter to cancel. The installer prints the exact commands to check and manage the installation. ZIP, wheel and portable Python archive compression requires Python with zlib support.
 
 For separate preview and apply steps from the extracted ZIP or a source checkout:
 

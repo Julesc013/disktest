@@ -42,6 +42,8 @@ class StageProgressHandoff(unittest.TestCase):
                 ui.say("Paused")
                 self.assertFalse(ui._progress_active)
                 self.assertNotIn("25.0%", terminal.read().split("\n")[-1])
+                ui.event("surface.resume", {"stage": "read", "accepted_control": "resume"}, "debug")
+                self.assertIn("25.0%", terminal.read().split("\n")[-1])
                 ui.event("stage.terminal", {"key": "read", "title": "Full read", "attempted": True,
                                            "status": "STOPPED", "elapsed": 1})
                 self.assertFalse(ui._progress_active)

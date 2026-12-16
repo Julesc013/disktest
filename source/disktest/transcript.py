@@ -942,6 +942,8 @@ class NativeProjection:
             if kind == "surface.traversal":
                 surface.begin_cycle(payload, data["monotonic_seconds"])
                 return (surface.progress_block({}, self.active, data["monotonic_seconds"]),)
+            if kind == "surface.resume" and surface.traversal and payload.get("stage") == surface.key:
+                return (surface.progress_block({}, self.active, data["monotonic_seconds"]),)
             if kind == "coverage.accepted":
                 surface.accept(payload)
                 if surface.traversal and payload.get("step") == surface.key and payload.get("kind") == surface.kind:

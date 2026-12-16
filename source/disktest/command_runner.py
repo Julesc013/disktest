@@ -818,6 +818,9 @@ class Runner:
         control.resolve_decision(choice, action)
         if action in ("finish", "cycle"):
             self.surface_session.request(action)
+        if self.surface_session is not None:
+            self.ui.event("surface.resume", dict(self.surface_session.progress.snapshot(),
+                                                  accepted_control=action), "debug")
 
     @_control_output
     def _pause_controls(self, quitting=False, control=None):
@@ -994,6 +997,8 @@ class Runner:
                 if original_error is None:
                     raise close_error
                 self.ui._fallback('Terminal cleanup also failed after the original stop: ' + text_formatting.safe_text(close_error) + '\n')
+            if original_error is None and self.surface_session is not None and not pending[0]:
+                self.ui._restore_surface_row()
 
     def run(self, argv, timeout=0.0, display=True, announce=True):
         control_state._raise_if_session_stopped(self)

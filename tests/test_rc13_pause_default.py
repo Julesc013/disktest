@@ -90,3 +90,47 @@ class PauseDefault(unittest.TestCase):
                 self.assertFalse(result["skipped"] or result["interrupted"])
                 self.assertEqual(result["returncode"], 0)
                 self.assertIn("WORKER_DONE %s" % pid, result["stdout"])
+
+    def test_interrupt_discards_already_read_quit_answer_in_both_input_modes(self):
+        for mode in ("worker", "boundary"):
+            for input_mode in ("auto", "line"):
+                with self.subTest(mode=mode, input_mode=input_mode):
+                    setup = """
+import os, signal
+from disktest.terminal_ui import ControlInput
+r.set_target_context(reference='/dev/SYNTHETIC-NOT-OPENED')
+r.ui.input_mode = %r
+feed = ControlInput.feed
+armed = True
+def interrupt_old_answer(control, data, now=None):
+    global armed
+    if armed and control.panel.label == 'Quit this run?' and b'\\n' in data:
+        armed = False
+        print('FIXTURE INTERRUPT BEFORE ANSWER', flush=True)
+        os.kill(os.getpid(), signal.SIGINT)
+    return feed(control, data, now)
+ControlInput.feed = interrupt_old_answer
+""" % input_mode
+                    with self.subTest(worker=mode):
+                        worker = PtySession(self, mode=mode, duration=20 if mode == "boundary" else 1.3,
+                                            timeout=25, setup=setup, lock=True, controlled_release=(mode == "boundary"))
+                        self.addCleanup(worker.close)
+                        pid = worker.ready()
+                        worker.interrupt()
+                        worker.wait("Resume this run [Yes]")
+                        worker.answer("no")
+                        worker.wait("Quit this run? [No]")
+                        worker.answer("yes")
+                        worker.wait("FIXTURE INTERRUPT BEFORE ANSWER")
+                        worker.drain(.6)
+                        self.assertNotIn("FINAL_RESULT ", worker.text)
+                        worker.wait("Quit this run? [No]", after="FIXTURE INTERRUPT BEFORE ANSWER")
+                        worker.answer("")
+                        worker.wait("Resume this run [Yes]", after="Quit this run? [No]")
+                        worker.answer("")
+                        worker.wait("RESUME_CHECK_OK")
+                        if worker.release_marker:
+                            worker.release_marker.touch(mode=0o600, exist_ok=False)
+                        result = worker.result()
+                        self.assertFalse(result["interrupted"])
+                        self.assertIn("WORKER_DONE %s" % pid, result["stdout"])

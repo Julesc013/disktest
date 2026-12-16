@@ -164,8 +164,12 @@ class NativeSettlement(unittest.TestCase):
             stop_before_exec = "import os, signal, sys; os.kill(os.getpid(), signal.SIGSTOP); os.execv(sys.argv[1], sys.argv[1:])"
             proc = real_popen([sys.executable, "-I", "-S", "-B", "-c", stop_before_exec, *native_argv], **kwargs)
             try:
-                state = os.waitid(os.P_PID, proc.pid, os.WSTOPPED | os.WEXITED | os.WNOWAIT)
-                self.assertEqual((state.si_code, state.si_status), (os.CLD_STOPPED, signal.SIGSTOP))
+                # Python 3.8 lacks os.CLD_STOPPED. Consuming a stop event
+                # leaves the actual child and its later exit with Popen.
+                pid, status = os.waitpid(proc.pid, os.WUNTRACED)
+                self.assertEqual(pid, proc.pid)
+                self.assertTrue(os.WIFSTOPPED(status), "Fixture worker did not stop before exec")
+                self.assertEqual(os.WSTOPSIG(status), signal.SIGSTOP)
             except BaseException:
                 proc.kill()
                 proc.communicate(timeout=3)

@@ -250,10 +250,24 @@ class FrozenWorkloadAudit(unittest.TestCase):
                 barrier = next((argv for argv in before['commands'] if argv[0] == 'sg_sync'
                     or argv[:2] == ['nvme', 'flush'] or argv[:2] == ['hdparm', '-F']), None)
                 expected = []
+                refresh = 0
+                omitted = []
                 for original in before['commands']:
                     if not workload(original):
                         continue
                     argv = original[:]
+                    # RC13 removes only the unconditional teardown notice
+                    # and its global settle after the original ordered wipes
+                    # and barriers. Healthy fixture topology is already empty.
+                    if argv == ['partprobe', device.path]:
+                        refresh += 1
+                        if refresh == 2:
+                            self.assertIn(['wipefs', '--all', device.path], expected[-4:])
+                            omitted.append(argv)
+                            continue
+                    if refresh == 2 and argv == ['udevadm', 'settle', '--timeout=20'] and len(omitted) == 1:
+                        omitted.append(argv)
+                        continue
                     if argv[0] == 'dd' and 'of=/dev/null' in argv and 'if=' + device.path not in argv:
                         continue
                     if argv[0] == 'fio' and '--verify_pattern=0x00' in argv:
@@ -271,6 +285,9 @@ class FrozenWorkloadAudit(unittest.TestCase):
                     if argv[0] == 'fio' and '--rw=write' in argv:
                         target = next(arg.split('=', 1)[1] for arg in argv if arg.startswith('--filename='))
                         expected += [['blockdev', '--flushbufs', target], barrier]
+                self.assertEqual(omitted, [['partprobe', device.path], ['udevadm', 'settle', '--timeout=20']]
+                                 if refresh == 2 else [])
+                self.assertLessEqual(refresh, 2)
                 self.assertEqual([argv for argv in after_commands if workload(argv)], expected)
                 self.assertEqual(bool(guards), device.protocol == 'scsi')
                 self.assertTrue(after.verdict.startswith('PASS'), after)

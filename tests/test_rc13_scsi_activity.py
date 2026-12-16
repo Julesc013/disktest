@@ -3,12 +3,12 @@ import struct
 import unittest
 
 from disktest import linux_discovery
-import test_rc9_field_diagnostics as field
+from support.scsi_ssd import SelectiveScsiSsdFixture
 
 
 class IndependentActivity(unittest.TestCase):
     def test_counter_increase_preserves_warning_and_observes_current_activity(self):
-        helper = field.SelectiveScsiSsd()
+        helper = SelectiveScsiSsdFixture()
         page = bytearray.fromhex("10 00 01 90")
         for index in range(1, 21):
             page += struct.pack(">HBB16x", index, 3, 16)

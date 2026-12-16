@@ -107,6 +107,15 @@ def exercise(*, first="", final=(), surface="skip", profile="sata-hdd", during="
             finally:
                 self.runner.phase = ""
 
+        def pending_parent_state(self):
+            # RC13's paired read-only teardown snapshots replace the second
+            # notification. Inject at the same independent health opportunity.
+            self.runner.phase = self.active_step.key
+            try:
+                return super().pending_parent_state()
+            finally:
+                self.runner.phase = ""
+
     offers = []
     with patch.object(simulation.SimProbe, "_discover", discover), patch(
             "subprocess.Popen", side_effect=AssertionError("unexpected native command")):

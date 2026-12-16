@@ -1249,9 +1249,14 @@ class Execution:
             plan_model.validate_approved_plan(self.device, self.base_config, self.policy, self.plan)
         log_backing.checkpoint_log(self.ui, self.device, self.runner)
         self.watch_target(force=True)
+        started = time.monotonic()
         current = self.revalidate()
-        self.check_health_delta(current.health)
-        return current
+        report = self.probe.last_smart
+        if not report or self.probe.last_smart_result is None:
+            raise runtime_errors.CheckError("Missing health evidence during cleanup observation")
+        source = self.smart_source(report)
+        self.evidence.source(source, successful=False, since=started)
+        return self.validate_partition_health(current)
 
     def verify_cleanup_target(self):
         if self.pending_parent_state().children:
@@ -1329,6 +1334,10 @@ class Execution:
         current, source = self.bound_discovery()
         if source is None:
             raise runtime_errors.CheckError("Missing health evidence during partition refresh")
+        return self.validate_partition_health(current)
+
+    def validate_partition_health(self, current):
+        """The same health/diagnostic/activity gate applies to every layout observation."""
         report = self.probe.last_smart
         health = health_observation.decode_health(report)
         self.check_health_delta(health)

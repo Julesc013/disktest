@@ -149,10 +149,10 @@ def pause_lines(board, detailed=False):
     exited = native and native.get('state') == 'completed'
     # A raw transfer count is a distinct observation even when proof is absent.
     if native and type(native.get('reported_bytes')) is int and native['reported_bytes'] >= 0:
-        value = '%s reported' % text_formatting.readable_bytes(native['reported_bytes'])
-        if type(native.get('expected_bytes')) is int:
-            value += ' / %s' % text_formatting.readable_bytes(native['expected_bytes'])
-        yield 'Last report' if exited else 'In flight', value + '; not accepted coverage', 'activity'
+        count = str(native['reported_bytes'])
+        if type(native.get('expected_bytes')) is int and native['expected_bytes'] > 0:
+            count += '/' + str(native['expected_bytes'])
+        yield 'Last report' if exited else 'In flight', count + ' B reported; not accepted coverage', 'activity'
     elif native and not exited and not board.get('surface_active'):
         yield 'In flight', 'No completed byte count reported; ETA unknown.', 'activity'
     if detailed:

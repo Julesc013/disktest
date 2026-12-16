@@ -4,6 +4,10 @@
 
 **RC13 implementation in progress; not a release candidate for publication.** Follow the single [implementation specification](0.9.0/rc13/WORKSHOP-PLAN.md), [queue](../TODO.md) and [test map](0.9.0/rc13/TRACEABILITY.csv). The implementation series starts from actual dev `77243b8e36e712f54c9d533cf67262deb0811bb4`. Check the current remote tip, its exact hosted results, the work branch and any concurrent changes before resuming. Do not reset to the reviewed input. RC12 acceptance remains suspended; all nine prepublication gates remain open.
 
+### 17 December 2026 AEDT · Recover the failing terminal evidence
+
+Recovered `work/rc13/convergence` at `a5fb0938`, three commits ahead of `c150db43`, and ran its red projection witness. The exact [hosted Python 3.12 job](https://github.com/Julesc013/disktest/actions/runs/49732355430/job/153201493495) retained a failing 80-column stalled Quit frame. Scrolling removed the native heartbeat while the pause panel showed a rounded 3.19 MiB. The raw journal had 3,342,336 reported of 8,388,608 bytes. All other ten native frames in the hosted gallery retained their exact count. The pause projection now preserves the exact reported count after the heartbeat scrolls away, including completed commands and unknown lengths, and keeps confirmed bytes on a separate row. The verifier remains unchanged. The recovered assertion for the separate zero-byte row now checks its existing `0 bytes` wording. All 41 focused methods passed. Recheck the exact integrated hosted result and resume the seven open units below.
+
 ### Integrated changes and retained first divergences
 
 | Unit | First failing revision or witness | Corrective implementation or current status |

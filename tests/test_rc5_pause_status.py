@@ -251,7 +251,7 @@ class NativeStatusTests(unittest.TestCase):
                 board["native"]["state"] = state
                 rows = {name: value for name, value, _ in status_board.pause_lines(board)}
                 self.assertEqual(rows[label], "3342336/8388608 B reported; not accepted coverage")
-                self.assertIn("0 B / 8 MiB confirmed", rows["Progress"])
+                self.assertEqual(rows["Progress"], "0 bytes / 8 MiB confirmed")
         board["native"]["expected_bytes"] = None
         rows = {name: value for name, value, _ in status_board.pause_lines(board)}
         self.assertEqual(rows["Last report"], "3342336 B reported; not accepted coverage")

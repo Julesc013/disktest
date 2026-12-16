@@ -12,6 +12,7 @@ from disktest import journal
 from disktest import ownership_locks
 from disktest import process_supervision
 from disktest import runtime_errors
+from disktest import status_board
 from disktest import terminal_ui
 from runner_fixtures import fixture_runner
 from support.worker_pty import PtySession
@@ -235,6 +236,25 @@ class NativeStatusTests(unittest.TestCase):
         observed_ids = {event['payload']['command_id'] for event in events if event['kind'] == 'command.status'}
         self.assertEqual(observed_ids, {result['provenance']['command_id']})
         self.assertEqual(events[-1]['kind'], 'journal.close')
+
+    def test_compact_control_count_survives_loss_of_the_previous_live_row(self):
+        # A 40-row terminal can scroll the heartbeat out when the worker
+        # settles into Pause and the operator opens the quit confirmation.
+        # The new control snapshot itself must identify the exact observed
+        # count; rounded MiB cannot establish that witness independently.
+        runner = fixture_runner(terminal_ui.UI("never", io.StringIO()))
+        runner.status_context = lambda: {"confirmed_bytes": 0, "total_bytes": 8388608}
+        board = status_board.pause_snapshot(runner, {"state": "paused", "reported_bytes": 3342336,
+                                                     "expected_bytes": 8388608})
+        for state, label in (("paused", "In flight"), ("completed", "Last report")):
+            with self.subTest(state=state):
+                board["native"]["state"] = state
+                rows = {name: value for name, value, _ in status_board.pause_lines(board)}
+                self.assertEqual(rows[label], "3342336/8388608 B reported; not accepted coverage")
+                self.assertIn("0 B / 8 MiB confirmed", rows["Progress"])
+        board["native"]["expected_bytes"] = None
+        rows = {name: value for name, value, _ in status_board.pause_lines(board)}
+        self.assertEqual(rows["Last report"], "3342336 B reported; not accepted coverage")
 
     def test_kernel_blocked_snapshot_never_renders_confirmed_pause(self):
         snapshot = {'reported_bytes': 512, 'expected_bytes': 4096,

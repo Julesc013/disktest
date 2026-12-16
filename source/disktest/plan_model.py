@@ -584,12 +584,16 @@ def operation_tools(device, config, key):
 def operation_states(device, config, policy=None):
     """Evaluate the same registry for selection, editing, preview and execution."""
     policy = policy or derive_policy(device, config)
+    return _operation_states(device, config, policy, plan_requirements(device, config, policy))
+
+
+def _operation_states(device, config, policy, required):
+    """Build rows from the requirement set owned by this compilation."""
     if policy.profile == "inventory":
         return [models.Step("baseline", "Collect supported identity, capacity and diagnostics", required=True),
                 models.Step("post", "Report restrictions and observed health; no qualification", required=True,
                             after=("baseline",))]
     defaults = _default_operation_keys(device, config, policy)
-    required = plan_requirements(device, config, policy)
     selected = {key for key in defaults if config.step_overrides.get(key, "auto") != "off"}
     selected.update(key for key, value in config.step_overrides.items() if value == "on")
     # If a full write is deliberately disabled/unavailable, retain a useful full
@@ -739,7 +743,14 @@ def classification_binding(device):
 def plan_fingerprint(device, config, policy=None, steps=None):
     """Approval binds facts, policy, effects, parameters, backends and exact argv."""
     policy = policy or derive_policy(device, config)
-    steps = build_plan(device, config, policy) if steps is None else steps
+    required = plan_requirements(device, config, policy)
+    if steps is None:
+        steps = [row for row in _operation_states(device, config, policy, required) if row.state == "ON"]
+    return _plan_material_digest(device, config, policy, steps, required)
+
+
+def _plan_material_digest(device, config, policy, steps, required):
+    """Bind one compilation; external validation always rebuilds current material."""
     material = {
         "classification": classification_binding(device),
         "version": version_module.VERSION, "identity": device.identity(), "scope": device.lock_key(),
@@ -752,7 +763,7 @@ def plan_fingerprint(device, config, policy=None, steps=None):
         "exceptions": config.exceptions, "blocked": policy.blocked,
         "allowed_operations": policy.allowed_operations, "transfer_required": policy.transfer_required,
         "acceptance_gaps": policy.acceptance_gaps, "intended_system_gaps": policy.intended_system_gaps,
-        "requirements": sorted(plan_requirements(device, config, policy)),
+        "requirements": sorted(required),
         "steps": [dataclasses.asdict(step) for step in steps],
         "local_remedy_envelope": local_remedy_envelope(device, config, policy, steps),
         "parameters": models.material_parameters(config),
@@ -792,14 +803,15 @@ def approve_plan(device, config, policy=None, steps=None):
             if code not in candidates or not admission.validate_exception(device, config, candidates[code]):
                 raise runtime_errors.CheckError("Exception is expired, changed or no longer applicable; review and confirm it again before Start")
     policy = policy or derive_policy(device, config)
-    rows = operation_states(device, config, policy)
+    required = plan_requirements(device, config, policy)
+    rows = _operation_states(device, config, policy, required)
     selected = [row for row in rows if row.state == "ON"]
     validate_surface_selection(config, selected)
     if steps is not None and list(steps) != selected:
         raise runtime_errors.AuthorityConflict("The displayed procedure differs from current eligible operations")
-    config.approved_plan_digest = plan_fingerprint(device, config, policy, selected)
+    config.approved_plan_digest = _plan_material_digest(device, config, policy, selected, required)
     config._approved_procedure = ApprovedProcedure(config.approved_plan_digest,
-        tuple(dataclasses.astuple(row) for row in rows), plan_requirements(device, config, policy))
+        tuple(dataclasses.astuple(row) for row in rows), required)
     if config.exceptions:
         config._exception_activation = {"pid": os.getpid(), "uid": os.getuid(),
             "binding": admission._exception_binding(device, config), "plan_digest": config.approved_plan_digest,

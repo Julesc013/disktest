@@ -2898,6 +2898,10 @@ class Execution:
             raise runtime_errors.IdentityConflict("The target or its eligibility changed after review")
         if plan_model.approve_plan(self.device, candidate, policy, steps) != requested.digest:
             raise runtime_errors.AuthorityConflict("The approved difference changed")
+        procedure = plan_model.approved_procedure(candidate)
+        if procedure is None:
+            raise runtime_errors.AuthorityConflict("The approved difference has no bound procedure")
+        steps = procedure.selected()
         # A synced revision precedes dispatch. Its predecessor is evidence,
         # never a reusable permit for a later process.
         self.ui.event("procedure.amended", dict(dataclasses.asdict(delta),
@@ -2911,7 +2915,7 @@ class Execution:
         self.amendment = delta
         self.base_config = self.config = candidate
         self.policy, self.plan = policy, steps
-        self.required_steps = set(plan_model.plan_requirements(self.device, candidate, policy))
+        self.required_steps = set(procedure.requirements)
         self._stage_terminals = set(delta.keep)
         self._stage_attempts = set(delta.keep)
         self.fault_budget.limits["fault_write_rounds"] = 0

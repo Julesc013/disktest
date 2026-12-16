@@ -746,6 +746,8 @@ class ProductTests(InstallFixture):
         pending = installer.observe_status(target, "custom", ["disktest"])
         self.assertEqual(pending["active_transaction"]["state"], "none-observed")
         self.assertEqual(pending["products"][0]["state"], "not-installed")
+        with self.subTest(verification="rejected"):
+            self.assertEqual(list(target.rglob("*.pyc")), [], "Rollback left unrecorded launcher bytecode")
         # Repair the deliberately simulated source entry, then verify commit.
         (self.source / "run.py").write_text("VERSION='0.9.0'\nimport sys\nprint('disktest '+VERSION)\n")
         applied = subprocess.run(arguments + ["--apply"], capture_output=True, text=True, timeout=10)
@@ -757,6 +759,8 @@ class ProductTests(InstallFixture):
         result = subprocess.run([str(target / "bin/disktest-manage"), "doctor", "--smoke", "--json"], capture_output=True, text=True, timeout=10)
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertTrue(json.loads(result.stdout)["executables_launched"])
+        with self.subTest(verification="accepted"):
+            self.assertEqual(list(target.rglob("*.pyc")), [], "Version verification wrote outside the installed manifest")
 
     def test_preview_displays_scope_versions_and_actual_path_resolution(self):
         args = [sys.executable, "-I", "-S", str(ROOT / "install.py"), "install", "--scope", "custom", "--prefix", str(self.prefix),

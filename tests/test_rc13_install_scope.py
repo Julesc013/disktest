@@ -13,6 +13,7 @@ class InteractiveScope(unittest.TestCase):
     def run_choice(self, observations, answer="", uid=1000):
         output = io.StringIO()
         with patch("install.observe_status", side_effect=observations) as observe, \
+                patch("install.checked_path", side_effect=lambda path: path), \
                 patch("install.os.geteuid", return_value=uid), \
                 patch("builtins.input", return_value=answer), contextlib.redirect_stdout(output):
             choice = install.choose_setup_scope(["disktest"])

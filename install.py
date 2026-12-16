@@ -1336,6 +1336,64 @@ def observe_status(prefix, scope, products):
             "observation_scope": "Read-only unlocked snapshot of recorded installation; not a trust, custody or mutation decision"}
 
 
+def choose_setup_scope(products, prefixes=None):
+    """Discover standard locations without writes, locks or execution.
+
+    A returned scope selects a preview only. The existing planner and
+    transaction engine still own every source, ownership and APPLY check.
+    """
+    prefixes = prefixes or {"user": Path.home() / ".local", "system": Path("/usr/local")}
+    observations = {}
+    print("Discovering standard managed installation locations (read-only)")
+    for scope, prefix in prefixes.items():
+        print("%s: %s" % (scope, json.dumps(str(prefix))))
+        try:
+            observed = observe_status(checked_path(prefix), scope, products)
+        except (OSError, InstallError, ValueError, TypeError) as error:
+            print("  Observation unavailable: " + json.dumps(str(error)))
+            continue
+        observations[scope] = observed
+        print("  Installation status: " + observed["status"])
+        for row in observed["products"]:
+            print("  %s: %s; recorded version %s" % (row["product"], row["state"],
+                                                      json.dumps(row.get("version"))))
+            for entry in row["entrypoints"]:
+                resolved = entry.get("path_resolution")
+                different = resolved and os.path.abspath(resolved) != os.path.abspath(entry["path"])
+                print("    launcher %s; PATH %s%s" %
+                      (json.dumps(entry["path"]), json.dumps(resolved),
+                       " (different PATH candidate; may be shadowed)" if different else ""))
+    print("PATH lookup is not a shell alias, function or command-cache observation.")
+    print("Other portable/custom locations require an explicit --prefix.")
+    eligible_defaults = (len(observations) == len(prefixes) and
+                         all(row["status"] == "observed" for row in observations.values()))
+    managed = [scope for scope, observed in observations.items()
+               if any(row["state"] == "record-matches" for row in observed["products"])]
+    default = None
+    if eligible_defaults and os.geteuid() != 0:
+        if not managed:
+            default = "user"
+        elif managed == ["user"]:
+            default = "user"
+        # A system maintenance choice requires explicit elevated invocation.
+    if len(managed) > 1:
+        print("Multiple managed copies detected; choose which installation to maintain.")
+    if os.geteuid() != 0:
+        print("System changes require a separately and explicitly elevated invocation.")
+    try:
+        answer = input("Select installation scope (user/system/cancel) [%s]: " %
+                       (default or "cancel")).strip().lower()
+    except (EOFError, KeyboardInterrupt):
+        return None
+    answer = answer or default
+    if answer == "cancel" or answer is None:
+        return None
+    if answer not in prefixes:
+        print("Unknown scope; no plan applied.")
+        return None
+    return answer
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(
         usage="%(prog)s [action] [options]",
@@ -1353,7 +1411,7 @@ For workshop use, follow the system guide in docs/INSTALLATION.md.""",
                         choices=("setup", "install", "upgrade", "reinstall", "repair", "reset", "status", "doctor", "cleanup", "uninstall", "remove", "recover", "rollback", "purge"))
     parser.add_argument("--product", choices=PRODUCTS + ("both",), default="disktest")
     parser.add_argument("--scope", choices=("user", "system", "portable", "custom"),
-                        help="Default: user for ordinary accounts; root must choose a scope or prefix")
+                        help="Interactive setup discovers standard copies; noninteractive ordinary accounts default to user")
     parser.add_argument("--prefix", type=Path, help="Explicit destination; custom Scripts directories are supported")
     parser.add_argument("--source", type=Path, default=Path(__file__).resolve().parent, help="Local DiskTest source directory or verified release ZIP")
     parser.add_argument("--lsblk-package", type=Path, help="Original unchanged lsblk-auto-2.0.zip")
@@ -1395,6 +1453,12 @@ For workshop use, follow the system guide in docs/INSTALLATION.md.""",
         if args.scope is None:
             if args.prefix is not None:
                 args.scope = "custom"
+            elif args.action == "setup" and not args.apply and not args.json and sys.stdin.isatty():
+                selected = list(PRODUCTS) if args.product == "both" else [args.product]
+                args.scope = choose_setup_scope(selected)
+                if args.scope is None:
+                    print("Installation cancelled; no changes made.")
+                    return 0
             elif os.geteuid() == 0:
                 raise InstallError("Root installation requires explicit --scope system/user/portable or --prefix")
             else:

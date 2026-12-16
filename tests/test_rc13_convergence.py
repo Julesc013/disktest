@@ -3,7 +3,7 @@ import copy
 import unittest
 from unittest.mock import patch
 
-from disktest import completion_checks, execution_flow, history_effects, runtime_errors, simulation
+from disktest import completion_checks, execution_flow, history_effects, plan_model, runtime_errors, simulation
 from support.workflow import environment
 
 
@@ -59,6 +59,14 @@ class CleanupProof(unittest.TestCase):
 
 
 class CleanupConvergence(unittest.TestCase):
+    def test_tool_contract_matches_target_scoped_cleanup(self):
+        device, config, *_ = environment("hpe-hdd")
+        self.assertEqual(plan_model.operation_tools(device, config, "teardown"),
+                         {"wipefs", "partprobe", "lsblk", "blockdev", "sg_sync"})
+        # Preparation still needs its existing notification contract. Cleanup
+        # must not label a removed controller-wide observer as necessary.
+        self.assertIn("udevadm", plan_model.operation_tools(device, config, "prepare"))
+
     def test_already_converged_parent_does_not_depend_on_second_notification(self):
         class RefreshTimeout(simulation.SimRunner):
             refreshes = 0

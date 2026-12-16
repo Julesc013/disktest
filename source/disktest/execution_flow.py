@@ -1675,17 +1675,24 @@ class Execution:
             self.recovery.require_eligible(recovery)
             return self.recovery.timeout(recovery, 30)
 
-        completion_checks.require_empty_parent_view(self.required(view, timeout=observation_timeout()), self.evidence.target)
+        first_view = self.required(view, timeout=observation_timeout())
+        completion_checks.require_empty_parent_view(first_view, self.evidence.target)
         signature_query = command_builders.wipe_command(self.target(), True)
         inspection = (self.required(signature_query, timeout=observation_timeout()) if recovery else
                       self.exact_check(signature_query, 30, "verification-repeat", self.verify_cleanup_target,
                                        "parent signature inspection"))
         completion_checks.require_empty_signatures(inspection)
         self.verify_cleanup_target()
-        completion_checks.require_empty_parent_view(self.required(view, timeout=observation_timeout()), self.evidence.target)
+        final_view = self.required(view, timeout=observation_timeout())
+        completion_checks.require_empty_parent_view(final_view, self.evidence.target)
         if recovery:
             self.recovery.require_eligible(recovery)
+            details["refresh_observations"] = [[item.stdout, item.stderr] for item in (first_view, inspection, final_view)]
         self.operation_proof("teardown", "cleanup-observed", details)
+        if recovery:
+            # The source registry is weak. Keep the failed actor receipt for
+            # ledger acceptance without including it among successful sources.
+            self._stage_proof["failed_refresh"] = failed
 
     def close_child_pins(self):
         # A child block FD can keep a partition in use during BLKRRPART.

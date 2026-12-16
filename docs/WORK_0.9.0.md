@@ -20,6 +20,8 @@ On frozen `29037b58` the Python 3.12.16 offline suite executed 2,936 methods in 
 
 The [approved range witness](https://github.com/Julesc013/disktest/commit/db6d28f79829e66b9c300ac2d58e52a70a931ffa) exposed recomputation inside full surface traversal. The approved immutable checkpoint ranges now feed execution and the same canonical digest. Live guards still recompute current material, so a changed capacity refuses work. Sparse windows and continuation gaps retain their separate reviewed selection rules. The 71 focused approval, live job, selection, surface and command-plan methods passed. The full controller replacement remains open.
 
+Independent review of `133c613c` reproduced loss of the failed notification object before completion validation, plus five accepted alterations of a rehashed historical prefix. The [retained challenge](https://github.com/Julesc013/disktest/commit/6f06b51b5bb42f812c22248c54398d2028760c62) forces garbage collection and changes the link, command, epoch, closure or final observation. The execution attempt now holds the failed result until its proof and closure are accepted. Historical inspection requires the exact notification count, command, epochs and closure. For recovered notification deadlines it independently hashes and parses all three bounded native output bodies and checks them against the recorded target. Fifty focused methods passed with the original controls and new mutations. The independent recheck is pending on this correction.
+
 ### Integrated changes and retained first divergences
 
 | Unit | First failing revision or witness | Corrective implementation or current status |

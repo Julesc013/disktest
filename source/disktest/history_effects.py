@@ -4,11 +4,12 @@ A command terminal settles the host worker. It cannot also settle persistence,
 metadata predicates or an autonomous self-test. This reader has no dispatcher.
 """
 import hashlib
+import json
 from pathlib import Path
 import re
 from types import SimpleNamespace
 
-from . import command_contracts, completion_checks, runtime_errors, surface_recovery
+from . import command_contracts, completion_checks, models, runtime_errors, surface_recovery
 
 
 EMPTY_NATIVE_OUTPUT = hashlib.sha256(b'{"stderr": "", "stdout": ""}').hexdigest()
@@ -64,6 +65,7 @@ class EffectReview:
         self.empty_refresh_observations = set()
         self.cleanup_timeouts = set()
         self.cleanup_proofs = {}
+        self.cleanup_observation_hashes = {}
         self.pending = {}
         self.writes = {}
         self.barriers = {}
@@ -74,7 +76,7 @@ class EffectReview:
         self.persisted = None
         self.sequence = 0
         self.protocol = SimpleNamespace(**{k: target.get(k) for k in
-                                      ("protocol", "controller", "nsid", "sg", "path", "logical", "size")})
+                                      ("protocol", "controller", "nsid", "sg", "path", "logical", "physical", "size", "major_minor")})
         self.child = None
 
     def binding(self, kind, payload, step):
@@ -184,10 +186,14 @@ class EffectReview:
 
     def advance(self, key, phase, payload):
         stage = self.stage_commands.get(key)
-        if (phase == "observed" and stage and stage[:2] == ("teardown", self.target["epoch"])
-                and self.cleanup_scope and completion_checks.is_parent_refresh(stage[2], self.cleanup_scope[1])
-                and payload.get("raw_reference", {}).get("sha256") == EMPTY_NATIVE_OUTPUT):
-            self.empty_refresh_observations.add(key)
+        if phase == "observed" and stage and stage[:2] == ("teardown", self.target["epoch"]) and self.cleanup_scope:
+            argv = stage[2]
+            raw = payload.get("raw_reference")
+            digest = raw.get("sha256") if isinstance(raw, dict) else None
+            if completion_checks.is_parent_refresh(argv, self.cleanup_scope[1]) and digest == EMPTY_NATIVE_OUTPUT:
+                self.empty_refresh_observations.add(key)
+            elif argv[0] == "lsblk" or argv[:2] == ["wipefs", "--json"]:
+                self.cleanup_observation_hashes[key] = digest
         if phase == "settled":
             self.sequence += 1
             if key in self.barriers:
@@ -309,8 +315,12 @@ class EffectReview:
         if kind == "finding.created":
             ids = payload.get("source_observation_ids", [])
             if len(ids) == 1 and ids[0] in self.cleanup_timeouts:
-                if payload.get("step") == "teardown" and payload.get("category") == "timeout":
-                    self.findings[payload["id"]] = (ids[0], "timeout")
+                evidence = payload.get("evidence", {})
+                if (payload.get("step") != "teardown" or payload.get("category") != "timeout"
+                        or payload.get("target_epoch") != self.target["epoch"]
+                        or evidence.get("argv") != self.stage_commands[ids[0]][2]):
+                    raise runtime_errors.CheckError("Historical cleanup deadline finding differs from its native receipt")
+                self.findings[payload["id"]] = (ids[0], "timeout")
                 return
             if len(ids) != 1 or ids[0] not in self.pending or ids[0] in successful:
                 return
@@ -328,7 +338,7 @@ class EffectReview:
         if key in self.cleanup_timeouts:
             proof = transition.get("evidence", {})
             if (proof.get("remedy") != "cleanup-observed" or self.cleanup_proofs.get(key) != proof.get("stage_receipt")
-                    or key not in self.cleanup_proofs):
+                    or key not in self.cleanup_proofs or payload.get("target_epoch") != self.target["epoch"]):
                 raise runtime_errors.CheckError("Historical cleanup deadline lacks its accepted stage receipt")
             return
         if key not in self.pending:
@@ -397,6 +407,15 @@ class EffectReview:
             child, parent = self.cleanup_scope or (self.legacy_endpoints.get("scratch"),
                                                   self.legacy_endpoints.get("parent"))
             completion_checks.validate_cleanup_commands(commands, self.protocol, child, parent, paired)
+            if paired:
+                notifications = [key for key, (stage, epoch, argv, begin) in self.stage_commands.items()
+                                 if stage == step and epoch == self.target["epoch"]
+                                 and positions[0][0] <= begin <= positions[-1][1]
+                                 and completion_checks.is_parent_refresh(argv, parent)]
+                expected = ([details["refresh_timeout"]] if "refresh_timeout" in details else
+                            sources[8:9] if len(commands) == 12 else [])
+                if notifications != expected:
+                    raise runtime_errors.CheckError("Historical cleanup has an unlinked or repeated notification")
             if "refresh_timeout" in details:
                 timeout = details["refresh_timeout"]
                 item = self.stage_commands.get(timeout)
@@ -404,6 +423,15 @@ class EffectReview:
                         or (timeout, "timeout") not in self.findings.values()
                         or item is None or not positions[7][1] < item[3] < self.stage_command_settled[timeout] < positions[-3][0]):
                     raise runtime_errors.CheckError("Historical cleanup notification deadline is missing or out of order")
+                observations = []
+                for key, argv, (out, err) in zip(sources[-3:], commands[-3:], details["refresh_observations"]):
+                    raw = json.dumps({"stdout": out, "stderr": err}, sort_keys=True, ensure_ascii=False).encode("utf-8")
+                    if self.cleanup_observation_hashes.get(key) != hashlib.sha256(raw).hexdigest():
+                        raise runtime_errors.CheckError("Historical cleanup observation body differs from its raw receipt")
+                    observations.append(models.CommandResult(argv, 0, out, err))
+                completion_checks.require_empty_parent_view(observations[0], self.protocol)
+                completion_checks.require_empty_signatures(observations[1])
+                completion_checks.require_empty_parent_view(observations[2], self.protocol)
 
     def stage(self, payload, successful):
         if payload.get("limited") is not False or payload.get("target_epoch") != self.target["epoch"]:

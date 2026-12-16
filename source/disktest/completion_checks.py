@@ -186,7 +186,14 @@ def paired_cleanup(details):
         identifier = details["refresh_timeout"]
         if not isinstance(identifier, str) or not identifier:
             raise runtime_errors.CheckError("Cleanup notification deadline has no retained command ID")
+        streams = details.get("refresh_observations")
+        if (not isinstance(streams, list) or len(streams) != 3
+                or any(not isinstance(pair, list) or len(pair) != 2
+                       or any(not isinstance(value, str) or len(value.encode("utf-8")) > 4096 for value in pair)
+                       for pair in streams)):
+            raise runtime_errors.CheckError("Cleanup deadline lacks bounded native observation bodies")
         expected["refresh_timeout"] = identifier
+        expected["refresh_observations"] = streams
     return details == expected
 
 
@@ -396,6 +403,9 @@ def validate_stage_completion(key, sources, details, target, cleanup_scope=None)
                 for earlier, later in zip(sources, sources[1:])):
             raise runtime_errors.CheckError("Cleanup receipts are not in settled chronological order")
         if paired:
+            if "refresh_timeout" in details and details["refresh_observations"] != [
+                    [item.stdout, item.stderr] for item in sources[-3:]]:
+                raise runtime_errors.CheckError("Cleanup deadline observation bodies differ from their native receipts")
             require_empty_parent_view(sources[-3], target)
             require_empty_signatures(sources[-2])
             require_empty_parent_view(sources[-1], target)

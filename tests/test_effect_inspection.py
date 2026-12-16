@@ -90,7 +90,8 @@ class EffectInspection(unittest.TestCase):
         end = next(i for i, row in enumerate(rows) if row["kind"] == "stage.accepted"
                    and row["payload"]["step"] == "prepare")
         for mutation in ("missing", "legacy", "mixed-legacy", "reordered", "body", "matching-hash-wrong-start",
-                         "refresh-unlinked", "refresh-absent", "refresh-other-parent", "guard-absent",
+                         "refresh-unlinked", "refresh-absent", "refresh-other-parent", "refresh-after-proof",
+                         "guard-absent", "guard-health-failed", "guard-open-failed", "guard-hash-altered",
                          "writer-absent", "writer-wrong-end"):
             with self.subTest(mutation=mutation):
                 prefix = copy.deepcopy(rows[:end + 1])
@@ -117,12 +118,24 @@ class EffectInspection(unittest.TestCase):
                     guard, = [row["command_id"] for row in intents[first + 1:final] if row["argv"][0] == "smartctl"]
                     sources.remove(guard)
                     prefix = [row for row in prefix if row["payload"].get("command_id") != guard]
+                elif mutation.startswith("guard-"):
+                    status = {"guard-health-failed": 8, "guard-open-failed": 2, "guard-hash-altered": 0}[mutation]
+                    guard = sources[-2]
+                    for row in prefix:
+                        payload = row["payload"]
+                        if payload.get("command_id") == guard and row["kind"] in ("observation.terminal", "command.settled"):
+                            payload["status"] = status
+                            if mutation == "guard-hash-altered" and row["kind"] == "observation.terminal":
+                                payload["raw_reference"]["sha256"] = "f" * 64
                 elif mutation.startswith(("refresh-", "writer-")):
                     def operation(argv):
                         return "mkpart" in argv if mutation.startswith("writer-") else argv[0] == "partprobe"
                     command = next(row["payload"]["command_id"] for row in prefix if row["kind"] == "command.intent"
                                    and operation(row["payload"]["argv"]))
-                    if mutation in ("refresh-unlinked", "refresh-absent", "writer-absent"):
+                    if mutation == "refresh-after-proof":
+                        prefix.extend(json.loads(json.dumps(row).replace(command, command + "-extra"))
+                                      for row in prefix[:] if row["payload"].get("command_id") == command)
+                    elif mutation in ("refresh-unlinked", "refresh-absent", "writer-absent"):
                         sources.remove(command)
                         if mutation.endswith("-absent"):
                             prefix = [row for row in prefix if row["payload"].get("command_id") != command]

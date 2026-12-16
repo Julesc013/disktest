@@ -1479,6 +1479,10 @@ class Execution:
             final = self.observe_gpt((start, size))
             if any(proof["disk_id"] != final["disk_id"] for proof in recovered):
                 raise runtime_errors.IdentityConflict("Scratch table changed after a settled deadline")
+            # mkpart may legitimately change the recovered empty label. A
+            # recovered populated table must still describe the same bytes.
+            if partition and partition["media_sha256"] != final["media_sha256"]:
+                raise runtime_errors.CheckError("Recovered scratch GPT bytes changed before preparation completed")
         final_view = self.required(view, timeout=30)
         completion_checks.require_scratch_view(final_view, self.evidence.target, child)
         self.watch_target(force=True)

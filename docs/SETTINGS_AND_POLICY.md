@@ -115,7 +115,7 @@ The delivered result card includes the target, reason, known changes, coverage a
 
 ## Interruption and saved-run settings
 
-Ctrl+C opens or retains interruption controls. A paused operation asks **Resume this run**, default No. No or Enter opens **Quit this run?**; No or Enter there returns to Resume and does not restart work. Repeated Ctrl+C retains the controls. A confirmed quit must preserve worker containment and truthful incomplete coverage. Optional completed-stage pauses remain off by default; when enabled, Enter resumes the already approved procedure after current execution checks.
+Ctrl+C opens or retains interruption controls. A newly paused operation asks **Resume this run**, default Yes. Enter resumes the same operation after the current safety checks. Select **No** to open **Quit this run?**, which defaults to No. Enter at the initial Quit confirmation returns to the pause controls, where you can choose whether to resume. Repeated Ctrl+C retains the controls. A confirmed quit must preserve worker containment and truthful incomplete coverage. Optional completed-stage pauses remain off by default; when enabled, Enter resumes the already approved procedure after current execution checks.
 
 When the optional operator file is enabled, a private `.recovery.json` sidecar records selected settings and progress context at run start, before stages, after synchronized stage evidence and at finalization. The text log is preserved separately. An auxiliary recovery-file failure is reported without turning it into a drive failure; an existing primary-log or command-supervisor failure still blocks affected progression.
 

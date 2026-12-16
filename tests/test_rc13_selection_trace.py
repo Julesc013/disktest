@@ -18,6 +18,12 @@ class SelectorTrace(unittest.TestCase):
             ("hpe-hdd", {}, READ + " ~long post !", "pass"),
             ("sata-ssd", {}, READ + " ~long post !", "pass"),
             ("sata-hdd", {}, START + " zero ~tail ~long post !", "pass"),
+            # FULL requires readback/coverage before final health; explicit
+            # Long is a required operation even after a complete host read.
+            ("sata-hdd", {"full_compare": True}, START + " zero compare ~long post !", "pass"),
+            ("hpe-hdd", {"surface_minimum": "full"}, READ + " ~long post !", "pass"),
+            ("sata-ssd", {"self_test": "both"}, READ + " long post !", "pass"),
+            ("sata-ssd", {"preserve_data": True}, "baseline read post !", "blocked-requirements"),
             ("emc-520", {}, "baseline post !", "stop-diagnostics"),
             ("identity-change", {}, "baseline short prepare ^post", "stopped-unsafe"),
             ("medium-error", {}, READ + " long post !", "fail-drive"),

@@ -132,16 +132,18 @@ with patch.object(execution_flow.Execution, 'pending_parent_state', view), patch
         first = stage["payload"]["source_observation_ids"][0]
         first_intent = next(i for i, row in enumerate(rows) if row["kind"] == "command.intent"
                             and row["payload"]["command_id"] == first)
-        changes = ("omit-link", "prior-notification", "foreign-finding", "foreign-command", "foreign-closure", "false-view",
-                   "duplicate-before-barriers", "duplicate-after-views", "matched-view-warning")
+        insert = {"duplicate-before-barriers": first_intent, "duplicate-after-views": rows.index(stage),
+                  "duplicate-after-acceptance": rows.index(stage) + 1}
+        changes = ("omit-link", "prior-notification", "foreign-finding", "foreign-command", "foreign-closure",
+                   "false-view", "matched-view-warning", *insert)
         for change in changes:
             with self.subTest(change=change):
                 lines = []
                 previous = rows[0]["previous_sha256"]
                 end = rows.index(stage) if change == "omit-link" else closure_index
                 prefix = rows[:end + 1]
-                if change in ("duplicate-before-barriers", "duplicate-after-views"):
-                    at = first_intent if change == "duplicate-before-barriers" else rows.index(stage)
+                if change in insert:
+                    at = insert[change]
                     duplicate = [json.loads(json.dumps(row).replace(failed, failed + "-duplicate"))
                                  for row in prefix if row["payload"].get("command_id") == failed]
                     prefix[at:at] = duplicate

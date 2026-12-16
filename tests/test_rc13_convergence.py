@@ -50,7 +50,7 @@ class CleanupProof(unittest.TestCase):
                         self.receipts[::-1],
                         *[self.receipts[:i] + self.receipts[i+1:]
                           for i, r in enumerate(self.receipts)
-                          if r.argv[0] in ("blockdev", "sg_sync") or r.argv[:2] == ["wipefs", "--all"]]):
+                          if r.argv[0] in ("blockdev", "sg_sync", "lsblk") or r.argv[0] == "wipefs"]):
             for reviewer in (self.live, self.historical):
                 with self.subTest(reviewer=reviewer.__name__, commands=[r.argv for r in altered]):
                     with self.assertRaises(runtime_errors.CheckError):
@@ -77,7 +77,40 @@ class CleanupConvergence(unittest.TestCase):
         wipes = [a[-1] for a in flow.runner.history if a[:2] == ["wipefs", "--all"]]
         self.assertEqual(len(wipes), 2)
         self.assertEqual(len(set(wipes)), 2)
+        self.assertEqual(flow.runner.refreshes, 1)
+        self.assertEqual(sum(a[0] == "lsblk" for a in flow.runner.history), 2)
         self.assertFalse(out.internal_errors)
         self.assertEqual(out.disposition, "pass")
         self.assertTrue({"teardown", "tail", "read", "post"} <= set(out.completed))
         self.assertTrue(flow.evidence.current_post())
+
+    def test_metadata_only_cleanup_uses_its_accepted_filesystem_binding(self):
+        with patch("subprocess.Popen", side_effect=AssertionError("unexpected native command")):
+            flow = Capture(*environment("sata-hdd", profile="metadata", surface_action="skip"))
+            out = flow.execute()
+        self.assertNotIn("front", out.completed)
+        self.assertTrue({"filesystem", "teardown", "post"} <= set(out.completed), out.failures)
+        self.assertFalse(flow._topology_pending)
+
+    def test_later_parent_view_contradiction_cannot_credit_cleanup(self):
+        class WrongView(simulation.SimRunner):
+            views = 0
+
+            def command_finished(self, result, provenance):
+                if result.argv[0] == "lsblk":
+                    self.views += 1
+                    if self.views == 2:
+                        import json
+                        obj = json.loads(result.stdout)
+                        obj["blockdevices"][0]["children"] = [{"name": "/dev/other"}]
+                        result.stdout = json.dumps(obj)
+                return super().command_finished(result, provenance)
+
+        with patch("subprocess.Popen", side_effect=AssertionError("unexpected native command")):
+            flow = Capture(*environment("hpe-hdd", WrongView))
+            out = flow.execute()
+        self.assertNotIn("teardown", out.completed)
+        self.assertNotIn("read", out.completed)
+        self.assertFalse(out.disposition.startswith("pass"))
+        self.assertTrue(flow._topology_pending)
+        self.assertEqual(sum(a[:2] == ["wipefs", "--all"] for a in flow.runner.history), 2)

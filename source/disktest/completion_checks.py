@@ -10,6 +10,7 @@ from . import models
 from . import observation_store
 from . import runtime_errors
 from . import surface_recovery
+from . import value_parsing
 
 
 STAGE_PREDICATES = {"baseline": "diagnostics-retained",
@@ -167,15 +168,10 @@ def validate_barrier_commands(commands, scope, target):
         raise runtime_errors.CheckError("Persistence needs the current device's hardware barrier")
 
 
-def validate_cleanup_commands(commands, target, child_endpoint=None, parent_endpoint=None):
-    """Require the complete ordered legacy cleanup grammar, not a status subset.
-
-    Endpoint authority is supplied by the ledger's earlier range binding or
-    by the historical reader's independently checked descriptor lifecycle.
-    This function does not authorize commands or establish topology by itself.
-    """
-    if len(commands) != 11 or any(not argv for argv in commands):
-        raise runtime_errors.CheckError("Cleanup needs both ordered wipes, all barriers, refresh and inspection")
+def validate_cleanup_commands(commands, target, child_endpoint=None, parent_endpoint=None, paired=False):
+    """Require the ordered effects and all barriers before any final observation."""
+    if len(commands) not in ((11, 12) if paired else (11,)) or any(not argv for argv in commands):
+        raise runtime_errors.CheckError("Cleanup needs both ordered wipes, all barriers and final observations")
     child, parent = commands[2][-1], commands[5][-1]
     if (child == parent or child == target.path or
             child_endpoint is not None and child != child_endpoint or
@@ -186,10 +182,31 @@ def validate_cleanup_commands(commands, target, child_endpoint=None, parent_endp
         raise runtime_errors.CheckError("Cleanup wipe endpoints differ from the reviewed child and parent")
     for pair, endpoint in ((commands[:2], child), (commands[3:5], child), (commands[6:8], parent)):
         validate_barrier_commands(pair, {"endpoint": endpoint, "parent_endpoint": parent}, target)
-    if (commands[8] not in (["partprobe", parent], ["blockdev", "--rereadpt", parent]) or
-            commands[9] != ["udevadm", "settle", "--timeout=20"] or
-            commands[10] != ["wipefs", "--json", parent]):
-        raise runtime_errors.CheckError("Cleanup needs its exact parent refresh and subsequent signature inspection")
+    if not paired or len(commands) == 12:
+        if (commands[8] not in (["partprobe", parent], ["blockdev", "--rereadpt", parent]) or
+                not paired and commands[9] != ["udevadm", "settle", "--timeout=20"]):
+            raise runtime_errors.CheckError("Cleanup notification differs from the reviewed parent refresh")
+    inspection = ["wipefs", "--json", parent]
+    if paired:
+        # Independent grammar, not a call to the runtime command builder.
+        view = ["lsblk", "--bytes", "--json", "--paths", "--output", "NAME,MAJ:MIN,TYPE,SIZE,LOG-SEC,PHY-SEC", target.path]
+        if commands[-3:] != [view, inspection, view]:
+            raise runtime_errors.CheckError("Cleanup requires two current target views around signature inspection")
+    elif commands[-1] != inspection:
+        raise runtime_errors.CheckError("Cleanup needs the final parent signature inspection")
+
+
+def require_empty_parent_view(result, target):
+    """Reject ambiguous inventory, extra children and geometry or endpoint changes."""
+    rows = command_output.parse_json(result).get("blockdevices")
+    if (not isinstance(rows, list) or len(rows) != 1 or not isinstance(rows[0], dict)):
+        raise runtime_errors.CheckError("Cleanup parent view is missing or ambiguous")
+    row = rows[0]
+    if (row.get("name") != target.path or row.get("maj:min") != target.major_minor or
+            row.get("type") != "disk" or row.get("children", []) != [] or
+            any(value_parsing.exact_int(row.get(key)) != expected for key, expected in
+                (("size", target.size), ("log-sec", target.logical), ("phy-sec", target.physical)))):
+        raise runtime_errors.CheckError("Cleanup parent view does not establish exact empty target topology")
 
 
 def validate_range_completion(kind, start, length, sources, scope, target, step=""):
@@ -347,15 +364,21 @@ def validate_stage_completion(key, sources, details, target, cleanup_scope=None)
         validate_range_completion("persist", 0, target.logical, sources[1:3],
             {"endpoint": endpoint, "parent_endpoint": details.get("parent_endpoint")}, target)
     elif key == "teardown":
-        if details != {"children": [], "signatures": []}:
+        paired = details == {"children": [], "signatures": [], "topology": "paired-parent-view"}
+        if not paired and details != {"children": [], "signatures": []}:
             raise runtime_errors.CheckError("Cleanup needs empty observed topology and explicit empty signature evidence")
         scope = cleanup_scope or {}
-        validate_cleanup_commands(commands, target, scope.get("endpoint"), scope.get("parent_endpoint"))
+        validate_cleanup_commands(commands, target, scope.get("endpoint"), scope.get("parent_endpoint"), paired)
         if any(not item.provenance for item in sources) or any(
                 earlier.provenance.finished_monotonic > later.provenance.started_monotonic
                 for earlier, later in zip(sources, sources[1:])):
             raise runtime_errors.CheckError("Cleanup receipts are not in settled chronological order")
-        require_empty_signatures(sources[-1])
+        if paired:
+            require_empty_parent_view(sources[-3], target)
+            require_empty_signatures(sources[-2])
+            require_empty_parent_view(sources[-1], target)
+        else:
+            require_empty_signatures(sources[-1])
     elif key == "remove":
         if (details.get("instance_absent") is not True or details.get("diskseq") != target.diskseq or
                 not isinstance(details.get("slot"), str) or not details["slot"]):

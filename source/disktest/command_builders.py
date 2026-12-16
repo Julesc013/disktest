@@ -218,6 +218,12 @@ def partition_refresh_commands(target, config=None):
     return [refresh, ["udevadm", "settle", "--timeout=20"]]
 
 
+def cleanup_view_command(path):
+    """Read only the named parent and its current kernel children."""
+    return ["lsblk", "--bytes", "--json", "--paths", "--output",
+            "NAME,MAJ:MIN,TYPE,SIZE,LOG-SEC,PHY-SEC", path]
+
+
 def wipe_command(target, inspect=False):
     return ["wipefs", "--json" if inspect else "--all", target]
 

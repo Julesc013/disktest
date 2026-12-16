@@ -392,6 +392,16 @@ class SimRunner(command_runner.Runner):
                 path = self.device.path + ("p1" if self.device.protocol == "nvme" else "1")
                 self.device.children = [models.Child(path, "259:78" if self.device.protocol == "nvme" else "8:241", start, end - start + 1)]
             result.stdout = "[SYNTHETIC] Partition table updated.\n"
+        elif name == "lsblk":
+            # Target-specific view used only during cleanup, derived from the
+            # current fixture state independently of the requested proof.
+            d = self.device
+            result.stdout = json.dumps({"blockdevices": [{
+                "name": d.path, "maj:min": d.major_minor, "type": "disk",
+                "size": d.size, "log-sec": d.logical, "phy-sec": d.physical,
+                "children": [{"name": child.path, "maj:min": child.major_minor,
+                              "type": "part", "size": child.size} for child in d.children]
+            }]})
         elif name == "wipefs" and "--all" in argv:
             self.payload_mutations += 1
             result.stdout = "%s: synthetic signatures erased\n" % argv[-1]

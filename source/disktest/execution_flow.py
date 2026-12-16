@@ -1233,6 +1233,12 @@ class Execution:
         """Inspect the parent during cleanup without reopening the workload gate."""
         if not self._topology_pending or self.active_step.key != "teardown":
             raise runtime_errors.CheckError("No pending parent cleanup to verify")
+        control_state._raise_if_session_stopped(self.runner)
+        if (self.runner.active is not None or self.runner.internal_actor or self.runner.firmware_actor
+                or self.ui.audit_failed):
+            raise runtime_errors.CheckError("Cleanup observation requires settled actors and intact evidence")
+        if self.base_config.approved_plan_digest:
+            plan_model.validate_approved_plan(self.device, self.base_config, self.policy, self.plan)
         log_backing.checkpoint_log(self.ui, self.device, self.runner)
         self.watch_target(force=True)
         current = self.revalidate()
@@ -1621,16 +1627,25 @@ class Execution:
         self._topology_pending = True
         self.required(command_builders.wipe_command(self.target()), timeout=120)
         self.flush()
-        current = self.await_partition_view(self.refresh_partitions(), None)
+        current = self.await_partition_view(self.pending_parent_state(), None)
+        if current.children:
+            # Do not notify an already-converged kernel view. A surviving
+            # exact scratch child can still use the approved refresh backend.
+            storage_state.validate_scratch_binding(self.partition, current.children)
+            refresh = command_builders.partition_refresh_commands(self.target(), self.config)[0]
+            self.required(refresh, timeout=30)
+            current = self.await_partition_view(self.pending_parent_state(), None)
         if current.children:
             raise runtime_errors.CheckError("Partition children remain after requested cleanup")
+        view = command_builders.cleanup_view_command(self.device.path)
+        completion_checks.require_empty_parent_view(self.required(view, timeout=30), self.evidence.target)
         inspection = self.exact_check(command_builders.wipe_command(self.target(), True), 30, "verification-repeat",
                                       self.verify_cleanup_target, "parent signature inspection")
         completion_checks.require_empty_signatures(inspection)
-        self.partition = None
-        self._topology_pending = False
-        self.outcome.final_state = "unpartitioned; no recognized signatures (payload may remain)"
-        self.operation_proof("teardown", "cleanup-observed", {"children": [], "signatures": []})
+        self.verify_cleanup_target()
+        completion_checks.require_empty_parent_view(self.required(view, timeout=30), self.evidence.target)
+        self.operation_proof("teardown", "cleanup-observed",
+                             {"children": [], "signatures": [], "topology": "paired-parent-view"})
 
     def close_child_pins(self):
         # A child block FD can keep a partition in use during BLKRRPART.
@@ -2900,6 +2915,10 @@ class Execution:
     def accept_attempt(self, step, started, prior_limitations):
         limited = len(self.outcome.limitations) > prior_limitations
         self.complete_stage(step, limited, started)
+        if step.key == "teardown" and not limited:
+            self.partition = None
+            self._topology_pending = False
+            self.outcome.final_state = "unpartitioned; no recognized signatures (payload may remain)"
         self.record_stage_terminal(step, "LIMITED" if limited else "COMPLETE", started)
 
     def record_stage_start(self, step):

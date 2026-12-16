@@ -30,7 +30,7 @@ def synthetic_config(profile='auto', **kwargs):
 
 def workload(argv):
     return (argv[0] in ('dd', 'fio', 'parted', 'wipefs', 'blockdev', 'sg_sync', 'partprobe',
-                        'udevadm', 'mkfs.ext4', 'e2fsck', 'blkdiscard', 'sg_start')
+                        'udevadm', 'mkfs.ext4', 'e2fsck', 'blkdiscard', 'sg_start', 'lsblk')
             or argv[0] == 'nvme' and argv[1] in ('flush', 'device-self-test')
             or argv[0] == 'smartctl' and '-t' in argv
             or argv[0] == 'hdparm' and '-F' in argv)
@@ -99,8 +99,12 @@ class CommandPlans(unittest.TestCase):
                     self.assertTrue(all("before any zero write" in row.condition for row in conditional))
                 else:
                     self.assertFalse(conditional)
+                # Healthy synthetic cleanup converges before notification.
+                refresh = [row for stage in preview if stage.key == "teardown" for row in stage.rows
+                           if row.condition.startswith("Only if the exact reviewed child remains")]
+                self.assertEqual(len(refresh), int(any(stage.key == "teardown" for stage in preview)))
                 planned = [row.argv for stage in preview for row in stage.rows
-                           if row.argv and workload(row.argv) and row not in conditional]
+                           if row.argv and workload(row.argv) and row not in conditional + refresh]
                 part = dev.path + ('p1' if dev.protocol == 'nvme' else '1')
                 planned = [[arg.replace(dc.PLAN_SCRATCH_TARGET, part) for arg in argv] for argv in planned]
                 runner.history.clear()

@@ -85,6 +85,7 @@ class KernelVisibility(unittest.TestCase):
         from support.workflow import environment
         flow = execution_flow.Execution(*environment("hpe-hdd", **options))
         refresh, discover = flow.refresh_partitions, flow.probe.discover
+        pending = flow.pending_parent_state
         changing = False
         samples = []
 
@@ -93,11 +94,17 @@ class KernelVisibility(unittest.TestCase):
             changing = flow.active_step.key == stage
             return refresh()
 
+        def observe_pending():
+            nonlocal changing
+            changing = stage == "teardown"
+            return pending()
+
         def inventory(*args, **kwargs):
             current = discover(*args, **kwargs)
             if changing and flow.active_step.key == stage:
                 samples.append(current.diskseq)
-                if len(samples) == 1 or mode == "persistent":
+                if (len(samples) == 1 or mode == "persistent" or
+                        stage == "teardown" and (options.get("recovery") == "stop" or options.get("retries") == 0)):
                     current.children = [] if stage == "prepare" else [flow.partition]
                     if mode == "wrong-child":
                         current.children = [models.Child("/dev/other", "9:1", 0, 1024)]
@@ -108,6 +115,7 @@ class KernelVisibility(unittest.TestCase):
             return current
 
         flow.refresh_partitions = capture
+        flow.pending_parent_state = observe_pending
         flow.probe.discover = inventory
         out = flow.execute()
         return out, flow.runner.history, samples
@@ -124,7 +132,8 @@ class KernelVisibility(unittest.TestCase):
                 self.assertEqual(sum("mkpart" in a for a in history), 1)
                 self.assertEqual(sum(a[0] == "mkfs.ext4" for a in history), 1)
                 self.assertEqual(sum(a[:2] == ["wipefs", "--all"] for a in history), 2)
-                self.assertEqual(sum(a[0] == "udevadm" for a in history), 2)
+                self.assertEqual(sum(a[0] == "udevadm" for a in history), 1)
+                self.assertEqual(sum(a[0] == "lsblk" for a in history), 2)
 
     def test_wrong_or_permanently_stale_view_never_authorises_a_workload(self):
         for stage in ("prepare", "teardown"):

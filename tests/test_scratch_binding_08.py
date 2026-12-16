@@ -53,10 +53,9 @@ class ScratchEffectBoundaryTests(unittest.TestCase):
                     self.assertIs(exe.partition, expected)
 
     def test_prepare_front_filesystem_teardown_complete_without_false_binding_hold(self):
-        exe, runner, probe = self.prepared()
-        for key in ("front", "filesystem", "teardown"):
-            exe.active_step = next(s for s in exe.plan if s.key == key)
-            exe.run_operation(exe.active_step)
+        exe, runner, probe = execution(profile="hdd")
+        outcome = exe.execute()
+        self.assertIn("teardown", outcome.completed)
         self.assertIsNone(exe.partition)
         self.assertFalse(exe._topology_pending)
         self.assertEqual(exe.device.children, [])

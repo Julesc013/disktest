@@ -160,8 +160,12 @@ class StrictEvidenceTests(unittest.TestCase):
         ex.part_target = lambda: '/SYNTHETIC-PART'
         ex.target = lambda: '/SYNTHETIC-PARENT'
         ex.flush = lambda *args: None
-        ex.refresh_partitions = lambda: models.Device('/SYNTHETIC-PARENT', children=[])
-        ex.required = lambda argv, **kwargs: models.CommandResult(argv, 0, json.dumps(payload))
+        ex.pending_parent_state = lambda: models.Device('/SYNTHETIC-PARENT', children=[])
+        t = ex.evidence.target
+        view = {"blockdevices": [{"name": t.path, "maj:min": t.major_minor, "type": "disk",
+                                 "size": t.size, "log-sec": t.logical, "phy-sec": t.physical}]}
+        ex.required = lambda argv, **kwargs: models.CommandResult(argv, 0,
+            json.dumps(view if argv[0] == "lsblk" else payload))
         return ex
 
     def test_cleanup_requires_explicit_empty_signature_list(self):
@@ -175,8 +179,11 @@ class StrictEvidenceTests(unittest.TestCase):
                 self.assertIsNotNone(ex.partition)
         ex = self.cleanup_execution({'signatures': []})
         ex.teardown()
-        self.assertIn('no recognized signatures', ex.outcome.final_state)
-        self.assertIsNone(ex.partition)
+        # The handler proposes proof; only an accepted stage may publish it.
+        self.assertEqual(ex._stage_proof["details"]["signatures"], [])
+        self.assertTrue(ex._topology_pending)
+        self.assertIsNotNone(ex.partition)
+        self.assertNotIn('no recognized signatures', ex.outcome.final_state)
 
     def test_malformed_smartctl_metadata_cannot_crash_or_establish_health(self):
         for metadata in ([], None, {'output': []}, {'output': None}, {'output': {}}, {'output': [None]}):

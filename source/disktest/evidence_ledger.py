@@ -71,6 +71,7 @@ class EvidenceLedger:
         self._retained = {}
         self._read_disputes = {}
         self.verification_gap = ()
+        self._verification_cleanup_scope = None
         self._post_values = None
         self.not_before = time.monotonic()
 
@@ -1115,8 +1116,10 @@ class EvidenceLedger:
                 raise runtime_errors.CheckError("Preparation evidence differs from retained GPT observations")
             cleanup_scope = None
             if key == "teardown":
-                cleanup_scope = self._obligations.get("front", (None,))[0]
-                if not cleanup_scope:
+                cleanup_scope = (self._obligations.get("front", (None,))[0] or
+                                 self._stages.get("filesystem", {}).get("details") or
+                                 self._verification_cleanup_scope)
+                if not cleanup_scope or not cleanup_scope.get("endpoint") or not cleanup_scope.get("parent_endpoint"):
                     raise runtime_errors.CheckError("Cleanup lacks the previously bound scratch range")
             completion_checks.validate_stage_completion(key, sources, details, self.target, cleanup_scope)
         row = {"id": "E%04d" % (len(self._completions) + 1), "kind": "stage", "step": key,
@@ -1346,6 +1349,7 @@ class EvidenceLedger:
         if len(wanted) != len(expected) or observed != expected or not self._only_check_timeouts(ids):
             return False
         self.verification_gap = tuple(ids)
+        self._verification_cleanup_scope = {"endpoint": endpoint, "parent_endpoint": parent}
         self.runner.ui.event("procedure.unverified", {"step": "filesystem", "checks": ids,
             "effects": [row["command_id"] for row in recorded], "remaining": ["teardown", "post"]}, "debug")
         return True

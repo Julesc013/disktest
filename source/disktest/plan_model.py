@@ -315,9 +315,13 @@ def step_command_rows(device, config, key, policy=None, steps=None):
         add(None, "Close child descriptors, then revalidate before clearing the parent signatures")
         add(command_builders.wipe_command(target), "Clear parent partition-table signatures")
         barriers(target)
-        for argv in command_builders.partition_refresh_commands(target, config):
-            add(argv, "Refresh partition discovery; require no remaining children")
+        add(None, "Observe the current bound parent before considering a notification")
+        add(command_builders.partition_refresh_commands(target, config)[0],
+            "Notify the parent; no global settle", "Only if the exact reviewed child remains after fresh observations")
+        view = command_builders.cleanup_view_command(device.path)
+        add(view, "Require a current empty, identity/geometry-matched parent view")
         add(command_builders.wipe_command(target, True), "Require an explicit empty list of recognized parent signatures")
+        add(view, "Recheck the parent after signature inspection before accepting cleanup")
     elif key in ("zero", "compare", "read"):
         checkpoints = surface_work.ranges(device.size, device.logical, config.surface_area, 1, config.sample_bytes)
         shown = checkpoints if len(checkpoints) <= 2 else (checkpoints[0], checkpoints[-1])

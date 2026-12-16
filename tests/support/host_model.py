@@ -74,6 +74,12 @@ class ModelRunner(command_runner.Runner):
             self.device.children = [models.Child(self.device.path + "1", "240:1", start, length)]
         elif command == "parted" and self.fault == "partition-write-fault":
             status, error = 1, "Partition label may be partially updated; I/O error\n"
+        elif command == "lsblk":
+            d = self.device
+            output = json.dumps({"blockdevices": [{"name": d.path, "maj:min": d.major_minor,
+                "type": "disk", "size": d.size, "log-sec": d.logical, "phy-sec": d.physical,
+                "children": [{"name": child.path, "maj:min": child.major_minor,
+                              "type": "part", "size": child.size} for child in d.children]}]})
         elif command == "wipefs" and "--all" in argv and argv[-1] == self.device.path:
             if self.fault != "lingering-partition":
                 self.device.children = []

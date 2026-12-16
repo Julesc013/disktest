@@ -84,8 +84,13 @@ class BoundedDiagnosticReadAdmissionTests(unittest.TestCase):
         self.assertEqual(plan_model.diagnostic_read_reasons(exe.device, exe.base_config), [])
         exe.investigate_range()
         self.assertEqual(probe.checks, 4)
-        self.assertEqual(len(runner.history), 2)
+        # Revalidation now retains four distinct read-only SMART receipts.
+        # The original two exact payload reads remain the only data commands.
+        self.assertEqual([a[0] for a in runner.history], ["smartctl", "dd", "smartctl", "smartctl", "dd", "smartctl"])
         for argv in runner.history:
+            if argv[0] == "smartctl":
+                self.assertEqual(argv, command_builders.smart_command(exe.device))
+                continue
             self.assertEqual(argv[0], "dd")
             self.assertIn("of=/dev/null", argv)
             self.assertIn("count=%s" % (4 * constants.MIB), argv)
@@ -166,7 +171,8 @@ class BoundedDiagnosticReadAdmissionTests(unittest.TestCase):
         exe, runner, probe = self.make()
         exe.base_config.tool_snapshot = {"smartctl": True, "lsblk": True, "dd": False}
         exe.investigate_range()
-        self.assertEqual(runner.history, [])
+        # Admission may establish fresh health but no unverified data backend starts.
+        self.assertEqual(runner.history, [command_builders.smart_command(exe.device)])
         self.assertTrue(any("backend was not verified" in n for n in exe.outcome.diagnostic_notes))
 
     def test_inventory_and_prohibited_geometry_cannot_authorize_diagnostic_payload_reads(self):

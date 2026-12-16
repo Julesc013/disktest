@@ -119,6 +119,8 @@ class ModelProbe:
         self.checks += 1
         if self.runner.fault == "identity-change" and self.checks > 2:
             raise runtime_errors.CheckError("Physical identity changed during run")
+        # Match native revalidation: topology is not proof of fresh health.
+        self.capture_smart(self.smart_object)
         return self.device
 
     def discover(self, reference, verbose=True):

@@ -59,6 +59,51 @@ class CleanupProof(unittest.TestCase):
 
 
 class CleanupConvergence(unittest.TestCase):
+    def test_required_notification_deadline_uses_only_later_matching_observations(self):
+        for fault in (None, "mixed-io", "linger", "stop"):
+            with self.subTest(fault=fault):
+                class RefreshTimeout(simulation.SimRunner):
+                    refreshes = 0
+
+                    def command_finished(self, result, provenance):
+                        if result.argv[0] == "partprobe":
+                            self.refreshes += 1
+                            if self.refreshes == 2:
+                                result.returncode, result.stop_kind = -15, "timeout"
+                                result.timed_out = result.interrupted = True
+                                result.stdout = ""
+                                result.stderr = "Input/output error" if fault == "mixed-io" else ""
+                        return super().command_finished(result, provenance)
+
+                with patch("subprocess.Popen", side_effect=AssertionError("unexpected native command")):
+                    flow = Capture(*environment("hpe-hdd", RefreshTimeout,
+                                                recovery="stop" if fault == "stop" else "auto"))
+                    observe = flow.pending_parent_state
+
+                    def view():
+                        current = observe()
+                        if flow.runner.refreshes == 1 or fault == "linger":
+                            current.children = [flow.partition]
+                        return current
+
+                    flow.pending_parent_state = view
+                    out = flow.execute()
+                self.assertEqual(flow.runner.refreshes, 2)
+                self.assertEqual(sum(a[:2] == ["wipefs", "--all"] for a in flow.runner.history), 2)
+                deadline, = [finding for finding in out.findings if finding["category"] == "timeout"]
+                self.assertEqual(deadline["step"], "teardown")
+                if fault:
+                    self.assertNotIn("teardown", out.completed)
+                    self.assertNotIn("read", out.completed)
+                    self.assertNotEqual(deadline["state"], "resolved")
+                    self.assertTrue(flow._topology_pending)
+                    continue
+                self.assertEqual(out.disposition, "pass", out.failures)
+                self.assertTrue({"teardown", "tail", "read", "post"} <= set(out.completed))
+                self.assertEqual(deadline["state"], "resolved")
+                self.assertEqual(sum(a[0] == "lsblk" for a in flow.runner.history), 2)
+                self.assertTrue(flow.evidence.current_post())
+
     def test_tool_contract_matches_target_scoped_cleanup(self):
         device, config, *_ = environment("hpe-hdd")
         self.assertEqual(plan_model.operation_tools(device, config, "teardown"),

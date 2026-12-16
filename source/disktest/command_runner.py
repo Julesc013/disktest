@@ -797,7 +797,7 @@ class Runner:
             self.ui.text('Suspending userspace does not cancel queued I/O or prove persistence.')
         else:
             self.ui.text('This command finishes at its safe boundary; no next command starts while this menu is open.')
-        if surface is not None and not surface_skip:
+        if not surface_skip and (surface is not None or self.target_context is not None):
             self.ui.text('Skip step unavailable at this required helper or safety boundary.', role='secondary')
         if controls:
             self._pause_controls(surface_skip=surface_skip)
@@ -815,22 +815,15 @@ class Runner:
                     start <= scope.offset < scope.offset + scope.length <= start + count)
 
     def _pause_actions(self, surface_skip=False):
-        if self.surface_session is not None:
+        if getattr(self, 'surface_session', None) is not None:
             return ("yes", "no") + (("skip",) if surface_skip else ()) + ("finish", "cycle", "details")
+        if getattr(self, 'target_context', None) is not None:
+            return ("yes", "no", "details")
         return ("yes", "no", "skip", "details")
 
     def _control_action(self, choice, quitting, surface_skip=False):
-        if quitting == 'skip':
-            action = self._pause_choice(choice, True)
-            return ('skip' if surface_skip else 'invalid') if action == 'quit' else action
-        if not quitting and self.surface_session is not None:
-            if choice in ("f", "finish"):
-                return "finish"
-            if choice in ("s", "skip"):
-                return "skip-confirm" if surface_skip else "invalid"
-            if choice in ("e", "cycle"):
-                return "cycle"
-        return self._pause_choice(choice, quitting)
+        return control_state.pause_response(choice, self._pause_actions(surface_skip), quitting,
+                                            surface=self.surface_session is not None)
 
     def _accept_resume(self, control, choice, action):
         control.resolve_decision(choice, action)
@@ -852,10 +845,10 @@ class Runner:
             self.ui.text('Ctrl+C keeps these controls open.', role='secondary')
         if quitting:
             choices = ('yes', 'no')
-        elif control is None and getattr(self, 'surface_session', None) is None:
-            choices = ('yes', 'no', 'skip')
         else:
             choices = self._pause_actions(surface_skip)
+            if control is None and getattr(self, 'surface_session', None) is None:
+                choices = tuple(choice for choice in choices if choice != 'details')
         label = 'Skip this step?' if quitting == 'skip' else 'Quit this run?' if quitting else 'Resume this run'
         panel = self.ui.panel(label, choices,
                               'no' if quitting else 'yes', 'no' if quitting else 'stay')
@@ -867,21 +860,7 @@ class Runner:
 
     @staticmethod
     def _pause_choice(choice, quitting=False):
-        if choice == '\x1b':
-            return 'review'
-        if quitting:
-            if choice in ('y', 'yes'):
-                return 'quit'
-            if choice in ('', 'n', 'no', 'b', 'back'):
-                return 'review'
-            return 'invalid'
-        if choice in ('', 'y', 'yes', 'r', 'resume'):
-            return 'resume'
-        if choice in ('n', 'no', 'c', 'cancel', 'q', 'quit', 'stop', 'exit'):
-            return 'confirm'
-        if choice in ('d', 'details'):
-            return 'details'
-        return 'skip' if choice in ('s', 'skip') else 'invalid'
+        return control_state.pause_response(choice, ('yes', 'no', 'skip', 'details'), quitting)
 
     def target_check_due(self, now, last_check):
         if self.tick_due is not None and self.tick_check == self.tick_due[0]:

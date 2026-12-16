@@ -582,10 +582,12 @@ def verify_extra_events(raw, kind):
             if schema == 6 and not quit_prompt:
                 actions = ["yes", "no"] if skip_prompt else ["yes", "no", "skip", "finish", "cycle", "details"]
                 meanings = ("skip", "review") if skip_prompt else ("confirm", "resume", "skip-confirm", "finish", "cycle", "details")
-            if schema in (4, 5, 6) and not (quit_prompt or skip_prompt):
+            if schema == 7 and not quit_prompt:
+                actions, meanings = ["yes", "no", "details"], ("confirm", "resume", "details")
+            if schema in (4, 5, 6, 7) and not (quit_prompt or skip_prompt):
                 meanings += ("review",)
-            expected_default, expected_escape = ("yes", "stay") if schema in (4, 5, 6) and not (quit_prompt or skip_prompt) else ("no", "no")
-            require(type(schema) is int and schema in (1, 2, 3, 4, 5, 6) and
+            expected_default, expected_escape = ("yes", "stay") if schema in (4, 5, 6, 7) and not (quit_prompt or skip_prompt) else ("no", "no")
+            require(type(schema) is int and schema in (1, 2, 3, 4, 5, 6, 7) and
                     type(chosen.get('control_schema', 1)) is int and chosen.get('control_schema', 1) == schema and
                     schema == presented[0].get('control_schema', 1) and shown.get('default') == expected_default and shown.get('escape') == expected_escape and
                     shown.get('attempt') == chosen.get('attempt') == index and

@@ -24,6 +24,8 @@ Independent review of `133c613c` reproduced loss of the failed notification obje
 
 The independent recheck of `37bf72c4` passed the original 11 live and 11 offline controls on Python 3.12 and 3.13. It found three more historical-only mutations. The [additional witnesses](https://github.com/Julesc013/disktest/commit/4872119af2d1d24880ca3ba2c9b5712abe5c26b0) insert a second notification outside the retained receipt window or keep valid JSON alongside a native warning. Inspection now counts across the entire active cleanup phase and applies the same native warning predicate to the reconstructed observations. All 22 focused cleanup and history methods passed. The updated frozen source requires an independent recheck. Companion qualification at `37bf72c4` passed all 142 methods.
 
+The [target-bound pause witness](https://github.com/Julesc013/disktest/commit/e6afec773b92527e086829d5a2beb587e0b7fd8b) reproduced an offered Skip at a required safety boundary in both terminal input modes. The worker and safe-boundary routes now resolve responses against the actions offered by the same applicability check. An owned target without an eligible principal surface transfer withholds Skip and explains the boundary. A typed Skip cannot stop the required worker. In both controls, Enter still resumes the same disposable worker. The historical capture schema remains readable alongside the new panel variant.
+
 ### Integrated changes and retained first divergences
 
 | Unit | First failing revision or witness | Corrective implementation or current status |

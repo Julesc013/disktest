@@ -60,6 +60,26 @@ CONTROL_MAILBOX = ControlMailbox()
 CONTROL_ACTIVE = False
 
 
+def pause_response(choice, allowed, confirmation=False, surface=False):
+    """Resolve one answer against the same actions that the panel offers."""
+    if choice == '\x1b':
+        return 'review'
+    if confirmation:
+        if choice in ('y', 'yes'):
+            if confirmation == 'skip':
+                return 'skip' if 'skip' in allowed else 'invalid'
+            return 'quit'
+        return 'review' if choice in ('', 'n', 'no', 'b', 'back') else 'invalid'
+    if choice in ('', 'y', 'yes', 'r', 'resume'):
+        return 'resume'
+    if choice in ('n', 'no', 'c', 'cancel', 'q', 'quit', 'stop', 'exit'):
+        return 'confirm'
+    action = {'d': 'details', 's': 'skip', 'f': 'finish', 'e': 'cycle'}.get(choice, choice)
+    if action not in allowed:
+        return 'invalid'
+    return 'skip-confirm' if action == 'skip' and surface else action
+
+
 def _raise_if_session_stopped(runner):
     if getattr(runner, "quit_confirmed", False):
         raise runtime_errors.OperatorQuit("Operator confirmed quit; no further native commands will run")

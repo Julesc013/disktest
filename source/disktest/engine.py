@@ -774,10 +774,9 @@ def _run_main(argv=None, ui=None):
                                   "Choose a permitted action and review the procedure again. No test started.",
                                   verdict="STOP", role="warning")
                         return 2
-                    review = (plan_model.plan_fingerprint(device, config, policy, plan),
-                              tuple(policy.reasons + policy.limitations + policy.notes),
-                              tuple(device.telemetry_limitations))
-                    if review != displayed_review or config.plan_only:
+                    review = None if config.plan_only else (plan_model.plan_fingerprint(device, config, policy, plan),
+                        tuple(policy.reasons + policy.limitations + policy.notes), tuple(device.telemetry_limitations))
+                    if config.plan_only or review != displayed_review:
                         if policy.profile == "inventory":
                             operator_review.show_blocked(device, config, policy, ui, probe)
                         operator_review.print_plan(device, config, policy, plan, ui, commands=config.plan_only)

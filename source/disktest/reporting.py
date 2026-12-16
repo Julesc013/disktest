@@ -291,6 +291,8 @@ def readback_description(outcome, device, required_steps):
     if any(row["key"] in ("read", "compare") and row.get("attempted")
            for row in outcome.stage_results):
         return "not established (selected readback incomplete)"
+    if any(row["key"] in ("read", "compare") for row in outcome.stage_results):
+        return "not established (selected readback not run)"
     if not any((outcome.read_bytes, outcome.written_bytes, outcome.compared_bytes, outcome.persisted_bytes)):
         return "not established; no host coverage credited"
     if device.media == "hdd" and "compare" not in required_steps and outcome.written_bytes:

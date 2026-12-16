@@ -1,5 +1,9 @@
 # DiskTest 0.9.0 candidate qualification status
 
+## RC12 field evaluation · 16 December 2026 AEDT
+
+[Eight approved orders closed](rc13/FIELD-REVIEW.md) with three confirmed interruptions, three cleanup deadline errors and two unresolved activity stops. No final health, drive qualification or demonstrated drive failure. RC12 remains unsuitable for sign-off. [RC13 corrective work](rc13/WORKSHOP-PLAN.md) is planned. No hardware or release approval follows.
+
 ## RC13 development · 16 December 2026 AEDT
 
 [Engineering checks and field plan](rc13/ACCEPTANCE.md) record the corrected false passes and limited recovery and cleanup scope. All nine software gates are open. No RC13 release, physical approval or stable promotion.

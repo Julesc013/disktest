@@ -1,5 +1,7 @@
 # RC13 engineering checks and field evidence
 
+The [RC12 hardware observations](FIELD-REVIEW.md) and [T13-01 through T13-22](WORKSHOP-PLAN.md) extend the engineering checks below. Preserve the first failed trace and independent refusal controls. These new cases are requirements. No RC13 physical result has been recorded.
+
 **Development only.** Keep RC12 passes out of sign-off and preserve full logs. No actual drive has been evaluated by these engineering checks. Do not use an eligible FAST as a substitute for required FULL, secure erasure or company acceptance.
 
 ## Reproduce the software decision

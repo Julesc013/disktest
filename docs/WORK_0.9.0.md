@@ -1,5 +1,17 @@
 # DiskTest 0.9.0 development and crash-recovery checkpoint
 
+## 16 December 2026 AEDT — RC12 field findings and RC13 work order
+
+Read the [field review](0.9.0/rc13/FIELD-REVIEW.md) and [implementation order](0.9.0/rc13/WORKSHOP-PLAN.md). The [development input](https://github.com/Julesc013/disktest/tree/246cfa454448e8de4854a53d96f1e36ea842cbea) passed [23 Verify jobs](https://github.com/Julesc013/disktest/actions/runs/49667987203) and [preflight](https://github.com/Julesc013/disktest/actions/runs/49667987191). Check the exact current dev tip and its own hosted results before implementation. This is a documentation change. No runtime, installer, gate, released asset or physical device was changed.
+
+All eight RC12 jobs matched the released runtime. Three confirmed quits, three teardown errors and two firmware-observation stops left no qualification. In scratch, captured SCSI response pairs, a synthetic second-refresh timeout and event-time display replay reproduced the mechanisms on the release and development inputs. Disposable PTY trials on dev confirmed the default, repeated prompt and missing surface Skip. A focused Python 3.12.16 run passed 103 methods without skips after restoring missing test support files in the partial checkout. Earlier local runs failed six and then one method on those missing dependencies. No full local suite, freeze or release qualification is claimed.
+
+Next preserve the red second-refresh witness and paired refusal cases in the existing workflow tests. Compare observed selection against independently expected command traces before changing the live route. Exercise the SCSI observations and control paths in the same development cycle. Start with the command below from a complete checkout and retain the first failure. Follow the [checkpoint protocol](0.9.0/rc10/CHECKPOINTS.md). Keep private inputs out of Git. All nine software gates, physical acceptance and elapsed endurance remain open.
+
+```sh
+PYTHONPATH=source:tests:tools:. python3 -B -m unittest -v test_rc13_observations test_rc13_procedure test_health_deadline test_controller_pacing test_workshop_boundaries test_rc8_surface_presentation test_rc5_pause_status test_scsi_sense_051
+```
+
 ## 16 December 2026 AEDT — Investigate the first contradiction
 
 Resume at [the corrected runtime](https://github.com/Julesc013/disktest/commit/d714aca508a12729592a95e843ef98505ffa0902) and check the exact integrated dev SHA before further work. The [prior run](https://github.com/Julesc013/disktest/actions/runs/49664862428) rejected the partition refresh behaviour on several Python versions. The diagnostic exception controls reproduced it locally. The [new paired test](https://github.com/Julesc013/disktest/commit/6f91287895523213ef4074f95112938b7fc13ebb) and existing host and UI controls passed with a shared authority check. Independent rechecks confirmed no work following a new diagnostic, withdrawn permission or incomplete evidence. The unchanged explicitly authorised host work finished. Missing mandatory final health still prevents qualification. Use the per-test settings isolation in tests/run_suite_08.py for the wider run. Direct unittest runs sharing prior settings encountered an extra prompt.

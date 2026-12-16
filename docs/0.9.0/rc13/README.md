@@ -1,5 +1,7 @@
 # One DiskTest procedure · RC13 engineering decision
 
+**Start the next development session with the [RC12 field review](FIELD-REVIEW.md) and [RC13 implementation order](WORKSHOP-PLAN.md).** Eight approved jobs closed, none qualified. The first new regression to preserve is the second partition refresh timing out after both wipes. Also reproduce the SSD counter change, missing activity query, disappearing progress and pause controls on the same input. The field plan refines the sequence below and leaves all release gates open.
+
 [Master design and replacement sequence](DESIGN.md) · [Engineering checks and field evidence](ACCEPTANCE.md) · [Current work log](../../WORK_0.9.0.md)
 
 The [first controller slice](https://github.com/Julesc013/disktest/commit/62d938c4e55f08a8aaaf0c077c8f5f8870fae5cc) has passed two independent, scoped engineering rechecks. The partial corrections during development also generated new failing witnesses. These checks grant no release approval.

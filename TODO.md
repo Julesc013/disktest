@@ -11,13 +11,17 @@
 Read the [decision, deletion tests and migration sequence](docs/0.9.0/rc13/DESIGN.md) and [reproduction commands](docs/0.9.0/rc13/ACCEPTANCE.md). The published RC12 and its receipts are historical evidence.
 
 - [x] Exercise adverse reports at every primary SMART position in a clean SATA HDD Skip run.
-- [ ] Investigate the three early incomplete outcomes in the [expanded position sweep](docs/0.9.0/rc13/ACCEPTANCE.md#position-by-position-health-test).
+- [x] Investigate the three early incomplete outcomes in the [expanded position sweep](docs/0.9.0/rc13/ACCEPTANCE.md#position-by-position-health-test).
 - [x] Retain both bound final reports, reject explicit current conflicts and recheck settled silent reports under existing custody and limits.
 - [x] Give normal and post-stop operation attempts one dispatch point. Verify restricted cleanup after an exhausted, proven read-only filesystem check.
 - [x] Recheck the corrected witnesses independently. Pin the prior release inputs and reopen the software gates.
 - [ ] Compare an immutable plan and deterministic selector with original command traces. Eliminate repeated rendering and duplicate exception decisions only after independent equivalence checks.
 - [ ] Generalise operation retries, uncertain effects, interrupted cleanup and fresh-authority restart across all fourteen operations. Verify memory and storage bounds with current evidence.
-- [ ] Reconcile actual workshop feedback and controller behaviour. Repeat all nine independent gates on a future frozen candidate. Keep field, endurance and stable acceptance separate.
+- [x] Reconcile the [eight approved RC12 field jobs](docs/0.9.0/rc13/FIELD-REVIEW.md) against the released runtime. Preserve open hardware questions separately.
+- [ ] W13-01–03 · Follow the [implementation order](docs/0.9.0/rc13/WORKSHOP-PLAN.md). Reproduce the settled cleanup refresh timeout first. Check the selector trace, guarded convergence and the two independent SCSI questions against T13-01–07.
+- [ ] W13-04–05 · Make Resume the default, restore eligible Skip step and keep one live surface and pause view across all supported terminal and recording combinations. Verify T13-08–15.
+- [ ] W13-06 · Discover existing installations, resolve active scope, stage safely and verify upgrade and rollback with T13-16–18.
+- [ ] W13-07 · Complete T13-19–22, repeat all nine independent gates on the frozen input and obtain a separate candidate release decision. Keep field, endurance and stable acceptance separate.
 
 ## RC12 execution and acceptance
 

@@ -1,5 +1,7 @@
 # RC13 controller replacement and delivery plan
 
+**Field amendment · 16 December 2026 AEDT.** Use the [workshop implementation order](WORKSHOP-PLAN.md) for the next candidate. [Observed failures](FIELD-REVIEW.md) bring cleanup reconciliation, SCSI evidence independence, surface controls, live rendering and installation into the immediate scope. Keep the existing controller ownership and deletion criteria. Later cross-process authority and unattended use remain separate decisions.
+
 **Decision on 16 December 2026 AEDT. Replace the controller in place.** Retain the tested command adapters, identity and custody checks, proof ledger, current user choices and terminal presentations. Replace exception-driven routing in slices, beginning with the cases that can change a grade or the target of a write. The first implemented slice is [62d938c4](https://github.com/Julesc013/disktest/tree/62d938c4e55f08a8aaaf0c077c8f5f8870fae5cc). This is engineering evidence. RC12 acceptance is suspended. RC13 is unreleased.
 
 ## 1. What the workshop is buying

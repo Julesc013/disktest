@@ -1,4 +1,5 @@
 """Actual disposable process checks for the revised default action."""
+import os
 import unittest
 
 from support.worker_pty import PtySession
@@ -45,6 +46,25 @@ class PauseDefault(unittest.TestCase):
         self.assertEqual(worker.text.count("Resume this run"), before)
         worker.answer("yes")
         self.assertEqual(worker.result()["returncode"], 0)
+
+    def test_repeated_interrupt_keeps_explicit_keyboard_focus_without_submitting(self):
+        worker, pid = self.worker()
+        worker.wait("Resume this run [Yes]")
+        os.write(worker.fd, b"\t")
+        worker.wait("Resume this run [No]")
+        before = worker.counter.read_text()
+        worker.interrupt()
+        worker.wait("Resume this run [No]", after="Still paused.")
+        self.assertEqual(worker.counter.read_text(), before)
+        self.assertNotIn("Quit this run?", worker.text)
+        worker.answer("")
+        worker.wait("Quit this run? [No]")
+        worker.answer("no")
+        worker.wait("Resume this run [Yes]", after="Quit this run?")
+        worker.answer("yes")
+        result = worker.result()
+        self.assertFalse(result["interrupted"])
+        self.assertIn("WORKER_DONE %s" % pid, result["stdout"])
 
     def test_target_bound_non_surface_worker_cannot_accept_skip(self):
         for input_mode in ("auto", "line"):

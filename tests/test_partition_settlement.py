@@ -12,7 +12,7 @@ MIB = 1024 ** 2
 
 
 class PartitionSettlement(unittest.TestCase):
-    def exercise(self, operation="mklabel", corrupt=False, extra_fault=False):
+    def exercise(self, operation="mklabel", corrupt=False, extra_fault=False, changed_partition=False):
         class Delayed(simulation.SimRunner):
             def command_finished(self, result, provenance):
                 argv = result.argv
@@ -23,11 +23,15 @@ class PartitionSettlement(unittest.TestCase):
                     if extra_fault:
                         result.stderr = "Input/output error"
                 return super().command_finished(result, provenance)
+        observations = []
+
         def observe(flow, expected):
             from disktest import gpt
             children = flow.runner.device.children
             child = (children[0].start, children[0].size) if children else None
-            with image(flow.device.size, flow.device.logical, child) as stream:
+            observations.append(expected)
+            partition_id = b"P" * 16 if changed_partition and len(observations) == 3 else bytes(range(16))
+            with image(flow.device.size, flow.device.logical, child, partition_id=partition_id) as stream:
                 if corrupt:
                     os.pwrite(stream.fileno(), b"X", flow.device.size - flow.device.logical + 56)
                 return gpt.inspect(stream.fileno(), flow.device.size, flow.device.logical, expected)
@@ -47,6 +51,15 @@ class PartitionSettlement(unittest.TestCase):
                                  [("timeout", "resolved")])
                 self.assertFalse(out.partial_io_unknown)
                 self.assertTrue(flow.evidence.current_post())
+
+    def test_recovered_partition_replacement_with_same_geometry_withholds_child(self):
+        out, _, runner, _ = self.exercise(operation="mkpart", changed_partition=True)
+        self.assertEqual(sum("mkpart" in argv for argv in runner.history), 1)
+        self.assertFalse(out.internal_errors, out.internal_errors)
+        self.assertNotIn("prepare", out.completed)
+        self.assertNotIn(out.disposition, ("pass", "pass-fast"))
+        self.assertFalse(any("--rw=write" in argv or argv[0] == "mkfs.ext4" for argv in runner.history))
+        self.assertIn("post", out.completed)
 
     def test_bad_backup_or_mixed_io_fault_withholds_child(self):
         for options in ({"corrupt": True}, {"extra_fault": True}):

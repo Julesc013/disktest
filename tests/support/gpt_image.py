@@ -5,7 +5,7 @@ import uuid
 import zlib
 
 
-def image(size, sector, child=None):
+def image(size, sector, child=None, *, partition_id=bytes(range(16))):
     """An independently constructed conventional paired GPT in a sparse file."""
     file = tempfile.TemporaryFile()
     file.truncate(size)
@@ -19,7 +19,7 @@ def image(size, sector, child=None):
     if child:
         start, length = child
         entries[:16] = uuid.UUID("0fc63daf-8483-4772-8e79-3d69d8477de4").bytes_le
-        entries[16:32] = bytes(range(16))
+        entries[16:32] = partition_id
         struct.pack_into("<QQ", entries, 32, start // sector, (start + length) // sector - 1)
         entries[56:70] = "primary".encode("utf-16le")
     count = len(entries) // sector

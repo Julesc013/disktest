@@ -58,7 +58,7 @@ class ProgressRetention:
         return (previous,) if previous is not None else ()
 
     def boundary(self, kind):
-        if kind in ("surface.pause", "surface.ended", "stage.terminal", "journal.close"):
+        if kind in ("surface.pause", "surface.ended", "stage.start", "stage.terminal", "target.context", "journal.close"):
             return self.flush()
         if kind == "progress.boundary":
             return self.flush(surface=False)
@@ -948,6 +948,8 @@ class NativeProjection:
                     return (surface.progress_block({}, self.active, data["monotonic_seconds"]),)
             elif kind == "coverage.invalidated":
                 surface.invalidate(payload)
+                if surface.traversal and payload.get("step") == surface.key and payload.get("kind") == surface.kind:
+                    return (surface.progress_block({}, self.active, data["monotonic_seconds"]),)
             if kind == "stage.terminal" and payload.get("key") == surface.key:
                 self.surface = None
                 return (surface.terminal_block(payload),)

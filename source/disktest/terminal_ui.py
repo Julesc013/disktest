@@ -642,7 +642,13 @@ class UI:
                 for row, metadata in durable:
                     self._render_human(row, metadata)
                 if transient is not None:
-                    self._draw_progress(*transient)
+                    row, metadata = transient
+                    if metadata.get('layout') != 'task_progress' or self._control is None:
+                        if event.kind == 'coverage.invalidated':
+                            metadata = dict(metadata, progress_force=True)
+                        self._draw_progress(row, metadata)
+            if event.kind != 'progress.boundary':
+                self._restore_surface_row()
         except (OSError, ValueError) as exc:
             self.output_failed = True
             self._fallback("AUDIT OUTPUT FAILED: no new work is permitted; settle current custody.\n")
@@ -986,7 +992,26 @@ class UI:
             self._progress_last_shown = now
             self._progress_showed_count |= first_count
 
-    def finish_progress(self):
+    def _restore_surface_row(self):
+        """Repaint accepted stage progress after intervening durable output.
+
+        The shared retention buffer owns the logical stage row; a repaint
+        neither publishes an observation nor repeats native progress credit.
+        Omit provisional rate/count on restoration: the worker may now be
+        settled or a different helper may own the command slot.
+        """
+        if (self._progress_active or self._control is not None or self.audit_failed
+                or not self._terminal_coalescing('task_progress')):
+            return
+        task = self._progress_retention.task
+        if task is not None:
+            body, metadata = task
+            scope = metadata.get('transfer')
+            if isinstance(scope, dict) and scope.get('confirmed') is True:
+                scope = dict(scope, reported=scope['done'], peak=False, elapsed=None, rate=None)
+                self._draw_progress(body, dict(metadata, transfer=scope, progress_force=True))
+
+    def finish_progress(self, *, retain_stage=False):
         self._refresh_terminal()
         if self._progress_observation is not None and not self.audit_failed:
             self.event('progress.boundary', {'meaning': 'commit current logical display row'}, 'progress')
@@ -998,6 +1023,8 @@ class UI:
         self._progress_last_shown = None
         self._progress_showed_count = False
         self._last_transfer_at = None
+        if retain_stage:
+            self._restore_surface_row()
 
     def _begin_output(self):
         if self._control is not None:

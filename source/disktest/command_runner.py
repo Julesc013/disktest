@@ -1873,7 +1873,7 @@ class Runner:
             if progress_measurement is not None:
                 self.ui.transfer(progress_measurement[0], progress_total, progress_measurement[1], label=progress_label, final=True)
             else:
-                self.ui.finish_progress()
+                self.ui.finish_progress(retain_stage=self.surface_session is not None)
             self.report_suppressed_error(result)
         except BaseException as exc:
             retain_failure(exc)

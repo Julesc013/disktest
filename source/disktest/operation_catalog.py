@@ -31,7 +31,7 @@ OPERATIONS = (
     OperationSpec("filesystem", "Temporary ext4 creation and read-only check", "metadata", ("prepare",), handler="filesystem",
                   tool_roles=("filesystem-tool", "e2fsck", "blockdev", "barrier-tool")),
     OperationSpec("teardown", "Required temporary metadata cleanup", "metadata", ("prepare",), handler="teardown",
-                  tool_roles=("wipefs", "refresh-tool", "udevadm", "blockdev", "barrier-tool")),
+                  tool_roles=("wipefs", "refresh-tool", "lsblk", "blockdev", "barrier-tool")),
     OperationSpec("zero", "One full zero write with persistence", "payload", parameters=("timeout",), handler="zero",
                   tool_roles=("dd", "blockdev", "barrier-tool")),
     OperationSpec("compare", "Full zero readback and comparison", "read", ("zero",), ("timeout",), "compare_full_zero",

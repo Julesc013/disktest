@@ -773,7 +773,14 @@ class Execution:
             existing = set(disk_health.compare_health(reference, reference)[1])
             if self.config.max_temperature == 0 and disk_health.thermal_only_health(health):
                 existing.add(disk_health.THERMAL_WARNING_NOTICE)
-            if any(item not in existing for item in warnings):
+            changed = [item for item in warnings if item not in existing]
+            if changed:
+                increase = disk_health.scsi_non_medium_increase(baseline, health)
+                if (self.device.protocol == "scsi" and increase
+                        and changed == [disk_health.scsi_non_medium_warning(*increase)]):
+                    old, new = increase
+                    self.finding("scsi-non-medium", "SCSI non-medium counter increase requires command and path review",
+                                 evidence={"before": old, "after": new})
                 raise runtime_errors.ReviewRequired("New or uncomparable health/counter evidence requires review before progression")
 
     def transfer_timeout(self, length):

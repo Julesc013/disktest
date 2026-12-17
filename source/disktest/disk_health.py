@@ -488,7 +488,21 @@ def smart_response(result):
     return obj
 
 
-def scsi_core_evidence_error(original, current, continuing=False):
+SCSI_NON_MEDIUM_REVIEW = "SCSI non-medium errors increased on the same SMART route"
+
+
+def scsi_non_medium_increase(before, after):
+    old, new = before.get("scsi_non_medium_errors"), after.get("scsi_non_medium_errors")
+    if type(old) is int and type(new) is int and 0 <= old < new:
+        return old, new
+    return None
+
+
+def scsi_non_medium_warning(old, new):
+    return "SCSI non-medium errors increased: %s -> %s; investigate command/path evidence, not assumed media failure" % (old, new)
+
+
+def scsi_core_evidence_error(original, current, continuing=False, *, observe_non_medium_increase=False):
     """Validate -a's actual evidence; missing fields never become zero counters."""
     def need(condition, reason):
         if not condition:
@@ -523,6 +537,10 @@ def scsi_core_evidence_error(original, current, continuing=False):
             need("scsi_uncorrected_" + kind in after, "core SCSI error counter is missing: " + kind)
         failures, warnings = compare_health(before, after)
         existing_reviews = set(absolute_health(before)[1])
+        if continuing and observe_non_medium_increase:
+            increase = scsi_non_medium_increase(before, after)
+            if increase:
+                existing_reviews.add(scsi_non_medium_warning(*increase))
         new_warnings = [message for message in warnings if message not in existing_reviews]
         need(not failures and not new_warnings, "health changed between queries: " + "; ".join(failures + new_warnings))
         old_records = {key: value for key, value in original.items() if re.fullmatch(r"scsi_self_test_\d+", key)}
@@ -683,6 +701,8 @@ def runtime_smart_issues_allowed(health, config, final=False):
     allowed = {"historical threshold failure", "historical error records", "self-test failure records"}
     if final:
         allowed |= {"current health failure", "current attribute threshold failure"}
+        if type(health.get("scsi_non_medium_errors")) is int:
+            allowed.add(SCSI_NON_MEDIUM_REVIEW)
     elif config.max_temperature == 0 and thermal_only_health(health):
         allowed.add("current health failure")
     return allowed
@@ -870,7 +890,7 @@ def compare_health(before, after):
         elif after[key] < before[key]:
             warnings.append("Counter decreased/reset; historical continuity uncertain: " + key)
         elif key == "scsi_non_medium_errors" and after[key] > before[key]:
-            warnings.append("SCSI non-medium errors increased: %s -> %s; investigate command/path evidence, not assumed media failure" % (before[key], after[key]))
+            warnings.append(scsi_non_medium_warning(before[key], after[key]))
     return list(dict.fromkeys(failures)), list(dict.fromkeys(warnings))
 
 

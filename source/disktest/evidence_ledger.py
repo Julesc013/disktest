@@ -1497,6 +1497,8 @@ class EvidenceLedger:
             disposition = "stop-diagnostics" if transfer_required is True else "error-diagnostics"
         elif out.unsuccessful_firmware:
             verdict, disposition = "HOLD — FIRMWARE RESULT REQUIRES REVIEW", "hold"
+        elif any(item["category"] == "scsi-non-medium" for item in self.open_findings()) and not out.failures:
+            verdict, disposition = "HOLD — SCSI COMMAND OR PATH REVIEW REQUIRED", "hold"
         elif deliberate_skip_only:
             verdict, disposition = "BLOCKED — OPERATOR SKIPPED SURFACE EVIDENCE", "blocked-requirements"
         elif out.partial_io_unknown and not (missing or blocking_notices or findings):

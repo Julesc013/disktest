@@ -38,6 +38,12 @@ def inject(result, fault):
         obj["smartctl"]["output"].append("SMART overall-health self-assessment test result: FAILED")
     elif fault == "prediction":
         obj["smartctl"]["output"].append("SMART Health Status: FAILURE PREDICTION THRESHOLD EXCEEDED")
+    elif fault == "non-medium":
+        from disktest import health_observation
+        count = health_observation.decode_health(obj)["scsi_non_medium_errors"]
+        obj["smartctl"]["output"] = [line for line in obj["smartctl"]["output"]
+                                     if not line.lower().startswith("non-medium error count")]
+        obj["smartctl"]["output"].append("Non-medium error count: %d" % (count + 1))
     elif fault == "history":
         obj["smartctl"]["output"].append("# 1  Extended offline    Completed: read failure")
     elif fault == "diagnostic":
@@ -71,6 +77,9 @@ def exercise(*, first="", final=(), surface="skip", profile="sata-hdd", during="
                 self.query_ids.append(provenance.command_id)
             if (query and during and not getattr(self, "changed", False)
                     and during in (self.queries, getattr(self, "phase", "intake"), self.ui.presentation_purpose)):
+                self.changed = True
+                inject(result, fault)
+            if (query and during == "after-gpt-label" and any("mklabel" in argv for argv in self.history)):
                 self.changed = True
                 inject(result, fault)
             if (getattr(getattr(self, "flow", None), "active_step", None)
@@ -143,6 +152,20 @@ def exercise(*, first="", final=(), surface="skip", profile="sata-hdd", during="
 
 
 class DiscoveryEvidence(unittest.TestCase):
+    def test_scsi_counter_increase_holds_setup_and_still_retains_final_health(self):
+        out, flow, offer = exercise(profile="hpe-ssd", surface="read",
+                                    during="after-gpt-label", fault="non-medium")
+        self.assertEqual(out.disposition, "hold")
+        self.assertFalse(out.media_failed or out.internal_errors or offer)
+        self.assertNotIn("prepare", out.completed)
+        self.assertIn("post", out.completed)
+        self.assertTrue(any("mklabel" in argv for argv in flow.runner.history))
+        self.assertFalse(any("mkpart" in argv for argv in flow.runner.history))
+        findings = [finding for finding in out.findings if finding["category"] == "scsi-non-medium"]
+        self.assertEqual(len(findings), 1)
+        values = findings[0]["evidence"]
+        self.assertEqual(values["after"], values["before"] + 1)
+
     def test_every_health_query_in_an_eligible_order_has_consequences(self):
         # Derive positions from the clean fixture, never the expected grade.
         clean, flow, offer = exercise()

@@ -308,7 +308,13 @@ class Probe:
         comparison_target = dataclasses.replace(device, protocol=protocol) if device.protocol in ("", "unknown") and protocol in ("ata", "scsi", "nvme") else device
         validate_core = disk_health.scsi_core_evidence_error if protocol == "scsi" else disk_health.core_smart_evidence_error
         if cached:
-            problem = validate_core(cached["evidence"], obj, continuing=True) if protocol == "scsi" else validate_core(cached["evidence"], obj)
+            prior = cached["evidence"]
+            if protocol == "scsi":
+                problem = validate_core(prior, obj, continuing=True, observe_non_medium_increase=True)
+                increase = disk_health.scsi_non_medium_increase(health_observation.decode_health(prior),
+                                                                health_observation.decode_health(obj))
+            else:
+                problem, increase = validate_core(prior, obj), None
             metadata = obj.get("smartctl", {})
             utility = (metadata.get("version"), metadata.get("svn_revision"),
                        getattr(getattr(result, "provenance", None), "executable_identity", None))
@@ -322,7 +328,12 @@ class Probe:
                 issues.append(message)
                 self.last_smart_findings.append(admission_codes.finding("H-HEALTH-EVIDENCE", message))
             else:
-                self.last_smart_recovered = [cached["note"]]
+                if increase:
+                    # Keep this observation available to final health. It
+                    # still blocks workload and never clears the prior finding.
+                    issues.append(disk_health.SCSI_NON_MEDIUM_REVIEW)
+                else:
+                    self.last_smart_recovered = [cached["note"]]
                 self.last_smart_limitations = list(cached.get("limitations", []))
                 for marker in ("_disktest_grown_defect_unknown", "_disktest_grown_defect_unavailable"):
                     if marker in cached["evidence"]:

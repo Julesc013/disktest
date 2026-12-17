@@ -173,8 +173,8 @@ def _review_live(flow):
                 ui.live_review_done = action
                 return None
             if action == "details":
-                for row in flow.outcome.stage_results:
-                    ui.field(row["title"], row["status"])
+                from . import reporting
+                reporting.evidence_details(ui, flow.plan, flow.outcome, flow.baseline, grade.required_missing)
                 continue
             proposal = delta
             while True:

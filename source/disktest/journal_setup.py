@@ -361,7 +361,7 @@ def collect_order_reference(config, device, ui, *, ask=False, revisit=False):
     if ask and (not config.order_ref or revisit):
         while True:
             value = ui.question('Work order reference', config.order_ref,
-                hint='Usually QO followed by six digits (e.g. QO123456). Enter a reference, or leave blank if unavailable. This does not confirm the order.')
+                hint='Enter an order identifier such as B or QO123456, or leave it blank. The physical brand and order confirmation are separate answers.')
             if isinstance(value, str) and len(value) <= 2000 and all(c.isprintable() for c in value):
                 value = value.strip()
                 config.order_ref = value.upper() if re.fullmatch(r'qo[0-9]{6}', value, re.I) else value

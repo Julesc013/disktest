@@ -760,6 +760,8 @@ class Runner:
             for label, value in self.surface_session.status():
                 self.ui.field(label, value)
             self.ui.text("Finish now settles the current checkpoint. Finish after cycle completes the current cycle unless its time limit comes first.")
+            if compact and self.surface_session.fast:
+                self.ui.text("For a FAST result, choose Finish surface now and let the remaining checks run. Skip step leaves its proof outstanding.")
         if command:
             # The exact copyable shell row remains available in Verbose or
             # when Details is deliberately selected; no parsing of its words.

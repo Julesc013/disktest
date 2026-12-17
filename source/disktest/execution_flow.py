@@ -3669,7 +3669,7 @@ class Execution:
                     target=target, facts=facts)
         if getattr(self.ui, "defer_result", False):
             capture = reporting.DetailCapture()
-            self._summary_details(assessment, reason, details=True, destination=capture)
+            reporting.evidence_details(capture, self.plan, out, self.baseline, assessment.required_missing)
             self.prepared_details = capture.close(card)
             self.prepared_card = card
             self.ui.text("Finalizing evidence", minimum="concise", role="strong")

@@ -282,6 +282,43 @@ def summary_causes(ui, outcome, primary, *, details=False):
             ui.say(category + ": " + item, "WARN", minimum='verbose' if repeated and not details else 'concise')
 
 
+def evidence_details(ui, plan, outcome, baseline, missing):
+    """Show retained evidence without replaying the result card."""
+    summary_stages(ui, plan, outcome.stage_results, details=True)
+    by_key = {step.key: step.title for step in plan}
+    for row in outcome.stage_results:
+        if row.get("reason"):
+            ui.field(by_key.get(row["key"], row["key"]), row["reason"])
+    if missing:
+        ui.field("Outstanding evidence", ", ".join(by_key.get(key, key) for key in missing))
+    ui.section("Exact current coverage")
+    if not any(outcome.current_coverage.values()):
+        ui.text("No current byte ranges credited.")
+    for kind, ranges in sorted(outcome.current_coverage.items()):
+        if not ranges:
+            continue
+        ui.field(kind.capitalize(), "%s bytes across %s ranges" %
+                 (format(result_model.coverage_bytes(ranges), ","), format(len(ranges), ",")))
+        for start, end in ranges[:3]:
+            ui.text(text_formatting.exact_parent_range(start, end - start), indent="    ")
+        if len(ranges) > 3:
+            ui.text("Additional exact ranges are available in the saved report.")
+    if outcome.final_health:
+        summary_health(ui, baseline, outcome.final_health, details=True)
+    final = outcome.final_observation
+    ui.field("Final health evidence", final.get("state", "not established"))
+    if final.get("health_source_id"):
+        ui.field("Final health observation", final["health_source_id"])
+    if outcome.findings:
+        ui.section("Finding evidence")
+        for finding in outcome.findings:
+            ui.field(finding["id"], "%s · %s" % (finding["state"], finding["summary"]))
+            if finding.get("source_observation_ids"):
+                ui.field("Observations", ", ".join(finding["source_observation_ids"]))
+            if finding.get("resolution"):
+                ui.field("Resolution", finding["resolution"])
+
+
 def readback_description(outcome, device, required_steps):
     """Describe the credited read and comparison facts without changing them."""
     if outcome.full_compared_bytes == device.size and device.size > 0:

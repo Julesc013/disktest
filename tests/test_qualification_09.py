@@ -355,6 +355,8 @@ class QualificationReports(unittest.TestCase):
             execution.summary(details=True)
         text = ui.stream.getvalue()[offset:]
         self.assertTrue("Stage results" in text and "Health" in text)
+        self.assertIn("Exact current coverage", text)
+        self.assertNotIn("Completed work", text)
         self.assertFalse("INJECTED AFTER CLOSE" in text or "999C" in text)
         self.assertEqual(execution.outcome.command_seconds, seconds)
         display.assert_not_called()

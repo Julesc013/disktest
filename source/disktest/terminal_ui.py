@@ -1179,12 +1179,9 @@ class UI:
             return
         label = "SMART " + kind.title()
         if type(percent) is int and 0 <= percent <= 100:
-            cells = 12
-            n = min(cells, int(percent * cells / 100))
-            bar = ("█" if self.unicode_cells else "#") * n + ("░" if self.unicode_cells else "-") * (cells - n)
-            label += " [%s] %d%%" % (bar, percent)
+            label += " %s %d%%" % (text_formatting.progress_bar(percent / 100, self.unicode_cells), percent)
         else:
-            label += " • progress unknown"
+            label += " • progress unknown" if self.unicode_cells else " - progress unknown"
         eta = ("~%dm" % max(1, int((estimate - elapsed + 59) / 60))
                if type(estimate) is int and estimate > elapsed else "?")
         row = "%s  %dm elapsed  ETA %s  next poll %ds" % (label, elapsed // 60, eta, max(0, until_poll))

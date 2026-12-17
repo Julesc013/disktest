@@ -12,6 +12,25 @@ from support.display import Terminal
 
 
 class StageProgressHandoff(unittest.TestCase):
+    def test_revalidation_does_not_retain_progress_between_surface_checkpoints(self):
+        output = io.StringIO()
+        ui = terminal_ui.UI("never", output, progress="plain")
+        ui.events.bind_target("approved")
+        ui.event("stage.start", {"key": "read", "title": "Full read", "index": 1, "total": 1,
+                                 "surface_total": 8192, "surface_logical": 512})
+        ui.event("surface.traversal", {"cycle": 1, "cycles": 1, "planned_bytes": 8192,
+                                     "seconds": 0, "active_seconds": 0}, "debug")
+        for offset in range(0, 4096, 512):
+            ui.event("coverage.accepted", {"step": "read", "kind": "read",
+                                           "range_start": offset, "range_bytes": 512})
+            ui.events.bind_target("linux-inquiry")
+            ui.events.bind_target("approved")
+        self.assertNotIn("%", output.getvalue())
+        ui.event("surface.pause", {"stage": "read"}, "debug")
+        self.assertEqual(output.getvalue().count("50.0%"), 1)
+        ui.events.bind_target("approved")
+        self.assertEqual(output.getvalue().count("50.0%"), 1)
+
     def test_stage_row_survives_durable_lines_and_helper_completion(self):
         for level in ("concise", "normal", "verbose"):
             with self.subTest(level=level), patch.dict(os.environ, {"TERM": "xterm-256color"}):

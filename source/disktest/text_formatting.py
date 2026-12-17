@@ -190,6 +190,13 @@ def wrap_role_spans(spans, width):
     return result
 
 
+def progress_bar(fraction, blocks=False):
+    cells = 20
+    filled = max(0, min(cells, int(fraction * cells)))
+    full, empty = ("█", "░") if blocks else ("#", "-")
+    return "[" + full * filled + empty * (cells - filled) + "]"
+
+
 def compact_transfer(done, total, elapsed, width, label="Transfer", blocks=False):
     def amount(value):
         for unit, divisor in (("TiB", 1024 ** 4), ("GiB", 1024 ** 3), ("MiB", 1024 ** 2), ("KiB", 1024)):
@@ -208,9 +215,7 @@ def compact_transfer(done, total, elapsed, width, label="Transfer", blocks=False
     percent = "%5.1f%%" % (fraction * 100)
     sizes = amount(done) + "/" + amount(total)
     rate = amount(int(done / elapsed)) + "/s" if valid_time and done > 0 else "rate ?"
-    bar_size = 16 if width >= 100 else 10
-    filled = int(fraction * bar_size)
-    bar = "[" + ("█" if blocks else "#") * filled + ("░" if blocks else "-") * (bar_size - filled) + "]"
+    bar = progress_bar(fraction, blocks)
     candidates = (
         "%s %s %s %s %s ETA %s | %s elapsed" % (label, bar, percent, sizes, rate, eta, duration(elapsed) if valid_time else "?"),
         "%s %s %s %s %s ETA %s" % (label, bar, percent, sizes, rate, eta),
@@ -234,9 +239,7 @@ def confirmed_transfer(confirmed, total, reported, elapsed, width, label, blocks
         fraction = confirmed / total
         # Avoid rounding a partial current obligation to 100%.
         percent = min(99.9, fraction * 100.0)
-        size = 16 if width >= 100 else 10
-        filled = int(fraction * size)
-        bar = "[" + ("█" if blocks else "#") * filled + ("░" if blocks else "-") * (size - filled) + "]"
+        bar = progress_bar(fraction, blocks)
         quantities = "%s / %s confirmed" % (readable_bytes(confirmed), readable_bytes(total))
         pending = max(0, reported - confirmed)
         extra = "; +%s reported" % readable_bytes(pending) if pending else ""
@@ -291,9 +294,7 @@ def surface_progress(values, width, blocks=False):
         return ("%dh%02dm" % (hours, minute)) if hours else ("%dm%02ds" % (minute, sec))
     eta = "ETA " + ("~" + duration(left) if left is not None else "?")
     label = "Cycle %s" % cycle + ("/%s" % goal if goal else " timed")
-    length = 16 if width >= 100 else 9
-    filled = int(min(1.0, fraction) * length)
-    bar = "[" + ("█" if blocks else "#") * filled + ("░" if blocks else "-") * (length - filled) + "]"
+    bar = progress_bar(fraction, blocks)
     extra = max(0, values["reported"] - confirmed)
     phase = "verified"
     if extra:
@@ -302,5 +303,6 @@ def surface_progress(values, width, blocks=False):
         phase = "time used"
     rows = ((" ".join((values["label"], label, bar, percent, rate, eta, duration(active), phase))),
             " ".join((label, bar, percent, rate, eta, phase)), " ".join((label, bar, percent, rate, eta)),
+            " ".join((label, bar, percent)),
             " ".join((label, percent, rate, eta)), " ".join((label, percent, eta)), label + " " + percent)
     return next((row for row in rows if display_cells(row) <= width), clip_cells(rows[-1], width))

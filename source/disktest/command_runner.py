@@ -918,7 +918,9 @@ class Runner:
                     pending[0] = False
                     self.ui.text('Still paused.' if self.state == 'paused' else
                                  'Control remains open; refreshing observed status.')
-                    self._pause_display(self.state, elapsed=now - started, autonomous=autonomous, controls=False, surface_skip=surface_skip)
+                    if self.surface_session is None:
+                        self._pause_display(self.state, elapsed=now - started, autonomous=autonomous,
+                                            controls=False, surface_skip=surface_skip)
                     self._pause_controls(quitting, control, surface_skip, keep_focus=True)
                 answers = []
                 for _key, _event in selector.select(0.25):
@@ -1603,15 +1605,23 @@ class Runner:
                                          'Control remains open; refreshing observed status.')
                             progress = (text_formatting.progress_text(progress_measurement[0], progress_total)
                                         if progress_measurement else 'No completed byte count reported; ETA unknown.')
-                            self._pause_display(self.state, shlex.join(argv), progress, now - started, controls=False,
-                                                snapshot=status_snapshot(now, group_states, group_observed), surface_skip=surface_skip)
+                            snapshot = status_snapshot(now, group_states, group_observed)
+                            if self.surface_session is None:
+                                self._pause_display(self.state, shlex.join(argv), progress, now - started, controls=False,
+                                                    snapshot=snapshot, surface_skip=surface_skip)
+                            else:
+                                self.ui.event('command.status', snapshot, 'debug', snapshot['command_id'])
                             self._pause_controls(quitting, control, surface_skip, keep_focus=True)
                 if menu:
                     observe_control_state(now, group_running, group_states)
                     if self.state != last_pause_state:
                         last_pause_state = self.state
                         self.ui.say('Worker state: %s. %s' % (self.state, 'Userspace suspended; queued I/O may still complete.' if self.state == 'paused' else 'Native worker exit observed; output/result settlement may still be pending.' if self.state == 'completed' else 'Ownership retained; hardware quiescence is not established.'))
-                        self._pause_status(status_snapshot(now, group_states, group_observed), compact=True)
+                        snapshot = status_snapshot(now, group_states, group_observed)
+                        if self.surface_session is None:
+                            self._pause_status(snapshot, compact=True)
+                        else:
+                            self.ui.event('command.status', snapshot, 'debug', snapshot['command_id'])
                 active_elapsed = now - started - pause_seconds - (now - paused_at if paused_at is not None else 0)
                 if timeout and active_elapsed >= timeout and stopping is None and group_running:
                     timed_out = True

@@ -58,7 +58,9 @@ class ProgressRetention:
         return (previous,) if previous is not None else ()
 
     def boundary(self, kind):
-        if kind in ("surface.pause", "surface.ended", "stage.start", "stage.terminal", "target.context", "journal.close"):
+        # Discovery publishes temporary contexts while rechecking the very
+        # same drive. The operation owns its row across those probes.
+        if kind in ("surface.pause", "surface.ended", "stage.start", "stage.terminal", "journal.close"):
             return self.flush()
         if kind == "progress.boundary":
             return self.flush(surface=False)

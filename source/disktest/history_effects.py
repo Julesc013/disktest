@@ -73,6 +73,8 @@ class EffectReview:
         self.cleanup_observation_hashes = {}
         self.scratch_observation_hashes = {}
         self.scratch_guards = {}
+        self.scratch_guard_contexts = {}
+        self.attributed_scratch_guards = set()
         self.pending = {}
         self.writes = {}
         self.barriers = {}
@@ -210,17 +212,19 @@ class EffectReview:
                     and payload.get("actor_state") == "terminated" and not any(payload.get(flag) for flag in
                         ("interrupted", "timed_out", "skipped", "capture_truncated", "stalled", "cleanup_causes")))
         stage = self.stage_commands.get(key)
-        if phase == "observed" and stage and stage[1] == self.target["epoch"]:
-            argv = stage[2]
+        if phase == "observed" and stage:
+            step, epoch, argv, _ = stage
             raw = payload.get("raw_reference")
             digest = raw.get("sha256") if isinstance(raw, dict) else None
-            if stage[0] == "prepare" and argv[0] == "lsblk":
+            if step == "prepare" and argv[0] == "lsblk" and epoch == self.target["epoch"]:
                 self.scratch_observation_hashes[key] = digest
-            if (stage[0] == "prepare" and completion_checks.is_scratch_guard(argv, self.protocol) and
+            if (step == "prepare" and completion_checks.is_scratch_guard(argv, self.protocol) and
                     payload.get("complete") is True and payload.get("actor_state") == "terminated" and
                     not payload.get("cleanup_causes") and type(payload.get("status")) is int and payload["status"] >= 0):
                 self.scratch_guards[key] = (payload["status"], digest)
-            if stage[0] == "teardown" and self.cleanup_scope:
+                if epoch != self.target["epoch"]:
+                    self.scratch_guard_contexts[key] = payload.get("target_context")
+            if step == "teardown" and epoch == self.target["epoch"] and self.cleanup_scope:
                 if completion_checks.is_parent_refresh(argv, self.cleanup_scope[1]) and digest == EMPTY_NATIVE_OUTPUT:
                     self.empty_refresh_observations.add(key)
                 elif argv[0] == "lsblk" or argv[:2] == ["wipefs", "--json"]:
@@ -235,6 +239,7 @@ class EffectReview:
                     payload.get("actor_state") != "terminated" or any(payload.get(flag) for flag in
                     ("interrupted", "timed_out", "skipped", "capture_truncated", "stalled", "cleanup_causes"))):
                 del self.scratch_guards[key]
+                self.scratch_guard_contexts.pop(key, None)
             if key in self.empty_refresh_observations:
                 self.empty_refresh_observations.discard(key)
                 if (payload.get("stop_kind") == "timeout" and payload.get("timed_out") is True
@@ -422,9 +427,37 @@ class EffectReview:
             raise runtime_errors.CheckError("Historical scratch temperature ceiling differs from the native trip threshold")
         self.temperature_policy = ("auto", measured)
 
+    def attribute_scratch_guard(self, payload, step):
+        """Associate a settled, read-only SMART capture with the same kernel target."""
+        key = payload.get("command_id")
+        if step != "prepare" or not isinstance(key, str) or key not in self.scratch_guard_contexts:
+            return
+        captured = self.scratch_guard_contexts[key]
+        verified = payload.get("verified_target_context")
+        epoch = self.target["epoch"]
+        kernel_fields = ("path", "major_minor", "diskseq", "sys_path", "controller", "nsid",
+                         "sg", "size", "logical", "physical", "binding")
+        if (key in self.attributed_scratch_guards or key not in self.stage_command_settled
+                or payload.get("observation_id") != key or payload.get("state") != "target-attribution-verified"
+                or payload.get("target_epoch") != epoch or not isinstance(captured, dict)
+                or not isinstance(verified, dict) or payload.get("captured_target_context") != captured
+                or captured.get("epoch") != self.stage_commands[key][1]
+                or captured.get("binding") != "observed-device"
+                or captured.get("protocol") not in ("", "unknown", self.target["protocol"])
+                or any(captured.get(name) != self.target.get(name) for name in kernel_fields)
+                or any(verified.get(name) != self.target.get(name)
+                       for name in (*kernel_fields, "epoch", "identity", "protocol"))):
+            raise runtime_errors.CheckError("Historical scratch health attribution differs from its settled target observation")
+        self.attributed_scratch_guards.add(key)
+
     def _stage_sources(self, step, sources, successful, details):
+        # Only the intervening SMART guard may carry a verified attribution.
+        attributed_guard = (sources[-2] if step == "prepare" and "kernel_views" in details
+                            and isinstance(sources, list) and len(sources) >= 4 else None)
         if (not isinstance(sources, list) or not sources or len(set(sources)) != len(sources)
-                or any(key not in self.stage_commands or self.stage_commands[key][:2] != (step, self.target["epoch"])
+                or any(key not in self.stage_commands or self.stage_commands[key][0] != step
+                       or (self.stage_commands[key][1] != self.target["epoch"]
+                           and (key != attributed_guard or key not in self.attributed_scratch_guards))
                        for key in sources)):
             scope = "scratch stage" if step == "prepare" else "stage"
             raise runtime_errors.CheckError("Historical %s references absent, repeated or unrelated commands" % scope)
@@ -600,6 +633,8 @@ class EffectReview:
         self.stage_command_settled.clear()
         self.scratch_observation_hashes.clear()
         self.scratch_guards.clear()
+        self.scratch_guard_contexts.clear()
+        self.attributed_scratch_guards.clear()
         self.cleanup_scope = None
         self.operations = {key: op for key, op in self.operations.items() if key in self.pending}
         self.barriers.clear()

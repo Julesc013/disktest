@@ -63,6 +63,7 @@ EVENTS = {
     "command.launch": "command.launch",
     "command.terminal": "command.settled",
     "observation.terminal": "observation.terminal",
+    "observation.attribution": "observation.attribution",
     "surface.cycle": "surface.cycle",
     "surface.control": "surface.control",
     "surface.ended": "surface.ended",
@@ -86,7 +87,7 @@ EVENTS = {
 
 
 AUXILIARY = frozenset(("command.admitted", "command.launch", "observation.terminal",
-                       "stage.start", "target.context"))
+                       "observation.attribution", "stage.start", "target.context"))
 
 
 def _record_kind(original):
@@ -1097,6 +1098,8 @@ def inspect_job(path, identity, *, device=None, simulated=False, include_sample=
                                 del commands[key]
                     elif kind == "target.context":
                         historical.target(payload)
+                    elif kind == "observation.attribution":
+                        effects.attribute_scratch_guard(payload, active_stage)
                     elif kind == "local.intent":
                         key = payload.get("activity_id")
                         if not isinstance(key, str) or not key or key in seen_local:

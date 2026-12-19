@@ -41,8 +41,11 @@ class CoverageAccounting(unittest.TestCase):
                 facts.record(kind, lo, hi)
                 for proof in ("read", "persisted", "compared"):
                     case = dict(blocks=size, proof=proof, events=events)
+                    missing = reference["missing"](case)
                     self.assertEqual([list(x) for x in facts.gaps(proof)],
-                                     reference["missing"](case), (size, index, proof))
+                                     missing, (size, index, proof))
+                    covered = all(left >= hi or right <= lo for left, right in missing)
+                    self.assertEqual(facts.covers(proof, lo, hi), covered, (size, index, proof))
 
     def test_one_sparse_hole_in_fourteen_terabytes(self):
         from rc14.coverage import Coverage

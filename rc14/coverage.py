@@ -83,5 +83,10 @@ class Coverage:
         elif kind not in ("unknown", "reported"):
             raise ValueError("kind")
 
+    def covers(self, proof, lo, hi):
+        if type(lo) is not int or type(hi) is not int or not 0 <= lo < hi <= self.blocks:
+            raise ValueError("bounds")
+        return next(self._facts[proof].missing(lo, hi), None) is None
+
     def gaps(self, proof):
         return tuple(self._facts[proof].missing(0, self.blocks))

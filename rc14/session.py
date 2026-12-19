@@ -163,6 +163,10 @@ class Session:
                 yield Action("read", "diagnose unavailable zero", media.whole)
             if monitoring:
                 yield Action("monitor", "recheck health while retry write scope is exhausted")
+            if self.plan.surface == "read" and media.frontier == media.whole[1]:
+                # The forward sweep has reached the end, with at least one
+                # outstanding gap. Only independent, already-read extents qualify.
+                yield from self._follow_up(pending=True)
             return
         closing = media.finish_sweep()
         if closing:
@@ -171,11 +175,7 @@ class Session:
         if self.plan.order.scratch and "clear" not in done:
             yield Action("clear", "reconcile temporary label")
             return
-        yield from media.sample_work()
-        if self.plan.target.media == "ssd" and "wear" not in done:
-            yield Action("wear", "check endurance and reliability")
-        for span, due in media.stability.items():
-            yield Action("stability", "later read of repaired range", span, due)
+        yield from self._follow_up(pending=False)
         if tuple(media.missing()):
             return
         if (self.plan.order.discard and "discard" not in done and "wear" in done
@@ -189,6 +189,18 @@ class Session:
             yield Action("post", "fresh final health")
         elif self.decision().grade == "PASS":
             yield Action("review", "all obligations proved")
+
+    def _follow_up(self, *, pending):
+        media = self.surface
+        if not self.plan.order.scratch or "clear" in self.proofs:
+            for action in media.sample_work():
+                if not pending or media.coverage.covers("read", *action.span):
+                    yield action
+        if self.plan.target.media == "ssd" and "wear" not in self.proofs:
+            yield Action("wear", "check endurance and reliability")
+        for span, due in media.stability.items():
+            if not pending or media.coverage.covers("read", *span):
+                yield Action("stability", "later read of repaired range", span, due)
 
     @staticmethod
     def _key(action):

@@ -1,6 +1,6 @@
 # Offline RC14 development
 
-These are synthetic engineering cases for [W14-01 and W14-02](../TODO.md). There is no device executor, product launcher, production policy or permission to run on hardware. The [four traces](checks/test_journeys.py) describe externally observable choices. The bench models tiny durable samples in memory and larger transfers symbolically. Thresholds in [trial.json](checks/trial.json) are invented test inputs for Q1–Q3 and have no workshop authority.
+These are synthetic engineering cases for [W14-01 and W14-02](../TODO.md). There is no device executor, product launcher, production policy or permission to run on hardware. The [four traces](checks/test_journeys.py) describe externally observable choices. The bench models tiny durable samples in memory and larger transfers symbolically. Thresholds in [trial.json](checks/trial.json) are synthetic inputs. The principal Write choice is settled. Recovery exposure, endurance cutoffs and write allowances still need site approval.
 
 From the repository root run the following command with a standard Python interpreter.
 
@@ -13,6 +13,21 @@ The [earlier design examples](../docs/0.9.0/rc14/ACCEPTANCE.md) remain independe
 ## What runs
 
 [Admission](intake.py) turns the inspection and order into a [validated preview](policy.py). A deliberate start creates one [session](session.py). Each choice names the work, reason, range and earliest eligible time where applicable. The session correlates a report with its active ticket and binding. [Surface work](surface.py) preserves the completed prefix, defers disputed ranges and schedules challenges. [Coverage](coverage.py) keeps historical reads, writes, persistence and comparisons distinct. The [recording bench](checks/bench.py) is the only executor here. It implements no Linux commands.
+
+## Measured 20 December 2026
+
+The [model input](https://github.com/Julesc013/disktest/commit/c37106051737ce361e3b08b0190ca5e49b8194f3) has 77 test methods. Each passed on CPython 3.12.16 and 3.13.5. Monotonic elapsed seconds were 1.1543 and 1.0560 including process startup, with Linux wait4 CPU seconds 1.1450 and 1.0554, maximum RSS 16,640 and 17,976 KiB, zero filesystem output blocks and 11,307 captured bytes each. These are single local suite observations. They cannot estimate device throughput, product RAM or reliability.
+
+| Evidence | What was observed |
+| --- | --- |
+| [First two-gap failure](https://github.com/Julesc013/disktest/commit/5edd5952ca1e38bfb769a91c207a6ac265424790) and [paired recovery tests](checks/test_progress.py) | All 435 pairs of interior blocks on a 32-block target, on each medium, in two conditions. Initially a persistent lower fault prevented service of the second region in 870 of 870 cases. All 29 adjacent persistent HDD cases also repeated the same request at least ten times at one virtual instant. The corrected model served the recoverable block in all 870, retained the bad region and kept all 870 both-clear controls. These are 32-choice witnesses, never a product retry limit. |
+| [Range refinement](https://github.com/Julesc013/disktest/commit/0c1dc3f5936b67524674f1bec9ab4fdbbe7e2723) | A three-block read problem narrowing to any single block previously orphaned the original stability obligation. The model now challenges every part with exact coverage. A larger unfunded challenge stays visible. Independent, already-read sample and stability work can run during read backoff. A later clean recovery completes the case without duplicate writes. Empty zero prefixes no longer create phantom writes. |
+| [Long step](checks/test_long_step.py) | Both media exercise Auto, Read, Write and Verify. Pattern comparison catches swapped adjacent blocks. A zero needs persistence. A read cannot pretend a residual label disappeared. The 64-block whole-write retry quota and 32-block SSD full-write example are artificial. Exhaustion shifts the zero fault to observation. Only the first 64 blocks are materialised in this toy bench. |
+| [Health](checks/test_uncertainty.py) and [wear](checks/test_wear.py) | A regressing counter, partial initial report or doubtful adverse value cannot disappear on a subsequent clean reading. Early uncertain wear suppresses discard. The trial compares 30, 50, 80 and a maximum of 79, plus contradictory and saturated readings. It accepts only already-calibrated fields. |
+| [Dispatch grid](checks/test_dispatch_grid.py) | Nine defined clean paths have 80 dispatch positions. Four binding changes before and during each give 640 adverse controls. Eighty temporary-busy cases introduce a second final health fault. Seventeen possible mutations remain protected through five virtual observations up to 63 hours. The earliest expectation wrongly required discard when a health delay had already exposed a failure. Corrected twins require suppression. |
+| [Independent sessions](checks/test_fairness.py) | The selector works with 8, 12 and 16 interleaved jobs in both arrival orders and a held completion. The [separate process reference](../docs/0.9.0/rc14/BENCH.md) uses actual ordinary files and no model imports. Neither establishes real HBA fairness. |
+
+The [twelve new control traces](../docs/0.9.0/rc14/cases/check_controls.py) cover 68 rows and reject 204 alterations in the design checker. They are outside the 77 model methods. Replaying their inputs against real session transitions is the next task.
 
 ## Measured 19 December 2026
 
@@ -32,7 +47,7 @@ One local process per interpreter ran 46 methods. Linux wait4 measured 0.211 sec
 
 ## Next tests
 
-1. Exercise multiple persistent errors, neighbouring spans, changed evidence, expiring approvals and late controls. A repeated read failure at one location must not starve another gap. Include a worker that has yet to settle when the operator ends or reopens the review.
-2. Introduce target custody, alias exclusion and proof of safe re-entry on an original target. A new device at the old node receives no authority. Establish which effects a failed command actually applied before any reissue.
-3. Split real protocol decoding from test-only facts. The two health routes in these tests are labels for independent simulated responses. No SMART, sense or vendor page has been decoded by this model. Add real providers only behind their own adverse inputs and independent checks.
-4. Keep the [open decisions](../docs/0.9.0/rc14/DECISIONS.md) explicit. Physical approval, destination evidence, durable logging, policy updates, the full operator review, fragmentation bounds and native multi-process scheduling are outside this result.
+1. Implement the [control trace boundary](../docs/0.9.0/rc14/ACCEPTANCE.md#next-executable-boundary--20-december-2026-aedt) first. Prove actual actor status, control revision, settlement, common close, post collection and a safe new approval. The current returned-target path stops at requesting approval. The current unset-effect path can prove absence only.
+2. Replace sticky synthetic flags with incident-specific evidence and [documented adjudication](../docs/0.9.0/rc14/ADJUDICATION.md). The immediate growth and comparison FAIL examples remain deliberately conservative synthetic witnesses. The current model cannot yet close a contested report using independent later disproof or a successful remap trial. Changing a label is insufficient.
+3. Exercise actual multi-objective service. The two-gap correction covers selected surface and overlapping follow-up cases. Check fairness at every objective, including a scratch method that never becomes usable, a missing monitor route, authority changes and a late settlement. A labelled HDD Read currently waits for a blank end state. Implement a reviewed end-state method or rule out the plan at intake. A submitted fallback never earns a missing claim.
+4. Add fresh binding, leases, active-use checks, real response decoders, off-target durable records, fragmentation limits, fault-aware supervision and physical qualification in the order defined by the [work queue](../TODO.md). A symbolic pattern, current-process preview identity and test plan digest cannot substitute for verified hardware.

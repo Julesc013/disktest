@@ -36,6 +36,20 @@ class Target:
         return True
 
 
+class LayoutState(str, Enum):
+    UNKNOWN = "unknown"
+    BLANK = "blank"
+    LABELLED = "labelled"
+
+
+@dataclass(frozen=True)
+class LayoutObservation:
+    """An intake observation scoped to the selected attachment."""
+
+    target: Target
+    state: LayoutState
+
+
 @dataclass(frozen=True)
 class Order:
     number: str

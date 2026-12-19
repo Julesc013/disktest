@@ -5,7 +5,7 @@ import re
 from dataclasses import asdict, dataclass
 from typing import Optional
 
-from .model import Order, Target
+from .model import LayoutObservation, LayoutState, Order, Target
 
 
 @dataclass(frozen=True)
@@ -23,6 +23,7 @@ class Plan:
     write_limit_blocks: int
     retry_write_blocks: int
     transfer: Optional[str]
+    received_layout: LayoutState = LayoutState.UNKNOWN
 
     def wear_band(self, reading):
         used = reading.used_percent()
@@ -123,8 +124,13 @@ def _restriction(target, order, aliases):
     return None
 
 
-def plan(target, order, text):
+def plan(target, order, text, *, layout=None):
     rules, aliases = _read(text)
+    if layout is not None and (type(layout) is not LayoutObservation
+                               or type(layout.state) is not LayoutState
+                               or not target.matches(layout.target)):
+        raise ValueError("layout observation does not describe the selected attachment")
+    received_layout = layout.state if layout is not None else LayoutState.UNKNOWN
     if (type(order.number) is not str or not re.fullmatch(r"QO[0-9]{6}", order.number)
             or any(type(x) is not bool for x in
                    (order.scratch, order.discard, order.allow_writes, order.extended_self_test))):
@@ -141,6 +147,8 @@ def plan(target, order, text):
             restriction = "This profile requires an independently compared zero"
         elif order.extended_self_test and target.extended_self_test_supported is not True:
             restriction = "Extended self-test support is unverified"
+        elif surface == "read" and received_layout is LayoutState.LABELLED and not order.scratch:
+            restriction = "Read cannot produce the required blank final layout without an approved change"
         elif target.media == "ssd" and surface != "read":
             if target.blocks > profile["full_write_blocks"]:
                 restriction = "Principal SSD write exceeds the approved full-write scope"
@@ -149,4 +157,4 @@ def plan(target, order, text):
     return Plan(target, order, rules["revision"], digest, surface,
                 surface == "pattern" or profile.get("readback", False), rules["stability_seconds"],
                 profile.get("used_warn_at"), profile.get("used_fail_at"), profile.get("spare_min"),
-                profile.get("write_limit_blocks", 1), rules["retry_write_blocks"], restriction)
+                profile.get("write_limit_blocks", 1), rules["retry_write_blocks"], restriction, received_layout)

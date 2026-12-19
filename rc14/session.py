@@ -100,7 +100,8 @@ class Session:
             if self.panel_open:
                 return True
             self.panel_open = True
-            if self.actor is Actor.RUNNING and self.stop is None:
+            if (self.actor is Actor.RUNNING and self.stop is None
+                    and self.active.action.method != EXTENDED_SELF_TEST):
                 self.actor = Actor.PAUSE_REQUESTED
         elif command is Command.END:
             self.stop = command
@@ -127,7 +128,8 @@ class Session:
         elif command is Command.REOPEN:
             if self.choose(self.clock).method != "review" or self.reopening:
                 return False
-            if request.method is not None and request.method not in self.skipped:
+            if request.method is not None and (type(request.method) is not str
+                                               or request.method not in self.skipped):
                 return False
             self.reopening = True
             self.reopen_method = request.method
@@ -219,6 +221,8 @@ class Session:
             yield "baseline"
         if self.unresolved_path:
             yield "path"
+        if self.plan.order.scratch and not {"label", "clear"} <= self.proofs.keys():
+            yield "scratch layout"
         if self.plan.order.scratch and "health" not in self.proofs:
             yield "setup health"
         if "comparison" in self.failures:
@@ -257,7 +261,10 @@ class Session:
             yield Action("approve", "review current plan")
             return
         if self.stop is not None:
-            yield from self._closing(manual=True)
+            if self.probe:
+                yield self.probe
+            else:
+                yield from self._closing(manual=True)
             return
         if self.baseline is None:
             yield Action("baseline", "health before any change")
@@ -266,14 +273,17 @@ class Session:
             yield self.probe
             return
         if self.plan.order.scratch:
-            for method, reason in (("label", "approved scratch exercise"),
-                                   ("activity", "exclude conflicting actor")):
-                if method not in done:
-                    yield Action(method, reason)
+            if "label" not in done:
+                if ("label" not in self.skipped
+                        and not all(("label", route) in self.unavailable for route in ("primary", "alternate"))):
+                    yield Action("label", "approved scratch exercise")
                     return
-            if "health" not in done:
-                # A missing page has no bearing on an already proved idle binding.
-                yield Action("health", "check after label")
+            else:
+                if "activity" not in done:
+                    yield Action("activity", "exclude conflicting actor")
+                    return
+                if "health" not in done:
+                    yield Action("health", "check after label")
         if self.unresolved_path:
             yield Action("path", "correlate non-medium change")
         if media.proof == "written" and media.samples:
@@ -310,7 +320,7 @@ class Session:
         if closing:
             yield closing
             return
-        if self.plan.order.scratch and "clear" not in done:
+        if "label" in done and "clear" not in done:
             yield Action("clear", "reconcile temporary label")
             return
         yield from self._follow_up(pending=False)
@@ -355,7 +365,7 @@ class Session:
 
     def _follow_up(self, *, pending):
         media = self.surface
-        if not self.plan.order.scratch or "clear" in self.proofs:
+        if "label" not in self.proofs or "clear" in self.proofs:
             for action in media.sample_work():
                 if not pending or media.coverage.covers("read", *action.span):
                     yield action
@@ -419,7 +429,7 @@ class Session:
                 if wait:
                     return wait
         if self.unavailable:
-            return Action("wait", "await a health capability change", wake=now + 60)
+            return Action("wait", "await a capability change", wake=now + 60)
         reason = ("sample exceeds remaining write budget" if self.surface.budget_short()
                   else "no authorised effect, await control or new evidence")
         return Action("wait", reason, wake=now + 60)
@@ -681,6 +691,10 @@ class Session:
                 self.proofs[method] = ticket.sequence
             elif receipt.outcome is SelfTestOutcome.MEDIA_FAILURE:
                 self.failures.setdefault(method, ticket.sequence)
+            return
+        if method == "label" and report.result == "unavailable-no-effect" and report.hole is None:
+            # Retire only a settled route with positive evidence of no effect.
+            self.unavailable.add((method, action.route))
             return
         if method in HEALTH and report.result == "unsupported":
             if self.baseline:

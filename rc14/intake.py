@@ -14,13 +14,17 @@ class Intake:
         self._requested = (allow_writes, scratch, discard, long_step, extended_self_test)
         self.preview = None
         self.session = None
+        self.layout = None
 
-    def answer(self, value):
+    def answer(self, value, *, layout=None):
+        if layout is not None and (self.prompt != "inspect" or not isinstance(value, Health)):
+            raise ValueError("layout belongs to the inspection response")
         if self.prompt == "picker" and isinstance(value, Target):
             self.target = value
             self.prompt = "inspect"
         elif self.prompt == "inspect" and isinstance(value, Health):
             self.initial = value
+            self.layout = layout
             self.prompt = "quality-order"
         elif self.prompt == "quality-order" and isinstance(value, str) and re.fullmatch(
                 r"QO[0-9]{6}", value):
@@ -28,7 +32,7 @@ class Intake:
             self.prompt = "order-brand"
         elif self.prompt == "order-brand" and isinstance(value, str) and value.strip():
             order = Order(self.number, value, *self._requested)
-            self.preview = plan(self.target, order, self._rules)
+            self.preview = plan(self.target, order, self._rules, layout=self.layout)
             self.prompt = "transfer" if self.preview.transfer else "recording"
         elif self.prompt == "recording" and value in ("none", "concise", "normal", "verbose", "debug"):
             self.level = value

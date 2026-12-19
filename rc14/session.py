@@ -71,6 +71,7 @@ class Session:
         self.last_progress = None
         self.control_revision = 0
         self.actor = Actor.IDLE
+        self.actor_revision = 0
         self.panel_open = False
         self.stop = None
         self.closed = False
@@ -87,7 +88,7 @@ class Session:
 
     def control_status(self):
         return ControlStatus(self.control_revision, self.active.sequence if self.active else None,
-                             self.actor, self.panel_open, self.stop is not None)
+                             self.actor, self.actor_revision, self.panel_open, self.stop is not None)
 
     def control(self, request):
         view = self.control_status()
@@ -149,6 +150,8 @@ class Session:
         else:
             return False
         self.control_revision += 1
+        if self.actor != view.actor:
+            self.actor_revision = self.control_revision
         return True
 
     def _observe_actor(self, ticket, state, permitted):
@@ -157,12 +160,17 @@ class Session:
             return False
         self.actor = state
         self.control_revision += 1
+        self.actor_revision = self.control_revision
         return True
 
-    def observe_paused(self, ticket):
+    def observe_paused(self, ticket, revision):
+        if type(revision) is not int or revision != self.actor_revision:
+            return False
         return self._observe_actor(ticket, Actor.PAUSED, (Actor.PAUSE_REQUESTED,))
 
-    def observe_resumed(self, ticket):
+    def observe_resumed(self, ticket, revision):
+        if type(revision) is not int or revision != self.actor_revision:
+            return False
         eligible = (Actor.RESUME_REQUESTED, Actor.UNCERTAIN)
         if (self.panel_open and self.stop is None and ticket.action.method != EXTENDED_SELF_TEST
                 and self.actor in eligible):
@@ -294,19 +302,19 @@ class Session:
         if self.unresolved_path:
             yield Action("path", "correlate non-medium change")
         if media.proof == "written" and media.samples:
-            samples = [step for step in media.sample_work() if step.method not in self.skipped]
+            samples = list(self._sample_work())
             if samples:
                 yield from samples
                 return
         if media.unsettled():
             # A pending sample must settle before another local mutation.
-            if any(stage != "write" for stage in media.samples.values()):
-                yield from media.sample_work()
+            if any(stage != "write" and stage not in self.skipped for stage in media.samples.values()):
+                yield from self._sample_work()
                 return
             diagnose = monitoring = False
             for span in media.spans():
                 if media.incidents.get(span, 0) > 1 and span in media.samples:
-                    yield from media.sample_work(only=span)
+                    yield from self._sample_work(only=span)
                     continue
                 if (media.proof == "written" and span[0] in media.deferred
                         and span[1] - span[0] > media.retry_budget):
@@ -376,10 +384,15 @@ class Session:
         elif manual or (not pending and self.decision().grade == "PASS"):
             yield Action("review", "review settled evidence and outstanding work")
 
+    def _sample_work(self, only=None):
+        for action in self.surface.sample_work(only=only, skip=self.skipped):
+            if action.method != "write" or "compare" not in self.skipped:
+                yield action
+
     def _follow_up(self, *, pending):
         media = self.surface
         if "label" not in self.proofs or "clear" in self.proofs:
-            for action in media.sample_work():
+            for action in self._sample_work():
                 if not pending or media.coverage.covers("read", *action.span):
                     yield action
         if self.plan.target.media == "ssd" and "wear" not in self.proofs:
@@ -482,7 +495,7 @@ class Session:
     def preview_return(self, plan):
         if (not self.lost or not self.actor_settled or self.active or self.possible
                 or type(plan) is not type(self.plan) or plan.transfer or not self.returned.matches(plan.target)
-                or plan.order != self.plan.order or plan.digest != self.plan.digest):
+                or plan != replace(self.plan, target=self.returned)):
             raise PermissionError("return requires proven identity, reconciled effects and a current plan")
         self.control_revision += 1
         self.return_preview = ReopenPreview(plan, self.control_revision, None)
@@ -574,6 +587,7 @@ class Session:
         self.active = Ticket(self.sequence, action)
         self.actor = Actor.RUNNING
         self.control_revision += 1
+        self.actor_revision = self.control_revision
         self.last_progress = None
         if action.method in MUTATIONS:
             self.proofs.pop("verify", None)
@@ -687,6 +701,7 @@ class Session:
         self.active = None
         self.actor = Actor.IDLE
         self.control_revision += 1
+        self.actor_revision = self.control_revision
         if method == "identify":
             candidate = report.target
             if report.result == "ok" and self.plan.target.matches(candidate, returning=True):

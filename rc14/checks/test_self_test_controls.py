@@ -26,7 +26,7 @@ class SelfTestControls(unittest.TestCase):
         self.assertTrue(self.control(s, Command.INTERRUPT))
         self.assertTrue(s.control_status().panel_open)
         self.assertIs(s.control_status().actor, Actor.RUNNING)
-        self.assertFalse(s.observe_paused(ticket))
+        self.assertFalse(s.observe_paused(ticket, s.control_status().actor_revision))
         self.assertTrue(self.control(s, Command.RESUME))
         self.assertIs(s.active, ticket)
         self.assertIs(s.control_status().actor, Actor.RUNNING)

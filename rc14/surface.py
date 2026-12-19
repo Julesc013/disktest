@@ -82,9 +82,11 @@ class Surface:
         return any(end - start > self.write_budget for (start, end), stage in self.samples.items()
                    if stage == "write")
 
-    def sample_work(self, only=None):
+    def sample_work(self, only=None, skip=()):
         # A mutation must settle and its bytes be checked before a different write.
         for method, repair in (("flush", None), ("compare", None), ("write", True), ("write", False)):
+            if method in skip:
+                continue
             for span, pending in self.samples.items():
                 if only is not None and span != only:
                     continue
@@ -137,7 +139,13 @@ class Surface:
                 if method == "read" and span in self.incidents and span not in self.stability:
                     self.samples[span] = "write"
             if lo < hi:
-                self.coverage.record("write" if method in ("pattern", "zero") else "read", lo, hi)
+                if method in ("pattern", "zero"):
+                    for sample, stage in self.samples.items():
+                        if stage == "compare" and sample[0] < hi and lo < sample[1]:
+                            self.samples[sample] = "write"
+                    self.coverage.record("write", lo, hi)
+                else:
+                    self.coverage.record("read", lo, hi)
         elif method == "readback":
             self.readback = True
         elif method == "flush" and self.samples.get(span) != "flush":

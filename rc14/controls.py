@@ -38,6 +38,7 @@ class ControlStatus:
     revision: int
     ticket: Optional[int]
     actor: Actor
+    actor_revision: int
     panel_open: bool
     ending: bool
 

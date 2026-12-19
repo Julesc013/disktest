@@ -112,3 +112,39 @@ class ExtendedSelfTest(unittest.TestCase):
         self.assertEqual(b.stable, bytes(pattern(i) for i in range(32)))
         self.assertFalse(b.spans("zero"))
         self.assertFalse(b.spans("discard"))
+
+    def test_firmware_can_be_the_explicit_principal_when_policy_allows(self):
+        from ..model import LayoutObservation, LayoutState
+        from ..session import Session
+        from .test_decisions import profile
+
+        disk = replace(HDD, extended_self_test_supported=True)
+        order = replace(ORDER, long_step="smart")
+        blank = LayoutObservation(disk, LayoutState.BLANK)
+        self.assertIsNotNone(plan(disk, order, RULES, layout=blank).transfer)
+        rules = profile("hdd", allow_firmware_long_step=True)
+        self.assertIsNotNone(plan(HDD, order, rules).transfer)
+        labelled = LayoutObservation(disk, LayoutState.LABELLED)
+        self.assertIsNotNone(plan(disk, order, rules, layout=labelled).transfer)
+
+        b = Bench(disk)
+        b.plan = plan(disk, order, rules, layout=blank)
+        b.session = Session(b.plan)
+        b.session.approve(b.plan)
+        b.layout = False
+        b.order, b.allow = order, True
+        b.expect("baseline write flush compare")
+        ticket = self.start(b)
+        b.session.settle(ticket, self.witness(b, ticket, "PASSED"), 0)
+        b.expect("verify post review")
+        self.assertEqual(b.session.decision().grade, "PASS")
+        self.assertFalse(any(b.spans(m) for m in ("read", "zero", "pattern", "readback")))
+        self.assertNotIn("read", b.session.proofs)
+        self.assertNotIn("zero", b.session.proofs)
+
+    def test_option_cannot_replace_separately_required_full_readback(self):
+        from .test_decisions import profile
+        disk = replace(HDD, extended_self_test_supported=True)
+        order = replace(ORDER, long_step="smart")
+        rules = profile("hdd", readback=True, allow_firmware_long_step=True)
+        self.assertIn("compared zero", plan(disk, order, rules).transfer)

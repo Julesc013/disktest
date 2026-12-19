@@ -1,0 +1,54 @@
+"""A13/A22/A24. Opening controls or waiting never ends native activity."""
+from dataclasses import replace
+import unittest
+
+from .bench import Bench, HDD, ORDER, Report
+from ..controls import Actor, Command, ControlRequest
+from ..model import SelfTestOutcome, SelfTestReceipt
+
+
+class SelfTestControls(unittest.TestCase):
+    def prepare(self):
+        b = Bench(replace(HDD, extended_self_test_supported=True))
+        b.admit(replace(ORDER, extended_self_test=True))
+        b.expect("baseline write flush compare zero flush")
+        s = b.session
+        a = s.choose(0)
+        self.assertEqual(a.method, "extended-self-test")
+        return b, s, s.launch(a, b.target, 0)
+
+    def control(self, s, command):
+        status = s.control_status()
+        return s.control(ControlRequest(status.revision, status.ticket, command))
+
+    def test_interrupt_and_resume_leave_a_native_activity_running(self):
+        _, s, ticket = self.prepare()
+        self.assertTrue(self.control(s, Command.INTERRUPT))
+        self.assertTrue(s.control_status().panel_open)
+        self.assertIs(s.control_status().actor, Actor.RUNNING)
+        self.assertFalse(s.observe_paused(ticket))
+        self.assertTrue(self.control(s, Command.RESUME))
+        self.assertIs(s.active, ticket)
+        self.assertIs(s.control_status().actor, Actor.RUNNING)
+        self.assertEqual(s.choose(0).method, "settle")
+
+    def test_end_and_finish_wait_for_a_current_quiescent_receipt(self):
+        for command, actor in ((Command.END, Actor.DRAINING), (Command.FINISH, Actor.RUNNING)):
+            with self.subTest(command=command):
+                b, s, ticket = self.prepare()
+                self.assertTrue(self.control(s, command))
+                since = 63 * 3600
+                self.assertIs(s.control_status().actor, actor)
+                s.settle(ticket, Report(b.target, "unknown"), since)
+                self.assertEqual(s.choose(since).method, "settle")
+                self.assertIs(s.active, ticket)
+                self.assertIsNone(s.decision().grade)
+                self.assertFalse(b.spans("post"))
+
+                s.settle(ticket, Report(b.target, "ok", self_test=SelfTestReceipt(
+                    ticket, SelfTestOutcome.UNATTRIBUTED)), since)
+                b.now = since
+                b.expect("verify post review")
+                self.assertIsNone(s.decision().grade)
+                self.assertIn("extended-self-test", s.decision().missing)
+                self.assertEqual(s.attempts["extended-self-test"], 1)

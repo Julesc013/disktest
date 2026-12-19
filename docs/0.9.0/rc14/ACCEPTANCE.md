@@ -18,6 +18,17 @@ Use deliberately tiny media to enumerate each logical block as an independent or
 
 ### Four first end-to-end examples
 
+Run `python3 -IB docs/0.9.0/rc14/cases/check_journeys.py` from the root. The [twelve paper journeys](cases/check_journeys.py) provide hand-authored time, stimulus and next-action rows for A01–A04. Their audit checks selected invariants and deliberately corrupts each response. These are specifications. No implementation has driven the fake clock or produced the expected responses yet.
+
+Use an isolated target model with one current identity, one possible actor, reported and persisted extents and an independently observed dispatch list. Project the candidate's actions into these rows at the fixed input ticks. Suppress only display changes and internal bookkeeping. Keep every launch, refusal, effect, decision and unexpected extra operation. Check actual arguments, ranges and target independently before naming an action. Compare with `compare(example, observed)` and stop the comparison at the first mismatch. Waiting prefixes must remain controllable. The 14-hour jump permits observational polling between stimuli, never a hidden mutation.
+
+| Journey | Fixture assumptions and first discriminator |
+| --- | --- |
+| A01 | Fictional ordinary HPE HDD, approved profile accepts a settled full zero plus separate comparison, generic destination and no partition obligation. Change only order brand to force transfer, or lose flush confirmation to keep persistence open. |
+| A02 | Fictional HPE SSD with approved label, reconciled path, sample and conditional discard. Only the clean case supplies independent path resolution, acceptable wear and stable counters under synthetic rules. An increment by itself proves no cause. Compare the next dispatch after idle with [the archived omission](../rc13/receipts/archive-f57a36cc/reproduction.txt). Confirmed repeated media failure here is a test input, never a universal threshold. |
+| A03 | A 512-byte logical target has 27,343,750,000 blocks. The first attempt covers [0, 1,000,008), only [0, 1,000,000) settles. Next request [1,000,008, 27,343,750,000), then [1,000,000, 1,000,008). Check the exact 4,096-byte retry and all persistence evidence. Progress without settlement leaves the attempt uncredited. |
+| A04 | The same node with a different device never inherits the old handle. An interrupt shows the last possible effect. Even if the original returns, the actor settles and the old serial matches, the fixture has lost custody. Re-observe safely and obtain new approval before mutation. |
+
 | ID | Given and perturbation | Required trace | Nearest refusal or adverse control |
 | --- | --- | --- | --- |
 | A01 | Healthy generic HPE HDD, matching Quality Order and destination | Inspect, order, brand, log, approved preview. One full zero with persistence, functional sample comparison, verified blank end, current final health, PASS. | Same detected model with 3PAR on the order transfers before any test effect. A missing barrier cannot prove a full persisted write. |

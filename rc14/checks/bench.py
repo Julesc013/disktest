@@ -71,7 +71,8 @@ class Bench:
         if replies:
             reply = replies.popleft()
             if isinstance(reply, Report):
-                if method == "zero" and reply.result == "fault":
+                if (method == "zero" and reply.result == "fault"
+                        and reply.hole and lo < reply.hole[0] < reply.hole[1] <= hi):
                     self.pending.append((lo, reply.hole[0], 0))
                 return reply
             if reply == "lost":

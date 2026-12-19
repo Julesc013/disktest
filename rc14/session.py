@@ -54,6 +54,8 @@ class Session:
             yield "worker"
         if self.lost:
             yield "custody"
+        if self.possible:
+            yield "uncertain effect"
         if not self.baseline:
             yield "baseline"
         if self.unresolved_path:
@@ -79,6 +81,10 @@ class Session:
             yield (Action("reconcile", "return observed, renew custody and approval")
                    if self.returned else Action("identify", "look for original binding"))
             return
+        if self.possible:
+            yield Action("reconcile", "prove the worker settled and inspect possible changes",
+                         self.possible)
+            return
         if not self.approved:
             yield Action("approve", "review current plan")
             return
@@ -99,6 +105,9 @@ class Session:
             return
         sweep = media.sweep()
         if sweep:
+            if media.incidents.get(sweep.span, 0) > 1 and sweep.span in media.samples:
+                yield from media.sample_work(only=sweep.span)
+                return
             yield sweep
             if (sweep.method == "zero" and self._key(sweep) in self.backoff
                     and "read" not in done):
@@ -145,7 +154,11 @@ class Session:
                 return candidate
             if wait is None or due < wait.wake:
                 wait = Action("wait", candidate.reason, wake=due)
-        return wait or Action("wait", "no authorised effect, await control or new evidence", wake=now + 60)
+        if wait:
+            return wait
+        reason = ("sample exceeds remaining write budget" if self.surface.budget_short()
+                  else "no authorised effect, await control or new evidence")
+        return Action("wait", reason, wake=now + 60)
 
     def _defer(self, action, now):
         key = self._key(action)
@@ -161,6 +174,13 @@ class Session:
         if action and action.method in MUTATIONS:
             self.possible = action.span or self.surface.whole
         self._defer(Action("identify", "binding lost"), now)
+
+    def reconcile(self, live, *, settled, absent):
+        """Only positively disproved effects can be tried again on this binding."""
+        if (self.lost or not self.possible or live != self.plan.target
+                or settled is not True or absent is not True):
+            raise PermissionError("effect, worker or binding remains uncertain")
+        self.possible = None
 
     def launch(self, action, live, now):
         if action.method in CONTROLS or action != self.choose(now):
@@ -200,14 +220,15 @@ class Session:
         if reading.non_medium != before:
             self.counter_change = before, reading.non_medium
             self.unresolved_path = True
+        complete = True
         if method in ("wear", "post") and self.plan.target.media == "ssd":
             for name, value, limit in (("life", reading.life_left, self.plan.life_min),
                                        ("spare", reading.spare, self.plan.spare_min)):
                 if type(value) is not int or not 0 <= value <= 100:
-                    return False
-                if value < limit:
+                    complete = False
+                elif value < limit:
                     self.failures.setdefault(name, self.sequence)
-        return True
+        return complete
 
     def settle(self, ticket, report, now):
         self._check_time(now)
@@ -229,25 +250,31 @@ class Session:
             return
         if report.result == "mismatch":
             self.failures.setdefault("comparison", self.sequence)
-        if report.result == "fault":
-            if method != self.plan.surface or not self._valid_hole(action, report.hole):
+        fault = (report.result == "fault" and method == self.plan.surface
+                 and self._valid_hole(action, report.hole))
+        if not fault and report.result != ("blank" if method == "verify" else "ok"):
+            # "busy" certifies no effect. Other unsuccessful mutations may
+            # have changed the entire intended region, even on an invalid reply.
+            if method in MUTATIONS and report.result != "busy":
+                self.possible = action.span or self.surface.whole
+            else:
                 self._defer(action, now)
-                return
-        elif report.result != ("blank" if method == "verify" else "ok"):
-            self._defer(action, now)
             return
         if method in HEALTH and not self._health(method, report.health):
             self._defer(action, now)
             return
         if method == "path":
             self.unresolved_path = False
+            self.proofs.pop("post", None)
             self.resolutions["path-confirmed"] = self.sequence
-        if method == "post" and self.failures:
+        if (method == "post" and self.failures) or (fault and action.span == report.hole):
             self._defer(action, now)
         else:
             self.backoff.pop(self._key(action), None)
         if method in (self.plan.surface, "write", "compare", "flush", "stability", "readback"):
             self.surface.accept(action, report, now)
+            if method == "compare" and action.span in self.surface.stability:
+                self.backoff.pop(("read", action.span), None)
         elif method not in HEALTH | {"path", "label", "activity", "clear", "discard", "verify", "read"}:
             raise ValueError("unknown receipt")
         self.proofs[method] = self.sequence

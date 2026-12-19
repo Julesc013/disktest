@@ -11,7 +11,7 @@ class Surface:
         self.proof = "written" if plan.surface == "zero" else "read"
         self.frontier = 0
         self.samples = {(0, 1): "write"}
-        self.incidents = set()
+        self.incidents = {}  # exact fault span -> retry count
         self.stability = {}
         self.write_budget = plan.write_limit_blocks
         self.readback = False
@@ -27,7 +27,12 @@ class Surface:
         for start, end in gaps:
             if end > self.frontier:
                 return max(start, self.frontier), end
-        return gaps[0]
+        # Adjacent incidents coalesce in coverage but need distinct challenges.
+        lo, hi = gaps[0]
+        for start, end in self.incidents:
+            if start == lo:
+                return lo, min(end, hi)
+        return lo, hi
 
     def missing(self):
         if self.samples:
@@ -41,10 +46,16 @@ class Surface:
         if self.incidents:
             yield "stability"
 
-    def sample_work(self):
+    def budget_short(self):
+        return any(end - start > self.write_budget for (start, end), stage in self.samples.items()
+                   if stage == "write")
+
+    def sample_work(self, only=None):
         # A mutation must settle and its bytes be checked before a different write.
         for method, repair in (("flush", None), ("compare", None), ("write", True), ("write", False)):
             for span, pending in self.samples.items():
+                if only is not None and span != only:
+                    continue
                 if pending != method or (repair is not None and repair != (span in self.incidents)):
                     continue
                 if method == "write" and span[1] - span[0] > self.write_budget:
@@ -73,12 +84,15 @@ class Surface:
                 # implicated interval. The suffix was never attempted.
                 bad, end = report.hole
                 if method == "read":
-                    self.incidents.add(report.hole)
+                    count = self.incidents.get(report.hole, 0)
+                    self.incidents[report.hole] = count + 1
+                    if count and report.hole not in self.stability:
+                        self.samples[report.hole] = "write"
                 self.frontier = max(self.frontier, end)
                 hi = bad
             else:
                 self.frontier = max(self.frontier, hi)
-                if method == "read" and span in self.incidents:
+                if method == "read" and span in self.incidents and span not in self.stability:
                     self.samples[span] = "write"
             if lo < hi:
                 self.coverage.record("write" if method == "zero" else "read", lo, hi)
@@ -87,7 +101,7 @@ class Surface:
         elif method == "flush" and span not in self.samples:
             self.coverage.record("barrier", *span)
         elif method == "stability":
-            self.incidents.remove(span)
+            del self.incidents[span]
             del self.stability[span]
         elif method == "write":
             self.write_budget -= span[1] - span[0]

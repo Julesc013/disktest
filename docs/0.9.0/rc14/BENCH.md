@@ -63,3 +63,16 @@ Separate child exits after intent and after a target change both lacked the fina
 Run the identical comparator and gated start against the integrated executor. Vary 1, 8, 12 and 16 local sessions, then the approved physical subset. Set an arrival barrier, rotate the long job, invert arrival order, collect asynchronous completions and compare raw dispatch order against the expected eligible set. Include competing terminals that do not cooperate with application locks. Reconcile each target independently. Never infer exclusive custody merely because another participant respects a file lock.
 
 Watch the oldest eligible wait, confirmed progress, p50 and maximum action latency with raw small samples, the longest control delay, pressure, per-job I/O and total memory. Include independent sensors and kernel views where possible. A shared controller incident can legitimately slow every attached path. Reject undocumented lock coupling, idle eligible work, unbounded polling or synthetic PASS from pending work. Keep the isolated harness as a lower-complexity control, not an SLA.
+
+## Append versus SQLite reference · 20 December 2026 AEDT
+
+Run `python3 -IB docs/0.9.0/rc14/cases/compare_journals.py` as an ordinary Linux user in a trusted checkout. Set `TMPDIR` to a disposable filesystem if the default in-memory temporary directory is unsuitable. This uses fresh regular files and no drives or array operations. Per worker, append and SQLite receive the same 24 fictional intent and settlement pairs. The append prototype syncs each frame. The SQLite control commits each typed payload in DELETE mode with synchronous EXTRA. Processes start together, each with its own file. Test widths of 1, 8, 12 and 16 use four shuffled repeats per backend and width. Every completed row is checked by reopening the store.
+
+| Twelve-worker batch | Final file bytes | Logical bytes in write calls | Linux accounted write bytes | Median elapsed |
+| --- | ---: | ---: | ---: | ---: |
+| Append on workspace filesystem with CPython 3.13.5 | 155,532 | 155,532 | 2,506,752 | 106.36 ms |
+| SQLite on same filesystem and interpreter | 245,760 | 10,000,272 | 14,499,840 | 450.41 ms |
+| Append on tmpfs with CPython 3.12.16 | 155,532 | 155,532 | 0 | 21.20 ms |
+| SQLite on tmpfs with same interpreter | 245,760 | 10,000,272 | 0 | 28.02 ms |
+
+Elapsed time includes process startup, verification and exit. Linux accounted bytes came from the child process counters and cannot measure flash writes or unobserved power-loss behaviour. The workspace filesystem identifies itself as ext2/ext3 family through Linux statfs. The experiment does not identify the backing controller. The two filesystem environments also used different interpreters. Compare each pair on its own. The SQLite reference checks payload equality and sync settings. It does not implement the append prototype's external witnessed-prefix rejection, intent reservation or restoration. Use this measurement to prioritize the append prototype while comparing equivalent crash and long-history semantics.

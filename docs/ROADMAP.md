@@ -1,6 +1,6 @@
 # DiskTest roadmap
 
-**RC14 starts from a clean implementation.** Use the [active queue](../TODO.md), [procedure](0.9.0/rc14/PROCEDURE.md), [engine](0.9.0/rc14/ENGINE.md), [acceptance cases](0.9.0/rc14/ACCEPTANCE.md) and [qualification status](0.9.0/QUALIFICATION-STATUS.md). The existing runtime is the failed RC13 reference. Preserve one Linux application, portable distribution and optional managed installation.
+**RC14 starts from a clean implementation.** See the [20 December handoff](0.9.0/rc14/HANDOFF.md). Use the [active queue](../TODO.md), [procedure](0.9.0/rc14/PROCEDURE.md), [engine](0.9.0/rc14/ENGINE.md), [acceptance cases](0.9.0/rc14/ACCEPTANCE.md) and [qualification status](0.9.0/QUALIFICATION-STATUS.md). The existing runtime is the failed RC13 reference. Preserve one Linux application, portable distribution and optional managed installation.
 
 ## Release progression
 
@@ -17,7 +17,7 @@
 | 0.9 RC13 — failed archive | [Historical prerelease](0.9.0/rc13/receipts/archive-f57a36cc/README.md) for simulation and comparison only. |
 | 0.9 RC14 — [offline trials](https://github.com/Julesc013/disktest/blob/dev/rc14/README.md) | [Clean core](0.9.0/rc14/README.md), useful automatic recovery, exact range proof, common review, bounded diagnostics and deliberate cutover. |
 | Field evaluation | Use the actual published candidate on named authorized expendable media and record unexpected behavior, permitted scope, results and usability. Feed reproducible findings into the next candidate or stable work. |
-| 0.9 stable | Complete applicable hardware, operator, company, design and 1.0-readiness acceptance (G11); distinct stable build, migration and exact-source qualification. Freeze the supported public contract. |
+| 0.9 stable | Complete applicable hardware, operator, company, design and 1.0-readiness acceptance (G11); distinct stable build, legacy isolation, rollback and exact-source qualification. Freeze the supported public contract. |
 | 1.0 | Consolidate fixes from practical use, independently qualify its actual source/package; review recording defaults and the new saved settings contract. Linux-first scope continues. |
 | Later major versions | Consider native non-Linux storage backends, additional adapters and delivery packaging only with independent effect, identity, ownership and lifecycle evidence. |
 

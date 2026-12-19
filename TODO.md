@@ -6,7 +6,7 @@
 
 ## Next action
 
-Continue W14-02 with the [remaining simulator cases](https://github.com/Julesc013/disktest/blob/dev/rc14/README.md#next-tests). Reproduce a persistent fault beside a healthy extent, then exercise pause, end and review while the worker is still active. Preserve the identity, possible effect, missing claims and useful work on every interruption. Use the [Q1–Q3 pairs](docs/0.9.0/rc14/DECISIONS.md#how-to-proceed-without-guessing) when agreeing real grading. Only synthetic values exist today.
+Start with the [20 December handoff](docs/0.9.0/rc14/HANDOFF.md). Continue W14-02 with the [12 new control traces](docs/0.9.0/rc14/cases/check_controls.py) and a failing controller test on a work branch. Drive actual transitions and record the first divergent response. Finish settlement, safe re-entry and proof-linked review before introducing device access. Keep W14-01 decision work independent of the controller. The [stability and wear trials](docs/0.9.0/rc14/ADJUDICATION.md) are proposals only.
 
 ## Completed preparation
 
@@ -14,18 +14,20 @@ Continue W14-02 with the [remaining simulator cases](https://github.com/Julesc01
 - [x] Record the [design input](https://github.com/Julesc013/disktest/commit/d5ccaa65a865e2521782f9f62f1026c1edd9068d), [measured logging baseline](docs/0.9.0/rc14/BASELINE.md), independent range examples and 32 planned acceptance cases. These are planning outputs only.
 - [x] Specify [12 timed journeys](docs/0.9.0/rc14/cases/check_journeys.py) for A01–A04 and [eight paired decisions](docs/0.9.0/rc14/DECISIONS.md#how-to-proceed-without-guessing). These checks exercise the examples. Product conformance requires independently observed dispatch and effects.
 - [x] Measure [eight simultaneous log writers](docs/0.9.0/rc14/BASELINE.md#concurrent-transaction-replay) and define the [contention investigation](docs/0.9.0/rc14/BENCH.md). Prototype append storage first. Require crash, index, fragmentation and overnight checks before selection.
-- [x] Execute [the first four scenarios](https://github.com/Julesc013/disktest/blob/dev/rc14/checks/test_journeys.py), all 137 independent timed rows, 20 range examples and eight interleaved virtual sessions. The [offline results and limits](https://github.com/Julesc013/disktest/blob/dev/rc14/README.md) describe the coverage. The [host experiment](docs/0.9.0/rc14/BENCH.md) is still open.
+- [x] Execute [the first four scenarios](https://github.com/Julesc013/disktest/blob/dev/rc14/checks/test_journeys.py), all 137 independent timed rows, 20 range examples and eight interleaved virtual sessions. The [offline results and limits](https://github.com/Julesc013/disktest/blob/dev/rc14/README.md) describe the coverage. The integrated host and hardware experiments remain open.
+- [x] Record D10–D14, the four principal choices, Quality Order routing, quiet observation, [40 fault classes](docs/0.9.0/rc14/FAULTS.md) and the separate [process reference](docs/0.9.0/rc14/BENCH.md) up to sixteen workers.
+- [x] Run [77 offline methods](https://github.com/Julesc013/disktest/blob/dev/rc14/README.md) including multiple persistent or narrowed faults, comparison, ambiguous health, dispatch changes and partial progress. The independent control examples still await execution by the model.
 
 ## Implementation and verification
 
 One active queue. Each item needs a commit, reproducible result and named outstanding cases before checking it off. Commit failing cases on a work branch. Keep dev recoverable. Avoid temporary old-to-new runtime bridges.
 
-- [ ] W14-01 · Four synthetic traces, refusal cases and first divergences are recorded. Confirm Q1–Q3 and the final required claim table before production grading. A01–A04, A09 and A17.
+- [ ] W14-01 · Four synthetic traces, refusal cases and first divergences are recorded. Q1 and current order routing are settled. Confirm Q2, Q3 and the final required claim table before production grading. A01–A04, A09 and A17.
 - [ ] W14-02 · Extend the [offline core](https://github.com/Julesc013/disktest/blob/dev/rc14/session.py) with multi-fault fairness, recovery after contradictory observations, operator controls, fresh approvals and proof-linked review. Test plan expiry, method substitution and late workers. A01–A04, A09, A12–A22 and A24.
 - [ ] W14-03 · Establish target discovery, policy routing, worker custody and host boundaries on fakes and disposable files. Verify disappearing targets, competing aliases, partial effects and no write after substitution. A04–A14 and A23.
 - [ ] W14-04 · Add protocol decoders and independent workload methods one at a time. Verify whole-device range accounting, retry order, local challenges, wear budgets, health changes, desired state and restoration. A02–A04 and A08–A22.
-- [ ] W14-05 · Prove eight-terminal fairness and compact storage. Compare cold start, CPU, PSS, host writes, private logs and actual target waits. Measure delayed refresh and clock advances independently before blaming udev. A21–A23, A28 and A29.
-- [ ] W14-06 · Implement drive-first intake, Quality Order, independent recording, live controls, common review and second-technician summary. Test all mode pairs, narrow displays, concurrent settings and closed pipes. A05–A07, A24–A28 and A30.
+- [ ] W14-05 · Prove eight- and twelve-terminal fairness and compact storage. Exercise sixteen as a headroom case. Compare cold start, CPU, PSS, host writes, private logs and actual target waits. Measure delayed refresh and clock advances independently before blaming udev. A21–A23, A28 and A29.
+- [ ] W14-06 · Implement drive-first intake, Quality Order, independent recording, live controls, common review and a self-contained diagnosis for handover. Test all mode pairs, narrow displays, concurrent settings and closed pipes. A05–A07, A24–A28 and A30.
 - [ ] W14-07 · Replace the old product in one cutover. Delete superseded execution, grading and compatibility paths. Align launcher, installer, help, source, package metadata, version, CI and offline documentation. Preserve independent companion and release evidence. Verify A01–A31 including the actual interpreter and Linux matrix.
 - [ ] W14-08 · Freeze the new source, obtain independent challenge and package receipts, then authorise any field trials separately. Complete A32, actual 12-hour and 63-hour runs, controlled failures, operator and company review before [stable acceptance](docs/0.9.0/STABLE-ACCEPTANCE.md).
 

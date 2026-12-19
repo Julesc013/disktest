@@ -1,6 +1,6 @@
 # DiskTest guides
 
-**RC14 has an [offline model](https://github.com/Julesc013/disktest/blob/dev/rc14/README.md).** Start with the [active queue](../TODO.md). The guides below describe the existing runtime. [RC13 failed qualification](0.9.0/rc13/receipts/archive-f57a36cc/README.md) and is retained for simulation and comparison only.
+**RC14 has an [offline model](https://github.com/Julesc013/disktest/blob/dev/rc14/README.md).** Start with the [implementation handoff](0.9.0/rc14/HANDOFF.md) and [active queue](../TODO.md). The guides below describe the existing runtime. [RC13 failed qualification](0.9.0/rc13/receipts/archive-f57a36cc/README.md) and is retained for simulation and comparison only.
 
 Start with [Try DiskTest](QUICKSTART.md) for a demonstration on a fictional drive. A real test can erase data. Use the instructions shipped with the version you run.
 

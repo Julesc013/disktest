@@ -1,6 +1,6 @@
 # RC14 · One drive, one open session, one decision
 
-**Offline model · 19 December 2026 · no RC14 product or hardware approval yet.** See the [first results](https://github.com/Julesc013/disktest/blob/dev/rc14/README.md). A failed method must leave a reason and a next action. It must never silently cancel independent work. Finishing a whole drive is expensive. Preserve proven ranges and revisit only disputed work.
+**Offline model · 20 December 2026 · no RC14 product or hardware approval yet.** Start with the [implementation handoff](HANDOFF.md), [adjudication trials](ADJUDICATION.md), [forty fault families](FAULTS.md) and [bench evidence](BENCH.md). See the [first results](https://github.com/Julesc013/disktest/blob/dev/rc14/README.md). A failed method must leave a reason and a next action. It must never silently cancel independent work. Finishing a whole drive is expensive. Preserve proven ranges and revisit only disputed work.
 
 [Active queue](../../../TODO.md) · [Procedure and policy](PROCEDURE.md) · [Execution and data](ENGINE.md) · [Workshop interface and resources](WORKSHOP.md) · [Acceptance cases](ACCEPTANCE.md) · [Decisions and sources](DECISIONS.md)
 
@@ -25,7 +25,7 @@ The [RC13 archive](https://github.com/Julesc013/disktest/releases/tag/v0.9.0-rc.
 - The operator owns workshop acceptance rules. The engineering team owns how to prove them. A missing OEM definition is a research question. A code bug is a reproducible defect. Neither is a failing disk.
 - No implementation or bench operation is authorised by a planning example. Safety and evidence requirements apply to all modes, including retries, a drive already believed bad and an unattended run.
 
-## First implementation boundary
+## Initial implementation boundary · historical starting point
 
 Start with one clean HDD, the HPE counter case above, one gap on a very large disk and an adversarial device replacement. Hand-author expected choices, allowed effects and forbidden actions before writing the selector. Run these cases end to end with a fake clock, scripted devices and a recording executor. The engine must explain its next action and remaining obligations with the screen and optional log disconnected. Delete a required observation and verify that the explanation and decision change. Then introduce real tools on disposable regular files. Delay native device effects until the proof, measurement and review boundaries in [Acceptance](ACCEPTANCE.md) are met.
 

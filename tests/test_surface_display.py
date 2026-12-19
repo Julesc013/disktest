@@ -8,15 +8,16 @@ class SurfaceDisplay(unittest.TestCase):
         values = dict(label="Read", cycle=3, cycles=6, done=512, total=1024, reported=700,
                       rate=140 * 1024 ** 2, active=610, limit=0)
         for unicode in (True, False):
-            for width in (12, 24, 40, 56, 79, 118):
-                row = text_formatting.surface_progress(values, width, unicode)
-                self.assertLessEqual(text_formatting.display_cells(row), width)
-                self.assertIn("3/6", row)
-                if width >= 56:
-                    self.assertIn("41.7%", row)
-                    self.assertIn("140 MiB/s", row)
-                    self.assertIn("ETA", row)
-                    self.assertIn("█" if unicode else "#", row)
+            for width in (12, 24, 40, 56, 57, 58, 59, 79, 118):
+                with self.subTest(width=width, unicode=unicode):
+                    row = text_formatting.surface_progress(values, width, unicode)
+                    self.assertLessEqual(text_formatting.display_cells(row), width)
+                    self.assertIn("3/6", row)
+                    if width >= 56:
+                        self.assertIn("41.7%", row)
+                        self.assertIn("140 MiB/s", row)
+                        self.assertIn("ETA", row)
+                        self.assertIn("█" if unicode else "#", row)
         values.update(done=0, rate=None)
         self.assertIn("ETA ?", text_formatting.surface_progress(values, 80))
 

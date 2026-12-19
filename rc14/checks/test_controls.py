@@ -295,3 +295,36 @@ class Controls(unittest.TestCase):
         self.assertEqual(s.choose(0).method, "review")
         with self.assertRaises(PermissionError):
             s.approve_reopen(preview)
+
+    def test_expiring_preview_requires_a_fresh_bound_observation(self):
+        b, ticket = self.principal()
+        s = b.session
+        s.settle(ticket, b.perform(ticket.action), 0)
+        b.expect("flush verify post review")
+        self.control(s, "reopen")
+        old = s.preview_reopen(expires_at=30)
+        self.assertEqual(s.choose(29).method, "approve")
+        self.assertEqual(s.choose(30).method, "refresh-identity-and-use")
+        with self.assertRaises(PermissionError):
+            s.approve_reopen(old, now=30, live=HDD)
+        with self.assertRaises(PermissionError):
+            s.preview_reopen(now=30, expires_at=100)
+        self.assertIsNone(s.active)
+        refreshed = s.refresh_reopen(HDD, 31, expires_at=100)
+        with self.assertRaises(PermissionError):
+            s.approve_reopen(old, now=31, live=HDD)
+        with self.assertRaises(PermissionError):
+            s.approve_reopen(refreshed, now=31, live=replace(HDD, exclusive=False))
+        self.assertFalse(s.approved)
+
+    def test_fresh_reopen_needs_current_time_and_use_at_approval(self):
+        b, ticket = self.principal()
+        s = b.session
+        s.settle(ticket, b.perform(ticket.action), 0)
+        b.expect("flush verify post review")
+        self.control(s, "reopen")
+        preview = s.preview_reopen(expires_at=60)
+        with self.assertRaises(PermissionError):
+            s.approve_reopen(preview, live=HDD)
+        s.approve_reopen(preview, now=15, live=HDD)
+        self.assertEqual(s.choose(15).method, "post")

@@ -3,11 +3,12 @@ from collections import Counter
 from dataclasses import dataclass, replace
 from typing import Optional
 
+from .controls import Actor, Command, ControlRequest, ControlStatus, ReopenPreview
 from .model import Action, Decision, Health
 from .surface import Surface
 
 MUTATIONS = frozenset(("write", "zero", "pattern", "discard", "label", "clear"))
-CONTROLS = frozenset(("approve", "wait", "review", "settle", "reconcile"))
+CONTROLS = frozenset(("approve", "wait", "review", "settle", "reconcile", "paused", "closed"))
 HEALTH = frozenset(("baseline", "health", "wear", "post", "monitor"))
 
 
@@ -63,18 +64,145 @@ class Session:
         self.counter_change = None
         self.unresolved_path = False
         self.last_progress = None
+        self.control_revision = 0
+        self.actor = Actor.IDLE
+        self.panel_open = False
+        self.stop = None
+        self.closed = False
+        self.skipped = set()
+        self.reopening = False
+        self.reopen_method = None
+        self.reopen_preview = None
 
     def approve(self, preview):
         if preview is not self.plan or self.approved or self.lost:
             raise PermissionError("need the current, unused preview")
         self.approved = True
+        self.control_revision += 1
+
+    def control_status(self):
+        return ControlStatus(self.control_revision, self.active.sequence if self.active else None,
+                             self.actor, self.panel_open, self.stop is not None)
+
+    def control(self, request):
+        view = self.control_status()
+        if (type(request) is not ControlRequest or type(request.revision) is not int
+                or request.revision != view.revision or type(request.ticket) is not type(view.ticket)
+                or request.ticket != view.ticket or self.closed):
+            return False
+        command = request.command
+        if command is Command.INTERRUPT:
+            if self.panel_open:
+                return True
+            self.panel_open = True
+            if self.actor is Actor.RUNNING and self.stop is None:
+                self.actor = Actor.PAUSE_REQUESTED
+        elif command is Command.END:
+            self.stop = command
+            self.panel_open = False
+            if self.active:
+                self.actor = Actor.DRAINING
+        elif command in (Command.FINISH, Command.RESUME):
+            if self.stop is not None or (command is Command.RESUME and not self.panel_open):
+                return False
+            self.panel_open = False
+            if command is Command.FINISH:
+                self.stop = command
+            if self.actor in (Actor.PAUSED, Actor.PAUSE_REQUESTED):
+                self.actor = Actor.RESUME_REQUESTED
+        elif command is Command.SKIP:
+            current = self.active.action if self.active else self.choose(self.clock)
+            if (type(request.method) is not str or request.method != current.method or self.stop
+                    or current.method in CONTROLS | {"baseline", "flush", "clear", "verify", "post", "identify"}):
+                return False
+            self.skipped.add(request.method)
+            self.panel_open = False
+            if self.active:
+                self.actor = Actor.DRAINING
+        elif command is Command.REOPEN:
+            if self.choose(self.clock).method != "review" or self.reopening:
+                return False
+            if request.method is not None and request.method not in self.skipped:
+                return False
+            self.reopening = True
+            self.reopen_method = request.method
+            self.reopen_preview = None
+        elif command is Command.DECLINE:
+            if not self.reopening:
+                return False
+            self.reopening = False
+            self.reopen_preview = None
+        elif command is Command.EXIT:
+            if self.active or self.possible or self.lost:
+                raise PermissionError("owned work or possible effects remain unsettled")
+            if not self.reopening and self.choose(self.clock).method != "review":
+                return False
+            self.reopening = False
+            self.closed = True
+        else:
+            return False
+        self.control_revision += 1
+        return True
+
+    def _observe_actor(self, ticket, state, permitted):
+        self._check_ticket(ticket)
+        if self.actor not in permitted:
+            return False
+        self.actor = state
+        self.control_revision += 1
+        return True
+
+    def observe_paused(self, ticket):
+        return self._observe_actor(ticket, Actor.PAUSED, (Actor.PAUSE_REQUESTED,))
+
+    def observe_resumed(self, ticket):
+        return self._observe_actor(ticket, Actor.RUNNING, (Actor.RESUME_REQUESTED, Actor.UNCERTAIN))
+
+    def observe_uncertain(self, ticket):
+        return self._observe_actor(ticket, Actor.UNCERTAIN,
+                                   (Actor.RUNNING, Actor.RESUME_REQUESTED, Actor.PAUSE_REQUESTED))
+
+    def preview_reopen(self, plan=None):
+        if not self.reopening or self.lost or self.active or self.possible:
+            raise PermissionError("need a settled review")
+        plan = self.plan if plan is None else plan
+        if (type(plan) is not type(self.plan) or plan.transfer
+                or not self.plan.target.matches(plan.target)
+                or plan.order.number != self.plan.order.number):
+            raise PermissionError("reopening must keep the same eligible target and order")
+        self.control_revision += 1
+        self.reopen_preview = ReopenPreview(plan, self.control_revision, self.reopen_method)
+        return self.reopen_preview
+
+    def approve_reopen(self, preview):
+        if (preview is None or preview is not self.reopen_preview or not self.reopening
+                or preview.revision != self.control_revision or self.lost or self.active or self.possible):
+            raise PermissionError("need the current reviewed change")
+        if preview.plan.scope_digest != self.plan.scope_digest:
+            remaining_write = self.surface.write_budget
+            remaining_retry = self.surface.retry_budget
+            self.surface = Surface(preview.plan)
+            self.surface.write_budget = min(remaining_write, self.surface.write_budget)
+            self.surface.retry_budget = min(remaining_retry, self.surface.retry_budget)
+            self.proofs.clear()
+            self.baseline = None
+            self.backoff.clear()
+            self.unavailable.clear()
+        self.plan = preview.plan
+        self.surface.plan = preview.plan
+        self.proofs.pop("post", None)
+        self.skipped.discard(preview.method)
+        self.reopening = False
+        self.reopen_preview = None
+        self.stop = None
+        self.control_revision += 1
 
     def gaps(self):
         return self.surface.gaps()
 
     def _missing(self):
         yield from self.concerns
-        if not self.approved:
+        if not self.approved or self.reopening:
             yield "approval"
         if self.active:
             yield "worker"
@@ -120,6 +248,9 @@ class Session:
             return
         if not self.approved:
             yield Action("approve", "review current plan")
+            return
+        if self.stop is not None:
+            yield from self._closing(manual=True)
             return
         if self.baseline is None:
             yield Action("baseline", "health before any change")
@@ -183,12 +314,32 @@ class Session:
                 and (not self.plan.order.scratch or "health" in done)):
             yield Action("discard", "approved final discard", media.whole)
             return
+        yield from self._closing()
+
+    def _closing(self, *, manual=False):
+        done = self.proofs
+        if manual:
+            for span in self.surface.pending_persistence():
+                yield Action("flush", "persist settled write before review", span)
+                return
+            for span, stage in self.surface.samples.items():
+                if stage == "flush":
+                    yield Action("flush", "persist settled sample before review", span)
+                    return
+            if "label" in done and "clear" not in done:
+                if "activity" not in done:
+                    yield Action("activity", "observe ownership before cleanup")
+                else:
+                    yield Action("clear", "reconcile temporary label")
+                return
         if "verify" not in done:
             yield Action("verify", "verify blank layout and geometry")
-        elif "post" not in done or self.failures or self.concerns:
+            if not manual:
+                return
+        if "post" not in done or (not manual and (self.failures or self.concerns)):
             yield Action("post", "fresh final health")
-        elif self.decision().grade == "PASS":
-            yield Action("review", "all obligations proved")
+        elif manual or self.decision().grade == "PASS":
+            yield Action("review", "review settled evidence and outstanding work")
 
     def _follow_up(self, *, pending):
         media = self.surface
@@ -216,10 +367,18 @@ class Session:
 
     def choose(self, now):
         self._check_time(now)
+        if self.closed:
+            return Action("closed", "operator exited review")
         if self.active:
             return Action("settle", "await owned worker")
+        if self.reopening:
+            return Action("approve", "review the changed scope")
+        if self.panel_open and self.stop is None:
+            return Action("paused", "await operator control")
         wait = None
         for candidate in self._work():
+            if candidate.method in self.skipped:
+                continue
             if (candidate.method, candidate.route) in self.unavailable:
                 candidate = replace(candidate, route="alternate")
                 if (candidate.method, candidate.route) in self.unavailable:
@@ -232,6 +391,21 @@ class Session:
                 wait = Action("wait", candidate.reason, wake=due)
         if wait:
             return wait
+        if self.skipped and self.approved and not self.lost and not self.possible:
+            if self.stop is None:
+                yield_candidates = self._closing(manual=True)
+                for candidate in yield_candidates:
+                    if (candidate.method, candidate.route) in self.unavailable:
+                        candidate = replace(candidate, route="alternate")
+                        if (candidate.method, candidate.route) in self.unavailable:
+                            continue
+                    _, due = self.backoff.get(self._key(candidate), (0, 0))
+                    if now >= due:
+                        return candidate
+                    if wait is None or due < wait.wake:
+                        wait = Action("wait", candidate.reason, wake=due)
+                if wait:
+                    return wait
         if self.unavailable:
             return Action("wait", "await a health capability change", wake=now + 60)
         reason = ("sample exceeds remaining write budget" if self.surface.budget_short()
@@ -284,6 +458,8 @@ class Session:
         self.sequence += 1
         self.attempts[action.method] += 1
         self.active = Ticket(self.sequence, action)
+        self.actor = Actor.RUNNING
+        self.control_revision += 1
         self.last_progress = None
         if action.method in MUTATIONS:
             self.proofs.pop("verify", None)
@@ -386,6 +562,8 @@ class Session:
         method = action.method
         self.clock = now
         self.active = None
+        self.actor = Actor.IDLE
+        self.control_revision += 1
         if method == "identify":
             candidate = report.target
             if report.result == "ok" and self.plan.target.matches(candidate, returning=True):
@@ -439,6 +617,8 @@ class Session:
                 return
             if method in ("health", "wear"):
                 self.proofs.pop("post", None)
+        if method == "verify":
+            self.proofs.pop("post", None)
         if method in ("probe", "localise"):
             self.probe = None
         if method == "path":

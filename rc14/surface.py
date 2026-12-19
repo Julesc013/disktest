@@ -97,6 +97,10 @@ class Surface:
                 if method != "write":
                     return
 
+    def pending_persistence(self):
+        if self.proof == "written":
+            yield from self.coverage.pending_persistence()
+
     def finish_sweep(self):
         if self.proof == "written" and self.coverage.gaps("persisted"):
             return Action("flush", "persist completed principal write", self.whole)

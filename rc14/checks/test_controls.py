@@ -162,7 +162,7 @@ class Controls(unittest.TestCase):
         s = b.session
         s.settle(ticket, b.perform(ticket.action), 0)
         b.expect("flush verify post review")
-        self.control(s, "reopen", "zero")
+        self.control(s, "reopen")
         s.preview_reopen()
         self.control(s, "decline")
         self.assertEqual(s.decision().grade, "PASS")

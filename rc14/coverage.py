@@ -90,3 +90,7 @@ class Coverage:
 
     def gaps(self, proof):
         return tuple(self._facts[proof].missing(0, self.blocks))
+
+    def pending_persistence(self):
+        for lo, hi in self._facts["written"].spans:
+            yield from self._facts["persisted"].missing(lo, hi)

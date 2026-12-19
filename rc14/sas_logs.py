@@ -1,0 +1,107 @@
+"""Pure SCSI LOG SENSE decoders for individually captured SAS pages.
+
+The caller must establish the target, selected current values, transfer length
+and page support from separately attributable evidence. A supplied byte string
+is the exact transferred page after removing only padding proven by transport.
+Neither decoder interprets SCSI sense, establishes a media failure, or issues a
+drive verdict.
+
+Non-medium scope: Seagate SCSI Commands Reference 100293068J, §5.2.14
+(https://www.seagate.com/files/staticfiles/support/docs/manual/Interface%20manuals/100293068j.pdf#page=347).
+Its bounded data-counter controls are in §5.2.2.2.2. The wear scope follows
+WD Ultrastar SSD400S.B SAS §16.7.11, tables 69–71
+(https://documents.westerndigital.com/content/dam/doc-library/en_us/assets/public/western-digital/product/data-center-drives/ultrastar-sas-series/product-manual-ultrastar-ssd400s-b-encrypted-models.pdf#page=114).
+T10/08-199r0 table 14 documents the binary-list control convention
+(https://www.t10.org/ftp/t10/document.08/08-199r0.pdf#page=13).
+"""
+from dataclasses import dataclass
+from typing import Optional
+
+
+@dataclass(frozen=True)
+class Reading:
+    page: int
+    parameter: int
+    status: str
+    value: Optional[int] = None
+    value_bytes: Optional[int] = None
+    control: Optional[int] = None
+    saturated: bool = False
+    reason: str = ""
+
+
+class _Malformed(ValueError):
+    pass
+
+
+def _parameter(data, page, wanted):
+    if type(data) is not bytes or len(data) < 4:
+        raise _Malformed("Missing complete binary page header")
+    if data[0] & 0x7f != page or data[1] != 0:
+        raise _Malformed("Wrong page or subpage")
+    declared = 4 + int.from_bytes(data[2:4], "big")
+    if declared != len(data):
+        raise _Malformed("Truncated page" if declared > len(data) else "Bytes beyond declared page")
+    selected = None
+    seen = set()
+    offset = 4
+    while offset < declared:
+        header_end = offset + 4
+        if header_end > declared:
+            raise _Malformed("Truncated parameter header")
+        code = int.from_bytes(data[offset:offset + 2], "big")
+        control, length = data[offset + 2:header_end]
+        end = header_end + length
+        if end > declared:
+            raise _Malformed("Parameter ends outside declared page")
+        if code in seen:
+            raise _Malformed("Repeated parameter code")
+        seen.add(code)
+        if code == wanted:
+            selected = control, data[header_end:end]
+        offset = end
+    return selected
+
+
+def _decode(data, unsupported, page, parameter, measure):
+    if type(unsupported) is not bool or (unsupported and data is not None):
+        return Reading(page, parameter, "malformed", reason="Page support and transfer evidence disagree")
+    if unsupported:
+        return Reading(page, parameter, "unsupported", reason="Caller established page unsupported")
+    if data is None:
+        return Reading(page, parameter, "unavailable", reason="No transfer evidence")
+    try:
+        selected = _parameter(data, page, parameter)
+        if selected is None:
+            return Reading(page, parameter, "absent", reason="Recognised parameter absent")
+        status, value, width, saturated = measure(*selected)
+    except _Malformed as error:
+        return Reading(page, parameter, "malformed", reason=str(error))
+    return Reading(page, parameter, status, value, width, selected[0], saturated)
+
+
+def _count(control, payload):
+    # The documented parameter occupies positions 0–255 including its header.
+    if control & 0x03 not in (0x00, 0x02) or not 1 <= len(payload) <= 252:
+        raise _Malformed("Invalid bounded counter format or length")
+    count = int.from_bytes(payload, "big")
+    saturated = count == (1 << (8 * len(payload))) - 1
+    status = "frozen" if control & 0x80 or saturated else "value"
+    return status, count, len(payload), saturated
+
+
+def non_medium_count(data, *, unsupported=False):
+    """Decode the non-medium event count. A frozen count cannot prove stability."""
+    return _decode(data, unsupported, 0x06, 0x0000, _count)
+
+
+def _used(control, payload):
+    if control & 0x83 != 0x03 or len(payload) != 4 or any(payload[:3]):
+        raise _Malformed("Unsupported endurance parameter format, length or reserved bytes")
+    used = payload[3]
+    return "value", used, 1, used == 255
+
+
+def percentage_used(data, *, unsupported=False):
+    """Decode the estimate as percent used. A reported 255 denotes saturation."""
+    return _decode(data, unsupported, 0x11, 0x0001, _used)

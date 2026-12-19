@@ -30,7 +30,7 @@ There are two drive verdicts. There is no HOLD, BLOCKED, FAST, SIMPLE, provision
 
 ## Long step and end state
 
-**20 December 2026. Adopted D10–D14.** Expose one Long step choice in the preview and saved defaults. The operator-facing word Verify means the pattern service below. Compare may be an input alias. Label the firmware action Extended self-test and the layout observation Check final layout. Never use one control for these three different goals.
+**20 December 2026. Adopted D10–D17.** Expose one Long step choice in the preview and saved defaults. The operator-facing word Verify means the pattern service below. Compare may be an input alias. Label the firmware action Extended SMART and the layout observation Check final layout. Never use one control for these three different goals.
 
 | Long step | Intended coverage for N logical blocks | What survives completion |
 | --- | --- | --- |
@@ -38,8 +38,11 @@ There are two drive verdicts. There is no HOLD, BLOCKED, FAST, SIMPLE, provision
 | Write | Write zeroes over [0,N) with attributable completion and persistence. A full readback is unnecessary. Keep functional samples and any specific health challenge independent. | Full logical zero write. If zero contents are required at handoff, perform non-zero samples beforehand or restore and confirm affected intervals. |
 | Read | Read [0,N) including both endpoints of the medium. Track the union of confirmed blocks, even when the order of requests changes. | Read exercise. Preview authorised samples, scratch changes, repairs and SSD discard separately. A preservation order forbids every incompatible effect. |
 | Verify | Generate a known address-dependent pattern, write [0,N), establish persistence, then independently read and compare [0,N). Retain seed, algorithm, pass, block size and scope. | Historical verified pattern coverage. End contents are the pattern unless an explicitly reviewed postcondition requires other work. Never add an unrequested full zero. |
+| Extended SMART | Manufacturer firmware diagnostic with confirmed support and a relevant, current completion. A reviewed profile can allow it as the principal workload. | Record actual completion and result. Keep the separate functional sample and final observations. The firmware diagnostic supplies no host read, write, zero or comparison coverage. |
 
 One pass of Read requests one capacity of principal data. Write requests one capacity of host writes. Verify requests two capacities of transfer, including one of writes. An additional full zero adds another capacity of writes. These are logical amounts before samples, retries, barriers and metadata. They do not describe flash writes or elapsed time. Distinguish zero-write exercise, independently compared content and validated sanitisation. No sanitisation claim follows from this plan.
+
+Parametrise limited and repeated workloads with an explicit time budget, pass count, per-pass proof and independent expected pattern generation. Time expiry leaves the actual extent complete and preserves any whole-range claim still open. Multiple generations cannot be combined as one complete Verify. These modes are future work.
 
 A mandatory zero, comparison, preserved payload or profile may rule out an override. Explain the conflict before approval. Re-resolve incompatible optional effects and show the differences. Authorise initial SSD whole writes independently from all local write allowances. Check the support and scope of discard separately. A changed order, choice, budget or content generation needs a revised plan. Store the policy digest and a separate target-bound plan digest. No saved approval.
 

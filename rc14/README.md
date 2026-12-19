@@ -1,6 +1,6 @@
 # Offline RC14 development
 
-These are synthetic engineering cases for [W14-01 and W14-02](../TODO.md). There is no device executor, product launcher, production policy or permission to run on hardware. The [four traces](checks/test_journeys.py) describe externally observable choices. The bench models tiny durable samples in memory and larger transfers symbolically. Thresholds in [trial.json](checks/trial.json) are synthetic inputs. The principal Write choice is settled. Recovery exposure, endurance cutoffs and write allowances still need site approval.
+These are synthetic engineering cases for [W14-01 and W14-02](../TODO.md). There is no device executor, product launcher, production policy or permission to run on hardware. The [four traces](checks/test_journeys.py) describe externally observable choices. The bench models tiny durable samples in memory and larger transfers symbolically. The synthetic [trial data](checks/trial.json) exercises the confirmed 50% used warning and 100% rejection. Recovery exposure remains editable. The fixture spare value, write allowances and mocked provider identities remain specific to the tests.
 
 From the repository root run the following command with a standard Python interpreter.
 
@@ -51,3 +51,12 @@ One local process per interpreter ran 46 methods. Linux wait4 measured 0.211 sec
 2. Replace sticky synthetic flags with incident-specific evidence and [documented adjudication](../docs/0.9.0/rc14/ADJUDICATION.md). The immediate growth and comparison FAIL examples remain deliberately conservative synthetic witnesses. The current model cannot yet close a contested report using independent later disproof or a successful remap trial. Changing a label is insufficient.
 3. Exercise actual multi-objective service. The two-gap correction covers selected surface and overlapping follow-up cases. Check fairness at every objective, including a scratch method that never becomes usable, a missing monitor route, authority changes and a late settlement. A labelled HDD Read currently waits for a blank end state. Implement a reviewed end-state method or rule out the plan at intake. A submitted fallback never earns a missing claim.
 4. Add fresh binding, leases, active-use checks, real response decoders, off-target durable records, fragmentation limits, fault-aware supervision and physical qualification in the order defined by the [work queue](../TODO.md). A symbolic pattern, current-process preview identity and test plan digest cannot substitute for verified hardware.
+
+
+## Asimov development checkpoint · 20 December 2026
+
+The session now tracks typed operator requests, owned worker transitions, settled partial effects, revised approval and fresh health through interrupted and resumed work. The pure [remap assessor](assessment.py) covers attributable recovery evidence. Its provider receipts and scheduler connection remain open. The [disposable-file tests](checks/test_disposable_sessions.py) connect Session to owned fresh file extents and independently check bytes. Their health and layout reports are fixtures.
+
+The [journal tests](checks/test_recorded_dispatch.py) cover optional injection of [the prototype evidence store](evidence.py) into the session. Intent is synced before dispatch and an attributable effect is recorded before credit. The prototype keeps an outstanding receipt when its store cannot settle. It still needs in-run recovery, a durable observation and decision stream, repeat workload measurements and an equivalent SQLite comparison.
+
+There are 163 passing model methods on CPython 3.12.16 and 3.13.5, including independent file and journal checks. The 68-row design catalogue remains separate. The [current work log](../docs/WORK_0.9.0.md) carries the source-bound checkpoint and outstanding tests.

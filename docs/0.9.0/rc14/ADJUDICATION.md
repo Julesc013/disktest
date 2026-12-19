@@ -6,7 +6,7 @@
 
 **Adopted direction.** Resolve the order conclusively within this session. Continue independent work through a fault, keep the original attempts, try to disprove each apparent failure and look for late relapse. A second technician can inspect the record. The first run must remain sufficient on its own. No time of day, elapsed deadline, healthy summary or operator impatience supplies missing evidence.
 
-**Status.** This is the assessor contract and a set of proposed trials. The offline fixture still deliberately tests an immediate rejection on synthetic growth. Its fields and thresholds cannot be used to grade real drives. Do not replace that regression until paired examples discriminate recovery from silent forgiveness. Hardware approval is separate.
+**Status.** D15 adopts recovery of one demonstrably stable remap. The offline assessor tests attributed receipts separately from the session’s existing aggregate-health fixtures. Bind actual provider fields and settled interval receipts before using the rule for a drive verdict.
 
 ## What is knowable
 
@@ -36,9 +36,9 @@ Pinheiro, Weber and Barroso found individual prediction from SMART alone unrelia
 
 Do not assume the drive is bad, the cable is bad or the operator pulled it. For an ordinary slow observation start with scheduling and path checks. Treat physical removal as an infrequent possibility with high consequence if mistaken. Affirmative proof of continued custody permits automatic progress. A missing view by itself neither proves physical loss nor authorises an operation.
 
-## Proposed stability experiment for Q2
+## Extended stability trial for Q2
 
-These are comparison profiles for **synthetic and separately approved trials**. They have no authority over production. The engineering preference is the extended profile for disputed media. It spends time primarily on independent reads. A small number of extra writes may aid diagnosis. Unchanging writes consume endurance and may obscure the original condition.
+These are comparison profiles for **synthetic and separately approved trials**. They have no authority over production. The adopted starting trial is the extended profile for disputed media, with durations configurable as policy. It spends time primarily on independent reads. A small number of extra writes may aid diagnosis. Unchanging writes consume endurance and may obscure the original condition.
 
 | Phase | Evidence needed | Paired adverse example |
 | --- | --- | --- |
@@ -51,25 +51,22 @@ These are comparison profiles for **synthetic and separately approved trials**. 
 
 **Trial S** checks the final intended bytes immediately and once more after intervening independent work and at least 30 minutes. **Trial E** adds a later independent check after at least two hours and a full clean read after the last repair when the read is authorised. Either may use already completed post-repair work meeting the same scope and order. Begin the delayed window after the last repair. A new fault resets only the relevant interval and reopens aggregate trends. Finish clean ordinary drives without an arbitrary sleep. Compare additional faults detected and elapsed cost. No number of checks here is a statistical confidence level.
 
-**Proposed distinction.** A historical nonzero count that remains stable can be acceptable. Record one remap during successful repair separately from new growth after repair. In the former case require the stronger trial and explicit site permission to accept a recovered remap. In the latter case investigate attribution immediately. A continuing independently confirmed target defect, reproducible inability to persist known content or continuing attributable deterioration can reject under a reviewed rule. A firmware-controlled retirement or inaccessible original sector cannot be certified as physically healed. A rejected drive stays available for useful safe evidence collection. No automatic discard while it would destroy diagnostic evidence.
+**Recovery criterion.** A historical nonzero count that remains stable can be acceptable. Record one remap during successful repair separately from new growth after repair. In the former case the site permits recovery after the extended trial proves the original location and comparable final telemetry. Require checked single-logical-block units, plausible scope and an independently attributed cause. In the latter case investigate attribution immediately. A continuing independently confirmed target defect, reproducible inability to persist known content or continuing attributable deterioration can reject under a reviewed rule. A firmware-controlled retirement or inaccessible original sector cannot be certified as physically healed. A rejected drive stays available for useful safe evidence collection. No automatic discard while it would destroy diagnostic evidence.
 
 A write that could have taken effect consumes the reviewed allowance until disproved. Bound total host bytes across samples, challenge patterns, restoration, metadata and retries by category and in aggregate. Keep a separate charge for initial whole writes. Show consumption in bytes and as a fraction of the approved amount. No silent recharge from elapsed time, a new method, a changed path or reopening the review. Budget exhaustion restricts mutations. Continue independent observations.
 
-## Proposed wear trials for Q3
+## SSD wear policy for Q3
 
-Normalise to percent **used** only when the field actually supports that interpretation. Retain its original value, direction and denominator. On a documented linear remaining percentage, used = 100 − remaining. At 20% remaining this gives 80% used. No linear inversion of undocumented attributes. Keep unknown, absent, uncalibrated, saturated and conflicting values distinct. The site owner can change boundaries in reviewed data.
+Normalise to percent **used** only when the field supports that interpretation. On a calibrated linear remaining percentage, used equals 100 minus remaining. Keep the raw field, direction, scope and validity. Compare spare capacity, reliability and read-only reports independently.
 
-| Percent used | Interpretation A, recommended for a trial | Control B |
-| --- | --- | --- |
-| Below 30 | Show ordinary telemetry | Same |
-| 30 through 50 inclusive | Informational notice | Suppress this notice |
-| Greater than 50 and below 80 | Wear warning | Same |
-| Exactly 80 | Warning. Above 80 rejects | Reject starting at 80 |
-| Above 80 | Rejection for site wear policy if calibrated and applicable | Same |
-| At least 100 | Also identify estimated endurance exhausted or exceeded | Same |
-| Unknown, incomparable or contradicted | Seek a valid independent source. Keep mandatory wear open. | No defaulting to zero or 100% remaining |
+| Percent used | Default policy |
+| --- | --- |
+| Below 50 | Ordinary telemetry |
+| 50 through 99 | Wear warning, including exactly 80 |
+| 100 and above | Reject for estimated wear exhaustion |
+| Unknown or contradictory | Seek a comparable reading and leave mandatory wear evidence open |
 
-Spare capacity, reliability warnings, media integrity errors, read-only state and wear are separate signals. Use the actual manufacturer spare threshold where supported. Do not make the test fixture's spare value a site-wide percentage. A warning bit, a delta and a lifetime count have different scopes. Do not average incompatible measures. A site threshold below rated lifetime is a service decision and must be named on FAIL.
+The configuration uses inclusive thresholds. A reviewed profile may reject at 90% while still describing exhaustion at 100% when observed. A trial spare cutoff remains separate from any vendor-specific spare threshold.
 
 | Route | What to decode and challenge |
 | --- | --- |
@@ -80,4 +77,4 @@ Spare capacity, reliability warnings, media integrity errors, read-only state an
 
 ## Acceptance work before promotion
 
-Replay 29, 30, 31, 49, 50, 51, 79, 80, 81, 99, 100, 101 and 255 percent, plus absent and contradictory values. Include a counter reset and malformed numeric types. Exercise confirmed positive, false alarm, unresolved and late relapse with both permitted and forbidden repairs. Preserve D12 through every wait. Before changing production decisions, measure disjoint results for initial known-good, known-bad and recovered controls. Retain unknown ground truth separately. Never train the expected result from the candidate's own verdict.
+Replay 29, 30, 31, 49, 50, 51, 79, 80, 81, 89, 90, 91, 99, 100, 101 and 255 percent, plus absent and contradictory values. Include a counter reset and malformed numeric types. Exercise confirmed positive, false alarm, unresolved and late relapse with both permitted and forbidden repairs. Preserve D12 through every wait. Before changing production decisions, measure disjoint results for initial known-good, known-bad and recovered controls. Retain unknown ground truth separately. Never train the expected result from the candidate's own verdict.

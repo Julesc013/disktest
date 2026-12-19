@@ -6,7 +6,7 @@
 
 ## Next action
 
-Start with the [20 December handoff](docs/0.9.0/rc14/HANDOFF.md). Continue W14-02 with the [12 new control traces](docs/0.9.0/rc14/cases/check_controls.py) and a failing controller test on a work branch. Drive actual transitions and record the first divergent response. Finish settlement, safe re-entry and proof-linked review before introducing device access. Keep W14-01 decision work independent of the controller. The [stability and wear trials](docs/0.9.0/rc14/ADJUDICATION.md) are proposals only.
+Start with the [20 December handoff](docs/0.9.0/rc14/HANDOFF.md). Continue W14-02 by binding independent control traces to typed actor receipts and adding in-run recovery after evidence-storage failure. Use the current controller tests for interruption, changed approval, partial effect and delayed observations. Integrate the [remap assessor](docs/0.9.0/rc14/ADJUDICATION.md) with provider evidence before enabling attributable recovery in the ordinary session. Use W14-03 disposable-file evidence as the boundary for subsequent Linux provider work.
 
 ## Completed preparation
 

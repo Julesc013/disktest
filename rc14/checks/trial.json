@@ -1,14 +1,13 @@
 {
   "schema": 1,
-  "revision": "synthetic-3",
+  "revision": "synthetic-4",
   "transfer": ["3PAR", "SUN", "EMC"],
   "profiles": {
     "hdd": {"surface": "zero", "readback": false},
     "ssd": {
       "surface": "read",
-      "used_notice": 30,
-      "used_warn_above": 50,
-      "used_max": 80,
+      "used_warn_at": 50,
+      "used_fail_at": 100,
       "spare_min": 10,
       "write_limit_blocks": 4,
       "full_write_blocks": 32

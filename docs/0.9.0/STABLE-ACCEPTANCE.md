@@ -1,6 +1,6 @@
 # Stable 0.9 acceptance and 1.0 design readiness
 
-**13 December 2026 AEDT · Stable acceptance open.** RC9 failed field acceptance. The [unified RC10 specification](rc10/README.md) and its software verification precede candidate delivery. G11 follows the independently verified [prerelease](https://github.com/Julesc013/disktest/releases) and requires evidence on the delivered bits. Record actual observations against the [physical guide](../PHYSICAL_QUALIFICATION.md) and [19-case, 190-check template](../PHYSICAL_QUALIFICATION_TEMPLATE.json). Retain the underlying [release controls](rc5/COMPLETION-PLAN.md) and [test plan](rc5/TEST-PLAN.md).
+**20 December 2026 AEDT · Stable acceptance open.** The [RC14 contract](rc14/README.md) governs the next candidate. The RC13 archive failed qualification. No physical testing of that archive is approved. Prior cases remain historical evidence. RC9 failed field acceptance. The [unified RC10 specification](rc10/README.md) and its software verification precede candidate delivery. G11 follows the independently verified [prerelease](https://github.com/Julesc013/disktest/releases) and requires evidence on the delivered bits. Record actual observations against the [physical guide](../PHYSICAL_QUALIFICATION.md) and [19-case, 190-check template](../PHYSICAL_QUALIFICATION_TEMPLATE.json). Retain the underlying [release controls](rc5/COMPLETION-PLAN.md) and [test plan](rc5/TEST-PLAN.md).
 
 ## 1. Declare the intended support envelope
 
@@ -18,35 +18,27 @@ Stable means the accepted software contracts and named deployment claims have ev
 
 Unavailable classes may be explicitly outside the release envelope, with a reason and a next qualification action. A class required by the intended workshop cannot be silently removed to obtain a green release. Retain useful diagnostic/STOP outcomes for unsupported cases; never relabel them PASS.
 
-### HP/HPE policy is clarified; exact-candidate and physical evidence remain
+### Current workshop policy for RC14
 
-The owner's 4 December clarification, retained in the [0.8.5 work record](../WORK_0.8.5.md#hphpe-workshop-policy-correction-added-before-publication), establishes a full-read workshop default to save time. Applicable samples and temporary metadata/filesystem work remain in the common procedure; explicitly selected or required full-zero HDD work and eligible opt-in SSD discard use the ordinary gates. This is not a blanket brand-based write prohibition.
+Use [D01–D14](rc14/DECISIONS.md) and the [Long step contract](rc14/PROCEDURE.md#long-step-and-end-state). Ordinary HP/HPE follows the media type. Check the HDD Auto zero and SSD Auto read separately. A settled full zero does not require full host comparison on an ordinary Write order. Verify needs independent comparison of the complete known pattern. Check true preservation separately from a read with authorised destructive samples. Require independent configuration and destination proof. No inherited result.
 
-The erroneous RC5 brand-only full-zero `dd` hold was corrected at `d500212` with focused positive/negative regressions. Qualify the exact candidate and actual target; do not ask for the already-given general policy decision again. See [policy reconciliation](rc5/POLICY-RECONCILIATION.md). SSDs retain the common sample-and-read procedure without full zero. Each real target still requires its actual permitted effects, preservation rules, controller/geometry support, ownership, reviewed plan and ending state. Explicit site/OEM restrictions remain binding; a CLI acknowledgement does not override them. No existing physical result or unperformed full-zero check is promoted to PASS.
+An EMC, Sun or 3PAR order transfers without a local workload. Keep generic Dell distinct from the Dell EMC manufacturer name. Confirmed or suspected protected ownership remains a separate restriction. Test the exact candidate with no effect on protected devices. The earlier specialist local read, HOLD, FAST and other old outcome expectations are historical. Verify current PASS and FAIL justification, intake-only STOP, administrative end, open investigation and actual worker status separately.
 
-### Specialist preservation and status are implemented within a bounded scope
-
-Observed EMC/Sun/3PAR targets and the closed built-in preservation routes now permit baseline observations, one eligible full logical read and final observations. No firmware-test start, host write, discard or detach is admitted by this route. Independent target/geometry/current-use gates and explicit site handoffs remain binding. Exact local completion with only separately recorded intended-system obligations pending returns `stop-local`, exit 4; it does not qualify the drive for its intended system. Other missing required work or unresolved evidence remains HOLD, and genuine faults retain precedence.
-
-The managed native-worker status now retains reported progress, shows output and byte-progress ages separately, and uses the current task observation for truthful state and confirmed-pause accounting. It does not establish completed coverage or hardware quiescence. Use the [adopted RC5 decisions](rc5/ADAPTIVE-PROCEDURE-DECISIONS.md) and [RC6 integration review](rc6/REVIEW-20261209.md) for implemented actor status, selection origins, target-bound classification and structured SCSI observations. Record what the actual controller, tools and operator can observe. An unusual-format surface read needs its own qualified route.
+For prolonged jobs run [the concurrency comparisons](rc14/BENCH.md) and [A32](rc14/ACCEPTANCE.md) after verified prerelease publication with separate hardware authority. Include real 12-hour and 63-hour observations, isolated and concurrent cases, control latency, all incomplete jobs and actual interventions. Do not keep writing a completed order merely to fill a duration. Include a 12-job workload within the declared support envelope or disclose the untested capacity.
 
 ## 2. Required software work before stable
 
-### Explicit stable recovery readers
+### Historical data and installation
 
-The [explicit reader and producer mappings](../../source/disktest/saved_settings.py#L57-L104) include RC10. The prepared 0.9.0 reader accepts its own records, RC1 through RC10 and 0.8.5. The prepared 1.0.0 reader additionally accepts its own records. Older readers reject unreviewed future producers. Rehearse these migrations with the distinct delivered packages and test explicit restrictions, new fault-limit selections, interrupted jobs and unknown future schemas. A new stability policy needs its own migration and binding review.
-
-`tests/test_stable_recovery_090.py` exercises the actual producer, parser and restore path with patched version identities, synthetic targets and temporary journals. It covers own-version records, supported historical migrations, negative future/unknown cases, explicit log choices, current identity/policy binding, and the separation of settings from old approval and coverage. This is focused code evidence, not an executed stable/1.0 package lifecycle. The [retained receipt](rc5/receipts/stable-settings-workflow-20261207.json) records 61 passing focused methods, independent recovery/logging checks and workflow assertions. Run the same applicable contract against distinct delivered version bytes before stable acceptance.
-
-Each migration restores valid selections only. Test that target references, approval, attestations, completed bytes, qualified results, leases, outstanding workers and evidence from another invocation are never inherited as authority. Preserve explicit log None/Debug/other levels and inventory choices; distinguish an absent old preference from an ambiguous legacy installer Boolean.
+The replacement is free of legacy settings and internal API compatibility requirements. Preserve old files for inspection and rollback. Verify a fresh start after an upgrade. No inherited permission, target, grade, completed range, in-flight actor or application lease can be assumed. Detect a still-running older owner. Test explicit rejection of incompatible records and safe selection of compatible settings created under the new public contract. Keep historic readers and their evidence in the historical releases.
 
 ### Distinct 1.0 dry build
 
-Use an isolated disposable worktree and package outputs, not the release branch, tag or deployed workshop prefix. Use the explicit prepared 1.0 reader semantics and build all four formats from that source. Execute actual source/portable/installed/wheel routes with isolated settings:
+Use an isolated disposable worktree and package outputs, not the release branch, tag or deployed workshop prefix. Use the reviewed new public settings contract and build all four formats from that source. Execute actual source/portable/installed/wheel routes with isolated settings:
 
 1. Unset optional activity logging resolves to None in RC9, prepared stable 0.9 and 1.0; the private Debug journal remains on. RC7 and RC8 recorded Verbose by default.
 2. Explicit None/Debug and supported older choices remain explicit and win over the new default; screen output remains independently selected.
-3. Upgrade from the exact RC6 and stable preparation packages preserves valid settings and unrelated files. Repeat is idempotent.
+3. Upgrade and rollback preserve unrelated files, old records and explicitly compatible settings. A second installation is idempotent. Test legacy isolation separately.
 4. Recovery restores selections without authority. Invalid or future input is rejected safely with the documented machine/human output and exit status.
 5. Rollback/downgrade restores the correct prior software and recorded shell state without deleting later operator edits, other-product files or logs.
 6. Procedure effects, required evidence, commands, reports and UX remain the accepted contract apart from the reviewed version/default migration.

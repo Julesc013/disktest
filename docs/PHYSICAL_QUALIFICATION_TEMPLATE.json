@@ -669,7 +669,7 @@
     {
       "id": "hpe_workshop_default",
       "description": "HP/HPE workshop default",
-      "expected_behavior": "Accepted policy: default full read with applicable samples/temporary metadata; selected or required HDD full zero and eligible opt-in SSD discard follow ordinary per-target authority and admission. Current RC5 brand-only full-zero hold is a software regression to correct before this affected route is qualified. Preserve actual restrictive policy, target protections and missing requirements; no physical result is implied by the clarified general policy.",
+      "expected_behavior": "RC14 ordinary HP/HPE follows media type. Auto uses an HDD persisted full zero without mandatory full readback, or an SSD full read with approved samples and wear review. Exercise separately approved overrides, final state and restrictions. An earlier full read default for HDD is historical. Never use the failed RC13 archive on a real target.",
       "status": "not_run",
       "reason": null,
       "device": {
@@ -795,8 +795,8 @@
     },
     {
       "id": "specialist",
-      "description": "EMC/Sun or specialist storage offering",
-      "expected_behavior": "Diagnostic/transfer route; no prohibited formatting",
+      "description": "EMC, Sun, 3PAR or independently established protected ownership",
+      "expected_behavior": "RC14 inventory and transfer only. Separate an EMC order from a Dell order on an otherwise ordinary Dell EMC manufactured part. Do not modify proprietary state.",
       "status": "not_run",
       "reason": null,
       "device": {

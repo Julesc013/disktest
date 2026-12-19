@@ -136,7 +136,7 @@ class OperatorActor(ObservableActor):
             self.request(Command.REOPEN)
             self.old_preview = s.preview_reopen()
             new_plan = plan(HDD, replace(ORDER, long_step="verify"), RULES)
-            self.revised_preview = s.preview_reopen(new_plan)
+            self.revised_preview = s.preview_reopen(new_plan, expires_at=self.now + 600)
             assert s.choose(self.now).method == "approve" and s.active is None
             return "revised-preview"
         if event == "old-enter":
@@ -150,10 +150,10 @@ class OperatorActor(ObservableActor):
             self.now += 14 * 3600
             action = s.choose(self.now)
             assert s.active is None and s.decision().grade is None
-            return "approval-has-no-expiry" if action.method == "approve" else action.method
+            return action.method
         if event == "fresh-approval":
-            current = s.preview_reopen(self.revised_preview.plan)
-            s.approve_reopen(current)
+            current = s.refresh_reopen(HDD, self.now, expires_at=self.now + 600)
+            s.approve_reopen(current, now=self.now, live=HDD)
             ticket = self.dispatch()
             assert ticket.action.method == "baseline"
             s.settle(ticket, Report(HDD, "ok", GOOD), self.now)
@@ -245,11 +245,8 @@ class AdditionalControlTraces(unittest.TestCase):
             with self.subTest(name=name):
                 replay_external(name, OperatorActor(prepare))
 
-    def test_stale_preview_and_missing_expiry(self):
-        # Replacement previews already invalidate older operator approvals.
-        # Clock-based refresh of attachment use is still a host integration task.
-        replay_external("stale-approval", OperatorActor(read_review),
-                        ("expiry", "approval-has-no-expiry", "-"))
+    def test_stale_preview_and_expiry(self):
+        replay_external("stale-approval", OperatorActor(read_review))
 
     def test_established_failure_during_write_has_no_inflight_receipt(self):
         # The provisional row requires a fault observation while the original

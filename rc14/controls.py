@@ -48,6 +48,7 @@ class ReopenPreview:
     plan: object
     revision: int
     method: Optional[str]
+    expires_at: Optional[int] = None
 
 
 class Effect(Enum):

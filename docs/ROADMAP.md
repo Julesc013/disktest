@@ -15,7 +15,7 @@
 | 0.9 RC11 — workshop acceptance failed | [Verified release](0.9.0/rc11/receipts/publication-0af9947/README.md) with [surface choices and grades](SURFACE.md), guarded cycle controls and linked fresh attempts. |
 | 0.9 RC12 — published, acceptance suspended | [Field review](0.9.0/rc13/FIELD-REVIEW.md) records eight decisions without qualification. Preserve the released bytes and earlier false PASS witnesses. |
 | 0.9 RC13 — failed archive | [Historical prerelease](0.9.0/rc13/receipts/archive-f57a36cc/README.md) for simulation and comparison only. |
-| 0.9 RC14 — design | [Clean core](0.9.0/rc14/README.md), useful automatic recovery, exact range proof, common review, bounded diagnostics and deliberate cutover. |
+| 0.9 RC14 — [offline trials](https://github.com/Julesc013/disktest/blob/dev/rc14/README.md) | [Clean core](0.9.0/rc14/README.md), useful automatic recovery, exact range proof, common review, bounded diagnostics and deliberate cutover. |
 | Field evaluation | Use the actual published candidate on named authorized expendable media and record unexpected behavior, permitted scope, results and usability. Feed reproducible findings into the next candidate or stable work. |
 | 0.9 stable | Complete applicable hardware, operator, company, design and 1.0-readiness acceptance (G11); distinct stable build, migration and exact-source qualification. Freeze the supported public contract. |
 | 1.0 | Consolidate fixes from practical use, independently qualify its actual source/package; review recording defaults and the new saved settings contract. Linux-first scope continues. |

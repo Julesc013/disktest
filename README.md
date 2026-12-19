@@ -1,6 +1,6 @@
 # DiskTest
 
-**Development status.** [RC14 design and implementation queue](TODO.md) · [Workshop decisions](docs/0.9.0/rc14/DECISIONS.md). This checkout still runs the [archived RC13 program](https://github.com/Julesc013/disktest/releases/tag/v0.9.0-rc.13). Its qualification failed. Use it for simulation and comparison only. The directions below describe the existing interface. They do not approve use on real drives.
+**Development status.** [RC14 work queue](TODO.md) · [Offline model](https://github.com/Julesc013/disktest/blob/dev/rc14/README.md) · [Workshop decisions](docs/0.9.0/rc14/DECISIONS.md). This checkout still runs the [archived RC13 program](https://github.com/Julesc013/disktest/releases/tag/v0.9.0-rc.13). Its qualification failed. Use it for simulation and comparison only. The directions below describe the existing interface. They do not approve use on real drives.
 
 DiskTest is a Linux terminal application for testing storage drives. It identifies the selected drive, builds a procedure for its hardware and intended use, and reports what was verified, what failed and what still needs attention.
 

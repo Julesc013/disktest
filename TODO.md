@@ -1,12 +1,12 @@
 # DiskTest · RC14 work queue
 
-**Current work is a greenfield design. The executable is still RC13.** The [failed RC13 prerelease](https://github.com/Julesc013/disktest/releases/tag/v0.9.0-rc.13) is for simulation and comparison only. A Read plan can erase data. No stable promotion or unattended hardware use is approved.
+**RC14 now has an [offline decision model](https://github.com/Julesc013/disktest/blob/dev/rc14/README.md). The installed program is still RC13.** The [failed RC13 prerelease](https://github.com/Julesc013/disktest/releases/tag/v0.9.0-rc.13) is for simulation and comparison only. A Read plan can erase data. No stable promotion or unattended hardware use is approved.
 
 [Start here](docs/0.9.0/rc14/README.md) · [Qualification contract](docs/0.9.0/rc14/PROCEDURE.md) · [Engine](docs/0.9.0/rc14/ENGINE.md) · [Workshop](docs/0.9.0/rc14/WORKSHOP.md) · [Policy questions](docs/0.9.0/rc14/DECISIONS.md) · [Acceptance](docs/0.9.0/rc14/ACCEPTANCE.md) · [Checkpoint](docs/WORK_0.9.0.md)
 
 ## Next action
 
-Continue W14-01 by comparing the [first four scenarios](docs/0.9.0/rc14/ACCEPTANCE.md#four-first-end-to-end-examples) against independently observed simulator actions. Check the current work branch before creating another implementation. Confirm the three grading questions before choosing production thresholds. Use explicitly synthetic cases for unsettled decisions. Demonstrate the failure, the safe alternative and the nearest prohibited action. No need to port the old scheduler to get started.
+Continue W14-02 with the [remaining simulator cases](https://github.com/Julesc013/disktest/blob/dev/rc14/README.md#next-tests). Reproduce a persistent fault beside a healthy extent, then exercise pause, end and review while the worker is still active. Preserve the identity, possible effect, missing claims and useful work on every interruption. Use the [Q1–Q3 pairs](docs/0.9.0/rc14/DECISIONS.md#how-to-proceed-without-guessing) when agreeing real grading. Only synthetic values exist today.
 
 ## Completed preparation
 
@@ -14,13 +14,14 @@ Continue W14-01 by comparing the [first four scenarios](docs/0.9.0/rc14/ACCEPTAN
 - [x] Record the [design input](https://github.com/Julesc013/disktest/commit/d5ccaa65a865e2521782f9f62f1026c1edd9068d), [measured logging baseline](docs/0.9.0/rc14/BASELINE.md), independent range examples and 32 planned acceptance cases. These are planning outputs only.
 - [x] Specify [12 timed journeys](docs/0.9.0/rc14/cases/check_journeys.py) for A01–A04 and [eight paired decisions](docs/0.9.0/rc14/DECISIONS.md#how-to-proceed-without-guessing). These checks exercise the examples. Product conformance requires independently observed dispatch and effects.
 - [x] Measure [eight simultaneous log writers](docs/0.9.0/rc14/BASELINE.md#concurrent-transaction-replay) and define the [contention investigation](docs/0.9.0/rc14/BENCH.md). Prototype append storage first. Require crash, index, fragmentation and overnight checks before selection.
+- [x] Execute [the first four scenarios](https://github.com/Julesc013/disktest/blob/dev/rc14/checks/test_journeys.py), all 137 independent timed rows, 20 range examples and eight interleaved virtual sessions. The [offline results and limits](https://github.com/Julesc013/disktest/blob/dev/rc14/README.md) describe the coverage. The [host experiment](docs/0.9.0/rc14/BENCH.md) is still open.
 
 ## Implementation and verification
 
 One active queue. Each item needs a commit, reproducible result and named outstanding cases before checking it off. Commit failing cases on a work branch. Keep dev recoverable. Avoid temporary old-to-new runtime bridges.
 
-- [ ] W14-01 · Agree the claim table and scope. Capture four independent traces with fake clock, target simulator and forbidden effects. Include first disagreement and negative twins. Settle Q1–Q3 before production grading. A01–A04, A09 and A17.
-- [ ] W14-02 · Build the pure session reducer, deterministic chooser, grade explanation and policy validation. Exercise changing evidence, cycle detection, deadlines, no progress, substitution and late control. A01–A04, A09, A12–A22 and A24.
+- [ ] W14-01 · Four synthetic traces, refusal cases and first divergences are recorded. Confirm Q1–Q3 and the final required claim table before production grading. A01–A04, A09 and A17.
+- [ ] W14-02 · Extend the [offline core](https://github.com/Julesc013/disktest/blob/dev/rc14/session.py) with multi-fault fairness, recovery after contradictory observations, operator controls, fresh approvals and proof-linked review. Test plan expiry, method substitution and late workers. A01–A04, A09, A12–A22 and A24.
 - [ ] W14-03 · Establish target discovery, policy routing, worker custody and host boundaries on fakes and disposable files. Verify disappearing targets, competing aliases, partial effects and no write after substitution. A04–A14 and A23.
 - [ ] W14-04 · Add protocol decoders and independent workload methods one at a time. Verify whole-device range accounting, retry order, local challenges, wear budgets, health changes, desired state and restoration. A02–A04 and A08–A22.
 - [ ] W14-05 · Prove eight-terminal fairness and compact storage. Compare cold start, CPU, PSS, host writes, private logs and actual target waits. Measure delayed refresh and clock advances independently before blaming udev. A21–A23, A28 and A29.

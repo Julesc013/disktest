@@ -4,6 +4,10 @@
 
 **19 December 2026 · Investigation plan.** The reported symptom is that a long transfer coincides with setup failures on other drives and that a later isolated run can succeed. The first question is whether the delayed command even launched. Queue saturation remains unverified. An elapsed timeout cannot answer that question. Do not reproduce this using RC13 on hardware.
 
+## First simulated checks
+
+The [virtual shift](https://github.com/Julesc013/disktest/blob/dev/rc14/checks/test_fairness.py) interleaves eight sessions. Requests are selected from the actual session objects. An external harness withholds selected completions or the opportunity to launch. The long read alone let seven other sessions finish. Combining it with a delayed activity check and an unavailable intent writer let five finish before the clock advanced. Reversing slot order preserved the per-target operations. The simulation establishes independent state and dispatch only. Controller groups, competing leases, kernel events, elapsed time and throughput still need the trials below.
+
 ## Audit the reference before changing commands
 
 At [f57a36cc](https://github.com/Julesc013/disktest/tree/f57a36cc15bc15c604267685e5ee5c15dfbd0603), [refresh_partitions](https://github.com/Julesc013/disktest/blob/f57a36cc15bc15c604267685e5ee5c15dfbd0603/source/disktest/execution_flow.py#L1349-L1403) invokes a helper with a 30-second timeout, rediscovers the target and checks health. The subsequent child-view loop is target-specific and bounded by the retry setting. [The builder](https://github.com/Julesc013/disktest/blob/f57a36cc15bc15c604267685e5ee5c15dfbd0603/source/disktest/command_builders.py#L216-L225) selects partprobe or blockdev. [Capability text](https://github.com/Julesc013/disktest/blob/f57a36cc15bc15c604267685e5ee5c15dfbd0603/source/disktest/capabilities.py#L142) mentions udev settle. Text and historical validators cannot establish that a live worker launched that command. Capture actual dispatch before attributing the wait. The [archived SSD case](../rc13/receipts/archive-f57a36cc/reproduction.txt) separately demonstrates a diagnostic gate preventing an independent read.

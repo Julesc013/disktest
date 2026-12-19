@@ -1,6 +1,6 @@
 # RC14 · One drive, one open session, one decision
 
-**Design baseline · 19 December 2026 · no RC14 runtime or hardware approval yet.** Start a clean implementation. A failed method must leave a reason and a next action. It must never silently cancel independent work. Finishing a whole drive is expensive. Preserve proven ranges and revisit only disputed work.
+**Offline model · 19 December 2026 · no RC14 product or hardware approval yet.** See the [first results](https://github.com/Julesc013/disktest/blob/dev/rc14/README.md). A failed method must leave a reason and a next action. It must never silently cancel independent work. Finishing a whole drive is expensive. Preserve proven ranges and revisit only disputed work.
 
 [Active queue](../../../TODO.md) · [Procedure and policy](PROCEDURE.md) · [Execution and data](ENGINE.md) · [Workshop interface and resources](WORKSHOP.md) · [Acceptance cases](ACCEPTANCE.md) · [Decisions and sources](DECISIONS.md)
 
@@ -18,14 +18,14 @@ Change just one fact in this trace at a time. A wrong WWN must prevent mutation.
 
 ## Project boundary
 
-The [RC13 archive](https://github.com/Julesc013/disktest/releases/tag/v0.9.0-rc.13) preserves the exact program at [f57a36cc](https://github.com/Julesc013/disktest/tree/f57a36cc15bc15c604267685e5ee5c15dfbd0603). Its qualification failed. The current executable still identifies itself as RC13. The documents here specify the next implementation. Never use these proposed behaviours to operate the archived release.
+The [RC13 archive](https://github.com/Julesc013/disktest/releases/tag/v0.9.0-rc.13) preserves the exact program at [f57a36cc](https://github.com/Julesc013/disktest/tree/f57a36cc15bc15c604267685e5ee5c15dfbd0603). Its qualification failed. The current executable still identifies itself as RC13. The isolated decision model exercises part of this design. Never use these proposed behaviours to operate the archived release.
 
 - The new core starts from the cases in this folder. Build in a fresh source tree on a work branch. No import of the old runtime, call-through, monkey patch, compatibility wrapper, persisted approval, inherited settings, carried coverage or parallel production engines. Break old flags and schemas where justified. Document the new user contract at cutover.
 - Keep a single installable program on dev. Swap source, launcher, data, installer, tests, docs and packaging in one integrated cutover after the simulated and disposable-file paths work. Remove superseded code in that integration. Preserve history in Git. Keep the separate Adaptive LSBLK product and release assets intact.
 - The operator owns workshop acceptance rules. The engineering team owns how to prove them. A missing OEM definition is a research question. A code bug is a reproducible defect. Neither is a failing disk.
 - No implementation or bench operation is authorised by a planning example. Safety and evidence requirements apply to all modes, including retries, a drive already believed bad and an unattended run.
 
-## What to build first
+## First implementation boundary
 
 Start with one clean HDD, the HPE counter case above, one gap on a very large disk and an adversarial device replacement. Hand-author expected choices, allowed effects and forbidden actions before writing the selector. Run these cases end to end with a fake clock, scripted devices and a recording executor. The engine must explain its next action and remaining obligations with the screen and optional log disconnected. Delete a required observation and verify that the explanation and decision change. Then introduce real tools on disposable regular files. Delay native device effects until the proof, measurement and review boundaries in [Acceptance](ACCEPTANCE.md) are met.
 

@@ -1,8 +1,8 @@
-# RC14 acceptance before implementation
+# RC14 acceptance and offline checks
 
 [Queue](../../../TODO.md) · [Procedure](PROCEDURE.md) · [Engine](ENGINE.md) · [Bench](WORKSHOP.md) · [Open decisions](DECISIONS.md)
 
-**Planned tests.** The following are externally observable expectations for the new implementation. They are not passing tests of RC14. [The range examples](cases/ranges.json) can already be checked with [the independent reference](cases/check_ranges.py). That check verifies arithmetic and the examples only. Keep it outside the product and never import the candidate into the reference.
+**Partial evidence only.** The [isolated model](https://github.com/Julesc013/disktest/blob/dev/rc14/README.md) exercises the first four journeys and selected adverse cases below. Each row describes a broader product obligation. The [range examples](cases/ranges.json) and [independent reference](cases/check_ranges.py) remain separate from the candidate.
 
 ## How to use the cases
 
@@ -14,11 +14,11 @@ For each row define a fixture with the initial identity, geometry, permissions, 
 python3 -IB docs/0.9.0/rc14/cases/check_ranges.py
 ```
 
-Use deliberately tiny media to enumerate each logical block as an independent oracle. Replay the same input into the future interval implementation. Then compare both on generated overlaps, reorderings, shorter prefixes, invalid endpoints, multiple passes and byte conversions. Do not use this slow set representation for a physical drive. Include an analytical 14 TB case and a memory profile without allocating disk-sized storage.
+Use deliberately tiny media to enumerate each logical block as an independent oracle. Replay the same input into the [interval implementation](https://github.com/Julesc013/disktest/blob/dev/rc14/coverage.py). Then compare both on generated overlaps, reorderings, shorter prefixes, invalid endpoints, multiple passes and byte conversions. Do not use this slow set representation for a physical drive. Include an analytical 14 TB case and a memory profile without allocating disk-sized storage.
 
 ### Four first end-to-end examples
 
-Run `python3 -IB docs/0.9.0/rc14/cases/check_journeys.py` from the root. The [twelve paper journeys](cases/check_journeys.py) provide hand-authored time, stimulus and next-action rows for A01–A04. Their audit checks selected invariants and deliberately corrupts each response. These are specifications. No implementation has driven the fake clock or produced the expected responses yet.
+Run `python3 -IB docs/0.9.0/rc14/cases/check_journeys.py` from the root. The [twelve paper journeys](cases/check_journeys.py) provide hand-authored time, stimulus and next-action rows for A01–A04. Their audit checks selected invariants and deliberately corrupts each response. The [separate replay](https://github.com/Julesc013/disktest/blob/dev/rc14/checks/test_timed.py) now drives each input into the model and checks the resulting actions against every row. Approval, status and review are model events. No real terminal, file logger or device participates.
 
 Use an isolated target model with one current identity, one possible actor, reported and persisted extents and an independently observed dispatch list. Project the candidate's actions into these rows at the fixed input ticks. Suppress only display changes and internal bookkeeping. Keep every launch, refusal, effect, decision and unexpected extra operation. Check actual arguments, ranges and target independently before naming an action. Compare with `compare(example, observed)` and stop the comparison at the first mismatch. Waiting prefixes must remain controllable. The 14-hour jump permits observational polling between stimuli, never a hidden mutation.
 

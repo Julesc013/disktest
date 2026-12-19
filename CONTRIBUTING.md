@@ -12,7 +12,7 @@ Work on dev with focused commits. Publish an RC from its exact release/disktest-
 
 Name the W14 task and [acceptance IDs](docs/0.9.0/rc14/ACCEPTANCE.md) in each change. Write the expected action and forbidden effect independently. Map inherited witnesses to preserved facts or a deliberate correction. Test new behaviour in isolation on a work branch and remove old paths at cutover. Keep the [decision register](docs/0.9.0/rc14/DECISIONS.md) current. Report simulated, disposable-file, elapsed and physical results separately.
 
-Check the design-only reference using `python3 -IB docs/0.9.0/rc14/cases/check_ranges.py`. The following runtime commands and test harnesses describe the existing implementation until cutover. Keep its failures visible. A green design check cannot repair the inherited narrow-screen regression.
+Run the independent [RC14 model](https://github.com/Julesc013/disktest/blob/dev/rc14/README.md) using `python3 -IB -m unittest discover -s rc14/checks -t .`. Check the design-only reference using `python3 -IB docs/0.9.0/rc14/cases/check_ranges.py`. The following runtime commands and test harnesses describe the existing implementation until cutover. Keep its failures visible. A green design check cannot repair the inherited narrow-screen regression.
 
 Before submitting a change:
 

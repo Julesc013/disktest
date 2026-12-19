@@ -1,6 +1,6 @@
 # DiskTest development instructions
 
-**RC14 design and preparation.** Read the [active queue](TODO.md), [current checkpoint](docs/WORK_0.9.0.md), [design](docs/0.9.0/rc14/README.md), [open decisions](docs/0.9.0/rc14/DECISIONS.md) and [contribution guide](CONTRIBUTING.md). The existing program and dated RC13 instructions are a failed reference for simulation. They do not define the successor's architecture. Verify the actual branch and preserve concurrent work.
+**RC14 offline development.** Run `python3 -IB -m unittest discover -s rc14/checks -t .` from the root. Keep the [new model](https://github.com/Julesc013/disktest/blob/dev/rc14/README.md) independent of the live launcher and all device access until integration. Read the [active queue](TODO.md), [current checkpoint](docs/WORK_0.9.0.md), [design](docs/0.9.0/rc14/README.md), [open decisions](docs/0.9.0/rc14/DECISIONS.md) and [contribution guide](CONTRIBUTING.md). The existing program and dated RC13 instructions are a failed reference for simulation. They do not define the successor's architecture. Verify the actual branch and preserve concurrent work.
 
 ## How to change a decision
 

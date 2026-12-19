@@ -1,8 +1,8 @@
 # DiskTest 0.9.0 candidate qualification status
 
-## RC14 planning · 19 December 2026 AEDT
+## RC14 offline development · 19 December 2026 AEDT
 
-[Design](rc14/README.md) · [Queue](../../TODO.md) · [Acceptance cases](rc14/ACCEPTANCE.md). No new runtime or qualification evidence exists for RC14. The entries below record earlier decisions at their dates.
+[Design](rc14/README.md) · [Queue](../../TODO.md) · [Acceptance cases](rc14/ACCEPTANCE.md). The [model trials](https://github.com/Julesc013/disktest/blob/dev/rc14/README.md) exercise decisions on fictional devices. No installable RC14 or hardware qualification exists. The entries below record earlier decisions at their dates.
 
 ## RC13 archived evaluation · 19 December 2026 AEDT
 

@@ -2,6 +2,12 @@
 
 ## Current handoff · 19 December 2026 AEDT
 
+**W14-01 and W14-02 · offline model.** The [first red tests](https://github.com/Julesc013/disktest/commit/12dfd9a4370c5380ee9663e0553b639a65499107) precede the new session. The [tested source](https://github.com/Julesc013/disktest/commit/4730a00d49b0d3cede8946ea4f0849474ab08cba) passes 46 methods locally on Python 3.12.16 and 3.13.5. The [matrix step](https://github.com/Julesc013/disktest/commit/d32836a66fd361d4c96705e804b80b8631ed0d58) checks it independently of the legacy suite. Read the [reproduction and next tests](https://github.com/Julesc013/disktest/blob/dev/rc14/README.md), [queue](../TODO.md) and current remote refs. The unresolved production policy is unchanged. No real device, installer cutover or release.
+
+[Verify on the previous planning input](https://github.com/Julesc013/disktest/actions/runs/50466236706) failed one of 2,958 tests on each of nine interpreters. The archived progress display drops the rate at 56–58 columns. All twelve Linux userspace jobs passed. Keep this defect visible. It does not establish a result for the independent session checks.
+
+## Earlier planning · 19 December 2026 AEDT
+
 **Planning update · W14-01 and W14-05.** At [d86e1779](https://github.com/Julesc013/disktest/commit/d86e1779a10fe38fb26a898579f416ba49f734f6) the independent journey checker detected 137 altered responses, seven unsafe variants and two false coverage claims. At [35754625](https://github.com/Julesc013/disktest/commit/357546254d9ee6c3d74f8c24668f49222fa255b3) all 64 synthetic writer replays reconstructed their inputs. [Measured writes](0.9.0/rc14/BASELINE.md#concurrent-transaction-replay) favour testing append storage first. Run both scripts under `docs/0.9.0/rc14/cases/` with Python 3 and `-IB`. Inspect concurrent work on `work/rc14/first-journeys` before integrating. Check observed effects against the paper examples, then run the [eight-session disturbances](0.9.0/rc14/BENCH.md). No physical or release credit.
 
 **Begin with [RC14](0.9.0/rc14/README.md) and the [root queue](../TODO.md).** The [new contract](https://github.com/Julesc013/disktest/commit/d5ccaa65a865e2521782f9f62f1026c1edd9068d) supersedes the earlier in-place work. W14-01 starts with A01–A04. Review Q1–Q3 using synthetic threshold examples before production grading. No RC14 runtime exists yet. The current version and its failing display test remain unchanged. No legacy migration or compatibility wrapper is required. Recover the actual dev tip before further work.

@@ -1,0 +1,55 @@
+{
+  "id": 488903874,
+  "name": "DiskTest 0.9.0 RC 13 — Archived evaluation",
+  "release": "https://github.com/Julesc013/disktest/releases/tag/v0.9.0-rc.13",
+  "tag": "v0.9.0-rc.13",
+  "prerelease": true,
+  "draft": false,
+  "frozen_commit": "f57a36cc15bc15c604267685e5ee5c15dfbd0603",
+  "latest": "v0.8.5",
+  "main": "367e59f98f16512a678aa194628821c87a4e5681",
+  "published": "2026-12-19T08:19:22Z",
+  "updated": "2026-12-19T08:20:53Z",
+  "assets": [
+    {
+      "name": "DELIVERY_MANIFEST.json",
+      "size": 9362,
+      "digest": "sha256:ebf4cebec96d7929498d4b5cf6335ffe86fc2b004b6f24021f4eba5ef63f3c45"
+    },
+    {
+      "name": "DiskTest-0.9.0-rc.13-python.zip",
+      "size": 5742574,
+      "digest": "sha256:fbc759270304e623c4fcda6f150cb0b2b276d6789c0ca4f168bb1b03bd7174bd"
+    },
+    {
+      "name": "DiskTest-0.9.0-rc.13.pyz",
+      "size": 573148,
+      "digest": "sha256:e5465cdf0250a7b4e1988d5c0d9e81d3d6de4e5c79c07550e77e9eccfaa53d34"
+    },
+    {
+      "name": "disktest-0.9.0rc13-py3-none-any.whl",
+      "size": 579802,
+      "digest": "sha256:11c23b772716ee2a935b9e4723893432f5c782e1f4f4ffb952881a41838a1f56"
+    },
+    {
+      "name": "disktest-0.9.0rc13.tar.zst",
+      "size": 408387,
+      "digest": "sha256:3473e8ee4edc715393c8d3045c1193c1f8fc66a55a0e6acce499e00cc82d0565"
+    },
+    {
+      "name": "SHA256SUMS",
+      "size": 473,
+      "digest": "sha256:6d014c8939059d1ba0abe1440d1769e5398725e2e2b38191556e60829aa99281"
+    }
+  ],
+  "body": "**Failed qualification. For simulation and historical comparison only. Do not use this build on real drives.** Even a Read plan can erase data. In a reproduced HPE SSD case, a SCSI non-medium counter increase after GPT labelling produces HOLD before the full read. Progress can omit the transfer rate and ETA at 56–58 columns.\r\n\r\nThis prerelease preserves [the exact RC13 development snapshot](https://github.com/Julesc013/disktest/commit/f57a36cc15bc15c604267685e5ee5c15dfbd0603) before the RC14 redesign. It has no physical, unattended or production approval. RC12 acceptance remains suspended.\r\n\r\n[Verify](https://github.com/Julesc013/disktest/actions/runs/49962618385) failed the same progress assertion in all nine Python jobs. The twelve Linux userspace jobs passed. Final assembly was skipped and all nine publication reviews remain open. There is no passing `VALIDATION.json`.\r\n\r\nThe [independent archive review](https://github.com/Julesc013/disktest/tree/d0f4bc8edff74c2d1fc79118e8173f6b2d6118e6/docs/0.9.0/rc13/receipts/archive-f57a36cc) records the failures, paired controls, package identities and limits of the checks. The four formats, delivery manifest and checksums reproduced byte for byte from this commit. These checks establish reproducibility only.",
+  "verification": {
+    "scope": "Known-defect archive only. No physical qualification, validation asset or G1–G10 approval.",
+    "method": "Downloaded all six linked release assets, compared each byte with the reviewed local build and each size and digest with GitHub. Re-ran check_archive.py on downloads with a separate sparse checkout of the frozen commit. Output matched check_archive.txt byte for byte.",
+    "checked_utc": "2026-12-19T08:21:05Z",
+    "archive_check_sha256": "5793eb8725da8595475c3fea7c8504d2fd2f2d893407c01c27daad2fe3cc4950",
+    "qualification_workflow": "https://github.com/Julesc013/disktest/actions/runs/50456687061",
+    "qualification_result": "failure",
+    "label_history": "The editor showed Pre-release, but the first published record was returned by releases/latest. Corrected the label on the same release and checked releases/latest again. The original tag, asset bytes and main branch were unchanged."
+  }
+}

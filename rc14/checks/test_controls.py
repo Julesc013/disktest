@@ -283,3 +283,15 @@ class Controls(unittest.TestCase):
         self.assertEqual(s.surface.coverage.gaps("persisted"), ((4, 5),))
         self.assertEqual(b.stable[4], ord("x"))
         self.assertIsNone(s.decision().grade)
+
+    def test_end_during_reopen_declines_the_pending_approval(self):
+        b, ticket = self.principal()
+        s = b.session
+        s.settle(ticket, b.perform(ticket.action), 0)
+        b.expect("flush verify post review")
+        self.control(s, "reopen")
+        preview = s.preview_reopen()
+        self.control(s, "end")
+        self.assertEqual(s.choose(0).method, "review")
+        with self.assertRaises(PermissionError):
+            s.approve_reopen(preview)

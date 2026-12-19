@@ -72,7 +72,7 @@ CASES = (
     Example("A04", LOST + ((50_408, "replacement-at-node", "wait"),)),
     Example("A04/return", LOST + (
         (11, "resume-monitoring", "wait"), (50_408, "original-returned", "observe-only"),
-        (50_409, "prior-actor-settled", "request-new-approval"))),
+        (50_409, "prior-actor-settled", "observe-only"))),
 )
 
 

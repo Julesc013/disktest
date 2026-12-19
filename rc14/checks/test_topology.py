@@ -70,6 +70,7 @@ class Topology(TestCase):
         self.assertEqual(recheck(graph, approved), approved)
         recycled = replace(graph, blocks=(replace(graph.blocks[0], instance=5),) + graph.blocks[1:])
         child = replace(graph, uses=(Use((8, 1), "mount"),))
-        for new in (recycled, child):
+        recycled_child = replace(graph, blocks=(graph.blocks[0], replace(graph.blocks[1], instance=6), graph.blocks[2]))
+        for new in (recycled, child, recycled_child):
             with self.subTest(new=new), self.assertRaises(PermissionError):
                 recheck(new, approved)

@@ -63,6 +63,7 @@ class EffectResolution(unittest.TestCase):
         action = s.choose(next_observation)
         s.settle(s.launch(action, returned, next_observation), Report(returned, "ok"), next_observation)
         s.observe_return(returned, actor_settled=True)
+        self.assertEqual(s.choose(next_observation).method, "reconcile")
         with self.assertRaises(PermissionError):
             s.preview_return(plan(returned, ORDER, RULES))
         s.resolve_effect(EffectReceipt(ticket, returned, True, Effect.ABSENT, "verified-absent"))

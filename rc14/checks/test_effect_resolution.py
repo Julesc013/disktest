@@ -81,3 +81,7 @@ class EffectResolution(unittest.TestCase):
         self.assertIsNone(s.decision().grade)
         ticket2 = s.launch(s.choose(next_observation), returned, next_observation)
         self.assertNotEqual(ticket.sequence, ticket2.sequence)
+
+        s.settle(ticket2, Report(returned, "ok", b.health), next_observation)
+        self.assertEqual(s.surface.write_budget, 0)
+        self.assertEqual(s.choose(next_observation).method, "zero")

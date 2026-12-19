@@ -171,3 +171,74 @@ class Controls(unittest.TestCase):
         new = Session(s.plan)
         self.assertEqual(new.choose(0).method, "approve")
         self.assertIsNone(new.decision().grade)
+
+    def test_new_interrupt_before_resume_ack_requests_pause_of_same_ticket(self):
+        b, ticket = self.principal()
+        s = b.session
+        self.control(s, "interrupt")
+        s.observe_paused(ticket)
+        self.control(s, "resume")
+        self.control(s, "interrupt")
+        s.observe_resumed(ticket)
+        self.assertTrue(s.control_status().panel_open)
+        self.assertEqual(s.control_status().actor.value, "pause-requested")
+        self.assertIs(s.active, ticket)
+
+    def test_end_or_finish_a_preview_can_close_without_approval(self):
+        from ..policy import plan
+        from ..session import Session
+        for command in ("end", "finish"):
+            with self.subTest(command=command):
+                s = Session(plan(HDD, ORDER, RULES))
+                self.assertTrue(self.control(s, command))
+                self.assertEqual(s.choose(0).method, "review")
+                self.control(s, "exit")
+                self.assertEqual(s.choose(0).method, "closed")
+                self.assertFalse(s.approved)
+                self.assertEqual(s.attempts, {})
+                self.assertIsNone(s.decision().grade)
+
+    def test_skip_sample_still_runs_the_approved_principal_and_final_health(self):
+        b = Bench()
+        b.admit()
+        b.expect("baseline")
+        s = b.session
+        self.assertTrue(self.control(s, "skip", "write"))
+        b.expect("zero flush verify post review")
+        self.assertEqual(b.spans("zero"), [(0, 32)])
+        self.assertEqual(b.spans("write"), [])
+        self.assertIn("functional sample", s.decision().missing)
+        self.assertIsNone(s.decision().grade)
+
+    def test_post_is_independent_of_deferred_comparison_and_layout(self):
+        for method, choice, prefix in (
+                ("readback", "verify", "baseline write flush compare pattern flush"),
+                ("verify", "write", "baseline write flush compare zero flush")):
+            with self.subTest(method=method):
+                b = Bench()
+                b.admit(replace(ORDER, long_step=choice))
+                b.expect(prefix)
+                error = "mismatch" if method == "readback" else "unknown"
+                b.inject(method, *(error for _ in range(20)))
+                b.step()
+                for _ in range(10):
+                    if b.spans("post"):
+                        break
+                    b.step()
+                self.assertTrue(b.spans("post"))
+                self.assertNotEqual(b.session.decision().grade, "PASS")
+
+    def test_reenabled_sample_invalidates_only_its_old_zero_proof(self):
+        b = Bench()
+        b.admit()
+        b.expect("baseline")
+        s = b.session
+        self.control(s, "skip", "write")
+        b.expect("zero flush verify post review")
+        self.control(s, "reopen", "write")
+        s.approve_reopen(s.preview_reopen())
+        b.expect("write flush compare")
+        self.assertEqual(s.gaps(), ((0, 1),))
+        b.expect("zero flush verify post review")
+        self.assertEqual(b.spans("zero"), [(0, 32), (0, 1)])
+        self.assertEqual(b.stable, bytes(32))

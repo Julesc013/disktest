@@ -18,6 +18,8 @@ from threading import Lock
 from typing import Optional, Tuple, Union
 import zlib
 
+from .records import Intent, Settlement
+
 
 EVIDENCE_NAME = "rc14-evidence.dtf"
 _MAGIC = b"DTJ1"
@@ -25,7 +27,6 @@ _FRAME = struct.Struct(">4sQII")
 _MAX_PAYLOAD = 1024
 _MAX_RECORD = _FRAME.size + _MAX_PAYLOAD
 _MAX_BYTES = 1024 * 1024
-_Interval = Tuple[int, int]
 
 
 class JournalUncertain(OSError):
@@ -34,26 +35,6 @@ class JournalUncertain(OSError):
 
 class JournalFull(OSError):
     """The configured prototype capacity would be exceeded."""
-
-
-@dataclass(frozen=True)
-class Intent:
-    session: str
-    approval: str
-    target: str
-    generation: int
-    ticket: int
-    method: str
-    span: _Interval
-
-
-@dataclass(frozen=True)
-class Settlement:
-    """Observable settled effect. Partial asserts an exact change and no others."""
-
-    intent: Intent
-    effect: str
-    span: Optional[_Interval] = None
 
 
 _Record = Union[Intent, Settlement]

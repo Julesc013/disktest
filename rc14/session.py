@@ -1,11 +1,13 @@
 """One offline decision owner. No Linux, UI, settings, clock or worker imports."""
 from collections import Counter
 from dataclasses import dataclass, replace
+import hashlib
 from typing import Optional
 
 from .controls import Actor, Command, ControlRequest, ControlStatus, Effect, EffectReceipt, ReopenPreview
 from .model import Action, Decision, Health, Report, SelfTestOutcome, SelfTestReceipt
 from .surface import Surface
+from .records import Intent, Settlement
 
 MUTATIONS = frozenset(("write", "zero", "pattern", "discard", "label", "clear"))
 CONTROLS = frozenset(("approve", "wait", "review", "settle", "reconcile", "paused", "closed"))
@@ -34,10 +36,17 @@ def _counter(n):
 
 
 class Session:
-    def __init__(self, plan, *, inspection=None):
+    def __init__(self, plan, *, inspection=None, journal=None, session_id=None):
         if plan.transfer:
             raise ValueError(plan.transfer)
+        if journal is not None and (type(session_id) is not str or not session_id.strip()):
+            raise ValueError("recorded dispatch needs a session ID")
         self.plan = plan
+        self.journal = journal
+        self.session_id = session_id
+        self.journal_intent = None
+        self.journal_witness = None
+        self.journal_failed = False
         self.surface = Surface(plan)
         self.approved = False
         self.lost = False
@@ -221,6 +230,8 @@ class Session:
 
     def _missing(self):
         yield from self.concerns
+        if self.journal_failed:
+            yield "durable evidence"
         if not self.approved or self.reopening:
             yield "approval"
         if self.active:
@@ -423,6 +434,8 @@ class Session:
             return Action("approve", "review the changed scope")
         if self.panel_open and self.stop is None:
             return Action("paused", "await operator control")
+        if self.journal_failed:
+            return Action("wait", "recover the off-target evidence store", wake=now + 60)
         wait = None
         for candidate in self._work():
             if candidate.method in self.skipped:
@@ -564,6 +577,45 @@ class Session:
         self.resolve_effect(EffectReceipt(self.effect_ticket, live, settled, Effect.ABSENT,
                                           "offline absence observation"))
 
+    def _record_intent(self, ticket):
+        if self.journal is None or ticket.action.method not in MUTATIONS:
+            return
+        target = self.plan.target
+        lo, hi = ticket.action.span or self.surface.whole
+        identity = hashlib.sha256(target.identity.encode("utf-8", "surrogatepass")).hexdigest()
+        intent = Intent(self.session_id, self.plan.scope_digest, identity, target.instance,
+                        ticket.sequence, ticket.action.method, (lo * target.logical, hi * target.logical))
+        try:
+            self.journal_witness = self.journal.intent(intent)
+        except (OSError, ValueError):
+            self.journal_failed = True
+            raise
+        self.journal_intent = intent
+
+    def _record_settlement(self, ticket, report):
+        if self.journal_intent is None:
+            return
+        intent = self.journal_intent
+        effect, span = "unknown", None
+        if self.plan.target.matches(report.target):
+            if report.result == "ok" and report.hole is None:
+                effect, span = "complete", intent.span
+            elif report.result == "busy" and report.hole is None:
+                effect = "absent"
+            elif (report.result == "fault" and ticket.action.method == self.plan.surface
+                  and self._valid_hole(ticket.action, report.hole)):
+                end = report.hole[0] * self.plan.target.logical
+                if end == intent.span[0]:
+                    effect = "absent"
+                else:
+                    effect, span = "partial", (intent.span[0], end)
+        try:
+            self.journal_witness = self.journal.settlement(Settlement(intent, effect, span))
+        except (OSError, ValueError):
+            self.journal_failed = True
+            raise
+        self.journal_intent = None
+
     def launch(self, action, live, now, *, limit=None):
         if action.method in CONTROLS or action != self.choose(now):
             raise PermissionError("outside current dispatch")
@@ -576,6 +628,8 @@ class Session:
                 raise ValueError("invalid surface checkpoint")
             start = action.span[0]
             action = replace(action, span=(start, start + limit))
+        ticket = Ticket(self.sequence + 1, action)
+        self._record_intent(ticket)
         if action.method == "write":
             self.surface.write_budget -= action.span[1] - action.span[0]
         if action.method in ("zero", "pattern") and action.span[0] in self.surface.deferred:
@@ -584,7 +638,7 @@ class Session:
         self.clock = now
         self.sequence += 1
         self.attempts[action.method] += 1
-        self.active = Ticket(self.sequence, action)
+        self.active = ticket
         self.actor = Actor.RUNNING
         self.control_revision += 1
         self.actor_revision = self.control_revision
@@ -698,6 +752,7 @@ class Session:
                     or type(receipt.outcome) is not SelfTestOutcome):
                 # No native completion or other evidence of firmware quiescence.
                 return
+        self._record_settlement(ticket, report)
         self.active = None
         self.actor = Actor.IDLE
         self.control_revision += 1

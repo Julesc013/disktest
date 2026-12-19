@@ -47,6 +47,7 @@ class Session:
         self.journal_intent = None
         self.journal_witness = None
         self.journal_failed = False
+        self.unsynced_receipt = None
         self.surface = Surface(plan)
         self.approved = False
         self.lost = False
@@ -582,6 +583,23 @@ class Session:
         self.resolve_effect(EffectReceipt(self.effect_ticket, live, settled, Effect.ABSENT,
                                           "offline absence observation"))
 
+    def recover_journal(self, replacement, records, live, now):
+        """Continue an existing approval after reproducing its synced history."""
+        self._check_time(now)
+        if (self.journal is None or replacement is self.journal or not self.journal_failed
+                or not self.approved or self.lost or self.closed or not self.plan.target.matches(live)
+                or (self.active is not None and self.unsynced_receipt is None)):
+            raise PermissionError("journal recovery requires the original live session and target")
+        witness = replacement.restore_prefix(records, self.journal_witness)
+        self.journal = replacement
+        self.journal_witness = witness
+        self.journal_failed = False
+        self.control_revision += 1
+        if self.unsynced_receipt is not None:
+            ticket, report, observed_at = self.unsynced_receipt
+            self.settle(ticket, report, observed_at)
+        self.clock = now
+
     def _record_intent(self, ticket):
         if self.journal is None or ticket.action.method not in MUTATIONS:
             return
@@ -745,6 +763,10 @@ class Session:
     def settle(self, ticket, report, now):
         self._check_time(now)
         self._check_ticket(ticket)
+        if self.unsynced_receipt is not None:
+            retained, original, observed_at = self.unsynced_receipt
+            if self.journal_failed or ticket is not retained or report is not original or now != observed_at:
+                raise PermissionError("recover the store before settling the retained receipt")
         action = ticket.action
         method = action.method
         self.clock = now
@@ -757,7 +779,12 @@ class Session:
                     or type(receipt.outcome) is not SelfTestOutcome):
                 # No native completion or other evidence of firmware quiescence.
                 return
-        self._record_settlement(ticket, report)
+        try:
+            self._record_settlement(ticket, report)
+        except (OSError, ValueError):
+            self.unsynced_receipt = (ticket, report, now)
+            raise
+        self.unsynced_receipt = None
         self.active = None
         self.actor = Actor.IDLE
         self.control_revision += 1

@@ -1,0 +1,173 @@
+"""W14-02 control replays with an independent actor and explicit effect checks."""
+from dataclasses import replace
+import unittest
+
+from .bench import Bench, HDD, ORDER, RULES, Report
+from .test_journeys import HDD_START
+
+
+class Controls(unittest.TestCase):
+    def ready(self):
+        b = Bench()
+        b.admit()
+        b.expect(HDD_START)
+        return b
+
+    def principal(self):
+        b = self.ready()
+        s = b.session
+        ticket = s.launch(s.choose(0), b.target, 0)
+        self.assertEqual(ticket.action.method, "zero")
+        self.assertEqual(ticket.action.span, (0, 32))
+        return b, ticket
+
+    def control(self, s, command, method=None):
+        from ..controls import Command, ControlRequest
+        view = s.control_status()
+        return s.control(ControlRequest(view.revision, view.ticket, Command(command), method))
+
+    def test_pause_acknowledgement_and_same_ticket_resume(self):
+        b, ticket = self.principal()
+        s = b.session
+        self.control(s, "interrupt")
+        self.assertEqual(s.control_status().actor.value, "pause-requested")
+        self.assertEqual(s.choose(0).method, "settle")
+        self.control(s, "interrupt")
+        s.observe_paused(ticket)
+        self.assertEqual(s.control_status().actor.value, "paused")
+        self.control(s, "resume")
+        self.assertEqual(s.control_status().actor.value, "resume-requested")
+        self.assertIs(s.active, ticket)
+        s.observe_resumed(ticket)
+        self.assertEqual(s.control_status().actor.value, "running")
+        s.settle(ticket, b.perform(ticket.action), 0)
+        b.expect("flush verify post review")
+
+    def test_finish_can_be_shortened_but_a_stale_control_cannot_extend_it(self):
+        from ..controls import Command, ControlRequest
+        b, ticket = self.principal()
+        s = b.session
+        self.control(s, "interrupt")
+        self.control(s, "finish")
+        old = s.control_status()
+        self.control(s, "end")
+        self.assertFalse(s.control(ControlRequest(old.revision, old.ticket, Command.FINISH)))
+        self.assertEqual(s.control_status().actor.value, "draining")
+        receipt = Report(HDD, "fault", hole=(12, 32))
+        b.inject("zero", receipt)
+        s.settle(ticket, b.perform(ticket.action), 0)
+        step = s.choose(0)
+        self.assertEqual((step.method, step.span), ("flush", (0, 12)))
+        b.expect("flush verify post review")
+        self.assertEqual(s.gaps(), ((12, 32),))
+        self.assertEqual(s.decision().missing, ("surface", "persistence"))
+        self.assertIsNone(s.decision().grade)
+        self.assertEqual(b.spans("zero"), [(0, 32)])
+
+    def test_finish_while_idle_attempts_safe_final_health(self):
+        b = self.ready()
+        self.control(b.session, "finish")
+        for _ in range(5):
+            if b.step() == "review":
+                break
+        self.assertTrue(b.spans("post"))
+        self.assertEqual(b.spans("zero"), [])
+        self.assertIsNone(b.session.decision().grade)
+
+    def test_end_does_not_turn_signal_or_elapsed_time_into_settlement(self):
+        b, ticket = self.principal()
+        s = b.session
+        self.control(s, "end")
+        self.assertIs(s.active, ticket)
+        self.assertEqual(s.choose(50_400).method, "settle")
+        with self.assertRaises(PermissionError):
+            self.control(s, "exit")
+        s.settle(ticket, Report(HDD, "unknown"), 50_400)
+        self.assertEqual(s.choose(50_400).method, "reconcile")
+        self.assertIsNone(s.decision().grade)
+        self.assertEqual(s.possible, (0, 32))
+
+    def test_late_real_completion_still_needs_barrier_and_duplicate_gets_no_credit(self):
+        b, ticket = self.principal()
+        s = b.session
+        self.control(s, "end")
+        receipt = b.perform(ticket.action)
+        s.settle(ticket, receipt, 0)
+        with self.assertRaises(ValueError):
+            s.settle(ticket, receipt, 0)
+        self.assertIsNone(s.decision().grade)
+        b.inject("flush", "unknown")
+        b.expect("flush")
+        self.assertIsNone(s.decision().grade)
+        self.assertIn("persistence", s.decision().missing)
+
+    def test_skip_stays_suppressed_through_morning_and_requires_deliberate_reopen(self):
+        b = self.ready()
+        s = b.session
+        self.control(s, "skip", "zero")
+        b.now = 50_400
+        for _ in range(5):
+            if b.step() == "review":
+                break
+        self.assertEqual(b.spans("zero"), [])
+        self.assertIsNone(s.decision().grade)
+        self.control(s, "reopen", "zero")
+        self.assertEqual(s.choose(b.now).method, "approve")
+        preview = s.preview_reopen()
+        with self.assertRaises(PermissionError):
+            s.approve(s.plan)
+        s.approve_reopen(preview)
+        self.assertEqual(s.choose(b.now).method, "zero")
+
+    def test_stale_approval_fails_after_plan_edit_or_new_target(self):
+        from ..policy import plan
+        b = self.ready()
+        s = b.session
+        self.control(s, "end")
+        b.expect("verify post review")
+        self.control(s, "reopen")
+        preview = s.preview_reopen()
+        revised = plan(b.target, replace(ORDER, long_step="verify"), RULES)
+        s.preview_reopen(revised)
+        with self.assertRaises(PermissionError):
+            s.approve_reopen(preview)
+        self.assertEqual(s.choose(0).method, "approve")
+        self.assertIsNone(s.decision().grade)
+
+    def test_single_timeout_preserves_ticket_and_authority(self):
+        b, ticket = self.principal()
+        s = b.session
+        s.observe_uncertain(ticket)
+        self.assertTrue(s.approved)
+        self.assertEqual(s.control_status().actor.value, "uncertain")
+        self.assertIs(s.active, ticket)
+        self.assertEqual(s.choose(0).method, "settle")
+        s.observe_resumed(ticket)
+        s.settle(ticket, b.perform(ticket.action), 0)
+        b.expect("flush verify post review")
+
+    def test_confirmed_failure_survives_end_and_clean_health(self):
+        b = Bench()
+        b.admit()
+        b.inject("compare", "mismatch")
+        b.expect(HDD_START)
+        self.assertEqual(b.session.decision().grade, "FAIL")
+        self.control(b.session, "end")
+        b.expect("verify post review")
+        self.assertEqual(b.session.decision().grade, "FAIL")
+
+    def test_decline_reopen_retains_evidence_and_a_new_process_has_no_credit(self):
+        from ..session import Session
+        b, ticket = self.principal()
+        s = b.session
+        s.settle(ticket, b.perform(ticket.action), 0)
+        b.expect("flush verify post review")
+        self.control(s, "reopen", "zero")
+        s.preview_reopen()
+        self.control(s, "decline")
+        self.assertEqual(s.decision().grade, "PASS")
+        self.control(s, "exit")
+        self.assertEqual(s.choose(0).method, "closed")
+        new = Session(s.plan)
+        self.assertEqual(new.choose(0).method, "approve")
+        self.assertIsNone(new.decision().grade)

@@ -1,0 +1,91 @@
+"""A03/A16/A21. An independent partial-completion provider and the recording bench."""
+
+from collections import Counter
+from itertools import combinations
+import unittest
+
+from .bench import Bench, GOOD, HDD, ORDER, RULES, SSD, Report
+from ..policy import plan
+from ..session import Session
+from ..model import Action
+
+
+def two_gaps(target, left, right, permanent):
+    """Observe effects, not internal coverage. A cut-off is an experiment limit."""
+    p = plan(target, ORDER, RULES)
+    s = Session(p)
+    s.approve(p)
+    hit, served, repeats = set(), set(), Counter()
+    now = 0
+    for _ in range(32):
+        a = s.choose(now)
+        if a.method == "wait":
+            if a.wake <= now:
+                raise AssertionError("non-advancing wait")
+            now = a.wake
+            continue
+        if a.method == "review":
+            break
+        ticket = s.launch(a, target, now)
+        result = Report(target, "blank" if a.method == "verify" else "ok", GOOD)
+        if a.method == p.surface:
+            lo, hi = a.span
+            for bad in (left, right):
+                if lo <= bad < hi and (bad in permanent or bad not in hit):
+                    hit.add(bad)
+                    result = Report(target, "fault", hole=(bad, bad + 1))
+                    hi = bad
+                    break
+            if served.intersection(range(lo, hi)):
+                raise AssertionError("completed prefix replayed")
+            served.update(range(lo, hi))
+            repeats[now, a.span, result.hole] += 1
+        s.settle(ticket, result, now)
+    return hit, served, max(repeats.values()), s.decision().grade
+
+
+class Progress(unittest.TestCase):
+    def test_all_interior_pairs_and_controls(self):
+        for target in (SSD, HDD):
+            for persistent in (False, True):
+                complete = spins = false_pass = 0
+                for low, high in combinations(range(1, 31), 2):
+                    permanent = {low} if persistent else set()
+                    hit, served, maximum, grade = two_gaps(target, low, high, permanent)
+                    self.assertEqual(hit, {low, high})
+                    complete += served == set(range(32)) - permanent
+                    spins += maximum >= 10
+                    false_pass += persistent and grade == "PASS"
+                with self.subTest(target=target.media, persists=persistent):
+                    self.assertEqual((complete, spins, false_pass), (435, 0, 0))
+
+    def test_ends_and_reversed_or_dual_persistence(self):
+        for target in (SSD, HDD):
+            for permanent in (set(), {0}, {31}, {0, 31}):
+                with self.subTest(target=target.media, permanent=permanent):
+                    hit, served, maximum, grade = two_gaps(target, 0, 31, permanent)
+                    self.assertEqual(hit, {0, 31})
+                    self.assertEqual(served, set(range(32)) - permanent)
+                    self.assertLess(maximum, 10)
+                    if permanent:
+                        self.assertIsNone(grade)
+
+    def test_adjacent_zero_end_to_end(self):
+        b = Bench(HDD)
+        b.inject("zero", Report(HDD, "fault", hole=(4, 5)), Report(HDD, "fault", hole=(5, 6)))
+        b.admit()
+        for _ in range(24):
+            if b.step() == "review":
+                break
+        self.assertEqual(b.stable, bytes(32))
+        self.assertEqual(b.session.decision().grade, "PASS")
+
+    def test_empty_prefix_is_no_write_but_out_of_scope_flush_still_fails(self):
+        b = Bench(HDD)
+        b.admit()
+        b.inject("zero", Report(HDD, "fault", hole=(4, 5)))
+        b.perform(Action("zero", "no prefix", (4, 5)))
+        self.assertFalse(b.pending)
+        b.perform(Action("zero", "real prefix", (4, 5)))
+        with self.assertRaises(AssertionError):
+            b.perform(Action("flush", "wrong range", (5, 6)))

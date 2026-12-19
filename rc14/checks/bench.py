@@ -14,7 +14,12 @@ COUNTER = replace(GOOD, non_medium=11)
 TOTAL = 27_343_750_000
 BAD = 21_484_375_000
 LARGE = replace(SSD, blocks=TOTAL)
-WRITES = {"label", "write", "zero", "clear", "discard", "flush"}
+WRITES = {"label", "write", "zero", "pattern", "clear", "discard", "flush"}
+
+
+def pattern(block):
+    """A toy byte per block, sufficient to distinguish nearby swapped offsets."""
+    return (block * 73 + 19) % 256
 
 
 class Bench:
@@ -71,9 +76,9 @@ class Bench:
         if replies:
             reply = replies.popleft()
             if isinstance(reply, Report):
-                if (method == "zero" and reply.result == "fault"
+                if (method in ("zero", "pattern") and reply.result == "fault"
                         and reply.hole and lo < reply.hole[0] < reply.hole[1] <= hi):
-                    self.pending.append((lo, reply.hole[0], 0))
+                    self.pending.append((lo, reply.hole[0], None if method == "pattern" else 0))
                 return reply
             if reply == "lost":
                 self.allow = False
@@ -82,7 +87,7 @@ class Bench:
                 self.active = True
             if reply != "ok":
                 return Report(self.target, reply)
-        if method in ("baseline", "health", "wear", "post"):
+        if method in ("baseline", "health", "wear", "post", "monitor"):
             return Report(self.target, "ok", self.health)
         if method == "activity":
             self.active = False
@@ -92,8 +97,8 @@ class Bench:
             self.layout = True
         elif method == "clear":
             self.layout = False
-        elif method in ("zero", "write"):
-            self.pending.append((lo, hi, 0 if method == "zero" else 0xA5))
+        elif method in ("zero", "write", "pattern"):
+            self.pending.append((lo, hi, {"zero": 0, "write": 0xA5, "pattern": None}[method]))
         elif method == "flush":
             # One byte per toy block. Keep only the sample and a symbolic list
             # of zero operations for analytical drives too large to materialise.
@@ -101,7 +106,7 @@ class Bench:
                 if not lo <= start < end <= hi:
                     raise AssertionError("flush excludes a submitted write")
                 for block in range(start, min(end, len(self.stable))):
-                    self.stable[block] = value
+                    self.stable[block] = pattern(block) if value is None else value
                 if value:
                     self.markers[(start, end)] = value
                 if not value and start == 0:
@@ -110,6 +115,10 @@ class Bench:
         elif method in ("compare", "stability", "readback"):
             if self.pending or self.discarded:
                 raise AssertionError("comparison before persistence or after discard")
+            if method == "readback" and self.plan.surface == "pattern":
+                if any(value != pattern(i) for i, value in enumerate(self.stable[lo:hi], lo)):
+                    return Report(self.target, "mismatch")
+                return Report(self.target, "ok")
             expected = 0 if method == "readback" else 0xA5
             if (expected and self.markers.get(span) != expected) or any(
                     value != expected for value in self.stable[lo:hi]):

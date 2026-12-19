@@ -2,7 +2,7 @@
 import hashlib
 import json
 import re
-from dataclasses import dataclass
+from dataclasses import asdict, dataclass
 from typing import Optional
 
 from .model import Order, Target
@@ -20,7 +20,15 @@ class Plan:
     life_min: Optional[int]
     spare_min: Optional[int]
     write_limit_blocks: int
+    retry_write_blocks: int
     transfer: Optional[str]
+
+    @property
+    def scope_digest(self):
+        """Includes effective options and the entire reviewed target and order."""
+        data = json.dumps(asdict(self), sort_keys=True, separators=(",", ":"))
+        return hashlib.sha256(data.encode("utf-8")).hexdigest()
+
 
 
 def _unique(pairs):
@@ -46,13 +54,15 @@ def _integer(value, low, high):
 
 def _read(text):
     rules = json.loads(text, object_pairs_hook=_unique)
-    _fields(rules, "schema revision transfer profiles stability_seconds")
+    _fields(rules, "schema revision transfer profiles stability_seconds retry_write_blocks")
     if not _integer(rules["schema"], 1, 1):
         raise ValueError("unknown schema")
     if type(rules["revision"]) is not str or not rules["revision"].strip():
         raise ValueError("revision required")
     if not _integer(rules["stability_seconds"], 1, 86400):
         raise ValueError("stability_seconds")
+    if not _integer(rules["retry_write_blocks"], 0, 2**63 - 1):
+        raise ValueError("retry_write_blocks")
     names = rules["transfer"]
     if type(names) is not list or any(type(x) is not str or not x.strip() for x in names):
         raise ValueError("expected transfer aliases")
@@ -64,7 +74,7 @@ def _read(text):
     _fields(profiles, "hdd ssd")
     hdd, ssd = profiles["hdd"], profiles["ssd"]
     _fields(hdd, "surface readback")
-    _fields(ssd, "surface life_min spare_min write_limit_blocks")
+    _fields(ssd, "surface life_min spare_min write_limit_blocks full_write_blocks")
     if hdd["surface"] != "zero" or type(hdd["readback"]) is not bool or ssd["surface"] != "read":
         raise ValueError("unsupported surface profile")
     for key in ("life_min", "spare_min"):
@@ -72,6 +82,8 @@ def _read(text):
             raise ValueError(key)
     if not _integer(ssd["write_limit_blocks"], 1, 2**63 - 1):
         raise ValueError("write_limit_blocks")
+    if not _integer(ssd["full_write_blocks"], 0, 2**63 - 1):
+        raise ValueError("full_write_blocks")
     return rules, aliases
 
 
@@ -104,10 +116,22 @@ def plan(target, order, text):
     if (type(order.number) is not str or not re.fullmatch(r"QO[0-9]{6}", order.number)
             or any(type(x) is not bool for x in (order.scratch, order.discard, order.allow_writes))):
         raise ValueError("invalid order")
+    if type(order.long_step) is not str or order.long_step not in ("auto", "write", "read", "verify"):
+        raise ValueError("unknown long step")
     restriction = _restriction(target, order, aliases)
     profile = rules["profiles"].get(target.media, {})
     digest = hashlib.sha256(json.dumps(rules, sort_keys=True).encode()).hexdigest()
-    return Plan(target, order, rules["revision"], digest, profile.get("surface", ""),
-                profile.get("readback", False), rules["stability_seconds"],
+    surface = {"auto": profile.get("surface", ""), "read": "read",
+               "write": "zero", "verify": "pattern"}[order.long_step]
+    if restriction is None:
+        if profile.get("readback") and surface != "zero":
+            restriction = "This profile requires an independently compared zero"
+        elif target.media == "ssd" and surface != "read":
+            if target.blocks > profile["full_write_blocks"]:
+                restriction = "Principal SSD write exceeds the approved full-write scope"
+            elif order.scratch or order.discard:
+                restriction = "Review the conflicting temporary or final layout first"
+    return Plan(target, order, rules["revision"], digest, surface,
+                surface == "pattern" or profile.get("readback", False), rules["stability_seconds"],
                 profile.get("life_min"), profile.get("spare_min"),
-                profile.get("write_limit_blocks", 1), restriction)
+                profile.get("write_limit_blocks", 1), rules["retry_write_blocks"], restriction)

@@ -38,6 +38,7 @@ class Order:
     allow_writes: bool
     scratch: bool = False
     discard: bool = False
+    long_step: str = "auto"
 
 
 @dataclass(frozen=True)

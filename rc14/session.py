@@ -5,9 +5,9 @@ from dataclasses import dataclass, replace
 from .model import Action, Decision, Health
 from .surface import Surface
 
-MUTATIONS = frozenset(("write", "zero", "discard", "label", "clear"))
+MUTATIONS = frozenset(("write", "zero", "pattern", "discard", "label", "clear"))
 CONTROLS = frozenset(("approve", "wait", "review", "settle", "reconcile"))
-HEALTH = frozenset(("baseline", "health", "wear", "post"))
+HEALTH = frozenset(("baseline", "health", "wear", "post", "monitor"))
 
 
 @dataclass(frozen=True)
@@ -115,7 +115,7 @@ class Session:
                 yield Action("health", "check after label")
         if self.unresolved_path:
             yield Action("path", "correlate non-medium change")
-        if self.plan.surface == "zero" and media.samples:
+        if media.proof == "written" and media.samples:
             yield from media.sample_work()
             return
         if media.unsettled():
@@ -123,10 +123,14 @@ class Session:
             if any(stage != "write" for stage in media.samples.values()):
                 yield from media.sample_work()
                 return
-            diagnose = False
+            diagnose = monitoring = False
             for span in media.spans():
                 if media.incidents.get(span, 0) > 1 and span in media.samples:
                     yield from media.sample_work(only=span)
+                    continue
+                if (media.proof == "written" and span[0] in media.deferred
+                        and span[1] - span[0] > media.retry_budget):
+                    monitoring = True
                     continue
                 action = Action(self.plan.surface, "missing surface coverage", span)
                 yield action
@@ -134,6 +138,8 @@ class Session:
                     diagnose = True
             if diagnose and "read" not in done:
                 yield Action("read", "diagnose unavailable zero", media.whole)
+            if monitoring:
+                yield Action("monitor", "recheck health while retry write scope is exhausted")
             return
         closing = media.finish_sweep()
         if closing:
@@ -236,6 +242,9 @@ class Session:
                 raise ValueError("invalid surface checkpoint")
             start = action.span[0]
             action = replace(action, span=(start, start + limit))
+        if action.method in ("zero", "pattern") and action.span[0] in self.surface.deferred:
+            # Reserve at dispatch. An uncertain completion cannot refund a write.
+            self.surface.retry_budget -= action.span[1] - action.span[0]
         self.clock = now
         self.sequence += 1
         self.attempts[action.method] += 1
@@ -343,7 +352,8 @@ class Session:
             self.unresolved_path = False
             self.proofs.pop("post", None)
             self.resolutions["path-confirmed"] = self.sequence
-        if (method == "post" and self.failures) or (fault and action.span == report.hole):
+        if (method == "monitor" or (method == "post" and self.failures)
+                or (fault and action.span == report.hole)):
             self._defer(action, now)
         else:
             self.backoff.pop(self._key(action), None)

@@ -8,7 +8,7 @@ class Surface:
         self.plan = plan
         self.whole = (0, plan.target.blocks)
         self.coverage = Coverage(plan.target.blocks)
-        self.proof = "written" if plan.surface == "zero" else "read"
+        self.proof = "written" if plan.surface in ("zero", "pattern") else "read"
         self.frontier = 0
         # Never merge scheduling units merely because coverage holes touch.
         # Insertion order is the retry rotation. Only settlement moves a unit.
@@ -18,6 +18,7 @@ class Surface:
         self.stability = {}
         self.write_budget = plan.write_limit_blocks
         self.readback = False
+        self.retry_budget = plan.retry_write_blocks
 
     def gaps(self):
         return self.coverage.gaps(self.proof)
@@ -79,7 +80,7 @@ class Surface:
 
     def finish_sweep(self):
         if self.proof == "written" and self.coverage.gaps("persisted"):
-            return Action("flush", "persist completed zero", self.whole)
+            return Action("flush", "persist completed principal write", self.whole)
         if self.plan.readback and not self.readback:
             return Action("readback", "ordered whole comparison", self.whole)
         return None
@@ -103,7 +104,7 @@ class Surface:
                 if method == "read" and span in self.incidents and span not in self.stability:
                     self.samples[span] = "write"
             if lo < hi:
-                self.coverage.record("write" if method == "zero" else "read", lo, hi)
+                self.coverage.record("write" if method in ("pattern", "zero") else "read", lo, hi)
         elif method == "readback":
             self.readback = True
         elif method == "flush" and span not in self.samples:

@@ -14,6 +14,8 @@ class LongStep(unittest.TestCase):
                                    ("read", "read"), ("write", "zero"), ("verify", "pattern")):
                 with self.subTest(medium=disk.media, choice=choice):
                     b = Bench(disk)
+                    if choice == "read":
+                        b.layout = False  # even the HDD is initially blank in this control
                     b.admit(replace(ORDER, long_step=choice))
                     for _ in range(20):
                         if b.step() == "review":
@@ -27,6 +29,14 @@ class LongStep(unittest.TestCase):
                         self.assertEqual(b.stable, bytes(32))
                     self.assertEqual(b.session.decision().grade, "PASS")
                     self.assertEqual(bool(b.spans("wear")), disk == SSD)
+
+    def test_hdd_read_does_not_invent_blank_layout_after_sample(self):
+        b = Bench()
+        b.admit(replace(ORDER, long_step="read"))
+        b.expect("baseline read write flush compare verify wait")
+        self.assertIn("end layout", b.session.decision().missing)
+        self.assertIsNone(b.session.decision().grade)
+        self.assertFalse(b.spans("clear"))
 
     def test_verify_swapped_blocks_prevent_pass(self):
         b = Bench()

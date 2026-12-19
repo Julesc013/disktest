@@ -190,8 +190,7 @@ def wrap_role_spans(spans, width):
     return result
 
 
-def progress_bar(fraction, blocks=False):
-    cells = 20
+def progress_bar(fraction, blocks=False, *, cells=20):
     filled = max(0, min(cells, int(fraction * cells)))
     full, empty = ("█", "░") if blocks else ("#", "-")
     return "[" + full * filled + empty * (cells - filled) + "]"
@@ -301,8 +300,21 @@ def surface_progress(values, width, blocks=False):
         phase = "+%s %s" % (readable_bytes(extra), "peak reported" if values.get("peak") else "reported")
     if not goal:
         phase = "time used"
-    rows = ((" ".join((values["label"], label, bar, percent, rate, eta, duration(active), phase))),
-            " ".join((label, bar, percent, rate, eta, phase)), " ".join((label, bar, percent, rate, eta)),
-            " ".join((label, bar, percent)),
-            " ".join((label, percent, rate, eta)), " ".join((label, percent, eta)), label + " " + percent)
+    for row in (" ".join((values["label"], label, bar, percent, rate, eta, duration(active), phase)),
+                " ".join((label, bar, percent, rate, eta, phase)),
+                " ".join((label, bar, percent, rate, eta))):
+        if display_cells(row) <= width:
+            return row
+
+    # Reserve space for rate and ETA before sizing the compact bar.
+    essential = " ".join((label, percent, rate, eta))
+    spare = width - display_cells(essential)
+    cells = spare - 3  # brackets and one space
+    if cells > 0:
+        bar = progress_bar(fraction, blocks, cells=cells)
+        return " ".join((label, bar, percent, rate, eta))
+    if spare >= 0:
+        return essential
+
+    rows = (" ".join((label, bar, percent)), " ".join((label, percent, eta)), label + " " + percent)
     return next((row for row in rows if display_cells(row) <= width), clip_cells(rows[-1], width))

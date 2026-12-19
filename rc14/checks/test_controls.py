@@ -270,3 +270,16 @@ class Controls(unittest.TestCase):
         self.assertIsNone(s.decision().grade)
         self.assertIn("functional sample", s.decision().missing)
         self.assertEqual(s.surface.samples[(0, 1)], "write")
+
+    def test_manual_end_persists_both_settled_ranges_without_crediting_the_hole(self):
+        b = self.ready()
+        b.inject("zero", Report(HDD, "fault", hole=(4, 5)))
+        b.expect("zero zero")
+        s = b.session
+        self.control(s, "end")
+        b.expect("flush flush verify post review")
+        self.assertEqual(b.spans("flush")[-2:], [(0, 4), (5, 32)])
+        self.assertEqual(s.gaps(), ((4, 5),))
+        self.assertEqual(s.surface.coverage.gaps("persisted"), ((4, 5),))
+        self.assertEqual(b.stable[4], ord("x"))
+        self.assertIsNone(s.decision().grade)

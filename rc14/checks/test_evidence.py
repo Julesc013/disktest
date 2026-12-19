@@ -1,0 +1,238 @@
+"""W14-05. Exercise regular-file intent and settlement crash windows."""
+from dataclasses import replace
+import errno
+import os
+import stat
+from pathlib import Path
+import struct
+from tempfile import TemporaryDirectory
+import unittest
+from unittest.mock import patch
+import zlib
+
+from ..evidence import (
+    EVIDENCE_NAME, Intent, JournalFull, JournalUncertain, Settlement, new_journal, replay,
+)
+
+
+INTENT = Intent("synthetic-run", "a" * 64, "synthetic-target", 1, 1, "zero", (3, 7))
+COMPLETE = Settlement(INTENT, "complete", (3, 7))
+
+
+class AppendEvidence(unittest.TestCase):
+    def test_synced_intent_and_settlement_replay_against_independent_witness(self):
+        raw_sync = os.fsync
+        with TemporaryDirectory() as directory:
+            p = Path(directory, EVIDENCE_NAME)
+            with patch("os.fsync", wraps=raw_sync) as sync, new_journal(directory) as journal:
+                self.assertEqual(sync.call_count, 2)
+                self.assertEqual(p.stat().st_mode & 0o777, 0o600)
+                intent_witness = journal.intent(INTENT)
+                self.assertEqual(sync.call_count, 3)
+                self.assertEqual(replay(directory, intent_witness).synced, (INTENT,))
+                final_witness = journal.settlement(COMPLETE)
+                self.assertEqual(sync.call_count, 4)
+            complete = replay(directory, final_witness)
+            self.assertEqual(complete.observed, (INTENT, COMPLETE))
+            self.assertEqual(complete.synced, complete.observed)
+            self.assertTrue(complete.verified)
+            self.assertIsNone(complete.problem)
+            self.assertEqual(replay(directory, intent_witness).synced, (INTENT,))
+            self.assertEqual(replay(directory).synced, ())
+            with self.assertRaises(FileExistsError), new_journal(directory):
+                self.fail("Existing test evidence was opened for append")
+
+    def test_settlement_binding_and_interval_are_exact(self):
+        with TemporaryDirectory() as directory, new_journal(directory) as journal:
+            with self.assertRaises(ValueError):
+                journal.settlement(COMPLETE)
+            journal.intent(INTENT)
+            for changed in (
+                replace(INTENT, session="other"), replace(INTENT, target="different"),
+                replace(INTENT, generation=True), replace(INTENT, generation=2),
+                replace(INTENT, ticket=2), replace(INTENT, approval="b" * 64),
+                replace(INTENT, method="verify"), replace(INTENT, span=(2, 7)),
+            ):
+                with self.subTest(changed=changed), self.assertRaises(ValueError):
+                    journal.settlement(replace(COMPLETE, intent=changed))
+            for result, span in (
+                ("complete", (4, 7)), ("partial", (2, 6)), ("partial", INTENT.span),
+                ("partial", (4, 4)), ("partial", (True, 6)), ("absent", INTENT.span),
+                ("unknown", INTENT.span), ("PASS", INTENT.span),
+            ):
+                with self.subTest(result=result, span=span), self.assertRaises(ValueError):
+                    journal.settlement(Settlement(INTENT, result, span))
+            journal.settlement(Settlement(INTENT, "partial", (4, 6)))
+            for changed in (INTENT, replace(INTENT, session="different", ticket=2)):
+                with self.subTest(changed=changed), self.assertRaises(ValueError):
+                    journal.intent(changed)
+            second = replace(INTENT, ticket=2)
+            journal.intent(second)
+            final = journal.settlement(Settlement(second, "absent"))
+            self.assertEqual(len(replay(directory, final).synced), 4)
+
+    def test_unknown_effect_has_evidence_and_blocks_a_new_intent(self):
+        with TemporaryDirectory() as directory, new_journal(directory) as journal:
+            journal.intent(INTENT)
+            unknown = Settlement(INTENT, "unknown")
+            tail = journal.settlement(unknown)
+            self.assertEqual(replay(directory, tail).synced, (INTENT, unknown))
+            with self.assertRaises(ValueError):
+                journal.intent(replace(INTENT, ticket=2))
+
+    def test_corruption_and_every_torn_settlement_position(self):
+        with TemporaryDirectory() as directory:
+            path = Path(directory, EVIDENCE_NAME)
+            with new_journal(directory) as journal:
+                first = journal.intent(INTENT)
+                final = journal.settlement(COMPLETE)
+            data = path.read_bytes()
+            for position in range(first.end + 1, final.end):
+                path.write_bytes(data[:position])
+                retained = replay(directory, first)
+                self.assertEqual(retained.observed, (INTENT,))
+                self.assertEqual(retained.synced, (INTENT,))
+                self.assertEqual(retained.problem[1], first.end)
+                self.assertTrue(retained.problem[0].startswith("torn"))
+            path.write_bytes(data[:first.end])
+            missing = replay(directory, final)
+            self.assertEqual(missing.observed, (INTENT,))
+            self.assertEqual(missing.synced, ())
+            self.assertFalse(missing.verified)
+            self.assertIsNone(missing.problem)
+            for offset, records in ((first.end - 1, ()), (final.end - 1, (INTENT,))):
+                altered = bytearray(data)
+                altered[offset] ^= 1
+                path.write_bytes(altered)
+                failed = replay(directory, final)
+                self.assertEqual(failed.observed, records)
+                self.assertEqual(failed.synced, ())
+                self.assertEqual(failed.problem[0], "checksum")
+
+    def test_complete_unsynced_settlement_is_observed_without_earning_credit(self):
+        with TemporaryDirectory() as directory, new_journal(directory) as journal:
+            first = journal.intent(INTENT)
+            with patch("os.fsync", side_effect=OSError(errno.EIO, "fake sync failure")):
+                with self.assertRaises(JournalUncertain) as failed:
+                    journal.settlement(COMPLETE)
+            self.assertEqual(failed.exception.__cause__.errno, errno.EIO)
+            snapshot = replay(directory, first)
+            self.assertEqual(snapshot.observed, (INTENT, COMPLETE))
+            self.assertEqual(snapshot.synced, (INTENT,))
+            with patch("os.write", side_effect=AssertionError("journal retried a write")):
+                with self.assertRaises(JournalUncertain):
+                    journal.settlement(COMPLETE)
+                with self.assertRaises(JournalUncertain):
+                    journal.intent(replace(INTENT, ticket=2))
+
+    def test_short_writes_are_drained_and_enospc_poisoning_preserves_prefix(self):
+        original = os.write
+        with TemporaryDirectory() as directory, new_journal(directory) as journal:
+            def partial(fd, data):
+                return original(fd, data[:7])
+            with patch("os.write", side_effect=partial) as strip:
+                first = journal.intent(INTENT)
+            self.assertGreater(strip.call_count, 1)
+            self.assertEqual(replay(directory, first).synced, (INTENT,))
+            calls = []
+            def no_space(fd, data):
+                calls.append(fd)
+                if len(calls) == 1:
+                    return original(fd, data[:8])
+                raise OSError(errno.ENOSPC, "fixture full")
+            with patch("os.write", side_effect=no_space):
+                with self.assertRaises(JournalUncertain):
+                    journal.settlement(COMPLETE)
+            partial_tail = replay(directory, first)
+            self.assertEqual(partial_tail.observed, (INTENT,))
+            self.assertEqual(partial_tail.synced, (INTENT,))
+            self.assertEqual(partial_tail.problem, ("torn-header", first.end))
+
+    def test_intent_reserves_capacity_for_terminal_record(self):
+        count = 0
+        with TemporaryDirectory() as directory, new_journal(directory, limit=4096) as journal:
+            for sequence in range(1, 30):
+                attempt = replace(INTENT, ticket=sequence)
+                try:
+                    journal.intent(attempt)
+                except JournalFull:
+                    break
+                tail = journal.settlement(Settlement(attempt, "absent"))
+                count += 1
+            else:
+                self.fail("Test journal exceeded its reserved capacity")
+            self.assertGreater(count, 0)
+            self.assertEqual(len(replay(directory, tail).synced), 2 * count)
+            self.assertLessEqual(tail.end, 4096)
+            self.assertEqual(Path(directory, EVIDENCE_NAME).stat().st_size, tail.end)
+
+    def test_invalid_complete_payload_and_reordered_sequences(self):
+        header = struct.Struct(">4sQII")
+        with TemporaryDirectory() as directory:
+            path = Path(directory, EVIDENCE_NAME)
+            with new_journal(directory) as journal:
+                first = journal.intent(INTENT)
+            saved = path.read_bytes()
+            for sequence, body, expected in (
+                (2, b'{"kind":"intent","kind":"settlement"}', "invalid-record"),
+                (7, b'{"kind":"intent"}', "invalid-header"),
+            ):
+                data = struct.pack(">4sQI", b"DTJ1", sequence, len(body))
+                frame = header.pack(b"DTJ1", sequence, len(body), zlib.crc32(data + body)) + body
+                with self.subTest(sequence=sequence):
+                    path.write_bytes(saved + frame)
+                    result = replay(directory, first)
+                    self.assertEqual(result.observed, (INTENT,))
+                    self.assertEqual(result.synced, (INTENT,))
+                    self.assertEqual(result.problem, (expected, first.end))
+
+    def test_rebinding_requires_same_target_and_fresh_approval(self):
+        with TemporaryDirectory() as directory, new_journal(directory) as journal:
+            journal.intent(INTENT)
+            journal.settlement(COMPLETE)
+            for changed in (replace(INTENT, target="replacement", ticket=2),
+                            replace(INTENT, generation=2, ticket=2)):
+                with self.subTest(changed=changed), self.assertRaises(ValueError):
+                    journal.intent(changed)
+            current = replace(INTENT, generation=2, ticket=2, approval="b" * 64)
+            witness = journal.intent(current)
+            self.assertEqual(replay(directory, witness).synced[-1], current)
+
+    def test_directory_sync_must_succeed_before_accepting_intent(self):
+        native = os.fsync
+        with TemporaryDirectory() as directory:
+            def broken(fd):
+                if stat.S_ISDIR(os.fstat(fd).st_mode):
+                    raise OSError(errno.EIO, "directory sync failed")
+                native(fd)
+            with patch("os.fsync", side_effect=broken) as sync:
+                with self.assertRaises(OSError), new_journal(directory):
+                    self.fail("A writer was created after failed directory sync")
+            self.assertEqual(sync.call_count, 2)
+            self.assertEqual(replay(directory).observed, ())
+
+    def test_append_interrupt_poisoning_and_no_inherited_authority(self):
+        with TemporaryDirectory() as directory, new_journal(directory) as journal:
+            with patch("os.fsync", side_effect=KeyboardInterrupt):
+                with self.assertRaises(KeyboardInterrupt):
+                    journal.intent(INTENT)
+            self.assertEqual(replay(directory).observed, (INTENT,))
+            self.assertEqual(replay(directory).synced, ())
+            with self.assertRaises(JournalUncertain):
+                journal.intent(INTENT)
+            with self.assertRaises(JournalUncertain):
+                journal.settlement(COMPLETE)
+
+    def test_substituting_a_fresh_file_never_appends_to_replacement(self):
+        with TemporaryDirectory() as directory:
+            path = Path(directory, EVIDENCE_NAME)
+            with new_journal(directory) as journal:
+                first = journal.intent(INTENT)
+                aside = path.with_name("prior")
+                path.rename(aside)
+                path.write_bytes(b"new")
+                path.chmod(0o600)
+                with self.assertRaises(JournalUncertain):
+                    journal.settlement(COMPLETE)
+                self.assertEqual(path.read_bytes(), b"new")
+                self.assertEqual(aside.stat().st_size, first.end)

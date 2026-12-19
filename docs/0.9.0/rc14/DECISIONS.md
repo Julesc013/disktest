@@ -35,6 +35,21 @@ Ask with concrete cases, not abstract preference lists. The first three can chan
 
 The identity of a controller bottleneck, the correct decoding of a SCSI field and the cheapest data structure are engineering investigations. Do not ask an operator to guess them. Use the measurements and discriminating controls below.
 
+## How to proceed without guessing
+
+Run the following paired cases through the same assessor before changing a threshold. A missing required observation keeps its claim open. A company restriction takes precedence over technical capability. Each question can change independently. Record the chosen outcome with the rule version and a counterexample. None of these examples authorises a real device.
+
+| Change only this input | Proposed comparison | Decision affected |
+| --- | --- | --- |
+| Order explicitly requires full comparison | Identical persisted zero and matching samples satisfy only the exercise profile. The comparison order still needs a complete independent comparison. | Q1 |
+| A retry clears the read symptom but a new confirmed grown defect appears | Preserve both observations. Continue safe work. Require a named media rule to resolve or reject the drive. A clean path-only control must be able to recover. | Q2 |
+| An SSD reports a raw vendor value without units instead of a calibrated remaining-life metric | Keep the raw value. Seek another supported source. Never infer remaining life or allow unlimited repairs. | Q3 |
+| A normal HPE part and the same part on a 3PAR order | Only the latter transfers by the order rule. A contrary device-side restriction still wins on either order. | Q4 |
+| Approved part profile versus demand for witnessed array initialisation | Report precisely the compatibility evidence obtained. Arrange the latter test on the target system. | Q5 |
+| Same serial reappears after a physical disconnect | Observe automatically. A fresh binding alone confers no permission to continue an earlier write. | Q6 |
+| Optional debug storage fills versus required evidence storage fills | Count omitted optional detail. If required intent cannot be secured, withhold new effects, preserve custody and remain responsive. | Q7 |
+| A failed drive awaits a second technician | Preserve the first evidence and omit any optional operation that would destroy a diagnostic opportunity. | Q8 |
+
 ## How a rule changes
 
 Each site rule needs an ID, revision, scope, authority, source or rationale, unresolved caveats, effective date, review trigger, examples, contrary cases and a replacement ID when retired. Mark examples as synthetic. Keep private business records outside Git. A public reference can identify a document or test without exposing the part owner's data. Distinguish a negative observation, missing observation, contradicted observation and unsupported method.
@@ -51,6 +66,7 @@ Sources checked on 19 December 2026. These establish platform semantics. The wor
 | Evidence | Consequence for this design |
 | --- | --- |
 | [NetApp E-Series reserved capacity](https://kb.netapp.com/on-prem/E-Series/Management-Apps-KBs/What_is_the_usable_capacity_of_drives_in_E_Series_storage_systems) and [ONTAP disk ownership](https://docs.netapp.com/us-en/ontap/disks-aggregates/disk-partition-ownership-overview-concept.html) | E-Series documents different DACstore extents including 500 MiB and 5.5 GiB under different configurations. ONTAP explains its own disk and partition ownership. Neither establishes a universal end offset, a neutral byte pattern or the ability of arbitrary Linux tools to clear ownership. |
+| [Dell VNX2 vault drives](https://www.dell.com/support/kbdoc/en-ca/000029126/vnx-how-to-replace-or-proactively-replace-a-failed-or-failing-vault-drive-on-a-vnx2-array-dell-emc-correctable) | Dell identifies four vault positions and private system space that can coexist with customer LUNs. This is a concrete reason to preserve array context. It does not identify BPD, imply all VNX disks have that layout or authorise offset-based testing. |
 | [Microsoft FAT BPB](https://learn.microsoft.com/en-us/openspecs/windows_protocols/ms-fscc/2dbdd557-ec02-4cfc-87f0-721d3cfb7628) | FAT has a BIOS Parameter Block. Its presence alone is no evidence of proprietary array membership. No authoritative match between the workshop acronym and a specific array structure was established. |
 | [Linux 6.12 SCSI disk driver, sd_read_capacity](https://github.com/torvalds/linux/blob/v6.12/drivers/scsi/sd.c#L2704-L2732), [Linux block integrity](https://www.kernel.org/doc/html/v5.10/block/data-integrity.html) and [sg3-utils protection fields](https://manpages.debian.org/trixie/sg3-utils/sg_format.8.en.html) | This driver version accepts a specific set of lengths. A multiple of 512 is insufficient. Distinguish data length, integrity metadata, advertised capability, active protection and access path. READ CAPACITY(16) with PROT_EN 1 and P_TYPE 0 denotes Type 1. Preserve raw fields and decoded type. A 520-byte logical block cannot simply be assumed to be 512 bytes plus standard PI. |
 | [Seagate SCSI Commands Reference, sense table and section 5.2.14](https://www.seagate.com/files/staticfiles/support/docs/manual/Interface%20manuals/100293068k.pdf), [T10 additional sense codes](https://www.t10.org/lists/asc-num.htm) and [smartctl exit status](https://manpages.debian.org/trixie/smartmontools/smartctl.8.en.html) | An unrecovered read can be a real medium error. Interpret the sense key with ASC/ASCQ and attribution. The documented non-medium page aggregates other events without identifying their individual causes. A generic host EIO proves neither a cable nor a disk failure. Process valid fields and individual status bits even on non-zero utility exits. |

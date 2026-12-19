@@ -1,0 +1,110 @@
+{
+  "python": "3.12.16",
+  "sqlite": "3.55.0",
+  "runs": [
+    {
+      "mode": "bulk",
+      "sessions": 8,
+      "input_bytes": 5669316,
+      "file_bytes": 1130496,
+      "facts": 1236,
+      "commits": 8,
+      "wchar": 1405472,
+      "write_bytes": 1589248,
+      "seconds": 0.0215,
+      "cpu_seconds": 0.1042,
+      "p95_commit_ms": 5.939
+    },
+    {
+      "mode": "split",
+      "sessions": 8,
+      "input_bytes": 5669316,
+      "file_bytes": 2473984,
+      "facts": 1236,
+      "commits": 1244,
+      "wchar": 33736624,
+      "write_bytes": 43368448,
+      "seconds": 0.9034,
+      "cpu_seconds": 0.6276,
+      "p95_commit_ms": 6.723
+    },
+    {
+      "mode": "packed",
+      "sessions": 8,
+      "input_bytes": 5669316,
+      "file_bytes": 1130496,
+      "facts": 1236,
+      "commits": 1244,
+      "wchar": 22922136,
+      "write_bytes": 32563200,
+      "seconds": 0.8174,
+      "cpu_seconds": 0.4808,
+      "p95_commit_ms": 6.168
+    },
+    {
+      "mode": "append",
+      "sessions": 8,
+      "input_bytes": 5669316,
+      "file_bytes": 942709,
+      "facts": 1236,
+      "commits": 1244,
+      "wchar": 942709,
+      "write_bytes": 6012928,
+      "seconds": 0.2,
+      "cpu_seconds": 0.2001,
+      "p95_commit_ms": 1.803
+    },
+    {
+      "mode": "append",
+      "sessions": 8,
+      "input_bytes": 5669316,
+      "file_bytes": 942709,
+      "facts": 1236,
+      "commits": 1244,
+      "wchar": 942709,
+      "write_bytes": 6012928,
+      "seconds": 0.2281,
+      "cpu_seconds": 0.206,
+      "p95_commit_ms": 1.984
+    },
+    {
+      "mode": "packed",
+      "sessions": 8,
+      "input_bytes": 5669316,
+      "file_bytes": 1130496,
+      "facts": 1236,
+      "commits": 1244,
+      "wchar": 22922136,
+      "write_bytes": 32563200,
+      "seconds": 0.8582,
+      "cpu_seconds": 0.4778,
+      "p95_commit_ms": 6.423
+    },
+    {
+      "mode": "split",
+      "sessions": 8,
+      "input_bytes": 5669316,
+      "file_bytes": 2473984,
+      "facts": 1236,
+      "commits": 1244,
+      "wchar": 33736624,
+      "write_bytes": 43368448,
+      "seconds": 0.9707,
+      "cpu_seconds": 0.6418,
+      "p95_commit_ms": 8.047
+    },
+    {
+      "mode": "bulk",
+      "sessions": 8,
+      "input_bytes": 5669316,
+      "file_bytes": 1130496,
+      "facts": 1236,
+      "commits": 8,
+      "wchar": 1405472,
+      "write_bytes": 1589248,
+      "seconds": 0.0265,
+      "cpu_seconds": 0.1127,
+      "p95_commit_ms": 13.402
+    }
+  ]
+}

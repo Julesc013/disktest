@@ -55,3 +55,28 @@ To repeat with fresh synthetic inputs, run this under the same restrictions as t
 ```sh
 python3 -IB docs/0.9.0/rc14/baseline/storage.py /path/to/frozen-rc13
 ```
+
+## Concurrent transaction replay
+
+**W14-05 · A23 and A29 · 19 December 2026.** The next prototype should start with a per-session append file and a rebuildable in-memory index. This revises the earlier preference for SQLite. Keep SQLite as the comparison until random lookups, fragmented ranges, bounded eviction, crash handling and recovery cost are measured on equivalent implementations. Ship one format. Do not trade away an intent or settled result to reduce write counts.
+
+Eight fresh synthetic RC13 sessions yielded 5,669,316 private bytes. The [replay](baseline/transactions.py) launched eight simultaneous writers on separate files on local ext4. Each pass used the same inputs, zlib level 1, a 65,536-byte block limit and 1,236 compact records containing sequence, kind and digest. Those records approximate boundary frequency only. A real intent must also bind target, authorisation, effect and possible extent. A digest cannot replace the evidence. Each writer reopened its file and checked every fact and the complete original stream. All 64 worker replays matched. [Raw aggregate measurements](baseline/transactions.json) include both run orders, user write counts and commit latency.
+
+| Model | Explicit checkpoints across eight | Closed bytes | Linux write_bytes | Combined worker CPU seconds | Replay wall seconds |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| SQLite bulk control | 8 | 1,130,496 | 1,589,248 | 0.104–0.113 | 0.022–0.027 |
+| SQLite split diagnostic block at each boundary | 1,244 | 2,473,984 | 43,368,448 | 0.628–0.642 | 0.903–0.971 |
+| SQLite packed diagnostics | 1,244 | 1,130,496 | 32,563,200 | 0.478–0.481 | 0.817–0.858 |
+| Packed append and file sync | 1,244 | 942,709 | 6,012,928 | 0.200–0.206 | 0.200–0.228 |
+
+The packed database and bulk control finished at the same size despite a roughly twentyfold difference in accounted writes. The append example used about 81.5% fewer accounted writes than the packed database and closed 83.4% below raw input. Compare the three frequent-checkpoint rows for pacing. Bulk is unsuitable for recording in-flight effects. The experiment excludes the duplicate RC13 job history. The new design should derive the result, review and export from one primary record.
+
+Reproduce on an ordinary Linux account in a trusted disposable directory on the filesystem being measured. Use Python 3.9 or newer. Point the argument at the trusted frozen RC13 checkout. The helper verifies the launcher and source digest. Capture the actual host and storage type separately.
+
+```sh
+TMPDIR="$PWD" python3 -IB docs/0.9.0/rc14/baseline/transactions.py /path/to/frozen-rc13
+```
+
+**Limits.** Two repetitions in opposite orders on one virtual host give observed ranges only. CPU and [process I/O counters](https://man7.org/linux/man-pages/man5/proc_pid_io.5.html) include setup through close. Wall time starts at the worker barrier and ends at the last close. Both exclude independent reconstruction. Checkpoint counts exclude schema setup. Linux accounting is neither flash wear nor measured physical writes. No RAM claim follows from an in-memory replay. SQLite used DELETE and FULL. The append path provides no transactional index, secure recovery parser or durable parent-directory creation. These methods have different recovery properties. A clean reopen cannot prove power-loss safety.
+
+**Required comparison before adoption.** Use an explicitly versioned bounded record header with length, sequence and checksum. Record one complete intent before dispatch and one attributable settlement before credit. Sync creation in the parent directory and check errors. Preserve the first and latest observation, counts, changes and an explicit omission count for optional repeats. Keep essential adverse observations outside the lossy channel. Compare with [SQLite EXTRA in rollback mode](https://www.sqlite.org/pragma.html#pragma_synchronous) including its directory sync. Kill after every boundary, drop a complete last frame, corrupt the middle, exhaust space and inject short writes. Verify against an independent expected tail and an effect recorder. A file alone cannot reveal deletion of a complete suffix without an independent witness. Mark uncertainty, never silently heal it. Rebuild a read-only history, never a permission to run. Compare 12-hour and 63-hour lookup latency, writes and memory on clean and heavily fragmented inputs before choosing.

@@ -1,7 +1,6 @@
 """One offline decision owner. No Linux, UI, settings, clock or worker imports."""
 from collections import Counter
 from dataclasses import dataclass, replace
-
 from typing import Optional
 
 from .model import Action, Decision, Health
@@ -54,6 +53,7 @@ class Session:
         self.failures = {}
         self.resolutions = {}
         self.baseline = None
+        self.wear_level = "unknown"
         self.inspection = inspection
         self.previous = {}
         self.concerns = {}
@@ -326,12 +326,13 @@ class Session:
         self._early_wear(reading, "uncertain-health")
 
     def _early_wear(self, reading, reason="early-wear"):
-        if self.plan.target.media == "ssd":
-            for value, limit in ((reading.life_left, self.plan.life_min),
-                                 (reading.spare, self.plan.spare_min)):
-                if _counter(value) and value < limit:
-                    self._retain(reason, reading)
-                    return
+        if self.plan.target.media != "ssd":
+            return
+        level = self.plan.wear_band(reading)
+        if (level in ("reject", "exhausted") or
+                (_counter(reading.spare) and reading.spare < self.plan.spare_min) or
+                (level == "unknown" and (reading.life_left is not None or reading.life_used is not None))):
+            self._retain(reason, reading)
 
     def _health(self, method, reading):
         if not isinstance(reading, Health):
@@ -353,12 +354,17 @@ class Session:
             self.counter_change = before, reading.non_medium
             self.unresolved_path = True
         if method in ("wear", "post") and self.plan.target.media == "ssd":
-            for name, value, limit in (("life", reading.life_left, self.plan.life_min),
-                                       ("spare", reading.spare, self.plan.spare_min)):
-                if type(value) is not int or not 0 <= value <= 100:
-                    complete = False
-                elif value < limit:
-                    self.failures.setdefault(name, self.sequence)
+            self.wear_level = self.plan.wear_band(reading)
+            if self.wear_level == "unknown":
+                complete = False
+                if reading.life_used is not None or reading.life_left is not None:
+                    self._retain("uncertain-health", reading)
+            elif self.wear_level in ("reject", "exhausted"):
+                self.failures.setdefault("life", self.sequence)
+            if not _counter(reading.spare) or reading.spare > 100:
+                complete = False
+            elif reading.spare < self.plan.spare_min:
+                self.failures.setdefault("spare", self.sequence)
         return complete
 
     def settle(self, ticket, report, now):

@@ -17,18 +17,31 @@ class Plan:
     surface: str
     readback: bool
     stability_seconds: int
-    life_min: Optional[int]
+    used_notice: Optional[int]
+    used_warn_above: Optional[int]
+    used_max: Optional[int]
     spare_min: Optional[int]
     write_limit_blocks: int
     retry_write_blocks: int
     transfer: Optional[str]
+
+    def wear_band(self, reading):
+        used = reading.used_percent()
+        if self.used_max is None or used is None:
+            return "unknown"
+        if used >= 100:
+            return "exhausted"
+        if used > self.used_max:
+            return "reject"
+        if used > self.used_warn_above:
+            return "warning"
+        return "notice" if used >= self.used_notice else "normal"
 
     @property
     def scope_digest(self):
         """Includes effective options and the entire reviewed target and order."""
         data = json.dumps(asdict(self), sort_keys=True, separators=(",", ":"))
         return hashlib.sha256(data.encode("utf-8")).hexdigest()
-
 
 
 def _unique(pairs):
@@ -74,12 +87,14 @@ def _read(text):
     _fields(profiles, "hdd ssd")
     hdd, ssd = profiles["hdd"], profiles["ssd"]
     _fields(hdd, "surface readback")
-    _fields(ssd, "surface life_min spare_min write_limit_blocks full_write_blocks")
+    _fields(ssd, "surface used_notice used_warn_above used_max spare_min write_limit_blocks full_write_blocks")
     if hdd["surface"] != "zero" or type(hdd["readback"]) is not bool or ssd["surface"] != "read":
         raise ValueError("unsupported surface profile")
-    for key in ("life_min", "spare_min"):
+    for key in ("used_notice", "used_warn_above", "used_max", "spare_min"):
         if not _integer(ssd[key], 0, 100):
             raise ValueError(key)
+    if not ssd["used_notice"] <= ssd["used_warn_above"] < ssd["used_max"] < 100:
+        raise ValueError("wear threshold order")
     if not _integer(ssd["write_limit_blocks"], 1, 2**63 - 1):
         raise ValueError("write_limit_blocks")
     if not _integer(ssd["full_write_blocks"], 0, 2**63 - 1):
@@ -133,5 +148,6 @@ def plan(target, order, text):
                 restriction = "Review the conflicting temporary or final layout first"
     return Plan(target, order, rules["revision"], digest, surface,
                 surface == "pattern" or profile.get("readback", False), rules["stability_seconds"],
-                profile.get("life_min"), profile.get("spare_min"),
+                profile.get("used_notice"), profile.get("used_warn_above"),
+                profile.get("used_max"), profile.get("spare_min"),
                 profile.get("write_limit_blocks", 1), rules["retry_write_blocks"], restriction)

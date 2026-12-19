@@ -47,6 +47,19 @@ class Health:
     media_errors: int
     life_left: Optional[int] = None
     spare: Optional[int] = None
+    life_used: Optional[int] = None
+
+    def used_percent(self):
+        """Only calibrated percentages in the same scope and reporting period."""
+        left, used = self.life_left, self.life_used
+        if left is not None:
+            if type(left) is not int or not 0 <= left <= 100:
+                return None
+            if used is None:
+                return 100 - left
+            if used != 100 - left:
+                return None
+        return used if type(used) is int and 0 <= used <= 255 else None
 
 
 @dataclass(frozen=True)

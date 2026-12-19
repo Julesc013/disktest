@@ -40,3 +40,26 @@ Reject a design on any unsolicited effect, wrong-device action, duplicate actor,
 ## Morning review example
 
 A fictional review can read “No drive grade yet. Whole read complete except 4,096 bytes. Read retried 12 times. Two local writes compared successfully. Path errors still rising. Last writer settled. Awaiting alternate path. Next observation in 42 seconds.” Show the actual missing range, current permissions and diagnostic reference in Details. If media failure is already established, replace the opening with FAIL and its rule while retaining the remaining work. If the operator ends the run, record that request independently of the grade. Retrying the gap never clears the other completed ranges.
+
+## Process isolation experiment · 20 December 2026 AEDT
+
+W14-03 and W14-05 · A19, A23, A28 and A29. Reproduce with `python3 -IB docs/0.9.0/rc14/cases/check_workers.py` under an ordinary Linux account. Run from a trusted checkout with temporary space on a disposable host filesystem. The [harness](cases/check_workers.py) accepts no arguments. It creates only private, new regular files. It imports no DiskTest implementation. [Original results](cases/workers.json) came from Python 3.12.16 and 3.13.5 on one development host. Reruns will vary.
+
+One process per file writes 256 address-dependent 4 KiB blocks. The synthetic starting address straddles 2³². Synchronise at half completion, park slot zero, contend on a hard link through a separately opened descriptor, then require every other file to finish before permitting slot zero to continue. Blindly accepting a duplicate writer would fail the check. Verify lock acquisition again after release. Both a reopened worker descriptor and the parent validate contents. In memory, swap neighbouring blocks, change the generation and shorten the final block. The checker must detect all three.
+
+| Processes | Other workers finished before release in each of four trials | Elapsed seconds | Summed child CPU seconds | Largest single child RSS in KiB |
+| --- | --- | --- | --- | --- |
+| 1 | 0 of 0 | 0.06506–0.14868 | 0.05211–0.10022 | 18,140–18,684 |
+| 8 | 7 of 7 | 0.13250–0.25493 | 0.53228–1.31905 | 18,140–18,688 |
+| 12 | 11 of 11 | 0.18927–0.28423 | 0.76134–1.49086 | 18,144–18,728 |
+| 16 | 15 of 15 | 0.23975–0.32694 | 1.09327–1.81033 | 18,144–18,692 |
+
+Four trials per width combine two interpreters with forward and reverse process creation. Total parent recheck was 155,189,248 bytes, with 444 rejected alterations. Wall time runs from before temporary directory creation through parent recheck. Child CPU and RSS are sampled before sending the result. CPU excludes parent work. RSS is neither PSS nor aggregate memory. The fixed 45-second watchdog bounds a stalled experiment only. These durations include interpreter startup, scheduling, synthetic data creation and cache effects. They do not estimate an HDD or SSD transfer rate.
+
+Separate child exits after intent and after a target change both lacked the final receipt. A healthy child left all three files. The example shows why a missing receipt alone cannot classify a write as absent. It tests process exit, not a power cut, directory durability, a real journal, cache eviction, Linux block device aliases, udev, drive firmware, the replacement executor or release readiness.
+
+## Required escalation from this reference
+
+Run the identical comparator and gated start against the integrated executor. Vary 1, 8, 12 and 16 local sessions, then the approved physical subset. Set an arrival barrier, rotate the long job, invert arrival order, collect asynchronous completions and compare raw dispatch order against the expected eligible set. Include competing terminals that do not cooperate with application locks. Reconcile each target independently. Never infer exclusive custody merely because another participant respects a file lock.
+
+Watch the oldest eligible wait, confirmed progress, p50 and maximum action latency with raw small samples, the longest control delay, pressure, per-job I/O and total memory. Include independent sensors and kernel views where possible. A shared controller incident can legitimately slow every attached path. Reject undocumented lock coupling, idle eligible work, unbounded polling or synthetic PASS from pending work. Keep the isolated harness as a lower-complexity control, not an SLA.

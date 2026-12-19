@@ -1,0 +1,202 @@
+[
+  {
+    "python": "3.12.16",
+    "scope": "disposable ordinary files",
+    "order_tests": [
+      {
+        "workers": 1,
+        "reverse": false,
+        "before_release": 0,
+        "bytes_rechecked": 1048576,
+        "rejected_corruptions": 3,
+        "elapsed_s": 0.14868,
+        "child_cpu_s": 0.10022,
+        "largest_child_rss_kib": 18684
+      },
+      {
+        "workers": 1,
+        "reverse": true,
+        "before_release": 0,
+        "bytes_rechecked": 1048576,
+        "rejected_corruptions": 3,
+        "elapsed_s": 0.08374,
+        "child_cpu_s": 0.06596,
+        "largest_child_rss_kib": 18684
+      },
+      {
+        "workers": 8,
+        "reverse": false,
+        "before_release": 7,
+        "bytes_rechecked": 8388608,
+        "rejected_corruptions": 24,
+        "elapsed_s": 0.25493,
+        "child_cpu_s": 1.31905,
+        "largest_child_rss_kib": 18688
+      },
+      {
+        "workers": 8,
+        "reverse": true,
+        "before_release": 7,
+        "bytes_rechecked": 8388608,
+        "rejected_corruptions": 24,
+        "elapsed_s": 0.17073,
+        "child_cpu_s": 0.7783,
+        "largest_child_rss_kib": 18688
+      },
+      {
+        "workers": 12,
+        "reverse": false,
+        "before_release": 11,
+        "bytes_rechecked": 12582912,
+        "rejected_corruptions": 36,
+        "elapsed_s": 0.28423,
+        "child_cpu_s": 1.49086,
+        "largest_child_rss_kib": 18728
+      },
+      {
+        "workers": 12,
+        "reverse": true,
+        "before_release": 11,
+        "bytes_rechecked": 12582912,
+        "rejected_corruptions": 36,
+        "elapsed_s": 0.23267,
+        "child_cpu_s": 1.20262,
+        "largest_child_rss_kib": 18688
+      },
+      {
+        "workers": 16,
+        "reverse": false,
+        "before_release": 15,
+        "bytes_rechecked": 16777216,
+        "rejected_corruptions": 48,
+        "elapsed_s": 0.32694,
+        "child_cpu_s": 1.81033,
+        "largest_child_rss_kib": 18692
+      },
+      {
+        "workers": 16,
+        "reverse": true,
+        "before_release": 15,
+        "bytes_rechecked": 16777216,
+        "rejected_corruptions": 48,
+        "elapsed_s": 0.30619,
+        "child_cpu_s": 1.53449,
+        "largest_child_rss_kib": 18688
+      }
+    ],
+    "exit_tests": [
+      [
+        "intent"
+      ],
+      [
+        "intent",
+        "target"
+      ],
+      [
+        "intent",
+        "receipt",
+        "target"
+      ]
+    ]
+  },
+  {
+    "python": "3.13.5",
+    "scope": "disposable ordinary files",
+    "order_tests": [
+      {
+        "workers": 1,
+        "reverse": false,
+        "before_release": 0,
+        "bytes_rechecked": 1048576,
+        "rejected_corruptions": 3,
+        "elapsed_s": 0.07314,
+        "child_cpu_s": 0.05211,
+        "largest_child_rss_kib": 18140
+      },
+      {
+        "workers": 1,
+        "reverse": true,
+        "before_release": 0,
+        "bytes_rechecked": 1048576,
+        "rejected_corruptions": 3,
+        "elapsed_s": 0.06506,
+        "child_cpu_s": 0.0524,
+        "largest_child_rss_kib": 18140
+      },
+      {
+        "workers": 8,
+        "reverse": false,
+        "before_release": 7,
+        "bytes_rechecked": 8388608,
+        "rejected_corruptions": 24,
+        "elapsed_s": 0.14783,
+        "child_cpu_s": 0.63987,
+        "largest_child_rss_kib": 18140
+      },
+      {
+        "workers": 8,
+        "reverse": true,
+        "before_release": 7,
+        "bytes_rechecked": 8388608,
+        "rejected_corruptions": 24,
+        "elapsed_s": 0.1325,
+        "child_cpu_s": 0.53228,
+        "largest_child_rss_kib": 18144
+      },
+      {
+        "workers": 12,
+        "reverse": false,
+        "before_release": 11,
+        "bytes_rechecked": 12582912,
+        "rejected_corruptions": 36,
+        "elapsed_s": 0.19902,
+        "child_cpu_s": 0.8299,
+        "largest_child_rss_kib": 18144
+      },
+      {
+        "workers": 12,
+        "reverse": true,
+        "before_release": 11,
+        "bytes_rechecked": 12582912,
+        "rejected_corruptions": 36,
+        "elapsed_s": 0.18927,
+        "child_cpu_s": 0.76134,
+        "largest_child_rss_kib": 18144
+      },
+      {
+        "workers": 16,
+        "reverse": false,
+        "before_release": 15,
+        "bytes_rechecked": 16777216,
+        "rejected_corruptions": 48,
+        "elapsed_s": 0.26756,
+        "child_cpu_s": 1.12197,
+        "largest_child_rss_kib": 18144
+      },
+      {
+        "workers": 16,
+        "reverse": true,
+        "before_release": 15,
+        "bytes_rechecked": 16777216,
+        "rejected_corruptions": 48,
+        "elapsed_s": 0.23975,
+        "child_cpu_s": 1.09327,
+        "largest_child_rss_kib": 18144
+      }
+    ],
+    "exit_tests": [
+      [
+        "intent"
+      ],
+      [
+        "intent",
+        "target"
+      ],
+      [
+        "intent",
+        "receipt",
+        "target"
+      ]
+    ]
+  }
+]

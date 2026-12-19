@@ -114,6 +114,8 @@ class Session:
                     and self.active.action.method != EXTENDED_SELF_TEST):
                 self.actor = Actor.PAUSE_REQUESTED
         elif command is Command.END:
+            self.reopening = False
+            self.reopen_preview = None
             self.stop = command
             self.panel_open = False
             if self.active:
@@ -270,7 +272,10 @@ class Session:
     def _work(self):
         done, media = self.proofs, self.surface
         if self.lost and self.actor_settled:
-            yield Action("approve", "new binding needs a fresh preview and approval")
+            if self.possible:
+                yield Action("reconcile", "settle possible effects on the original binding", self.possible)
+            else:
+                yield Action("approve", "new binding needs a fresh preview and approval")
             return
         if self.lost:
             yield (Action("reconcile", "return observed, renew custody and approval")

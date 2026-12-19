@@ -48,6 +48,7 @@ class Scope:
     instance: int
     identity: str
     dependants: Tuple[DeviceNumber, ...]
+    observed_children: Tuple[Block, ...]
 
 
 def _devnum(number):
@@ -142,7 +143,8 @@ def admit(snapshot, device):
         reasons.add("holder")
     if reasons:
         raise PermissionError("selected scope is in use by " + ", ".join(sorted(reasons)))
-    return Scope(device, selected.instance, selected.identity, tuple(sorted(reachable - {device})))
+    dependants = tuple(sorted(reachable - {device}))
+    return Scope(device, selected.instance, selected.identity, dependants, tuple(blocks[n] for n in dependants))
 
 
 def recheck(snapshot, approved):

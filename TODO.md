@@ -6,12 +6,14 @@
 
 ## Next action
 
-Start W14-01 with the [four first examples](docs/0.9.0/rc14/ACCEPTANCE.md#four-first-end-to-end-examples). Confirm the three grading questions before choosing production thresholds. Use explicitly synthetic cases for unsettled decisions. Demonstrate the failure, the safe alternative and the nearest prohibited action. No need to port the old scheduler to get started.
+Continue W14-01 by comparing the [first four scenarios](docs/0.9.0/rc14/ACCEPTANCE.md#four-first-end-to-end-examples) against independently observed simulator actions. Check the current work branch before creating another implementation. Confirm the three grading questions before choosing production thresholds. Use explicitly synthetic cases for unsettled decisions. Demonstrate the failure, the safe alternative and the nearest prohibited action. No need to port the old scheduler to get started.
 
 ## Completed preparation
 
 - [x] Preserve the [exact RC13 snapshot](https://github.com/Julesc013/disktest/tree/f57a36cc15bc15c604267685e5ee5c15dfbd0603), [independent review](docs/0.9.0/rc13/receipts/archive-f57a36cc/README.md) and [six rechecked public downloads](docs/0.9.0/rc13/receipts/archive-f57a36cc/publication.json). The failed gates remain open.
 - [x] Record the [design input](https://github.com/Julesc013/disktest/commit/d5ccaa65a865e2521782f9f62f1026c1edd9068d), [measured logging baseline](docs/0.9.0/rc14/BASELINE.md), independent range examples and 32 planned acceptance cases. These are planning outputs only.
+- [x] Specify [12 timed journeys](docs/0.9.0/rc14/cases/check_journeys.py) for A01–A04 and [eight paired decisions](docs/0.9.0/rc14/DECISIONS.md#how-to-proceed-without-guessing). These checks exercise the examples. Product conformance requires independently observed dispatch and effects.
+- [x] Measure [eight simultaneous log writers](docs/0.9.0/rc14/BASELINE.md#concurrent-transaction-replay) and define the [contention investigation](docs/0.9.0/rc14/BENCH.md). Prototype append storage first. Require crash, index, fragmentation and overnight checks before selection.
 
 ## Implementation and verification
 

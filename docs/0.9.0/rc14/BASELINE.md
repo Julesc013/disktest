@@ -34,3 +34,24 @@ The first two setup attempts omitted synthetic approval flags and produced pre-w
 The authored package has 73 Python files, 2,098,907 bytes and 36,073 physical lines including whitespace and comments, excluding the launcher, installer, tests and separate companion. The largest file, `execution_flow.py`, contains 3,762 lines and 138 function definitions including nested functions. Count using `Path("source/disktest").glob("*.py")`, read bytes, `splitlines()` and `ast.walk`. These are a baseline for change review, not design targets.
 
 Measure new work using the same declared scopes. Report dependency direction, number of places that choose work or award credit, command launches, CPU, PSS and RSS, durable bytes, sync count, highest wake delay and UI latency. Add one comparison per semantic change. If a smaller implementation is unable to reproduce an adverse case, it is incomplete.
+
+## Storage comparison and design decision
+
+**A compression boundary need not be a durability boundary.** Keep the compact record of what was authorised, attempted and confirmed durable before depending on it. Batch repetitive diagnostic payloads separately. In the prototype, choose a per-session SQLite database for the current range index and required facts. Store supplemental compressed blocks in that same database, with one row per block rather than a copy per record. Do not postpone required safety or verdict evidence to fill a block. If the only trace of an adverse field is in a raw report, preserve it as material evidence immediately.
+
+The [storage experiment](baseline/storage.py) used the same eight streams as the first measurement. Each independent frame adds 40 bytes for two lengths and a digest. One layout packs complete records up to 64 KiB. The second also closes each frame at a command start or terminal observation, as a proxy for frequent diagnostic flushing. Each SQLite file used 4,096-byte pages, one integer primary key, a compressed blob per row and a rollback journal. SQLite 3.55.0 and zlib 1.4 were used in this environment.
+
+| Layout | Frames | Flat file bytes | SQLite bytes after close | SQLite decrease from raw Debug |
+| --- | ---: | ---: | ---: | ---: |
+| Pack adjacent records | 92 | 872,253 | 1,011,712 | 82.13% |
+| Also split at command boundaries | 1,244 | 1,898,654 | 2,400,256 | 57.59% |
+
+Packing matters more than the small container overhead in this sample. All reopened streams matched the original bytes. A cut last frame and an altered digest were rejected in every case. The second experiment on eight fresh synthetic outputs totalled 5,645,335 input bytes, 1,007,616 packed database bytes and 2,396,160 frequently split database bytes.
+
+This measures final container length with one load transaction per file. It excludes additional fact tables, indexes beyond the row key, transaction latency, peak journal usage and write amplification. The experiment does not establish crash durability, optimal block size, throughput, production savings or the cost of eight concurrent databases. Test those properties before keeping the prototype. If the index is not useful in the complete workload, prefer the simpler framed file. Do not estimate a production retention period from these samples.
+
+To repeat with fresh synthetic inputs, run this under the same restrictions as the other baseline command. The storage replay collects the inputs sequentially to isolate the format comparison.
+
+```sh
+python3 -IB docs/0.9.0/rc14/baseline/storage.py /path/to/frozen-rc13
+```

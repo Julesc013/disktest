@@ -59,7 +59,7 @@ Show each row's status, attempt count, first and latest reason, completed unique
 
 ## Storage budget and durability
 
-**Proposed prototype.** One local SQLite file per session, one connection owner, explicit transactions, rollback journal and full synchronisation at material boundaries. No network database, shared hot log or unconditional WAL. Verify the optional Python SQLite module at startup and test the actual filesystem's locking, free space and durability. Keep the format version and a documented plain-text export for offline use. Evaluate this against a simple framed append-only file before committing to the implementation. Do not ship both backends unless evidence requires them.
+**Proposed prototype.** One local SQLite file per session, one connection owner, explicit transactions, rollback journal and full synchronisation at material boundaries. No network database, shared hot log or unconditional WAL. Verify the optional Python SQLite module at startup and test the actual filesystem's locking, free space and durability. Keep the format version and a documented plain-text export for offline use. The [storage comparison](BASELINE.md#storage-comparison-and-design-decision) supports batching optional payloads. Compare durability, random history reads and total writes against a simple framed file before settling on the implementation. Ship one backend.
 
 | Retain | Shape | Discipline |
 | --- | --- | --- |

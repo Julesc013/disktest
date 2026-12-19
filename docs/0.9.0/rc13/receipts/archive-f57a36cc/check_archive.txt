@@ -1,0 +1,27 @@
+Frozen ZIP tracked members 1039 runtime files 74 runtime_tree_sha256 f6ca21b31de9905a65ad7ba48b4f3beedeb300a19d86a3424751474ce7994462
+Checked pyz 75 wheel 78 tar 79 members and wheel RECORD
+Rejected changed payload
+Rejected wrong source SHA
+Rejected changed authored bytes
+Six artifacts byte-identical on rebuild
+zip disktest 0.9.0-rc.13
+zip hpe-ssd 0 PASS — Required tests completed
+zip medium-error 2 FAIL — Drive failed required checks
+zip identity-change 2 STOP — Testing stopped: target safety needs attention
+zip emc-520 4 STOP — Testing needs a compatible system
+pyz disktest 0.9.0-rc.13
+pyz hpe-ssd 0 PASS — Required tests completed
+pyz medium-error 2 FAIL — Drive failed required checks
+pyz identity-change 2 STOP — Testing stopped: target safety needs attention
+pyz emc-520 4 STOP — Testing needs a compatible system
+wheel disktest 0.9.0-rc.13
+wheel hpe-ssd 0 PASS — Required tests completed
+wheel medium-error 2 FAIL — Drive failed required checks
+wheel identity-change 2 STOP — Testing stopped: target safety needs attention
+wheel emc-520 4 STOP — Testing needs a compatible system
+tar disktest 0.9.0-rc.13
+tar hpe-ssd 0 PASS — Required tests completed
+tar medium-error 2 FAIL — Drive failed required checks
+tar identity-change 2 STOP — Testing stopped: target safety needs attention
+tar emc-520 4 STOP — Testing needs a compatible system
+Compared exact six inputs after checks

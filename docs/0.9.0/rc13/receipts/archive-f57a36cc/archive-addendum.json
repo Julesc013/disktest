@@ -1,0 +1,75 @@
+{
+  "schema": 1,
+  "document_type": "disktest-archival-review-addendum",
+  "date_aedt": "2026-12-19",
+  "independent_review": {
+    "kind": "subagent",
+    "id": "/root/rc13_review",
+    "source_commit": "f57a36cc15bc15c604267685e5ee5c15dfbd0603",
+    "independent": true
+  },
+  "version": "0.9.0-rc.13",
+  "runtime_tree_sha256": "f6ca21b31de9905a65ad7ba48b4f3beedeb300a19d86a3424751474ce7994462",
+  "tree": "76142e794bceed194c3ec5f10482f236d6cf2e15",
+  "decision": {
+    "historical_six_asset_reproduction": "approved_with_disclosures",
+    "scope": "The owner requested the failed candidate preserved as is. The initial assessment covered frozen source only. This addendum extends archival approval solely to the six exact assets below for reproducibility, simulation and comparison. All original limitations and defects still apply.",
+    "conditions": [
+      "Use the exact frozen commit, mark it as a prerelease and exclude it from latest stable.",
+      "Open with the known failure status, the destructive effects even with a Read plan, the SCSI hold before principal work, the missing rate and ETA on narrow terminals, and the failed qualification. Restrict use to simulation and comparison.",
+      "No VALIDATION.json, normal approval claims, physical testing recommendation or readiness register closure. Preserve red CI evidence."
+    ],
+    "qualified_candidate": "rejected",
+    "stable": "rejected",
+    "gates_approved": [],
+    "precedent": "https://github.com/Julesc013/disktest/releases/tag/v0.9.0-rc.7"
+  },
+  "assets": {
+    "DELIVERY_MANIFEST.json": {
+      "sha256": "ebf4cebec96d7929498d4b5cf6335ffe86fc2b004b6f24021f4eba5ef63f3c45",
+      "bytes": 9362
+    },
+    "DiskTest-0.9.0-rc.13-python.zip": {
+      "sha256": "fbc759270304e623c4fcda6f150cb0b2b276d6789c0ca4f168bb1b03bd7174bd",
+      "bytes": 5742574
+    },
+    "DiskTest-0.9.0-rc.13.pyz": {
+      "sha256": "e5465cdf0250a7b4e1988d5c0d9e81d3d6de4e5c79c07550e77e9eccfaa53d34",
+      "bytes": 573148
+    },
+    "SHA256SUMS": {
+      "sha256": "6d014c8939059d1ba0abe1440d1769e5398725e2e2b38191556e60829aa99281",
+      "bytes": 473
+    },
+    "disktest-0.9.0rc13-py3-none-any.whl": {
+      "sha256": "11c23b772716ee2a935b9e4723893432f5c782e1f4f4ffb952881a41838a1f56",
+      "bytes": 579802
+    },
+    "disktest-0.9.0rc13.tar.zst": {
+      "sha256": "3473e8ee4edc715393c8d3045c1193c1f8fc66a55a0e6acce499e00cc82d0565",
+      "bytes": 408387
+    }
+  },
+  "observations": [
+    "A fresh isolated rebuild of the frozen sparse checkout reproduced all six inputs byte-for-byte. The six files were unchanged after the review.",
+    "All 1,039 tracked ZIP members matched their Git blobs. Both manifests match the version, commit and tree and disclaim physical qualification. The 74 authored runtime input hashes agree. The wheel RECORD matched all members.",
+    "The extracted ZIP, portable pyz, wheel installed offline in a temporary virtual environment, and extracted tar.zst each returned the expected version. Sixteen CLI simulation cases matched expected exit code and result. These check four scenarios repeated across four formats.",
+    "Three negative controls on the independent checker rejected altered payload bytes, incorrect commit and changed version module bytes.",
+    "No real targets, field operation, complete cross-version suite, hosted release upload or public post-download verification formed part of this independent package review."
+  ],
+  "reproduce": "Use a clean checkout of the frozen commit and an unprivileged Python 3.12.16 environment with venv, pip and zstd 1.5.7. Run python3 -IB check_archive.py /path/to/frozen /path/to/six-assets. Supply only the six exact files listed here.",
+  "evidence_refs": [
+    {
+      "reference": "review.json",
+      "sha256": "97c3319539d1c14d51b8bd80f7d37700ea0c96632efb21184958c4115fdc0a22"
+    },
+    {
+      "reference": "check_archive.py",
+      "sha256": "6e887b37d003c529b13e975c8d38c29913fb1c16779fb0bfb40831e52b774a20"
+    },
+    {
+      "reference": "check_archive.txt",
+      "sha256": "5793eb8725da8595475c3fea7c8504d2fd2f2d893407c01c27daad2fe3cc4950"
+    }
+  ]
+}

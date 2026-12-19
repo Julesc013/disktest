@@ -1,0 +1,21 @@
+runtime_tree_sha256 f6ca21b31de9905a65ad7ba48b4f3beedeb300a19d86a3424751474ce7994462
+HPE clean pass current_post True label True partition True stages baseline,short,prepare,front,filesystem,teardown,tail,read,post
+HPE counter hold current_post True label True partition False stages baseline,short,post
+HPE prior adverse fail-drive current_post True label True partition True stages baseline,short,prepare,front,filesystem,teardown,tail,read,post:limited
+HPE last adverse fail-drive current_post False label True partition True stages baseline,short,prepare,front,filesystem,teardown,tail,read
+HPE replaced pre-work stopped-unsafe current_post False label False partition False stages -
+HPE replaced final stopped-unsafe current_post False label True partition True stages baseline,short,prepare,front,filesystem,teardown,tail,read
+HPE blank final error-incomplete current_post False label True partition True stages baseline,short,prepare,front,filesystem,teardown,tail,read
+HPE HDD clean pass current_post True label True partition True stages baseline,short,prepare,front,filesystem,teardown,tail,read,post
+ATA HDD clean pass current_post True label True partition True stages baseline,short,prepare,front,filesystem,teardown,zero,post
+ATA HDD active stopped-unsafe current_post False label False partition False stages -
+56 Cycle 3/6 [########------------] 41.7%
+57 Cycle 3/6 [########------------] 41.7%
+58 Cycle 3/6 [########------------] 41.7%
+59 Cycle 3/6 [########------------] 41.7% 140 MiB/s ETA ~0m00s
+79 Cycle 3/6 [########------------] 41.7% 140 MiB/s ETA ~0m00s +188 bytes reported
+56 Cycle 3/6 [████████░░░░░░░░░░░░] 41.7%
+57 Cycle 3/6 [████████░░░░░░░░░░░░] 41.7%
+58 Cycle 3/6 [████████░░░░░░░░░░░░] 41.7%
+59 Cycle 3/6 [████████░░░░░░░░░░░░] 41.7% 140 MiB/s ETA ~0m00s
+79 Cycle 3/6 [████████░░░░░░░░░░░░] 41.7% 140 MiB/s ETA ~0m00s +188 bytes reported

@@ -1,0 +1,63 @@
+{
+  "schema": 1,
+  "document_type": "disktest-archival-review",
+  "date_aedt": "2026-12-19",
+  "independent_review": {
+    "kind": "subagent",
+    "id": "/root/rc13_review",
+    "source_commit": "f57a36cc15bc15c604267685e5ee5c15dfbd0603",
+    "independent": true
+  },
+  "version": "0.9.0-rc.13",
+  "runtime_tree_sha256": "f6ca21b31de9905a65ad7ba48b4f3beedeb300a19d86a3424751474ce7994462",
+  "runtime_validation": "All 74 runtime blobs matched the frozen GitHub tree including run.py. This assessment used a source subset for focused local simulation. It does not certify a release bundle.",
+  "decision": {
+    "scope": "Preserve the exact failed candidate as a historical prerelease for source inspection only. Require a visible defect and data loss warning, prerelease status, and exclusion from latest stable.",
+    "historical_source_only": "approved_with_disclosures",
+    "qualified_candidate": "rejected",
+    "stable": "rejected",
+    "gates_approved": [],
+    "source_register": "docs/0.9.0/rc5/RELEASE-READINESS.json",
+    "reason": "The source has a blank tracked input fingerprint and nine open prepublication gates. Verify failed and final assembly was skipped. The publication preflight is a separate result."
+  },
+  "findings": [
+    "Each of nine hosted Python jobs ran 2,958 methods and failed the same rate assertion in tests/test_surface_display.py at line 17. Twelve userspace jobs passed. Assembly was skipped.",
+    "Independent replay with the shipped test data at widths 56, 57 and 58 hides rate and ETA for ASCII and Unicode. The 59-column control shows both.",
+    "The clean simulated HPE SSD, HPE HDD and SATA HDD reach principal work and current final evidence. The read profile still performs destructive preparation.",
+    "For the simulated HPE SSD, one non-medium counter increment after labelling records a hold. Final health survives. The partition and full read do not run. Do not treat this as an unattended recovery success or as a measured cause of the hardware incident.",
+    "An identity change before work and an active ATA firmware test before work prevent mutation. Wrong identity on an adverse final observation does not condemn the drive. Missing final observations cannot pass. A current adverse health report in either position rejects the drive.",
+    "The scratch attribution simulation accepts the valid decision and rejects altered histories. This is synthetic evidence. No field hardware, controller load, long-duration workload, released package or installed system was assessed."
+  ],
+  "reproduce_from_frozen_root": [
+    "python3 -I -S -B run.py --version",
+    "PYTHONPATH=source:tests:. python3 -B -m unittest -v test_rc13_observations test_rc13_scsi_activity test_rc13_scratch_attribution test_rc13_progress_handoff test_rc13_surface_skip test_rc13_pause_default test_surface_display",
+    "PYTHONPATH=source:tests:. python3 -B /path/to/reproduce.py"
+  ],
+  "local": {
+    "python": "3.12.16",
+    "test_methods": 46,
+    "failures": 1,
+    "errors": 0,
+    "independent_simulated_cases": 10,
+    "screen_probes": 10,
+    "notes": "Counts overlap. The first local staging attempt omitted scsi_hdd_pi_requestsense.txt. Restored its exact frozen blob and repeated the entire focused run. Local scratch paths in focused.txt were removed."
+  },
+  "evidence_refs": [
+    {
+      "reference": "focused.txt",
+      "sha256": "fc635269c03f6f821e4af3a5c317bd44f0018670b165067a59655d76a5d9b953"
+    },
+    {
+      "reference": "hosted.json",
+      "sha256": "9ad248ab98ccfe19d6d68ee8baeae8e78cd8e3b62980d4c7f57a516f541f8b6b"
+    },
+    {
+      "reference": "reproduce.py",
+      "sha256": "0b2d3f6042ef3aecc6611e94ade708fc68d2b392825b8ce34fa6647439d09c38"
+    },
+    {
+      "reference": "reproduction.txt",
+      "sha256": "3e2ffa2abf913f24ed9caeadc4f41ceecb469abb5290a6737562ab107be7bae0"
+    }
+  ]
+}

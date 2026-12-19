@@ -1,0 +1,59 @@
+test_disappearing_attributable_defect_at_intake_still_blocks_writes (test_rc13_observations.DiscoveryEvidence.test_disappearing_attributable_defect_at_intake_still_blocks_writes) ... ok
+test_every_health_query_in_an_eligible_order_has_consequences (test_rc13_observations.DiscoveryEvidence.test_every_health_query_in_an_eligible_order_has_consequences) ... ok
+test_firmware_seen_immediately_before_work_stops_without_a_software_fault (test_rc13_observations.DiscoveryEvidence.test_firmware_seen_immediately_before_work_stops_without_a_software_fault) ... ok
+test_health_rejection_is_retained_before_admission_denial (test_rc13_observations.DiscoveryEvidence.test_health_rejection_is_retained_before_admission_denial) ... ok
+test_investigation_retains_the_initial_smart_refusal_and_its_comparison (test_rc13_observations.DiscoveryEvidence.test_investigation_retains_the_initial_smart_refusal_and_its_comparison) ... ok
+test_linux_preflight_preserves_a_hard_warning_before_consumer_inspection (test_rc13_observations.DiscoveryEvidence.test_linux_preflight_preserves_a_hard_warning_before_consumer_inspection) ... ok
+test_only_a_verified_preflight_dispute_explains_unstarted_work (test_rc13_observations.DiscoveryEvidence.test_only_a_verified_preflight_dispute_explains_unstarted_work) ... ok
+test_partition_refresh_cannot_drop_health_or_activity (test_rc13_observations.DiscoveryEvidence.test_partition_refresh_cannot_drop_health_or_activity) ... ok
+test_scsi_counter_increase_holds_setup_and_still_retains_final_health (test_rc13_observations.DiscoveryEvidence.test_scsi_counter_increase_holds_setup_and_still_retains_final_health) ... ok
+test_warm_refresh_and_historical_rows_do_not_grant_or_remove_credit (test_rc13_observations.DiscoveryEvidence.test_warm_refresh_and_historical_rows_do_not_grant_or_remove_credit) ... ok
+test_activity_is_not_lost_when_another_observation_is_missing (test_rc13_observations.PairedReports.test_activity_is_not_lost_when_another_observation_is_missing) ... ok
+test_current_scsi_failure_prediction_cannot_disappear (test_rc13_observations.PairedReports.test_current_scsi_failure_prediction_cannot_disappear) ... ok
+test_explicit_native_conflict_cannot_be_hidden_by_successful_json (test_rc13_observations.PairedReports.test_explicit_native_conflict_cannot_be_hidden_by_successful_json) ... ok
+test_failure_order_cannot_decide_fast_or_full_or_allow_retry (test_rc13_observations.PairedReports.test_failure_order_cannot_decide_fast_or_full_or_allow_retry) ... ok
+test_healthy_or_temperature_only_does_not_close_live_choice (test_rc13_observations.PairedReports.test_healthy_or_temperature_only_does_not_close_live_choice) ... ok
+test_missing_command_evidence_and_threshold_are_never_clean (test_rc13_observations.PairedReports.test_missing_command_evidence_and_threshold_are_never_clean) ... ok
+test_mixed_health_failure_requires_current_attribution_in_either_position (test_rc13_observations.PairedReports.test_mixed_health_failure_requires_current_attribution_in_either_position) ... ok
+test_replacement_and_competing_firmware_stop_both_orders (test_rc13_observations.PairedReports.test_replacement_and_competing_firmware_stop_both_orders) ... ok
+test_selective_scsi_rejection_in_either_report (test_rc13_observations.PairedReports.test_selective_scsi_rejection_in_either_report) ... ok
+test_blank_replacement_cannot_hide_fault_or_change_binding (test_rc13_observations.SettledRead.test_blank_replacement_cannot_hide_fault_or_change_binding) ... ok
+test_declined_exhausted_partial_mixed_or_unsettled_never_repeated (test_rc13_observations.SettledRead.test_declined_exhausted_partial_mixed_or_unsettled_never_repeated) ... ok
+test_final_launch_budget_excludes_guard_time (test_rc13_observations.SettledRead.test_final_launch_budget_excludes_guard_time) ... ok
+test_keep_original_for_whole_bounded_route (test_rc13_observations.SettledRead.test_keep_original_for_whole_bounded_route) ... ok
+test_no_fourth_read_no_unearned_pass (test_rc13_observations.SettledRead.test_no_fourth_read_no_unearned_pass) ... ok
+test_counter_increase_preserves_warning_and_observes_current_activity (test_rc13_scsi_activity.IndependentActivity.test_counter_increase_preserves_warning_and_observes_current_activity) ... ok
+test_disputed_page_retains_its_cause_and_does_not_prove_idle (test_rc13_scsi_activity.IndependentActivity.test_disputed_page_retains_its_cause_and_does_not_prove_idle) ... ok
+test_failed_smart_binding_cannot_dispatch_a_new_activity_query (test_rc13_scsi_activity.IndependentActivity.test_failed_smart_binding_cannot_dispatch_a_new_activity_query) ... ok
+test_verified_discovery_guard_survives_job_finalization (test_rc13_scratch_attribution.ScratchAttribution.test_verified_discovery_guard_survives_job_finalization) ... ok
+test_handoff_keeps_exact_semantic_log_and_export_across_all_sink_pairs (test_rc13_progress_handoff.StageProgressHandoff.test_handoff_keeps_exact_semantic_log_and_export_across_all_sink_pairs) ... ok
+test_revalidation_does_not_retain_progress_between_surface_checkpoints (test_rc13_progress_handoff.StageProgressHandoff.test_revalidation_does_not_retain_progress_between_surface_checkpoints) ... ok
+test_separate_debug_and_plain_projections_keep_same_confirmed_fact (test_rc13_progress_handoff.StageProgressHandoff.test_separate_debug_and_plain_projections_keep_same_confirmed_fact) ... ok
+test_stage_row_survives_durable_lines_and_helper_completion (test_rc13_progress_handoff.StageProgressHandoff.test_stage_row_survives_durable_lines_and_helper_completion) ... ok
+test_active_worker_skip_requires_affirmation_and_settlement (test_rc13_surface_skip.SurfaceSkipTests.test_active_worker_skip_requires_affirmation_and_settlement) ... ok
+test_prelaunch_skip_has_no_worker_or_effect (test_rc13_surface_skip.SurfaceSkipTests.test_prelaunch_skip_has_no_worker_or_effect) ... ok
+test_principal_skip_does_not_apply_to_barrier_or_other_effect (test_rc13_surface_skip.SurfaceSkipTests.test_principal_skip_does_not_apply_to_barrier_or_other_effect) ... ok
+test_simultaneous_path_fault_is_not_a_clean_skip (test_rc13_surface_skip.SurfaceSkipTests.test_simultaneous_path_fault_is_not_a_clean_skip) ... ok
+test_skip_preserves_missing_host_proof_and_independent_post (test_rc13_surface_skip.SurfaceSkipTests.test_skip_preserves_missing_host_proof_and_independent_post) ... ok
+test_enter_resumes_the_same_worker_without_quit_confirmation (test_rc13_pause_default.PauseDefault.test_enter_resumes_the_same_worker_without_quit_confirmation) ... ok
+test_idle_pause_heartbeat_does_not_reprint_the_panel (test_rc13_pause_default.PauseDefault.test_idle_pause_heartbeat_does_not_reprint_the_panel) ... ok
+test_interrupt_discards_already_read_quit_answer_in_both_input_modes (test_rc13_pause_default.PauseDefault.test_interrupt_discards_already_read_quit_answer_in_both_input_modes) ... ok
+test_quit_still_requires_explicit_yes_and_default_no (test_rc13_pause_default.PauseDefault.test_quit_still_requires_explicit_yes_and_default_no) ... ok
+test_repeated_interrupt_keeps_explicit_keyboard_focus_without_submitting (test_rc13_pause_default.PauseDefault.test_repeated_interrupt_keeps_explicit_keyboard_focus_without_submitting) ... ok
+test_target_bound_non_surface_worker_cannot_accept_skip (test_rc13_pause_default.PauseDefault.test_target_bound_non_surface_worker_cannot_accept_skip) ... ok
+test_falling_native_count_preserves_the_peak_without_granting_credit (test_surface_display.SurfaceDisplay.test_falling_native_count_preserves_the_peak_without_granting_credit) ... ok
+test_previous_cycle_never_fills_the_next_bar (test_surface_display.SurfaceDisplay.test_previous_cycle_never_fills_the_next_bar) ... ok
+test_small_width_and_unknown_rate (test_surface_display.SurfaceDisplay.test_small_width_and_unknown_rate) ... FAIL
+
+======================================================================
+FAIL: test_small_width_and_unknown_rate (test_surface_display.SurfaceDisplay.test_small_width_and_unknown_rate)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests/test_surface_display.py", line 17, in test_small_width_and_unknown_rate
+    self.assertIn("140 MiB/s", row)
+AssertionError: '140 MiB/s' not found in 'Cycle 3/6 [████████░░░░░░░░░░░░] 41.7%'
+
+----------------------------------------------------------------------
+Ran 46 tests in 35.433s
+
+FAILED (failures=1)

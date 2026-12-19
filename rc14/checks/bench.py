@@ -119,7 +119,7 @@ class Bench:
             self.discarded = True
         elif method == "verify":
             return Report(self.target, "layout" if self.layout else "blank")
-        elif method not in ("read", "identify", "path"):
+        elif method not in ("read", "identify", "path", "probe", "localise"):
             raise AssertionError("unrecognised launch " + method)
         return Report(self.target, "ok")
 

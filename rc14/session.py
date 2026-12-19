@@ -24,7 +24,9 @@ class Session:
         self.surface = Surface(plan)
         self.approved = False
         self.lost = False
-        self.returned = False
+        self.returned = None
+        self.actor_settled = False
+        self.probe = None
         self.possible = None
         self.active = None
         self.clock = 0
@@ -77,6 +79,9 @@ class Session:
 
     def _work(self):
         done, media = self.proofs, self.surface
+        if self.lost and self.actor_settled:
+            yield Action("approve", "new binding needs a fresh preview and approval")
+            return
         if self.lost:
             yield (Action("reconcile", "return observed, renew custody and approval")
                    if self.returned else Action("identify", "look for original binding"))
@@ -90,6 +95,9 @@ class Session:
             return
         if self.baseline is None:
             yield Action("baseline", "health before any change")
+            return
+        if self.probe:
+            yield self.probe
             return
         if self.plan.order.scratch:
             for method, reason in (("label", "approved scratch exercise"),
@@ -175,6 +183,11 @@ class Session:
             self.possible = action.span or self.surface.whole
         self._defer(Action("identify", "binding lost"), now)
 
+    def observe_return(self, live, *, actor_settled):
+        if not self.returned or live != self.returned or actor_settled is not True:
+            raise PermissionError("return requires the observed binding and a settled actor")
+        self.actor_settled = True
+
     def reconcile(self, live, *, settled, absent):
         """Only positively disproved effects can be tried again on this binding."""
         if (self.lost or not self.possible or live != self.plan.target
@@ -182,12 +195,18 @@ class Session:
             raise PermissionError("effect, worker or binding remains uncertain")
         self.possible = None
 
-    def launch(self, action, live, now):
+    def launch(self, action, live, now, *, limit=None):
         if action.method in CONTROLS or action != self.choose(now):
             raise PermissionError("outside current dispatch")
         if action.method != "identify" and live != self.plan.target:
             self._lose(now)
             raise PermissionError("target changed")
+        if limit is not None:
+            if (action.method != self.plan.surface or type(limit) is not int
+                    or not 0 < limit <= action.span[1] - action.span[0]):
+                raise ValueError("invalid surface checkpoint")
+            start = action.span[0]
+            action = replace(action, span=(start, start + limit))
         self.clock = now
         self.sequence += 1
         self.attempts[action.method] += 1
@@ -241,13 +260,22 @@ class Session:
             candidate = report.target
             if (report.result == "ok" and isinstance(candidate, Target)
                     and replace(candidate, instance=self.plan.target.instance) == self.plan.target):
-                self.returned = True
+                self.returned = candidate
             else:
                 self._defer(action, now)
             return
         if report.target != self.plan.target or report.result == "lost":
             self._lose(now, action)
             return
+        if method == "flush" and report.result == "unknown":
+            self.probe = Action("probe", "investigate missing barrier receipt", action.span)
+            self._defer(action, now)
+            return
+        if method == "read" and report.result == "medium" and self._valid_hole(action, report.hole):
+            # This is an attributed, repeated medium failure, not a host EIO.
+            self.failures.setdefault("confirmed-medium", self.sequence)
+            self.probe = Action("localise", "verify the reported fault extent", report.hole)
+            report = replace(report, result="fault")
         if report.result == "mismatch":
             self.failures.setdefault("comparison", self.sequence)
         fault = (report.result == "fault" and method == self.plan.surface
@@ -263,6 +291,8 @@ class Session:
         if method in HEALTH and not self._health(method, report.health):
             self._defer(action, now)
             return
+        if method in ("probe", "localise"):
+            self.probe = None
         if method == "path":
             self.unresolved_path = False
             self.proofs.pop("post", None)
@@ -275,8 +305,6 @@ class Session:
             self.surface.accept(action, report, now)
             if method == "compare" and action.span in self.surface.stability:
                 self.backoff.pop(("read", action.span), None)
-        elif method not in HEALTH | {"path", "label", "activity", "clear", "discard", "verify", "read"}:
-            raise ValueError("unknown receipt")
         self.proofs[method] = self.sequence
 
     @staticmethod

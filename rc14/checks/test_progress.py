@@ -89,3 +89,40 @@ class Progress(unittest.TestCase):
         b.perform(Action("zero", "real prefix", (4, 5)))
         with self.assertRaises(AssertionError):
             b.perform(Action("flush", "wrong range", (5, 6)))
+
+    def test_narrower_reply_does_not_orphan_the_original_stability_claim(self):
+        # One initial three-block fault becomes a precise one-block fault.
+        for offset in (4, 5, 6):
+            with self.subTest(offset=offset):
+                b = Bench(SSD)
+                b.inject("read", Report(SSD, "fault", hole=(4, 7)), "ok",
+                         Report(SSD, "fault", hole=(offset, offset + 1)))
+                b.admit()
+                for _ in range(50):
+                    if b.step() == "review":
+                        break
+                self.assertEqual(b.session.decision().grade, "PASS")
+                for kind in ("write", "compare", "stability"):
+                    challenged = [i for start, end in b.spans(kind) for i in range(start, end) if i]
+                    self.assertEqual(sorted(challenged), [4, 5, 6])
+                self.assertEqual(b.spans("read").count((0, 32)), 1)
+
+    def test_unfunded_parent_repair_keeps_the_hole_visible(self):
+        b = Bench(SSD)
+        b.inject("read", Report(SSD, "fault", hole=(4, 10)), "ok",
+                 Report(SSD, "fault", hole=(5, 6)))
+        b.admit()
+        for _ in range(45):
+            b.step()
+        self.assertIsNone(b.session.decision().grade)
+        self.assertLessEqual(sum(end-start for start, end in b.spans("write")), 4)
+        self.assertIn("functional sample", b.session.decision().missing)
+
+    def test_more_than_eight_sessions_actually_use_the_same_selector(self):
+        for width in (8, 12, 16):
+            for reverse in (False, True):
+                with self.subTest(width=width, reverse=reverse):
+                    from .test_fairness import shift
+                    finish, _ = shift(reverse, (0,), width=width)
+                    self.assertEqual(finish[0], 50400)
+                    self.assertEqual(sum(t == 0 for t in finish.values()), width - 1)

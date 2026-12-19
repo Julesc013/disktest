@@ -1,0 +1,10 @@
+{
+  "schema": 1,
+  "revision": "synthetic-1",
+  "transfer": ["3PAR", "SUN", "EMC"],
+  "profiles": {
+    "hdd": {"surface": "zero", "readback": false},
+    "ssd": {"surface": "read", "life_min": 20, "spare_min": 10, "write_limit_blocks": 4}
+  },
+  "stability_seconds": 2
+}

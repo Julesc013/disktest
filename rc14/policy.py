@@ -14,7 +14,7 @@ class Plan:
     order: Order
     revision: str
     digest: str
-    surface: str
+    surface: Optional[str]
     readback: bool
     stability_seconds: int
     used_warn_at: Optional[int]
@@ -24,6 +24,10 @@ class Plan:
     retry_write_blocks: int
     transfer: Optional[str]
     received_layout: LayoutState = LayoutState.UNKNOWN
+
+    @property
+    def requires_self_test(self):
+        return self.order.long_step == "smart" or self.order.extended_self_test
 
     def wear_band(self, reading):
         used = reading.used_percent()
@@ -84,8 +88,14 @@ def _read(text):
     profiles = rules["profiles"]
     _fields(profiles, "hdd ssd")
     hdd, ssd = profiles["hdd"], profiles["ssd"]
-    _fields(hdd, "surface readback")
-    _fields(ssd, "surface used_warn_at used_fail_at spare_min write_limit_blocks full_write_blocks")
+    firmware_option = "allow_firmware_long_step"
+    for profile, fields in ((hdd, "surface readback"),
+                            (ssd, "surface used_warn_at used_fail_at spare_min write_limit_blocks full_write_blocks")):
+        if type(profile) is dict and firmware_option in profile:
+            if type(profile[firmware_option]) is not bool:
+                raise ValueError(firmware_option)
+            fields += " " + firmware_option
+        _fields(profile, fields)
     if hdd["surface"] != "zero" or type(hdd["readback"]) is not bool or ssd["surface"] != "read":
         raise ValueError("unsupported surface profile")
     for key in ("used_warn_at", "used_fail_at", "spare_min"):
@@ -135,21 +145,23 @@ def plan(target, order, text, *, layout=None):
             or any(type(x) is not bool for x in
                    (order.scratch, order.discard, order.allow_writes, order.extended_self_test))):
         raise ValueError("invalid order")
-    if type(order.long_step) is not str or order.long_step not in ("auto", "write", "read", "verify"):
+    if type(order.long_step) is not str or order.long_step not in ("auto", "write", "read", "verify", "smart"):
         raise ValueError("unknown long step")
     restriction = _restriction(target, order, aliases)
     profile = rules["profiles"].get(target.media, {})
     digest = hashlib.sha256(json.dumps(rules, sort_keys=True).encode()).hexdigest()
     surface = {"auto": profile.get("surface", ""), "read": "read",
-               "write": "zero", "verify": "pattern"}[order.long_step]
+               "write": "zero", "verify": "pattern", "smart": None}[order.long_step]
     if restriction is None:
         if profile.get("readback") and surface != "zero":
             restriction = "This profile requires an independently compared zero"
-        elif order.extended_self_test and target.extended_self_test_supported is not True:
+        elif (order.extended_self_test or surface is None) and target.extended_self_test_supported is not True:
             restriction = "Extended self-test support is unverified"
-        elif surface == "read" and received_layout is LayoutState.LABELLED and not order.scratch:
-            restriction = "Read cannot produce the required blank final layout without an approved change"
-        elif target.media == "ssd" and surface != "read":
+        elif surface is None and not profile.get("allow_firmware_long_step", False):
+            restriction = "This profile requires a full host workload"
+        elif surface in ("read", None) and received_layout is LayoutState.LABELLED and not order.scratch:
+            restriction = "Read or SMART cannot produce the required blank final layout without an approved change"
+        elif target.media == "ssd" and surface in ("zero", "pattern"):
             if target.blocks > profile["full_write_blocks"]:
                 restriction = "Principal SSD write exceeds the approved full-write scope"
             elif order.scratch or order.discard:

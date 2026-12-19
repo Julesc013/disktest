@@ -9,7 +9,7 @@ class Surface:
         self.whole = (0, plan.target.blocks)
         self.coverage = Coverage(plan.target.blocks)
         self.proof = "written" if plan.surface in ("zero", "pattern") else "read"
-        self.frontier = 0
+        self.frontier = 0 if plan.surface is not None else self.whole[1]
         # Never merge scheduling units merely because coverage holes touch.
         # Insertion order is the retry rotation. Only settlement moves a unit.
         self.deferred = {}
@@ -21,7 +21,7 @@ class Surface:
         self.retry_budget = plan.retry_write_blocks
 
     def gaps(self):
-        return self.coverage.gaps(self.proof)
+        return self.coverage.gaps(self.proof) if self.plan.surface is not None else ()
 
     def unsettled(self):
         return self.frontier < self.whole[1] or bool(self.deferred)

@@ -228,7 +228,7 @@ class Session:
         if "comparison" in self.failures:
             yield "functional sample"
         yield from self.surface.missing()
-        if self.plan.order.extended_self_test and EXTENDED_SELF_TEST not in self.proofs:
+        if self.plan.requires_self_test and EXTENDED_SELF_TEST not in self.proofs:
             yield EXTENDED_SELF_TEST
         if self.plan.target.media == "ssd" and "wear" not in self.proofs:
             yield "wear"
@@ -326,12 +326,12 @@ class Session:
         yield from self._follow_up(pending=False)
         if tuple(media.missing()):
             return
-        if (self.plan.order.extended_self_test and not self.attempts[EXTENDED_SELF_TEST]
+        if (self.plan.requires_self_test and not self.attempts[EXTENDED_SELF_TEST]
                 and EXTENDED_SELF_TEST not in self.skipped):
             yield Action(EXTENDED_SELF_TEST, "ordered firmware diagnostic")
             return
         if (self.plan.order.discard and "discard" not in done and "wear" in done
-                and (not self.plan.order.extended_self_test or EXTENDED_SELF_TEST in done)
+                and (not self.plan.requires_self_test or EXTENDED_SELF_TEST in done)
                 and not self.failures and not self.concerns and not self.unresolved_path
                 and (not self.plan.order.scratch or "health" in done)):
             yield Action("discard", "approved final discard", media.whole)

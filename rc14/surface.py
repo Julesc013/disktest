@@ -97,6 +97,13 @@ class Surface:
                 if method != "write":
                     return
 
+    def invalidate_sample(self, span):
+        if self.proof == "written" and self.coverage.covers("written", *span):
+            lo, hi = span
+            self.coverage.record("uncertain-write", lo, hi)
+            self.deferred[lo] = hi
+            self.readback = False
+
     def pending_persistence(self):
         if self.proof == "written":
             yield from self.coverage.pending_persistence()
@@ -133,7 +140,7 @@ class Surface:
                 self.coverage.record("write" if method in ("pattern", "zero") else "read", lo, hi)
         elif method == "readback":
             self.readback = True
-        elif method == "flush" and span not in self.samples:
+        elif method == "flush" and self.samples.get(span) != "flush":
             self.coverage.record("barrier", *span)
         elif method == "stability":
             del self.incidents[span]

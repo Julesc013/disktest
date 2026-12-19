@@ -163,7 +163,11 @@ class Session:
         return self._observe_actor(ticket, Actor.PAUSED, (Actor.PAUSE_REQUESTED,))
 
     def observe_resumed(self, ticket):
-        return self._observe_actor(ticket, Actor.RUNNING, (Actor.RESUME_REQUESTED, Actor.UNCERTAIN))
+        eligible = (Actor.RESUME_REQUESTED, Actor.UNCERTAIN)
+        if (self.panel_open and self.stop is None and ticket.action.method != EXTENDED_SELF_TEST
+                and self.actor in eligible):
+            return self._observe_actor(ticket, Actor.PAUSE_REQUESTED, eligible)
+        return self._observe_actor(ticket, Actor.RUNNING, eligible)
 
     def observe_uncertain(self, ticket):
         return self._observe_actor(ticket, Actor.UNCERTAIN,
@@ -258,7 +262,10 @@ class Session:
                          self.possible)
             return
         if not self.approved:
-            yield Action("approve", "review current plan")
+            if self.stop is not None:
+                yield Action("review", "no work was authorised")
+            else:
+                yield Action("approve", "review current plan")
             return
         if self.stop is not None:
             if self.probe:
@@ -287,8 +294,10 @@ class Session:
         if self.unresolved_path:
             yield Action("path", "correlate non-medium change")
         if media.proof == "written" and media.samples:
-            yield from media.sample_work()
-            return
+            samples = [step for step in media.sample_work() if step.method not in self.skipped]
+            if samples:
+                yield from samples
+                return
         if media.unsettled():
             # A pending sample must settle before another local mutation.
             if any(stage != "write" for stage in media.samples.values()):
@@ -319,12 +328,18 @@ class Session:
         closing = media.finish_sweep()
         if closing:
             yield closing
+            if closing.method == "readback":
+                # A failed or deferred comparison leaves verified coverage
+                # missing. Health can still be observed on this settled path.
+                yield from self._closing(pending=True)
             return
         if "label" in done and "clear" not in done:
             yield Action("clear", "reconcile temporary label")
             return
         yield from self._follow_up(pending=False)
         if tuple(media.missing()):
+            if self.skipped:
+                yield from self._closing(manual=True)
             return
         if (self.plan.requires_self_test and not self.attempts[EXTENDED_SELF_TEST]
                 and EXTENDED_SELF_TEST not in self.skipped):
@@ -338,7 +353,7 @@ class Session:
             return
         yield from self._closing()
 
-    def _closing(self, *, manual=False):
+    def _closing(self, *, manual=False, pending=False):
         done = self.proofs
         if manual:
             for span in self.surface.pending_persistence():
@@ -356,11 +371,9 @@ class Session:
                 return
         if "verify" not in done:
             yield Action("verify", "verify blank layout and geometry")
-            if not manual:
-                return
-        if "post" not in done or (not manual and (self.failures or self.concerns)):
+        if "post" not in done or (not (manual or pending) and (self.failures or self.concerns)):
             yield Action("post", "fresh final health")
-        elif manual or self.decision().grade == "PASS":
+        elif manual or (not pending and self.decision().grade == "PASS"):
             yield Action("review", "review settled evidence and outstanding work")
 
     def _follow_up(self, *, pending):
@@ -725,6 +738,8 @@ class Session:
                 return
         fault = (report.result == "fault" and method == self.plan.surface
                  and self._valid_hole(action, report.hole))
+        if action.method == "write" and report.result != "busy":
+            self.surface.invalidate_sample(action.span)
         if report.result == "busy" and action.method == "write":
             # The provider's settled busy receipt certifies that no write
             # was submitted. Unknown or malformed receipts never refund.

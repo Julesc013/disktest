@@ -18,6 +18,18 @@ class Target:
     ordinary: bool
     supported: bool
 
+    def matches(self, other, *, returning=False):
+        """Ordinary dataclass equality would treat integer 1 as True."""
+        if type(other) is not Target or type(other.instance) is not int or other.instance < 1:
+            return False
+        for field, expected in vars(self).items():
+            if returning and field == "instance":
+                continue
+            actual = getattr(other, field)
+            if type(actual) is not type(expected) or actual != expected:
+                return False
+        return True
+
 
 @dataclass(frozen=True)
 class Order:
@@ -42,6 +54,7 @@ class Action:
     reason: str
     span: Optional[Span] = None
     wake: Optional[int] = None
+    route: str = "primary"
 
 
 @dataclass(frozen=True)

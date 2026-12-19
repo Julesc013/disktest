@@ -131,6 +131,9 @@ jobs:
             --root "$RUNNER_TEMP/disktest-package/DiskTest-${version}-python" \
             --suite-report evidence/suite-${{ matrix.python }}.json \
             --output evidence/package-verification-${{ matrix.python }}.json
+      - name: Exercise the offline RC14 decision model
+        if: ${{ !cancelled() && (steps.interpreter.outcome == 'success' || steps.source_interpreter.outcome == 'success') }}
+        run: python -IB -m unittest discover -s rc14/checks -t . -v
       - name: Record the actual lane disposition
         if: always()
         env:

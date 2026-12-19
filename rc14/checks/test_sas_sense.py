@@ -105,6 +105,14 @@ class SASCurrentSense(unittest.TestCase):
         self.assertEqual(address(descriptor(body=unknown + information(8))), 8)
         self.assertIsNone(address(descriptor(body=b"\x01\x0a\x00\x00" + (7).to_bytes(8, "big"))))
 
+    def test_other_command_descriptor_cannot_confirm_direct_read_scope(self):
+        for signals in (bytes.fromhex("05 02 00 20"), bytes.fromhex("05 02 00 10"),
+                        bytes.fromhex("04 02 00 00"), bytes.fromhex("05 01 00")):
+            with self.subTest(signals=signals):
+                self.assertIsNone(address(descriptor(body=information(7) + signals)))
+        neutral = bytes.fromhex("05 02 00 00")
+        self.assertEqual(address(descriptor(body=information(7) + neutral)), 7)
+
     def test_progress_and_self_test_activity_are_separate_from_fault_address(self):
         # Table 17 sense-key-specific descriptor, SKSV at offset four.
         sksv = bytes.fromhex("02 06 00 00 80 80 00 00")

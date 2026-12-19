@@ -47,6 +47,25 @@ class Surface:
         if hole:
             self.deferred[hole[0]] = hole[1]
 
+    def _partition_read(self, span, hole):
+        # A successful prefix still owes the challenge from the wider report.
+        # Keep that proof obligation separate from outstanding read coverage.
+        lo, hi = span
+        previous = (lo, self.deferred.get(lo))
+        if previous not in self.incidents or previous in self.stability:
+            return
+        if previous == (hole or span):
+            return
+        attempts = self.incidents.pop(previous)
+        prefix_end, suffix_start = hole or (hi, hi)
+        if lo < prefix_end:
+            prefix = (lo, prefix_end)
+            self.incidents[prefix] = attempts
+            self.samples[prefix] = "write"
+        if suffix_start < previous[1]:
+            self.incidents[(suffix_start, previous[1])] = attempts
+        # The caller records the newly localised fault with its own count.
+
     def missing(self):
         if self.samples:
             yield "functional sample"
@@ -89,7 +108,10 @@ class Surface:
         method, span = action.method, action.span
         if method == self.plan.surface:
             lo, hi = span
-            self._advance(span, report.hole if report.result == "fault" else None)
+            hole = report.hole if report.result == "fault" else None
+            if method == "read":
+                self._partition_read(span, hole)
+            self._advance(span, hole)
             if report.result == "fault":
                 # The provider guarantees the exact settled prefix and the
                 # implicated interval. The suffix was never attempted.

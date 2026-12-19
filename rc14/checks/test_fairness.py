@@ -84,15 +84,15 @@ class Progress(unittest.TestCase):
         self.assertFalse(b.spans("write"))
 
 
-def shift(reverse=False, disturbances=(0, 1, 2, 3)):
-    """Interleave eight sessions. A busy worker owns only its original session."""
+def shift(reverse=False, disturbances=(0, 1, 2, 3), *, width=8):
+    """Interleave distinct sessions. A busy worker owns only its original session."""
     jobs = []
-    for slot in range(8):
+    for slot in range(width):
         job = Bench(replace(SSD, identity="virtual-%d" % slot))
         job.admit(replace(ORDER, scratch=slot == 1))
         jobs.append(job)
     held = {}
-    order = list(range(8))
+    order = list(range(width))
     if reverse:
         order.reverse()
     finish = {}

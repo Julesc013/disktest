@@ -1,0 +1,155 @@
+"""Evaluate an explicitly scoped Linux block snapshot without accessing hardware.
+
+A caller must acquire complete, fresh topology and use observations for the
+actual target and scope. Eligibility here is evidence for that snapshot.
+The opened target, use and exclusive lease still need checking at dispatch.
+"""
+from collections import defaultdict, deque
+from dataclasses import dataclass
+import re
+from typing import Tuple
+
+
+DeviceNumber = Tuple[int, int]
+
+
+@dataclass(frozen=True)
+class Block:
+    device: DeviceNumber
+    instance: int
+    identity: str
+    physical: bool
+
+
+@dataclass(frozen=True)
+class Edge:
+    dependent: DeviceNumber
+    backing: DeviceNumber
+    kind: str
+
+
+@dataclass(frozen=True)
+class Use:
+    device: DeviceNumber
+    kind: str
+
+
+@dataclass(frozen=True)
+class Topology:
+    blocks: Tuple[Block, ...]
+    edges: Tuple[Edge, ...]
+    uses: Tuple[Use, ...]
+    complete: bool
+
+
+@dataclass(frozen=True)
+class Scope:
+    device: DeviceNumber
+    instance: int
+    identity: str
+    dependants: Tuple[DeviceNumber, ...]
+
+
+def _devnum(number):
+    return (type(number) is tuple and len(number) == 2
+            and all(type(i) is int and 0 <= i < 2**32 for i in number))
+
+
+def mounted_objects(source):
+    """Return filesystem device numbers for one supplied mount namespace."""
+    if type(source) is not str or not source or not source.endswith("\n"):
+        raise ValueError("need complete mountinfo text")
+    devices, mount_ids = set(), set()
+    for line in source.splitlines():
+        fields = line.split()
+        sep = fields.index("-") if "-" in fields else -1
+        if (sep < 6 or len(fields) != sep + 4
+                or not all(re.fullmatch(r"[0-9]{1,20}", item) for item in fields[:2])
+                or not re.fullmatch(r"[0-9]{1,10}:[0-9]{1,10}", fields[2])):
+            raise ValueError("malformed mountinfo record")
+        identifier = int(fields[0])
+        if identifier in mount_ids or identifier == 0:
+            raise ValueError("duplicate or invalid mount ID")
+        mount_ids.add(identifier)
+        number = tuple(map(int, fields[2].split(":")))
+        if not _devnum(number):
+            raise ValueError("device number out of bounds")
+        devices.add(number)
+    return frozenset(devices)
+
+
+def admit(snapshot, device):
+    if type(snapshot) is not Topology or snapshot.complete is not True:
+        raise PermissionError("host observation scope is incomplete")
+    if not _devnum(device):
+        raise ValueError("invalid selected device number")
+    blocks, owners = {}, defaultdict(set)
+    for node in snapshot.blocks:
+        if (type(node) is not Block or not _devnum(node.device) or node.device in blocks
+                or type(node.instance) is not int or node.instance < 1
+                or type(node.identity) is not str or not node.identity.strip()
+                or type(node.physical) is not bool):
+            raise ValueError("malformed or ambiguous block inventory")
+        blocks[node.device] = node
+        if node.physical:
+            owners[node.identity].add(node.device)
+    selected = blocks.get(device)
+    if selected is None or not selected.physical:
+        raise PermissionError("selected object lacks a proved physical whole-device route")
+    if owners[selected.identity] != {device}:
+        raise PermissionError("multiple paths with unresolved ownership")
+    children, counts = defaultdict(list), dict.fromkeys(blocks, 0)
+    seen_edges = set()
+    for link in snapshot.edges:
+        if (type(link) is not Edge or not _devnum(link.dependent) or not _devnum(link.backing)
+                or link.kind not in ("partition", "holder") or link.dependent not in blocks
+                or link.backing not in blocks or (link.dependent, link.backing) in seen_edges):
+            raise ValueError("dependency inventory is incomplete or ambiguous")
+        seen_edges.add((link.dependent, link.backing))
+        children[link.backing].append(link)
+        counts[link.dependent] += 1
+    pending = deque(node for node, count in counts.items() if count == 0)
+    visited = 0
+    while pending:
+        parent = pending.popleft()
+        visited += 1
+        for edge in children[parent]:
+            counts[edge.dependent] -= 1
+            if not counts[edge.dependent]:
+                pending.append(edge.dependent)
+    if visited != len(blocks):
+        raise ValueError("dependency inventory contains a cycle")
+
+    reachable, holders = {device}, set()
+    pending = deque([device])
+    while pending:
+        parent = pending.popleft()
+        for edge in children[parent]:
+            if edge.kind == "holder":
+                holders.add(edge.dependent)
+            if edge.dependent not in reachable:
+                reachable.add(edge.dependent)
+                pending.append(edge.dependent)
+
+    reasons = set()
+    for use in snapshot.uses:
+        if (type(use) is not Use or not _devnum(use.device) or use.device not in blocks
+                or use.kind not in ("mount", "swap", "records")):
+            raise ValueError("use observation is unresolved or malformed")
+        if use.device in reachable:
+            reasons.add(use.kind)
+    if holders:
+        reasons.add("holder")
+    if reasons:
+        raise PermissionError("selected scope is in use by " + ", ".join(sorted(reasons)))
+    return Scope(device, selected.instance, selected.identity, tuple(sorted(reachable - {device})))
+
+
+def recheck(snapshot, approved):
+    """Compare the current closure with the reviewed observation."""
+    if type(approved) is not Scope:
+        raise PermissionError("need a reviewed host scope")
+    current = admit(snapshot, approved.device)
+    if current != approved:
+        raise PermissionError("reviewed host scope changed")
+    return current

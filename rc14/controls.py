@@ -47,3 +47,20 @@ class ReopenPreview:
     plan: object
     revision: int
     method: Optional[str]
+
+
+class Effect(Enum):
+    ABSENT = "absent"
+    COMPLETE = "complete"
+    PARTIAL = "partial"
+    UNKNOWN = "unknown"
+
+
+@dataclass(frozen=True)
+class EffectReceipt:
+    ticket: object
+    target: object
+    worker_settled: bool
+    effect: Effect
+    witness: str
+    prefix_end: Optional[int] = None

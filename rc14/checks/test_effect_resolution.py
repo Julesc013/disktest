@@ -58,8 +58,10 @@ class EffectResolution(unittest.TestCase):
         action = s.choose(1)
         s.settle(s.launch(action, replacement, 1), Report(replacement, "ok"), 1)
         self.assertIsNone(s.returned)
-        action = s.choose(2)
-        s.settle(s.launch(action, returned, 2), Report(returned, "ok"), 2)
+        next_observation = s.choose(2).wake
+        self.assertEqual(next_observation, 3)
+        action = s.choose(next_observation)
+        s.settle(s.launch(action, returned, next_observation), Report(returned, "ok"), next_observation)
         s.observe_return(returned, actor_settled=True)
         with self.assertRaises(PermissionError):
             s.preview_return(plan(returned, ORDER, RULES))
@@ -75,7 +77,7 @@ class EffectResolution(unittest.TestCase):
         self.assertEqual(s.plan.target, returned)
         self.assertFalse(s.plan.target.matches(original.target))
         self.assertTrue(s.approved)
-        self.assertEqual(s.choose(2).method, "baseline")
+        self.assertEqual(s.choose(next_observation).method, "baseline")
         self.assertIsNone(s.decision().grade)
-        ticket2 = s.launch(s.choose(2), returned, 2)
+        ticket2 = s.launch(s.choose(next_observation), returned, next_observation)
         self.assertNotEqual(ticket.sequence, ticket2.sequence)

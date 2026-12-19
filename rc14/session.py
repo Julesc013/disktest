@@ -3,8 +3,8 @@ from collections import Counter
 from dataclasses import dataclass, replace
 from typing import Optional
 
-from .controls import Actor, Command, ControlRequest, ControlStatus, ReopenPreview
-from .model import Action, Decision, Health
+from .controls import Actor, Command, ControlRequest, ControlStatus, Effect, EffectReceipt, ReopenPreview
+from .model import Action, Decision, Health, Report
 from .surface import Surface
 
 MUTATIONS = frozenset(("write", "zero", "pattern", "discard", "label", "clear"))
@@ -44,6 +44,9 @@ class Session:
         self.actor_settled = False
         self.probe = None
         self.possible = None
+        self.effect_ticket = None
+        self.effect_receipts = []
+        self.return_preview = None
         self.active = None
         self.clock = 0
         self.sequence = 0
@@ -418,26 +421,103 @@ class Session:
         delay = min(60, max(1, 2 * prior))
         self.backoff[key] = delay, now + delay
 
-    def _lose(self, now, action=None):
+    def _mark_possible(self, ticket):
+        self.effect_ticket = ticket
+        self.possible = ticket.action.span or self.surface.whole
+
+    def _lose(self, now, ticket=None):
         self.approved = False
         self.lost = True
+        self.returned = None
+        self.actor_settled = False
+        self.return_preview = None
         self.proofs.clear()
+        previous = self.surface
         self.surface = Surface(self.plan)
-        if action and action.method in MUTATIONS:
-            self.possible = action.span or self.surface.whole
+        self.surface.write_budget = previous.write_budget
+        self.surface.retry_budget = previous.retry_budget
+        if ticket and ticket.action.method in MUTATIONS:
+            self._mark_possible(ticket)
+        self.control_revision += 1
         self._defer(Action("identify", "binding lost"), now)
 
     def observe_return(self, live, *, actor_settled):
         if not self.returned or not self.returned.matches(live) or actor_settled is not True:
             raise PermissionError("return requires the observed binding and a settled actor")
         self.actor_settled = True
+        self.control_revision += 1
+
+    def preview_return(self, plan):
+        if (not self.lost or not self.actor_settled or self.active or self.possible
+                or type(plan) is not type(self.plan) or plan.transfer or not self.returned.matches(plan.target)
+                or plan.order != self.plan.order or plan.digest != self.plan.digest):
+            raise PermissionError("return requires proven identity, reconciled effects and a current plan")
+        self.control_revision += 1
+        self.return_preview = ReopenPreview(plan, self.control_revision, None)
+        return self.return_preview
+
+    def approve_return(self, preview, live):
+        if (preview is None or preview is not self.return_preview or preview.revision != self.control_revision
+                or not self.lost or self.active or self.possible or not self.returned.matches(live)):
+            raise PermissionError("return requires the latest preview and observed binding")
+        self.plan = preview.plan
+        self.surface.plan = self.plan
+        self.baseline = None
+        self.unavailable.clear()
+        self.backoff.clear()
+        self.probe = None
+        self.lost = False
+        self.returned = None
+        self.actor_settled = False
+        self.return_preview = None
+        self.approved = True
+        self.control_revision += 1
+
+    def resolve_effect(self, receipt):
+        bound = self.returned if self.lost and self.actor_settled else self.plan.target
+        if (type(receipt) is not EffectReceipt or self.active or not self.possible
+                or (self.lost and not self.actor_settled)
+                or not bound or not bound.matches(receipt.target)
+                or receipt.ticket is not self.effect_ticket or receipt.worker_settled is not True
+                or type(receipt.effect) is not Effect or type(receipt.witness) is not str
+                or not receipt.witness.strip()):
+            raise PermissionError("effect receipt does not match the unresolved operation")
+        if receipt.effect is Effect.PARTIAL:
+            lo, hi = self.possible
+            if (receipt.ticket.action.method != self.plan.surface or self.surface.proof != "written"
+                    or type(receipt.prefix_end) is not int or not lo < receipt.prefix_end < hi):
+                raise PermissionError("partial receipt requires an exact principal write prefix")
+        elif receipt.prefix_end is not None:
+            raise PermissionError("unexpected partial range")
+        if receipt.effect is Effect.UNKNOWN:
+            return False
+        ticket = self.effect_ticket
+        if not self.lost:
+            if receipt.effect is Effect.COMPLETE:
+                if ticket.action.method in (self.plan.surface, "write"):
+                    self.surface.accept(ticket.action, Report(receipt.target, "ok"), self.clock)
+                self.proofs[ticket.action.method] = ticket.sequence
+            elif receipt.effect is Effect.PARTIAL:
+                # The witness establishes that everything after this prefix
+                # was untouched, so that suffix can become eligible again.
+                confirmed = replace(ticket.action, span=(lo, receipt.prefix_end))
+                self.surface.accept(confirmed, Report(receipt.target, "ok"), self.clock)
+        elif receipt.effect is not Effect.ABSENT:
+            # Lost custody requires a new continuous observation. Keep
+            # witnessed effects as history, without carrying forward credit.
+            self.proofs.clear()
+        self.effect_receipts.append(receipt)
+        self.effect_ticket = None
+        self.possible = None
+        self.control_revision += 1
+        return True
 
     def reconcile(self, live, *, settled, absent):
-        """Only positively disproved effects can be tried again on this binding."""
-        if (self.lost or not self.possible or not self.plan.target.matches(live)
-                or settled is not True or absent is not True):
+        """The earlier offline adapter can certify absence only."""
+        if self.lost or absent is not True or not self.effect_ticket:
             raise PermissionError("effect, worker or binding remains uncertain")
-        self.possible = None
+        self.resolve_effect(EffectReceipt(self.effect_ticket, live, settled, Effect.ABSENT,
+                                          "offline absence observation"))
 
     def launch(self, action, live, now, *, limit=None):
         if action.method in CONTROLS or action != self.choose(now):
@@ -451,6 +531,8 @@ class Session:
                 raise ValueError("invalid surface checkpoint")
             start = action.span[0]
             action = replace(action, span=(start, start + limit))
+        if action.method == "write":
+            self.surface.write_budget -= action.span[1] - action.span[0]
         if action.method in ("zero", "pattern") and action.span[0] in self.surface.deferred:
             # Reserve at dispatch. An uncertain completion cannot refund a write.
             self.surface.retry_budget -= action.span[1] - action.span[0]
@@ -572,7 +654,7 @@ class Session:
                 self._defer(action, now)
             return
         if not self.plan.target.matches(report.target) or report.result == "lost":
-            self._lose(now, action)
+            self._lose(now, ticket)
             return
         if method in HEALTH and report.result == "unsupported":
             if self.baseline:
@@ -603,11 +685,15 @@ class Session:
                 return
         fault = (report.result == "fault" and method == self.plan.surface
                  and self._valid_hole(action, report.hole))
+        if report.result == "busy" and action.method == "write":
+            # The provider's settled busy receipt certifies that no write
+            # was submitted. Unknown or malformed receipts never refund.
+            self.surface.write_budget += action.span[1] - action.span[0]
         if not fault and report.result != ("blank" if method == "verify" else "ok"):
             # "busy" certifies no effect. Other unsuccessful mutations may
             # have changed the entire intended region, even on an invalid reply.
             if method in MUTATIONS and report.result != "busy":
-                self.possible = action.span or self.surface.whole
+                self._mark_possible(ticket)
             else:
                 self._defer(action, now)
             return

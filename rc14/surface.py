@@ -139,7 +139,6 @@ class Surface:
             del self.incidents[span]
             del self.stability[span]
         elif method == "write":
-            self.write_budget -= span[1] - span[0]
             self.samples[span] = "flush"
         elif method == "flush":
             self.samples[span] = "compare"

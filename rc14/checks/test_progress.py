@@ -126,3 +126,36 @@ class Progress(unittest.TestCase):
                     finish, _ = shift(reverse, (0,), width=width)
                     self.assertEqual(finish[0], 50400)
                     self.assertEqual(sum(t == 0 for t in finish.values()), width - 1)
+
+    def test_unrelated_sample_and_wear_during_a_permanent_read_hole(self):
+        b = Bench(SSD)
+        b.admit()
+        trouble = Report(SSD, "fault", hole=(4, 5))
+        b.inject("read", trouble, Report(SSD, "fault", hole=(12, 13)), "ok",
+                 trouble, "ok", *([trouble] * 100))
+        for _ in range(55):
+            b.step()
+        self.assertEqual(b.session.gaps(), ((4, 5),))
+        self.assertEqual(b.spans("write").count((4, 5)), 1)
+        self.assertIn((0, 1), b.spans("compare"))
+        self.assertIn((12, 13), b.spans("stability"))
+        self.assertNotIn((4, 5), b.spans("stability"))
+        self.assertTrue(b.spans("wear"))
+        self.assertIsNone(b.session.decision().grade)
+        self.assertFalse(b.discarded)
+        b.program["read"].clear()
+        for _ in range(25):
+            if b.step() == "review":
+                break
+        self.assertEqual(b.session.decision().grade, "PASS")
+        self.assertEqual(len(b.spans("write")), 3)
+
+    def test_idle_wait_never_spends_a_sample_over_an_unread_front(self):
+        b = Bench(SSD)
+        b.admit()
+        b.inject("read", "busy", "busy", "busy")
+        b.expect("baseline read")
+        for _ in range(4):
+            b.step()
+        self.assertFalse(b.spans("write"))
+        self.assertIsNone(b.session.decision().grade)

@@ -1,5 +1,7 @@
 # DiskTest 0.9 RC13 implementation specification
 
+**Superseded on 19 December 2026.** The [RC14 plan](../rc14/README.md) replaces the in-place approach and the old grade expectations. This specification remains available for historical case analysis.
+
 **16 December 2026 AEDT · Active requirements for dev.** [Field evidence](FIELD-REVIEW.md) · [Design history](DESIGN.md) · [Verification protocol](ACCEPTANCE.md) · [Requirements inherited from RC12](../rc12/README.md)
 
 [First session](#first-development-session) · [Code and data](#one-executable-procedure) · [All operations](#operation-contracts) · [Recovery](#recovery-and-stopping) · [Classification](#drive-classification-and-evidence) · [Cleanup](#cleanup) · [SCSI](#scsi-activity-and-path-evidence) · [Controls](#pause-and-skip-step) · [Display](#display-and-logging) · [Installer](#installer) · [Tests](#preservation-and-new-acceptance-cases) · [Delivery](#fastest-credible-candidate)

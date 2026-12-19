@@ -1,5 +1,13 @@
 # DiskTest 0.9.0 development and crash-recovery checkpoint
 
+## Current handoff · 19 December 2026 AEDT
+
+**Begin with [RC14](0.9.0/rc14/README.md) and the [root queue](../TODO.md).** The [new contract](https://github.com/Julesc013/disktest/commit/d5ccaa65a865e2521782f9f62f1026c1edd9068d) supersedes the earlier in-place work. W14-01 starts with A01–A04. Review Q1–Q3 using synthetic threshold examples before production grading. No RC14 runtime exists yet. The current version and its failing display test remain unchanged. No legacy migration or compatibility wrapper is required. Recover the actual dev tip before further work.
+
+[RC13](https://github.com/Julesc013/disktest/releases/tag/v0.9.0-rc.13) is archived at f57a36cc. [Review](https://github.com/Julesc013/disktest/commit/d0f4bc8edff74c2d1fc79118e8173f6b2d6118e6) and [public download checks](https://github.com/Julesc013/disktest/commit/98838951517015161f9d80e24083c2656983b8cc) cover historical reproduction only. The nine interpreter checks failed. Do not trust this snapshot for a physical decision. All normal software gates remain open. The latest stable pointer was rechecked as v0.8.5. Main is unchanged.
+
+The [resource comparison](0.9.0/rc14/BASELINE.md) used eight synthetic processes. Twenty small coverage examples include six expected refusals. Deliberately changing each expected result was detected. These are offline reference checks, not product qualification. The [case matrix](0.9.0/rc14/ACCEPTANCE.md) and all field work remain to be executed against the successor. The following handoffs are historical, including their former instructions for ongoing work.
+
 ## Current handoff · 16 December 2026 AEDT
 
 **RC13 implementation in progress; not a release candidate for publication.** Follow the single [implementation specification](0.9.0/rc13/WORKSHOP-PLAN.md), [queue](../TODO.md) and [test map](0.9.0/rc13/TRACEABILITY.csv). The implementation series starts from actual dev `77243b8e36e712f54c9d533cf67262deb0811bb4`. Check the current remote tip, its exact hosted results, the work branch and any concurrent changes before resuming. Do not reset to the reviewed input. RC12 acceptance remains suspended; all nine prepublication gates remain open.

@@ -1,10 +1,39 @@
-# DiskTest release checklist
+# DiskTest · RC14 work queue
 
-**RC13 is in development. RC12 acceptance remains suspended.** This is the only active queue. The [implementation specification](docs/0.9.0/rc13/WORKSHOP-PLAN.md) sets behaviour, the [test map](docs/0.9.0/rc13/TRACEABILITY.csv) assigns evidence, and the [checkpoint](docs/WORK_0.9.0.md) records where to restart. A checked item requires the integrated commit and linked evidence. Keep failed and skipped cases visible. Historical checkmarks do not transfer.
+**Current work is a greenfield design. The executable is still RC13.** The [failed RC13 prerelease](https://github.com/Julesc013/disktest/releases/tag/v0.9.0-rc.13) is for simulation and comparison only. A Read plan can erase data. No stable promotion or unattended hardware use is approved.
 
-## RC13 controller replacement
+[Start here](docs/0.9.0/rc14/README.md) · [Qualification contract](docs/0.9.0/rc14/PROCEDURE.md) · [Engine](docs/0.9.0/rc14/ENGINE.md) · [Workshop](docs/0.9.0/rc14/WORKSHOP.md) · [Policy questions](docs/0.9.0/rc14/DECISIONS.md) · [Acceptance](docs/0.9.0/rc14/ACCEPTANCE.md) · [Checkpoint](docs/WORK_0.9.0.md)
 
-The first corrective series is recorded in the [current handoff](docs/WORK_0.9.0.md#current-handoff--16-december-2026-aedt). Resume at the actual dev tip. Red/green teardown, SCSI, control, readback, progress-handoff, principal surface Skip and scope witnesses are retained; the selector trace baseline exists. All seven work units remain open until their entire acceptance contracts are satisfied. W13-07 depends on all six.
+## Next action
+
+Start W14-01 with the [four first examples](docs/0.9.0/rc14/ACCEPTANCE.md#four-first-end-to-end-examples). Confirm the three grading questions before choosing production thresholds. Use explicitly synthetic cases for unsettled decisions. Demonstrate the failure, the safe alternative and the nearest prohibited action. No need to port the old scheduler to get started.
+
+## Completed preparation
+
+- [x] Preserve the [exact RC13 snapshot](https://github.com/Julesc013/disktest/tree/f57a36cc15bc15c604267685e5ee5c15dfbd0603), [independent review](docs/0.9.0/rc13/receipts/archive-f57a36cc/README.md) and [six rechecked public downloads](docs/0.9.0/rc13/receipts/archive-f57a36cc/publication.json). The failed gates remain open.
+- [x] Record the [design input](https://github.com/Julesc013/disktest/commit/d5ccaa65a865e2521782f9f62f1026c1edd9068d), [measured logging baseline](docs/0.9.0/rc14/BASELINE.md), independent range examples and 32 planned acceptance cases. These are planning outputs only.
+
+## Implementation and verification
+
+One active queue. Each item needs a commit, reproducible result and named outstanding cases before checking it off. Commit failing cases on a work branch. Keep dev recoverable. Avoid temporary old-to-new runtime bridges.
+
+- [ ] W14-01 · Agree the claim table and scope. Capture four independent traces with fake clock, target simulator and forbidden effects. Include first disagreement and negative twins. Settle Q1–Q3 before production grading. A01–A04, A09 and A17.
+- [ ] W14-02 · Build the pure session reducer, deterministic chooser, grade explanation and policy validation. Exercise changing evidence, cycle detection, deadlines, no progress, substitution and late control. A01–A04, A09, A12–A22 and A24.
+- [ ] W14-03 · Establish target discovery, policy routing, worker custody and host boundaries on fakes and disposable files. Verify disappearing targets, competing aliases, partial effects and no write after substitution. A04–A14 and A23.
+- [ ] W14-04 · Add protocol decoders and independent workload methods one at a time. Verify whole-device range accounting, retry order, local challenges, wear budgets, health changes, desired state and restoration. A02–A04 and A08–A22.
+- [ ] W14-05 · Prove eight-terminal fairness and compact storage. Compare cold start, CPU, PSS, host writes, private logs and actual target waits. Measure delayed refresh and clock advances independently before blaming udev. A21–A23, A28 and A29.
+- [ ] W14-06 · Implement drive-first intake, Quality Order, independent recording, live controls, common review and second-technician summary. Test all mode pairs, narrow displays, concurrent settings and closed pipes. A05–A07, A24–A28 and A30.
+- [ ] W14-07 · Replace the old product in one cutover. Delete superseded execution, grading and compatibility paths. Align launcher, installer, help, source, package metadata, version, CI and offline documentation. Preserve independent companion and release evidence. Verify A01–A31 including the actual interpreter and Linux matrix.
+- [ ] W14-08 · Freeze the new source, obtain independent challenge and package receipts, then authorise any field trials separately. Complete A32, actual 12-hour and 63-hour runs, controlled failures, operator and company review before [stable acceptance](docs/0.9.0/STABLE-ACCEPTANCE.md).
+
+## History
+
+[Previous queue at RC13](https://github.com/Julesc013/disktest/blob/f57a36cc15bc15c604267685e5ee5c15dfbd0603/TODO.md) · [RC13 case map](docs/0.9.0/rc13/TRACEABILITY.csv) · [Earlier register](docs/0.9.0/rc12/TRACEABILITY.csv) · [Roadmap and later work](docs/ROADMAP.md)
+
+<details>
+<summary>Frozen RC13 work-unit inventory for the historical continuity check</summary>
+
+The open units below describe the failed candidate. Do not resume them as implementation tasks. Keep the checked-in identifiers while the legacy audit reads this file.
 
 - [ ] W13-01 · One approved revision, operation definitions, typed questions, settings and policy precedence, one selector and bounded recovery. Verify T13-23, T13-24 and T13-27. Remove competing decisions after independent trace comparison.
 - [ ] W13-02 · Target-scoped setup, teardown, conditional refresh and matching live and historical proof. Verify T13-01 through T13-04 and T13-25, including the missing-wipe and reordered evidence controls.
@@ -14,21 +43,8 @@ The first corrective series is recorded in the [current handoff](docs/WORK_0.9.0
 - [ ] W13-06 · Discover managed copies, stage trusted updates, choose scope and verify lifecycle and rollback. Verify T13-16 through T13-18 in isolated user and system installations.
 - [ ] W13-07 · Reconcile all fourteen operations, exact proof, contention, crash, evidence loss, decision, performance, migration and delivery. Verify T13-19 through T13-22 and T13-28 through T13-31. Complete the [independent engineering gates](docs/0.9.0/rc5/RELEASE-READINESS.json) on frozen inputs. No field credit here.
 
-## Review and publication
-
-- [ ] Complete [verification and challenge](docs/0.9.0/rc13/ACCEPTANCE.md) for each integration. Record each requirement, retained control, original failure, new witness, affected command count, deletion, unsupported cell and first divergence. Run `python3 -B tools/check_rc13_plan.py` before moving a test. The index cannot certify behaviour.
-- [ ] After independent G1–G9 decisions and a separate publication decision, seal and verify the actual release source. Use the guarded candidate workflow. Verify G10, the prerelease flag, fresh downloads, manifests, extracted versions, stable channel and companion bytes.
-
-## After the prerelease
-
-- [ ] T13-32 · Supervised evaluation under separate per-target authority. Include ordinary HPE and affected SSD paths, paired FULL and shortened runs, SMART Long, controlled Retry, Skip, Quit, genuine faults and all unresolved orders. Use the [physical matrix](docs/PHYSICAL_QUALIFICATION_TEMPLATE.json) and record actual overlap.
-- [ ] Run separate real 12-hour and 63-hour sessions, resource checks and operator trials before unattended use. Resolve the first divergence on the same cases. Preserve the published input.
-- [ ] Obtain operator and company acceptance, qualify stable separately and complete [G11](docs/0.9.0/STABLE-ACCEPTANCE.md). Keep cross-process effect resumption out of scope until its custody and amendment proof is independently accepted.
+</details>
 
 ## RC12 execution and acceptance
 
-This section is a historical pointer for earlier release references. The [original decisions](https://github.com/Julesc013/disktest/blob/44bb5f2d2ba1742fd23b930875481821287b31f1/TODO.md#rc12-execution-and-acceptance) belong to RC12. See [the field review](docs/0.9.0/rc13/FIELD-REVIEW.md) for why its acceptance was suspended.
-
-## History and later work
-
-The [previous checklist](https://github.com/Julesc013/disktest/blob/44bb5f2d2ba1742fd23b930875481821287b31f1/TODO.md) preserves completed work and the original review scope. Carry RC10 identity, attribution, persistence, S64 screen, log memory, installation and source checks into W13-01 through W13-07. Carry RC11 paired trials into T13-32. Carry RC12 execution, coverage, reporting and recovery gaps into the matching units above. The [inherited register](docs/0.9.0/rc12/TRACEABILITY.csv) retains source IDs and dispositions. The [roadmap](docs/ROADMAP.md) tracks later support, licensing and missing sources. The historical register can be checked with `python3 -B tools/check_rc5_completion.py` in a full checkout.
+[Field findings](docs/0.9.0/rc13/FIELD-REVIEW.md) and the [superseded queue](https://github.com/Julesc013/disktest/blob/44bb5f2d2ba1742fd23b930875481821287b31f1/TODO.md#rc12-execution-and-acceptance) explain the suspended acceptance.

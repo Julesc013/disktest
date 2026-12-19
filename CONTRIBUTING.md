@@ -8,16 +8,16 @@ Use the [release checklist](TODO.md) for open work and the [development checkpoi
 
 Work on dev with focused commits. Publish an RC from its exact release/disktest-VERSION branch after candidate validation. Main is the stable publication route. Preserve published tags and asset bytes.
 
-The current runtime lives in `source/disktest/`. The engine composes the workflow. Import and test the actual module owner; do not establish a hidden monkey-patching or reexport contract. Keep the source launcher, executable pyz and managed entry on the common bootstrap. Use the authored package, installer, tests and source-identity tools together. Retain Python 3.8 coverage and record named Linux image results. [Active RC13 specification](docs/0.9.0/rc13/WORKSHOP-PLAN.md) · [Current module owners](docs/ARCHITECTURE.md#4-source-navigation) · [Regression map](docs/0.9.0/rc13/TRACEABILITY.csv)
+[RC14 starts with the workshop outcome](docs/0.9.0/rc14/README.md). The checked-in `source/disktest/` package remains the [RC13 reference](docs/0.9.0/rc13/receipts/archive-f57a36cc/README.md). Its verification failed. The old runtime and its operator guide are for simulation and comparison only. Read the [new engine and reuse rules](docs/0.9.0/rc14/ENGINE.md) before porting any code. No compatibility requirement applies to old internal APIs, flags, settings or history. Preserve archived evidence and the separate Adaptive LSBLK product.
 
-Before changing structure, locate the [current owner](docs/ARCHITECTURE.md#target-layout), the callers to retire, the affected operator data and rollback. Move one decision at a time. Preserve inherited [structural checks](docs/0.9.0/rc10/CONTINUATION-VALIDATION.md#structural-acceptance) and [operation cases](docs/0.9.0/rc12/OPERATIONS.md). Earlier plans are evidence for their own revisions.
+Name the W14 task and [acceptance IDs](docs/0.9.0/rc14/ACCEPTANCE.md) in each change. Write the expected action and forbidden effect independently. Map inherited witnesses to preserved facts or a deliberate correction. Test new behaviour in isolation on a work branch and remove old paths at cutover. Keep the [decision register](docs/0.9.0/rc14/DECISIONS.md) current. Report simulated, disposable-file, elapsed and physical results separately.
 
-Cite W13, T13 and affected predecessor IDs in each commit. Record first divergence, independently expected actions, forbidden effects, final-health source and actual completion. Use the [continuity protocol](docs/0.9.0/rc13/ACCEPTANCE.md#test-continuity) when merging or replacing tests. Record planned, simulated, real elapsed and physical results separately. Update the checkpoint at every integration.
+Check the design-only reference using `python3 -IB docs/0.9.0/rc14/cases/check_ranges.py`. The following runtime commands and test harnesses describe the existing implementation until cutover. Keep its failures visible. A green design check cannot repair the inherited narrow-screen regression.
 
 Before submitting a change:
 
 1. Reproduce the problem with the smallest relevant synthetic fixture or disposable-file test.
-2. Use the existing operation, requirement, policy, and assessment machinery. Avoid introducing a second source of execution authority.
+2. Keep one decision owner in the new implementation. Test the real public path and the smallest boundary that localises failure.
 3. Test the intended improvement and the relevant failure boundary.
 4. Update user-facing documentation when behavior or defaults change.
 5. State exactly which checks ran, which were skipped, and what remains unverified.

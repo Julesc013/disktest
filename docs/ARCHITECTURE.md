@@ -1,6 +1,6 @@
 # DiskTest architecture and maintenance guide
 
-**Current code and future changes.** Use the [RC13 implementation specification](0.9.0/rc13/WORKSHOP-PLAN.md#one-executable-procedure) for decisions, [operation contracts](0.9.0/rc13/WORKSHOP-PLAN.md#operation-contracts) for closure and [classification rules](0.9.0/rc13/WORKSHOP-PLAN.md#drive-classification-and-evidence) for the code and data boundary. This document is a source map. Prior design proposals describe their named inputs. [Design history](0.9.0/rc13/DESIGN.md) · [Field failures](0.9.0/rc13/FIELD-REVIEW.md) · [Qualification status](0.9.0/QUALIFICATION-STATUS.md)
+**Reference for the frozen RC13 runtime.** The replacement is specified in the [RC14 engine design](0.9.0/rc14/ENGINE.md) and [work queue](../TODO.md). The in-place replacement and backwards compatibility directions below are historical. Use the named implementations as sources of test cases and isolated algorithms only.
 
 This guide describes the authored [DiskTest package](../source/disktest), with [engine.py](../source/disktest/engine.py) as the workflow composition root. It uses searchable class and function names rather than line numbers, so ordinary edits do not invalidate navigation. The [diagnostics guide](DIAGNOSTICS_AND_LIMITS.md) explains what the evidence can establish; this document explains where those decisions happen and how to change them safely.
 

@@ -2,7 +2,13 @@
 
 Published release assets and validation receipts identify the exact delivered source. Historical entries describe their own revisions, not a validation of later changes.
 
-## 0.9.0-rc.13 · development
+## 0.9.0-rc.14 · planning
+
+- [Clean implementation plan](docs/0.9.0/rc14/README.md), [case matrix](docs/0.9.0/rc14/ACCEPTANCE.md) and [measured RC13 baseline](docs/0.9.0/rc14/BASELINE.md). Runtime behaviour and version remain unchanged.
+
+## 0.9.0-rc.13 · archived evaluation
+
+**Failed qualification.** The [prerelease](https://github.com/Julesc013/disktest/releases/tag/v0.9.0-rc.13) preserves f57a36cc. Use only for simulation and historical comparison. Known limitations include a SCSI hold before full read and a narrow progress regression. [Review and download checks](docs/0.9.0/rc13/receipts/archive-f57a36cc/README.md) document the scope. No passing validation asset or stable approval.
 
 - Check intake and partition refresh reports before another read can replace them. Preserve bound rejections at admission and stop on a competing firmware task.
 - Suspend RC12 acceptance. In a simulation, adverse evidence in the first final health report could disappear from the decision. Both FAST and FULL were affected.

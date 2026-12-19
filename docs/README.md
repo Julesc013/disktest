@@ -1,5 +1,7 @@
 # DiskTest guides
 
+**RC14 is in planning.** Start with the [active queue](../TODO.md). The guides below describe the existing runtime. [RC13 failed qualification](0.9.0/rc13/receipts/archive-f57a36cc/README.md) and is retained for simulation and comparison only.
+
 Start with [Try DiskTest](QUICKSTART.md) for a demonstration on a fictional drive. A real test can erase data. Use the instructions shipped with the version you run.
 
 ## Using DiskTest
@@ -23,7 +25,7 @@ Start with [Try DiskTest](QUICKSTART.md) for a demonstration on a fictional driv
 | --- | --- |
 | How do I build and test a change? | [Contributing](../CONTRIBUTING.md) and [source map](ARCHITECTURE.md) |
 | Which release work remains? | [Current checklist](../TODO.md) and [qualification status](0.9.0/QUALIFICATION-STATUS.md) |
-| Which behavior is required? | [RC13 implementation specification](0.9.0/rc13/WORKSHOP-PLAN.md) · [Current surface controls](SURFACE.md) |
+| Which behavior is required? | [RC14 design](0.9.0/rc14/README.md) · [Intended procedure](0.9.0/rc14/PROCEDURE.md) · [Archived controls](SURFACE.md) |
 | How do I preserve older cases? | [Test map](0.9.0/rc13/TRACEABILITY.csv) · [Evidence protocol](0.9.0/rc13/ACCEPTANCE.md) · [Field findings](0.9.0/rc13/FIELD-REVIEW.md) |
 | Where did the last verified change land? | [Development checkpoint](WORK_0.9.0.md) |
 | What counts as a supported release? | [Roadmap](ROADMAP.md), [physical qualification](PHYSICAL_QUALIFICATION.md) and [stable acceptance](0.9.0/STABLE-ACCEPTANCE.md) |

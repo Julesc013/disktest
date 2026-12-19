@@ -1,6 +1,12 @@
 # DiskTest 0.9.0 candidate qualification status
 
-**Active engineering status.** Follow the [RC13 specification](rc13/WORKSHOP-PLAN.md) and [release queue](../../TODO.md). The [cleanup proof challenge](rc13/ACCEPTANCE.md#cleanup-proof-challenge) remains open even though the focused tests passed. [Traceability](rc13/TRACEABILITY.csv) is an index only. The numbered entries below are dated evidence. No earlier approval or plan closes an RC13 case.
+## RC14 planning · 19 December 2026 AEDT
+
+[Design](rc14/README.md) · [Queue](../../TODO.md) · [Acceptance cases](rc14/ACCEPTANCE.md). No new runtime or qualification evidence exists for RC14. The entries below record earlier decisions at their dates.
+
+## RC13 archived evaluation · 19 December 2026 AEDT
+
+[Unmodified prerelease](https://github.com/Julesc013/disktest/releases/tag/v0.9.0-rc.13) at f57a36cc. [Candidate CI](https://github.com/Julesc013/disktest/actions/runs/50456687061) failed. The [independent archive review](rc13/receipts/archive-f57a36cc/README.md) accepted only simulation and comparison. Six public files matched. No passing validation receipt or unattended use approval exists. All nine normal software gates remain open. RC12 acceptance remains suspended.
 
 ## RC12 field evaluation · 16 December 2026 AEDT
 

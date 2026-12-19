@@ -1,5 +1,7 @@
 # One DiskTest procedure · RC13 engineering decision
 
+**Historical input.** The [RC13 archive](receipts/archive-f57a36cc/README.md) failed qualification. These instructions and dates describe development before the archive. Follow the [RC14 plan](../rc14/README.md) for current work.
+
 **Use the [implementation specification](WORKSHOP-PLAN.md) for new work.** The [queue](../../../TODO.md) tracks integration and the [checkpoint](../../WORK_0.9.0.md) gives the first failing fixture. Use the [test map](TRACEABILITY.csv) and [verification protocol](ACCEPTANCE.md) together. RC12 acceptance is suspended. RC13 is unreleased.
 
 [Eight field orders](FIELD-REVIEW.md) · [Controller design history](DESIGN.md) · [Cleanup proof findings](ACCEPTANCE.md#cleanup-proof-challenge)

@@ -1,8 +1,6 @@
 # DiskTest roadmap
 
-**RC13 development.** Follow the [implementation specification](0.9.0/rc13/WORKSHOP-PLAN.md), [active queue](../TODO.md) and [test continuity protocol](0.9.0/rc13/ACCEPTANCE.md#test-continuity). RC12 acceptance is suspended.
-
-DiskTest has one Linux application and one adaptive procedure, delivered as complete source, single-file Python archive and a managed command, with ordinary Python packaging for development. The goal is an auditable, workshop-ready foundation rather than an expanding series of unrelated rewrites. [Current qualification](0.9.0/QUALIFICATION-STATUS.md) · [Support envelope](SUPPORT_MATRIX.md) · [Working checklist](../TODO.md).
+**RC14 starts from a clean implementation.** Use the [active queue](../TODO.md), [procedure](0.9.0/rc14/PROCEDURE.md), [engine](0.9.0/rc14/ENGINE.md), [acceptance cases](0.9.0/rc14/ACCEPTANCE.md) and [qualification status](0.9.0/QUALIFICATION-STATUS.md). The existing runtime is the failed RC13 reference. Preserve one Linux application, portable distribution and optional managed installation.
 
 ## Release progression
 
@@ -16,21 +14,20 @@ DiskTest has one Linux application and one adaptive procedure, delivered as comp
 | 0.9 RC10 — published | [Verified release](0.9.0/rc10/receipts/publication-4b18af7/README.md) with the [unified procedure](0.9.0/rc10/README.md) and durable job history. |
 | 0.9 RC11 — workshop acceptance failed | [Verified release](0.9.0/rc11/receipts/publication-0af9947/README.md) with [surface choices and grades](SURFACE.md), guarded cycle controls and linked fresh attempts. |
 | 0.9 RC12 — published, acceptance suspended | [Field review](0.9.0/rc13/FIELD-REVIEW.md) records eight decisions without qualification. Preserve the released bytes and earlier false PASS witnesses. |
-| 0.9 RC13 — development | [Replace the controller in place](0.9.0/rc13/WORKSHOP-PLAN.md). Reconcile cleanup, separate SCSI evidence, restore predictable controls, keep progress visible and verify installation selection. Independent software gates precede a supervised candidate. |
+| 0.9 RC13 — failed archive | [Historical prerelease](0.9.0/rc13/receipts/archive-f57a36cc/README.md) for simulation and comparison only. |
+| 0.9 RC14 — design | [Clean core](0.9.0/rc14/README.md), useful automatic recovery, exact range proof, common review, bounded diagnostics and deliberate cutover. |
 | Field evaluation | Use the actual published candidate on named authorized expendable media and record unexpected behavior, permitted scope, results and usability. Feed reproducible findings into the next candidate or stable work. |
 | 0.9 stable | Complete applicable hardware, operator, company, design and 1.0-readiness acceptance (G11); distinct stable build, migration and exact-source qualification. Freeze the supported public contract. |
-| 1.0 | Consolidate fixes from practical use, independently qualify its actual source/package; preserve the RC9 default-off optional recording and explicit saved choices. Linux-first scope continues. |
+| 1.0 | Consolidate fixes from practical use, independently qualify its actual source/package; review recording defaults and the new saved settings contract. Linux-first scope continues. |
 | Later major versions | Consider native non-Linux storage backends, additional adapters and delivery packaging only with independent effect, identity, ownership and lifecycle evidence. |
 
 Historical planning/failed attempts remain in the [RC5 dossier](0.9.0/rc5/README.md). RC7–RC9 publications remain frozen. RC9 failed workshop acceptance; RC10 corrective planning supersedes it. Do not promote stable until actual applicable field/operator and stable acceptance are established. Physical acceptance remains separate from prerelease publication. Each new candidate still requires its own applicable software and delivery evidence. The [stable protocol](0.9.0/STABLE-ACCEPTANCE.md) defines the mandatory external gate. A synthetic PASS, userspace image or full automated suite is not a physical acceptance or a guarantee of no future defects.
 
-## Incremental architecture work
+## RC14 integration strategy
 
-**RC13.** Replace competing scheduling, cleanup, diagnostic and presentation decisions in place. Keep the [architecture map](ARCHITECTURE.md#target-layout), existing proof boundaries and independent product sources. Use the [seven units](0.9.0/rc13/WORKSHOP-PLAN.md#first-development-session) and require T13-01 through T13-31 before a supervised candidate. This is the software threshold. The actual field decision follows delivery.
+Use the [acceptance examples](0.9.0/rc14/ACCEPTANCE.md) to establish the new contract before porting algorithms. Exercise independent alternatives, negative controls and interruptions against a simulated clock. Then qualify real utilities on disposable files. Adopt old code only after it meets a new, narrow interface without importing the old controller. Retire displaced code in the integrated replacement.
 
-**Next field iteration.** Start with T13-32. Redesign a backend only when named evidence shows a support gap. First reproduce the new failure on the same source and matched controls. Require measured improvement with no hidden lost cases. Consider a clean restart only if the [same independent traces](0.9.0/rc13/DESIGN.md#when-to-abandon-this-implementation) demonstrate that existing boundaries cannot support the required proof. Defer new effects, automated cross-process mutation and additional operating systems.
-
-**Before stable.** Require separate elapsed endurance, named bench, unassisted operator and company acceptance, prior settings and history compatibility, installation and rollback, and the exact stable-source release checks. Stabilise Linux contracts before adding new platforms.
+Earlier command-line, preference and history compatibility are outside the new contract. Preserve historical material for inspection. Keep the companion independent. The [workshop design](0.9.0/rc14/WORKSHOP.md) controls new defaults and the [decision register](0.9.0/rc14/DECISIONS.md) records open policy. Before stable, independently verify the exact package, operator tasks, actual hardware, elapsed sessions and intended deployment.
 
 ## First practical qualification
 
@@ -54,7 +51,7 @@ The software is decomposed into explicit source owners. Investigate unfinished r
 
 | Work | Trigger and acceptance |
 | --- | --- |
-| Real I/O performance and backend selection | Same authorized effect/range on named drives and HBAs, measured throughput/CPU/RSS, verified persistence and result parity. Do not change the HDD full-zero/default read strategy or introduce fio-first HDD reads from synthetic timing alone. |
+| Real I/O performance and backend selection | Same authorized effect/range on named drives and HBAs, measured throughput/CPU/RSS, verified persistence and result parity. Compare the approved profile on the same hardware before changing native backend preference. |
 | Long-run evidence resource cost | Measure multi-hour recording, synchronization and retained observation memory on actual workload; retain complete requested evidence. The bounded stress harness is not constant-memory proof. |
 | Concrete parsing/capability and procedure defects | Capture source/units/unknown/conflicting cases, regression and affected physical controls; no brand-wide success exception or new authority. |
 | Architecture, startup and interaction | Profile actual avoidable work, maintain acyclic shared ownership, preserve exact observations/commands, improve only when measured. Apply fixed performance budgets and rerun affected screens. |
@@ -68,7 +65,7 @@ The software is decomposed into explicit source owners. Investigate unfinished r
 | Capability | Required review before enabling |
 | --- | --- |
 | Native DEB/RPM, external repositories or PyPI distribution | Equivalent source and dependency/ownership/actual install-upgrade-rollback-remove lifecycle. Four existing formats remain sufficient. |
-| New native read/write, discard or comparison backends | Independently verified exact range/effect/coverage, partial failure, persistence and custody. Retain existing approved dd/fio/blkdiscard contracts and opt-in final discard. |
+| New native read/write, discard or comparison backends | Independently verified exact range/effect/coverage, partial failure, persistence and custody. Use the reviewed method and scope. RC14 proposes optional final discard selected by default only on eligible SSD plans with explicit approval. |
 | SCSI unusual-format surface I/O and full PI | Verified host/controller/protocol geometry, protection-tag and completion semantics; no conversion or automatic protection changes in ordinary procedure. |
 | Extended security/encryption state/configuration | Authoritative observations and representative examples; no inferred keys, change or unlock. |
 | Segmented reads and global resource scheduler | Proven nonoverlap, bounded contention, lease/custody, cancellation and practical performance; preserve independent target and controller ownership. |

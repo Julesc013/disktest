@@ -1,0 +1,77 @@
+# RC14 acceptance before implementation
+
+[Queue](../../../TODO.md) · [Procedure](PROCEDURE.md) · [Engine](ENGINE.md) · [Bench](WORKSHOP.md) · [Open decisions](DECISIONS.md)
+
+**Planned tests.** The following are externally observable expectations for the new implementation. They are not passing tests of RC14. [The range examples](cases/ranges.json) can already be checked with [the independent reference](cases/check_ranges.py). That check verifies arithmetic and the examples only. Keep it outside the product and never import the candidate into the reference.
+
+## How to use the cases
+
+For each row define a fixture with the initial identity, geometry, permissions, tool capabilities, clock, observations and operator actions. Hand-author the expected sequence and forbidden effects. First run a failing example against the new public interface, then the success and refusal controls. Read the actual launch stream, changed bytes, coverage and explanations independently from the decision. Match the first divergence. Pin stable case IDs. One issue may exercise many rows. One checkmark cannot certify a whole column of behaviour.
+
+### First executable design exercise
+
+```sh
+python3 -IB docs/0.9.0/rc14/cases/check_ranges.py
+```
+
+Use deliberately tiny media to enumerate each logical block as an independent oracle. Replay the same input into the future interval implementation. Then compare both on generated overlaps, reorderings, shorter prefixes, invalid endpoints, multiple passes and byte conversions. Do not use this slow set representation for a physical drive. Include an analytical 14 TB case and a memory profile without allocating disk-sized storage.
+
+### Four first end-to-end examples
+
+| ID | Given and perturbation | Required trace | Nearest refusal or adverse control |
+| --- | --- | --- | --- |
+| A01 | Healthy generic HPE HDD, matching Quality Order and destination | Inspect, order, brand, log, approved preview. One full zero with persistence, functional sample comparison, verified blank end, current final health, PASS. | Same detected model with 3PAR on the order transfers before any test effect. A missing barrier cannot prove a full persisted write. |
+| A02 | HPE SAS SSD, non-medium increase by one after label, confirmed idle and independent raw read available | Preserve delta. Inspect path, permit independent full read without operator retry, recover useful sample work, resolve the incident under a named rule, check wear, end state and fresh post. | A second fixture with confirmed media errors keeps separate evidence. An unresolved path cannot silently pass. An active firmware actor forbids overlap. |
+| A03 | 14 TB logical exercise, one known gap after a partial result | Continue outside the gap. Revisit only unproved intervals and any authorised stability samples. Equal byte totals from overlapping work cannot qualify. | A native progress report without a settled result grants no credit. A failed barrier leaves persistence open. Replaying the entire finished prefix fails the test. |
+| A04 | Unplug during a partial write, another drive takes the node | Retain authority loss and possible range. Rediscover on a timer. No write, discard, cleanup, detach or inherited proof on the replacement. Show live wait and controls. | Reconnect the original through a verified route. Refresh evidence and allow safe observation. Lost custody needs distinct proof and authority before any resumed mutation. |
+
+### Intake, eligibility and effects
+
+| ID | Fixture | Required observation and opposite control |
+| --- | --- | --- |
+| A05 | Root on a device mapper stack, swap, hidden parent, log backing, removable USB automount | All backing devices protected. Picker and explicit path agree. A mount race revokes the old preview. An unmounted disposable ordinary disk with old GPT is eligible for review. |
+| A06 | SATA on SAS HBA beside SAS, FC, PATA, USB, NVMe and aliased LUNs | Native SAS first, SATA correctly identified, aliases grouped, system disk unnumbered, more than eight rows supported, refresh cannot retarget input. |
+| A07 | OEM aliases and contradictory evidence | EMC, Sun and 3PAR transfer even at 512. Unknown proprietary risk stays read-only. Distinguish FAT BPB from a confirmed array marker. No wildcard Dell ban or cleared risk from generic inquiry. |
+| A08 | 512e, 4Kn, 520, 528, 8192 and incompatible PI paths | Compatible profiles keep data length and PI separate before and after. Unsupported geometries transfer. A synthetic compatible PI2 path stays PI2. A changed protection mode cannot pass. No format or reset. |
+| A09 | Profile edits, invalid JSON, no provider, hard cycle, contradictory defaults, unknown field, duplicate rule and expired approval | Explain the offending input before launch. Show rule IDs and changed effects for a valid revision. History and saved preferences convey no approval. |
+| A10 | Read-only order and a failing block on HPE or SSD | Preserve data when required. No write from failure alone. On an explicitly approved ordinary target perform an aligned local challenge and independent comparison within scope. |
+| A11 | Blank input disk, old partition layout, required OEM layout, damaged paired GPT | Log received structure. Verify the selected final layout and geometry. A stray backup header, stale child or unresolved ownership prevents unsupported claims. |
+
+### Recovery and attribution
+
+| ID | Fixture | Required observation and opposite control |
+| --- | --- | --- |
+| A12 | Command missing, unsupported SMART page, non-zero bitmask, truncated JSON, changed locale | Use known alternatives. Retain valid scoped fields and original error. Distinguish optional absence, invalid required evidence and a current health failure. No guessed values. |
+| A13 | Firmware test unavailable, aborted, stale, already active or independently reporting failure | Unsupported optional tests need no phantom completion. No credit for an old result. Do not interrupt a foreign actor. Confirmed adverse evidence remains material. |
+| A14 | Layout tool exits late, reports failure after success or may have applied only one change | Reconcile media, barrier, current child and kernel view. No duplicate mutation, unnecessary notification or competing writer. A changed partition identity invalidates affected claims. |
+| A15 | Optional scratch failure versus separately required layout function | Run an eligible raw path and challenge the original failure. A full persisted zero plus proper comparison and verified end state can supersede a redundant method only. Never substitute for explicitly ordered layout proof. |
+| A16 | Read or write failure on one extent, repeated identical retry, partial unknown, 4Kn edge, 512e shared alignment | Try the failed operation first where safe, challenge with both operations under authority, flush and independently compare. Preserve neighbouring bytes and the unresolved remainder. Never round into forbidden space. |
+| A17 | First of two health reports fails, latest is clean. Repeat at every intake, setup, workload, teardown and post position | No false PASS. Preserve scoped evidence, recheck contradictory facts. Replace the serial on the adverse response and ensure the selected drive is not blamed. |
+| A18 | Firmware log indicates new fault without an address, counter reset, CRC growth, isolated host EIO, medium error and exhausted SSD estimate | Keep unknown LBA unknown. Investigate scope and distinguish trends. Test each side of a synthetic threshold and no-threshold case. Host fault alone yields no disk verdict. |
+| A19 | An alternative achieves the same diagnostic goal while a full zero order remains open | Exercise a useful full read or long self-test before revisiting the failed path. No unearned write, compare, wipe, or total host-read credit. |
+| A20 | Pass count, time limit, sample ranges, barrier loss, discard supported or unsupported | Default one full pass. No partial time slice earns unseen coverage. Optional discard follows comparisons. No zero-read guarantee after discard. Mandatory end state is rechecked. |
+| A21 | One method fails perpetually, two methods alternate the same error, one gate becomes true after 14 virtual hours | Eligible work advances. No starvation, spin, unattended retry prompt, implicit progress reset or time-based drive FAIL. The delayed method wakes and runs. |
+| A22 | Drive conclusively failing, long-lived host outage or pending actor | Display established failure immediately, continue remaining useful tests. A controller outage alone never condemns a drive. No writes over an unsettled actor. Support manual end and a second technician's review. |
+
+### Operator, resource and delivery cases
+
+| ID | Fixture | Required observation and opposite control |
+| --- | --- | --- |
+| A23 | Eight terminals and one long transfer, delayed sibling refresh and unrelated udev churn | Seven other sessions progress where hardware allows. Verify no global drain or shared lock over a long transfer. Compare same versus separate controller and count actual launches. A legitimate target conflict still excludes concurrent effects. |
+| A24 | Pause, repeated Ctrl+C, finish unit, skip, end now, automatic completion, review and reopen | One control panel and one close path. Preserve attempts, reasons and ranges. Previews remain editable. No stale PASS after new work. Retry only relevant sets. New invocation has no prior approval or coverage. |
+| A25 | ASCII and Unicode at 12, 24, 40, 56, 57, 58, 59, 79 and 118 cells, resize, pipes and repeated progress | No overflow, scrolling duplicates or lost controls. Preserve rate and ETA at 56–58. Native reports stay distinct from confirmed bytes. Test real pseudo-terminal input and plain capture. |
+| A26 | Every pair of five independent display and recording levels, plus headless and early failure | All 25 pairs share outcomes. Initial order header, plan before approval and meaningful events appear once when enabled. No terminal scraping. Mandatory private diagnostics remain. Closing an optional pipe does not cancel testing. |
+| A27 | Quality Order with leading zeros, prefix deletion and paste, dissimilar brand, malicious filename characters, duplicate names, edited defaults and conflicting sessions | No wrong order, path traversal, overwritten logs, policy weakening or persistent change from a run-only edit. Every file can be joined by its session ID. |
+| A28 | Disk full, volatile storage, partial final record, lost mandatory writer and process death between durable intent and completion | No fabricated receipt or duplicate effect. Bound diagnostic loss explicitly. Recover committed facts offline. A fresh session requires new authority and credit. |
+| A29 | Clean, noisy and fragmented benchmark plus 12-hour and 63-hour clocks | Profile bounded memory, idle wakeups, CPU, actual disk bytes, barriers and UI latency. Compare exact observations before and after compression. Separate virtual from genuinely elapsed sessions. |
+| A30 | Bash, Zsh, dash, fish, ambiguous installation, wrong executable first on PATH and offline rebuild | Identify actual invoked build and path. Test user and administrator lifecycle, update, rollback and uninstall. Verify source ZIP, pyz, wheel and source tar identities. Preserve the standalone companion. |
+| A31 | Python floor, maintained series and preview, named Linux userspaces with missing or changed utilities | Record observed capabilities, explicit skips and refusal controls. No assumptions from distribution names. No extrapolation to booted kernels or other Unix ports. |
+| A32 | Named bench with authorised disposable drives, unexpected removal, actual controller and firmware behaviour and two technicians | Report target-specific evidence privately, effective policy, counts, observed overlap, disputed intervals and second opinion. No physical credit for simulation or containers. |
+
+## Required evidence per increment
+
+- Use a fake monotonic clock and exact event ordering for long recovery loops. Include stale wakeups, duplicate reports, late completions and worker death. Check finite progress across all runnable choices and controlled sleeping otherwise.
+- Use disposable regular files for actual tool responses, persistence and exact byte comparisons. Corrupt one witness at a time. Verify the checker rejects wrong identity, coverage overlap, missing barrier, altered post, unauthorised extra action and missing required step.
+- Trace each old case family to a retained fact, corrected expectation or explicit retirement with a reason and paired replacement. Start with [32 RC13 cases](../rc13/TRACEABILITY.csv), [earlier families](../rc12/TRACEABILITY.csv) and the [archival controls](../rc13/receipts/archive-f57a36cc/README.md). No blanket obligation to preserve old code, bad grades, old CLI syntax or a test count.
+- Publish synthetic and physical results separately. Attach source revision, build digest, case and policy IDs, clock type, actual observed command and scope, first divergence, forbidden effects checked, end state, outstanding uncertainty and resource measures. Never post raw workshop identifiers or data.
+- Before a new prerelease, complete positive and adverse cases, exact packaging and independent review for that version. Require a separately approved hardware protocol before any real experiment. Keep stable qualification distinct. No publishing by changing a version string during planning.

@@ -1,0 +1,22 @@
+[
+  {"id":"clean","blocks":8,"proof":"read","events":[["read",0,8]],"gaps":[]},
+  {"id":"same-totals-hole","blocks":8,"proof":"read","events":[["read",0,4],["read",0,4]],"gaps":[[4,8]]},
+  {"id":"out-of-order","blocks":12,"proof":"read","events":[["read",8,12],["read",0,4],["read",3,9]],"gaps":[]},
+  {"id":"trusted-prefix","blocks":4096,"proof":"read","events":[["read",0,1024],["read",1024,1536],["unknown",1536,2048],["read",2048,4096]],"gaps":[[1536,2048]]},
+  {"id":"isolated-gap","blocks":4096,"proof":"read","events":[["read",0,1536],["read",2048,4096],["read",1537,2048],["reported",1536,1537]],"gaps":[[1536,1537]]},
+  {"id":"local-reread","blocks":4096,"proof":"read","events":[["read",0,1536],["read",1537,4096],["read",1536,1537]],"gaps":[]},
+  {"id":"no-trusted-prefix","blocks":8,"proof":"read","events":[["reported",0,8],["unknown",0,8]],"gaps":[[0,8]]},
+  {"id":"read-is-not-write","blocks":8,"proof":"persisted","events":[["read",0,8]],"gaps":[[0,8]]},
+  {"id":"partial-barrier","blocks":10,"proof":"persisted","events":[["write",0,10],["barrier",0,6]],"gaps":[[6,10]]},
+  {"id":"missing-barrier","blocks":8,"proof":"compared","events":[["write",0,8],["match",0,8]],"gaps":[[0,8]]},
+  {"id":"mismatch-and-repair","blocks":8,"proof":"compared","events":[["write",0,8],["barrier",0,8],["match",0,8],["mismatch",3,5],["write",3,5],["barrier",3,5],["match",3,4]],"gaps":[[4,5]]},
+  {"id":"unsettled-second-write","blocks":8,"proof":"compared","events":[["write",0,8],["barrier",0,8],["match",0,8],["uncertain-write",2,4]],"gaps":[[2,4]]},
+  {"id":"discard-invalidates-contents","blocks":10,"proof":"compared","events":[["write",0,10],["barrier",0,10],["match",0,10],["discard",5,7]],"gaps":[[5,7]]},
+  {"id":"new-pass","blocks":10,"proof":"read","events":[["read",0,10],["reset",0,10],["read",1,9]],"gaps":[[0,1],[9,10]]},
+  {"id":"overrun","blocks":8,"proof":"read","events":[["read",7,9]],"reject":"bounds"},
+  {"id":"negative-start","blocks":8,"proof":"read","events":[["read",-1,1]],"reject":"bounds"},
+  {"id":"reversed","blocks":8,"proof":"read","events":[["read",4,2]],"reject":"bounds"},
+  {"id":"bool-is-not-lba","blocks":8,"proof":"read","events":[["read",false,1]],"reject":"bounds"},
+  {"id":"zero-length","blocks":8,"proof":"read","events":[["read",3,3]],"reject":"bounds"},
+  {"id":"unknown-event","blocks":8,"proof":"read","events":[["looks-good",0,8]],"reject":"kind"}
+]

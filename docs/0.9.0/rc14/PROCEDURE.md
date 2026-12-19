@@ -1,0 +1,76 @@
+# RC14 procedure and qualification contract
+
+[Start](README.md) · [Engine](ENGINE.md) · [Open decisions](DECISIONS.md)
+
+This is the design for the rewrite. **Workshop direction** records the requested behaviour. **Proposed** marks an engineering choice or conservative interim rule. A pending policy cannot grant new authority. The acceptance cases use artificial devices and explicit test-only values.
+
+## What a result certifies
+
+**Workshop direction.** One PASS means the drive demonstrated the applicable functions and media reliability checks and meets a verified destination profile in a condition suitable for ordinary array initialisation. Distinguish conformance to a known profile from a witnessed insertion in a particular array. If actual array initialisation is mandatory and unavailable here, arrange transfer during intake. Do not claim to have performed it. Neither lifetime reliability, data sanitisation nor original factory contents follow from a PASS.
+
+| Operator sees | Exact meaning | Next action |
+| --- | --- | --- |
+| STOP before admission | Local qualification is prohibited or no approved path can deliver a required result or end state. No drive grade. | Record facts, specific constraint and destination. Collect permitted information only. |
+| Running, recovering, waiting for device or paused | Live session. Show what changed, what is waiting, current evidence, what can run next and when. | Continue automatically when possible. Preserve the same target and session. |
+| PASS | All mandatory claims are satisfied, every material incident resolved, custody settled, final state and fresh final health verified. | Cease work. Keep the result accessible. No routine retry. |
+| FAIL | The named policy rejects the target on attributable evidence. | Show the reason and attempted counts immediately. Continue useful authorised work and challenges unless ending. Preserve evidence for a second technician. |
+| Ended by operator or execution interrupted, with insufficient evidence | Administrative fact about the run. A missing drive, dead controller, failed logger or software bug alone supports neither drive verdict. | Record exact remaining work and why. Keep retry choices available while open. Close only on explicit exit or actual process loss. |
+
+There are two drive verdicts. There is no HOLD, BLOCKED, FAST, SIMPLE, provisional PASS, or late STOP. Do not turn an ordinary recoverable condition into a third verdict under a new name. Before an explicit end, manual intervention is unnecessary for all recovery covered by the approved plan. A permanent physical disconnect cannot produce a reliable grade on a healthy drive. An implementation error gets an incident ID and a regression witness, never a media-failure code.
+
+## One normal journey
+
+1. **Start and select.** Start private diagnostics on verified host storage. List eligible physical devices and approved inventory-only choices. Bind the selected target. Collect identity, current usage, layout, access path, health, capacity, logical and physical geometry, protection configuration, security state and capabilities without changing configuration. The list is advisory.
+2. **Confirm the order.** Show the identity and health summary first. Take the Quality Order and its stated brand separately. Resolve classification from all observations and applicable policy. Unknown is different from false. A prior approval, remembered name or model match alone cannot select a drive.
+3. **Admit and preview.** Determine whether mandatory claims and the desired end state each have an authorised, technically available path. Check destination-specific combinations for conflicts. Display exact limits, fallback methods, affected regions, destructive effects, conditional remediation, postconditions, unresolved uncertainties and policy revision. Open the selected operator file before printing the plan. Require deliberate Start for the reviewed effects. A configuration change recomputes and re-presents the plan. No universal confirmation loop for individual retries.
+4. **Establish baseline.** Revalidate the selected physical device and freshness at dispatch. Capture comparable counters, firmware activity and initial layout before any mutation. Refresh any aged intake observation. Negotiate an alternative health representation where necessary. An optional page is not a prerequisite for unrelated work.
+5. **Exercise.** Attempt useful firmware, layout, sample and surface methods. Select runnable work by actual dependencies, not the position in a list. A known target failure increases the need for attribution and diagnostic challenge. Preserve every unaffected range. Do not let an optional investigation starve the principal workload.
+6. **Revisit.** Return to deferred work, diagnose local holes and health changes, identify equivalent evidence and report exhausted methods explicitly. Prioritise cheap independent checks before another long attempt. Before a destructive end operation collect evidence it could invalidate or hide. Give the operator a useful interruption screen at any time.
+7. **Reconcile and finish.** Settle actors, verify persistence, undo temporary structures and confirm final state. Attempt outstanding authorised cleanup on failed drives when safe. Obtain final health after the last material operation. Compare every applicable delta, include contrary evidence, make one decision, save its basis and present a common review. Reopening work creates a linked revision and invalidates affected closing facts. Closing the process makes subsequent testing a fresh session.
+
+## Profiles and effects
+
+| Intake result | Default plan for the rewrite | Boundaries |
+| --- | --- | --- |
+| Ordinary HDD including HP/HPE | One complete logical zero write with persistence, verified sample I/O and final checks. Optional full comparison and additional passes. | HP/HPE no longer implies read-only or default full read. A full zero order remains a full zero order. Plan non-zero samples before the last zero or restore those ranges afterwards. |
+| Ordinary SSD including HP/HPE | One complete logical read, bounded write and independent readback samples, wear review and optional final discard proposed on by default when supported. | Prefer the read before destructive work so the original readable surface is examined. Show the exact authorised sample ranges, possible fault writes and discard separately. No default full SSD zero. |
+| Explicit preservation or non-destructive task | Only methods that respect the instruction. | A write, sample, metadata change or discard requires separate authority. If the order cannot qualify under this constraint, say so at intake. |
+| EMC, Sun or 3PAR signalled by the order, reported identity or applicable part rule | STOP and transfer for array testing even at 512 or 4096 bytes. | Policy applies until deliberately revised. Distinguish HP/HPE from 3PAR. Keep ambiguous Dell EMC labelling, OEM aliases and additional brands under explicit rules. A generic detected maker never cancels an order restriction. |
+| Known or credibly suspected protected array ownership, DACstore or unresolved proprietary structure | STOP and transfer. Keep the information path read-only. | Preserve the whole target. Neither absence of a recognised signature nor an ordinary partition layout proves a protected region absent. No ownership clearing, raw cloning or guessed offset. |
+| Unsupported geometry, incompatible PI path, missing provable identity, locked or reserved drive, unapproved virtual or shared target | Collect only appropriate observations. STOP before local qualification if required access or restoration is unavailable. | Preserve the received low-level configuration. No low-level format, sector conversion, PI changes, firmware flashing, security resets or reservation clearing. |
+| Eligible 512 or 4096 byte logical media including 512e | Use a validated route for the actual protocol, alignment, capacity and active integrity configuration. | Other lengths need independent method proof and policy before enabling. A factor of 512, disk brand or existence of an sg node proves nothing about this path. |
+
+**Proposed.** Offer destructive defaults only in the preview on an admitted drive. Final SSD discard runs once after required reads, comparisons and diagnosis, if explicitly included, supported and not in conflict with the end state. An unsupported optional discard has no effect on qualification when the required state is verified separately. An uncertain partial discard triggers observation and reconciliation. Never infer zero content, erase assurance or read coverage from deallocation. If a mandatory end-state check is impossible after discard, omit it from the approved plan. On an unresolved failure, preserve useful evidence for a second technician.
+
+Read-only access to a restricted disk for inventory is not a local test. A future approved metadata handler needs an identified family and revision, authoritative region and ownership semantics, exact scope, test fixtures and independent verification on the intended controller. Adding a brand to an exception table cannot provide those capabilities.
+
+## Claims and acceptable substitutes
+
+Separate **order requirements**, **chosen methods** and **physical conclusions**. A fixed comparison or wipe requirement is never loosened because a command failed. Methods report precise facts. The policy names which combinations suffice. Once a required fact is proved, retain superseded attempts and their reasons.
+
+| Claim | Positive evidence | What cannot satisfy it |
+| --- | --- | --- |
+| Correct target | Matching current identity, capacity, path scope and session custody, checked at the effect boundary | Same device node, serial alone, matching order or a stale listing |
+| Whole-device exercise | Policy-approved full range read or settled persisted full range write. Both if individually ordered. | Byte totals with overlaps or holes, a timed sample ending early, TRIM or an unscoped firmware result |
+| Write and independent comparison | Known expected bytes, confirmed write, persistence boundary and a separate comparison over the same current ranges | Successful write exit, buffered echo, zero byte count without I/O, plain read |
+| Firmware diagnostic | Supported, attributable, completed self-test or approved alternative for that diagnostic goal | An old record, cancelled test, unrelated active test or a utility warning by itself |
+| Layout function | Where explicitly ordered, correct creation, kernel visibility, functional check and removal proved on this target | A full zero write alone cannot demonstrate successful partition creation |
+| Desired final layout | Direct current observations of applicable label locations plus reconciled kernel state and required persistence | A tool exit, a stale kernel view, empty mount list or a single signature scan |
+| Destination profile | Authoritative applicable part or generic profile, configuration and end-state observations | Inferred brand compatibility or an assumption that any array will accept blank media |
+| Health and reliability | Attributable baseline and final minimum fields, incident reconciliation, wear and trend rules, no unresolved material fault | A single SMART OK line, missing fields treated as zero or the last successful retry alone |
+
+**Proposed starting rule.** Require identity, the relevant approved whole-device exercise, approved functional sample comparison, disposition of material health incidents, destination conformance and fresh final evidence. Each explicitly ordered operation adds its own required claim. Short and long self-tests are optional by default. Use a long self-test as supplementary evidence unless the profile explicitly defines an equivalent media-assessment route. Do not claim host coverage, a wipe, PI verification or comparison from it. An early time limit cannot manufacture complete coverage. See [pending equivalence choices](DECISIONS.md).
+
+### The partition example
+
+- **Creation was only a way to test I/O.** After a settled tool failure, establish actual layout, schedule the raw path within the reviewed effects and retry the original method if still useful. A full persisted zero plus an independently checked sample, healthy post and verified blank layout can satisfy the functional and end-state goals. Explain exactly why the unused scratch path is now redundant. Do not recreate a partition solely to make the checklist green.
+- **Partition support is on the order.** A raw transfer is useful evidence but cannot fulfil that separate claim. Revisit creation with a compatible method. A demonstrated device inability can justify FAIL under policy. Inadequate host tooling is a host issue.
+- **The error indicated media damage.** Keep the incident alive even after a complete zero. Investigate the range and counter trend. A later successful command cannot retroactively make the original failure a tooling issue.
+
+### Which work still counts
+
+Record separately whether a method was inapplicable, deliberately excluded before approval, skipped by the operator, deferred automatically, attempted and failed, superseded by a named proof or completed. A required claim with no proof stays outstanding. Automatic deferral carries its wake condition. A deliberate operator skip suppresses that method until explicitly reopened. It never silently authorises a different effect. A qualifying alternative can satisfy the same claim and must be named on the result.
+
+### Failed drives
+
+Attempt every useful feasible test, including authorised local read and write challenges on an ordinary HP/HPE drive or SSD. A diagnosis never increases permissions. Continue separate work after evidence of FAIL. Show the accumulating diagnosis and remaining uncertainty. A finding can be cleared only by its own documented disproof or recovery criterion. A persistent failure or a genuine lost capability remains in the summary. Preserve low-level configuration and the actual final layout even when full restoration is impossible. Give the second technician the failing ranges, error trend, tried methods, competing path explanations and last usable evidence.

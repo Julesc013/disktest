@@ -242,3 +242,31 @@ class Controls(unittest.TestCase):
         b.expect("zero flush verify post review")
         self.assertEqual(b.spans("zero"), [(0, 32), (0, 1)])
         self.assertEqual(b.stable, bytes(32))
+
+    def test_a_repeat_pause_ack_cannot_claim_the_next_pause_on_the_same_ticket(self):
+        b, ticket = self.principal()
+        s = b.session
+        self.control(s, "interrupt")
+        first = s.control_status().actor_revision
+        self.assertTrue(s.observe_paused(ticket, first))
+        self.control(s, "resume")
+        self.assertTrue(s.observe_resumed(ticket, s.control_status().actor_revision))
+        self.control(s, "interrupt")
+        later = s.control_status().actor_revision
+        self.assertNotEqual(first, later)
+        self.assertFalse(s.observe_paused(ticket, first))
+        self.assertEqual(s.control_status().actor.value, "pause-requested")
+        self.assertTrue(s.observe_paused(ticket, later))
+
+    def test_skip_compare_leaves_principal_useful_and_no_stale_sample(self):
+        b = Bench()
+        b.admit()
+        b.expect("baseline write flush")
+        s = b.session
+        self.assertTrue(self.control(s, "skip", "compare"))
+        b.expect("zero flush verify post review")
+        self.assertEqual(b.spans("zero"), [(0, 32)])
+        self.assertEqual(b.spans("compare"), [])
+        self.assertIsNone(s.decision().grade)
+        self.assertIn("functional sample", s.decision().missing)
+        self.assertEqual(s.surface.samples[(0, 1)], "write")

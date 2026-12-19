@@ -67,6 +67,8 @@ class EffectResolution(unittest.TestCase):
             s.preview_return(plan(returned, ORDER, RULES))
         s.resolve_effect(EffectReceipt(ticket, returned, True, Effect.ABSENT, "verified-absent"))
         new_plan = plan(returned, ORDER, RULES)
+        with self.assertRaises(PermissionError):
+            s.preview_return(replace(new_plan, surface="pattern"))
         stale = s.preview_return(new_plan)
         current = s.preview_return(new_plan)
         with self.assertRaises(PermissionError):

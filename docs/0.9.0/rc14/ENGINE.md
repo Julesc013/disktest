@@ -155,3 +155,58 @@ Audit each candidate against the commit above. Start with a failing external exa
 | Installer, build, simulation and tests | Isolated entry points, frozen artifact checks, real utility fixtures and benchmark methods | Product compatibility obligations to 0.8 or earlier candidates, simulator-generated expected answers |
 
 A port is complete only once its replacement tests pass, its obsolete path is absent and an offline maintainer can trace one choice from input to output without walking a second implementation.
+
+## Implementation order and decisions · 20 December 2026 AEDT
+
+W14-02 through W14-06 · A03, A04, A09, A14–A29. Use this section to turn the small model into the product. The earlier examples are starting points. Production obligations below are open unless demonstrated in the [offline record](https://github.com/Julesc013/disktest/blob/dev/rc14/README.md).
+
+### Fastest safe route to a defensible answer
+
+Optimise in this order. First exclude an unauthorised effect or a verdict lacking proof. Then minimise unresolved mandatory work, starvation and unattended intervention. Within those constraints prefer the action that distinguishes competing explanations quickly with the least repeat transfer, disturbance and wear. Never earn speed by reducing an order's coverage. Count elapsed time to a defensible determination independently from elapsed time to settled cleanup and review. An early FAIL can precede the latter.
+
+Use a deterministic ready scan, one owner and a single monotonic clock per session. No uncalibrated probabilities. Keep an ordered table of capabilities and effects. For each event perform these steps.
+
+1. Drain completion and stop events in sequence before admitting another effect. A stop received before dispatch suppresses it. A result already produced still needs attribution and settlement. A cancellation cannot erase it. Apply a bounded drain so a chatty pipe cannot starve keys or deadlines.
+2. Reconcile possibly live actors and invalidate only affected permissions or facts. Scope each exclusion to its target, resource, capability, region or evidence dependency. An unsettled writer excludes conflicting work, including apparently harmless layout queries that could interfere with it. Proven independent targets remain eligible.
+3. Scan every open objective. Compute blocked predicates, required evidence, earliest eligibility, write cost, relevant state version and what each method would prove. Prefer a direct current observation over a redundant notification, a targeted result over a global scan, and an existing settled witness over repeating its operation. Disallow all known no-effect repetitions until new information can change the response.
+4. Give the forward transfer a turn as soon as safe. At each checkpoint allow one due independent challenge before another forward slice. Use least recently served eligible objective then oldest due time and stable definition order. A checkpoint is a bounded opportunity to schedule, not a new subprocess per block. In the tail, walk a rotating set of unresolved extents. Do not hold a ready interval behind the first sleeping one. Preserve separate turns for health, evidence and stability even during a persistent defect.
+5. Where several compatible methods remain, rank by the mandatory dependencies unlocked, then additional evidence, lower mutation cost, locality and declared order. A permanent unsupported response retires only that route. A retry becomes useful on changed capability, proven settlement, newly available storage, a later observation window, independent path or another limited challenge. Never use up mutation allowance while queued. Reserve possible changes before dispatch.
+6. When no method is eligible, sleep until control, worker completion, relevant event or earliest absolute deadline. Recheck after wake. Suppress repeated notifications on unchanged keys. Retain a periodic read-only safety net for missed device events. Keep the internal timer for status distinct from a native probe. Suspend and resume trigger a freshness check and revalidation, never a synthetic stability interval without exposure.
+7. At every decision record what ran, why it won, why alternatives were deferred and what would wake them. A resolved objective cannot make unrelated evidence disappear. Before close perform another complete scan for omitted work, active actors, mandatory claims and stale postconditions.
+
+**Fairness test.** If K independent challenges remain continuously ready and each selected unit settles, every one receives a turn within K challenge opportunities under rotation. Measure opportunities as well as wall time. No such wall-time guarantee exists for a blocked kernel request or shared outage. Demonstrate K = 1, 2, 8, 12 and 16. Inject a permanently readable output pipe, timers firing together, a repeating unsupported method, a deliberately slow writer and an A→B→A change in diagnostic appearances without actual progress. A new event ID is never evidence of progress by itself.
+
+### Minimal data and ownership at cutover
+
+| File or responsibility | Stable input and output | Integration rule |
+| --- | --- | --- |
+| model, policy, intake | Raw facts, submitted order, settings origins and capabilities become a frozen plan with a revision, matched rule IDs, effect envelope and destination. | A plan has a content identity separate from its policy. Validate all units, types, scopes, methods, references and conditional dependencies before Start. |
+| session, surface, coverage | A controller receives one event and time, revises the active claims and issues at most one next action. | Only settlement edits the interval ledger. Keep coverage arithmetic independent of queue order. No UI scheduling or native calls. |
+| assessment | A pure evaluator consumes the plan and evidence references. It returns per-claim proof, missing reasons, unresolved incidents and any justified grade. | Extract the model's existing assessment in place when adding rules. Delete displaced decision logic. Keep test oracles external to the product. |
+| provider definitions and decoders | A method describes applicable scope, prerequisites, proof predicate, permitted effects, cost, alternatives, postconditions, invalidators and evidence schema. | Handlers parse bounded native observations. No handler grades a drive, prompts or recursively calls another procedure. |
+| host and supervision | One dispatch boundary validates target, generation, exclusive custody, plan, operation, extent and reserved cost. | Start and observe exactly one owned worker. Bind its process group, descriptor, timestamps, result and possible effects. A real transport may impose stronger guards. |
+| records, presentation and installation | Ordered immutable facts feed small indexed snapshots, optional logs, export and the installed interface. | No terminal parser, second grade calculator, cross-session authority or read-modify-write of old approvals. Delivery consumes one explicit runtime inventory. |
+
+Keep the model under rc14 until cutover. Move it once into source/disktest with the host methods and data ready. Keep run.py, install.py and one authoritative version location unless the cutover explicitly migrates every consumer. Remove the temporary model root after switching. Keep platform modules isolated so future backends supply their own identity, permissions, transfer, settlement and cleanup evidence. No cross-platform support assertion follows from portability of pure code.
+
+### Control and settlement protocol
+
+Keep desired operator action, actual worker state, drive verdict and closure state orthogonal. The action panel observes the session and sends typed requests carrying the displayed revision and active ticket. An input for a stale ticket cannot affect its successor. A stop boundary can be shortened immediately. A later choice must never silently extend the accepted boundary.
+
+| Request or event | Immediate response | Exit predicate |
+| --- | --- | --- |
+| Ctrl+C during ordinary I/O | Open one panel, suspend new launches, request pause only if the owned backend supports it. | Display running, pausing, confirmed paused, draining or uncertain according to actual evidence. Repeated interrupt refreshes the same panel. |
+| Resume | Validate current plan and ownership. Continue the same paused actor or dispatch the next pending unit when idle. | Never start another writer to simulate resumption. |
+| Finish current unit | Bind boundary to the existing unit. With no active unit go straight to reconciliation. | Keep completed prefix, pending range and final health duties. Do not start a new elective unit. |
+| Skip method | Set operator suppression for this method and revision. Settle current effects first. | Keep its claim open or list the explicit equivalent. Never automatically retry a deliberate skip. |
+| End run now | Suppress elective work, request owned stop, continue drain and account for possible changes. | Perform safe reconciliation and latest possible health. Present missing facts if an actual verdict is impossible. |
+| Reopen from review | Show delta, capture material changes and recheck the target. Retain evidence and invalidate affected closing facts. | A reopened attempt is a linked revision. It cannot inherit an out-of-scope permission or a stale PASS. |
+| Exit while quiescence is unknown | Preserve the unresolved ticket and exclusion. Explain the owner still in flight. | A live process, descendant or firmware action cannot be declared settled by UI exit. A new process must independently rule it out before conflicting effects. |
+
+Every effect goes through durable reviewed intent, rechecked admission, actual launch, possible change, observed completion, independent verification where required, durable settlement and claim evaluation. At every cut point test both a missing and a duplicate event. If absence is established, retry within the remaining approved scope. If complete, credit only the actual verified effect. If partial, record exact confirmed and possible intervals, inspect the residue and finish only missing work. If unknown, protect the affected scope and keep investigating. Process exit and device settlement are separate. A clean startup cannot assume that yesterday's job stopped.
+
+### Avoiding a second recovery engine
+
+Use the same reducer for a quick utility and a multi-hour sweep. Represent firmware tests as activities with a separate owner, even when the launch command exited. Represent wait causes by dependency IDs and deadlines. Track capability, measurement, incident and proof separately. A failure may be confirmed without granting new permissions. A completed mutation can still lack a persistence witness. A health observation can both identify a fault and fail to supply unrelated fields.
+
+Reconcile data on the medium, persisted writes, observed kernel children and user-space discovery independently. Intervene only at the stale layer. The [worker experiment](BENCH.md#process-isolation-experiment--20-december-2026-aedt) illustrates the distinction between intent and receipt. The [adjudication contract](ADJUDICATION.md) defines the inputs to investigate before changing verdicts.

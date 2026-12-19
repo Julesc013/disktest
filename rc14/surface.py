@@ -10,6 +10,9 @@ class Surface:
         self.coverage = Coverage(plan.target.blocks)
         self.proof = "written" if plan.surface == "zero" else "read"
         self.frontier = 0
+        # Never merge scheduling units merely because coverage holes touch.
+        # Insertion order is the retry rotation. Only settlement moves a unit.
+        self.deferred = {}
         self.samples = {(0, 1): "write"}
         self.incidents = {}  # exact fault span -> retry count
         self.stability = {}
@@ -19,20 +22,29 @@ class Surface:
     def gaps(self):
         return self.coverage.gaps(self.proof)
 
-    def _next_span(self):
-        gaps = self.gaps()
-        if not gaps:
-            return None
-        # A known bad region is deferred. No seek backwards until the suffix runs.
-        for start, end in gaps:
-            if end > self.frontier:
-                return max(start, self.frontier), end
-        # Adjacent incidents coalesce in coverage but need distinct challenges.
-        lo, hi = gaps[0]
-        for start, end in self.incidents:
-            if start == lo:
-                return lo, min(end, hi)
-        return lo, hi
+    def unsettled(self):
+        return self.frontier < self.whole[1] or bool(self.deferred)
+
+    def spans(self):
+        if self.frontier < self.whole[1]:
+            yield self.frontier, self.whole[1]
+        yield from self.deferred.items()
+
+    def _advance(self, span, hole):
+        """Retire the exact requested prefix, rotating disputed work to the back."""
+        lo, hi = span
+        old_end = self.deferred.pop(lo, None)
+        if old_end is None:
+            if lo != self.frontier:
+                raise ValueError("non-frontier request outside pending ranges")
+            self.frontier = hole[1] if hole else hi
+        else:
+            # A checkpoint or a narrower response can leave an untouched suffix.
+            end = hole[1] if hole else hi
+            if end < old_end:
+                self.deferred[end] = old_end
+        if hole:
+            self.deferred[hole[0]] = hole[1]
 
     def missing(self):
         if self.samples:
@@ -65,10 +77,7 @@ class Surface:
                 if method != "write":
                     return
 
-    def sweep(self):
-        span = self._next_span()
-        if span is not None:
-            return Action(self.plan.surface, "missing surface coverage", span)
+    def finish_sweep(self):
         if self.proof == "written" and self.coverage.gaps("persisted"):
             return Action("flush", "persist completed zero", self.whole)
         if self.plan.readback and not self.readback:
@@ -79,6 +88,7 @@ class Surface:
         method, span = action.method, action.span
         if method == self.plan.surface:
             lo, hi = span
+            self._advance(span, report.hole if report.result == "fault" else None)
             if report.result == "fault":
                 # The provider guarantees the exact settled prefix and the
                 # implicated interval. The suffix was never attempted.
@@ -88,10 +98,8 @@ class Surface:
                     self.incidents[report.hole] = count + 1
                     if count and report.hole not in self.stability:
                         self.samples[report.hole] = "write"
-                self.frontier = max(self.frontier, end)
                 hi = bad
             else:
-                self.frontier = max(self.frontier, hi)
                 if method == "read" and span in self.incidents and span not in self.stability:
                     self.samples[span] = "write"
             if lo < hi:

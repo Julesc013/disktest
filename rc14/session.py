@@ -118,15 +118,26 @@ class Session:
         if self.plan.surface == "zero" and media.samples:
             yield from media.sample_work()
             return
-        sweep = media.sweep()
-        if sweep:
-            if media.incidents.get(sweep.span, 0) > 1 and sweep.span in media.samples:
-                yield from media.sample_work(only=sweep.span)
+        if media.unsettled():
+            # A pending sample must settle before another local mutation.
+            if any(stage != "write" for stage in media.samples.values()):
+                yield from media.sample_work()
                 return
-            yield sweep
-            if (sweep.method == "zero" and self._key(sweep) in self.backoff
-                    and "read" not in done):
+            diagnose = False
+            for span in media.spans():
+                if media.incidents.get(span, 0) > 1 and span in media.samples:
+                    yield from media.sample_work(only=span)
+                    continue
+                action = Action(self.plan.surface, "missing surface coverage", span)
+                yield action
+                if action.method == "zero" and self._key(action) in self.backoff:
+                    diagnose = True
+            if diagnose and "read" not in done:
                 yield Action("read", "diagnose unavailable zero", media.whole)
+            return
+        closing = media.finish_sweep()
+        if closing:
+            yield closing
             return
         if self.plan.order.scratch and "clear" not in done:
             yield Action("clear", "reconcile temporary label")

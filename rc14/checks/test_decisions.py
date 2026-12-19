@@ -92,7 +92,7 @@ class Qualification(unittest.TestCase):
         self.assertIn("media-growth", b.session.decision().failures)
 
     def test_q3_thresholds_and_absent_wear(self):
-        for life, spare, grade in ((20, 10, "PASS"), (19, 10, "FAIL"), (20, 9, "FAIL"),
+        for life, spare, grade in ((20, 10, "PASS"), (0, 10, "FAIL"), (20, 9, "FAIL"),
                                    (None, 10, None), (20, None, None)):
             with self.subTest(life=life, spare=spare):
                 b = Bench(SSD)

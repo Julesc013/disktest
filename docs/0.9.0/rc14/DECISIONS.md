@@ -2,7 +2,7 @@
 
 [Start](README.md) · [Policy](PROCEDURE.md) · [Engineering queue](../../../TODO.md)
 
-**19 December 2026.** Four states keep uncertainty visible. Adopted means the project owner specified the behaviour for RC14. Proposed means test the engineering choice. Open means a materially different outcome still depends on evidence or a decision. Deferred means explicitly outside the initial implementation. None of these labels is a qualification receipt or permission to touch hardware.
+**20 December 2026 AEDT.** Four states keep uncertainty visible. Adopted means the project owner specified the behaviour for RC14. Proposed means test the engineering choice. Open means a materially different outcome still depends on evidence or a decision. Deferred means explicitly outside the initial implementation. None of these labels is a qualification receipt or permission to touch hardware.
 
 ## Decisions already made
 
@@ -17,23 +17,26 @@
 | D07 | Firmware self-tests are optional unless explicitly ordered. Separate health observations, self-test results and surface proof. | Requiring a particular SMART command as a condition of all work |
 | D08 | Quality Order first after drive inspection, then order brand, recording level, preview and deliberate start. Per-session and saved settings separated. | Log-first workflow or inferred brand as the sole policy input |
 | D09 | A second technician can review a failed drive. Preserve the original attempt and its evidence even if a later attempt succeeds. A new process starts with no approval or coverage. | Silent resume or replacing the original diagnosis with the last attempt |
+| D10 | The Long step offers Auto, Write, Read and Verify. Write means a persisted whole logical zero, with no mandatory whole readback. Verify writes a known test pattern, persists it and independently reads and compares the entire requested range. Auto retains D04. | Q1 is closed for ordinary qualification. A separate erasure service remains outside this procedure. |
+| D11 | Use the exact normalised Quality Order brand as the workshop routing key. EMC, 3PAR and SUN transfer. A Dell order and a Dell EMC maker string alone take the ordinary Dell route when otherwise eligible. | Do not search the manufacturer's name for the substring EMC. Preserve independent evidence of restricted ownership, actual conflicting product classification, unsafe use or incompatible geometry. |
+| D12 | Prefer exhaustive useful investigation within approval. Keep looking quietly through prolonged interruptions, do other work and resume automatically when the binding is continuous and the prerequisite returns. No overnight timeout verdict or automatic quit. | Silence from a helper proves neither unplug nor controller failure. Positive custody loss still suspends mutation. |
+| D13 | A failed run must stand on its own. Retest and second opinion remain available. No dependency on another technician or a second run to finish the diagnosis. Temperature is advisory by default. | Never turn a temperature rise or a host error alone into drive FAIL. |
+| D14 | An isolated recoverable incident can be accepted after demonstrated stabilisation. Continued deterioration is adverse. Track SSD endurance in percent **used** with provenance. | The exact thresholds, exposure, growth and local write limits remain trial decisions. Do not adopt the first model's invented test data. |
 
-## Decisions worth asking next
+## Remaining decisions and scope
 
-Ask with concrete cases, not abstract preference lists. The first three can change whether a drive receives PASS. They do not block simulated design work. Do not bake the provisional choices into production defaults as if the workshop had approved them.
+The first change in a normal journey is the editable Long step in the preview. On a normal HPE HDD, default Write can complete after the settled zero, separate sample proof and required closing observations. An explicit Verify requires the pattern comparison. A bare zero followed by an ordinary read cannot satisfy it. D10 does not permit skipping functional samples or independently ordered proof. Change the same order to EMC and there must be no test dispatch. See A01, A07, A09, A10, A16–A22 and A24.
 
-| ID | Decision and owner | Proposed interim behaviour and way to close |
+| ID | Owner and status | Interim engineering rule |
 | --- | --- | --- |
-| Q1 | Workshop lead. An HDD completed a persisted full zero and independently compared samples. Must it also complete a full readback? Which orders require actual verified erasure? | Keep claims distinct. Permit the stated default exercise only in a profile explicitly accepting it. A read or long self-test never satisfies an ordered write, comparison or erasure. Compare time and faults detected by paired readback trials. |
-| Q2 | Workshop lead. One reported read failure clears after rewrite. What if a new grown defect, reallocation or uncorrectable count remains? What stability window and recheck count are sufficient? | Distinguish a transient command or path error from confirmed target damage. Simulate zero growth and one new defect as opposite cases. No automatic forgiveness of new media growth without an approved rule. Do not let success on attempt 100 erase 99 failed attempts. |
-| Q3 | Workshop lead. What remaining-life threshold, spare threshold, unrecovered error rule and total local write allowance apply to each SSD family? What if endurance is unavailable? | Record vendor, units, scope and uncertainty. A missing value must never become 100% remaining. Use named test-only thresholds for simulations. Require a supported policy for real qualification where wear is mandatory. |
-| Q4 | Storage specialist. What is the exact name, array model, part family and evidence behind “BPD” or “BPB”? Which aliases including Dell EMC, Compellent, NetApp and OEM rebadges require routing? | Keep the three named transfer families. Preserve credible proprietary cases. Treat unresolved aliases as a classification question before approval. Obtain vendor references and sanitised known-positive and known-negative examples. Do not create a detector from an acronym. |
-| Q5 | Workshop lead. When is array compatibility by a verified profile sufficient, and which parts require an actual ordinary initialisation on the target array? | Require a destination rule and state explicitly which proof was obtained. Transfer up front when system-level proof is required. Establish the rules from successful and rejected parts on named controllers. |
-| Q6 | Workshop lead and engineer. After a real unplug/replug, what evidence of exclusive custody permits unattended destructive resumption? | Resume monitoring automatically. Require new destructive approval after loss of custody unless a stronger, reviewed continuity mechanism exists. Test same name, same serial, changed media, multiple aliases and a live old worker. |
-| Q7 | Site owner. Which logs require complete native bodies, how long must they be retained, and what private storage budget is available across eight jobs? | Keep mandatory material evidence. Make repetitive raw detail bounded and mark gaps. Do not delete required records. Measure 12-hour and 63-hour quiet and faulty runs before fixing size or retention defaults. |
-| Q8 | Operator lead. Which functional or layout tests must be repeated for a second opinion on a failed disk? Should optional discard be suppressed where it would erase evidence? | Attempt safe cleanup, protect remaining diagnostic evidence and disclose the actual end state. Confirm the failed-drive handoff and preserve the first record independently. |
-
-The identity of a controller bottleneck, the correct decoding of a SCSI field and the cheapest data structure are engineering investigations. Do not ask an operator to guess them. Use the measurements and discriminating controls below.
+| Q1 | **Closed for the ordinary order.** D10. | Selecting Read changes the principal workload only. Preview other effects independently. Expose preservation as a separate constraint. Never silently broaden the plan. |
+| Q2 | Workshop lead. Recovery allowed in principle. Exact stability proof and permanent rejection rules open. | Test isolated recovered remap versus continued comparable growth, relapse, path-only error and counter reset. Preserve the first evidence. A successful rewrite alone cannot acquit the target. |
+| Q3 | Workshop lead. Percent used. Candidate boundaries only. | Exercise notice from 30%, warning above 50%, rejection above 80% as one synthetic policy and test exactly 80% both ways. Also test exhausted life, spare, missing and contradictory metrics. Keep time available distinct from authorised SSD write allowance. |
+| Q4 | **Current routing settled.** Storage specialist supplies future families. | Preserve entered spelling. Only explicit aliases and independently supported positive restrictions may route to a specialist. Unknown proprietary evidence remains protected. Require model, part, specification, known-positive and negative examples before enabling a new handler. The site acronym remains unidentified. |
+| Q5 | Workshop lead. Destination proof still open. | Confirm profile conformity only where a documented destination allows it. Transfer when actual array initialisation is required and unavailable. |
+| Q6 | **Observation policy settled.** Any stronger custody mechanism needs review. | A stale answer triggers fresh observation, never automatic blame or automatic rebinding. Continue under current approval only on proved continuity. After real custody loss, observe, settle, reconcile and require a fresh destructive approval. |
+| Q7 | Site owner. Mandatory native bodies, private retention interval and capacity remain open. | Keep decision evidence. Record counts for coalesced optional data. Measure the actual eight and twelve job envelope before fixing a retention budget. |
+| Q8 | **No second-test dependency.** Operator lead can still specify handoff details. | Keep diagnosis and the first record complete in one run. Protect evidence from optional discard. A second opinion remains available. |
 
 ## How to proceed without guessing
 
@@ -41,7 +44,7 @@ Run the following paired cases through the same assessor before changing a thres
 
 | Change only this input | Proposed comparison | Decision affected |
 | --- | --- | --- |
-| Order explicitly requires full comparison | Identical persisted zero and matching samples satisfy only the exercise profile. The comparison order still needs a complete independent comparison. | Q1 |
+| Long step explicitly requests Verify | A settled zero satisfies Write. Verify needs a persisted known pattern and independent comparison over its full scope. | Q1 |
 | A retry clears the read symptom but a new confirmed grown defect appears | Preserve both observations. Continue safe work. Require a named media rule to resolve or reject the drive. A clean path-only control must be able to recover. | Q2 |
 | An SSD reports a raw vendor value without units instead of a calibrated remaining-life metric | Keep the raw value. Seek another supported source. Never infer remaining life or allow unlimited repairs. | Q3 |
 | A normal HPE part and the same part on a 3PAR order | Only the latter transfers by the order rule. A contrary device-side restriction still wins on either order. | Q4 |

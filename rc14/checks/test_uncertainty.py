@@ -58,6 +58,16 @@ class Uncertainty(unittest.TestCase):
         self.assertNotIn("uncertain-health", b.session.decision().missing)
         self.assertIsNone(b.session.decision().grade)
 
+    def test_baseline_wear_cannot_disappear_before_a_better_reading(self):
+        b = Bench(SSD)
+        b.admit(replace(ORDER, discard=True))
+        b.inject("baseline", Report(SSD, "ok", replace(GOOD, life_left=0)))
+        for _ in range(16):
+            b.step()
+        self.assertFalse(b.discarded)
+        self.assertIn("early-wear", b.session.decision().missing)
+        self.assertIsNone(b.session.decision().grade)
+
     def test_partial_first_baseline_cannot_hide_an_adverse_counter(self):
         b = Bench()
         b.admit()
@@ -65,3 +75,4 @@ class Uncertainty(unittest.TestCase):
         b.expect("baseline wait baseline write flush compare zero flush verify post")
         self.assertIsNone(b.session.decision().grade)
         self.assertIn("counter-regression", b.session.decision().missing)
+        self.assertEqual(b.session.concerns["counter-regression"].prior.media_errors, 1)

@@ -1,0 +1,113 @@
+"""Closed, versioned rules for the offline exercise. No executable policy values."""
+import hashlib
+import json
+import re
+from dataclasses import dataclass
+from typing import Optional
+
+from .model import Order, Target
+
+
+@dataclass(frozen=True)
+class Plan:
+    target: Target
+    order: Order
+    revision: str
+    digest: str
+    surface: str
+    readback: bool
+    stability_seconds: int
+    life_min: Optional[int]
+    spare_min: Optional[int]
+    write_limit_blocks: int
+    transfer: Optional[str]
+
+
+def _unique(pairs):
+    result = {}
+    for key, value in pairs:
+        if key in result:
+            raise ValueError("duplicate key " + key)
+        result[key] = value
+    return result
+
+
+def _fields(row, names):
+    if type(row) is not dict:
+        raise ValueError("expected object with " + names)
+    wrong = set(row) ^ set(names.split())
+    if wrong:
+        raise ValueError("unknown or missing fields " + repr(sorted(wrong)))
+
+
+def _integer(value, low, high):
+    return type(value) is int and low <= value <= high
+
+
+def _read(text):
+    rules = json.loads(text, object_pairs_hook=_unique)
+    _fields(rules, "schema revision transfer profiles stability_seconds")
+    if not _integer(rules["schema"], 1, 1):
+        raise ValueError("unknown schema")
+    if type(rules["revision"]) is not str or not rules["revision"].strip():
+        raise ValueError("revision required")
+    if not _integer(rules["stability_seconds"], 1, 86400):
+        raise ValueError("stability_seconds")
+    names = rules["transfer"]
+    if type(names) is not list or any(type(x) is not str or not x.strip() for x in names):
+        raise ValueError("expected transfer aliases")
+    aliases = frozenset(x.strip().upper() for x in names)
+    if len(aliases) != len(names):
+        raise ValueError("duplicate transfer alias")
+
+    profiles = rules["profiles"]
+    _fields(profiles, "hdd ssd")
+    hdd, ssd = profiles["hdd"], profiles["ssd"]
+    _fields(hdd, "surface readback")
+    _fields(ssd, "surface life_min spare_min write_limit_blocks")
+    if hdd["surface"] != "zero" or type(hdd["readback"]) is not bool or ssd["surface"] != "read":
+        raise ValueError("unsupported surface profile")
+    for key in ("life_min", "spare_min"):
+        if not _integer(ssd[key], 0, 100):
+            raise ValueError(key)
+    if not _integer(ssd["write_limit_blocks"], 1, 2**63 - 1):
+        raise ValueError("write_limit_blocks")
+    return rules, aliases
+
+
+def _restriction(target, order, aliases):
+    for name in (order.brand, target.brand):
+        if type(name) is not str or not name.strip():
+            return "Missing brand"
+        if name.strip().upper() in aliases:
+            return "Array required for " + name.strip().upper()
+    if type(target.identity) is not str or not target.identity.strip() or not _integer(
+            target.instance, 1, 2**63 - 1):
+        return "Missing binding"
+    if target.exclusive is not True or target.ordinary is not True or target.supported is not True:
+        return "Use, ownership or access path unverified"
+    if target.media not in ("hdd", "ssd"):
+        return "Unknown medium"
+    if (type(target.logical) is not int or target.logical not in (512, 4096)
+            or not _integer(target.pi, 0, 3)
+            or not _integer(target.blocks, 1, (2**63 - 1) // target.logical)):
+        return "Unsupported geometry or protection"
+    if order.allow_writes is not True:
+        return "This qualification requires a verified write sample"
+    if target.media != "ssd" and (order.scratch or order.discard):
+        return "No method for this combination of effects"
+    return None
+
+
+def plan(target, order, text):
+    rules, aliases = _read(text)
+    if (type(order.number) is not str or not re.fullmatch(r"QO[0-9]{6}", order.number)
+            or any(type(x) is not bool for x in (order.scratch, order.discard, order.allow_writes))):
+        raise ValueError("invalid order")
+    restriction = _restriction(target, order, aliases)
+    profile = rules["profiles"].get(target.media, {})
+    digest = hashlib.sha256(json.dumps(rules, sort_keys=True).encode()).hexdigest()
+    return Plan(target, order, rules["revision"], digest, profile.get("surface", ""),
+                profile.get("readback", False), rules["stability_seconds"],
+                profile.get("life_min"), profile.get("spare_min"),
+                profile.get("write_limit_blocks", 1), restriction)

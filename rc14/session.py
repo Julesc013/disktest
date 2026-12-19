@@ -1,0 +1,258 @@
+"""One offline decision owner. No Linux, UI, settings, clock or worker imports."""
+from collections import Counter
+from dataclasses import dataclass, replace
+
+from .model import Action, Decision, Target
+from .surface import Surface
+
+MUTATIONS = frozenset(("write", "zero", "discard", "label", "clear"))
+CONTROLS = frozenset(("approve", "wait", "review", "settle", "reconcile"))
+HEALTH = frozenset(("baseline", "health", "wear", "post"))
+
+
+@dataclass(frozen=True)
+class Ticket:
+    sequence: int
+    action: Action
+
+
+class Session:
+    def __init__(self, plan):
+        if plan.transfer:
+            raise ValueError(plan.transfer)
+        self.plan = plan
+        self.surface = Surface(plan)
+        self.approved = False
+        self.lost = False
+        self.returned = False
+        self.possible = None
+        self.active = None
+        self.clock = 0
+        self.sequence = 0
+        self.attempts = Counter()
+        self.backoff = {}
+        self.proofs = {}
+        self.failures = {}
+        self.resolutions = {}
+        self.baseline = None
+        self.counter_change = None
+        self.unresolved_path = False
+        self.last_progress = None
+
+    def approve(self, preview):
+        if preview is not self.plan or self.approved or self.lost:
+            raise PermissionError("need the current, unused preview")
+        self.approved = True
+
+    def gaps(self):
+        return self.surface.gaps()
+
+    def _missing(self):
+        if not self.approved:
+            yield "approval"
+        if self.active:
+            yield "worker"
+        if self.lost:
+            yield "custody"
+        if not self.baseline:
+            yield "baseline"
+        if self.unresolved_path:
+            yield "path"
+        yield from self.surface.missing()
+        if self.plan.target.media == "ssd" and "wear" not in self.proofs:
+            yield "wear"
+        if self.plan.order.discard and "discard" not in self.proofs:
+            yield "discard"
+        if "verify" not in self.proofs:
+            yield "end layout"
+        if "post" not in self.proofs:
+            yield "final health"
+
+    def decision(self):
+        missing = tuple(self._missing())
+        grade = "FAIL" if self.failures else None if missing else "PASS"
+        return Decision(grade, missing, tuple(self.failures))
+
+    def _work(self):
+        done, media = self.proofs, self.surface
+        if self.lost:
+            yield (Action("reconcile", "return observed, renew custody and approval")
+                   if self.returned else Action("identify", "look for original binding"))
+            return
+        if not self.approved:
+            yield Action("approve", "review current plan")
+            return
+        if self.baseline is None:
+            yield Action("baseline", "health before any change")
+            return
+        if self.plan.order.scratch:
+            for method, reason in (("label", "approved scratch exercise"),
+                                   ("activity", "exclude conflicting actor"),
+                                   ("health", "check after label")):
+                if method not in done:
+                    yield Action(method, reason)
+                    return
+        if self.unresolved_path:
+            yield Action("path", "correlate non-medium change")
+        if self.plan.surface == "zero" and media.samples:
+            yield from media.sample_work()
+            return
+        sweep = media.sweep()
+        if sweep:
+            yield sweep
+            if (sweep.method == "zero" and self._key(sweep) in self.backoff
+                    and "read" not in done):
+                yield Action("read", "diagnose unavailable zero", media.whole)
+            return
+        if self.plan.order.scratch and "clear" not in done:
+            yield Action("clear", "reconcile temporary label")
+            return
+        yield from media.sample_work()
+        if self.plan.target.media == "ssd" and "wear" not in done:
+            yield Action("wear", "check endurance and reliability")
+        for span, due in media.stability.items():
+            yield Action("stability", "later read of repaired range", span, due)
+        if tuple(media.missing()):
+            return
+        if (self.plan.order.discard and "discard" not in done and "wear" in done
+                and not self.failures and not self.unresolved_path):
+            yield Action("discard", "approved final discard", media.whole)
+            return
+        if "verify" not in done:
+            yield Action("verify", "verify blank layout and geometry")
+        elif "post" not in done or self.failures:
+            yield Action("post", "fresh final health")
+        elif self.decision().grade == "PASS":
+            yield Action("review", "all obligations proved")
+
+    @staticmethod
+    def _key(action):
+        return action.method, action.span
+
+    def _check_time(self, now):
+        if type(now) is not int or now < self.clock:
+            raise ValueError("need monotonic integer seconds")
+
+    def choose(self, now):
+        self._check_time(now)
+        if self.active:
+            return Action("settle", "await owned worker")
+        wait = None
+        for candidate in self._work():
+            _, retry_at = self.backoff.get(self._key(candidate), (0, 0))
+            due = max(retry_at, candidate.wake or 0)
+            if now >= due:
+                return candidate
+            if wait is None or due < wait.wake:
+                wait = Action("wait", candidate.reason, wake=due)
+        return wait or Action("wait", "no authorised effect, await control or new evidence", wake=now + 60)
+
+    def _defer(self, action, now):
+        key = self._key(action)
+        prior, _ = self.backoff.get(key, (0, 0))
+        delay = min(60, max(1, 2 * prior))
+        self.backoff[key] = delay, now + delay
+
+    def _lose(self, now, action=None):
+        self.approved = False
+        self.lost = True
+        self.proofs.clear()
+        self.surface = Surface(self.plan)
+        if action and action.method in MUTATIONS:
+            self.possible = action.span or self.surface.whole
+        self._defer(Action("identify", "binding lost"), now)
+
+    def launch(self, action, live, now):
+        if action.method in CONTROLS or action != self.choose(now):
+            raise PermissionError("outside current dispatch")
+        if action.method != "identify" and live != self.plan.target:
+            self._lose(now)
+            raise PermissionError("target changed")
+        self.clock = now
+        self.sequence += 1
+        self.attempts[action.method] += 1
+        self.active = Ticket(self.sequence, action)
+        self.last_progress = None
+        if action.method in MUTATIONS:
+            self.proofs.pop("verify", None)
+            self.proofs.pop("post", None)
+            if action.method == "write":
+                self.proofs.pop("wear", None)
+        return self.active
+
+    def _check_ticket(self, ticket):
+        if not self.active or self.active is not ticket:
+            raise ValueError("stale or unrelated completion")
+
+    def progress(self, ticket, byte_count):
+        self._check_ticket(ticket)
+        self.last_progress = byte_count
+
+    def _health(self, method, reading):
+        if not reading or any(type(n) is not int or n < 0
+                              for n in (reading.non_medium, reading.media_errors)):
+            return False
+        if self.baseline is None:
+            self.baseline = reading
+        if reading.media_errors > self.baseline.media_errors:
+            self.failures.setdefault("media-growth", self.sequence)
+        before = self.counter_change[1] if self.counter_change else self.baseline.non_medium
+        if reading.non_medium != before:
+            self.counter_change = before, reading.non_medium
+            self.unresolved_path = True
+        if method in ("wear", "post") and self.plan.target.media == "ssd":
+            for name, value, limit in (("life", reading.life_left, self.plan.life_min),
+                                       ("spare", reading.spare, self.plan.spare_min)):
+                if type(value) is not int or not 0 <= value <= 100:
+                    return False
+                if value < limit:
+                    self.failures.setdefault(name, self.sequence)
+        return True
+
+    def settle(self, ticket, report, now):
+        self._check_time(now)
+        self._check_ticket(ticket)
+        action = ticket.action
+        method = action.method
+        self.clock = now
+        self.active = None
+        if method == "identify":
+            candidate = report.target
+            if (report.result == "ok" and isinstance(candidate, Target)
+                    and replace(candidate, instance=self.plan.target.instance) == self.plan.target):
+                self.returned = True
+            else:
+                self._defer(action, now)
+            return
+        if report.target != self.plan.target or report.result == "lost":
+            self._lose(now, action)
+            return
+        if report.result == "mismatch":
+            self.failures.setdefault("comparison", self.sequence)
+        if report.result == "fault":
+            if method != self.plan.surface or not self._valid_hole(action, report.hole):
+                self._defer(action, now)
+                return
+        elif report.result != ("blank" if method == "verify" else "ok"):
+            self._defer(action, now)
+            return
+        if method in HEALTH and not self._health(method, report.health):
+            self._defer(action, now)
+            return
+        if method == "path":
+            self.unresolved_path = False
+            self.resolutions["path-confirmed"] = self.sequence
+        if method == "post" and self.failures:
+            self._defer(action, now)
+        else:
+            self.backoff.pop(self._key(action), None)
+        if method in (self.plan.surface, "write", "compare", "flush", "stability", "readback"):
+            self.surface.accept(action, report, now)
+        elif method not in HEALTH | {"path", "label", "activity", "clear", "discard", "verify", "read"}:
+            raise ValueError("unknown receipt")
+        self.proofs[method] = self.sequence
+
+    @staticmethod
+    def _valid_hole(action, hole):
+        return (type(hole) is tuple and len(hole) == 2 and all(type(x) is int for x in hole)
+                and action.span[0] <= hole[0] < hole[1] <= action.span[1])

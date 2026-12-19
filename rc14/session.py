@@ -2,6 +2,8 @@
 from collections import Counter
 from dataclasses import dataclass, replace
 
+from typing import Optional
+
 from .model import Action, Decision, Health
 from .surface import Surface
 
@@ -16,8 +18,22 @@ class Ticket:
     action: Action
 
 
+@dataclass
+class Concern:
+    first: Health
+    first_ticket: int
+    latest: Health
+    latest_ticket: int
+    prior: Optional[Health] = None
+    count: int = 1
+
+
+def _counter(n):
+    return type(n) is int and n >= 0
+
+
 class Session:
-    def __init__(self, plan):
+    def __init__(self, plan, *, inspection=None):
         if plan.transfer:
             raise ValueError(plan.transfer)
         self.plan = plan
@@ -38,6 +54,12 @@ class Session:
         self.failures = {}
         self.resolutions = {}
         self.baseline = None
+        self.inspection = inspection
+        self.previous = {}
+        self.concerns = {}
+        if inspection is not None:
+            self._observe_counters(inspection)
+            self._early_wear(inspection)
         self.counter_change = None
         self.unresolved_path = False
         self.last_progress = None
@@ -51,6 +73,7 @@ class Session:
         return self.surface.gaps()
 
     def _missing(self):
+        yield from self.concerns
         if not self.approved:
             yield "approval"
         if self.active:
@@ -156,13 +179,13 @@ class Session:
         if tuple(media.missing()):
             return
         if (self.plan.order.discard and "discard" not in done and "wear" in done
-                and not self.failures and not self.unresolved_path
+                and not self.failures and not self.concerns and not self.unresolved_path
                 and (not self.plan.order.scratch or "health" in done)):
             yield Action("discard", "approved final discard", media.whole)
             return
         if "verify" not in done:
             yield Action("verify", "verify blank layout and geometry")
-        elif "post" not in done or self.failures:
+        elif "post" not in done or self.failures or self.concerns:
             yield Action("post", "fresh final health")
         elif self.decision().grade == "PASS":
             yield Action("review", "all obligations proved")
@@ -265,11 +288,59 @@ class Session:
         self._check_ticket(ticket)
         self.last_progress = byte_count
 
+    def _retain(self, reason, reading, prior=None):
+        witness = self.concerns.get(reason)
+        if witness is None:
+            self.concerns[reason] = Concern(reading, self.sequence, reading, self.sequence, prior)
+        else:
+            witness.latest = reading
+            witness.latest_ticket = self.sequence
+            witness.count += 1
+
+    def _observe_counters(self, reading):
+        # Inspection belongs to ticket zero. Retain usable fields even if the
+        # other counter is missing. No assumption about resets or wraparound.
+        for name in ("media_errors", "non_medium"):
+            value = getattr(reading, name)
+            if not _counter(value):
+                continue
+            if name in self.previous:
+                prior = self.previous[name]
+                last = getattr(prior, name)
+                if value < last:
+                    self._retain("counter-regression", reading, prior)
+                elif value > last and self.baseline is None:
+                    self._retain("pre-baseline-change", reading, prior)
+            self.previous[name] = reading
+
+    def _uncertain(self, reading):
+        """An ambiguous reply cannot certify growth or clear a contradiction."""
+        if not isinstance(reading, Health):
+            return
+        for name in ("media_errors", "non_medium"):
+            value = getattr(reading, name)
+            prior = self.previous.get(name)
+            if _counter(value) and value != getattr(prior, name, 0):
+                self._retain("uncertain-health", reading, prior)
+                return
+        self._early_wear(reading, "uncertain-health")
+
+    def _early_wear(self, reading, reason="early-wear"):
+        if self.plan.target.media == "ssd":
+            for value, limit in ((reading.life_left, self.plan.life_min),
+                                 (reading.spare, self.plan.spare_min)):
+                if _counter(value) and value < limit:
+                    self._retain(reason, reading)
+                    return
+
     def _health(self, method, reading):
         if not isinstance(reading, Health):
             return False
-        valid_medium = type(reading.media_errors) is int and reading.media_errors >= 0
-        valid_other = type(reading.non_medium) is int and reading.non_medium >= 0
+        self._observe_counters(reading)
+        if method not in ("wear", "post"):
+            self._early_wear(reading)
+        valid_medium = _counter(reading.media_errors)
+        valid_other = _counter(reading.non_medium)
         complete = valid_medium and valid_other
         if self.baseline is None:
             if not complete:
@@ -310,10 +381,14 @@ class Session:
         if method in HEALTH and report.result == "unsupported":
             if self.baseline:
                 self._health(method, report.health)
+            else:
+                self._uncertain(report.health)
             self.unavailable.add((method, action.route))
             return
         if report.hole is not None and report.result not in ("fault", "medium"):
             report = replace(report, result="unknown")
+        if method in HEALTH and report.result != "ok":
+            self._uncertain(report.health)
         if method == "flush" and report.result == "unknown":
             self.probe = Action("probe", "investigate missing barrier receipt", action.span)
             self._defer(action, now)
@@ -352,7 +427,7 @@ class Session:
             self.unresolved_path = False
             self.proofs.pop("post", None)
             self.resolutions["path-confirmed"] = self.sequence
-        if (method == "monitor" or (method == "post" and self.failures)
+        if (method == "monitor" or (method == "post" and (self.failures or self.concerns))
                 or (fault and action.span == report.hole)):
             self._defer(action, now)
         else:

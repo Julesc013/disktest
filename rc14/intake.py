@@ -33,7 +33,7 @@ class Intake:
             self.level = value
             self.prompt = "log-header-and-preview"
         elif self.prompt == "log-header-and-preview" and value == "approve":
-            self.session = Session(self.preview)
+            self.session = Session(self.preview, inspection=self.initial)
             self.session.approve(self.preview)
             self.prompt = "running"
         else:

@@ -1,6 +1,16 @@
 # DiskTest 0.9.0 development and crash-recovery checkpoint
 
-## Current handoff · 19 December 2026 AEDT
+## Current handoff · 20 December 2026 AEDT
+
+**Continue W14-02 with the [implementation handoff](0.9.0/rc14/HANDOFF.md) and [root queue](../TODO.md).** The [reviewed sequence](https://github.com/Julesc013/disktest/commit/528303fdc1162b7d86066cde9b84fb8853eddf6e) defines the remaining decisions and work through release. Compare dev with work/rc14/evidence-and-recovery and any newer work refs. Use the latest verified tip. Do not revert to the earlier model. The legacy RC13 program is unchanged and remains a failed reference. No deployment, hardware or release approval.
+
+[Current tested model](https://github.com/Julesc013/disktest/commit/c37106051737ce361e3b08b0190ca5e49b8194f3) passed 77 methods locally on 3.12.16 and 3.13.5. [Progress regressions](https://github.com/Julesc013/disktest/commit/5edd5952ca1e38bfb769a91c207a6ac265424790) now retain the original gap and complete the other region. [Observed results](https://github.com/Julesc013/disktest/blob/dev/rc14/README.md) and [process evidence](0.9.0/rc14/BENCH.md) separate artificial facts, ordinary files and hardware. [D10–D14](0.9.0/rc14/DECISIONS.md) supersede earlier policy. The [wear and stability profiles](0.9.0/rc14/ADJUDICATION.md) are trial inputs only.
+
+Commit the first failing live-control test against the [68 scripted rows](0.9.0/rc14/cases/check_controls.py) on a new work branch. Exercise actual ticket state and new effects during interrupt, pause, finish, manual end, late receipt, changed authority and review. The design checker detected 204 deliberate changes. It is not implementation evidence. Run the five commands in the handoff. Do not assume the synthetic grader, approval or settlement interfaces are complete.
+
+The [intermediate Verify run](https://github.com/Julesc013/disktest/actions/runs/50495981558) at 4c6829be showed the legacy width assertion failing on 3.14.10 while the then-current 71-method model step passed. All twelve userspace jobs passed and [publication preflight](https://github.com/Julesc013/disktest/actions/runs/50495981532) succeeded. Inspect the exact latest runs separately. A newer push can supersede an ongoing Verify. The missing RC14 predecessor binding and all actual release gates remain open.
+
+## Earlier handoff · 19 December 2026 AEDT
 
 **W14-01 and W14-02 · offline model.** The [first red tests](https://github.com/Julesc013/disktest/commit/12dfd9a4370c5380ee9663e0553b639a65499107) precede the new session. The [tested source](https://github.com/Julesc013/disktest/commit/4730a00d49b0d3cede8946ea4f0849474ab08cba) passes 46 methods locally on Python 3.12.16 and 3.13.5. The [matrix step](https://github.com/Julesc013/disktest/commit/d32836a66fd361d4c96705e804b80b8631ed0d58) checks it independently of the legacy suite. Read the [reproduction and next tests](https://github.com/Julesc013/disktest/blob/dev/rc14/README.md), [queue](../TODO.md) and current remote refs. The unresolved production policy is unchanged. No real device, installer cutover or release.
 

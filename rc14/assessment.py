@@ -1,5 +1,6 @@
 """Recoverability of one addressable remap from already-attributed evidence."""
 from dataclasses import dataclass
+from itertools import chain
 from typing import Optional, Tuple
 
 from .coverage import Coverage
@@ -79,6 +80,154 @@ class RecoveryAssessment:
     missing: Tuple[str, ...] = ()
 
 
+def _clock(value):
+    return type(value) is int and value >= 0
+
+
+def _span(value, blocks):
+    return (type(value) is tuple and len(value) == 2
+            and all(_clock(x) for x in value) and 0 <= value[0] < value[1] <= blocks)
+
+
+def _text(value):
+    return type(value) is str and bool(value.strip())
+
+
+def _capture_valid(capture, original):
+    return (type(capture) is Capture and type(original) is Capture
+            and type(original.target) is Target and original.target.matches(capture.target)
+            and _text(capture.session) and capture.session == original.session
+            and _clock(capture.sequence) and _text(capture.raw_id)
+            and _clock(capture.started) and _clock(capture.ended)
+            and capture.started <= capture.ended)
+
+
+def _counts_valid(sample, domain):
+    return (sample.domain == domain and _text(sample.domain)
+            and all(_clock(value) for value in (sample.remapped, sample.pending, sample.uncorrected)))
+
+
 def assess_remap(incident, observations, *, rule=RecoveryRule()):
-    return RecoveryAssessment("unresolved", "missing evidence", (),
-                              ("attributable post-repair evidence",))
+    """Adjudicate a bounded single-block incident without granting permissions.
+
+    Provide observations in settled sequence, including late failures and all
+    possible later mutations of covered bytes. Caller owns native attribution,
+    exclusive actor settlement, write allowances and fresh end-state checks.
+    The outcome only answers whether this incident remains a qualification
+    obligation or supplies a supported rejection rule.
+    """
+    baseline, initial = incident.before, incident.initial
+    original = baseline.capture
+    if (not _capture_valid(original, original) or not _clock(original.target.blocks)
+            or original.target.blocks == 0 or not _counts_valid(baseline, baseline.domain)):
+        return RecoveryAssessment("unresolved", "missing-comparable-baseline", (),
+                                  ("documented baseline counters",))
+    blocks = original.target.blocks
+    local = initial.span
+    if (initial.operation != "medium-fault" or not _span(local, blocks) or local[1] - local[0] != 1):
+        return RecoveryAssessment("unresolved", "missing-local-attribution", (original.sequence,),
+                                  ("attributable single logical block",))
+    prior, ids, raw_ids = original, [original.sequence], {original.raw_id}
+    coverage = Coverage(blocks)
+    repair = reference = trend_anchor = last_check = None
+    latest_counts = baseline
+    compared = False
+    delayed_checks = 0
+    intervening = False
+
+    def deferred(reason, *needed):
+        return RecoveryAssessment("unresolved", reason, tuple(ids), needed)
+
+    def reject(reason):
+        return RecoveryAssessment("rejected", reason, tuple(ids))
+
+    for item in chain((initial,), observations):
+        if type(item) not in (CounterSample, SurfaceEvidence):
+            return deferred("unclassified-observation", "typed receipt")
+        seen = item.capture
+        if (not _capture_valid(seen, original) or seen.sequence <= prior.sequence
+                or seen.started < prior.ended or seen.raw_id in raw_ids):
+            return deferred("unattributable-observation", "fresh distinct receipt on approved attachment")
+        prior = seen
+        ids.append(seen.sequence)
+        raw_ids.add(seen.raw_id)
+
+        if item is initial:
+            continue
+        if type(item) is CounterSample:
+            if not _counts_valid(item, baseline.domain):
+                return deferred("incomparable-counters", "valid same-domain counters")
+            if item.remapped < latest_counts.remapped or item.uncorrected < latest_counts.uncorrected:
+                return deferred("counter-regression", "explanation of counter change")
+            latest_counts = item
+            if trend_anchor and (item.remapped > trend_anchor.remapped
+                                 or item.uncorrected > trend_anchor.uncorrected):
+                return reject("post-repair-media-growth")
+            if compared and item.pending == 0 and item.remapped == baseline.remapped + 1:
+                if reference is None:
+                    reference = item
+                    if trend_anchor is None:
+                        trend_anchor = item
+            continue
+
+        if not _span(item.span, blocks):
+            return deferred("unbounded-observation", "exact observed range")
+        operation = item.operation
+        if operation == "medium-fault":
+            if item.span != local:
+                return deferred("new-medium-fault", "localisation and adjudication of the new receipt")
+            if compared or trend_anchor:
+                return reject("recurrent-medium-fault")
+            # A repeat before a verified repair is still the original incident.
+            repair = None
+            coverage = Coverage(blocks)
+            continue
+        if operation == "unresolved-io":
+            return deferred("unresolved-io", "attributable cause or independently certified recovery")
+        if operation in ("persisted-repair", "possible-write"):
+            if item.span != local or not _text(item.generation):
+                return deferred("unreconciled-effect", "reconciliation and fresh scope")
+            repair = item if operation == "persisted-repair" else None
+            coverage = Coverage(blocks)
+            compared = intervening = False
+            delayed_checks = 0
+            reference = last_check = None
+            continue
+        if operation not in ("independent-match", "clean-read"):
+            return deferred("unclassified-observation", "typed receipt")
+        if repair is None or item.generation != repair.generation:
+            continue
+        if operation == "clean-read":
+            coverage.record("read", *item.span)
+            if compared and (item.span[0] < local[0] or item.span[1] > local[1]):
+                intervening = True
+            continue
+        if item.span != local:
+            continue
+        if not compared:
+            compared = True
+            last_check = seen
+        elif reference and intervening and delayed_checks < len(rule.delays):
+            offset = rule.delays[delayed_checks]
+            previous_offset = rule.delays[delayed_checks-1] if delayed_checks else 0
+            due = max(repair.capture.ended + offset, last_check.ended + offset - previous_offset)
+            if seen.started >= due:
+                last_check = seen
+                delayed_checks += 1
+
+    missing = []
+    if repair is None:
+        missing.append("settled authorised repair")
+    if not compared:
+        missing.append("separate local comparison")
+    if reference is None:
+        missing.append("comparable single remap and cleared pending defects")
+    if not intervening or delayed_checks < len(rule.delays):
+        missing.append("independent work and distinct delayed comparisons")
+    if rule.require_full_read and not coverage.covers("read", 0, blocks):
+        missing.append("whole clean read after final repair")
+    if (reference is latest_counts or latest_counts.capture is not prior or latest_counts.pending != 0):
+        missing.append("comparable closing health after other evidence")
+    if missing:
+        return deferred("insufficient-recovery", *missing)
+    return RecoveryAssessment("recovered", "stable-single-remap", tuple(ids))

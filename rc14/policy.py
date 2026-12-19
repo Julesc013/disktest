@@ -126,7 +126,8 @@ def _restriction(target, order, aliases):
 def plan(target, order, text):
     rules, aliases = _read(text)
     if (type(order.number) is not str or not re.fullmatch(r"QO[0-9]{6}", order.number)
-            or any(type(x) is not bool for x in (order.scratch, order.discard, order.allow_writes))):
+            or any(type(x) is not bool for x in
+                   (order.scratch, order.discard, order.allow_writes, order.extended_self_test))):
         raise ValueError("invalid order")
     if type(order.long_step) is not str or order.long_step not in ("auto", "write", "read", "verify"):
         raise ValueError("unknown long step")
@@ -138,6 +139,8 @@ def plan(target, order, text):
     if restriction is None:
         if profile.get("readback") and surface != "zero":
             restriction = "This profile requires an independently compared zero"
+        elif order.extended_self_test and target.extended_self_test_supported is not True:
+            restriction = "Extended self-test support is unverified"
         elif target.media == "ssd" and surface != "read":
             if target.blocks > profile["full_write_blocks"]:
                 restriction = "Principal SSD write exceeds the approved full-write scope"

@@ -4,11 +4,12 @@ from dataclasses import dataclass, replace
 from typing import Optional
 
 from .controls import Actor, Command, ControlRequest, ControlStatus, Effect, EffectReceipt, ReopenPreview
-from .model import Action, Decision, Health, Report
+from .model import Action, Decision, Health, Report, SelfTestOutcome, SelfTestReceipt
 from .surface import Surface
 
 MUTATIONS = frozenset(("write", "zero", "pattern", "discard", "label", "clear"))
 CONTROLS = frozenset(("approve", "wait", "review", "settle", "reconcile", "paused", "closed"))
+EXTENDED_SELF_TEST = "extended-self-test"
 HEALTH = frozenset(("baseline", "health", "wear", "post", "monitor"))
 
 
@@ -45,6 +46,7 @@ class Session:
         self.probe = None
         self.possible = None
         self.effect_ticket = None
+        self.self_test_receipt = None
         self.effect_receipts = []
         self.return_preview = None
         self.active = None
@@ -222,6 +224,8 @@ class Session:
         if "comparison" in self.failures:
             yield "functional sample"
         yield from self.surface.missing()
+        if self.plan.order.extended_self_test and EXTENDED_SELF_TEST not in self.proofs:
+            yield EXTENDED_SELF_TEST
         if self.plan.target.media == "ssd" and "wear" not in self.proofs:
             yield "wear"
         if self.plan.order.discard and "discard" not in self.proofs:
@@ -312,7 +316,12 @@ class Session:
         yield from self._follow_up(pending=False)
         if tuple(media.missing()):
             return
+        if (self.plan.order.extended_self_test and not self.attempts[EXTENDED_SELF_TEST]
+                and EXTENDED_SELF_TEST not in self.skipped):
+            yield Action(EXTENDED_SELF_TEST, "ordered firmware diagnostic")
+            return
         if (self.plan.order.discard and "discard" not in done and "wear" in done
+                and (not self.plan.order.extended_self_test or EXTENDED_SELF_TEST in done)
                 and not self.failures and not self.concerns and not self.unresolved_path
                 and (not self.plan.order.scratch or "health" in done)):
             yield Action("discard", "approved final discard", media.whole)
@@ -436,7 +445,7 @@ class Session:
         self.surface = Surface(self.plan)
         self.surface.write_budget = previous.write_budget
         self.surface.retry_budget = previous.retry_budget
-        if ticket and ticket.action.method in MUTATIONS:
+        if ticket and (ticket.action.method in MUTATIONS or ticket.action.method == EXTENDED_SELF_TEST):
             self._mark_possible(ticket)
         self.control_revision += 1
         self._defer(Action("identify", "binding lost"), now)
@@ -643,6 +652,15 @@ class Session:
         action = ticket.action
         method = action.method
         self.clock = now
+        receipt = None
+        if (method == EXTENDED_SELF_TEST and self.plan.target.matches(report.target)
+                and report.result != "lost"):
+            receipt = report.self_test
+            if (report.result != "ok" or report.hole is not None
+                    or type(receipt) is not SelfTestReceipt or receipt.ticket is not ticket
+                    or type(receipt.outcome) is not SelfTestOutcome):
+                # No native completion or other evidence of firmware quiescence.
+                return
         self.active = None
         self.actor = Actor.IDLE
         self.control_revision += 1
@@ -655,6 +673,14 @@ class Session:
             return
         if not self.plan.target.matches(report.target) or report.result == "lost":
             self._lose(now, ticket)
+            return
+        if receipt is not None:
+            self.self_test_receipt = receipt
+            self.proofs.pop("post", None)
+            if receipt.outcome is SelfTestOutcome.PASSED:
+                self.proofs[method] = ticket.sequence
+            elif receipt.outcome is SelfTestOutcome.MEDIA_FAILURE:
+                self.failures.setdefault(method, ticket.sequence)
             return
         if method in HEALTH and report.result == "unsupported":
             if self.baseline:

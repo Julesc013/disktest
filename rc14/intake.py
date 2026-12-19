@@ -7,10 +7,11 @@ from .session import Session
 
 
 class Intake:
-    def __init__(self, rules, *, allow_writes, scratch=False, discard=False, long_step="auto"):
+    def __init__(self, rules, *, allow_writes, scratch=False, discard=False,
+                 long_step="auto", extended_self_test=False):
         self.prompt = "picker"
         self._rules = rules
-        self._requested = (allow_writes, scratch, discard, long_step)
+        self._requested = (allow_writes, scratch, discard, long_step, extended_self_test)
         self.preview = None
         self.session = None
 

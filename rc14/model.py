@@ -1,6 +1,10 @@
 """Facts at the boundary of a single session. All spans are half-open LBAs."""
 from dataclasses import dataclass
-from typing import Optional, Tuple
+from enum import Enum
+from typing import TYPE_CHECKING, Optional, Tuple
+
+if TYPE_CHECKING:
+    from .session import Ticket
 
 Span = Tuple[int, int]
 
@@ -17,6 +21,7 @@ class Target:
     exclusive: bool
     ordinary: bool
     supported: bool
+    extended_self_test_supported: bool = False
 
     def matches(self, other, *, returning=False):
         """Ordinary dataclass equality would treat integer 1 as True."""
@@ -39,6 +44,7 @@ class Order:
     scratch: bool = False
     discard: bool = False
     long_step: str = "auto"
+    extended_self_test: bool = False
 
 
 @dataclass(frozen=True)
@@ -71,6 +77,24 @@ class Action:
     route: str = "primary"
 
 
+class SelfTestOutcome(Enum):
+    """Each outcome carries positive evidence that native activity is quiescent."""
+
+    PASSED = "passed"
+    MEDIA_FAILURE = "media-failure"
+    ABORTED = "aborted"
+    UNSUPPORTED = "unsupported"
+    UNATTRIBUTED = "unattributed"
+
+
+@dataclass(frozen=True)
+class SelfTestReceipt:
+    """An attributable result or confirmed quiescence, tied to the issued ticket."""
+
+    ticket: "Ticket"
+    outcome: SelfTestOutcome
+
+
 @dataclass(frozen=True)
 class Report:
     """A settled observation. A progress report is never a receipt."""
@@ -78,6 +102,7 @@ class Report:
     result: str
     health: Optional[Health] = None
     hole: Optional[Span] = None
+    self_test: Optional[SelfTestReceipt] = None
 
 
 @dataclass(frozen=True)

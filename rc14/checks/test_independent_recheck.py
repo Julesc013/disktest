@@ -198,3 +198,27 @@ class Recheck(TestCase):
         b.session.settle(t, run.poll(active, now=2), 2)
         with self.assertRaises(AttributeError):
             run.lun = 9
+
+    def test_discard_is_irreversible_even_across_repeated_amendments(self):
+        for already in (False, True):
+            with self.subTest(already=already):
+                b = Bench(SSD)
+                b.admit(replace(ORDER, discard=already))
+                self.assertEqual(finish(b), "PASS")
+                s = b.session
+                self.assertTrue(request(s, Command.REOPEN))
+                if already:
+                    with self.assertRaises(PermissionError):
+                        s.preview_reopen(revise(SSD, ORDER))
+                    self.assertTrue(request(s, Command.DECLINE))
+                    self.assertTrue(request(s, Command.REOPEN))
+                b.order = replace(ORDER, discard=True)
+                b.plan = revise(SSD, b.order)
+                s.approve_reopen(s.preview_reopen(b.plan))
+                self.assertEqual(finish(b), "PASS")
+                self.assertEqual(len(b.spans("discard")), 1)
+                self.assertEqual(len(b.spans("read")), 1)
+                # Even a missing proof must not renew permission to deallocate.
+                s.proofs.pop("discard")
+                self.assertIsNone(s.decision().grade)
+                self.assertNotEqual(s.choose(b.now).method, "discard")

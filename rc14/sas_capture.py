@@ -203,6 +203,10 @@ class HealthStream:
             # conceal a drop on one page and a rise on another.
             media = first.drive.target.media
             spare = session.inspection.spare if media == "ssd" and session.inspection else None
+            if first.spare is not None:
+                first.spare.check(first.drive, session.session_id, 0, first.started, first.ended)
+                if first.spare.percentage != spare:
+                    raise PermissionError("different initial spare capacity")
             health, valid, vector = disk_health(None, first.pages, media, spare)
             if not valid or (session.inspection is not None and health != session.inspection):
                 raise PermissionError("SAS measurements differ from the reviewed intake")
@@ -210,7 +214,12 @@ class HealthStream:
         elif current.first != first or current.route != route:
             raise PermissionError("cannot replace SAS intake within an approval")
         self.channel = Channel(session, route)
-        if session.scsi_counters is None:
+        if session.scsi_counters is None and vector is not None:
+            # Only the first verified acquisition can seed the trend. A new
+            # decoder or approval must not replay intake over newer readings.
+            if first.drive.target.media == "ssd":
+                session._observe_counters(replace(health, source=self.channel.domain,
+                                                  observation=first.fingerprint))
             session.scsi_counters = vector
         self.state = session._sas_acquisition = current
 

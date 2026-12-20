@@ -108,3 +108,55 @@ class Supervision(TestCase):
                 self.assertEqual(s.gaps(), ((0, 9),))
                 self.assertTrue(s.lost)
                 self.assertFalse(s.approved)
+
+    def test_lost_gate_before_worker_start_is_a_refused_read_without_a_stranded_actor(self):
+        from ..supervision import supervised_read
+        from unittest.mock import patch
+        import subprocess
+        spawn = subprocess.Popen
+        with ready() as (s, t, root, worker, file):
+            def changed(*args, **kwargs):
+                child = spawn(*args, **kwargs)
+                s.binding.observe = lambda: replace(s.binding.opened, handle=object())
+                return child
+            with patch("subprocess.Popen", side_effect=changed):
+                with self.assertRaises(PermissionError), supervised_read(s, t, file):
+                    self.fail("gate was not held")
+            self.assertTrue(s.lost)
+            self.assertIsNone(s.active)
+            self.assertIsNone(s.possible)
+            self.assertEqual(s.gaps(), ((0, 9),))
+            self.assertEqual(replay(root, s.journal_witness).history.review.method, "custody")
+
+    def test_file_name_replaced_at_drain_cannot_claim_read_on_the_new_object(self):
+        from ..supervision import supervised_read
+        with ready() as (s, t, root, worker, file):
+            with supervised_read(s, t, file, hold=True) as job:
+                observe(job, lambda: job.leader_exited)
+                old = file.path.with_name("original")
+                file.path.rename(old)
+                try:
+                    file.path.write_bytes(bytes(file.capacity))
+                    job.release()
+                    observe(job, lambda: job.settled)
+                    self.assertTrue(s.lost)
+                    self.assertEqual(s.gaps(), ((0, 9),))
+                    self.assertEqual(file.path.read_bytes(), bytes(file.capacity))
+                finally:
+                    file.path.unlink()
+                    old.rename(file.path)
+
+    def test_damaged_guardian_reply_keeps_the_ticket(self):
+        from ..supervision import supervised_read
+        with ready() as (s, t, root, worker, file):
+            with supervised_read(s, t, file, hold=True) as job:
+                observe(job, lambda: job.leader_exited)
+                job.release()
+                # Remove the already read leader marker. The process still
+                # reaps its full family. Only the parent's receipt is damaged.
+                job.status = b""
+                observe(job, lambda: job.uncertain)
+            self.assertIs(s.active, t)
+            self.assertEqual(s.actor, Actor.UNCERTAIN)
+            self.assertEqual(s.choose(10).method, "settle")
+            self.assertEqual(s.gaps(), ((0, 9),))

@@ -83,3 +83,19 @@ class Export(TestCase):
                 self.assertIn("Charged samples  %d bytes" % cost, out.getvalue())
                 self.assertIn("Result  No grade", out.getvalue())
                 self.assertNotIn("PASS", out.getvalue())
+
+    def test_changed_source_between_scans_never_prints_provisional_bytes(self):
+        from .. import evidence
+        from ..operator_io import export_prefix
+        with exercise("write") as (s, worker, root, file):
+            read = evidence._scan
+            def alter(folder, witness, collect, copy=None):
+                if copy:
+                    path = Path(folder, evidence.EVIDENCE_NAME)
+                    with path.open("r+b") as stream:
+                        stream.truncate(witness.end-1)
+                return read(folder, witness, collect, copy)
+            output = StringIO()
+            with patch.object(evidence, "_scan", side_effect=alter), self.assertRaises(ValueError):
+                export_prefix(root, s.journal_witness, output)
+            self.assertEqual(output.getvalue(), "")

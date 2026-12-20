@@ -7,7 +7,7 @@ import re
 
 from .console import safe_text
 from .evidence import _open_directory
-from .records import Intent, Preview, Review
+from .records import Intent, Preview, Resolution, Review
 
 LEVELS = ("none", "concise", "normal", "verbose", "debug")
 
@@ -94,10 +94,25 @@ def lines(row, level, sequence, *, header=True):
             yield "Ticket  %d  Elapsed  %ds  Route  %s" % (row.ticket, row.clock, row.next_action.route)
             if row.health is not None:
                 yield "Health  %s" % row.health
+        if detail >= 4:
+            yield "Approval digest  %s  Revision  %d" % (row.approval, row.revision)
+            if row.counter:
+                link = row.counter
+                yield "Counter  %s  %s  Capture %d  [%d, %d] s" % (
+                    link.raw_id, link.domain, link.sequence, link.started, link.ended)
+                yield "Remapped %d  Pending %d  Uncorrected %d" % (link.remapped, link.pending, link.uncorrected)
+            if row.content:
+                data = row.content
+                yield "Observed SHA-256  %s  %s" % (data.actual, data.reader)
+                if data.expected is not None:
+                    yield "Expected SHA-256  %s  %s" % (data.expected, data.verifier)
+                    yield "Path checked  %s  Target fault  %s" % (data.path_checked, data.target_fault)
     elif type(row) is Intent:
         yield "Intent  #%d %s  bytes [%d, %d)  %s" % (row.ticket, row.method, *row.span, row.route)
     else:
         yield "Effect  #%d %s  %s" % (row.intent.ticket, row.effect, row.span)
+        if type(row) is Resolution:
+            yield "Resolution witness  " + row.witness
     if detail >= 4:
         yield "Evidence frame %d  %s" % (sequence, type(row).__name__)
 
@@ -137,3 +152,76 @@ def export(snapshot, stream):
     if snapshot.history.outstanding or snapshot.history.unresolved:
         stream.write("Outstanding effect requires reconciliation\n")
     stream.flush()
+
+
+def export_prefix(directory, witness, stream):
+    """Stage a read-only text projection. Never print an unverified partial scan."""
+    from tempfile import TemporaryFile
+    from .evidence import _scan, replay
+
+    checked = replay(directory, witness, collect=False)
+    if not checked.verified or not checked.history.preview:
+        raise ValueError("need a witnessed session with intake evidence")
+    # Keep staging off the target and out of memory for segmented sessions.
+    with TemporaryFile(mode="w+", dir=directory, encoding="utf-8", newline="\n") as staged:
+        checksum = sha256()
+        seq = 0
+
+        def emit(line):
+            text = safe_text(line, True) + "\n"
+            checksum.update(text.encode("utf-8"))
+            staged.write(text)
+
+        def render(row):
+            nonlocal seq
+            seq += 1
+            if seq == 1 and type(row) is not Preview:
+                raise ValueError("missing initial order")
+            for line in lines(row, "debug", seq, header=seq == 1):
+                if not line.startswith(("Result  ", "Why  ")):
+                    emit(line)
+            if type(row) is Review and row.decision.missing:
+                emit("Open at frame %d  %s" % (seq, ", ".join(row.decision.missing)))
+            if type(row) is Review and row.decision.failures:
+                emit("Findings at frame %d  %s" % (seq, ", ".join(row.decision.failures)))
+
+        emit("DiskTest 0.9 RC14   OFFLINE   Private session report")
+        emit("Fictional target and injected provider evidence. No hardware qualification.")
+        emit("Acknowledged frames  %d  Journal bytes  %d" % (witness.sequence, witness.end))
+        emit("Journal SHA-256  " + witness.digest)
+        snapshot = _scan(directory, witness, False, render)
+        if not snapshot.verified or seq != witness.sequence or snapshot.history != checked.history:
+            raise ValueError("evidence changed during projection")
+        history = snapshot.history
+        emit("")
+        emit("Current assessment at frame %d" % seq)
+        emit("Written principal  %d bytes  Initial sweep  %d bytes" % (
+            history.principal_bytes, history.initial_write_bytes))
+        emit("Charged samples  %d bytes  Charged retries  %d bytes" % (
+            history.sample_bytes, history.retry_bytes))
+        decision = history.review.decision if history.review else None
+        if history.outstanding or history.unresolved:
+            emit("Outstanding effect  #%d  %s  bytes [%d, %d)" % (
+                history.last.ticket, history.last.method, *history.last.span))
+            if history.conflict:
+                emit("Conflicting settlement evidence")
+        elif decision:
+            if decision.missing:
+                emit("Still required  " + ", ".join(decision.missing))
+            if decision.failures:
+                emit("Confirmed failures  " + ", ".join(decision.failures))
+        else:
+            emit("No settled review in this prefix")
+        emit("Result  " + (decision.grade if decision and decision.grade else "No grade"))
+        staged.write("Report SHA-256  " + checksum.hexdigest() + "\n")
+        staged.seek(0)
+        while True:
+            block = staged.read(16384)
+            if not block:
+                break
+            while block:
+                count = stream.write(block)
+                if type(count) is not int or not 0 < count <= len(block):
+                    raise OSError("short report write")
+                block = block[count:]
+        stream.flush()

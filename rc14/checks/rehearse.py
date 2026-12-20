@@ -1,5 +1,6 @@
 """Interact with one fictional order. Effects are limited to a new temporary file."""
 import argparse
+from io import StringIO
 from contextlib import ExitStack, redirect_stdout
 from dataclasses import replace
 import os
@@ -22,7 +23,7 @@ from rc14.disposable import disposable_file
 from rc14.file_provider import FileWorker
 from rc14.intake import Intake
 from rc14.model import LayoutObservation, LayoutState
-from rc14.operator_io import LEVELS, Output, activity_file, edit_order
+from rc14.operator_io import LEVELS, Output, activity_file, edit_order, export_prefix
 from rc14.picker import Drive, Picker
 from rc14.preferences import load
 from rc14.evidence import new_journal, replay
@@ -149,7 +150,7 @@ def run(ui, file, interactive):
         signal.signal(signal.SIGINT, old)
 
 
-def exercise(scripted):
+def exercise(scripted, report_to=None):
     print("OFFLINE   DiskTest 0.9 RC14   Disposable file only")
     print("Fictional identity, health, layout and firmware. All rehearsal files expire at exit.")
     with ExitStack() as stack:
@@ -205,10 +206,18 @@ def exercise(scripted):
         if not state.verified or state.problem or state.history.review.decision != s.decision():
             raise RuntimeError("inconsistent private review")
         if not scripted:
-            while input("Details or exit  ").strip().lower() != "exit":
-                print(panel(s, s.clock))
+            while True:
+                command = input("Details, report or exit  ").strip().lower()
+                if command == "exit":
+                    break
+                if command == "report":
+                    export_prefix(folder, s.journal_witness, sys.stdout)
+                else:
+                    print(panel(s, s.clock))
         if not control(s, Command.EXIT):
             raise RuntimeError("session not ready to exit")
+        if report_to is not None:
+            export_prefix(folder, s.journal_witness, report_to)
         print("Rehearsal closed")
         return 0 if s.decision().grade == "PASS" else 3
 
@@ -216,8 +225,17 @@ def exercise(scripted):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--scripted", choices=STEPS, help="Use a complete fictional order with the selected workload")
+    parser.add_argument("--report", action="store_true", help="Emit only the witnessed plain-text report on stdout")
     try:
-        choice = parser.parse_args().scripted
+        options = parser.parse_args()
+        choice = options.scripted
+        if options.report:
+            if not choice:
+                parser.error("--report requires --scripted")
+            destination = ScriptedOutput(sys.stdout)
+            destination.encoding = "utf-8"
+            with redirect_stdout(StringIO()):
+                sys.exit(exercise(choice, report_to=destination))
         if choice:
             with redirect_stdout(ScriptedOutput(sys.stdout)):
                 sys.exit(exercise(choice))

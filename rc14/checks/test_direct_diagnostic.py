@@ -216,12 +216,17 @@ class DiagnosticContinuity(TestCase):
                     poll(clock)
                 self.assertEqual(station.commands,["1d2000000000"])
                 self.assertFalse(any(image.read_bytes()))
-                self.assertEqual(s.active is None,valid)
+                self.assertIsNone(s.active)
                 self.assertEqual(t.action.method in s.diagnostics,valid)
                 if not valid:
                     self.assertIsNone(s.decision().grade)
-                    self.assertIs(s.active,t)
-                    self.assertEqual(s.choose(3600).method,"settle")
+                    self.assertTrue(s.possible)
+                    self.assertNotIn(s.choose(3600).method,("write","short-self-test","extended-self-test"))
+                    text = StringIO()
+                    export_prefix(root,s.journal_witness,text,native=order.recorder)
+                    verify_saved_report(root,BytesIO(text.getvalue().encode()),incomplete=True)
+                    with self.assertRaises(ValueError):
+                        verify_saved_report(root,BytesIO(text.getvalue().encode()))
 
     def test_loss_at_the_independent_observation_retains_an_incomplete_report(self):
         for when in (1,2,3):

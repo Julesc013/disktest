@@ -215,7 +215,10 @@ class NativeBodies(TestCase):
                 data = report.getvalue().encode()
                 phases = [json.loads(r)["phase"] for r in (directory/"sas.jsonl").read_bytes().splitlines()
                           if json.loads(r).get("phase")]
-                if "port" in case or case.startswith("preexisting"):
+                # The old trial allowed a later clean reading to replace
+                # an empty page after activity. That lost history cannot
+                # prove whose result it was, even with current idle proof.
+                if "port" in case or case.startswith("preexisting") or case == "empty":
                     self.assertEqual(code,3)
                     if case.startswith("preexisting"):
                         self.assertEqual(len(seen), 1)

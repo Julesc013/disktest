@@ -1,6 +1,6 @@
 # RC14 · One drive, one open session, one decision
 
-**Offline model · 20 December 2026 · no RC14 product or hardware approval yet.** Start with the [implementation handoff](HANDOFF.md), [adjudication trials](ADJUDICATION.md), [forty fault families](FAULTS.md) and [bench evidence](BENCH.md). See the [first results](https://github.com/Julesc013/disktest/blob/dev/rc14/README.md). A failed method must leave a reason and a next action. It must never silently cancel independent work. Finishing a whole drive is expensive. Preserve proven ranges and revisit only disputed work.
+**Offline model · 20 December 2026 · no RC14 product or hardware approval yet.** Read the [restart review](REVIEW.md) first. Continue with the [implementation handoff](HANDOFF.md), [adjudication trials](ADJUDICATION.md), [forty fault families](FAULTS.md) and [bench evidence](BENCH.md). See the [first results](https://github.com/Julesc013/disktest/blob/dev/rc14/README.md). A failed method must leave a reason and a next action. It must never silently cancel independent work. Finishing a whole drive is expensive. Preserve proven ranges and revisit only disputed work.
 
 [Active queue](../../../TODO.md) · [Procedure and policy](PROCEDURE.md) · [Execution and data](ENGINE.md) · [Workshop interface and resources](WORKSHOP.md) · [Acceptance cases](ACCEPTANCE.md) · [Decisions and sources](DECISIONS.md)
 

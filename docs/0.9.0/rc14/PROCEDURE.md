@@ -4,6 +4,8 @@
 
 This is the design for the rewrite. **Workshop direction** records the requested behaviour. **Proposed** marks an engineering choice or conservative interim rule. A pending policy cannot grant new authority. The acceptance cases use artificial devices and explicit test-only values.
 
+**Implementation evidence.** The [20 December review](REVIEW.md) found early final health, unrecorded resolutions and infeasible returns in the offline model. Apply the [closure rule](ENGINE.md#one-closure-calculation-for-every-exit-route) on all routes. A safely acquired interim sample can guide work. Only a sample acquired after the last material settlement and end-state confirmation can be final.
+
 ## What a result certifies
 
 **Workshop direction.** One PASS means the drive demonstrated the applicable functions and media reliability checks and meets a verified destination profile in a condition suitable for ordinary array initialisation. Distinguish conformance to a known profile from a witnessed insertion in a particular array. If actual array initialisation is mandatory and unavailable here, arrange transfer during intake. Do not claim to have performed it. Neither lifetime reliability, data sanitisation nor original factory contents follow from a PASS.

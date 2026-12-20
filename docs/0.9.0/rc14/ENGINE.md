@@ -210,3 +210,72 @@ Every effect goes through durable reviewed intent, rechecked admission, actual l
 Use the same reducer for a quick utility and a multi-hour sweep. Represent firmware tests as activities with a separate owner, even when the launch command exited. Represent wait causes by dependency IDs and deadlines. Track capability, measurement, incident and proof separately. A failure may be confirmed without granting new permissions. A completed mutation can still lack a persistence witness. A health observation can both identify a fault and fail to supply unrelated fields.
 
 Reconcile data on the medium, persisted writes, observed kernel children and user-space discovery independently. Intervene only at the stale layer. The [worker experiment](BENCH.md#process-isolation-experiment--20-december-2026-aedt) illustrates the distinction between intent and receipt. The [adjudication contract](ADJUDICATION.md) defines the inputs to investigate before changing verdicts.
+
+## Integration decisions after the restart review
+
+20 December 2026 AEDT · engineering targets D18–D21 · [observations R1–R7](REVIEW.md) · [build order](HANDOFF.md). These contracts describe the replacement. The offline source still demonstrates the defects.
+
+Keep the public Session boundary through the next tests. Move the decisions inside it one at a time. Keep Python, the typed immutable inputs, one writer per session and explicit interval arithmetic. Avoid a new workflow language, a central daemon, a second evaluator or storing a second mutable copy of each fact in the UI. The implementation may change names. Each of these responsibilities has one owner.
+
+| Owner | Keep or change | Observable output |
+| --- | --- | --- |
+| `policy` and `intake` | Keep validated data and separate order identity. Add feasibility checks before initial, returned and revised approval. Require positive route and use evidence. | Plan revision, purpose, non-waivable constraints, named claims, admissible alternatives, expected final bytes and layout, approval delta and effect limits. |
+| Session | Serialize externally observed events and controls. Keep one active conflicting actor. Request a durable append where necessary. Remove ad hoc grading and duplicate manual-close routing as the corresponding cases pass. | One transition at a time, outstanding ticket, next eligible action or precise wait, immutable view of the latest state. |
+| `records` and `evidence` | Define the event vocabulary once. Validate identities and causal references through one transition rule used live and on replay. The store owns framing, reservation, sync and corruption detection. | Confirmed sequence and evidence references. Preserve the distinction between a visibly written suffix and a witnessed durable prefix. |
+| `coverage` and `surface` | Keep sorted sparse half-open ranges and independent set tests. Index by claim, pass and content generation. Track both exact disputes and completed unions. Replace the whole-readback flag before partial comparison support. | Remaining extents, current content and persistence, historical work, bytes charged by class. A later effect invalidates only dependent evidence. |
+| `assessment` | Integrate the pure remap rule behind a single evaluator. Replace generic `failures` and `concerns` as verdict inputs once each has positive and adverse witnesses. | For each required claim, evidence IDs, conflicts, exact gaps and invalidators. For each incident, attributed status, next discriminating evidence and rejection rule if established. |
+| Selection and closure | Derive eligible work, wake conditions, safe finalisation and review from the same claim results. Keep resource scheduling separate from adjudication. | An explanation of which claim a method would advance, the binding required, cost, current impediment, next check, and any protected resource. |
+| Host and providers | Feed observations into Session. Revalidate the opened object and host restrictions immediately before issuing effects. Providers may report uncertainty and capability changes. | Actual operation, interval, response, native association, effect, barrier, custody and clocks. No provider selects the next workload or assigns a drive grade. |
+
+### Order of events for one effect
+
+1. Resolve an immutable approval from the target, attachment generation, order, scope, capabilities, policy, permissions, remaining allowance and end conditions. A process-local object identity or a reusable digest alone cannot carry authority. Log the specific approval revision separately, even when identical content is approved again.
+2. Select work from currently eligible claims. Reserve the worst-case approved cost and space to close the record. Append and sync an intent with session, sequence, approval, operation ID, target and attachment, namespace or LUN, pass, content generation, units, extent and charged category. Verify exact logical-to-byte conversion. Reject stale or overflowing geometry. Include layout changes, discard, ordered firmware actions and any other externally consequential operation in the authority model.
+3. Check the actual bound object, lease, use, ownership, worker and remaining scope again after the sync and immediately before dispatch. A failed recheck permits no launch. Record proved non-submission or preserve uncertainty. A durable intent is evidence of permission at one point in time, never evidence of execution.
+4. Track the independent worker lifecycle. An in-flight native observation may open an incident or establish an attributable rejection while the actor remains active. Receipt arrival, child exit, descendant settlement, activity quiescence, bytes changed and persistence are separate facts. Reject stale or cross-ticket acknowledgements without losing the active owner.
+5. Append the observed outcome. An unresolved effect retains the original possible region and freezes overlapping work. Append a linked resolution when evidence becomes available. Apply proof and release protected cost only after sync succeeds. Replaying the witnessed prefix must reconstruct the identical unsettled effects, valid evidence, charges and decision reasons. Failure between sync and state update must never issue the effect again.
+6. Derive the next step from the committed facts. Keep the original failure, resolution and authorising revision visible together. Process restart may inspect prior work and reconcile ownership. It never resumes destructive authority or imports coverage automatically.
+
+| Settled evidence | What changes | What stays protected |
+| --- | --- | --- |
+| Positive absence | Release only disproved effects and eligible cost. Retain the attempt and backoff. | All unrelated uncertainty and actual earlier effects. |
+| Complete change | Record exactly the witnessed generation and span. Require a barrier where applicable. | Comparison, durability and final-state claims until proved. |
+| Partial change | Credit only exact settled subranges. A prefix permits retry of a suffix only when the suffix is proved untouched. | All other possible effects, including a remainder without reliable boundaries. |
+| Unknown effect or worker still active | Keep the ticket, full possible scope and evidence. Observe or drain. | No repeated mutation or proof from elapsed time, an error code or a missing receipt. |
+| Later evidence, lost storage or contradictory record | Append resolution against the original ID once. Deduplicate an identical repeat. Preserve contradiction and block affected credit. On sync failure retain the receipt and rebuild only a verified prefix. | No memory-only resolution, automatic refund or success from reopening a file. Never choose between conflicting histories by file length. |
+
+### One closure calculation for every exit route
+
+Maintain a monotone sequence of material work and a separate approval and attachment identity. Advance or invalidate the affected closure evidence on every new relevant action, including a comparison retry, final barrier, firmware completion, repair, layout reconciliation or reopened dispute. A safe observation while other work is deferred remains useful interim evidence. It becomes final only if its acquisition started after the required work settled, its scope still matches and no material event intervened. Validate acquisition order with event IDs when timestamps tie. A late callback cannot make old data fresh.
+
+```mermaid
+flowchart TD
+  A["Reduce the latest observation"] --> B{"Actor or effect unresolved?"}
+  B -->|Yes| C["Protect scope and reconcile"]
+  B -->|No| D{"Eligible authorised work?"}
+  C --> E["Serve independent work or await a named event"]
+  E --> A
+  D -->|Yes| F["Record intent and recheck binding"]
+  F --> G["Observe dispatch and settlement"]
+  G --> A
+  D -->|No| H["Settle persistence and temporary layout"]
+  H --> I["Confirm end state and acquire fresh health"]
+  I --> J{"Claims and incidents assessed?"}
+  J -->|Gaps| E
+  J -->|Resolved| K["Review the evidence and result"]
+  J -->|Operator ended| L["Show partial outcome and missing proof"]
+```
+
+The diagram describes control flow. A supported rejection may be visible at any time. Continue useful authorised work and prevent optional destructive disposal of diagnostic evidence. Natural completion, Finish, End and established failure share a single closure calculation. Finish drains the agreed unit, End admits no new elective work and neither implies successful settlement. When a safe final check cannot run, retain the reason, prerequisite and wake condition. Operator review may remain accessible while the worker drains. An administrative end cannot manufacture a verdict.
+
+- PASS requires every claim for this approval, current coverage, settled workers and effects, no material unresolved conflict, verified destination and final state, fresh post and durable decision evidence. No later work may reuse a stale PASS.
+- FAIL requires a named and supported rejection. Show its class, such as a wear policy limit or an attributable recurrent medium error, and the strongest contrary observation. Aggregate growth, an unsettled write, missing hardware, a single unverified mismatch or a host failure does not settle the cause.
+- Otherwise identify the active investigation, deferred evidence, required new authority or explicit operator end. Avoid an indefinite wait on a fact that only the operator can change. Keep useful safe work and passive observation available without spinning.
+
+### Fairness across objectives and sessions
+
+Select urgent safety and actor events first. Give every safe independent objective a turn using oldest eligibility and a stable tie break. For each blocked objective store the exact reason, wake source, earliest monotonic eligibility and last material change. Throttle repeated equivalent attempts by objective, disputed range and cause even across route substitution or a proved absence. Reset only on genuinely changed evidence. No backoff timer grants more write authority. An optional method that is permanently unsupported retires until a capability change. A missing mandatory claim survives.
+
+For the pending selector test, preserve the existing unassigned schedule. Validate optional phase integers in [0,60) with booleans excluded. Keep the early ramp. Once polling has reached its one-minute cadence, choose the next strictly future instant at the assigned second of the minute, never more than 60 seconds away. Apply the phase only to quiet observation. Track absolute due time across late wakes, coalesce missed periods and do not replay a backlog. Test a clock jump, identical slots and changing membership. The 10,140 checks in the frozen witness are a regression for that exact starting phase. General tests should assert inter-observation gaps, bounded bursts, independent service, recovery latency and absence of duplicate effects.
+
+Try distinct per-host slots for cooperating terminals using a small, short-lived allocation lock and independently released leases. Measure collisions and startup churn before adopting that implementation. Do not hold an allocation lock during target I/O. Keep per-target exclusion regardless of scheduling. Separately measure controller pressure and reduce optional probing before sacrificing safety checks. A real unresolved loss of custody requires observation, reconciliation and fresh approval. A late response alone does not establish physical removal.

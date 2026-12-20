@@ -22,10 +22,20 @@
 | D12 | Prefer exhaustive useful investigation within approval. Keep looking quietly through prolonged interruptions, do other work and resume automatically when the binding is continuous and the prerequisite returns. No overnight timeout verdict or automatic quit. | Silence from a helper proves neither unplug nor controller failure. Positive custody loss still suspends mutation. |
 | D13 | A failed run must stand on its own. Retest and second opinion remain available. No dependency on another technician or a second run to finish the diagnosis. Temperature is advisory by default. | Never turn a temperature rise or a host error alone into drive FAIL. |
 | D14 | An isolated recoverable incident can be accepted after demonstrated stabilisation. Continued deterioration is adverse. Track SSD endurance in percent **used** with provenance. | D15 and D16 set the follow-on trial rules. Keep constants from fictional fixtures out of production. |
-
 | D15 | One attributable remap can qualify after a settled authorised rewrite, independent comparison, no pending defects and demonstrated stability. Use the extended checks as an editable trial. | Recurrence or continued comparable growth after repair remains a reason for rejection. Require scoped counters with checked units. |
 | D16 | The default SSD policy warns from 50% used through 99%, including 80%, and rejects at 100%. The rejection threshold is editable. | A 90% rejection can be selected in a reviewed profile. SSD serviceability and an observed physical failure are distinct findings. |
 | D17 | After a successful long step the remaining payload may stay. Full Read, zero Write, Verify and Extended SMART are the immediate modes. Timed runs and repeated passes remain planned. | A verified pattern may remain. Keep independent layout, destination and preservation obligations. SMART can be a separately requested diagnostic or a principal workload under an explicitly eligible profile. It supplies no host coverage. |
+
+## Proposed engineering decisions after the restart review
+
+These are implementation targets for the next work branch. [Evidence R1–R7](REVIEW.md) explains the change in order. The [engine](ENGINE.md#integration-decisions-after-the-restart-review) defines the tests and invariants. No new workshop permission follows.
+
+| ID | Direction | Reason |
+| --- | --- | --- |
+| D18 | Keep the offline core and replace its proof and closure logic in tested increments. Require a current final observation after all material work. | A pending comparison can finish after an earlier health check. A generic key is insufficient proof. |
+| D19 | Use one validated event sequence for live reduction and evidence replay. Append resolutions and preserve the uncertainty they resolve. | An unrecorded resolution currently permits an unsupported decision or blocks a subsequent recorded intent. |
+| D20 | Before approval, return or reopen, test feasibility against current layout, required claims, attachment, permitted methods and remaining costs. Keep mandatory transfers outside editable aliases. | A technically permitted operation can leave the approved objective impossible. Policy edits cannot silently authorise extra work. |
+| D21 | Rate-limit unchanged uncertainty even after a proved absence. Stagger routine observation independently of actor controls. | Immediate repeat dispatch and concurrent periodic bursts need different corrections. |
 
 ## Remaining decisions and scope
 

@@ -1,6 +1,6 @@
 # DiskTest roadmap
 
-**RC14 starts from a clean implementation.** See the [20 December handoff](0.9.0/rc14/HANDOFF.md). Use the [active queue](../TODO.md), [procedure](0.9.0/rc14/PROCEDURE.md), [engine](0.9.0/rc14/ENGINE.md), [acceptance cases](0.9.0/rc14/ACCEPTANCE.md) and [qualification status](0.9.0/QUALIFICATION-STATUS.md). The existing runtime is the failed RC13 reference. Preserve one Linux application, portable distribution and optional managed installation.
+**RC14 continues with the offline implementation.** The [restart review](0.9.0/rc14/REVIEW.md) puts evidence and closure repairs before provider expansion. See the [20 December handoff](0.9.0/rc14/HANDOFF.md). Use the [active queue](../TODO.md), [procedure](0.9.0/rc14/PROCEDURE.md), [engine](0.9.0/rc14/ENGINE.md), [acceptance cases](0.9.0/rc14/ACCEPTANCE.md) and [qualification status](0.9.0/QUALIFICATION-STATUS.md). The existing runtime is the failed RC13 reference. Preserve one Linux application, portable distribution and optional managed installation.
 
 ## Release progression
 

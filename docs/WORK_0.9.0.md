@@ -1,6 +1,16 @@
 # DiskTest 0.9.0 development and crash-recovery checkpoint
 
-## Current handoff · 20 December 2026 AEDT · Asimov
+## Current handoff · 20 December 2026 AEDT · Asimov restart review
+
+**Continue the offline core.** Start with the [findings and historical reproducer](0.9.0/rc14/REVIEW.md), [integration order](0.9.0/rc14/HANDOFF.md), [engineering changes](0.9.0/rc14/ENGINE.md#integration-decisions-after-the-restart-review) and [queue](../TODO.md). This is a planning checkpoint. The installed product is still the failed RC13 reference. No product fix, hardware access, prerequisite approval or publication is implied.
+
+The [reviewed dev](https://github.com/Julesc013/disktest/commit/f82e9306f871af2003f7770c8e6c7ff2aaf1a8f1) passed 178 offline methods on CPython 3.12.16 and 3.13.5 and all 23 [Verify jobs](https://github.com/Julesc013/disktest/actions/runs/50506802457) plus [preflight](https://github.com/Julesc013/disktest/actions/runs/50506802396). The separate [194-method parent](https://github.com/Julesc013/disktest/commit/b94778a8d56f33120848b46a57093f68f0c19d46) passed on both interpreters. [The red work tip](https://github.com/Julesc013/disktest/commit/442936fedc975f32ce10de9ce20d491cf387cff7) adds two methods with six errors from a missing selector argument. No work-branch changes were integrated by this review. A disposable merge rehearsal with [the audit](https://github.com/Julesc013/disktest/commit/7f1b4a0ee456b8c3455bc425c1fdb846da58a4e4) applied all twelve commits cleanly, reproduced that failure and was discarded. Fetch current refs, preserve ancestry and finish the existing schedule test on a normal work branch before integration. Then commit the failing R1 delayed-comparison pair and R2 journal resolution pairs.
+
+A green suite still allowed a final observation older than the last comparison in 48 delayed controls, journal divergence after an unknown effect, immediate repeat requests, infeasible approvals and unadjudicated media incidents. The historical driver includes paired observations and both output hashes. Run it on the stated snapshots. Never freeze an undesirable output as the acceptance rule. The combined work drivers exercise 64 of 68 control rows, with three response differences. The model lacks an independent attributed failure event during an active write.
+
+The [audit Verify](https://github.com/Julesc013/disktest/actions/runs/50567592880) and [preflight](https://github.com/Julesc013/disktest/actions/runs/50567592877) concern that documentation input only. Local `python3 -B tools/qualify_companion.py --output PATH` initially encountered five missing-directory errors because the sparse checkout omitted `docs/alsblk`. After materialising that tracked directory all 142 methods passed with unchanged inputs. The reviewed predecessor lookup still rejects 0.9.0-rc.14. Bind it before packaging. Check hosted results separately for each new tip. The [prior project status](https://github.com/Julesc013/disktest/blob/f82e9306f871af2003f7770c8e6c7ff2aaf1a8f1/docs/WORK_0.9.0.md) and all sections below are historical.
+
+## Earlier development checkpoint · 20 December 2026 AEDT · Asimov
 
 Continue from the newest verified dev and work/rc14/asimov-session refs. The [implementation checkpoint](0.9.0/rc14/HANDOFF.md#current-checkpoint-and-next-integration) and [open queue](../TODO.md) govern remaining work. D15–D17 record the workshop decisions on one recovered remap, SSD wear, Extended SMART, final payload and future timed or repeated workloads.
 

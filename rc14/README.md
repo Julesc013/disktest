@@ -10,9 +10,13 @@ python3 -IB -m unittest discover -s rc14/checks -t . -v
 
 The [earlier design examples](../docs/0.9.0/rc14/ACCEPTANCE.md) remain independent. A01 compares an approved sample before the zero. A02 is the regression with a temporary label. It must reach an independent raw read once safe. A03 separately exercises an eight-block gap in a full zero and a one-block read incident at 11 TB. A04 loses the original permission and only monitors the returning drive. Both a mid-run change of identity and a missing write barrier must prevent PASS.
 
+## Current integration task
+
+Start with the [source-bound review](../docs/0.9.0/rc14/REVIEW.md) and [next actions](../docs/0.9.0/rc14/HANDOFF.md). The 178 integrated methods and 194 locally passing work-parent methods both leave critical gaps. The later 196-method work tip deliberately introduces a failing schedule test. Keep those inputs separate. No local or hosted count establishes qualification.
+
 ## What runs
 
-[Admission](intake.py) turns the inspection and order into a [validated preview](policy.py). A deliberate start creates one [session](session.py). Each choice names the work, reason, range and earliest eligible time where applicable. The session correlates a report with its active ticket and binding. [Surface work](surface.py) preserves the completed prefix, defers disputed ranges and schedules challenges. [Coverage](coverage.py) keeps historical reads, writes, persistence and comparisons distinct. The [recording bench](checks/bench.py) is the only executor here. It implements no Linux commands.
+[Admission](intake.py) turns the inspection and order into a [validated preview](policy.py). A deliberate start creates one [session](session.py). Each choice names the work, reason, range and earliest eligible time where applicable. The session correlates a report with its active ticket and binding. [Surface work](surface.py) preserves the completed prefix, defers disputed ranges and schedules challenges. [Coverage](coverage.py) keeps historical reads, writes, persistence and comparisons distinct. The [recording bench](checks/bench.py) simulates actions. The [ordinary-file adapter](checks/test_disposable_sessions.py) checks a subset with real file bytes. Neither proves device access.
 
 ## Measured 20 December 2026
 
@@ -27,7 +31,7 @@ The [model input](https://github.com/Julesc013/disktest/commit/c37106051737ce361
 | [Dispatch grid](checks/test_dispatch_grid.py) | Nine defined clean paths have 80 dispatch positions. Four binding changes before and during each give 640 adverse controls. Eighty temporary-busy cases introduce a second final health fault. Seventeen possible mutations remain protected through five virtual observations up to 63 hours. The earliest expectation wrongly required discard when a health delay had already exposed a failure. Corrected twins require suppression. |
 | [Independent sessions](checks/test_fairness.py) | The selector works with 8, 12 and 16 interleaved jobs in both arrival orders and a held completion. The [separate process reference](../docs/0.9.0/rc14/BENCH.md) uses actual ordinary files and no model imports. Neither establishes real HBA fairness. |
 
-The [twelve new control traces](../docs/0.9.0/rc14/cases/check_controls.py) cover 68 rows and reject 204 alterations in the design checker. They are outside the 77 model methods. Replaying their inputs against real session transitions is the next task.
+The [twelve new control traces](../docs/0.9.0/rc14/cases/check_controls.py) cover 68 rows and reject 204 alterations in the design checker. They are outside the 77 model methods. See the later replay results above.
 
 ## Measured 19 December 2026
 
@@ -45,18 +49,10 @@ Input [4730a00d](https://github.com/Julesc013/disktest/commit/4730a00d49b0d3cede
 
 One local process per interpreter ran 46 methods. Linux wait4 measured 0.211 seconds elapsed, 0.209 CPU seconds and 16,256 KiB peak RSS on CPython 3.12.16. CPython 3.13.5 measured 0.220 seconds elapsed, 0.220 CPU seconds and 17,408 KiB peak RSS. Both processes reported zero filesystem output blocks. These are single test-suite observations including imports, test data and the slow independent oracle. They do not estimate production memory, actual device bandwidth, permanent log size or overnight duration.
 
-## Next tests
-
-1. Implement the [control trace boundary](../docs/0.9.0/rc14/ACCEPTANCE.md#next-executable-boundary--20-december-2026-aedt) first. Prove actual actor status, control revision, settlement, common close, post collection and a safe new approval. The current returned-target path stops at requesting approval. The current unset-effect path can prove absence only.
-2. Replace sticky synthetic flags with incident-specific evidence and [documented adjudication](../docs/0.9.0/rc14/ADJUDICATION.md). The immediate growth and comparison FAIL examples remain deliberately conservative synthetic witnesses. The current model cannot yet close a contested report using independent later disproof or a successful remap trial. Changing a label is insufficient.
-3. Exercise actual multi-objective service. The two-gap correction covers selected surface and overlapping follow-up cases. Check fairness at every objective, including a scratch method that never becomes usable, a missing monitor route, authority changes and a late settlement. A labelled HDD Read currently waits for a blank end state. Implement a reviewed end-state method or rule out the plan at intake. A submitted fallback never earns a missing claim.
-4. Add fresh binding, leases, active-use checks, real response decoders, off-target durable records, fragmentation limits, fault-aware supervision and physical qualification in the order defined by the [work queue](../TODO.md). A symbolic pattern, current-process preview identity and test plan digest cannot substitute for verified hardware.
-
-
-## Asimov development checkpoint · 20 December 2026
+## Integrated engineering checkpoint at f82e9306 · 20 December 2026
 
 The session now tracks typed operator requests, owned worker transitions, settled partial effects, revised approval and fresh health through interrupted and resumed work. The pure [remap assessor](assessment.py) covers attributable recovery evidence. Its provider receipts and scheduler connection remain open. The [disposable-file tests](checks/test_disposable_sessions.py) connect Session to owned fresh file extents and independently check bytes. Their health and layout reports are fixtures.
 
-The [journal tests](checks/test_recorded_dispatch.py) cover optional injection of [the prototype evidence store](evidence.py) into the session. Intent is synced before dispatch and an attributable effect is recorded before credit. The prototype keeps an outstanding receipt when its store cannot settle. It still needs in-run recovery, a durable observation and decision stream, repeat workload measurements and an equivalent SQLite comparison.
+The [journal tests](checks/test_recorded_dispatch.py) cover optional injection of [the prototype evidence store](evidence.py) into the session. Intent is synced before dispatch and an attributable effect is recorded before credit. The prototype keeps an outstanding receipt when its store cannot settle. The work branch demonstrates in-run recovery from specific storage failures. Durable resolution, observations and decisions, realistic workload measurements and an equivalent SQLite comparison remain open.
 
-There are 178 passing model methods on CPython 3.12.16 and 3.13.5, including independent file and journal checks. [Five independently authored control journeys](checks/test_control_traces.py) now replay 35 rows against Session. All effects match. Three responses remain under investigation. The other seven journeys still need a driver. [Linux snapshot rules](topology.py) and [two SAS log decoders](sas_logs.py) supply early typed boundaries using fixtures. The [current work log](../docs/WORK_0.9.0.md) carries the source-bound checkpoint and outstanding tests.
+There are 178 passing model methods on CPython 3.12.16 and 3.13.5, including independent file and journal checks. [Five independently authored control journeys](checks/test_control_traces.py) now replay 35 rows against Session. All effects match. Three responses remain under investigation. The [later work branch](../docs/0.9.0/rc14/REVIEW.md) extends this coverage. [Linux snapshot rules](topology.py) and [two SAS log decoders](sas_logs.py) supply early typed boundaries using fixtures. The [current work log](../docs/WORK_0.9.0.md) carries the source-bound checkpoint and outstanding tests.

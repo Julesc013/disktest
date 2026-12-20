@@ -24,6 +24,7 @@ class Plan:
     spare_min: Optional[int]
     write_limit_blocks: int
     retry_write_blocks: int
+    full_write_blocks: Optional[int]
     transfer: Optional[str]
     procedure: Procedure
     received_layout: LayoutState = LayoutState.UNKNOWN
@@ -195,4 +196,5 @@ def plan(target, order, text, *, layout=None):
     return Plan(target, order, rules["revision"], digest, surface,
                 readback, rules["stability_seconds"],
                 profile.get("used_warn_at"), profile.get("used_fail_at"), profile.get("spare_min"),
-                profile.get("write_limit_blocks", 1), rules["retry_write_blocks"], restriction, procedure, received_layout, text)
+                profile.get("write_limit_blocks", 1), rules["retry_write_blocks"], profile.get("full_write_blocks"),
+                restriction, procedure, received_layout, text)

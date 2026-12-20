@@ -13,6 +13,13 @@ def partial_prefix(method, span, end):
             and span[0] < end < span[1])
 
 
+def principal_change(method, span, retry):
+    """Known initial sweep exposure, separate from the retry allowance."""
+    if not retry and method in ("zero", "pattern") and span is not None:
+        return span[1] - span[0]
+    return 0
+
+
 def charge(method, span, retry):
     """Reserve the same extent in the caller's units (blocks or bytes)."""
     size = span[1] - span[0] if span else 0

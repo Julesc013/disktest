@@ -20,7 +20,7 @@ import zlib
 
 from .assessment import evaluate
 from .model import Action, Decision, Health
-from .records import CounterLink, Intent, Preview, Resolution, Review, Settlement, partial_prefix
+from .records import CounterLink, Intent, Preview, Resolution, Review, Settlement, partial_prefix, principal_change
 
 
 EVIDENCE_NAME = "rc14-evidence.dtf"
@@ -98,6 +98,7 @@ class _History:
     conflict: bool = False
     # Cumulative observed bytes, never a claim of unique coverage or persistence.
     principal_bytes: int = 0
+    initial_write_bytes: int = 0
     sample_bytes: int = 0
     retry_bytes: int = 0
     review: Optional[Review] = None
@@ -200,7 +201,9 @@ class _History:
         amount = 0
         if record.span and record.intent.method in ("zero", "pattern"):
             amount = record.span[1] - record.span[0]
+        initial = principal_change(record.intent.method, record.span, record.intent.retry)
         return replace(self, outstanding=False, unresolved=record.effect == "unknown",
+                       initial_write_bytes=self.initial_write_bytes + initial,
                        resolved=type(record) is Resolution, principal_bytes=self.principal_bytes + amount,
                        sample_bytes=self.sample_bytes-samples, retry_bytes=self.retry_bytes-retries)
 

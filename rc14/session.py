@@ -10,7 +10,7 @@ from .controls import Actor, Command, ControlRequest, ControlStatus, Effect, Eff
 from .model import Action, Health, Report, SelfTestOutcome, SelfTestReceipt
 from .procedure import EXTENDED_SELF_TEST, HEALTH, MUTATIONS
 from .surface import Surface
-from .records import CounterLink, Intent, Resolution, Review, Settlement, charge, partial_prefix
+from .records import CounterLink, Intent, Resolution, Review, Settlement, charge, partial_prefix, principal_change
 from .scheduling import deferred
 
 CONTROLS = frozenset(("approve", "wait", "review", "settle", "reconcile", "paused", "closed", "refresh-identity-and-use"))
@@ -63,6 +63,7 @@ class Session:
         self.journal_failed = False
         self.unsynced_receipt = None
         self.surface = Surface(plan)
+        self.principal_blocks = 0
         self.approval_revision = 0
         self.approved = False
         self.lost = False
@@ -365,6 +366,10 @@ class Session:
             if not returning and self.sample_proof and current.digest == plan.digest:
                 fresh.samples.pop((0, 1))
         fresh.require_funding()
+        if fresh.proof == "written" and plan.full_write_blocks is not None:
+            needed = self.principal_blocks + plan.target.blocks - fresh.frontier
+            if needed > plan.full_write_blocks:
+                raise PermissionError("principal write budget short by %d blocks" % (needed - plan.full_write_blocks))
         return fresh
 
     def approve_reopen(self, preview, *, now=None, live=None):
@@ -700,6 +705,19 @@ class Session:
             self.surface.write_budget += sample if refund else -sample
             self.surface.retry_budget += retry if refund else -retry
 
+    def _account_principal(self, ticket, effect, end=None):
+        # An unknown result prevents all replanning until resolved. Only a
+        # witnessed exact prefix releases the unsubmitted part for another use.
+        if effect not in (Effect.COMPLETE, Effect.PARTIAL):
+            return
+        if self.journal is not None:
+            self.principal_blocks = self.journal.history.initial_write_bytes // self.plan.target.logical
+        else:
+            span = ticket.action.span
+            if effect is Effect.PARTIAL:
+                span = span[0], end
+            self.principal_blocks += principal_change(ticket.action.method, span, ticket.retry)
+
     def _mark_possible(self, ticket):
         self.effect_ticket = ticket
         self.possible = ticket.action.span or self.surface.whole
@@ -835,6 +853,7 @@ class Session:
         if self.lost:
             self._check_return(receipt.target)
         self._resolve_record(receipt, self.journal_intent)
+        self._account_principal(ticket, receipt.effect, receipt.prefix_end)
         self.last_resolution = receipt, self.journal_intent
         self.journal_intent = None
         if receipt.effect is Effect.ABSENT:
@@ -1243,6 +1262,7 @@ class Session:
             self.unsynced_receipt = (ticket, report, now)
             raise
         self.unsynced_receipt = None
+        self._account_principal(ticket, effect, report.hole[0] if effect is Effect.PARTIAL else None)
         self.active = None
         self.actor = Actor.IDLE
         self.control_revision += 1

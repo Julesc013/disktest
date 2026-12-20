@@ -99,6 +99,7 @@ class _History:
     # Cumulative observed bytes, never a claim of unique coverage or persistence.
     principal_bytes: int = 0
     initial_write_bytes: int = 0
+    metadata_bytes: int = 0
     sample_bytes: int = 0
     retry_bytes: int = 0
     review: Optional[Review] = None
@@ -185,6 +186,12 @@ class _History:
         elif (type(record.attempted_cut) is not bool or (record.attempted_cut and (
                 record.effect != "absent" or record.intent.method not in ("zero", "pattern")))):
             raise ValueError("invalid attempt charge")
+        metadata = record.metadata_bytes if type(record) is Settlement else 0
+        if type(metadata) is not int or (metadata and (record.intent.method not in ("label", "clear")
+                or record.effect not in ("complete", "unknown") or record.intent.logical == 1
+                or metadata != 32768 + 3*record.intent.logical or record.intent.span[0]
+                or metadata >= record.intent.span[1])):
+            raise ValueError("invalid scratch metadata extent")
         if record.effect in ("absent", "unknown"):
             valid = record.span is None
         elif record.effect in ("complete", "partial") and _interval(record.span):
@@ -207,6 +214,7 @@ class _History:
         initial = principal_change(record.intent.method, record.span, record.intent.retry)
         return replace(self, outstanding=False, unresolved=record.effect == "unknown",
                        initial_write_bytes=self.initial_write_bytes + initial,
+                       metadata_bytes=self.metadata_bytes + metadata,
                        resolved=type(record) is Resolution, principal_bytes=self.principal_bytes + amount,
                        sample_bytes=self.sample_bytes-samples, retry_bytes=self.retry_bytes-retries)
 
@@ -222,6 +230,8 @@ def _body(record):
         value = {"kind": "resolution", "value": asdict(record)}
     else:
         value = {"kind": "settlement", "value": asdict(record)}
+        if not record.metadata_bytes:
+            del value["value"]["metadata_bytes"]
     return json.dumps(value, ensure_ascii=True, separators=(",", ":"), sort_keys=True).encode("ascii")
 
 

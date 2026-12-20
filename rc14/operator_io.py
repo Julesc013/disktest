@@ -204,6 +204,7 @@ def export_prefix(directory, witness, stream):
             history.principal_bytes, history.initial_write_bytes))
         emit("Charged samples  %d bytes  Charged retries  %d bytes" % (
             history.sample_bytes, history.retry_bytes))
+        emit("Observed scratch metadata  %d bytes" % history.metadata_bytes)
         decision = history.review.decision if history.review else None
         if history.outstanding or history.unresolved:
             emit("Outstanding effect  #%d  %s  bytes [%d, %d)" % (

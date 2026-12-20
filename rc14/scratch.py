@@ -1,0 +1,106 @@
+"""One experimental scratch partition in a newly leased ordinary file only.
+
+There is no path input, kernel operation or device writer. The observer injects
+a topology change. Both independent metadata inspection and the reserved child
+mapping must agree. Only exact metadata owned by this trial can be removed.
+"""
+from dataclasses import dataclass
+import hashlib
+import struct
+import zlib
+
+from .disposable import _DisposableFile, BindingChanged
+from .layout import inspect
+from .model import LayoutState, Report, Span
+from .topology import Block, _devnum
+
+
+@dataclass(frozen=True)
+class Reservation:
+    child: Block
+    span: Span
+
+    def validate(self, target):
+        child = self.child
+        if (type(child) is not Block or child.physical is not False
+                or type(child.instance) is not int or child.instance <= 0 or not _devnum(child.device)
+                or type(child.identity) is not str or not child.identity.strip()
+                or type(self.span) is not tuple or len(self.span) != 2
+                or any(type(n) is not int for n in self.span) or target.logical not in (512, 4096)):
+            raise PermissionError("invalid reserved partition")
+        count = 16384 // target.logical
+        if self.span != (2+count, target.blocks-1-count) or self.span[0] >= self.span[1]:
+            raise PermissionError("unsupported scratch geometry")
+
+
+def _windows(target, reservation, session_id):
+    unit = target.logical
+    last = target.blocks-1
+    low, end = reservation.span
+    key = hashlib.sha512(b"DiskTest fixture GPT\0"+session_id.encode()+b"\0"+target.identity.encode()).digest()
+    entries = bytearray(16384)
+    entries[:48] = struct.pack("<16s16sQQ", key[:16], key[16:32], low, end-1)
+    def header(own, peer, location):
+        raw = bytearray(unit)
+        struct.pack_into("<8sIIIIQQQQ16sQIII", raw, 0, b"EFI PART", 65536, 92, 0, 0, own, peer,
+                         low, end-1, key[32:48], location, 128, 128, zlib.crc32(entries))
+        struct.pack_into("<I", raw, 16, zlib.crc32(raw[:92]))
+        return bytes(raw)
+    boot = bytearray(unit)
+    boot[447:454] = bytes([0, 2, 0, 238, 255, 255, 255])
+    boot[454:462] = struct.pack("<II", 1, last)
+    boot[510:512] = b"\x55\xaa"
+    return ((end*unit, bytes(entries)+header(last, 1, end)),
+            (0, bytes(boot)+header(1, last, 2)+bytes(entries)))
+
+
+def matches(storage, unit, windows, labelled, span):
+    if any(storage.read(offset, len(raw)) != (raw if labelled else bytes(len(raw))) for offset, raw in windows):
+        return False
+    layout = inspect(storage, unit)
+    if labelled:
+        return layout.kind == "gpt" and layout.partitions == (span,)
+    return layout.state is LayoutState.BLANK
+
+
+class ScratchFile:
+    def __init__(self, session, storage, notify):
+        target = session.plan.target
+        if (type(storage) is not _DisposableFile or session.binding is None
+                or session.binding.opened.handle is not storage or session.binding.reserve is None
+                or storage.capacity != target.blocks*target.logical or not session.plan.order.scratch
+                or session.plan.received_layout is not LayoutState.BLANK or not callable(notify)):
+            raise PermissionError("need a reserved blank disposable file and an approved scratch trial")
+        self.session, self.storage, self.notify = session, storage, notify
+        self.binding = session.binding
+        self.windows = _windows(target, self.binding.reserve, session.session_id)
+
+    def execute(self, ticket):
+        s, lease, storage = self.session, self.binding, self.storage
+        target = s.plan.target
+        if (ticket.action.method not in ("label", "clear") or s.binding is not lease
+                or not s.plan.order.scratch or s.plan.received_layout is not LayoutState.BLANK):
+            raise PermissionError("unapproved layout operation")
+        s.claim_worker(ticket)
+        create = ticket.action.method == "label"
+        try:
+            if not matches(storage, target.logical, self.windows, not create, lease.reserve.span):
+                return Report(target, "unknown")
+            for offset, image in self.windows:
+                lease.check(target)
+                data = image if create else bytes(len(image))
+                if storage.read(offset, len(data)) != (bytes(len(data)) if create else image):
+                    return Report(target, "unknown")
+                if storage.write(offset, data).span != (offset, offset+len(data)):
+                    return Report(target, "unknown")
+            storage.barrier()
+            if not matches(storage, target.logical, self.windows, create, lease.reserve.span):
+                return Report(target, "unknown")
+            lease.note_layout(ticket, self.windows)
+            self.notify(create)
+            lease.adopt_layout(target, ticket)
+        except BindingChanged:
+            return Report(None, "lost")
+        except (ValueError, OSError):
+            return Report(target, "unknown")
+        return Report(target, "ok", captured_for=ticket)

@@ -10,11 +10,12 @@ import hashlib
 import os
 from pathlib import Path
 import stat
-from typing import Tuple
+from typing import Optional, Tuple
 
 from .evidence import _check_file, _identity, _open_directory, _private
 from .model import Target
-from .topology import DeviceNumber, Topology, _devnum, admit
+from .topology import DeviceNumber, Edge, Topology, _devnum, admit
+from .scratch import Reservation, matches
 
 
 @dataclass(frozen=True)
@@ -25,6 +26,7 @@ class OpenView:
     handle: object
     graph: Topology
     backing: Tuple[DeviceNumber, ...]
+    mapping: Optional[Reservation] = None
 
 
 def _scope(view):
@@ -46,9 +48,13 @@ def _scope(view):
 
 
 class _Guard:
-    def __init__(self, root, folder, observe, opened, scope, locks):
+    def __init__(self, root, folder, observe, opened, scope, locks, reserve):
         self.root, self.folder, self.observe = root, folder, observe
         self.opened, self.scope, self.locks = opened, scope, locks
+        self.reserve = reserve
+        self.mapping = None
+        self.changed = self.adopted = None
+        self.windows = ()
         self.closed = False
         self.folder_id = _identity(os.fstat(folder))
         self.owner = os.getpid()
@@ -63,14 +69,58 @@ class _Guard:
             raise PermissionError("return requires a new lease for the same namespace and backing")
         successor.check(target)
 
+    def note_layout(self, ticket, windows):
+        self.changed, self.windows = ticket, windows
+
+    def metadata_bytes(self, ticket):
+        return sum(len(raw) for _, raw in self.windows) if ticket is self.changed else 0
+
+    def adopt_layout(self, target, ticket):
+        if ticket is not self.changed or self.reserve is None or ticket is self.adopted:
+            raise PermissionError("unwitnessed layout change")
+        creating = ticket.action.method == "label"
+        view = self.observe()
+        selected, backing = _scope(view)
+        node = self.reserve.child
+        if (selected.device != self.opened.device or backing != self.scope[1]
+                or selected.observed_children != ((node,) if creating else ())
+                or self.mapping != (None if creating else self.reserve)):
+            raise PermissionError("unexpected child transition")
+        related = [e for e in view.graph.edges if node.device in (e.dependent, e.backing)]
+        if creating:
+            if related != [Edge(node.device, view.device, "partition")]:
+                raise PermissionError("wrong child relation")
+        elif related or any(b.device == node.device for b in view.graph.blocks):
+            raise PermissionError("reserved child number still in use")
+        prior = self.scope, self.mapping
+        self.scope = selected, backing
+        self.mapping = self.reserve if creating else None
+        try:
+            self.check(target)
+        except BaseException:
+            self.scope, self.mapping = prior
+            raise
+        self.adopted = ticket
+
+    def check_layout(self, target, ticket):
+        if self.reserve is not None and (self.adopted is not ticket
+                or not matches(self.opened.handle, target.logical, self.windows,
+                               ticket.action.method == "label", self.reserve.span)):
+            raise PermissionError("layout changed or unconfirmed")
+
     def check(self, target):
         if self.closed or os.getpid() != self.owner:
             raise PermissionError("lease owner no longer active")
         current = self.observe()
         if (_scope(current) != self.scope or current.handle is not self.opened.handle
+                or current.mapping != self.mapping
                 or current.namespace != self.opened.namespace
                 or not self.opened.target.matches(current.target) or not current.target.matches(target)):
             raise PermissionError("opened target, namespace, scope or backing changed")
+        if current.mapping is not None:
+            if type(current.mapping) is not Reservation:
+                raise PermissionError("invalid current mapping")
+            current.mapping.validate(target)
         root = self.root.lstat()
         if not _private(root, stat.S_ISDIR, 0o700) or _identity(root) != _identity(os.fstat(self.folder)):
             raise PermissionError("lease directory replaced")
@@ -82,7 +132,7 @@ class _Guard:
 
 
 @contextmanager
-def guard(directory, observe):
+def guard(directory, observe, *, reserve=None):
     """Acquire the whole ordered set or unwind all acquired file descriptors."""
     opened = observe()
     scope = _scope(opened)
@@ -92,6 +142,16 @@ def guard(directory, observe):
     keys = {"identity-" + selected.identity: fcntl.LOCK_EX}
     for device in (selected.device,) + selected.dependants:
         keys["device-%d-%d" % device] = fcntl.LOCK_EX
+    if opened.mapping is not None:
+        raise PermissionError("cannot inherit a previous reservation")
+    if reserve is not None:
+        if type(reserve) is not Reservation or selected.dependants:
+            raise PermissionError("new scratch trial needs an unused child slot")
+        reserve.validate(opened.target)
+        if any(node.device == reserve.child.device or node.identity == reserve.child.identity
+               for node in opened.graph.blocks):
+            raise PermissionError("reserved child is already present")
+        keys["device-%d-%d" % reserve.child.device] = fcntl.LOCK_EX
     for node in scope[1]:
         keys["identity-" + node.identity] = fcntl.LOCK_SH
         keys["device-%d-%d" % node.device] = fcntl.LOCK_SH
@@ -108,7 +168,7 @@ def guard(directory, observe):
             _check_file(os.fstat(fd))
             fcntl.flock(fd, keys[key] | fcntl.LOCK_NB)
             locks.append((name, fd))
-        held = _Guard(root, folder, observe, opened, scope, tuple(locks))
+        held = _Guard(root, folder, observe, opened, scope, tuple(locks), reserve)
         held.check(opened.target)
         try:
             yield held

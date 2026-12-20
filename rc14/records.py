@@ -52,6 +52,7 @@ class Settlement:
     effect: str
     span: Optional[_Interval] = None
     attempted_cut: bool = False
+    metadata_bytes: int = 0
 
 
 @dataclass(frozen=True)

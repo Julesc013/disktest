@@ -871,6 +871,12 @@ class Session:
         ticket = self.effect_ticket
         if self.lost:
             self._check_return(receipt.target)
+        if self.binding is not None and ticket.action.method in ("label", "clear"):
+            if receipt.effect is Effect.ABSENT and self.binding.metadata_bytes(ticket):
+                raise PermissionError("confirmed metadata contradicts absence")
+            if receipt.effect is Effect.COMPLETE:
+                self.binding.check(receipt.target)
+                self.binding.check_layout(receipt.target, ticket)
         self._resolve_record(receipt, self.journal_intent)
         self._account_principal(ticket, receipt.effect, receipt.prefix_end)
         self.last_resolution = receipt, self.journal_intent
@@ -1037,7 +1043,8 @@ class Session:
             span = intent.span[0], report.hole[0] * self.plan.target.logical
         try:
             cut = effect is Effect.ABSENT and report.result == "fault"
-            self.journal_witness = self.journal.settlement(Settlement(intent, effect.value, span, cut))
+            metadata = self.binding.metadata_bytes(ticket) if self.binding is not None else 0
+            self.journal_witness = self.journal.settlement(Settlement(intent, effect.value, span, cut, metadata))
         except (OSError, ValueError):
             self.journal_failed = True
             raise
@@ -1313,6 +1320,8 @@ class Session:
         if self.binding is not None and method != "identify":
             try:
                 self.binding.check(self.plan.target)
+                if method in ("label", "clear") and report.result == "ok":
+                    self.binding.check_layout(self.plan.target, ticket)
             except (OSError, ValueError):
                 report = Report(None, "lost")
         receipt = None

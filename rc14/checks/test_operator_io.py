@@ -1,0 +1,119 @@
+"""A24–A28. Keep display, optional log and private evidence independent."""
+from io import StringIO
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from unittest import TestCase
+
+from .bench import Bench, GOOD, RULES, ORDER
+from .test_guarded_dispatch import DISK, scope
+from ..binding import guard
+from ..evidence import new_journal, replay
+from ..intake import Intake
+
+LEVELS = ("none", "concise", "normal", "verbose", "debug")
+
+
+class Broken:
+    def write(self, text):
+        raise BrokenPipeError()
+
+
+class OperatorIO(TestCase):
+    def test_all_25_views_and_closed_pipes_keep_private_evidence(self):
+        from ..operator_io import Output, export
+        live = scope()
+        for display in LEVELS:
+            for level in LEVELS:
+                with self.subTest(display=display, level=level), TemporaryDirectory() as d:
+                    screen, activity = StringIO(), StringIO()
+                    views = Output(display, screen, level, activity)
+                    with new_journal(d) as journal, guard(d, lambda: live) as held:
+                        ui = Intake(RULES, allow_writes=True, journal=journal, binding=held,
+                                    session_id="views", output=views)
+                        for answer in (DISK, GOOD, "000007", "HPE", level):
+                            ui.answer(answer)
+                        self.assertIsNone(ui.session)
+                        pre = replay(d, ui.preview_witness)
+                        self.assertTrue(pre.verified)
+                        self.assertEqual(pre.synced[0].order, ORDER.number)
+                        self.assertIsNone(pre.history.last)
+                        ui.answer("approve")
+                        b = Bench(DISK)
+                        b.plan, b.allow, b.session, b.order = ui.preview, True, ui.session, ORDER
+                        b.expect("baseline write flush compare zero flush verify post review")
+                        s = ui.session
+                        self.assertEqual(s.decision().grade, "PASS")
+                        history = replay(d, s.journal_witness)
+                        for selected, stream in ((display, screen), (level, activity)):
+                            data = stream.getvalue()
+                            if selected == "none":
+                                self.assertEqual(data, "")
+                                continue
+                            self.assertNotIn("\x1b", data)
+                            self.assertEqual(data.count("QO000007"), 1)
+                            self.assertTrue(data.index("Long step") < data.index("Approved"))
+                            self.assertIn("Result  PASS", data)
+                            self.assertEqual("Evidence frame" in data, selected == "debug")
+                        output = StringIO()
+                        export(history, output)
+                        self.assertIn("QO000007", output.getvalue())
+                        self.assertIn("Result  PASS", output.getvalue())
+                        self.assertIn("zero", output.getvalue())
+                        with self.assertRaises(ValueError):
+                            export(replay(d), StringIO())
+        with TemporaryDirectory() as d, new_journal(d) as store, guard(d, lambda: live) as held:
+            views = Output("normal", Broken(), "debug", Broken())
+            ui = Intake(RULES, allow_writes=True, journal=store, session_id="broken", binding=held, output=views)
+            for value in (DISK, GOOD, ORDER.number, ORDER.brand, "debug", "approve"):
+                ui.answer(value)
+            b = Bench(DISK)
+            b.session, b.order, b.allow, b.plan = ui.session, ORDER, True, ui.preview
+            b.expect("baseline write flush compare zero flush verify post review")
+            self.assertEqual(set(views.lost), {"screen", "recording"})
+            self.assertEqual(replay(d, b.session.journal_witness).history.review.decision.grade, "PASS")
+
+    def test_edit_paste_and_preview_revision(self):
+        from ..operator_io import edit_order
+        for typed in ("000007", "QO000007", "qo000007", "\x7f\x7fQO000007", "000008\b7"):
+            self.assertEqual(edit_order(typed), ORDER.number)
+        for invalid in ("", "QO", "0000000", "QO０１２３４５", "000008\napprove", "../000007"):
+            with self.assertRaises(ValueError):
+                edit_order(invalid)
+        live = scope()
+        with TemporaryDirectory() as d, new_journal(d) as store, guard(d, lambda: live) as held:
+            ui = Intake(RULES, allow_writes=True, journal=store, session_id="edit", binding=held)
+            for answer in (DISK, GOOD, "qo000007", ORDER.brand, "none"):
+                ui.answer(answer)
+            original = ui.preview
+            revised = ui.edit(long_step="verify")
+            self.assertEqual(revised.surface, "pattern")
+            self.assertEqual(revised.procedure.principal_bytes, 32768)
+            self.assertNotEqual(original.scope_digest, revised.scope_digest)
+            self.assertIsNone(ui.session)
+            with self.assertRaises(PermissionError):
+                ui.start(original)
+            ui.start(revised)
+            self.assertEqual(ui.session.choose(0).method, "baseline")
+            self.assertEqual([r.approval for r in replay(d, ui.session.journal_witness).synced],
+                             [original.scope_digest, revised.scope_digest, revised.scope_digest])
+            with self.assertRaises(PermissionError):
+                ui.edit(long_step="write")
+
+    def test_filename_collisions_and_preexisting_links(self):
+        from ..operator_io import activity_file
+        with TemporaryDirectory() as d:
+            root = Path(d)
+            untouched = root / "unchanged"
+            untouched.write_text("original")
+            base = root / "QO000007_HPE_Model_Serial.log.txt"
+            base.symlink_to(untouched)
+            for brand in ("HPE", "HPE", "a/../b\x1b[2J", "long"*105):
+                with activity_file(root, ORDER.number, brand, "Model", "Serial", "abcde12345") as (path, stream):
+                    self.assertEqual(path.parent, root)
+                    self.assertNotEqual(path, base)
+                    self.assertLessEqual(len(path.name.encode()), 240)
+                    self.assertNotIn("\x1b", path.name)
+                    stream.write(brand)
+                    self.assertEqual(path.stat().st_mode & 0o777, 0o600)
+            self.assertEqual(untouched.read_text(), "original")
+            self.assertEqual(len(list(root.glob("*.log.txt"))), 5)

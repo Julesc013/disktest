@@ -67,14 +67,14 @@ class SasActivity(TestCase):
             self.assertFalse(s.failures)
 
     def begin(self):
-        from ..sas_activity import ExtendedRun
+        from ..sas_activity import DiagnosticRun
         b = Bench(replace(HDD, extended_self_test_supported=True))
         b.admit(replace(ORDER, extended_self_test=True))
         b.expect("baseline write flush compare zero flush")
         s = b.session
         t = s.launch(s.choose(1), b.target, 1)
         initial = observation(s, 1, page(OLD), at=0)
-        return b, t, ExtendedRun(s, t, initial, lun=3, accepted=True)
+        return b, t, DiagnosticRun(s, t, initial, lun=3, accepted=True)
 
     def test_requires_a_matched_transition_then_explicit_quiescence_and_fresh_closure(self):
         for record, outcome, grade in (
@@ -121,7 +121,7 @@ class SasActivity(TestCase):
             self.assertIsNone(s.decision().grade)
 
     def test_foreign_or_unconfirmed_start_does_not_inherit_a_completion(self):
-        from ..sas_activity import ExtendedRun
+        from ..sas_activity import DiagnosticRun
         b, t, _ = self.begin()
         s = b.session
         before = observation(s, 1, page(OLD), at=0)
@@ -129,7 +129,7 @@ class SasActivity(TestCase):
                                    (True, replace(before, log=page(ACTIVE, OLD))),
                                    (True, replace(before, quiescent=False))):
             with self.assertRaises(PermissionError):
-                ExtendedRun(s, t, snapshot, lun=3, accepted=accepted)
+                DiagnosticRun(s, t, snapshot, lun=3, accepted=accepted)
         self.assertIs(s.active, t)
         self.assertEqual(s.attempts["extended-self-test"], 1)
 

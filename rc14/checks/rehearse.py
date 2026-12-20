@@ -210,7 +210,7 @@ def run(ui, file, interactive, trial=None):
         display.finish()
 
 
-def exercise(scripted, report_to=None, *, fixture="hdd"):
+def exercise(scripted, report_to=None, *, fixture="hdd", short_test=False, tail_sample=False):
     say("OFFLINE   DiskTest 0.9 RC14   Disposable file only")
     say("Fictional identity, health, topology and firmware. All rehearsal files expire at exit.")
     with ExitStack() as stack:
@@ -218,7 +218,8 @@ def exercise(scripted, report_to=None, *, fixture="hdd"):
         journal = stack.enter_context(new_journal(folder, segments=4))
         defaults = load(folder)
         session_id = secrets.token_hex(16)
-        target = replace(HDD, identity="SAS-A", instance=4, extended_self_test_supported=True)
+        target = replace(HDD, identity="SAS-A", instance=4, extended_self_test_supported=True,
+                         short_self_test_supported=True)
         nodes = (Block((8, 0), 4, "SAS-A", True), Block((8, 32), 7, "evidence", True))
         view = OpenView(target, (8, 0), "lun-1", None, Topology(nodes, (), (), True), ((8, 32),))
         if fixture == "hpe-ssd":
@@ -240,6 +241,7 @@ def exercise(scripted, report_to=None, *, fixture="hdd"):
         policy["profiles"]["hdd"]["allow_firmware_long_step"] = True
         ui = Intake(json.dumps(policy), allow_writes=True, binding=held,
                     session_id=session_id, journal=journal, scratch=trial is not None,
+                    short_self_test=short_test, tail_sample=tail_sample,
                     long_step=scripted or defaults.long_step)
         ui.answer(selection.drive.target)
         received = inspect(file, disk.logical)
@@ -305,6 +307,8 @@ if __name__ == "__main__":
     parser.add_argument("--fixture", choices=("hdd", "hpe-ssd"), default="hdd",
                         help="Use the ordinary HDD or a synthetic SAS SSD with scratch metadata")
     parser.add_argument("--scripted", choices=STEPS, help="Use a complete fictional order with the selected workload")
+    parser.add_argument("--short-test", action="store_true", help="Add a separate synthetic short test")
+    parser.add_argument("--tail-sample", action="store_true", help="Request a funded opposite-end comparison")
     parser.add_argument("--report", action="store_true", help="Emit only the witnessed plain-text report on stdout")
     try:
         options = parser.parse_args()
@@ -319,7 +323,7 @@ if __name__ == "__main__":
                     destination.encoding = "utf-8"
                 with redirect_stdout(StringIO() if options.report else destination):
                     code = exercise(choice, report_to=destination if options.report else None,
-                                    fixture=options.fixture)
+                                    fixture=options.fixture, short_test=options.short_test, tail_sample=options.tail_sample)
                 if destination.stalled or (destination.lost and options.report):
                     warning = ScriptedOutput(sys.stderr)
                     resources.callback(warning.close)
@@ -329,7 +333,7 @@ if __name__ == "__main__":
                     else:
                         warning.write("Display degraded. Optional output was unavailable.\n")
                 sys.exit(code)
-        sys.exit(exercise(None, fixture=options.fixture))
+        sys.exit(exercise(None, fixture=options.fixture, short_test=options.short_test, tail_sample=options.tail_sample))
     except (OSError, ValueError, RuntimeError, EOFError, KeyboardInterrupt) as exc:
         say("Rehearsal stopped  %s" % exc, file=sys.stderr)
         sys.exit(3)

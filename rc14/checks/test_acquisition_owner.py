@@ -8,7 +8,7 @@ from .bench import SSD, Report
 from ..assessment import Capture
 from ..health_provider import Channel, Frame
 from ..model import SelfTestOutcome, SelfTestReceipt
-from ..sas_activity import ExtendedRun, activity
+from ..sas_activity import DiagnosticRun, activity
 
 
 def post(used=50):
@@ -74,7 +74,7 @@ class AcquisitionOwner(TestCase):
                         s.settle(t, Report(b.target, "ok", self_test=SelfTestReceipt(t, SelfTestOutcome.PASSED)), 2)
                 if fault == "duplicate":
                     with self.assertRaises(PermissionError):
-                        ExtendedRun(s, t, sas.observation(s, 1, sas.page(sas.OLD), at=0), lun=3, accepted=True)
+                        DiagnosticRun(s, t, sas.observation(s, 1, sas.page(sas.OLD), at=0), lun=3, accepted=True)
                 self.assertIs(s.active, t)
                 done = run.poll(sas.observation(s, 3, sas.page(sas.DONE, sas.OLD)), now=3)
                 s.settle(t, done, 3)
@@ -120,9 +120,9 @@ class AcquisitionOwner(TestCase):
                     self.assertIs(s.active, t)
                 elif protocol == "nvme":
                     with self.assertRaises(PermissionError):
-                        ExtendedRun(s, t, before, lun=3, accepted=True)
+                        DiagnosticRun(s, t, before, lun=3, accepted=True)
                 else:
-                    run = ExtendedRun(s, t, before, lun=3, accepted=True)
+                    run = DiagnosticRun(s, t, before, lun=3, accepted=True)
                     for n, row in ((8, sas.ACTIVE), (9, sas.DONE)):
                         observed = sas.observation(s, n, sas.page(row, sas.OLD), at=n)
                         s.settle(t, run.poll(observed, now=n), n)

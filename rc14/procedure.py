@@ -17,7 +17,9 @@ class Method:
         return ("primary", "alternate") if self.alternate else ("primary",)
 
 
+SHORT_SELF_TEST = "short-self-test"
 EXTENDED_SELF_TEST = "extended-self-test"
+FIRMWARE = frozenset((SHORT_SELF_TEST, EXTENDED_SELF_TEST))
 METHODS = MappingProxyType({
     "baseline": Method("initial-health", alternate=True),
     "health": Method("setup-health", alternate=True),
@@ -41,6 +43,7 @@ METHODS = MappingProxyType({
     "read": Method("host-read", "blocks"),
     "readback": Method("whole-comparison", "blocks"),
     "discard": Method("deallocation", "blocks", "discard"),
+    SHORT_SELF_TEST: Method("short-native-completion", effect="firmware"),
     EXTENDED_SELF_TEST: Method("native-completion", effect="firmware"),
 })
 MUTATIONS = frozenset(k for k, v in METHODS.items() if v.effect in ("write", "layout", "discard"))
@@ -97,6 +100,8 @@ def resolve(target, order, surface, readback, providers):
         required.append(surface)
     if readback:
         required.append("readback")
+    if order.short_self_test:
+        required.append(SHORT_SELF_TEST)
     if order.extended_self_test or surface is None:
         required.append(EXTENDED_SELF_TEST)
     if target.media == "ssd":

@@ -10,7 +10,7 @@ from .bench import Bench, HDD
 from .test_sas_logs import page, parameter
 from ..assessment import Capture
 from ..health_provider import Channel, Frame, Route
-from ..sas_activity import ExtendedRun
+from ..sas_activity import DiagnosticRun
 
 
 def pages(counts, width=4):
@@ -75,7 +75,7 @@ class SasDisk(TestCase):
         self.assertEqual(len(digests), 3)
 
     def test_hdd_terminal_uses_decoded_frames_and_observed_firmware_transition(self):
-        observe = ExtendedRun.poll
+        observe = DiagnosticRun.poll
         events = []
         def trace(owner, snapshot, **options):
             answer = observe(owner, snapshot, **options)
@@ -84,7 +84,7 @@ class SasDisk(TestCase):
         for method in ("smart", "verify"):
             out = StringIO()
             events.clear()
-            with self.subTest(method=method), redirect_stdout(StringIO()), patch.object(ExtendedRun, "poll", trace):
+            with self.subTest(method=method), redirect_stdout(StringIO()), patch.object(DiagnosticRun, "poll", trace):
                 self.assertEqual(rehearse.exercise(method, report_to=out), 0)
                 self.assertEqual(events, ["active", "ok"] if method == "smart" else [])
                 lines = out.getvalue().splitlines()

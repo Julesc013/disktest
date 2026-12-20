@@ -151,8 +151,11 @@ def _restriction(target, order, aliases):
         return "Unsupported geometry or protection"
     if not _integer(target.io_pi, 0, 3) or target.io_pi != target.pi:
         return "I/O path does not confirm this protection type"
-    if type(target.discard_supported) is not bool or type(target.extended_self_test_supported) is not bool:
+    if any(type(value) is not bool for value in
+           (target.discard_supported, target.extended_self_test_supported, target.short_self_test_supported)):
         return "Invalid provider capability"
+    if order.short_self_test and not target.short_self_test_supported:
+        return "Short self-test support is unverified"
     if order.discard and target.discard_supported is not True:
         return "Requested discard has no confirmed support on this attachment"
     if order.allow_writes is not True:
@@ -171,7 +174,8 @@ def plan(target, order, text, *, layout=None):
     received_layout = layout.state if layout is not None else LayoutState.UNKNOWN
     if (type(order.number) is not str or not re.fullmatch(r"QO[0-9]{6}", order.number)
             or any(type(x) is not bool for x in
-                   (order.scratch, order.discard, order.allow_writes, order.extended_self_test, order.tail_sample))):
+                   (order.scratch, order.discard, order.allow_writes, order.extended_self_test, order.tail_sample,
+                    order.short_self_test))):
         raise ValueError("invalid order")
     if type(order.long_step) is not str or order.long_step not in ("auto", "write", "read", "verify", "smart"):
         raise ValueError("unknown long step")

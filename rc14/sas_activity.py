@@ -11,7 +11,7 @@ from typing import Optional
 
 from .assessment import Capture, _capture_valid
 from .model import Report, SelfTestOutcome, SelfTestReceipt
-from .procedure import EXTENDED_SELF_TEST
+from .procedure import FIRMWARE, SHORT_SELF_TEST
 from .sas_sense import decode_sense
 
 
@@ -100,11 +100,11 @@ def activity(session, ticket, sample, *, lun, now):
     return report
 
 
-class ExtendedRun:
-    """Correlate one accepted background extended test with its log transition."""
+class DiagnosticRun:
+    """Correlate one accepted background diagnostic with its log transition."""
 
     def __init__(self, session, ticket, before, *, lun, accepted):
-        if (ticket is None or ticket is not session.active or ticket.action.method != EXTENDED_SELF_TEST
+        if (ticket is None or ticket is not session.active or ticket.action.method not in FIRMWARE
                 or accepted is not True or not _current(session, before, lun, 0, session.launched)):
             raise PermissionError("need the issued command and its prior observation")
         previous = results(before.log)
@@ -142,7 +142,8 @@ class ExtendedRun:
         log = results(sample.log)
         if not log:
             return unknown
-        if log[0].code != 2 or log[1:] != self.older:
+        expected = 1 if t.action.method == SHORT_SELF_TEST else 2
+        if log[0].code != expected or log[1:] != self.older:
             if self.started:
                 self.conflict = True
             return unknown

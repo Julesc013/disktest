@@ -8,7 +8,7 @@ from typing import Optional
 from .assessment import ComparisonTrial, CounterTrend, assess_remap, evaluate, repeated_failure, RemapIncident
 from .controls import Actor, Command, ControlRequest, ControlStatus, Effect, EffectReceipt, ReopenPreview
 from .model import Action, Content, Health, LayoutState, Report, SelfTestOutcome, SelfTestReceipt
-from .procedure import EXTENDED_SELF_TEST, HEALTH, MUTATIONS
+from .procedure import EXTENDED_SELF_TEST, FIRMWARE, HEALTH, MUTATIONS, SHORT_SELF_TEST
 from .surface import Surface
 from .records import (CounterLink, Intent, Preview, Resolution, Review, RevisedWork, Settlement, charge,
                       partial_prefix, principal_change)
@@ -76,7 +76,7 @@ class Session:
         self.probe = None
         self.possible = None
         self.effect_ticket = None
-        self.self_test_receipt = None
+        self.diagnostics = {}
         self.last_resolution = None
         self.unsynced_resolution = None
         self.effect_conflict = None
@@ -275,7 +275,7 @@ class Session:
                 return True
             self.panel_open = True
             if (self.actor is Actor.RUNNING and self.stop is None
-                    and self.active.action.method != EXTENDED_SELF_TEST):
+                    and self.active.action.method not in FIRMWARE):
                 self.actor = Actor.PAUSE_REQUESTED
         elif command is Command.END:
             self.reopening = False
@@ -346,7 +346,7 @@ class Session:
         if type(revision) is not int or revision != self.actor_revision:
             return False
         eligible = (Actor.RESUME_REQUESTED, Actor.UNCERTAIN)
-        if (self.panel_open and self.stop is None and ticket.action.method != EXTENDED_SELF_TEST
+        if (self.panel_open and self.stop is None and ticket.action.method not in FIRMWARE
                 and self.actor in eligible):
             return self._observe_actor(ticket, Actor.PAUSE_REQUESTED, eligible)
         return self._observe_actor(ticket, Actor.RUNNING, eligible)
@@ -474,7 +474,7 @@ class Session:
             self.surface = revised
             if not same_work:
                 self.content_generation += 1
-                self.self_test_receipt = None
+                self.diagnostics = {}
                 self.proofs.clear()
             else:
                 self.proofs.pop("wear", None)
@@ -539,8 +539,9 @@ class Session:
         if "comparison" in self.concerns:
             yield "functional sample"
         yield from self.surface.missing()
-        if self.plan.requires_self_test and EXTENDED_SELF_TEST not in self.proofs:
-            yield EXTENDED_SELF_TEST
+        for method in self.plan.procedure.required:
+            if method in FIRMWARE and method not in self.proofs:
+                yield method
         if "wear" in self.plan.procedure.required and "wear" not in self.proofs:
             yield "wear"
         if "discard" in self.plan.procedure.required and "discard" not in self.proofs:
@@ -589,6 +590,10 @@ class Session:
             return
         if self.probe:
             yield self.probe
+            return
+        if (SHORT_SELF_TEST in self.plan.procedure.required and SHORT_SELF_TEST not in self.diagnostics
+                and SHORT_SELF_TEST not in self.skipped):
+            yield Action(SHORT_SELF_TEST, "ordered short firmware diagnostic")
             return
         if "label" in self.plan.procedure.required:
             if "label" not in done:
@@ -657,7 +662,7 @@ class Session:
             elif self.skipped:
                 yield from self._closing(manual=True)
             return
-        if (self.plan.requires_self_test and self.self_test_receipt is None
+        if (self.plan.requires_self_test and EXTENDED_SELF_TEST not in self.diagnostics
                 and EXTENDED_SELF_TEST not in self.skipped):
             yield Action(EXTENDED_SELF_TEST, "ordered firmware diagnostic")
             return
@@ -665,7 +670,7 @@ class Session:
             yield from self._closing(manual=True)
             return
         if ("discard" in self.plan.procedure.required and "discard" not in done and "wear" in done
-                and (not self.plan.requires_self_test or EXTENDED_SELF_TEST in done)
+                and all(name in done for name in self.plan.procedure.required if name in FIRMWARE)
                 and not self.failures and not self.concerns and not self.unresolved_path
                 and all(row[2].disposition == "recovered" for row in self.incidents.values())
                 and ("label" not in self.plan.procedure.required or "health" in done)):
@@ -823,9 +828,9 @@ class Session:
         self.actor_settled = False
         self.return_preview = None
         self.proofs.clear()
-        self.self_test_receipt = None
+        self.diagnostics = {}
         self.surface = self.surface.restart(self.plan)
-        if ticket and (ticket.action.method in MUTATIONS or ticket.action.method == EXTENDED_SELF_TEST):
+        if ticket and (ticket.action.method in MUTATIONS or ticket.action.method in FIRMWARE):
             self._mark_possible(ticket)
         self.control_revision += 1
         self._defer(Action("identify", "binding lost"), now)
@@ -1064,7 +1069,7 @@ class Session:
 
     def _record_intent(self, ticket):
         if self.journal is None or (ticket.action.method not in MUTATIONS
-                                    and ticket.action.method != EXTENDED_SELF_TEST):
+                                    and ticket.action.method not in FIRMWARE):
             return
         target = self.plan.target
         lo, hi = ticket.action.span or self.surface.whole
@@ -1083,7 +1088,7 @@ class Session:
     def _classify(self, ticket, report):
         """One interpretation for recording, reconciliation and live credit."""
         action = ticket.action
-        if action.method == EXTENDED_SELF_TEST:
+        if action.method in FIRMWARE:
             # settle() permits only a bound quiescent receipt or loss here.
             if report.result == "ok" and self.plan.target.matches(report.target):
                 return Effect.COMPLETE
@@ -1150,7 +1155,7 @@ class Session:
     def check_pending_intent(self, ticket):
         """Recheck after submission too, without inferring no effect."""
         if self.binding is not None and (ticket.action.method in MUTATIONS
-                                         or ticket.action.method == EXTENDED_SELF_TEST):
+                                         or ticket.action.method in FIRMWARE):
             self.journal.check_intent(self.journal_intent, self.journal_witness)
 
     def _before_submission(self, ticket):
@@ -1218,7 +1223,7 @@ class Session:
         self.actor_revision = self.control_revision
         self.last_progress = None
         self._cancelled = cancelled
-        if (action.method in MUTATIONS | {EXTENDED_SELF_TEST} and self.submission_cancelled(ticket)):
+        if (action.method in MUTATIONS | FIRMWARE and self.submission_cancelled(ticket)):
             # The intent may have reached disk. Nothing has been handed to
             # the provider. Preserve cleanup, but withhold other new effects.
             self.active = None
@@ -1232,7 +1237,7 @@ class Session:
             self._review(action.method, "busy", span=action.span)
             return None
         if action.method in MUTATIONS or action.method in ("readback", "compare", "flush",
-                                                           "stability", EXTENDED_SELF_TEST):
+                                                           "stability") or action.method in FIRMWARE:
             self._invalidate_post()
         if action.method in MUTATIONS:
             self.comparison = ComparisonTrial()
@@ -1338,7 +1343,7 @@ class Session:
 
     def _register_diagnostic(self, ticket, owner):
         self._check_ticket(ticket)
-        if ticket.action.method != EXTENDED_SELF_TEST or self._diagnostic is not None:
+        if ticket.action.method not in FIRMWARE or self._diagnostic is not None:
             raise PermissionError("diagnostic already owned or not ordered")
         if self.binding is not None:
             self.claim_worker(ticket)
@@ -1504,8 +1509,9 @@ class Session:
             result = report.result
             if type(result) is not str or len(result) > 64 or not result.isascii() or not result.replace("-", "").isalnum():
                 result = "unrecognised"
-            if ticket.action.method == EXTENDED_SELF_TEST and self.self_test_receipt is not None:
-                result = self.self_test_receipt.outcome.value
+            settled = self.diagnostics.get(ticket.action.method)
+            if settled is not None and settled.ticket is ticket:
+                result = settled.outcome.value
             self._review(ticket.action.method, result, span=ticket.action.span, health=report.health,
                          counter=self.counter_link, content=report.content)
 
@@ -1529,7 +1535,7 @@ class Session:
             except (OSError, ValueError):
                 report = Report(None, "lost")
         receipt = None
-        if (method == EXTENDED_SELF_TEST and self.plan.target.matches(report.target)
+        if (method in FIRMWARE and self.plan.target.matches(report.target)
                 and report.result != "lost"):
             receipt = report.self_test
             if (report.result != "ok" or report.hole is not None
@@ -1560,7 +1566,7 @@ class Session:
             self._lose(now, ticket)
             return
         if receipt is not None:
-            self.self_test_receipt = receipt
+            self.diagnostics[method] = receipt
             self._invalidate_post()
             if receipt.outcome is SelfTestOutcome.PASSED:
                 self.proofs[method] = ticket.sequence

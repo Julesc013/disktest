@@ -4,10 +4,10 @@ from dataclasses import replace
 from ..assessment import Capture
 from ..health_provider import Channel, Frame, Route
 from ..model import Report
-from ..sas_activity import Snapshot, activity, ExtendedRun
+from ..sas_activity import Snapshot, activity, DiagnosticRun
 from ..scratch import Reservation, ScratchFile
 from ..topology import Block, Edge
-from ..procedure import EXTENDED_SELF_TEST, HEALTH
+from ..procedure import FIRMWARE, HEALTH, SHORT_SELF_TEST
 
 
 def _counter(page, value, parameter=6, control=0):
@@ -25,7 +25,8 @@ def _diagnostic(s, ticket, now, index):
     body = bytes(400)
     if index:
         result, hours = (15, 0) if index == 1 else (0, 80)
-        body = bytes((0, 1, 3, 16, 0x40 | result, 0, 0, hours)) + b"\xff"*8 + bytes(384)
+        code = 0x20 if ticket.action.method == SHORT_SELF_TEST else 0x40
+        body = bytes((0, 1, 3, 16, code | result, 0, 0, hours)) + b"\xff"*8 + bytes(384)
     return Snapshot(_point(s, ticket, now, index), 1, b"\x10\x00\x01\x90"+body, None, index != 1)
 
 
@@ -38,8 +39,8 @@ class SasDisk:
     def dispatch(self, worker, ticket, now):
         s = self.session
         method = ticket.action.method
-        if method == EXTENDED_SELF_TEST:
-            owner = ExtendedRun(s, ticket, _diagnostic(s, ticket, now, 0), lun=1, accepted=True)
+        if method in FIRMWARE:
+            owner = DiagnosticRun(s, ticket, _diagnostic(s, ticket, now, 0), lun=1, accepted=True)
             def observe(clock):
                 sample = _diagnostic(s, ticket, clock, 2 if owner.started else 1)
                 s.settle(ticket, owner.poll(sample, now=clock), clock)
@@ -75,6 +76,8 @@ class HpeSSD(SasDisk):
     def dispatch(self, worker, ticket, now):
         s = self.session
         method = ticket.action.method
+        if method in FIRMWARE:
+            return super().dispatch(worker, ticket, now)
         point = _point(s, ticket, now)
         if method in ("label", "clear"):
             answer = self.scratch.execute(ticket)

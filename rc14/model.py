@@ -28,6 +28,7 @@ class Target:
     # separate facts. Ordinary I/O asserts no protected-data capability.
     io_pi: int = 0
     discard_supported: bool = False
+    short_self_test_supported: bool = False
 
     def matches(self, other, *, returning=False):
         """Ordinary dataclass equality would treat integer 1 as True."""
@@ -66,6 +67,7 @@ class Order:
     long_step: str = "auto"
     extended_self_test: bool = False
     tail_sample: bool = False
+    short_self_test: bool = False
 
 
 @dataclass(frozen=True)

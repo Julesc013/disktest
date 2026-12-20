@@ -9,7 +9,7 @@ from .assessment import assess_remap, evaluate, repeated_failure, RemapIncident
 from .controls import Actor, Command, ControlRequest, ControlStatus, Effect, EffectReceipt, ReopenPreview
 from .model import Action, Health, Report, SelfTestOutcome, SelfTestReceipt
 from .surface import Surface
-from .records import Intent, Resolution, Settlement
+from .records import Intent, Resolution, Settlement, charge
 from .scheduling import deferred
 
 MUTATIONS = frozenset(("write", "zero", "pattern", "discard", "label", "clear"))
@@ -63,6 +63,7 @@ class Session:
         self.journal_failed = False
         self.unsynced_receipt = None
         self.surface = Surface(plan)
+        self.approval_revision = 0
         self.approved = False
         self.lost = False
         self.returned = None
@@ -114,6 +115,7 @@ class Session:
         if preview is not self.plan or self.approved or self.lost:
             raise PermissionError("need the current, unused preview")
         self.approved = True
+        self.approval_revision += 1
         self.control_revision += 1
 
     @property
@@ -351,6 +353,7 @@ class Session:
             self.backoff.clear()
             self.unavailable.clear()
         self.plan = preview.plan
+        self.approval_revision += 1
         self.surface.plan = preview.plan
         self._invalidate_post()
         self.skipped.discard(preview.method)
@@ -636,12 +639,16 @@ class Session:
         self.backoff[key] = deferred(self.backoff.get(key), now,
                                      self.observation_slot if quiet else None, absent=absent)
 
-    def _refund_absence(self, ticket):
-        action = ticket.action
-        if action.method == "write":
-            self.surface.write_budget += action.span[1] - action.span[0]
-        elif ticket.retry:
-            self.surface.retry_budget += action.span[1] - action.span[0]
+    def _account(self, ticket, *, refund=False):
+        if self.journal is not None:
+            history = self.journal.history
+            unit = self.plan.target.logical
+            self.surface.write_budget = self.plan.write_limit_blocks - history.sample_bytes // unit
+            self.surface.retry_budget = self.plan.retry_write_blocks - history.retry_bytes // unit
+        else:
+            sample, retry = charge(ticket.action.method, ticket.action.span, ticket.retry)
+            self.surface.write_budget += sample if refund else -sample
+            self.surface.retry_budget += retry if refund else -retry
 
     def _mark_possible(self, ticket):
         self.effect_ticket = ticket
@@ -698,6 +705,7 @@ class Session:
         self.actor_settled = False
         self.return_preview = None
         self.approved = True
+        self.approval_revision += 1
         self.control_revision += 1
 
     def _resolve_record(self, receipt, intent, *, conflict=False):
@@ -759,7 +767,7 @@ class Session:
         self.last_resolution = receipt, self.journal_intent
         self.journal_intent = None
         if receipt.effect is Effect.ABSENT:
-            self._refund_absence(ticket)
+            self._account(ticket, refund=True)
         if not self.lost:
             if receipt.effect is Effect.ABSENT:
                 self._defer(ticket.action, self.clock, absent=True)
@@ -830,7 +838,8 @@ class Session:
         lo, hi = ticket.action.span or self.surface.whole
         identity = hashlib.sha256(target.identity.encode("utf-8", "surrogatepass")).hexdigest()
         intent = Intent(self.session_id, self.plan.scope_digest, identity, target.instance,
-                        ticket.sequence, ticket.action.method, (lo * target.logical, hi * target.logical))
+                        ticket.sequence, ticket.action.method, (lo * target.logical, hi * target.logical),
+                        target.logical, self.approval_revision, ticket.action.route, ticket.retry)
         try:
             self.journal_witness = self.journal.intent(intent)
         except (OSError, ValueError):
@@ -877,7 +886,8 @@ class Session:
         elif effect is Effect.PARTIAL:
             span = intent.span[0], report.hole[0] * self.plan.target.logical
         try:
-            self.journal_witness = self.journal.settlement(Settlement(intent, effect.value, span))
+            cut = effect is Effect.ABSENT and report.result == "fault"
+            self.journal_witness = self.journal.settlement(Settlement(intent, effect.value, span, cut))
         except (OSError, ValueError):
             self.journal_failed = True
             raise
@@ -890,6 +900,7 @@ class Session:
         except (OSError, ValueError):
             self.journal_failed = True
             raise
+        self._account(None, refund=True)
         self.journal_intent = self.denied = None
 
     def _check_dispatch(self, ticket, now):
@@ -922,12 +933,8 @@ class Session:
         retry = action.method in ("zero", "pattern") and action.span[0] in self.surface.deferred
         ticket = Ticket(self.sequence + 1, action, retry)
         self._record_intent(ticket)
+        self._account(ticket)
         self._check_dispatch(ticket, now)
-        if action.method == "write":
-            self.surface.write_budget -= action.span[1] - action.span[0]
-        if ticket.retry:
-            # Reserve at dispatch. An uncertain completion cannot refund a write.
-            self.surface.retry_budget -= action.span[1] - action.span[0]
         self.clock = now
         self.sequence += 1
         self.attempts[action.method] += 1
@@ -1127,7 +1134,7 @@ class Session:
             self.surface.invalidate_sample(action.span)
         if effect is Effect.ABSENT and not fault:
             # No submission. A proved cut is still a charged retry attempt.
-            self._refund_absence(ticket)
+            self._account(ticket, refund=True)
         if not fault and report.result != ("blank" if method == "verify" else "ok"):
             self._defer(action, now)
             return
@@ -1135,6 +1142,10 @@ class Session:
             if not self._health(method, report.health):
                 self._defer(action, now)
                 return
+        if method in MUTATIONS and effect in (Effect.COMPLETE, Effect.PARTIAL):
+            # A previously observed label may now be gone. Non-submissions
+            # and capability-only changes still retain their quiet periods.
+            self.backoff.pop(("verify", None), None)
         if method != "post":
             self._invalidate_post()
         if method in ("probe", "localise"):

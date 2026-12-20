@@ -79,7 +79,11 @@ def _check_intent(intent):
             or type(intent.approval) is not str or not re.fullmatch(r"[0-9a-f]{64}", intent.approval)
             or not _token(intent.target, 128) or not _token(intent.method, 40)
             or not _positive(intent.generation) or not _positive(intent.ticket)
-            or not _interval(intent.span)):
+            or not _interval(intent.span) or not _positive(intent.revision)
+            or type(intent.logical) is not int or intent.logical not in (1, 512, 4096)
+            or any(end % intent.logical for end in intent.span)
+            or type(intent.route) is not str or intent.route not in ("primary", "alternate")
+            or type(intent.retry) is not bool or (intent.retry and intent.method not in ("zero", "pattern"))):
         raise ValueError("Invalid intent binding or extent")
 
 
@@ -92,6 +96,8 @@ class _History:
     conflict: bool = False
     # Cumulative observed bytes, never a claim of unique coverage or persistence.
     principal_bytes: int = 0
+    sample_bytes: int = 0
+    retry_bytes: int = 0
 
     def accept(self, record):
         if self.conflict:
@@ -102,11 +108,14 @@ class _History:
                 raise ValueError("An earlier effect is open or unresolved")
             if self.last:
                 if (record.session != self.last.session or record.target != self.last.target
-                        or record.ticket <= self.last.ticket):
+                        or record.ticket <= self.last.ticket or record.logical != self.last.logical
+                        or record.revision < self.last.revision):
                     raise ValueError("Wrong session or target, or non-advancing ticket")
                 if record.generation != self.last.generation and record.approval == self.last.approval:
                     raise ValueError("Changed generation needs a different approval")
-            return replace(self, last=record, outstanding=True, resolved=False)
+            samples, retries = record.charge()
+            return replace(self, last=record, outstanding=True, resolved=False,
+                           sample_bytes=self.sample_bytes+samples, retry_bytes=self.retry_bytes+retries)
         if type(record) not in (Settlement, Resolution):
             raise ValueError("Unknown record type")
         _check_intent(record.intent)
@@ -121,6 +130,9 @@ class _History:
                 raise ValueError("resolution requires an uncertain settlement")
         elif not self.outstanding:
             raise ValueError("no unsettled intent")
+        elif (type(record.attempted_cut) is not bool or (record.attempted_cut and (
+                record.effect != "absent" or record.intent.method not in ("zero", "pattern")))):
+            raise ValueError("invalid attempt charge")
         if record.effect in ("absent", "unknown"):
             valid = record.span is None
         elif record.effect in ("complete", "partial") and _interval(record.span):
@@ -130,13 +142,17 @@ class _History:
                 lo <= first < end <= hi and record.span != record.intent.span)
         else:
             valid = False
-        if not valid:
+        if not valid or (record.span and any(n % record.intent.logical for n in record.span)):
             raise ValueError("Invalid effect extent or status")
+        samples = retries = 0
+        if record.effect == "absent" and (type(record) is Resolution or not record.attempted_cut):
+            samples, retries = record.intent.charge()
         amount = 0
         if record.span and record.intent.method in ("zero", "pattern"):
             amount = record.span[1] - record.span[0]
         return replace(self, outstanding=False, unresolved=record.effect == "unknown",
-                       resolved=type(record) is Resolution, principal_bytes=self.principal_bytes + amount)
+                       resolved=type(record) is Resolution, principal_bytes=self.principal_bytes + amount,
+                       sample_bytes=self.sample_bytes-samples, retry_bytes=self.retry_bytes-retries)
 
 
 def _body(record):
@@ -233,6 +249,11 @@ class _Journal:
                 or _identity(named) != self._file_id or _identity(opened) != self._file_id
                 or opened.st_size != length - self._start):
             raise PermissionError("Test journal path, binding or length changed")
+
+    @property
+    def history(self):
+        """Immutable reduction of acknowledged frames, also used during replay."""
+        return self._history
 
     def check_ready(self):
         with self._lock:

@@ -5,6 +5,12 @@ from typing import Optional, Tuple
 _Interval = Tuple[int, int]
 
 
+def charge(method, span, retry):
+    """Reserve the same extent in the caller's units (blocks or bytes)."""
+    size = span[1] - span[0] if span else 0
+    return size if method == "write" else 0, size if retry else 0
+
+
 @dataclass(frozen=True)
 class Intent:
     session: str
@@ -14,6 +20,13 @@ class Intent:
     ticket: int
     method: str
     span: _Interval
+    logical: int = 1  # raw byte fixtures use unit one
+    revision: int = 1
+    route: str = "primary"
+    retry: bool = False
+
+    def charge(self):
+        return charge(self.method, self.span, self.retry)
 
 
 @dataclass(frozen=True)
@@ -23,6 +36,7 @@ class Settlement:
     intent: Intent
     effect: str
     span: Optional[_Interval] = None
+    attempted_cut: bool = False
 
 
 @dataclass(frozen=True)

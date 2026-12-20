@@ -88,6 +88,7 @@ class Session:
         self.clock = 0
         self.sequence = 0
         self.worker_sequence = 0
+        self._receiver = None
         self.attempts = Counter()
         self.backoff = {}
         self.unavailable = set()
@@ -1130,6 +1131,23 @@ class Session:
             self._deny_dispatch(ticket, self.clock)
             raise PermissionError("scope changed before worker dispatch") from exc
 
+    def claim_supervised_read(self, ticket):
+        self._check_ticket(ticket)
+        if ticket.action.method != "read":
+            raise PermissionError("the supervised reader has no mutation authority")
+        self.claim_worker(ticket)
+        self._receiver = object()
+        return self._receiver
+
+    def complete_supervised_read(self, receiver, ticket, result, now):
+        self._check_ticket(ticket)
+        self._check_time(now)
+        if (self._receiver is None or receiver is not self._receiver or ticket.action.method != "read"
+                or type(result) is not str or result not in ("unknown", "ok", "lost")):
+            raise PermissionError("need the original reader and a settled observation")
+        self._receiver = None
+        self.settle(ticket, Report(self.plan.target, result, captured_for=ticket), now)
+
     def progress(self, ticket, byte_count):
         self._check_ticket(ticket)
         self.last_progress = byte_count
@@ -1230,6 +1248,8 @@ class Session:
 
     def settle(self, ticket, report, now):
         self._check_ticket(ticket)
+        if self._receiver is not None:
+            raise PermissionError("wait for complete worker custody evidence")
         if type(report) is not Report:
             raise ValueError("expected a typed worker receipt")
         if (report.captured_for is not None and report.captured_for is not ticket

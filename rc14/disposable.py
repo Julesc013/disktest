@@ -109,6 +109,23 @@ class _DisposableFile:
     def capacity(self):
         return self._capacity
 
+    @contextmanager
+    def reader(self):
+        """Pass only a checked read-only open file description to the trial."""
+        with self._lock:
+            self._check()
+            if self._uncertain is not None:
+                raise UncertainWrite(self._uncertain)
+            fd = os.open(_NAME, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK, dir_fd=self._directory_fd)
+            try:
+                opened = os.fstat(fd)
+                if not stat.S_ISREG(opened.st_mode) or _identity(opened) != self._file_id:
+                    raise BindingChanged("read descriptor differs from the leased file")
+                self._check()
+                yield fd
+            finally:
+                os.close(fd)
+
     def barrier(self):
         with self._lock:
             self._check()

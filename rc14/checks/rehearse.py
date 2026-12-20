@@ -17,24 +17,25 @@ import tty
 
 if not __package__:
     sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+    __package__ = "rc14.checks"
 
-from rc14.binding import guard, OpenView
-from rc14.console import Display, panel, screen_lines, terminal_width
-from rc14.controls import Command
-from rc14.execution import control, run_session
-from rc14.disposable import disposable_file
-from rc14.file_provider import FileWorker
-from rc14.supervision import supervised_read, supervised_write
-from rc14.intake import Intake
-from rc14.layout import inspect
-from rc14.model import LayoutObservation
-from rc14.operator_io import LEVELS, Output, activity_file, edit_order, export_prefix
-from rc14.picker import Drive, Picker
-from rc14.preferences import load
-from rc14.evidence import new_journal, replay
-from rc14.checks.bench import GOOD, HDD, ORDER, RULES
-from rc14.checks.sas_trial import HpeSSD, SasDisk
-from rc14.topology import Block, Topology
+from ..binding import guard, OpenView
+from ..console import Display, panel, screen_lines, terminal_width
+from ..controls import Command
+from ..execution import control, run_session
+from ..disposable import disposable_file
+from ..file_provider import FileWorker
+from ..supervision import supervised_read, supervised_write
+from ..intake import Intake
+from ..layout import inspect
+from ..model import LayoutObservation
+from ..operator_io import LEVELS, Output, activity_file, edit_order, export_prefix
+from ..picker import Drive, Picker
+from ..preferences import load
+from ..evidence import new_journal, replay
+from .bench import GOOD, HDD, ORDER, RULES
+from .sas_trial import HpeSSD, SasDisk
+from ..topology import Block, Topology
 
 STEPS = ("auto", "read", "write", "verify", "smart")
 

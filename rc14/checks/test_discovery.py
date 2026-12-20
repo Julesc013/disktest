@@ -1,0 +1,95 @@
+"""A01/A04–A08. Drive discovery from independent sysfs and per-task views."""
+from contextlib import contextmanager
+from dataclasses import replace
+from unittest import TestCase
+
+from .test_linux_owner import station
+from .test_linux_view import ROOT
+from .test_sas_wire import PAGES, SELECTED
+from ..picker import Picker
+
+
+@contextmanager
+def rig(*, logical=512, blocks=128):
+    from .. import discovery
+    with station() as (_, root, first, second, disk, opened, image):
+        (root/"dev"/"block"/"8:1").unlink()
+        child = disk/"sda1"
+        for path in child.iterdir():
+            path.rmdir() if path.is_dir() else path.unlink()
+        child.rmdir()
+        (disk/"queue").mkdir()
+        (root/"class"/"scsi_host"/"host0").mkdir(parents=True)
+        (root/"class"/"scsi_host"/"host0"/"proc_name").write_text("mpt3sas\n")
+        for field, text in (("type", 0), ("model", SELECTED.model), ("rev", "E007"),
+                            ("vendor","HPE"), ("state","running"), ("wwid", SELECTED.target.identity)):
+            (disk/"device"/field).write_text(str(text)+"\n")
+        for page, data in zip(("vpd_pg80","vpd_pg83"), PAGES[1:3]):
+            (disk/"device"/page).write_bytes(data)
+        for field, text in (("wwid",SELECTED.target.identity), ("size",blocks*logical//512),
+                            ("queue/logical_block_size",logical), ("queue/physical_block_size",logical),
+                            ("queue/rotational",1), ("ro",0), ("removable",0)):
+            (disk/field).write_text(str(text)+"\n")
+        opened.return_value = replace(opened.return_value, size=blocks*logical, logical=logical)
+        image.write_bytes(bytes(blocks*logical))
+        profile = discovery.Profile("test-policy", "HPE", SELECTED.model, "E007", "mpt3sas", logical,
+                                    logical, blocks, ("write","read","verify","auto"))
+        picker = Picker()
+        def scan(profiles=(profile,)):
+            return discovery.scan(picker, root/"records", profiles, proc=root/"proc", sysfs=root)
+        yield scan, picker, profile, root, disk, image, second
+
+
+class Discovery(TestCase):
+    def test_only_calibrated_sas_appears_and_the_snapshot_cannot_retarget(self):
+        for unit in (512,4096):
+            with rig(logical=unit) as (scan, picker, profile, root, disk, image, other):
+                self.assertEqual(scan(()).rows, ())
+                snapshot = scan()
+                row, = snapshot.rows
+                self.assertEqual(picker.select(snapshot, "/dev/sda"), picker.select(snapshot, 1))
+                d = row.drive
+                self.assertEqual((d.target.logical,d.target.blocks,d.target.instance), (unit,128,42))
+                self.assertEqual((d.controller,d.serial,d.namespace), ("mpt3sas",SELECTED.serial,"lun-3"))
+                self.assertFalse(scan((replace(profile, revision="E008"),)).rows)
+                with self.assertRaises(PermissionError):
+                    picker.select(snapshot,1)
+                self.assertFalse(scan((profile,profile)).rows)
+                self.assertFalse(scan((replace(profile, physical=unit*2),)).rows)
+                self.assertFalse(scan((replace(profile, driver="other"),)).rows)
+
+    def test_scope_activity_uncertain_identity_and_unsupported_geometry_never_numbered(self):
+        for error in ("swap", "mounted", "raw", "alias", "serial", "size", "exotic", "readonly", "unknown"):
+            with self.subTest(error=error), rig() as (scan, picker, profile, root, disk, image, other):
+                if error == "swap":
+                    from unittest.mock import patch
+                    with (root/"proc"/"swaps").open("a") as output:
+                        output.write("/dev/sda partition 4 0 -2\n")
+                    with patch("rc14.linux_view.swap_device", return_value=(8,0)):
+                        self.assertFalse(scan().rows)
+                    continue
+                if error == "mounted":
+                    (other/"mountinfo").write_text(ROOT+"67 31 8:0 / /sibling rw - ext4 /dev/sda rw\n")
+                elif error == "raw":
+                    from unittest.mock import patch
+                    (other/"fd"/"4").touch()
+                    with patch("rc14.linux_owner._raw_device", return_value=("char",(244,3))):
+                        self.assertFalse(scan().rows)
+                    continue
+                elif error in ("alias","unknown"):
+                    extra = root/"class"/"scsi_device"/"1:0:1:3"/"device"
+                    extra.mkdir(parents=True)
+                    (extra/"type").write_text("0\n")
+                    if error == "alias":
+                        (extra/"wwid").write_text(SELECTED.target.identity.upper()+"\n")
+                elif error == "serial":
+                    (disk/"device"/"vpd_pg80").write_bytes(PAGES[1][:-1])
+                elif error == "size":
+                    (disk/"size").write_text("127\n")
+                elif error == "exotic":
+                    (disk/"queue"/"logical_block_size").write_text("520\n")
+                else:
+                    (disk/"ro").write_text("1\n")
+                result = scan()
+                self.assertFalse(result.rows)
+                self.assertIn("/dev/sda",dict(result.excluded))

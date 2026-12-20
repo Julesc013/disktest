@@ -192,3 +192,20 @@ class ReadCustody(TestCase):
             path.symlink_to(root/"devices"/"sdb")
             with self.assertRaises(PermissionError):
                 lease.check()
+
+    def test_other_jobs_in_an_existing_namespace_do_not_invalidate_a_long_order(self):
+        with station() as (acquire, root, first, second, disk, opened, image):
+            with acquire() as lease:
+                peer = task(root/"proc", 102, root/"ns")
+                lease.check()
+                (peer/"mountinfo").write_text(ROOT+"65 31 8:1 / /foreign rw - ext4 /dev/sda1 rw\n")
+                with self.assertRaises(PermissionError):
+                    lease.check()
+            (peer/"mountinfo").write_text(ROOT)
+            with acquire() as lease:
+                (root/"proc"/"102").rename(root/"retired")
+                lease.check()
+                (second/"fd"/"2").touch()
+                with patch("rc14.linux_owner._raw_device", return_value=("char", (21, 0))):
+                    with self.assertRaises(PermissionError):
+                        lease.check()

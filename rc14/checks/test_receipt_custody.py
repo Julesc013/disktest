@@ -67,3 +67,23 @@ class ReceiptCustody(TestCase):
                         self.assertIs(answer.captured_for, t)
                     s.settle(t, answer, 0)
                 self.assertEqual("end layout" in s.decision().missing, child)
+
+    def test_lost_after_worker_before_settlement_never_reports_success(self):
+        for mode in ("write", "read"):
+            for lost in (True, False):
+                with self.subTest(mode=mode, lost=lost), ready(mode) as (s, t, root, worker, file):
+                    receipt = worker.execute(t)
+                    self.assertEqual(receipt.result, "ok")
+                    if lost:
+                        file.path.rename(file.path.with_name("changed"))
+                    s.settle(t, receipt, 0)
+                    history = replay(root, s.journal_witness).history
+                    self.assertEqual(s.lost, lost)
+                    self.assertEqual(history.unresolved, lost and mode == "write")
+                    if history.unresolved:
+                        self.assertIsNone(history.review)
+                        self.assertIsNone(s.decision().grade)
+                        continue
+                    self.assertEqual(history.review.result, "lost" if lost else "ok")
+                    self.assertEqual(history.review.content, None if lost else receipt.content)
+                    self.assertEqual(s.decision(), history.review.decision)

@@ -175,3 +175,21 @@ class Host(TestCase):
                     (root/"swaps").write_text(SWAPS + "/file\\111 file 8 0 -5\n")
                 with self.assertRaises((OSError, ValueError)), guard(root, observe):
                     self.fail("insufficient physical evidence")
+
+    def test_evidence_chain_retains_intermediate_devices_and_ignores_unrelated_change(self):
+        for change in ("mapper", "partition", "mount", "unrelated"):
+            with self.subTest(change=change), host() as (observe, root, disk, part, dm, opened, backing):
+                with guard(root, observe) as lease:
+                    if change == "mapper":
+                        (dm/"diskseq").write_text("99\n")
+                    elif change == "partition":
+                        (root/"devices"/"sdb"/"sdb1"/"start").write_text("9\n")
+                    elif change == "mount":
+                        backing.return_value = (8, 17)
+                        (root/"extra").write_text(ROOT+"39 31 8:17 / /records rw - ext4 /dev/alias rw\n")
+                    else:
+                        node(root, "sdc", "8:32", "naa.0022334455667788", 70)
+                        lease.check(TARGET)
+                        continue
+                    with self.assertRaises(PermissionError):
+                        lease.check(TARGET)

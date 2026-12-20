@@ -91,3 +91,31 @@ class SasDisk(TestCase):
                 self.assertGreaterEqual(sum(row.startswith("Health source  sas-") for row in lines), 2)
                 self.assertGreaterEqual(len({row for row in lines if row.startswith("Acquisition SHA-256")}), 2)
                 self.assertLess(lines.index("post  ok"), lines.index("Result  PASS"))
+
+    def test_protocol_chronology_includes_active_and_terminal_diagnostic_captures(self):
+        from ..sas_activity import DiagnosticRun
+        from .test_sas_activity import observation, page, ACTIVE, DONE
+        from .bench import ORDER
+        target = replace(HDD, extended_self_test_supported=True)
+        for fault in ("earlier", "same", "fresh"):
+            with self.subTest(fault=fault):
+                b = Bench(target)
+                b.admit(replace(ORDER, extended_self_test=True))
+                s = b.session
+                channel = Channel(s, self.route)
+                def acquired(n, name):
+                    t = s.launch(s.choose(0), target, 0)
+                    point = Capture(target, s.evidence_scope, n, name, 0, 0)
+                    receipt = channel.receive(Frame(self.route, point, t, pages((0, 0, 0))), now=0)
+                    s.settle(t, receipt, 0)
+                acquired(1, "baseline")
+                b.expect("write flush compare zero flush")
+                t = s.launch(s.choose(0), target, 0)
+                before = observation(s, 4, page(), at=0)
+                owner = DiagnosticRun(s, t, before, lun=3, accepted=True)
+                for n, row in ((5, ACTIVE), (6, DONE)):
+                    obs = observation(s, n, page(row), at=0, quiet=n == 6)
+                    s.settle(t, owner.poll(obs, now=0), 0)
+                b.expect("verify")
+                acquired(5 if fault == "earlier" else 7, "input-6" if fault == "same" else "post")
+                self.assertEqual(s.decision().grade, "PASS" if fault == "fresh" else None)

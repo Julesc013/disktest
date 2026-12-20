@@ -66,3 +66,30 @@ class EndSamples(TestCase):
                     out = StringIO()
                     export_prefix(root, s.journal_witness, out)
                     self.assertIn("Samples  first and last logical blocks", out.getvalue())
+
+    def test_tail_amendment_neither_erases_a_known_effect_nor_repeats_the_surface(self):
+        from .test_continuity import request
+        from ..controls import Command
+        for initial in (True, False):
+            with self.subTest(tail=initial), exercise("read", tail=initial) as (s, worker, root, file):
+                def complete():
+                    for _ in range(20):
+                        a = s.choose(0)
+                        if a.method == "review":
+                            return s.decision().grade
+                        t = s.launch(a, s.plan.target, 0)
+                        s.settle(t, report(s, worker, t), 0)
+                    self.fail("no review")
+                self.assertEqual(complete(), "PASS")
+                self.assertTrue(request(s, Command.REOPEN))
+                amended = revise(s.plan.target, replace(s.plan.order, tail_sample=not initial))
+                if initial:
+                    with self.assertRaises(PermissionError):
+                        s.preview_reopen(amended)
+                    self.assertTrue(request(s, Command.DECLINE))
+                else:
+                    s.approve_reopen(s.preview_reopen(amended))
+                self.assertEqual(complete(), "PASS")
+                self.assertEqual(s.attempts["read"], 1)
+                self.assertEqual(s.attempts["write"], 2)
+                self.assertEqual(replay(root, s.journal_witness).history.sample_bytes, 1024)

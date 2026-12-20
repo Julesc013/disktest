@@ -66,6 +66,9 @@ def measure():
         manage("install", "committed", "--source", ROOT, *options, "--apply")
         previous = invoke([entry, "--version"])
         require(previous == b"disktest 0.9.0-rc.13\n", "unexpected predecessor")
+        invoke(manager+["upgrade", "--scope", "custom", "--prefix", prefix, "--source", archive,
+                        "--expected-sha256", "0"*64, "--apply"], code=2)
+        require(invoke([entry, "--version"]) == previous, "rejected archive changed active version")
         manage("upgrade", "preview", *source)
         require(invoke([entry, "--version"]) == previous, "upgrade preview changed version")
         changed = manage("upgrade", "committed", *source, "--apply")
@@ -78,13 +81,19 @@ def measure():
         manage("upgrade", "committed", *source, "--apply")
         manage("recover", "unchanged", "--apply")
         archive.unlink()
+        doctor = manage("doctor", "observed", "--smoke")
+        require(doctor["executables_launched"], "the installed program was not checked")
         shell_results = []
         for shell, flags, profile in (("bash", ["--noprofile","--norc"], profiles[0]), ("zsh", ["-f"], profiles[1])):
-            command = [shell, *flags, "-ic", '. "$1" && disktest --version', "trial", profile]
+            command = [shell, *flags, "-ic", '. "$1" && typeset -f disktest >/dev/null && disktest --version', "trial", profile]
             require(invoke(command) == current, shell+" startup did not forward version")
+            order = command[:]
+            order[-3] = '. "$1" && typeset -f disktest >/dev/null && disktest --scripted verify --report'
+            check("hdd", "verify", 0, invoke(order))
             shell_results.append(shell)
         require(invoke(["dash", "-c", "disktest --version"]) == current, "PATH resolution")
-        invoke([entry,"--device","fictional"], code=2)
+        invoke([entry, "--device", "fictional"], code=2)
+        require(b"--scripted" in invoke([entry, "--help"]), "offline help unavailable")
         gate = Barrier(8, timeout=30)
 
         def order(index):
@@ -113,7 +122,7 @@ def measure():
         clean_snapshot(ROOT, revision)
         return dict(source=revision, temporary_tree=trial, archive_sha256=digest, transitions=transitions,
                     shells=shell_results+["dash"], results=[r for r,_ in results], operator_files=len(saved),
-                    matched_reports=8, refused_cross_read=True, scope="Private prefix, fictional orders only")
+                    matched_reports=8, refused_cross_read=True, refused_wrong_archive=True, scope="Private prefix, fictional orders only")
 
 
 if __name__ == "__main__":

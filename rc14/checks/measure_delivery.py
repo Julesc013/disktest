@@ -30,6 +30,11 @@ console_main = main
 """
 ENGINE = """def main():
     import runpy
+    import sys
+    from .version import VERSION
+    if sys.argv[1:] == ["--version"]:
+        print("disktest " + VERSION)
+        return 0
     runpy.run_module("disktest.checks.rehearse", run_name="__main__")
 """
 
@@ -41,7 +46,11 @@ def _prepare(stage, revision):
     sources = git(ROOT, "ls-tree", "--name-only", revision+":rc14").decode().splitlines()
     copies = [(f"rc14/{name}", package/name) for name in sources if name.endswith(".py")]
     copies += [("rc14/checks/"+name, package/"checks"/name) for name in TRIAL]
-    copies += [(name, stage/name) for name in ("tools/build/disktest_build.py", "run.py", "pyproject.toml")]
+    copies += [(name, stage/name) for name in ("tools/build/disktest_build.py", "run.py", "pyproject.toml",
+                                              "install.py", "tools/disktest_launcher.py")]
+    # The installed launcher loads this sidecar even for --version.
+    # Inventory is disabled. The offline engine never imports the old controller.
+    copies.append(("source/disktest/inventory_custody.py", stage/"tools"/"inventory_custody.py"))
     for name, destination in copies:
         destination.parent.mkdir(parents=True, exist_ok=True)
         destination.write_bytes(git(ROOT, "show", revision+":"+name))

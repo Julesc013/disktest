@@ -156,3 +156,22 @@ class SasActivity(TestCase):
                 self.assertIs(s.active, t)
                 latest = run.poll(observation(s, 4, d.log), now=4)
                 self.assertEqual(latest.self_test is None, name in ("tail", "actor"))
+
+    def test_quiescence_confirms_ownership_but_cannot_rewrite_a_terminal_result(self):
+        failure = entry(7, address=1, sense=(3, 17, 0))
+        for first, confirmed, grade in ((failure, DONE, None), (DONE, failure, None),
+                                        (DONE, DONE, "PASS"), (failure, failure, "FAIL")):
+            with self.subTest(first=first, final=confirmed):
+                b, t, run = self.begin()
+                s = b.session
+                for i, record in enumerate((ACTIVE, first, confirmed), 2):
+                    reply = run.poll(observation(s, i, page(record, OLD), quiet=i == 4), now=i)
+                    s.settle(t, reply, i)
+                    if i < 4:
+                        self.assertIs(s.active, t)
+                self.assertIsNone(s.active)
+                b.now = 4
+                b.expect("verify post")
+                self.assertEqual(s.decision().grade, grade)
+                if not grade:
+                    self.assertIn("extended-self-test", s.decision().missing)

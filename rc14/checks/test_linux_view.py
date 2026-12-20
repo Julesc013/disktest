@@ -193,3 +193,9 @@ class Host(TestCase):
                         continue
                     with self.assertRaises(PermissionError):
                         lease.check(TARGET)
+
+    def test_missing_kernel_partition_link_is_not_an_empty_drive(self):
+        with host() as (observe, root, disk, part, dm, opened, backing):
+            (root/"dev"/"block"/"8:1").unlink()
+            with self.assertRaises(PermissionError), guard(root, observe):
+                self.fail("unlisted partition was ignored")

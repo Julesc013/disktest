@@ -77,3 +77,33 @@ class Entry(TestCase):
             self.assertEqual(r.returncode, 0, r.stderr)
             self.assertEqual(r.stdout, b"")
             self.assertEqual(len(list(Path(tmp).glob("*.log.txt"))), 1)
+
+    def test_direct_profile_uses_the_visible_order_recording_and_report_path(self):
+        import json
+        with TemporaryDirectory() as tmp:
+            logs, records = Path(tmp,"logs"), Path(tmp,"records")
+            logs.mkdir(mode=0o700)
+            result = invoke(tmp,"--fixture","sas-direct","--scripted","smart","--short-test",
+                            "--tail-sample","--record","debug","--log-directory",str(logs),
+                            "--report","--keep-native","--keep-evidence",str(records))
+            self.assertEqual(result.returncode,0,result.stderr)
+            self.assertIn(b"Result  PASS",result.stdout)
+            rows = [json.loads(line) for line in (records/"sas.jsonl").read_text().splitlines()]
+            self.assertTrue(all(row["schema"] == 3 for row in rows))
+            self.assertEqual([r["replies"][0][0] for r in rows if r["phase"]=="accepted"],
+                             ["1d2000000000","1d4000000000"])
+            self.assertEqual(rows[-1]["method"],"post")
+            self.assertEqual([r[0] for r in rows[-1]["replies"]].count("4d005000000000100000"),1)
+            saved, = logs.iterdir()
+            body = saved.read_bytes()
+            self.assertIn(b"Approved  revision 1",body)
+            self.assertIn(b"PASS",body)
+            self.assertNotIn(b"1d2000000000",body+result.stdout)
+            check = invoke(tmp,"--verify-report",str(records),data=result.stdout)
+            self.assertEqual(check.returncode,0,check.stderr)
+            self.assertNotEqual(invoke(tmp,"--verify-incomplete",str(records),data=result.stdout).returncode,0)
+            unseen = invoke(tmp,"--fixture","sas-direct","--scripted","write","--keep-evidence",
+                            str(Path(tmp,"unexpected")),"--report")
+            self.assertEqual(unseen.returncode,2)
+            self.assertFalse(Path(tmp,"unexpected").exists())
+            self.assertEqual(invoke(tmp,"--fixture","sas-direct","--scripted","write","/dev/fiction").returncode,2)

@@ -4,7 +4,7 @@ from typing import Tuple
 
 from .console import safe_text
 from .model import Target
-from .topology import DeviceNumber, Scope, admit
+from .topology import DeviceNumber, Scope, admissions
 
 
 @dataclass(frozen=True)
@@ -70,11 +70,16 @@ class Picker:
             paths.add(d.path)
             groups.setdefault(d.device, []).append(d)
         rows, excluded = [], []
+        try:
+            lookup = admissions(topology)
+        except PermissionError as exc:
+            self.current = Inventory((), tuple(sorted((path,str(exc)) for path in paths)))
+            return self.current
         for device, group in groups.items():
             group.sort(key=lambda d: (d.path.count("/"), d.path))
             d, *aliases = group
             try:
-                scope = admit(topology, device)
+                scope = lookup(device)
                 if (scope.identity != d.target.identity or type(d.target.instance) is not int
                         or scope.instance != d.target.instance or d.target.exclusive is not True):
                     raise PermissionError("inventory does not match an exclusively available object")

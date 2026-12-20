@@ -17,7 +17,7 @@ from .linux_owner import _endpoints, _visible
 from .model import Target
 from .picker import Drive, Inventory
 from .sas_wire import _ascii, _designators, _vpd
-from .topology import Topology, admit, physical_key
+from .topology import Topology, admissions, physical_key
 
 
 @dataclass(frozen=True)
@@ -50,8 +50,8 @@ def _page(device, code):
         return _vpd(f.read(256), code)
 
 
-def _single_route(sysfs, selected, unit):
-    found = []
+def _routes(sysfs, *, only=None):
+    routes = {}
     for entry in (sysfs/"class"/"scsi_device").iterdir():
         device = entry/"device"
         if host._scalar(device, "type") not in (0, 14, 20):
@@ -59,13 +59,15 @@ def _single_route(sysfs, selected, unit):
         other = host._wwid(device)
         if not other:
             raise PermissionError("unidentified SAS peer")
-        if physical_key(other) == unit:
-            found.append(device.resolve(strict=True))
-    if found != [selected]:
-        raise PermissionError("ambiguous SCSI logical unit")
+        key = physical_key(other)
+        if only is not None and key != only:
+            continue
+        path = device.resolve(strict=True)
+        routes.setdefault(key, {})[entry.name] = (path, path.stat().st_ino)
+    return routes
 
 
-def candidate(sysfs, node, number, profiles):
+def candidate(sysfs, node, number, profiles, *, routes=None):
     source = (node/"device").resolve(strict=True)
     address = source.name
     if (not re.fullmatch(r"sd[a-z]+", node.name)
@@ -79,7 +81,9 @@ def candidate(sysfs, node, number, profiles):
     identifier = host._wwid(node)
     if not identifier or physical_key(identifier) != unit:
         raise PermissionError("inconsistent kernel and SAS identifiers")
-    _single_route(sysfs, source, unit)
+    peers = (_routes(sysfs, only=unit) if routes is None else routes).get(unit)
+    if peers != {address:(source, source.stat().st_ino)}:
+        raise PermissionError("ambiguous SCSI logical unit")
     vendor, model, revision = (host._read(source/key).strip() for key in ("vendor", "model", "rev"))
     driver = host._read(sysfs/"class"/"scsi_host"/("host"+address.split(":")[0])/"proc_name").strip()
     logical, physical = (host._scalar(node/"queue", key+"_block_size") for key in ("logical","physical"))
@@ -112,19 +116,29 @@ def scan(picker, records, profiles, *, proc=Path("/proc"), sysfs=Path("/sys")):
         uses = host._uses(visible[1], proc/"swaps", records_dev, set(nodes.values()))
         host._backing(records_dev, blocks, edges)
         graph = Topology(blocks, edges, uses, True)
+        lookup = admissions(graph)
         drives, excluded = [], []
+        try:
+            routes = _routes(sysfs)
+        except (ValueError, OSError) as exc:
+            # Never infer isolation from a partial peer survey.
+            routes, route_error = None, str(exc)
         for node, number in nodes.items():
             if not re.fullmatch(r"sd[a-z]+",node.name):
                 continue
             try:
-                scope = admit(graph, number)
-                drive, _, _ = candidate(sysfs, node, number, profiles)
+                scope = lookup(number)
+                if routes is None:
+                    raise PermissionError(route_error)
+                drive, _, _ = candidate(sysfs, node, number, profiles, routes=routes)
                 endpoints, _ = _endpoints(sysfs,scope,drive.namespace)
                 if endpoints & busy or scope.dependants:
                     raise PermissionError("open endpoint or outstanding child layout")
                 drives.append(drive)
             except (ValueError, OSError) as exc:
                 excluded.append(("/dev/"+node.name, str(exc)))
+        if routes is not None and routes != _routes(sysfs):
+            raise PermissionError("SCSI routing changed during discovery")
         seen = set()
         if (visible != _visible(proc, (), (), observed=seen) or seen != busy
                 or nodes != host._devices(sysfs) or host._blocks(nodes) != (blocks, edges)

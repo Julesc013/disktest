@@ -74,3 +74,21 @@ class Topology(TestCase):
         for new in (recycled, child, recycled_child):
             with self.subTest(new=new), self.assertRaises(PermissionError):
                 recheck(new, approved)
+
+    def test_shared_holder_propagates_every_use_to_both_roots_in_either_edge_order(self):
+        from ..topology import Block, Edge, Use, admissions
+        graph = self.graph()
+        left, right, sibling = (8,0), (8,16), (8,32)
+        shared, top = (253,0), (253,1)
+        graph = replace(graph,
+                        blocks=graph.blocks+(Block(sibling,5,"idle",True), Block(shared,6,"pool",False),
+                                             Block(top,7,"encrypted",False)),
+                        edges=graph.edges+(Edge(shared,(8,1),"holder"),Edge(shared,right,"holder"),
+                                           Edge(top,shared,"holder")),
+                        uses=(Use(shared,"records"),Use(top,"mount"),Use(top,"swap")))
+        for edges in (graph.edges, tuple(reversed(graph.edges))):
+            lookup = admissions(replace(graph,edges=edges))
+            for disk in (left,right):
+                with self.assertRaisesRegex(PermissionError,"holder, mount, records, swap"):
+                    lookup(disk)
+            self.assertEqual(lookup(sibling).dependants,())

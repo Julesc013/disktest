@@ -86,11 +86,10 @@ def mounted_objects(source):
     return frozenset(devices)
 
 
-def admit(snapshot, device):
+def admissions(snapshot):
+    """Validate one immutable observation and return a lookup for that observation only."""
     if type(snapshot) is not Topology or snapshot.complete is not True:
         raise PermissionError("host observation scope is incomplete")
-    if not _devnum(device):
-        raise ValueError("invalid selected device number")
     blocks, owners = {}, defaultdict(set)
     for node in snapshot.blocks:
         if (type(node) is not Block or not _devnum(node.device) or node.device in blocks
@@ -101,11 +100,6 @@ def admit(snapshot, device):
         blocks[node.device] = node
         if node.physical:
             owners[physical_key(node.identity)].add(node.device)
-    selected = blocks.get(device)
-    if selected is None or not selected.physical:
-        raise PermissionError("selected object lacks a proved physical whole-device route")
-    if owners[physical_key(selected.identity)] != {device}:
-        raise PermissionError("multiple paths with unresolved ownership")
     children, counts = defaultdict(list), dict.fromkeys(blocks, 0)
     seen_edges = set()
     partitions = set()
@@ -126,41 +120,50 @@ def admit(snapshot, device):
         children[link.backing].append(link)
         counts[link.dependent] += 1
     pending = deque(node for node, count in counts.items() if count == 0)
-    visited = 0
+    order = []
     while pending:
         parent = pending.popleft()
-        visited += 1
+        order.append(parent)
         for edge in children[parent]:
             counts[edge.dependent] -= 1
             if not counts[edge.dependent]:
                 pending.append(edge.dependent)
-    if visited != len(blocks):
+    if len(order) != len(blocks):
         raise ValueError("dependency inventory contains a cycle")
 
-    reachable, holders = {device}, set()
-    pending = deque([device])
-    while pending:
-        parent = pending.popleft()
-        for edge in children[parent]:
-            if edge.kind == "holder":
-                holders.add(edge.dependent)
-            if edge.dependent not in reachable:
-                reachable.add(edge.dependent)
-                pending.append(edge.dependent)
-
-    reasons = set()
+    reasons = defaultdict(set)
     for use in snapshot.uses:
         if (type(use) is not Use or not _devnum(use.device) or use.device not in blocks
                 or use.kind not in ("mount", "swap", "records")):
             raise ValueError("use observation is unresolved or malformed")
-        if use.device in reachable:
-            reasons.add(use.kind)
-    if holders:
-        reasons.add("holder")
-    if reasons:
-        raise PermissionError("selected scope is in use by " + ", ".join(sorted(reasons)))
-    dependants = tuple(sorted(reachable - {device}))
-    return Scope(device, selected.instance, selected.identity, dependants, tuple(blocks[n] for n in dependants))
+        reasons[use.device].add(use.kind)
+    # Propagate all uses once, including a common mapper with several
+    # backing disks. Every reachable holder is itself disqualifying.
+    for parent in reversed(order):
+        for edge in children[parent]:
+            reasons[parent].update(reasons[edge.dependent])
+            if edge.kind == "holder":
+                reasons[parent].add("holder")
+
+    def lookup(device):
+        if not _devnum(device):
+            raise ValueError("invalid selected device number")
+        selected = blocks.get(device)
+        if selected is None or not selected.physical:
+            raise PermissionError("selected object lacks a proved physical whole-device route")
+        if owners[physical_key(selected.identity)] != {device}:
+            raise PermissionError("multiple paths with unresolved ownership")
+        if reasons[device]:
+            raise PermissionError("selected scope is in use by " + ", ".join(sorted(reasons[device])))
+        # An admitted root can only have direct partitions. Nested partitions
+        # are invalid above and holders anywhere below it have been rejected.
+        dependants = tuple(sorted(link.dependent for link in children[device]))
+        return Scope(device, selected.instance, selected.identity, dependants, tuple(blocks[n] for n in dependants))
+    return lookup
+
+
+def admit(snapshot, device):
+    return admissions(snapshot)(device)
 
 
 def recheck(snapshot, approved):

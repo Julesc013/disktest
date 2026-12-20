@@ -158,3 +158,56 @@ class HealthProvider(TestCase):
         self.assertIsNone(b.session.decision().grade)
         self.assertNotIn("post", b.session.proofs)
         self.assertTrue(prior.health.source)
+
+    def test_rewrapping_a_cached_wear_response_never_certifies_final_health(self):
+        for reattach in (True, False):
+            b, channel = begin("nvme")
+            acquire(b, channel, log())
+            b.expect("read write flush compare")
+            prior = acquire(b, channel, log())
+            b.expect("verify")
+            s = b.session
+            t = s.launch(s.choose(0), SSD, 0)
+            s.settle(t, Report(SSD, "ok", prior.health, captured_for=t if reattach else None), 0)
+            self.assertIsNone(s.decision().grade)
+            self.assertFalse(s._current_post())
+            b.expect("wait")
+            acquire(b, channel, log())
+            b.expect("review")
+            self.assertEqual(s.decision().grade, "PASS")
+
+    def test_critical_native_warning_cannot_be_forgotten_after_clean_followup(self):
+        for flag in (1, 4, 8, 16, 128):
+            with self.subTest(flag=flag):
+                b, channel = begin("nvme")
+                acquire(b, channel, log(flags=flag))
+                b.expect("wait")
+                acquire(b, channel, log())
+                b.expect("read write flush compare")
+                acquire(b, channel, log())
+                b.expect("verify")
+                acquire(b, channel, log())
+                self.assertIsNone(b.session.decision().grade)
+                self.assertIn("native-warning", b.session.decision().missing)
+                self.assertFalse(b.session.failures)
+
+    def test_scope_and_advisory_survive_a_guarded_export(self):
+        from io import StringIO
+        from .test_file_workloads import exercise
+        from ..operator_io import export_prefix
+        from ..health_provider import Channel, Frame, Route
+        from ..evidence import replay
+        with exercise("read") as (s, worker, root, file):
+            route = Route("nvme", "scoped-device", 3, "epoch", "Fixture", "0-A")
+            channel = Channel(s, route, per_namespace=True)
+            t = s.launch(s.choose(0), s.plan.target, 0)
+            point = Capture(s.plan.target, s.evidence_scope, 1, "unique", 0, 0)
+            raw = log(flags=2)
+            receipt = channel.receive(Frame(route, point, t, raw, path_count=10), now=0)
+            s.settle(t, receipt, 0)
+            recorded = replay(root, s.journal_witness).history.review.health
+            self.assertEqual(recorded, receipt.health)
+            out = StringIO()
+            export_prefix(root, s.journal_witness, out)
+            for token in ("temperature", recorded.source, recorded.observation):
+                self.assertIn(token, out.getvalue())

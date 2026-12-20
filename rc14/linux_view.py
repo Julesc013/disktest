@@ -129,7 +129,8 @@ def _links(node, name, nodes):
         yield nodes[dest]
 
 
-def _blocks(nodes):
+def _blocks(nodes, opened):
+    selected_spans, selected_numbers = [], set()
     blocks, edges, holders, slaves = [], [], set(), set()
     for path, number in nodes.items():
         holders.update((dev, number) for dev in _links(path, "holders", nodes))
@@ -140,6 +141,14 @@ def _blocks(nodes):
             partition = _scalar(path, "partition")
             if not partition or not size or start + size >= 2**64:
                 raise ValueError("invalid partition geometry")
+            if nodes[path.parent] == opened.device:
+                # Linux partition attributes use 512-byte sectors, even
+                # when the logical block size is larger.
+                if (partition in selected_numbers or not start or (start+size)*512 > opened.size
+                        or start*512 % opened.logical or size*512 % opened.logical):
+                    raise PermissionError("ambiguous or out-of-bounds child partition")
+                selected_spans.append((start, start+size))
+                selected_numbers.add(partition)
             edges.append(Edge(number, nodes[path.parent], "partition"))
             # Inode and extents detect replacement or a geometry-only change
             # even if the drive instance and the device numbers persist.
@@ -151,10 +160,14 @@ def _blocks(nodes):
             wwid = _wwid(path)
             physical = bool(wwid) and not parents and "virtual" not in path.parts
             blocks.append(Block(number, _scalar(path, "diskseq"), wwid or str(path), physical))
+    selected_spans.sort()
+    if any(end > right for (_, end), (right, _) in zip(selected_spans, selected_spans[1:])):
+        raise PermissionError("overlapping or nested partitions need a different route")
     if holders != slaves:
         raise PermissionError("kernel holder and backing lists disagree")
     edges.extend(Edge(a, b, "holder") for a, b in sorted(slaves))
-    return tuple(blocks), tuple(edges)
+    return (tuple(sorted(blocks, key=lambda b: b.device)),
+            tuple(sorted(edges, key=lambda e: (e.dependent, e.backing))))
 
 
 # Only single-device filesystems have a sufficiently direct st_dev mapping
@@ -237,20 +250,26 @@ class LinuxView:
         if type(self.mountinfo) is not tuple or not self.mountinfo:
             raise PermissionError("no mount namespaces supplied")
         current = opened_disk(self.disk_fd, drive.path)
-        if (current.device != drive.device or current.sequence != target.instance
+        if (not _devnum(drive.device) or type(target.logical) is not int or target.logical not in (512, 4096)
+                or type(target.blocks) is not int or target.blocks <= 0 or type(target.instance) is not int
+                or current.device != drive.device or current.sequence != target.instance
                 or current.logical != target.logical or current.size != target.logical * target.blocks
                 or current.readonly is not False or target.exclusive is not True):
             raise PermissionError("changed disk, geometry or write scope")
         records = backing_device(self.evidence_fd)
         nodes = _devices(self.sysfs)
-        blocks, edges = _blocks(nodes)
+        blocks, edges = _blocks(nodes, current)
         selected = next((b for b in blocks if b.device == current.device), None)
         if (not selected or not selected.physical or target.identity != selected.identity
                 or current.sequence != selected.instance):
             raise PermissionError("physical identity differs from opened disk")
         uses = _uses(self.mountinfo, self.swaps, records, set(nodes.values()))
-        if (_devices(self.sysfs) != nodes or backing_device(self.evidence_fd) != records
+        # Double collection detects a changed observation, not a kernel
+        # transaction. Never translate a matching pair into execution rights.
+        if (backing_device(self.evidence_fd) != records or _devices(self.sysfs) != nodes
+                or _blocks(nodes, current) != (blocks, edges)
+                or _uses(self.mountinfo, self.swaps, records, set(nodes.values())) != uses
                 or opened_disk(self.disk_fd, drive.path) != current):
-            raise PermissionError("identity changed during host observation")
+            raise PermissionError("identity or use changed during host observation")
         return OpenView(target, current.device, drive.namespace, self, Topology(blocks, edges, uses, True),
-                        _backing(records, blocks, edges))
+                        _backing(records, blocks, edges), observation_only=True)

@@ -33,6 +33,7 @@ class OpenView:
     graph: Topology
     backing: Tuple[DeviceNumber, ...]
     mapping: Optional[Reservation] = None
+    observation_only: bool = False
 
 
 def _scope(view):
@@ -71,6 +72,8 @@ class _Guard:
 
     def bind(self, session):
         """One lifetime owner even if a caller supplies a second journal."""
+        if self.opened.observation_only is not False:
+            raise PermissionError("observation alone does not authorise execution")
         with self._admission:
             if self._session is not None and self._session is not session:
                 raise ValueError("this lease already belongs to a different session")
@@ -195,6 +198,7 @@ class _Guard:
             raise PermissionError("lease owner no longer active")
         current = self.observe()
         if (_scope(current) != self.scope or current.handle is not self.opened.handle
+                or current.observation_only is not self.opened.observation_only
                 or current.mapping != self.mapping
                 or current.namespace != self.opened.namespace
                 or not self.opened.target.matches(current.target) or not current.target.matches(target)):

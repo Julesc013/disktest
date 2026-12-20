@@ -8,7 +8,7 @@ from .bench import Bench, GOOD, HDD, ORDER, RULES, Report
 from . import test_topology
 from ..evidence import JournalUncertain, new_journal, replay
 from ..intake import Intake
-from ..records import Review
+from ..records import Preview, Review
 from ..model import SelfTestOutcome, SelfTestReceipt
 from ..topology import Block, Use
 
@@ -116,7 +116,7 @@ class GuardedDispatch(TestCase):
             b.now = 4
             b.expect("verify post review")
             self.assertEqual(s.decision().grade, "PASS")
-            history = [r for r in replay(root, s.journal_witness).synced if not isinstance(r, Review)]
+            history = [r for r in replay(root, s.journal_witness).synced if not isinstance(r, (Preview, Review))]
             self.assertEqual([row.method for row in history[::2]], ["write", "zero", "extended-self-test"])
             self.assertEqual(history[-1].effect, "complete")
 

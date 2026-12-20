@@ -39,7 +39,8 @@ def _counter(n):
 
 class Session:
     def __init__(self, plan, *, inspection=None, journal=None, session_id=None, observation_slot=None,
-                 binding=None):
+                 binding=None, output=None):
+        self.output = output
         if binding is not None and journal is None:
             raise PermissionError("guarded sessions require private evidence")
         self.binding = binding
@@ -141,6 +142,8 @@ class Session:
             self.pending_review = row
             raise
         self.pending_review = None
+        if self.output is not None:
+            self.output.emit(row, self.journal_witness.sequence)
 
     @property
     def evidence_scope(self):

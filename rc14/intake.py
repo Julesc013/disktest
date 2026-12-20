@@ -1,5 +1,8 @@
 """Typed intake for the offline session. Prompts are view-independent IDs."""
-import re
+from dataclasses import replace
+
+from .operator_io import edit_order, LEVELS
+from .records import Preview
 
 from .model import Health, Order, Target
 from .policy import plan
@@ -9,7 +12,9 @@ from .session import Session
 class Intake:
     def __init__(self, rules, *, allow_writes, scratch=False, discard=False,
                  long_step="auto", extended_self_test=False,
-                 journal=None, session_id=None, binding=None, simulation=False):
+                 journal=None, session_id=None, binding=None, simulation=False, output=None):
+        self.output = output
+        self.preview_witness = None
         self.journal, self.session_id, self.binding = journal, session_id, binding
         self.simulation = simulation is True
         self.prompt = "picker"
@@ -29,27 +34,56 @@ class Intake:
             self.initial = value
             self.layout = layout
             self.prompt = "quality-order"
-        elif self.prompt == "quality-order" and isinstance(value, str) and re.fullmatch(
-                r"QO[0-9]{6}", value):
-            self.number = value
+        elif self.prompt == "quality-order" and isinstance(value, str):
+            self.number = edit_order(value)
             self.prompt = "order-brand"
         elif self.prompt == "order-brand" and isinstance(value, str) and value.strip():
             order = Order(self.number, value, *self._requested)
             self.preview = plan(self.target, order, self._rules, layout=self.layout)
             self.prompt = "transfer" if self.preview.transfer else "recording"
-        elif self.prompt == "recording" and value in ("none", "concise", "normal", "verbose", "debug"):
+        elif self.prompt == "recording" and value in LEVELS:
+            if self.output and self.output.level != value:
+                raise ValueError("operator file level differs from choice")
             self.level = value
+            self._prepare(self.preview)
             self.prompt = "log-header-and-preview"
         elif self.prompt == "log-header-and-preview" and value == "approve":
-            if not self.simulation:
-                if self.journal is None or self.binding is None:
-                    raise PermissionError("need private evidence and a held target binding")
-                self.journal.check_ready()
-                self.binding.check(self.target)
-            session = Session(self.preview, inspection=self.initial, journal=self.journal,
-                              session_id=self.session_id, binding=self.binding)
-            session.approve(self.preview)
-            self.session = session
-            self.prompt = "running"
+            self.start(self.preview)
         else:
             raise ValueError("unexpected response for " + self.prompt)
+
+    def _prepare(self, proposed):
+        if self.journal is not None and self.binding is not None:
+            self.binding.check(self.target)
+            self.journal.check_ready(self.preview_witness)
+            header = Preview.from_plan(self.session_id, proposed, self.initial)
+            self.preview_witness = self.journal.preview(header)
+            if self.output is not None:
+                self.output.emit(header, self.preview_witness.sequence)
+        self.preview = proposed
+
+    def edit(self, **changes):
+        if self.prompt != "log-header-and-preview" or self.session is not None:
+            raise PermissionError("edits require a pending preview")
+        if not changes or set(changes) - {"long_step", "scratch", "discard", "extended_self_test"}:
+            raise ValueError("only workload choices can change in the preview")
+        order = replace(self.preview.order, **changes)
+        proposed = plan(self.target, order, self._rules, layout=self.layout)
+        if proposed.transfer:
+            raise PermissionError(proposed.transfer)
+        self._prepare(proposed)
+        return proposed
+
+    def start(self, preview):
+        if self.prompt != "log-header-and-preview" or preview is not self.preview or self.session is not None:
+            raise PermissionError("Start requires the latest pending preview")
+        if not self.simulation:
+            if self.journal is None or self.binding is None or self.preview_witness is None:
+                raise PermissionError("need private evidence and a held target binding")
+            self.journal.check_ready(self.preview_witness)
+            self.binding.check(self.target)
+        session = Session(preview, inspection=self.initial, journal=self.journal,
+                          session_id=self.session_id, binding=self.binding, output=self.output)
+        session.approve(preview)
+        self.session = session
+        self.prompt = "running"

@@ -20,7 +20,7 @@ import zlib
 
 from .assessment import evaluate
 from .model import Action, Decision, Health
-from .records import Intent, Resolution, Review, Settlement
+from .records import Intent, Preview, Resolution, Review, Settlement
 
 
 EVIDENCE_NAME = "rc14-evidence.dtf"
@@ -44,7 +44,7 @@ class JournalFull(OSError):
     """The configured prototype capacity would be exceeded."""
 
 
-_Record = Union[Intent, Resolution, Review, Settlement]
+_Record = Union[Intent, Preview, Resolution, Review, Settlement]
 
 
 @dataclass(frozen=True)
@@ -101,9 +101,13 @@ class _History:
     sample_bytes: int = 0
     retry_bytes: int = 0
     review: Optional[Review] = None
+    preview: Optional[Preview] = None
 
     def _review(self, row):
         previous = self.review or self.last
+        if self.preview and not previous and (row.session != self.preview.session
+                                              or row.approval != self.preview.approval):
+            raise ValueError("review differs from prepared scope")
         if (self.outstanding or self.unresolved or not _token(row.session, 80)
                 or type(row.approval) is not str or not re.fullmatch(r"[0-9a-f]{64}", row.approval)
                 or not _positive(row.revision) or type(row.ticket) is not int or row.ticket < 0
@@ -129,10 +133,20 @@ class _History:
     def accept(self, record):
         if self.conflict:
             raise ValueError("conflicting evidence requires adjudication")
+        if type(record) is Preview:
+            if (self.last or self.review or not _token(record.session, 80)
+                    or (self.preview and self.preview.session != record.session)
+                    or type(record.order) is not str or not re.fullmatch("QO[0-9]{6}", record.order)
+                    or type(record.approval) is not str or not re.fullmatch("[0-9a-f]{64}", record.approval)
+                    or type(record.health) is not Health or type(record.required) is not tuple):
+                raise ValueError("invalid private preview")
+            return replace(self, preview=record)
         if type(record) is Review:
             return self._review(record)
         if type(record) is Intent:
             _check_intent(record)
+            if self.preview and not self.last and not self.review:
+                raise ValueError("a preview is not approval")
             if self.review and (record.ticket <= self.review.ticket or record.session != self.review.session
                                 or record.revision != self.review.revision or record.approval != self.review.approval):
                 raise ValueError("intent does not follow the recorded review")
@@ -190,6 +204,8 @@ class _History:
 def _body(record):
     if type(record) is Intent:
         value = {"kind": "intent", "value": asdict(record)}
+    elif type(record) is Preview:
+        value = {"kind": "preview", "value": asdict(record)}
     elif type(record) is Review:
         value = {"kind": "review", "value": asdict(record)}
     elif type(record) is Resolution:
@@ -219,6 +235,8 @@ def _record(payload):
     value = obj["value"]
     if obj["kind"] == "intent":
         return _read_intent(value)
+    if obj["kind"] == "preview":
+        return Preview(**dict(value, required=tuple(value["required"]), health=Health(**value["health"])))
     if obj["kind"] == "review":
         decision = value["decision"]
         for name in ("missing", "failures"):
@@ -302,11 +320,11 @@ class _Journal:
         """Immutable reduction of acknowledged frames, also used during replay."""
         return self._history
 
-    def check_ready(self):
+    def check_ready(self, prepared=None):
         with self._lock:
-            if self._poisoned or self._tail.sequence:
-                raise PermissionError("need a new private journal")
-            self._check(0)
+            if self._poisoned or (self._tail != prepared if prepared is not None else self._tail.sequence):
+                raise PermissionError("private journal changed or unavailable")
+            self._check(self._tail.end)
 
     def _rotate(self):
         # The whole effect stays in one file. Sequence and digest span files.
@@ -331,7 +349,7 @@ class _Journal:
             frame = _frame(sequence, record)
             end = self._tail.end + len(frame)
             rotate = end - self._start + reserve > self._limit
-            if rotate and (type(record) not in (Intent, Review) or self._index + 1 >= self._segments
+            if rotate and (type(record) not in (Intent, Preview, Review) or self._index + 1 >= self._segments
                            or len(frame) + reserve > self._limit):
                 raise JournalFull("Insufficient room for the effect and all settlement records")
             self._poisoned = True
@@ -382,6 +400,8 @@ class _Journal:
     def _copy(self, record):
         if type(record) is Intent:
             self.intent(record)
+        elif type(record) is Preview:
+            self.preview(record)
         elif type(record) is Review:
             self.review(record)
         elif type(record) is Resolution:
@@ -414,6 +434,11 @@ class _Journal:
             raise ValueError("Expected a typed intent")
         # Never spend the space required to explain a possible outcome.
         return self._append(record, reserve=3 * _MAX_RECORD)
+
+    def preview(self, record):
+        if type(record) is not Preview:
+            raise ValueError("Expected a typed preview")
+        return self._append(record, reserve=0)
 
     def review(self, record):
         if type(record) is not Review:
@@ -533,7 +558,7 @@ def _scan(directory, witness, collect, copy=None):
                         return finish("checksum")
                     try:
                         record = _record(body)
-                        if offset == start and type(record) not in (Intent, Review):
+                        if offset == start and type(record) not in (Intent, Preview, Review):
                             return finish("invalid-segment")
                         history = history.accept(record)
                     except (ValueError, KeyError, TypeError, RecursionError):

@@ -65,3 +65,33 @@ class Review:
     health: Optional[Health]
     decision: Decision
     next_action: Action
+
+
+@dataclass(frozen=True)
+class Preview:
+    """Intake evidence from before approval. Contains no permission to launch."""
+    session: str
+    approval: str
+    order: str
+    brand: str
+    identity: str
+    maker: str
+    media: str
+    layout: str
+    health: Health
+    policy: str
+    long_step: str
+    principal_bytes: int
+    sample_limit: int
+    retry_limit: int
+    required: Tuple[str, ...]
+    end_content: str
+    build: str = "DiskTest 0.9 RC14 offline"
+
+    @classmethod
+    def from_plan(cls, session, plan, health):
+        target = plan.target
+        return cls(session, plan.scope_digest, plan.order.number, plan.order.brand, target.identity,
+                   target.brand, target.media, plan.received_layout.value, health, plan.digest,
+                   plan.order.long_step, plan.procedure.principal_bytes, plan.write_limit_blocks * target.logical,
+                   plan.retry_write_blocks * target.logical, plan.procedure.required, plan.procedure.end_content)

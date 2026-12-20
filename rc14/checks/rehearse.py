@@ -31,6 +31,7 @@ from rc14.evidence import new_journal, replay
 from rc14.checks.bench import GOOD, ORDER
 from rc14.checks.test_decisions import profile
 from rc14.checks.test_guarded_dispatch import scope
+from rc14.checks.ssd_trial import HpeSSD
 from rc14.checks.test_file_workloads import STEPS, report
 
 
@@ -97,7 +98,7 @@ def control(s, command):
     return s.control(ControlRequest(s.control_revision, s.active.sequence if s.active else None, command))
 
 
-def run(ui, file, interactive):
+def run(ui, file, interactive, trial=None):
     display = Display(sys.stdout)
     interrupted = False
     def request(signum, frame):
@@ -109,6 +110,8 @@ def run(ui, file, interactive):
         ui.start(ui.preview)
         s = ui.session
         worker = FileWorker(s, file)
+        if trial is not None:
+            trial.attach(s, file)
         while True:
             now = max(s.clock, int(monotonic()-start))
             action = s.choose(now)
@@ -143,8 +146,13 @@ def run(ui, file, interactive):
                 continue
             if action.method in ("approve", "reconcile", "paused", "settle", "closed"):
                 raise RuntimeError(action.reason)
-            limit = min(4, action.span[1]-action.span[0]) if action.method == s.plan.surface else None
+            limit = None
+            if trial is None and action.method == s.plan.surface:
+                limit = min(4, action.span[1]-action.span[0])
             ticket = s.launch(action, s.plan.target, now, limit=limit)
+            if trial is not None:
+                trial.dispatch(worker, ticket, now)
+                continue
             response = worker.execute(ticket) if action.method == "verify" else report(s, worker, ticket)
             s.settle(ticket, response, now)
     finally:
@@ -152,9 +160,9 @@ def run(ui, file, interactive):
         signal.signal(signal.SIGINT, old)
 
 
-def exercise(scripted, report_to=None):
+def exercise(scripted, report_to=None, *, fixture="hdd"):
     print("OFFLINE   DiskTest 0.9 RC14   Disposable file only")
-    print("Fictional identity, health, layout and firmware. All rehearsal files expire at exit.")
+    print("Fictional identity, health, topology and firmware. All rehearsal files expire at exit.")
     with ExitStack() as stack:
         folder = stack.enter_context(TemporaryDirectory())
         journal = stack.enter_context(new_journal(folder, segments=4))
@@ -163,6 +171,9 @@ def exercise(scripted, report_to=None):
         view = scope()
         graph = replace(view.graph, edges=(), blocks=tuple(b for b in view.graph.blocks if b.physical))
         view = replace(view, graph=graph)
+        if fixture == "hpe-ssd":
+            view = replace(view, target=replace(view.target, media="ssd", blocks=128))
+            print("HPE SSD trial   Simulated path and activity   Real temporary file")
         disk = view.target
         drive = Drive(disk, view.device, "/dev/mock-a", "SAS", "SAS", "Fixture", "EXAMPLE", view.namespace)
         picker = Picker()
@@ -172,17 +183,21 @@ def exercise(scripted, report_to=None):
         selection = picker.select(inventory, index)
         file = stack.enter_context(disposable_file(disk.blocks*disk.logical))
         view = replace(view, handle=file)
-        held = stack.enter_context(guard(folder, lambda: view))
+        trial = HpeSSD(view) if fixture == "hpe-ssd" else None
+        held = stack.enter_context(guard(folder, lambda: trial.current if trial else view,
+                                         reserve=trial.reservation if trial else None))
         ui = Intake(profile("hdd", allow_firmware_long_step=True), allow_writes=True, binding=held,
-                    session_id=session_id, journal=journal, long_step=scripted or defaults.long_step)
+                    session_id=session_id, journal=journal, scratch=trial is not None,
+                    long_step=scripted or defaults.long_step)
         ui.answer(selection.drive.target)
         received = inspect(file, disk.logical)
-        ui.answer(GOOD, layout=LayoutObservation(disk, received.state))
+        initial = replace(GOOD, life_left=None, life_used=50, spare=91) if trial else GOOD
+        ui.answer(initial, layout=LayoutObservation(disk, received.state))
         print("Initial health  no simulated media errors   Layout  " + received.kind)
         ui.answer(ORDER.number if scripted else ask_order(defaults.prefix))
         ui.answer(ORDER.brand if scripted else input("Brand on Quality Order  "))
         if ui.preview.transfer:
-            print("STOP  " + ui.preview.transfer)
+            print("STOP  " + ui.preview.transfer, file=report_to or sys.stdout)
             return 4
         level = defaults.recording if scripted else input("Recording  [none]  ").strip().lower() or defaults.recording
         if level not in LEVELS:
@@ -204,8 +219,11 @@ def exercise(scripted, report_to=None):
                 if answer == "exit":
                     return 0
                 if answer in STEPS:
-                    ui.edit(long_step=answer)
-        run(ui, file, not scripted)
+                    try:
+                        ui.edit(long_step=answer)
+                    except PermissionError as exc:
+                        print("Change refused  " + str(exc))
+        run(ui, file, not scripted, trial)
         s = ui.session
         state = replay(folder, s.journal_witness, collect=False)
         if not state.verified or state.problem or state.history.review.decision != s.decision():
@@ -229,6 +247,8 @@ def exercise(scripted, report_to=None):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--fixture", choices=("hdd", "hpe-ssd"), default="hdd",
+                        help="Use the ordinary HDD or a synthetic SAS SSD with scratch metadata")
     parser.add_argument("--scripted", choices=STEPS, help="Use a complete fictional order with the selected workload")
     parser.add_argument("--report", action="store_true", help="Emit only the witnessed plain-text report on stdout")
     try:
@@ -240,11 +260,11 @@ if __name__ == "__main__":
             destination = ScriptedOutput(sys.stdout)
             destination.encoding = "utf-8"
             with redirect_stdout(StringIO()):
-                sys.exit(exercise(choice, report_to=destination))
+                sys.exit(exercise(choice, report_to=destination, fixture=options.fixture))
         if choice:
             with redirect_stdout(ScriptedOutput(sys.stdout)):
-                sys.exit(exercise(choice))
-        sys.exit(exercise(None))
+                sys.exit(exercise(choice, fixture=options.fixture))
+        sys.exit(exercise(None, fixture=options.fixture))
     except (OSError, ValueError, RuntimeError, EOFError, KeyboardInterrupt) as exc:
         print("Rehearsal stopped  %s" % exc, file=sys.stderr)
         sys.exit(3)

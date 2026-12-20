@@ -8,7 +8,7 @@ from .bench import SSD, Report
 from ..assessment import Capture
 from ..health_provider import Channel, Frame
 from ..model import SelfTestOutcome, SelfTestReceipt
-from ..sas_activity import ExtendedRun
+from ..sas_activity import ExtendedRun, activity
 
 
 def post(used=50):
@@ -81,3 +81,50 @@ class AcquisitionOwner(TestCase):
                 b.now = 3
                 b.expect("verify post review")
                 self.assertEqual(s.decision().grade, "PASS")
+
+    def test_native_evidence_cannot_mix_protocols_or_supply_a_bare_diagnostic(self):
+        from .bench import Bench, ORDER
+        from .test_health_provider import scsi
+        from ..health_provider import Route
+        for protocol, operation in (("sas", "unregistered"), ("nvme", "activity"),
+                                    ("nvme", "start"), ("sas", "start")):
+            with self.subTest(protocol=protocol, operation=operation):
+                disk = replace(SSD, extended_self_test_supported=True)
+                b = Bench(disk)
+                b.admit(replace(ORDER, extended_self_test=True, scratch=operation == "activity"))
+                s = b.session
+                ch = Channel(s, Route(protocol, "path", 3, "epoch", "Fixture", "0-A"), per_namespace=True)
+                def sample():
+                    t = s.launch(s.choose(0), disk, 0)
+                    point = Capture(disk, s.evidence_scope, t.sequence, "sample-%d" % t.sequence, 0, 0)
+                    raw = log() if protocol == "nvme" else scsi(10)
+                    frame = Frame(ch.route, point, t, raw, path_count=10, media_count=0, spare=91)
+                    s.settle(t, ch.receive(frame, now=0), 0)
+                sample()
+                if operation == "activity":
+                    b.expect("label")
+                    t = s.launch(s.choose(0), disk, 0)
+                    snap = sas.observation(s, 2, sas.page(), at=0)
+                    s.settle(t, activity(s, t, snap, lun=3, now=0), 0)
+                    self.assertEqual(s.choose(0).method, "wait")
+                    continue
+                b.expect("read write flush compare")
+                sample()
+                t = s.launch(s.choose(1), disk, 1)
+                self.assertEqual(t.action.method, "extended-self-test")
+                before = sas.observation(s, 7, sas.page(sas.OLD), at=0)
+                if operation == "unregistered":
+                    fake = SelfTestReceipt(t, SelfTestOutcome.PASSED)
+                    with self.assertRaises(PermissionError):
+                        s.settle(t, Report(disk, "ok", self_test=fake), 1)
+                    self.assertIs(s.active, t)
+                elif protocol == "nvme":
+                    with self.assertRaises(PermissionError):
+                        ExtendedRun(s, t, before, lun=3, accepted=True)
+                else:
+                    run = ExtendedRun(s, t, before, lun=3, accepted=True)
+                    for n, row in ((8, sas.ACTIVE), (9, sas.DONE)):
+                        observed = sas.observation(s, n, sas.page(row, sas.OLD), at=n)
+                        s.settle(t, run.poll(observed, now=n), n)
+                    self.assertIsNone(s.active)
+                    self.assertIn("extended-self-test", s.proofs)

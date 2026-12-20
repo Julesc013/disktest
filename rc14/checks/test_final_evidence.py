@@ -58,3 +58,48 @@ class FinalEvidence(TestCase):
                 self.assertEqual(s.attempts["zero"], 1)
                 self.assertEqual(s.attempts["write"], 1)
                 self.assertEqual(s.decision().grade, "PASS")
+
+    def test_unwritable_custody_loss_never_publishes_the_provisional_pass(self):
+        from ..operator_io import export_prefix
+        for failure in ("write", "fsync"):
+            with self.subTest(failure=failure), exercise("write") as (s, worker, root, file):
+                for _ in range(20):
+                    action = s.choose(0)
+                    if action.method == "post":
+                        break
+                    t = s.launch(action, s.plan.target, 0)
+                    s.settle(t, report(s, worker, t), 0)
+                previous = s.journal_witness
+                verify, append = s.journal.verify_final, s.journal.review
+                saved = evidence.replay(root, previous).synced
+                old = file.path.with_name("original")
+                def swap(witness):
+                    verify(witness)
+                    file.path.rename(old)
+                    file.path.write_bytes(b"q"*file.capacity)
+                    file.path.chmod(0o600)
+                def lose_store(row):
+                    if row.method == "custody":
+                        with patch("os."+failure, side_effect=OSError("unavailable")):
+                            return append(row)
+                    return append(row)
+                try:
+                    t = s.launch(action, s.plan.target, 0)
+                    with patch.object(s.journal, "verify_final", swap), patch.object(s.journal, "review", lose_store):
+                        with self.assertRaises(evidence.JournalUncertain):
+                            s.settle(t, report(s, worker, t), 0)
+                    self.assertTrue(s.lost and s.journal_failed)
+                    self.assertIsNone(s.decision().grade)
+                    self.assertEqual(previous, s.journal_witness)
+                    out = StringIO()
+                    export_prefix(root, s.journal_witness, out)
+                    self.assertNotIn("Result  PASS", out.getvalue())
+                    with TemporaryDirectory() as directory, evidence.new_journal(directory) as replacement:
+                        s.recover_journal(replacement, saved, s.plan.target, 1)
+                        record = evidence.replay(directory, s.journal_witness)
+                        self.assertTrue(record.verified)
+                        self.assertIsNone(record.history.review.decision.grade)
+                finally:
+                    if old.exists():
+                        file.path.unlink()
+                        old.rename(file.path)

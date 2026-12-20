@@ -4,6 +4,8 @@ Published release assets and validation receipts identify the exact delivered so
 
 ## DiskTest 0.9 RC14 · unreleased
 
+- The offline engine rechecks the selected scope after recording an intent, protects the evidence volume across cooperating sessions and records ordered firmware diagnostics. An ambiguous write residue stays protected through stop and return. Reopening a plan checks the remaining sample and restoration allowance.
+- Large offline histories now span bounded segments. Inspection can verify the acknowledged prefix without retaining every frame. The scheduler looks up disputed samples directly and checks coverage without enumerating all gaps.
 - Recovered the offline evidence, eligibility and grading changes. The model records linked resolutions, checks remaining sample costs, distinguishes ambiguous incidents from attributed failure and matches all 68 control responses.
 - The offline session now spreads quiet polls across assigned slots, slows repeated confirmed non-submissions and requires fresh health after delayed comparisons. The installed runtime is unchanged.
 

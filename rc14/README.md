@@ -18,6 +18,10 @@ See [the root work queue](../TODO.md), [recovery commands](../docs/0.9.0/rc14/HA
 
 [Admission](intake.py) turns the inspection and order into a [validated preview](policy.py). A deliberate start creates one [session](session.py). Each choice names the work, reason, range and earliest eligible time where applicable. The session correlates a report with its active ticket and binding. [Surface work](surface.py) preserves the completed prefix, defers disputed ranges and schedules challenges. [Coverage](coverage.py) keeps historical reads, writes, persistence and comparisons distinct. The [recording bench](checks/bench.py) simulates actions. The [ordinary-file adapter](checks/test_disposable_sessions.py) checks a subset with real file bytes. Neither proves device access.
 
+## Guarded intake and evidence
+
+At [531c276f](https://github.com/Julesc013/disktest/commit/531c276fd5e22836d81026225cfa2c4882f3444f), [intake](intake.py) requires a new private journal and a held [binding](binding.py) even when optional recording is off. The original paper journeys opt into simulation explicitly. The supplied snapshots, cooperative regular-file locks and [segmented evidence](evidence.py) do not establish a safe production host or device route. The [engineering record](../docs/WORK_0.9.0.md) gives the commands, inputs, failure cases and measurements.
+
 ## Measured 20 December 2026
 
 The [model input](https://github.com/Julesc013/disktest/commit/c37106051737ce361e3b08b0190ca5e49b8194f3) has 77 test methods. Each passed on CPython 3.12.16 and 3.13.5. Monotonic elapsed seconds were 1.1543 and 1.0560 including process startup, with Linux wait4 CPU seconds 1.1450 and 1.0554, maximum RSS 16,640 and 17,976 KiB, zero filesystem output blocks and 11,307 captured bytes each. These are single local suite observations. They cannot estimate device throughput, product RAM or reliability.

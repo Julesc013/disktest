@@ -4,7 +4,8 @@ import hashlib
 import struct
 
 from .disposable import BindingChanged, _DisposableFile
-from .model import Content, Report
+from .layout import inspect
+from .model import Content, LayoutState, Report
 
 _MAX_CHUNK = 1 << 20
 
@@ -70,15 +71,40 @@ class FileWorker:
         target = self.session.plan.target
         return Pattern(self.nonce, target.identity, self.session.content_generation, target.logical)
 
+    def _expected(self, block, data):
+        s = self.session
+        if s.plan.surface == "pattern" and s.surface.coverage.covers("persisted", block, block+1):
+            return self.pattern.matches(block, data)
+        return (block == 0 and "write" in s.proofs and data == bytes([0xA5])*s.plan.target.logical
+                and not s.surface.coverage.covers("written", block, block+1))
+
+    def _layout(self, ticket):
+        s = self.session
+        try:
+            media = inspect(self.storage, s.plan.target.logical, expected=self._expected)
+        except BindingChanged:
+            return Report(None, "lost")
+        except (ValueError, OSError):
+            return Report(s.plan.target, "unknown")
+        if media.state is not LayoutState.BLANK:
+            result = media.kind
+        elif s.binding.scope[0].observed_children:
+            result = "kernel-child"
+        else:
+            result = "blank"
+        return Report(s.plan.target, result, captured_for=ticket)
+
     def execute(self, ticket):
         s = self.session
         target = s.plan.target
         method = ticket.action.method
-        if method not in ("read", "write", "zero", "pattern", "compare", "flush", "stability", "readback"):
+        if method not in ("read", "write", "zero", "pattern", "compare", "flush", "stability", "readback", "verify"):
             raise ValueError("not a byte operation")
         if s.binding.opened.handle is not self.storage:
             raise PermissionError("worker belongs to an earlier binding")
         s.claim_worker(ticket)
+        if method == "verify":
+            return self._layout(ticket)
         lo, hi = ticket.action.span
         unit = target.logical
         actual, expected = hashlib.sha256(), hashlib.sha256()

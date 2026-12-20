@@ -22,7 +22,8 @@ from rc14.controls import Command, ControlRequest
 from rc14.disposable import disposable_file
 from rc14.file_provider import FileWorker
 from rc14.intake import Intake
-from rc14.model import LayoutObservation, LayoutState
+from rc14.layout import inspect
+from rc14.model import LayoutObservation
 from rc14.operator_io import LEVELS, Output, activity_file, edit_order, export_prefix
 from rc14.picker import Drive, Picker
 from rc14.preferences import load
@@ -144,7 +145,8 @@ def run(ui, file, interactive):
                 raise RuntimeError(action.reason)
             limit = min(4, action.span[1]-action.span[0]) if action.method == s.plan.surface else None
             ticket = s.launch(action, s.plan.target, now, limit=limit)
-            s.settle(ticket, report(s, worker, ticket), now)
+            response = worker.execute(ticket) if action.method == "verify" else report(s, worker, ticket)
+            s.settle(ticket, response, now)
     finally:
         display.finish()
         signal.signal(signal.SIGINT, old)
@@ -159,6 +161,8 @@ def exercise(scripted, report_to=None):
         defaults = load(folder)
         session_id = secrets.token_hex(16)
         view = scope()
+        graph = replace(view.graph, edges=(), blocks=tuple(b for b in view.graph.blocks if b.physical))
+        view = replace(view, graph=graph)
         disk = view.target
         drive = Drive(disk, view.device, "/dev/mock-a", "SAS", "SAS", "Fixture", "EXAMPLE", view.namespace)
         picker = Picker()
@@ -172,8 +176,9 @@ def exercise(scripted, report_to=None):
         ui = Intake(profile("hdd", allow_firmware_long_step=True), allow_writes=True, binding=held,
                     session_id=session_id, journal=journal, long_step=scripted or defaults.long_step)
         ui.answer(selection.drive.target)
-        ui.answer(GOOD, layout=LayoutObservation(disk, LayoutState.BLANK))
-        print("Initial health  no simulated media errors   Layout  blank")
+        received = inspect(file, disk.logical)
+        ui.answer(GOOD, layout=LayoutObservation(disk, received.state))
+        print("Initial health  no simulated media errors   Layout  " + received.kind)
         ui.answer(ORDER.number if scripted else ask_order(defaults.prefix))
         ui.answer(ORDER.brand if scripted else input("Brand on Quality Order  "))
         if ui.preview.transfer:

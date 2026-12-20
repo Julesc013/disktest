@@ -297,12 +297,14 @@ def smoke_entries(directory, manifest, version, root=ROOT):
                     lifecycle["workshop_transition"]["from"] == previous_version and
                     lifecycle["workshop_transition"]["to"] == version,
                     "Downloaded prior-version transition evidence is not bound to the actual archive")
+            from validation_lanes import PREDECESSOR_RUNTIME
+            transition = lifecycle["workshop_transition"]
+            if version in PREDECESSOR_RUNTIME:
+                require(transition.get("historical_runtime_tree_sha256") == PREDECESSOR_RUNTIME[version],
+                        "Downloaded transition has the wrong historical runtime")
             if version in RC10_LAYOUT:
-                from validation_lanes import PREDECESSOR_RUNTIME
-                transition = lifecycle["workshop_transition"]
                 flags = transition.get("maintenance", {})
-                require(transition.get("historical_runtime_tree_sha256") == PREDECESSOR_RUNTIME[version] and
-                        set(flags) == {"explicit_reinstall_verified", "missing_entry_repair_verified", "owned_reset_verified",
+                require(set(flags) == {"explicit_reinstall_verified", "missing_entry_repair_verified", "owned_reset_verified",
                                        "target_free_doctor_verified", "unrelated_operator_bytes_preserved"} and
                         all(value is True for value in flags.values()),
                         "Downloaded RC10 maintenance and complete RC9 identity evidence is missing")

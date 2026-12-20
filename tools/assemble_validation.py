@@ -284,9 +284,10 @@ def validate_managed_lifecycle(report, root, version, commit, package):
         require(git(root, "rev-parse", "v" + previous + "^{commit}").decode().strip() == pinned and
                 hashlib.sha256(git(root, "show", "v" + previous + ":install.py")).hexdigest() == workshop["historical_installer_sha256"],
                 "Workshop lifecycle did not use the immutable prior installer")
-        if version in RC10_LAYOUT:
+        if version in PREDECESSOR_RUNTIME:
             require(workshop.get("historical_runtime_tree_sha256") == PREDECESSOR_RUNTIME[version],
-                    "RC10 workshop transition did not bind the complete immutable RC9 runtime")
+                    "Workshop transition did not bind the complete immutable RC%s runtime" % previous.rsplit(".", 1)[-1])
+        if version in RC10_LAYOUT:
             maintenance = workshop.get("maintenance")
             required_maintenance = {"explicit_reinstall_verified", "missing_entry_repair_verified",
                                     "owned_reset_verified", "target_free_doctor_verified",

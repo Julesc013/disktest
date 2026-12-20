@@ -68,6 +68,16 @@ def historical_runtime_digest(root):
                                      separators=(",", ":")).encode()).hexdigest()
 
 
+def verify_rc13_input(root):
+    """Check archived bytes before executing the historical installer in isolation."""
+    files = {"install.py": "e4ad9972d2f910cbda24db28c351e18d091f7c8ed238d9a89f1ef577badb7e73",
+             "tools/disktest_launcher.py": "330ebc35d5deffe9aec7eee7372968f1a32081f0e5527131424e4e8c5de7c227"}
+    if (historical_runtime_digest(root) != "f6ca21b31de9905a65ad7ba48b4f3beedeb300a19d86a3424751474ce7994462"
+            or any(hashlib.sha256((root / path).read_bytes()).hexdigest() != expected
+                   for path, expected in files.items())):
+        raise ValueError("Historical RC13 input differs from the archived runtime or installer")
+
+
 def installed_recovery_review(entry, arguments, root, environment, *, start):
     """Actual installed CLI on a bounded disposable PTY, only explicit simulation."""
     # The command is code-owned by the synthetic journey below; it accepts no
@@ -304,6 +314,7 @@ def main():
     workshop = parser.add_mutually_exclusive_group()
     workshop.add_argument("--rc7-source", type=Path, help="Immutable RC7 source for the RC8 workshop transition")
     workshop.add_argument("--rc8-source", type=Path, help="Immutable RC8 source for the RC9 workshop transition")
+    workshop.add_argument("--rc13-source", type=Path, help="Failed RC13 archive for the RC14 transition only")
     workshop.add_argument("--rc12-source", type=Path, help="Immutable RC12 source for the RC13 workshop transition")
     workshop.add_argument("--rc11-source", type=Path, help="Immutable RC11 source for the RC12 workshop transition")
     workshop.add_argument("--rc10-source", type=Path, help="Immutable RC10 source for the RC11 workshop transition")
@@ -317,10 +328,11 @@ def main():
     supplied = [(version, path) for version, path in (("0.9.0-rc.7", args.rc7_source),
                 ("0.9.0-rc.8", args.rc8_source), ("0.9.0-rc.9", args.rc9_source),
                 ("0.9.0-rc.10", args.rc10_source), ("0.9.0-rc.11", args.rc11_source),
-                ("0.9.0-rc.12", args.rc12_source)) if path is not None]
+                ("0.9.0-rc.12", args.rc12_source), ("0.9.0-rc.13", args.rc13_source)) if path is not None]
     expected = {"0.9.0-rc.8": "0.9.0-rc.7", "0.9.0-rc.9": "0.9.0-rc.8",
                 "0.9.0-rc.10": "0.9.0-rc.9", "0.9.0-rc.11": "0.9.0-rc.10",
-                "0.9.0-rc.12": "0.9.0-rc.11", "0.9.0-rc.13": "0.9.0-rc.12"}.get(candidate)
+                "0.9.0-rc.12": "0.9.0-rc.11", "0.9.0-rc.13": "0.9.0-rc.12",
+                "0.9.0-rc.14": "0.9.0-rc.13"}.get(candidate)
     if expected is None and supplied or expected is not None and [row[0] for row in supplied] != [expected]:
         parser.error("Candidate %s requires its reviewed previous source: %s" % (candidate, expected))
     if args.system != (os.geteuid() == 0):
@@ -496,6 +508,8 @@ def main():
             if args.system:
                 effective_previous = root / "workshop-source"
                 shutil.copytree(previous_source, effective_previous, symlinks=False)
+            if previous == "0.9.0-rc.13":
+                verify_rc13_input(effective_previous)
             require(install(effective_old / "install.py", effective_old)["status"] == "committed",
                     "Clean legacy installation for retained-version cleanup")
             require(install(effective_previous / "install.py", effective_previous)["status"] == "committed",
@@ -585,9 +599,10 @@ def main():
                 "doctor_verified": True, "rollback_verified": True, "reupgrade_verified": True,
                 "cleanup_verified": True, "uninstall_idempotent": True, "reinstall_verified": True,
                 "historical_installer_sha256": hashlib.sha256((previous_source / "install.py").read_bytes()).hexdigest()}
+            if maintenance is not None or previous == "0.9.0-rc.13":
+                workshop_transition["historical_runtime_tree_sha256"] = historical_runtime_digest(previous_source)
             if maintenance is not None:
                 workshop_transition["maintenance"] = maintenance
-                workshop_transition["historical_runtime_tree_sha256"] = historical_runtime_digest(previous_source)
                 workshop_transition["installed_job_journey"] = installed_jobs
         require(not list(home.iterdir()), "No real shell or home configuration changed")
     report = {"schema": 1, "commit": args.commit or None, "version": candidate, "status": "passed", "scope": scope,

@@ -25,7 +25,7 @@ import time
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from validate_cli08 import emitted_synthetic_commands
 from validation_lanes import RC10_LAYOUT
-from validation_lanes import text_transcripts, workshop_followup, RC9_COMMIT, RC9_RUNTIME_SHA256, RC10_COMMIT, RC10_RUNTIME_SHA256, RC11_COMMIT, RC11_RUNTIME_SHA256, RC12_COMMIT, RC12_RUNTIME_SHA256
+from validation_lanes import text_transcripts, workshop_followup, RC9_COMMIT, RC9_RUNTIME_SHA256, RC10_COMMIT, RC10_RUNTIME_SHA256, RC11_COMMIT, RC11_RUNTIME_SHA256, RC12_COMMIT, RC12_RUNTIME_SHA256, RC13_COMMIT, RC13_RUNTIME_SHA256
 from source_metadata import (metadata_sources, runtime_files, runtime_binding,
                              runtime_binding_from_hashes, verify_runtime_binding)
 
@@ -54,6 +54,8 @@ REFERENCE_BASELINES["0.9.0-rc.7"] = ("002ef53ffe07167a6334713125ac702bafb2b03f",
 REFERENCE_BASELINES["0.9.0-rc.8"] = ("840b189a5555903ac989dfbb03f5909ce1127898",
     "1a8ae2b941e90e6ee3c0a15bcc8c76fbebb3943c7328658fea3930b21c7b2d20",
     "43fd7cfe7cb863fc0cdb91f12faa448148f4d943c6c41c9f29b9ad7db3fe6b55")
+REFERENCE_BASELINES["0.9.0-rc.13"] = (RC13_COMMIT,
+    "357d58ef72a3c4d1a55707657c793009d851ee5ffe5063468833081de87f9dba", RC13_RUNTIME_SHA256)
 REFERENCE_BASELINES["0.9.0-rc.12"] = (RC12_COMMIT,
     "357d58ef72a3c4d1a55707657c793009d851ee5ffe5063468833081de87f9dba", RC12_RUNTIME_SHA256)
 REFERENCE_BASELINES["0.9.0-rc.11"] = (RC11_COMMIT,
@@ -127,7 +129,7 @@ def read_baseline_files(root, commit):
     # lightweight per-process resource collector never needs the build stack.
     from build_release import git, read_git_blobs, PackageError
     objects = {}
-    launcher, package = (("run.py", "source/disktest") if commit in (RC10_COMMIT, RC11_COMMIT, RC12_COMMIT)
+    launcher, package = (("run.py", "source/disktest") if commit in (RC10_COMMIT, RC11_COMMIT, RC12_COMMIT, RC13_COMMIT)
                          else ("disktest.py", "disktest_core"))
     try:
         for entry in git(root, "ls-tree", "-rz", commit, "--", launcher, package).split(b"\0"):

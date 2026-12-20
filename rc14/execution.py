@@ -54,8 +54,11 @@ def run_session(open_session, *, submit, transfer, show, prompt, repaint, intera
             reply = prompt("" if live else "Resume, details, finish, end or eligible skip  ").strip().lower()
         except EOFError:
             reply = "end"
-        if reply == "skip" and control(s, Command.SKIP, s.skippable()):
-            return True
+        reply = {"finish unit": "finish", "end run": "end"}.get(reply, reply)
+        if reply == "skip" or reply.startswith("skip "):
+            method = s.skippable() if reply == "skip" else reply[5:].strip()
+            if method and control(s, Command.SKIP, method):
+                return True
         if reply in ("resume", "finish", "end") and control(s, Command(reply)):
             return True
         show(s, current())

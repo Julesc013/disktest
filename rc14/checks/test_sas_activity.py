@@ -132,3 +132,27 @@ class SasActivity(TestCase):
                 ExtendedRun(s, t, snapshot, lun=3, accepted=accepted)
         self.assertIs(s.active, t)
         self.assertEqual(s.attempts["extended-self-test"], 1)
+
+    def test_each_wrong_reply_is_independently_inconclusive_without_a_prior_conflict(self):
+        for name in ("lun", "tail", "sense", "actor", "cached", "session", "target", "future", "short"):
+            with self.subTest(name=name):
+                b, t, run = self.begin()
+                s = b.session
+                active = observation(s, 2, page(ACTIVE, OLD), quiet=False)
+                s.settle(t, run.poll(active, now=2), 2)
+                d = observation(s, 3, page(DONE, OLD))
+                bad = {
+                    "lun": replace(d, lun=4),
+                    "tail": replace(d, log=page(DONE)),
+                    "sense": replace(d, sense=PROGRESS),
+                    "actor": replace(d, log=page(entry(0, code=1), OLD)),
+                    "cached": replace(d, capture=replace(d.capture, raw_id=active.capture.raw_id)),
+                    "session": replace(d, capture=replace(d.capture, session="foreign")),
+                    "target": replace(d, capture=replace(d.capture, target=replace(b.target, instance=2))),
+                    "future": replace(d, capture=replace(d.capture, ended=4)),
+                    "short": replace(d, log=d.log[:-1]),
+                }[name]
+                s.settle(t, run.poll(bad, now=3), 3)
+                self.assertIs(s.active, t)
+                latest = run.poll(observation(s, 4, d.log), now=4)
+                self.assertEqual(latest.self_test is None, name in ("tail", "actor"))

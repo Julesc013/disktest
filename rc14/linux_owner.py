@@ -17,6 +17,7 @@ import os
 from pathlib import Path
 import re
 import stat
+import threading
 
 from .binding import guard, ObservationOnly
 from .evidence import _open_directory, _identity, _private
@@ -73,8 +74,10 @@ def _visible(proc, forbidden, owned):
                                      for k in proc_entries[0][-1].split(",")):
         raise PermissionError("restricted or unresolved process inventory")
     current = _identity((proc/"self"/"ns"/"mnt").stat())
-    namespaces = {}
-    own = str(os.getpid())
+    # A task can have a different filesystem root or descriptor table
+    # even when its namespace or thread group is shared.
+    views = []
+    own = str(os.getpid()), str(threading.get_native_id())
     for group in os.listdir(proc):
         if not group.isdecimal():
             continue
@@ -87,32 +90,44 @@ def _visible(proc, forbidden, owned):
                 raise PermissionError("unexpected task identity")
             task = threads/tid
             namespace = _identity((task/"ns"/"mnt").stat())
-            namespaces.setdefault(namespace, task/"mountinfo")
+            views.append((namespace, task/"mountinfo"))
+            caller = (group, tid) == own
             for name in os.listdir(task/"fd"):
                 if not name.isdecimal():
                     raise PermissionError("unexpected file descriptor")
-                if group == own and int(name) in owned:
+                if caller and int(name) in owned:
                     continue
                 try:
                     device = _raw_device(task/"fd"/name)
                 except FileNotFoundError:
                     # Listing our own fd directory opens a transient fd.
-                    if group == own:
+                    if caller:
                         continue
                     raise
                 if device in forbidden:
                     raise PermissionError("selected disk or command endpoint is already open")
             if _identity((task/"ns"/"mnt").stat()) != namespace:
                 raise PermissionError("task namespace changed during observation")
-    if current not in namespaces:
+    if not any(ns == current for ns, _ in views):
         raise PermissionError("own namespace missing from visible inventory")
-    return (current, tuple(sorted(namespaces))), tuple(namespaces[k] for k in sorted(namespaces))
+    views.sort()
+    return (current, tuple(views)), (mounts,) + tuple(path for _, path in views)
 
 
 def _same_description(fd, pin):
     # Linux fcntl.h, F_LINUX_SPECIFIC_BASE + 3. Equal dev/inode pairs
     # alone would accept an independent reopen without the original claim.
     return fcntl.fcntl(fd, getattr(fcntl, "F_DUPFD_QUERY", 1027), pin) == 1
+
+
+def _has_lock(fd):
+    # Re-taking an unlocked flock would hide a lapse in custody. Check
+    # the kernel record for this open description without acquiring it.
+    lines = _read(Path("/proc/thread-self/fdinfo")/str(fd)).splitlines()
+    locks = [line.split() for line in lines if line.startswith("lock:")]
+    return (len(locks) == 1 and len(locks[0]) == 9
+            and locks[0][2:6] == ["FLOCK", "ADVISORY", "WRITE", str(os.getpid())]
+            and locks[0][-2:] == ["0", "EOF"])
 
 
 class _Inspection(ObservationOnly):
@@ -129,7 +144,7 @@ class _Inspection(ObservationOnly):
     def _verify(self):
         if not self._active or os.getpid() != self._pid:
             raise PermissionError("inspection is closed or belongs to another process")
-        if (not _same_description(self.disk_fd, self._pin)
+        if (not _same_description(self.disk_fd, self._pin) or not _has_lock(self.disk_fd)
                 or fcntl.fcntl(self.disk_fd, fcntl.F_GETFL) & os.O_ACCMODE != os.O_RDONLY
                 or any(os.get_inheritable(fd) for fd in (self.disk_fd, self._pin, self._folder))):
             raise PermissionError("lost original inspection descriptor")

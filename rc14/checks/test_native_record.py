@@ -222,7 +222,12 @@ class NativeBodies(TestCase):
                     self.assertNotIn(b"Result  PASS",operator)
                     self.assertIn(b"Result  No grade",data)
                     self.assertEqual(phases[-1],"lost")
-                    self.assertIn(b"custody" if ssd else b"Outstanding effect",data)
+                    if case == "opening-port" or case.startswith("preexisting"):
+                        self.assertIn(b"custody", data)
+                        self.assertIn(b" absent  None", data)
+                        self.assertNotIn(b"Outstanding effect", data)
+                    else:
+                        self.assertIn(b"custody" if ssd else b"Outstanding effect",data)
                     checked = run(CLI+["--verify-incomplete",str(directory)],input=data,cwd=tmp,
                                   capture_output=True,timeout=10)
                     self.assertEqual(checked.returncode,0,checked.stderr)

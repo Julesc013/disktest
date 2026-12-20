@@ -85,7 +85,7 @@ def lines(row, level, sequence, *, header=True):
         elif detail >= 2 or row.method not in ("monitor", "path"):
             extent = " [%d, %d)" % row.span if row.span else ""
             yield "%s%s  %s" % (row.method, extent, row.result)
-        if row.next_action.method == "review" or row.decision.grade:
+        if row.method != "exit" and (row.next_action.method == "review" or row.decision.grade):
             yield "Result  " + (row.decision.grade or "No grade")
             yield "Why  " + ", ".join(row.decision.failures or row.decision.missing or ("all required claims confirmed",))
         if detail >= 2 or row.decision.grade or row.next_action.method == "wait":

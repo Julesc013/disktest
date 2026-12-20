@@ -52,3 +52,45 @@ class EvidenceAdmission(TestCase):
                             ui.start(ui.preview)
                         self.assertIsNone(ui.session)
                         self.assertIsNone(journal.history.review)
+
+    def test_shorter_pattern_and_readback_must_fit_the_remaining_journal(self):
+        from dataclasses import replace
+        from .test_file_workloads import report, NONCE
+        from ..disposable import disposable_file
+        from ..file_provider import FileWorker
+        from ..model import LayoutObservation, LayoutState
+        for method, window in (("pattern", None), ("readback", None), ("readback", 64), (None, None)):
+            live = scope()
+            target = replace(live.target, blocks=64)
+            graph = replace(live.graph, edges=(), blocks=tuple(b for b in live.graph.blocks if b.physical))
+            with self.subTest(shrink=method, window=window), disposable_file(64*512) as file, \
+                    TemporaryDirectory() as folder, new_journal(folder, limit=20000) as journal:
+                view = replace(live, handle=file, target=target, graph=graph)
+                with guard(folder, lambda: view) as lease:
+                    ui = Intake(RULES, allow_writes=True, long_step="verify", journal=journal,
+                                session_id=NONCE.hex(), binding=lease, transfer_blocks=window)
+                    ui.answer(target)
+                    ui.answer(GOOD, layout=LayoutObservation(target, LayoutState.BLANK))
+                    for value in (ORDER.number, ORDER.brand, "none", "approve"):
+                        ui.answer(value)
+                    s = ui.session
+                    w = FileWorker(s, file)
+                    for _ in range(20):
+                        action = s.choose(0)
+                        if action.method == "review":
+                            break
+                        if action.method == method:
+                            before = s.journal_witness
+                            with self.assertRaises(PermissionError):
+                                s.launch(action, target, 0, limit=1)
+                            self.assertEqual(s.journal_witness, before)
+                        t = s.launch(action, target, 0)
+                        s.settle(t, report(s, w, t), 0)
+                    self.assertEqual(s.decision().grade, "PASS")
+
+    def test_hpe_path_correlation_fits_the_projection(self):
+        from .bench import SSD
+        from .test_continuity import revise
+        from dataclasses import replace
+        plan = revise(SSD, replace(ORDER, scratch=True))
+        self.assertGreaterEqual(plan.procedure.evidence_records(128, "read"), 21)

@@ -124,3 +124,36 @@ class AtaDisk(TestCase):
                         replace(calibrated, firmware="other")):
             with self.assertRaises(ValueError):
                 Channel(b.session, route, attributes=invalid)
+
+    def test_unusable_status_does_not_erase_an_observed_ata_change(self):
+        for name in ("a", "b"):
+            target, route, bodies = pair(name)
+            for defect in ("support", "status", "test", "null", "duplicate"):
+                for field in (5, 187, 197, 198, 199):
+                    with self.subTest(pair=name, defect=defect, field=field):
+                        b = Bench(target)
+                        b.layout = False
+                        b.admit()
+                        s = b.session
+                        channel = Channel(s, route, attributes=fields(route))
+                        acquire(s, channel, bodies[0], 0)
+                        b.expect("write flush compare zero flush verify")
+                        data = json.loads(bodies[1])
+                        table = data["ata_smart_attributes"]["table"]
+                        next(row for row in table if row["id"] == field)["raw"]["value"] = 7
+                        if defect == "support":
+                            del data["smart_support"]
+                        elif defect == "status":
+                            del data["smart_status"]
+                        elif defect == "test":
+                            del data["ata_smart_data"]["self_test"]
+                        elif defect == "null":
+                            data["ata_smart_data"]["self_test"]["status"] = None
+                        else:
+                            table.append(table[0])
+                        partial = acquire(s, channel, json.dumps(data).encode(), 0)
+                        self.assertNotEqual(partial.result, "ok")
+                        b.expect("wait")
+                        acquire(s, channel, bodies[1], b.now)
+                        self.assertIsNone(s.decision().grade)
+                        self.assertIn("native-warning", s.decision().missing)

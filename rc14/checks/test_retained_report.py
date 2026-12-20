@@ -60,3 +60,27 @@ class Retention(TestCase):
                 self.assertNotEqual(bad.returncode, 0)
                 self.assertNotIn(b"Approved", bad.stdout)
             self.assertEqual(list(Path(root).iterdir()), [alias])
+
+    def test_archive_verification_does_not_require_a_writable_directory(self):
+        from io import BytesIO, StringIO
+        from unittest.mock import patch
+        from contextlib import redirect_stdout
+        from .rehearse import exercise
+        from ..operator_io import verify_saved_report
+        with TemporaryDirectory() as root, redirect_stdout(StringIO()):
+            folder = Path(root, "evidence")
+            out = StringIO()
+            self.assertEqual(exercise("read", out, fixture="hpe-ssd", keep=folder), 0)
+            with patch("tempfile.TemporaryFile", side_effect=OSError("read-only")):
+                verify_saved_report(folder, BytesIO(out.getvalue().encode()))
+            (folder/(EVIDENCE_NAME+".0001")).touch(mode=0o600)
+            with self.assertRaises(ValueError):
+                verify_saved_report(folder, BytesIO(out.getvalue().encode()))
+
+    def test_preapproval_refusal_does_not_create_an_empty_archive(self):
+        with TemporaryDirectory() as root:
+            folder = Path(root, "unused")
+            bad = run(CLI+["--fixture", "hpe-ssd", "--scripted", "verify", "--report",
+                           "--keep-evidence", str(folder)], cwd=root, capture_output=True, timeout=6)
+            self.assertEqual(bad.returncode, 4)
+            self.assertFalse(folder.exists())

@@ -1,53 +1,89 @@
-# DiskTest · RC14 work queue
+# DiskTest 0.9 work plan
 
-**RC14 now has an [offline decision model](https://github.com/Julesc013/disktest/blob/dev/rc14/README.md). The installed program is still RC13.** The [failed RC13 prerelease](https://github.com/Julesc013/disktest/releases/tag/v0.9.0-rc.13) is for simulation and comparison only. A Read plan can erase data. No stable promotion or unattended hardware use is approved.
+**RC14 is an offline model. The installed program is still the [failed RC13 archive](docs/0.9.0/rc13/receipts/archive-f57a36cc/README.md).** Use only fictional targets, simulated clocks and disposable regular files. Even a Read plan can erase data. No hardware use, unattended deployment, publication or stable merge follows from this plan.
 
-[Start here](docs/0.9.0/rc14/README.md) · [Qualification contract](docs/0.9.0/rc14/PROCEDURE.md) · [Engine](docs/0.9.0/rc14/ENGINE.md) · [Workshop](docs/0.9.0/rc14/WORKSHOP.md) · [Policy questions](docs/0.9.0/rc14/DECISIONS.md) · [Acceptance](docs/0.9.0/rc14/ACCEPTANCE.md) · [Checkpoint](docs/WORK_0.9.0.md)
+[Resume from Git](docs/0.9.0/rc14/HANDOFF.md) · [Completed work](#completed-work) · [Changelog](CHANGELOG.md) · [Engineering evidence](docs/WORK_0.9.0.md) · [Adaptive LSBLK](#adaptive-lsblk-21) · [Later work](#later-work)
 
 ## Next action
 
-Read the [restart review](docs/0.9.0/rc14/REVIEW.md) and [ordered implementation handoff](docs/0.9.0/rc14/HANDOFF.md). Preserve the 12 commits on `work/rc14/continue-evidence` through `442936fe`. Finish its existing red observation scheduling test in an integration worktree. Then write the delayed Verify and direct control pair for R1. Fix stale final observations and durable resolution before expanding providers. Follow the [engine contracts](docs/0.9.0/rc14/ENGINE.md#integration-decisions-after-the-restart-review) through the same-session disposable-file trial. There is no product or release approval.
+Start at the **first unchecked repair** on current `dev`. Preserve the separate twelve-commit history ending at [442936fe](https://github.com/Julesc013/disktest/commit/442936fedc975f32ce10de9ce20d491cf387cff7). The [handoff](docs/0.9.0/rc14/HANDOFF.md#current-checkpoint-and-next-integration) gives the commands and expected failure. No previous conversation is needed.
 
-## Completed preparation
+This is the only active queue. P0 covers authority, evidence, incorrect grading and uncontrolled retries. P1 covers completion, control, scale, delivery and verification. **Close all P0 and P1 software findings before publication.** Order reflects dependencies. Field acceptance, the companion and deferred items have their own scopes below. When a job closes, tick it here with the tested revision and evidence. Record a blocked job's exact prerequisite and continue independent work. Keep a failed witness open through correction and recheck.
 
-- [x] Preserve the [exact RC13 snapshot](https://github.com/Julesc013/disktest/tree/f57a36cc15bc15c604267685e5ee5c15dfbd0603), [independent review](docs/0.9.0/rc13/receipts/archive-f57a36cc/README.md) and [six rechecked public downloads](docs/0.9.0/rc13/receipts/archive-f57a36cc/publication.json). The failed gates remain open.
-- [x] Record the [design input](https://github.com/Julesc013/disktest/commit/d5ccaa65a865e2521782f9f62f1026c1edd9068d), [measured logging baseline](docs/0.9.0/rc14/BASELINE.md), independent range examples and 32 planned acceptance cases. These are planning outputs only.
-- [x] Specify [12 timed journeys](docs/0.9.0/rc14/cases/check_journeys.py) for A01–A04 and [eight paired decisions](docs/0.9.0/rc14/DECISIONS.md#how-to-proceed-without-guessing). These checks exercise the examples. Product conformance requires independently observed dispatch and effects.
-- [x] Measure [eight simultaneous log writers](docs/0.9.0/rc14/BASELINE.md#concurrent-transaction-replay) and define the [contention investigation](docs/0.9.0/rc14/BENCH.md). Prototype append storage first. Require crash, index, fragmentation and overnight checks before selection.
-- [x] Execute [the first four scenarios](https://github.com/Julesc013/disktest/blob/dev/rc14/checks/test_journeys.py), all 137 independent timed rows, 20 range examples and eight interleaved virtual sessions. The [offline results and limits](https://github.com/Julesc013/disktest/blob/dev/rc14/README.md) describe the coverage. The integrated host and hardware experiments remain open.
-- [x] Record D10–D14, the four principal choices, Quality Order routing, quiet observation, [40 fault classes](docs/0.9.0/rc14/FAULTS.md) and the separate [process reference](docs/0.9.0/rc14/BENCH.md) up to sixteen workers.
-- [x] Run [77 offline methods](https://github.com/Julesc013/disktest/blob/dev/rc14/README.md) including multiple persistent or narrowed faults, comparison, ambiguous health, dispatch changes and partial progress. This is the earlier baseline.
-- [x] Reproduce [178 integrated tests, 194 on the work parent and the 196-test red tip](docs/0.9.0/rc14/REVIEW.md) on two local interpreters. Record the 64 driven control rows on the work tip, three response differences, four undriven rows and seven findings. These are review results only.
+## Repair order
+
+Use [R1–R7 and the additional probes](docs/0.9.0/rc14/REVIEW.md), [D01–D23 and Q1–Q8](docs/0.9.0/rc14/DECISIONS.md), the [procedure](docs/0.9.0/rc14/PROCEDURE.md) and [engine contracts](docs/0.9.0/rc14/ENGINE.md#integration-decisions-after-the-restart-review). Fix the existing offline path in small steps before adding host providers. Use an independent expected result and the closest adverse control. Follow each case through settlement, final review or a specific outstanding obstacle.
+
+- [ ] **R3a · P0 · W14-02/05 · A21/A23** — Finish the saved `observation_slot` test. Implement the [split ramp](docs/0.9.0/rc14/ENGINE.md#fairness-across-objectives-and-sessions) for quiet polling only. Exercise 12 sessions, invalid phases, missed wakes and same-slot collisions. Preserve the unassigned schedule, actor controls, recovery latency and single transfer.
+- [ ] **R3b · P0 · W14-02/05 · A21/A23/A29** — Reproduce 128 zero requests at one virtual instant after positive absence. Preserve backoff across unchanged facts, fallback and store replacement. Test a genuine change, a timeout with uncertain effects, other eligible work and zero duplicate writes.
+- [ ] **R1 · P0 · W14-02 · A19/A20/A22/A24** — Require fresh final health after the last material settlement and confirmed layout. Re-run all 48 delayed and 16 direct Verify and compared Write cases. Vary sensor changes, late delivery, equal timestamps, interrupted barriers and reopened work. Natural completion, Finish, End and failure use one closure calculation.
+- [ ] **R2 · P0 · W14-02/05 · A02–A04/A14–A16/A28** — Classify each receipt once. Persist linked absent, complete, partial and uncertain resolutions before credit or new authority. Compare live and replayed claims, charges and decisions at every sync boundary. Include alternate label after proved non-submission, contradictory and duplicate receipts, lost acknowledgement, replacement storage and process death.
+- [ ] **R4 · P1 · W14-01/02 · A04/A09–A11/A13/A16/A21/A24** — Prove a feasible finish at Start, return, reopen and material change. Exercise exhausted sample funds, five required blocks with four left, unknown layout later found labelled, revised SMART eligibility, stale approval and unavailable alternatives. Keep actual costs and independent observations. No silent scope increase.
+- [ ] **R5 · P0 · W14-01/02/04 · A07–A10/A16–A19/A28** — Enforce fixed transfers even with empty aliases, prove the Dell control and require private evidence even with operator logging off. Replace generic counter, gap and mismatch shortcuts with the [attributed assessor](docs/0.9.0/rc14/ADJUDICATION.md). Test recovery, recurrence, newly pending defects, disproof, wear boundaries, resets and host-only errors.
+- [ ] **R6 · P1 · W14-02/06 · A22/A24/A28** — Accept an independent failure observation while retaining worker custody. Drive the four missing `established-fail` rows. Resolve three response differences across all 68 rows with actual observed actions and displayed state. Retain original witnesses for any reviewed expectation change.
+- [ ] **R7 · P1 · W14-02/05 · A03/A16/A20/A21/A23/A28/A29** — Combine Session, regular-file effects, persisted evidence, controls, injected health and closure. Run clean, recovered and unresolved cases per eligible long step. Prove capacity reservation and segmented recovery for the 13,039-pair example. Eliminate the [quadratic sample scan](docs/0.9.0/rc14/ENGINE.md#cost-of-one-decision). Check exact spans, sibling progress, memory bounds and store loss together.
 
 ## Implementation and verification
 
-One active queue. Each item needs a commit, reproducible result and named outstanding cases before checking it off. Commit failing cases on a work branch. Keep dev recoverable. Avoid temporary old-to-new runtime bridges.
+These are completion criteria for the eight work units. Their individual defects are tracked above. Keep the [32 acceptance cases](docs/0.9.0/rc14/ACCEPTANCE.md) and [40 fault families](docs/0.9.0/rc14/FAULTS.md) as the test definitions. Link each correction to its applicable cases, contradictory control and observed effect. Preserve independent safety checks and independent test oracles.
 
-- [ ] W14-01 · Four synthetic traces, refusal cases and first divergences are recorded. Q1 and current order routing are settled. D15 and D16 select the recovery trial and wear defaults. Calibrate Q2, protect the mandatory transfer rules and check plan feasibility, remaining exposure and the required claim table before production grading. A01–A04, A09 and A17.
-- [ ] W14-02 · Extend the [offline core](https://github.com/Julesc013/disktest/blob/dev/rc14/session.py) with multi-fault fairness, recovery after contradictory observations, operator controls, fresh approvals and proof-linked review. Close R1–R6 with a single evaluator. Test plan expiry, method substitution, unresolved effects and late workers. A01–A04, A09, A12–A22 and A24.
-- [ ] W14-03 · Establish target discovery, policy routing, worker custody and host boundaries on fakes and disposable files. Verify disappearing targets, competing aliases, partial effects and no write after substitution. A04–A14 and A23.
-- [ ] W14-04 · Add protocol decoders and independent workload methods one at a time. Verify whole-device range accounting, retry order, local challenges, wear budgets, health changes, desired state and restoration. A02–A04 and A08–A22.
-- [ ] W14-05 · Require identical live and replayed decisions for every synced prefix. Resolve R2, R3 and R7. Prove eight- and twelve-terminal fairness and compact storage. Exercise sixteen as a headroom case. Compare cold start, CPU, PSS, host writes, private logs and actual target waits. Measure delayed refresh and clock advances independently before blaming udev. A21–A23, A28 and A29.
-- [ ] W14-06 · Implement drive-first intake, Quality Order, independent recording, live controls, common review and a self-contained diagnosis for handover. Test all mode pairs, narrow displays, concurrent settings and closed pipes. A05–A07, A24–A28 and A30.
-- [ ] W14-07 · Replace the old product in one cutover. Delete superseded execution, grading and compatibility paths. Align launcher, installer, help, source, package metadata, version, CI and offline documentation. Preserve independent companion and release evidence. Verify A01–A31 including the actual interpreter and Linux matrix.
-- [ ] W14-08 · Freeze the new source, obtain independent challenge and package receipts, then authorise any field trials separately. Complete A32, actual 12-hour and 63-hour runs, controlled failures, operator and company review before [stable acceptance](docs/0.9.0/STABLE-ACCEPTANCE.md).
+- [ ] W14-01 · P0 · Resolve the [claims and exclusions](docs/0.9.0/rc14/PROCEDURE.md#claims-and-acceptable-substitutes) for Auto, Read, Write, Verify, Extended SMART, preservation and transfer. Validate method equivalence, final bytes, layout and destination together. Leave uncalibrated profiles disabled. A01–A04, A07–A11, A17–A20.
+- [ ] W14-02 · P0 · Complete the [single procedure](docs/0.9.0/rc14/ENGINE.md#one-procedure-for-every-route). Remove duplicate eligibility, proof and closure decisions as replacements pass. Exercise a second provider without changing the scheduler. Show finite turns for continuously eligible work and precise reasons for sleep. No restart dependency. A01–A04, A09, A12–A24.
+- [ ] W14-03 · P0 · Bind opened identity, paths, namespace, topology, current use, evidence backing and ordered leases. Recheck after durable intent at dispatch. Supervise descendants and firmware through settlement. Refuse substitution or a second writer. Isolate refresh and cleanup by target. A04–A14, A23.
+- [ ] W14-04 · P0 · Start with SAS/HPE activity and health, then prove ATA/SAT, SCSI paths, NVMe namespaces and bridge limits individually. Test all 14 inherited operation responsibilities, exact persistence, boundaries, restoration, end state and malformed or mixed provider responses. No implicit detach. A02–A04, A08–A22.
+- [ ] W14-05 · P1 · Run the [contention experiments](docs/0.9.0/rc14/BENCH.md) at 1/8/12/16 processes. Compare append and SQLite with equal recovery requirements, choose one and test fragmented ranges and evidence loss. Separate CPU, PSS, host writes, startup, actual target waits and control latency. A21–A23, A28–A29.
+- [ ] W14-06 · P1 · Deliver [drive-first intake and review](docs/0.9.0/rc14/WORKSHOP.md), editable Quality Order, distinct order brand, guarded preview, live Ctrl+C controls, preferences and self-contained export. Test all 25 display/recording combinations, narrow and resized terminals including 56–58 cells, input paths, closed pipes, concurrent settings and output collisions. A05–A07, A24–A28, A30.
+- [ ] W14-07 · P1 · Rehearse the [cutover and delivery checks](docs/0.9.0/rc14/HANDOFF.md#cutover-and-delivery). Bind the missing predecessor before changing the version. Map 623 inherited sources through 34 families and 32 RC13 cases to retained, corrected or retired expectations. Switch once to one runnable product. Verify all four distributions, lifecycle, shells, actual interpreter and Linux matrix. A01–A31, F40.
+- [ ] W14-08 · P1 · Freeze the candidate, independently review G1–G9, resolve findings and repeat affected checks. Seal the register separately. Require exact-source Verify and preflight. Only after an explicit publication decision, release `0.9.0-rc.14` from the reviewed candidate branch, then verify G10 by fresh downloads. Keep post-publication receipts on `dev`. A01–A31, F40.
+
+## Field evidence and stable 0.9
+
+- [ ] **Calibration** — The workshop lead supplies Q2 byte allowances and recovery exposure. The storage specialist supplies provider fields, units, minimum health evidence, supported parts, routes and destination profiles. The site owner supplies Q7 private storage, retention and capacity. These constrain production claims. Continue offline with labelled synthetic fixtures.
+- [ ] **A32 / G11** — After G10 and separate hardware authorisation, qualify the delivered bytes on the named bench. Include good, faulty and recovered targets, interrupted work, operator pilots, actual 12-hour and 63-hour observations, intended deployment and company acceptance. Record exclusions, failures and retests. Follow [stable acceptance](docs/0.9.0/STABLE-ACCEPTANCE.md).
+- [ ] **Stable release** — Freeze the public contract, rehearse 1.0 and verify the distinct `0.9.0` build, migration boundaries and rollback. Reconcile `main` and `dev`, review publication triggers and verify the exact merged revision and public assets. Stable approval is separate.
+
+## Adaptive LSBLK 2.1
+
+Independent product under `source/alsblk/`. Keep runtime 2.0 and distribution 2.0.0 intact throughout RC14. The [companion release contract](CONTRIBUTING.md#adaptive-lsblk-release-contract) covers separate qualification and publication from the same reviewed stable `main` revision. These jobs do not gate RC14.
+
+- [ ] **Delivery** — Separate 2.0 archive verification from the editable source, version the installer inputs, manifests and independent release workflow, and rehearse wrong-version and wrong-product refusals. Preserve the 2.0 download, hashes, installation and rollback.
+- [ ] **Live input** — Use the operator's forthcoming reproduction notes. Compare `lsblk --live` with the direct script, installed wrapper, shell integration and native fallback. Fix the confirmed argument or interaction path with a failing example and paired controls. Keep ordinary passthrough intact.
+- [ ] **Release** — Independently qualify runtime 2.1 / package 2.1.0, then publish only with separate approval. Verify its tag, hashes, downloads, installer and unchanged DiskTest latest pointer. A failed companion job can be retried independently.
+
+## Later work
+
+- [ ] **Historical evidence** — Reconcile [#4](https://github.com/Julesc013/disktest/issues/4) with the measured W14 changes and [#12](https://github.com/Julesc013/disktest/issues/12) with sanitised workshop regressions. Record retained, superseded and unverified examples. Do not publish private inputs or inherit an old verdict.
+- [ ] **Licence** — [#6](https://github.com/Julesc013/disktest/issues/6) needs the maintainer's terms and scope before aligning files and metadata.
+- [ ] **Workload extensions** — For timed or repeated passes, track each pass, deadline, content generation and residual range separately. A20 applies even while these options remain unavailable. No partial run earns whole-drive credit.
+- [ ] **Future scope** — Revisit [conditional capabilities](docs/ROADMAP.md#deferred-capabilities-not-enabled-by-this-roadmap) only with the named evidence and an explicit scope decision. Keep unverified platforms, specialised formats, native packaging and cross-process continuation outside current claims.
+
+## Completed work
+
+Checked items describe their stated scope only. The model, reference examples, software gates and field qualification are different results.
+
+- [x] Preserve the [RC13 snapshot](https://github.com/Julesc013/disktest/tree/f57a36cc15bc15c604267685e5ee5c15dfbd0603), [independent review](docs/0.9.0/rc13/receipts/archive-f57a36cc/README.md) and [six public downloads](docs/0.9.0/rc13/receipts/archive-f57a36cc/publication.json) as failed qualification evidence.
+- [x] Record the [initial design](https://github.com/Julesc013/disktest/commit/d5ccaa65a865e2521782f9f62f1026c1edd9068d), [resource baseline and eight-writer comparison](docs/0.9.0/rc14/BASELINE.md), 20 range examples, 12 timed journeys with 137 responses, 68 control rows and eight paired policy questions. Preserve the [initial software results](https://github.com/Julesc013/disktest/blob/dev/rc14/README.md).
+- [x] [Reproduce the split histories](docs/0.9.0/rc14/REVIEW.md) at 178 and 194 passing methods and the 196-method failing work tip. Document R1–R7 and the [corrected polling arithmetic](docs/0.9.0/rc14/ENGINE.md#fairness-across-objectives-and-sessions).
+- [x] [Reproduce three additional cases](https://github.com/Julesc013/disktest/commit/ad556454abff7a37b0ec5cc1a9dc9be1d598818b) and [define shared decision ownership](https://github.com/Julesc013/disktest/commit/ad1b0d9eea437d0480e30c11a60b34f12fc1e72c). Fixes remain open above.
 
 ## History
 
-[Previous queue at RC13](https://github.com/Julesc013/disktest/blob/f57a36cc15bc15c604267685e5ee5c15dfbd0603/TODO.md) · [RC13 case map](docs/0.9.0/rc13/TRACEABILITY.csv) · [Earlier register](docs/0.9.0/rc12/TRACEABILITY.csv) · [Roadmap and later work](docs/ROADMAP.md)
+[Previous queue at RC13](https://github.com/Julesc013/disktest/blob/f57a36cc15bc15c604267685e5ee5c15dfbd0603/TODO.md) · [RC13 case map](docs/0.9.0/rc13/TRACEABILITY.csv) · [Earlier register](docs/0.9.0/rc12/TRACEABILITY.csv) · [Release history](docs/ROADMAP.md)
 
 <details>
-<summary>Frozen RC13 work-unit inventory for the historical continuity check</summary>
+<summary>Frozen RC13 audit input</summary>
 
-The open units below describe the failed candidate. Do not resume them as implementation tasks. Keep the checked-in identifiers while the legacy audit reads this file.
+The [historical checker](tools/check_rc13_plan.py) reads these seven identifiers from this file. They refer to the [archived RC13 plan](docs/0.9.0/rc13/WORKSHOP-PLAN.md). Retire the coupling at W14-07 when the inherited case map has a verified replacement.
 
-- [ ] W13-01 · One approved revision, operation definitions, typed questions, settings and policy precedence, one selector and bounded recovery. Verify T13-23, T13-24 and T13-27. Remove competing decisions after independent trace comparison.
-- [ ] W13-02 · Target-scoped setup, teardown, conditional refresh and matching live and historical proof. Verify T13-01 through T13-04 and T13-25, including the missing-wipe and reordered evidence controls.
-- [ ] W13-03 · Independent health, activity, capability and path findings across supported protocols. Verify T13-05 through T13-07 and T13-26. Retain the SSD counter change even if idle becomes known.
-- [ ] W13-04 · One applicable action model, initial Resume, deliberate Skip step, both finish choices, Details and confirmed Quit. Verify T13-08 through T13-11 with actual terminal and worker state.
-- [ ] W13-05 · One stage-owned live row, one pause panel, accurate readback and aligned recording, export and result. Verify T13-12 through T13-15 across all modes and both input paths.
-- [ ] W13-06 · Discover managed copies, stage trusted updates, choose scope and verify lifecycle and rollback. Verify T13-16 through T13-18 in isolated user and system installations.
-- [ ] W13-07 · Reconcile all fourteen operations, exact proof, contention, crash, evidence loss, decision, performance, migration and delivery. Verify T13-19 through T13-22 and T13-28 through T13-31. Complete the [independent engineering gates](docs/0.9.0/rc5/RELEASE-READINESS.json) on frozen inputs. No field credit here.
+```text
+- [ ] W13-01 · Policy and planning
+- [ ] W13-02 · Setup and cleanup
+- [ ] W13-03 · Health and protocol evidence
+- [ ] W13-04 · Controls
+- [ ] W13-05 · Terminal and recording
+- [ ] W13-06 · Installation
+- [ ] W13-07 · Qualification and delivery
+```
 
 </details>
 

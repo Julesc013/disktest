@@ -1,84 +1,76 @@
 # DiskTest 0.9 RC14 implementation handoff
 
-**20 December 2026 AEDT. Continue the existing offline restart. Fix the evidence and closure paths before expanding the runtime.** The product in `source/disktest` is still the failed RC13 reference. Keep it off real drives. Read the [postmortem](REVIEW.md), [decisions](DECISIONS.md), [engine changes](ENGINE.md#integration-decisions-after-the-restart-review) and [active queue](../../../TODO.md). [Earlier handoff](https://github.com/Julesc013/disktest/blob/f82e9306f871af2003f7770c8e6c7ff2aaf1a8f1/docs/0.9.0/rc14/HANDOFF.md) is historical.
+Read [AGENTS.md](../../../AGENTS.md) and [the root queue](../../../TODO.md) on current `dev`. The queue owns the order and status of every job. This page explains how to resume, reproduce the evidence and check a completed change. The [findings](REVIEW.md), [decisions](DECISIONS.md), [engine contracts](ENGINE.md#integration-decisions-after-the-restart-review) and [acceptance cases](ACCEPTANCE.md) are in the same checkout.
+
+**Scope at the 20 December 2026 checkpoint.** `rc14/` is isolated from the launcher. `source/disktest/` still runs the failed RC13 reference. Work as an ordinary user with synthetic targets, clocks and newly created regular files. Preserve `source/alsblk/` at 2.0. This handoff gives no permission to access physical drives, deploy, tag, merge to `main` or publish. A `release/disktest-*` push can publish automatically.
 
 ## Current checkpoint and next integration
 
-**Recover the work branch first.** The reviewed work diverged from `dev` at `f82e9306`. Subsequent review commits are on dev. `work/rc14/continue-evidence` had eleven locally passing commits through `b94778a8` and one intentionally red test at `442936fe`. The review preserved both histories. There is no reason to reimplement that work, reset either branch or promote the broken head. The [checkpoint protocol](../rc10/CHECKPOINTS.md) applies.
+These are fixed inputs, not instructions to move a branch back to a previous commit. Fetch and inspect newer work first.
 
-1. Fetch remote dev and all RC14 work refs. Inspect working tree, branch tips, merge base, changes on each side and existing hosted runs. If the refs advanced, reconcile that work before using these instructions. Work in a fresh worktree when there are unrelated edits. Preserve the existing work branch and both red and green ancestry.
-2. Create a normal integration branch such as `work/rc14/repair-session` from verified current dev. Bring in the reviewed unfinished branch by its verified head, preserving history. Check the merged diff before committing or publishing any update. Keep failing tests on the work branch. Never use a release branch as a checkpoint. The current planning changes and reviewed work touched disjoint paths.
-3. Reproduce the existing failure in `rc14.checks.test_observation_schedule`. Finish the small W14-02/05 selector change in [Engine](ENGINE.md#fairness-across-objectives-and-sessions). Use the assigned split ramp beginning after the 15-second observation. Aligning only after second 63 gives 10,151 checks and fails the frozen 10,140-check example. Preserve the unassigned ramp. Prove the unstaggered control, staggered 12-way case, invalid slots and recovery with no extra sample or principal transfer. Keep this separate from grading changes.
-4. Run the complete offline suite on the merged tree. Recheck the external control drivers and the isolated journal fixtures. Review the work-branch SCSI decoder in its narrow original scope. Integrate a coherent passing slice on dev with its remaining defects disclosed. If newer unrelated changes require a separate review, keep the work branch intact and land the smallest verified coherent slice. Re-read the remote tip and confirm actual content after every checkpoint.
-5. The first new behaviour test is **R1**. Commit a failing busy-readback versus direct-readback pair and an independently observed changed final sensor. Require fresh post after the last relevant receipt. Next implement R2. Keep a small commit per failing witness, behaviour correction and reviewed result. Continue through the ordered table below. A green selector alone does not resolve the audit.
+| Reference | What the next developer should find |
+| --- | --- |
+| [Common ancestor f82e9306](https://github.com/Julesc013/disktest/commit/f82e9306f871af2003f7770c8e6c7ff2aaf1a8f1) | 178 offline methods passed. Later planning commits on `dev` retain this model. Confirm the actual diff. |
+| [Review input 8c4329cf](https://github.com/Julesc013/disktest/commit/8c4329cfc15190a751320149c06390ae702e0d80) | Historical reproduction driver, R1–R7 and corrected clock arithmetic. [Additional observations](REVIEW.md#additional-paired-checks) were recorded afterward. |
+| [Work parent b94778a8](https://github.com/Julesc013/disktest/commit/b94778a8d56f33120848b46a57093f68f0c19d46) | Eleven commits on top of the common ancestor. 194 locally passing methods. Includes journal recovery, control traces, narrow SCSI READ decoding and expiring previews. |
+| [Unfinished 442936fe](https://github.com/Julesc013/disktest/commit/442936fedc975f32ce10de9ce20d491cf387cff7) | Twelfth commit adds only `test_observation_schedule.py`. Its two methods produce six errors in a 196-method suite. Keep the failing test. |
 
-Run these from each trusted root with a regular account. Use a second supported interpreter where available. `check_workers.py` uses disposable regular files and up to sixteen processes. `compare_journals.py` exists on the unfinished branch. The [historical driver](cases/replay_review_20261220.py) is for the frozen inputs described in [reproduction](REVIEW.md#reproduce-without-a-drive). It is deliberately outside unit discovery.
+From a trusted clone, first inspect the current graph. If interrupted again, compare any newer integration branch with both tips and resume the latest verified work. A clean checkout alone does not show what another branch contains.
 
 ```sh
 git status --short --branch
 git fetch origin 'refs/heads/dev:refs/remotes/origin/dev' 'refs/heads/work/rc14/*:refs/remotes/origin/work/rc14/*'
 git branch --all --verbose
-git log --oneline --left-right origin/dev...origin/work/rc14/continue-evidence
-git diff --stat origin/dev...origin/work/rc14/continue-evidence
+base=$(git rev-parse --verify origin/dev)
+work=$(git rev-parse --verify origin/work/rc14/continue-evidence)
+git merge-base "$base" "$work"
+git log --left-right --oneline "$base...$work"
+git diff --stat "$base...$work"
+git diff --stat "$work...$base"
+```
+
+If the work is already integrated, skip the merge and resume [the first open job](../../../TODO.md#repair-order). Otherwise check that the work still contains `442936fe` and review every newer commit. For the reviewed split, create a fresh normal worktree. If this branch name already exists inspect it first. Do not reset or overwrite it.
+
+```sh
+scratch=$(mktemp -d) &&
+git worktree add -b work/rc14/repair-session "$scratch/integration" "$base" &&
+cd "$scratch/integration" &&
+git merge --no-ff --no-commit "$work" &&
+git diff --cached --stat &&
+git diff --cached --check
+```
+
+Review the staged merge and its parents. From the merged root use discovery with an explicit top level so isolated Python imports the local package. A zero-test run or an import failure is the wrong baseline.
+
+```sh
+python3 -IB -m unittest discover -s rc14/checks -t . -p 'test_observation_schedule.py' -v
+```
+
+At this split the expected first failure is `Session.__init__() got an unexpected keyword argument 'observation_slot'`. Preserve the merge and red history on the work branch. Before integration replace the inherited temporary directory prefix in `docs/0.9.0/rc14/cases/compare_journals.py` with `rc14-storage-` and check the merged tree for obsolete project names. Keep the [split ramp](ENGINE.md#fairness-across-objectives-and-sessions) separate from grading changes. The assigned 14-hour fixture requires 10,140 checks, recurring peak one from second 180, no gap or recovery lag above 60 seconds and no extra principal or sample effect. The unstaggered control still peaks at twelve.
+
+## Verify a slice
+
+Run from the appropriate root. The first command covers the model. The four reference checks exercise examples and an independent file harness. The benchmark on the final line exists only after bringing in the work branch. Use a second supported interpreter where available. The worker and journal checks use temporary files and up to sixteen worker processes.
+
+```sh
 python3 -IB -m unittest discover -s rc14/checks -t . -v
 python3 -IB docs/0.9.0/rc14/cases/check_ranges.py
 python3 -IB docs/0.9.0/rc14/cases/check_journeys.py
 python3 -IB docs/0.9.0/rc14/cases/check_controls.py
 python3 -IB docs/0.9.0/rc14/cases/check_workers.py
+python3 -IB docs/0.9.0/rc14/cases/compare_journals.py
 ```
 
-## Repair sequence before expanding provider coverage
+Use the [historical driver](REVIEW.md#reproduce-without-a-drive) only for its frozen inputs. Never make a historical defect the success condition. Follow the actor, actual launches, effect ranges, synced prefix, next wake, current assessment and operator explanation to the end. A matching method label alone cannot demonstrate safe execution.
 
-| Order and scope | First change and paired test | Exit evidence |
-| --- | --- | --- |
-| 1 · R3, A21/A23 | Finish the existing optional phase test on the preserved work. Then add a separate adverse sequence of uncertain results resolved absent at one instant. | No repeated immediate requests on the same unchanged facts. Bounded quiet checks, active-worker priority, fair sibling service and no extra mutation. Check late wakes, phase collision and controller grouping separately. |
-| 2 · R1, A19/A20/A22/A24 | Introduce a postcondition tied to the last material settlement, current revision and attachment. Apply one closure calculation for natural, Finish, End and failure. | No stale post PASS in all 48 delayed cases. All 16 direct pairs retain correct evidence. Also exercise stale capture delivered late, health during finalisation, scope change and interrupted barrier. |
-| 3 · R2, A03/A04/A14/A16/A28 | Make resolution a durable typed record in the same transition logic used by live state and replay. Add replay of material observations, controls and the decision. | Every synced prefix agrees on outstanding effects, exact spans and costs. Inject failure before and after each sync, lost acknowledgement, duplicate and contradictory receipt, trustworthy replacement and wrong target. No replay of a possible change. |
-| 4 · R4/R5, A04/A07–A11/A13 | Recompute feasibility including remaining budgets, received layout and outstanding diagnostic claims at every approval. Enforce fixed transfer rules beneath edited profiles. | Run the return, unknown-layout and reopened SMART cases through an actual close or explicit named impediment with useful independent work. No silent funding, skipped mandatory proof or spent attempt blocking a new eligible revision. |
-| 5 · R5/R6, A12/A16–A22/A24 | Give an independent incident observation its own event while the active ticket remains owned. Connect one pure assessor through attributed fake provider facts. Replace the growth and mismatch shortcuts. | Complete the final four rows of `established-fail`. Compare all 68 effect and response rows. Resolve each of the three existing differences or record a reviewed expectation change with its original witness. Exercise recovery, recurrence, newly pending defects, host-only errors, counter reset and independent disproof. |
-| 6 · R7, A03/A16/A20/A23/A28/A29 | Run one Session with regular-file bytes, journal, injected health, controls and closure together. Add capacity reservation, segmented replay and fragmented interval limits. | One clean, one recoverable and one irreconcilable journey per supported long step. Measure actual bytes and costs across 1/8/12/16 workers. Show a failed evidence store neither loses proof nor blocks unaffected siblings. |
+Follow the [remote checkpoint protocol](../rc10/CHECKPOINTS.md) with current work IDs. Commit the paired failing witness first, then a focused fix, then the verified result. Record the W14 unit, cases, evidence, exclusions and first remaining difference. Confirm remote SHAs after each push. Integrate passing slices into current `dev` after reconciling intervening commits. Update the [same queue](../../../TODO.md) at integration. Use actual Git history to identify the latest checkpoint.
 
-Keep the full external reference cases under [acceptance](ACCEPTANCE.md) and all [forty fault families](FAULTS.md). Challenge each correction with the opposite failure and a clean twin. Compare the first divergent observation, external launches, native receipts, independent byte checks, next wake, final state and operator explanation. Vary arrival order. Inject a second fault during recovery and a third at the boundary between an effect and its evidence. Mutate one witness at a time. An unexplained extra effect, omitted final observation or manufactured grade blocks cutover.
+## Cutover and delivery
 
-## Workshop contract to carry forward
+W14-07 and W14-08 use the [release controls](../../../CONTRIBUTING.md#releases). These are technical references for those jobs.
 
-1. Inspect read-only inventory, select the drive, confirm route and safety, collect the Quality Order and its listed brand, recording preferences, editable preview and explicit approval. EMC, Sun and 3PAR orders receive no local workload. Generic Dell remains distinct from a Dell EMC maker label. Preserve independent restrictions, including uncertain ownership, geometry, incompatible protection and unsafe paths.
-2. Auto selects persisted whole zero on ordinary HDD including HP/HPE, and a full read with approved functional samples and wear checks on ordinary SSD. Permit explicit Read, zero Write, Verify or supported Extended SMART when the order allows it. The Read selection describes only the principal workload. A preservation request constrains every method. Refuse infeasible qualification before mutation. A plain zero requires persistence without mandatory full readback. Verify persists an address-specific pattern and compares it independently. A completed firmware test proves only its own diagnostic. Expose all other effects separately.
-3. Establish exclusive ownership and durable evidence storage, capture the approved baseline, prepare only necessary temporary structures and exercise approved functional samples. Recheck custody before every effect. Keep full-range and local obligations distinct. Continue outside gaps. Spend bounded, recorded write allowances. Compare delayed evidence while other useful work runs. No temperature-only rejection, host-error verdict or routine overnight timeout. Ctrl+C exposes real status. Loss of continuity suspends mutation until reconciled and explicitly reapproved.
-4. Allow a stable single attributable remap under the [extended trial](ADJUDICATION.md). Preserve first evidence, localise, authorise, restore intended bytes, persist and compare, check neighbours, other traffic, delayed matches after 30 minutes and two hours, a clean authorised full read following repair and fresh comparable health. Time alone cannot prove stability. A new unexplained pending interval reopens the incident. SSD used-life warnings start at 50%, include 80% and run through 99%. Reject at 100% or higher by default. A reviewed profile may change the threshold. Record wear-policy rejection separately from current medium failure.
-5. Settle persistence and temporary effects. Keep a verified pattern when allowed. No automatic second zero. Offer conditional SSD discard only where explicitly accepted, supported and compatible with the final state and diagnostic needs. Verify final layout and destination, collect fresh post and issue one evidence-backed grade or the exact reason investigation continues. Preserve a self-contained review on failure. No reliance on another run.
-6. Timed and repeated passes remain planned. Track each pass and content generation separately. Time expiry never demonstrates full coverage. Keep mandatory private decision evidence independent of screen and optional operator file. No private workshop material belongs in this repository.
-
-## Decisions that still need evidence
-
-| Question | Safe progress now | What closes it |
-| --- | --- | --- |
-| How much local rewriting and exposure is acceptable by medium? | Exercise one challenge, restoration and the editable extended trial under synthetic limits. Compare a second challenge within a distinct approved budget. | Site limits for cumulative sample, repair, retry and restoration bytes, plus native unit calibration and matched recovered versus relapsing evidence. |
-| Which fields prove health on each transport, layout and destination? | Define per-provider required claims and positive, truncated, unsupported, stale and contradictory fixtures. Keep unproved profiles disabled. | Authoritative field definitions, provider evidence and the workshop's supported part, firmware, controller, geometry and destination table. Special array handlers remain deferred. |
-| Which evidence must survive, for how long and where? | Keep decision evidence mandatory, coalesce optional repetition with counts, reserve off-target space and fail safely before mutation when unavailable. | Approved private location, permissions, retention, native bodies and capacity based on measured long runs. |
-| Is any current failure predictive of future failure? | State exactly what was observed and under which exposure. Qualify the order. | No finite test establishes a guarantee of future reliability. Measure disagreements against separately classified drives and follow-up data. |
-
-These questions do not block offline engineering. Exact production budgets, field acceptance and publication require their own evidence. Revisit the core design only if the combined disposable-file path cannot maintain live/replay agreement, safe progress and bounded state after the targeted changes. Preserve the independent witnesses in any redesign.
-
-## Remaining build sequence
-
-| Unit | Implementation target | Required exit evidence |
-| --- | --- | --- |
-| W14-01 | Freeze order claims, mandatory minimum evidence, profile scope and rule precedence. Calibrate Q2 using provider evidence. D16 already settles Q3 for the default. | Explicit proofs for Auto, Read, Write, Verify, Extended SMART, preservation, transfer and each supported destination. Missing authority cannot broaden a plan. |
-| W14-02 | Complete the repair sequence, response classification, fair service, recovery, replayable proof and common end. | Every eligible item progresses or has a justified wake condition. No grade from a missing witness. No dependence on a second run. |
-| W14-03 | Linux inventory and topology, opened identity, stable lease order, use and storage guards, descriptor and process-group supervision. | Substitution at every dispatch, holder races, aliases, orphaned descendants and crash windows tested against independent observed effects. |
-| W14-04 | Decode SAS/HPE counter and activity independently first. Then ATA/SAT, SCSI over verified transports, NVMe namespaces, bridge limitations and actual workload providers. | Positive, unsupported, malformed, stale, adverse and mixed observations for every method. Review baseline, short, prepare, front, filesystem, teardown, zero, compare, tail, read, long, discard, post and optional remove independently. No newly enabled detach by default. |
-| W14-05 | Durable per-session intent, settlement and indexed replay, bounded diagnostics, fragmentation spill and measured contention. Compare the append prototype with SQLite under equivalent recovery obligations. | Confirm short writes, suffix loss, disk-full recovery, optional output loss and actual multi-process 1/8/12/16 workloads. Distinguish virtual from elapsed time. |
-| W14-06 | Drive picker, order, screen and independent recording, review and controls, preferences, one renderer and export. | All 25 mode pairs, keyboard and piped input, resize and 56–58 columns, settings races, no overwritten output and comprehensible morning report. |
-| W14-07 | Replace the old source in one integration, align launcher, version owner, provider data, test suite, installer, build, CI and offline guides. | One installable runtime. Trace 623 historical sources via 34 families and 32 RC13 cases to retain, correct or retire decisions. Execute A01–A31 in applicable software scopes. |
-| W14-08 | Freeze, challenge, seal, verify, publish, inspect downloads and separately authorise field evaluation. | Source-bound reviews, public receipts, A32 and G11 against the named deployment envelope. No stable credit from synthetic or ordinary-file tests. |
-
-## Release work that must not be discovered at the last minute
-
-- The present [lane policy](../../../tools/validation_lanes.py) rejects an unknown RC14 predecessor. Pin the actual prior release and runtime digest. Use RC13 for historic installation or rollback comparisons only where applicable. Retain the real deployed predecessor as an additional route and keep narrow performance comparisons separate from failed qualification. Test that a missing or wrong binding still fails.
-- Audit [package discovery](../../../tools/source_metadata.py), [managed lifecycle assembly](../../../tools/assemble_validation.py), [Verify](https://github.com/Julesc013/disktest/blob/dev/.github/workflows/ci.yml), fingerprints and source manifests. Revisit the old layout allowlists, RC13-specific ordinary-owner test, installer scope and version trigger. Prevent accidental exclusion of the replacement and any old/new double install. Do not import old permissions or require old APIs.
-- Independently rebuild the installable ZIP, portable pyz, wheel and source tar.zst. Verify all four from clean paths. Check Bash, dash, Zsh and fish, actual interpreter matrix, Linux user spaces, booted target environments as separately claimed, administrator and user lifecycles, actual invoked PATH winner, uninstall, rollback and byte-identical companion delivery.
-- The [readiness checker](../../../tools/release_readiness.py) and [register](../rc5/RELEASE-READINESS.json) require version-specific evidence. G1 events, G2 configuration, G3 identity, G4 execution, G5 interface, G6 packaging, G7 environments, G8 integration and G9 terminal evidence and docs need independent review on the frozen source. For a prerelease record an independent bot or subagent ID, exact source and underlying hashes. Resolve adverse findings and recheck. A successful CI run is insufficient.
-- Seal only the register after tracking the reviews and fingerprint. Confirm the final remote input, preflight, full Verify and absence of a conflicting release. A push to [the release branch pattern](https://github.com/Julesc013/disktest/blob/dev/.github/workflows/candidate.yml) can publish automatically. Use a normal work branch for rehearsals. Create release/disktest-0.9.0-rc.14 only after the actual publication decision. No manual tag, force update, stable merge or replacement of published assets.
-- G10 verifies the tag, source, prerelease flag, unchanged latest stable, four freshly downloaded payloads, delivery manifest, validation report and checksums. Preserve the receipt on dev. Material findings after publication require a new immutable candidate.
-- G11 requires separately authorised delivered-bits trials on expendable media, named controller and part coverage, actual 12-hour and 63-hour evidence, operator and company acceptance, public contract and design review, a 1.0 rehearsal and distinct stable-source verification. See [stable acceptance](../STABLE-ACCEPTANCE.md). Keep all failures and exclusions. A release date depends on these observations.
+- [Predecessor policy](../../../tools/validation_lanes.py) currently rejects `0.9.0-rc.14`. The archived `0.9.0-rc.13` source is `f57a36cc15bc15c604267685e5ee5c15dfbd0603`. The [archive check](../rc13/receipts/archive-f57a36cc/check_archive.txt) records runtime tree SHA-256 `f6ca21b31de9905a65ad7ba48b4f3beedeb300a19d86a3424751474ce7994462`. Recompute before registering the pair. Reject wrong or missing bindings and distinguish the real deployed predecessor. The failed archive cannot supply qualification credit.
+- Review [discovery](../../../tools/source_metadata.py), [packaging](../../../tools/build_release.py), [receipt assembly](../../../tools/assemble_validation.py), [CI](https://github.com/Julesc013/disktest/blob/dev/.github/workflows/ci.yml), version triggers, installer ownership, launcher and legacy layout assumptions. Remove displaced code and the temporary model root in one switch. Update help, examples, operator guides and the test entry points together. Require one installable engine, no old approvals and no duplicate decision paths.
+- Independently rebuild installer ZIP, portable pyz, wheel and source tar.zst. Verify actual PATH winners, clean and managed installations, upgrade, rollback and removal under both user and administrator scope. Exercise Bash, dash, Zsh and fish, supported interpreters and Linux userspaces. Keep booted platforms and physical results separate. Verify companion isolation and unchanged historical bytes.
+- [Readiness](../../../tools/release_readiness.py) uses the [existing register](../rc5/RELEASE-READINESS.json). Bind independent review records and hashes for G1–G9 to the frozen source. Recheck every adverse finding, seal only the register, then run exact-source verification and publication preflight. The [candidate workflow](https://github.com/Julesc013/disktest/blob/dev/.github/workflows/candidate.yml) is a publication path. No rehearsal on a release branch.
+- G10 checks the new tag and source, prerelease flag, unchanged latest stable and all seven downloads including delivery manifest, validation and checksums. Preserve public receipts. A material correction requires a new candidate. [A32 and G11](../STABLE-ACCEPTANCE.md) are separate from software publication. Use [the companion contract](../../../CONTRIBUTING.md#adaptive-lsblk-release-contract) for any future coordinated stable release.

@@ -20,8 +20,12 @@ from .procedure import METHODS
 from .records import ScratchScope
 from .evidence import _check_file, _identity, _open_directory, _private
 from .model import Target
-from .topology import DeviceNumber, Edge, Topology, _devnum, admit
+from .topology import DeviceNumber, Edge, Topology, _devnum, admit, physical_key
 from .scratch import Reservation, matches
+
+
+class ObservationOnly:
+    """A descriptor observer cannot become an executor by editing a summary."""
 
 
 @dataclass(frozen=True)
@@ -49,7 +53,7 @@ def _scope(view):
         raise PermissionError("opened object differs from selected scope")
     backing = {node.device: node for node in view.graph.blocks if node.device in view.backing}
     if (len(backing) != len(view.backing) or any(not node.physical for node in backing.values())
-            or any(node.identity == selected.identity for node in backing.values())
+            or any(physical_key(node.identity) == physical_key(selected.identity) for node in backing.values())
             or set(backing).intersection((view.device,) + selected.dependants)):
         raise PermissionError("evidence backing is not independently identified")
     return selected, tuple(backing[k] for k in sorted(backing))
@@ -73,7 +77,8 @@ class _Guard:
 
     def bind(self, session):
         """One lifetime owner even if a caller supplies a second journal."""
-        if self.opened.observation_only is not False:
+        if (self.opened.observation_only is not False
+                or isinstance(self.opened.handle, ObservationOnly)):
             raise PermissionError("observation alone does not authorise execution")
         with self._admission:
             if self._session is not None and self._session is not session:
@@ -235,7 +240,7 @@ def guard(directory, observe, *, reserve=None):
     selected = scope[0]
     # A target may not be another owner's evidence volume, in either
     # acquisition order. Two readers of the same backing are compatible.
-    keys = {"identity-" + selected.identity: fcntl.LOCK_EX}
+    keys = {"identity-" + physical_key(selected.identity): fcntl.LOCK_EX}
     for device in (selected.device,) + selected.dependants:
         keys["device-%d-%d" % device] = fcntl.LOCK_EX
     if opened.mapping is not None:
@@ -249,7 +254,7 @@ def guard(directory, observe, *, reserve=None):
             raise PermissionError("reserved child is already present")
         keys["device-%d-%d" % reserve.child.device] = fcntl.LOCK_EX
     for node in scope[1]:
-        keys["identity-" + node.identity] = fcntl.LOCK_SH
+        keys["identity-" + physical_key(node.identity)] = fcntl.LOCK_SH
         keys["device-%d-%d" % node.device] = fcntl.LOCK_SH
     root = Path(directory).absolute()
     with ExitStack() as stack:

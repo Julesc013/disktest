@@ -56,6 +56,13 @@ def _devnum(number):
             and all(type(i) is int and 0 <= i < 2**32 for i in number))
 
 
+def physical_key(identity):
+    """Normalise only the numeric designators. Vendor serials may be case sensitive."""
+    if re.fullmatch(r"(?:naa|eui)\.[0-9a-f]+", identity, re.ASCII | re.IGNORECASE):
+        return identity.lower()
+    return identity
+
+
 def mounted_objects(source):
     """Return filesystem device numbers for one supplied mount namespace."""
     if type(source) is not str or not source or not source.endswith("\n"):
@@ -93,11 +100,11 @@ def admit(snapshot, device):
             raise ValueError("malformed or ambiguous block inventory")
         blocks[node.device] = node
         if node.physical:
-            owners[node.identity].add(node.device)
+            owners[physical_key(node.identity)].add(node.device)
     selected = blocks.get(device)
     if selected is None or not selected.physical:
         raise PermissionError("selected object lacks a proved physical whole-device route")
-    if owners[selected.identity] != {device}:
+    if owners[physical_key(selected.identity)] != {device}:
         raise PermissionError("multiple paths with unresolved ownership")
     children, counts = defaultdict(list), dict.fromkeys(blocks, 0)
     seen_edges = set()

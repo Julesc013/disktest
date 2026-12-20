@@ -15,9 +15,9 @@ import struct
 import sys
 from typing import Tuple
 
-from .binding import OpenView
+from .binding import ObservationOnly, OpenView
 from .picker import Drive
-from .topology import Block, DeviceNumber, Edge, Topology, Use, _devnum, mounted_objects
+from .topology import Block, DeviceNumber, Edge, Topology, Use, _devnum, mounted_objects, physical_key
 
 
 @dataclass(frozen=True)
@@ -95,6 +95,7 @@ def _scalar(node, name):
 
 
 def _wwid(node):
+    identity = None
     for path in (node/"wwid", node/"device"/"wwid"):
         try:
             value = _read(path)[:-1].strip()
@@ -102,8 +103,10 @@ def _wwid(node):
             continue
         if not value or not value.isprintable():
             raise ValueError("invalid world-wide identifier")
-        return value
-    return None
+        if identity is not None and physical_key(identity) != physical_key(value):
+            raise PermissionError("contradictory kernel disk identifiers")
+        identity = identity or value
+    return identity
 
 
 def _devices(root):
@@ -243,7 +246,7 @@ def _backing(records, blocks, edges):
 
 
 @dataclass(frozen=True, eq=False)
-class LinuxView:
+class LinuxView(ObservationOnly):
     drive: Drive
     disk_fd: int
     evidence_fd: int

@@ -56,3 +56,16 @@ class ParallelOrders(TestCase):
             self.assertNotEqual(data, body)
             with self.subTest(change=i), self.assertRaises(ValueError):
                 check("hdd", "verify", 0, data+b"Report SHA-256  "+sha256(data).hexdigest().encode()+b"\n")
+
+    def test_every_reported_observation_follows_consent_and_has_one_outcome(self):
+        from .measure_orders import check
+        script = Path(__file__).with_name("rehearse.py")
+        out = subprocess.check_output([sys.executable, "-IB", str(script), "--scripted", "read", "--report"],
+                                      timeout=15)
+        body = out.rsplit(b"Report SHA-256  ", 1)[0]
+        first = b"read [0, 4)  ok\n"
+        self.assertEqual(body.count(first), 1)
+        for edit in (body.replace(b"post  ok", b"post  stale\npost  ok"),
+                     body.replace(first, b"").replace(b"Approved  revision", first+b"Approved  revision")):
+            with self.subTest(edit=sha256(edit).hexdigest()), self.assertRaises(ValueError):
+                check("hdd", "read", 0, edit+b"Report SHA-256  "+sha256(edit).hexdigest().encode()+b"\n")

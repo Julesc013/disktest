@@ -121,7 +121,7 @@ class SasDisk(TestCase):
                 self.assertEqual(s.decision().grade, "PASS" if fault == "fresh" else None)
 
     def test_damage_to_one_page_never_erases_a_change_on_another(self):
-        for damage in ("frozen", "short"):
+        for damage in ("frozen", "short", "missing", "null", "oversize", "shifted"):
             for count in (2, 8):
                 with self.subTest(damage=damage, count=count):
                     b = Bench()
@@ -132,7 +132,9 @@ class SasDisk(TestCase):
                     b.expect("write flush compare zero flush verify")
                     raw = pages((count, 3, 4))
                     bad = raw[-1][:-1] if damage == "short" else pages((2, 3, 2**32-1))[-1]
-                    first = take(b, ch, raw[:-1] + (bad,))
+                    body = {"missing": raw[:-1], "null": raw[:-1]+(None,),
+                            "oversize": raw[:-1]+(bytes(65540),), "shifted": raw[1:]}.get(damage, raw[:-1]+(bad,))
+                    first = take(b, ch, body)
                     self.assertNotEqual(first.result, "ok")
                     b.expect("wait")
                     take(b, ch, pages((2, 3, 4)))

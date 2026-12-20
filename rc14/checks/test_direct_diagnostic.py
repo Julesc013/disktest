@@ -140,3 +140,47 @@ class DirectDiagnostic(TestCase):
                 report = StringIO()
                 export_prefix(root,s.journal_witness,report,native=order.recorder)
                 verify_saved_report(root,BytesIO(report.getvalue().encode()),incomplete=True)
+
+
+class DiagnosticSpace(TestCase):
+    def test_active_poll_reads_only_new_evidence_and_checks_the_whole_record_at_close(self):
+        from unittest.mock import patch
+        import os
+        station = Station()
+        with trial(firmware=station) as (order,image,root,*_):
+            s = start(order,station)
+            step(order,s)
+            t = launch(s)
+            poll = order.submit(t,s.clock)
+            rec = order.recorder
+            size = rec.size
+            def total(calls):
+                return sum(c.args[1] for c in calls.call_args_list if c.args[0] == rec.fd)
+            with patch("os.pread",wraps=os.pread) as reads:
+                poll(1)
+                self.assertEqual(total(reads),rec.size-size)
+                self.assertIs(s.active,t)
+                reads.reset_mock()
+                poll(2)
+                self.assertGreaterEqual(total(reads),rec.size)
+                self.assertIsNone(s.active)
+
+    def test_reserve_a_long_run_before_first_submission_without_growing_the_history(self):
+        import os
+        station = Station()
+        with trial(firmware=station, polls=4096) as (order,image,root,*_):
+            rec = order.recorder
+            self.assertFalse(station.commands)
+            before = os.fstat(rec.fd)
+            self.assertGreaterEqual(before.st_blocks*512, (8<<20)+8192*(20<<10))
+            self.assertEqual(before.st_size,rec.size)
+            self.assertLess(rec.size,4096)
+            rec.verify()
+
+    def test_no_reservation_means_no_supported_firmware_order(self):
+        for value in (0,-1,True,1.0,65537):
+            station = Station()
+            with self.subTest(value=value), self.assertRaises(PermissionError):
+                with trial(firmware=station,polls=value):
+                    self.fail("admitted a non-reserved diagnostic")
+            self.assertFalse(station.commands)

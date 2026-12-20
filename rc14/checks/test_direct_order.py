@@ -31,7 +31,7 @@ class External:
 
 
 @contextmanager
-def trial(*, unit=512, blocks=128, window=None, firmware=None):
+def trial(*, unit=512, blocks=128, window=None, firmware=None, polls=None):
     from .. import sas_order
     with rig(logical=unit, blocks=blocks) as (scan, picker, profile, root, node, image, peer):
         if firmware is not None:
@@ -61,6 +61,8 @@ def trial(*, unit=512, blocks=128, window=None, firmware=None):
         if firmware is not None:
             rules["profiles"]["hdd"]["allow_firmware_long_step"] = True
         route = sas_order.Station(profile,json.dumps(rules), window or unit*64, 2, external)
+        if polls is not None:
+            route = replace(route,diagnostic_polls=polls)
         def open_file(drive):
             if drive != row.drive:
                 raise AssertionError("wrong drive")

@@ -108,7 +108,12 @@ def check(fixture, mode, code, raw):
         raise ValueError("missing, reordered or duplicate order evidence")
     _effects(lines, blocks)
     scans = []
+    consent = lines.index("Approved  revision 1")
     for index, row in enumerate(lines):
+        if row.startswith(("baseline  ", "verify  ", "post  ", "exit  ")) and row not in required:
+            raise ValueError("unexpected status in clean order")
+        if row.startswith(("read [", "pattern [", "zero [", "readback [")) and index <= consent:
+            raise ValueError("surface observation before approval")
         match = re.fullmatch(r"(zero|pattern|read|readback) \[([0-9]+), ([0-9]+)\)  ok", row)
         if match:
             scans.append((index, match[1], int(match[2]), int(match[3])))

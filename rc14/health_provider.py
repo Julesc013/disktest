@@ -126,23 +126,32 @@ def _nvme(frame):
 
 def _disk_errors(session, frame):
     pages = frame.payload
-    if (type(pages) is not tuple or len(pages) != 4 or frame.media_count is not None
-            or frame.spare is not None or frame.path_count is not None
-            or any(type(p) is not bytes or len(p) > 65539 for p in pages)):
-        raise ValueError("need independent SAS disk counter pages")
-    path = non_medium_count(pages[0])
-    counts = tuple(uncorrected_blocks(raw, number) for raw, number in zip(pages[1:], (2, 3, 5)))
+    if type(pages) is not tuple or len(pages) > 8:
+        return Health(None, None, advisory="ambiguous SCSI response envelope"), False
+    # Decode useful pages by page code even when a missing neighbour
+    # shifted the tuple. Only an exact complete response can grant credit.
     previous = session.scsi_counters
-    vector = (path,) + counts
-    if any(n.status != "value" for n in vector):
-        # Preserve a changed usable field even when another page failed.
-        # Never impute zero or a previous value for a missing parameter.
-        changed = any(n.status == "value" and
-                      ((previous and n != previous[i]) or (not previous and i and n.value))
-                      for i, n in enumerate(vector))
+    expected = (6, 2, 3, 5)
+    observed = []
+    changed = False
+    for raw in pages:
+        if type(raw) is not bytes or not 4 <= len(raw) <= 65539 or raw[0] & 0x7f not in expected:
+            continue
+        code = raw[0] & 0x7f
+        value = non_medium_count(raw) if code == 6 else uncorrected_blocks(raw, code)
+        if value.status != "value":
+            continue
+        index = expected.index(code)
+        if (previous and value != previous[index]) or (not previous and index and value.value):
+            changed = True
+        observed.append(value)
+    if (len(pages) != 4 or tuple(n.page for n in observed) != expected or frame.media_count is not None
+            or frame.spare is not None or frame.path_count is not None):
         if changed:
             return Health(None, None, advisory="SCSI counter changed in a partial response"), False
         raise ValueError("missing, malformed or frozen counter")
+    vector = tuple(observed)
+    path, *counts = vector
     health = Health(path.value, sum(n.value for n in counts))
     if previous and any(
             old.value_bytes != new.value_bytes or old.control != new.control or new.value < old.value
@@ -222,7 +231,8 @@ class Channel:
         try:
             if kind in ("sas", "scsi", "fc"):
                 health, valid = _disk_errors(s, frame) if target.media == "hdd" else _scsi(frame)
-                raw = frame.payload
+                raw = tuple(data if type(data) is bytes and len(data) <= 65539 else b""
+                            for data in frame.payload[:8]) if type(frame.payload) is tuple else ()
             else:
                 if not _uint(frame.path_count, 2**128-1) or (kind == "nvme" and not self.namespaced):
                     return unknown

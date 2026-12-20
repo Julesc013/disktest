@@ -1,0 +1,69 @@
+"""A24–A27. Exercise the actual offline operator entry from an unrelated cwd."""
+from pathlib import Path
+import os
+import pty
+import select
+import signal
+import subprocess
+import sys
+from tempfile import TemporaryDirectory
+import time
+from unittest import TestCase
+
+SCRIPT = Path(__file__).with_name("rehearse.py").resolve()
+
+
+class Rehearsal(TestCase):
+    def test_scripted_workload_keeps_a_fictional_scope(self):
+        with TemporaryDirectory() as cwd:
+            for method in ("auto", "read", "write", "smart", "verify"):
+                run = subprocess.run([sys.executable, "-IB", str(SCRIPT), "--scripted", method],
+                                     cwd=cwd, capture_output=True, text=True, timeout=12)
+                self.assertEqual(run.returncode, 0, run.stderr)
+                self.assertIn("OFFLINE", run.stdout)
+                self.assertLess(run.stdout.index("Long step"), run.stdout.index("Approved"))
+                self.assertIn("Result  PASS", run.stdout)
+                self.assertNotIn("\x1b", run.stdout)
+            self.assertEqual(list(Path(cwd).iterdir()), [])
+            refused = subprocess.run([sys.executable, "-IB", str(SCRIPT), "--scripted", "/dev/not-a-target"],
+                                     cwd=cwd, capture_output=True, text=True, timeout=12)
+            self.assertNotEqual(refused.returncode, 0)
+            self.assertNotIn("Approved", refused.stdout)
+
+    def test_foreground_edit_and_interrupt(self):
+        pid, master = pty.fork()
+        if not pid:
+            os.execv(sys.executable, [sys.executable, "-IB", str(SCRIPT)])
+        data = bytearray()
+        def wait_for(text):
+            until = time.monotonic()+8
+            while text not in data:
+                if not select.select([master], [], [], max(0, until-time.monotonic()))[0]:
+                    self.fail((text, data[-300:]))
+                try:
+                    part = os.read(master, 4096)
+                except OSError:
+                    part = b""
+                if not part:
+                    self.fail((text, data[-300:]))
+                data.extend(part)
+            del data[:data.index(text)+len(text)]
+        try:
+            for prompt, answer in ((b"Select", b"1\n"), (b"Quality Order", b"\x7f\x7fqo000007\n"),
+                                   (b"Brand on Quality Order", b"Dell\n"), (b"Recording", b"none\n"),
+                                   (b"Start or change", b"verify\n"), (b"Start or change", b"start\n"),
+                                   (b"Approved", b"\x03"), (b"Resume", b"resume\n"),
+                                   (b"Result  PASS", b"exit\n")):
+                wait_for(prompt)
+                os.write(master, answer)
+            wait_for(b"Rehearsal closed")
+            self.assertEqual(os.waitpid(pid, 0)[1], 0)
+            pid = None
+        finally:
+            if pid:
+                try:
+                    os.kill(pid, signal.SIGKILL)
+                except ProcessLookupError:
+                    pass
+                os.waitpid(pid, 0)
+            os.close(master)

@@ -42,7 +42,7 @@ class ExtendedSelfTest(unittest.TestCase):
 
     def test_intake_exposes_the_requested_diagnostic(self):
         b = Bench(replace(HDD, extended_self_test_supported=True))
-        i = Intake(RULES, allow_writes=True, long_step="verify", extended_self_test=True)
+        i = Intake(RULES, simulation=True, allow_writes=True, long_step="verify", extended_self_test=True)
         for answer in (b.target, b.health, ORDER.number, ORDER.brand, "none", "approve"):
             self.assertTrue(i.prompt)
             i.answer(answer)

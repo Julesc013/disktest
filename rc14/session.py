@@ -39,7 +39,12 @@ def _counter(n):
 
 
 class Session:
-    def __init__(self, plan, *, inspection=None, journal=None, session_id=None, observation_slot=None):
+    def __init__(self, plan, *, inspection=None, journal=None, session_id=None, observation_slot=None,
+                 binding=None):
+        if binding is not None and journal is None:
+            raise PermissionError("guarded sessions require private evidence")
+        self.binding = binding
+        self.denied = None
         if observation_slot is not None and (type(observation_slot) is not int
                                              or not 0 <= observation_slot < 60):
             raise ValueError("observation phase must be an integer second of the minute")
@@ -779,7 +784,10 @@ class Session:
         self._check_time(now)
         # A returned attachment can finish recording its witnessed outcome.
         # It never acquires the former approval by replacing storage.
-        if self.lost:
+        if self.denied is not None:
+            # Dispatch never entered the worker. Rebinding is still mandatory.
+            bound = self.plan.target
+        elif self.lost:
             bound = self.returned if self.actor_settled and self.unsynced_resolution else None
         else:
             bound = self.plan.target if self.approved else None
@@ -792,6 +800,8 @@ class Session:
         self.journal_witness = witness
         self.journal_failed = False
         self.control_revision += 1
+        if self.denied is not None:
+            self._record_denial()
         if self.unsynced_receipt is not None:
             ticket, report, observed_at = self.unsynced_receipt
             self.settle(ticket, report, observed_at)
@@ -800,7 +810,8 @@ class Session:
         self.clock = now
 
     def _record_intent(self, ticket):
-        if self.journal is None or ticket.action.method not in MUTATIONS:
+        if self.journal is None or (ticket.action.method not in MUTATIONS
+                                    and ticket.action.method != EXTENDED_SELF_TEST):
             return
         target = self.plan.target
         lo, hi = ticket.action.span or self.surface.whole
@@ -818,6 +829,11 @@ class Session:
     def _classify(self, ticket, report):
         """One interpretation for recording, reconciliation and live credit."""
         action = ticket.action
+        if action.method == EXTENDED_SELF_TEST:
+            # settle() permits only a bound quiescent receipt or loss here.
+            if report.result == "ok" and self.plan.target.matches(report.target):
+                return Effect.COMPLETE
+            return Effect.UNKNOWN
         if action.method not in MUTATIONS:
             return None
         if (type(report) is not Report or not self.plan.target.matches(report.target)
@@ -855,6 +871,29 @@ class Session:
         if effect is not Effect.UNKNOWN:
             self.journal_intent = None
 
+    def _record_denial(self):
+        try:
+            self.journal_witness = self.journal.settlement(Settlement(self.denied, "absent"))
+        except (OSError, ValueError):
+            self.journal_failed = True
+            raise
+        self.journal_intent = self.denied = None
+
+    def _check_dispatch(self, ticket, now):
+        if self.binding is None or ticket.action.method == "identify":
+            return
+        # Called after any intent sync and before charging or handing out
+        # a worker ticket. Even a failed second check consumes its number.
+        try:
+            self.binding.check(self.plan.target)
+        except (OSError, ValueError) as exc:
+            self._lose(now)
+            if self.journal_intent is not None:
+                self.sequence = ticket.sequence
+                self.denied = self.journal_intent
+                self._record_denial()
+            raise PermissionError("dispatch binding is no longer valid") from exc
+
     def launch(self, action, live, now, *, limit=None):
         if action.method in CONTROLS or action != self.choose(now):
             raise PermissionError("outside current dispatch")
@@ -870,6 +909,7 @@ class Session:
         retry = action.method in ("zero", "pattern") and action.span[0] in self.surface.deferred
         ticket = Ticket(self.sequence + 1, action, retry)
         self._record_intent(ticket)
+        self._check_dispatch(ticket, now)
         if action.method == "write":
             self.surface.write_budget -= action.span[1] - action.span[0]
         if ticket.retry:

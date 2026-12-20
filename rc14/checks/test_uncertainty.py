@@ -9,7 +9,7 @@ from ..intake import Intake
 class Uncertainty(unittest.TestCase):
     def test_counter_reset_between_inspection_and_baseline(self):
         for inspected in (GOOD, replace(GOOD, media_errors=1)):
-            ui = Intake(RULES, allow_writes=True)
+            ui = Intake(RULES, simulation=True, allow_writes=True)
             for response in (HDD, inspected, ORDER.number, ORDER.brand, "none", "approve"):
                 ui.answer(response)
             b = Bench()

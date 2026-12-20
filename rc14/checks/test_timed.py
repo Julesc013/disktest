@@ -20,7 +20,7 @@ class Replay:
         scratch = family == "A02"
         target = SSD if scratch else replace(HDD, blocks=BLOCKS) if family == "A03" else HDD
         self.b = Bench(target)
-        self.intake = Intake(RULES, allow_writes=True, scratch=scratch, discard=scratch)
+        self.intake = Intake(RULES, simulation=True, allow_writes=True, scratch=scratch, discard=scratch)
         self.s = None
         self.ticket = None
 
@@ -143,7 +143,7 @@ class TimedJourneys(unittest.TestCase):
 
     def test_untrusted_order_cannot_approve_a_preview(self):
         from rc14.intake import Intake
-        intake = Intake(RULES, allow_writes=True)
+        intake = Intake(RULES, simulation=True, allow_writes=True)
         for item in (HDD, GOOD):
             intake.answer(item)
         for item in ("QO001", "QO1234567", "QO１２３４５６", "approve"):

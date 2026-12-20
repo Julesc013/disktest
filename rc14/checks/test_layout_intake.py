@@ -13,7 +13,7 @@ class LayoutIntake(unittest.TestCase):
         return LayoutObservation(target, LayoutState[state])
 
     def enter(self, disk, witness, choice="read"):
-        intake = Intake(RULES, allow_writes=True, long_step=choice)
+        intake = Intake(RULES, simulation=True, allow_writes=True, long_step=choice)
         intake.answer(disk)
         intake.answer(GOOD, layout=witness)
         intake.answer(ORDER.number)

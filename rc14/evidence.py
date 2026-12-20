@@ -221,6 +221,12 @@ class _Journal:
                 or opened.st_size != length):
             raise PermissionError("Test journal path, binding or length changed")
 
+    def check_ready(self):
+        with self._lock:
+            if self._poisoned or self._tail.sequence:
+                raise PermissionError("need a new private journal")
+            self._check(0)
+
     def _append(self, record, reserve):
         with self._lock:
             if self._poisoned:

@@ -139,3 +139,41 @@ class ReadCustody(TestCase):
                         lease.check()
                     with self.assertRaises(PermissionError):
                         lease.check()
+
+    def test_each_mount_view_counts_even_in_the_same_namespace(self):
+        for who in ("sibling", "self"):
+            with self.subTest(who=who), station() as (acquire, root, first, second, disk, opened, image):
+                proc = root/"proc"
+                other = task(proc, 102, root/"ns")
+                with acquire() as lease:
+                    paths = lease._inventory()[1]
+                    peer = other if first/"mountinfo" in paths else first
+                    folder = proc/"self" if who == "self" else peer
+                    (folder/"mountinfo").write_text(ROOT+"65 31 8:1 / /foreign rw - ext4 /dev/sda1 rw\n")
+                    with self.assertRaises(PermissionError):
+                        lease.check()
+
+    def test_other_thread_cannot_hide_its_alias_behind_our_descriptor_number(self):
+        from .. import linux_owner
+        with station() as (acquire, root, first, second, disk, opened, image):
+            proc = root/"proc"
+            group = first.parent.parent.rename(proc/str(os.getpid()))
+            peer = group/"task"/str(os.getpid()+100)
+            (peer/"fd").mkdir(parents=True)
+            (peer/"ns").mkdir()
+            os.link(root/"ns", peer/"ns"/"mnt")
+            (peer/"mountinfo").write_text(ROOT)
+            with acquire() as lease:
+                (peer/"fd"/str(lease.disk_fd)).touch()
+                with patch.object(linux_owner, "_raw_device", return_value=("char", (21,0))):
+                    with self.assertRaises(PermissionError):
+                        lease.check()
+
+    def test_exclusion_must_survive_an_independent_open_of_the_same_inode(self):
+        import fcntl
+        with station() as (acquire, root, first, second, disk, opened, image), acquire() as lease:
+            with image.open("rb") as peer:
+                fcntl.flock(lease.disk_fd, fcntl.LOCK_UN)
+                fcntl.flock(peer.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+                with self.assertRaises(PermissionError):
+                    lease.check()

@@ -109,3 +109,43 @@ class Acquisition(TestCase):
             with patch.object(sas_capture,"capture",wraps=sas_capture.capture) as seen, redirect_stdout(StringIO()):
                 self.assertEqual(rehearse.exercise("auto",fixture=fixture_name),0)
                 self.assertGreaterEqual(seen.call_count, 3)
+
+    def test_an_earlier_observation_cannot_be_relabelled_as_post_work(self):
+        from ..sas_capture import capture, HealthStream
+        for kind in ("pre-work", "pre-baseline", "restart-port", "truncated", "relabelled-port"):
+            with self.subTest(kind=kind):
+                items = fixture()
+                take = lambda: capture(SELECTED, items.__getitem__)
+                first = take()
+                b = Bench(SELECTED.target)
+                b.admit()
+                s = b.session
+                stream = HealthStream(s, first, "0:0:0:3", "epoch")
+                early = take()
+                ticket = s.launch(s.choose(0), s.plan.target, 0)
+                point = Capture(s.plan.target, s.evidence_scope, 1, "one", 0, 0)
+                baseline = take()
+                s.settle(ticket, stream.receive(ticket, baseline, point, now=0), 0)
+                before = take()
+                b.expect("write flush compare zero flush verify")
+                if "port" in kind:
+                    items["identity"] = reply("identity", PAGES[2][:-1]+b"5")
+                if kind == "restart-port":
+                    with self.assertRaises(PermissionError):
+                        HealthStream(s, take(), "0:0:0:3", "epoch")
+                    continue
+                stream = HealthStream(s, first, "0:0:0:3", "epoch")
+                ticket = s.launch(s.choose(0), s.plan.target, 0)
+                sample = take()
+                if kind == "pre-work":
+                    sample = before
+                elif kind == "pre-baseline":
+                    sample = early
+                elif kind == "truncated":
+                    sample = replace(sample, observations=sample.observations[:-5])
+                else:
+                    sample = replace(sample, identity=first.identity)
+                result = stream.receive(ticket, sample, replace(point, sequence=2), now=0)
+                s.settle(ticket, result, 0)
+                self.assertIsNone(s.decision().grade)
+                self.assertIn(result.result, ("stale", "lost"))

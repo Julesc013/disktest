@@ -106,3 +106,28 @@ Batch elapsed includes interpreter startup and exit. Per-worker CPU starts insid
 | SQLite | tmpfs | 344,064 | 10,098,576 | 0 | 26.67 |
 
 Keep segmented append as the offline implementation. This decision rests on the measured byte costs and equivalent prefix controls for this workload. The SQLite experiment uses separate transactions in DELETE mode with synchronous EXTRA. The experiment does not equate all database recovery guarantees, establish power-cut durability or settle production storage capacity. The retained 14 TB sizing example describes metadata only.
+
+## Supervised file comparison
+
+20 December 2026 AEDT · [6ce5239b](https://github.com/Julesc013/disktest/commit/6ce5239b010c81026757ab28ba84fa14501d2832) · CPython 3.12.16. Run `python3 -IB rc14/checks/measure_sessions.py` with and without `--supervised` from the repository root. Here both used a fresh private `TMPDIR` on ext4. Each batch began in forward and reverse order, one observation per order. The two paths used the same principal bytes, alternating logical sizes, independent expected data, exact journal checks and duplicated lease attempt. The first session withheld a receipt while its peers completed. The supervised case also kept a descendant alive. In every batch with a sibling, the second session recovered a failed settlement sync without rewriting the sample.
+
+| Sessions | Direct elapsed ms, forward / reverse | Supervised elapsed ms, forward / reverse |
+| ---: | ---: | ---: |
+| 1 | 259 / 272 | 588 / 592 |
+| 8 | 527 / 571 | 1,219 / 1,012 |
+| 12 | 585 / 577 | 1,278 / 1,282 |
+| 16 | 920 / 758 | 1,647 / 1,561 |
+
+| Measurement across 74 sessions | Direct | Supervised |
+| --- | ---: | ---: |
+| Trial worker CPU seconds | 2.035 | 2.185 |
+| Waited child CPU seconds | 0 | 21.921 |
+| Largest sampled worker PSS in KiB | 22,773 | 22,771 |
+| Largest individual child peak RSS in KiB | No children | 27,956 |
+| Journal bytes | 1,057,244 | 1,057,244 |
+| Linux process write_bytes | 17,678,336 | 20,086,784 |
+| Pause and resume pair in microseconds, observed range | 318–9,870 | 337–2,265 |
+
+One sample and five principal transfers per order produced 444 helper launches and 452 worker or descendant exits inside the helpers. Every sibling finished before the delayed receipt. All 148 runs excluded a second owner and each set recovered six failed syncs. The control measurement includes two model transitions and two 56-column panels before the actual data transfer. It excludes human and terminal delay. The PSS reading is a session sample, and child peak RSS is a maximum, so these numbers cannot be added into a concurrent peak. Linux process counters include staging and filesystem activity and give no physical flash wear measurement.
+
+A separate tmpfs comparison at [0745f629](https://github.com/Julesc013/disktest/commit/0745f6290f22d8110c40635b63c02e5a218cc84d) also passed. Child CPU totalled 20.943 seconds and the kernel write_bytes counter stayed at zero. The experiment provides no physical throughput, device wait or booted host qualification. One fresh interpreter per very small interval has a substantial measured cost. Compare larger bounded work units and retained supervision with the same fault cases before selecting a live provider. Retain the earlier append versus SQLite comparison separately.

@@ -4,6 +4,9 @@ Published release assets and validation receipts identify the exact delivered so
 
 ## DiskTest 0.9 RC14 · unreleased
 
+- The offline rehearsal supervises sample and principal writes through process exit and checks End again before submission. A missing or changed pending intent prevents further writes. Replacing the evidence store preserves the charge for a confirmed backup even if the primary never started.
+- A guarded session requires one unused preview, matching protection capability and separate support for mandatory discard. The private report records revised work and its content generation. Ordinary-file tests now inspect the actual end layout and reject contradictory worker receipts.
+
 - Added a [SAS SSD rehearsal](https://github.com/Julesc013/disktest/blob/dev/rc14/README.md#hpe-sas-ssd-example) with actual temporary-file layout changes and a supervised read. A delayed inventory update can settle cleanup without repeating it. The preview identifies each metadata region, the reserved child and the combined allowance.
 - The foreground panel offers Skip only for eligible work. Retry a skipped method from review, inspect the remaining allowance and explicitly approve continuation. A stalled optional pipe no longer blocks the scripted run. The interface flags incomplete report delivery separately.
 - The offline rehearsal now inspects its temporary file at intake and closure. The new `--report` option prints a self-contained record of acknowledged evidence with charged bytes, unfinished claims, the current assessment and a text checksum.

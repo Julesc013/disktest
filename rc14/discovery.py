@@ -1,0 +1,138 @@
+"""Discover a narrow, explicitly profiled direct SAS route without opening disks.
+
+The list can only nominate an attachment for reinspection. Linux caches VPD
+pages under the SCSI device. They do not replace a live identity exchange.
+https://github.com/torvalds/linux/blob/master/drivers/scsi/scsi_sysfs.c
+https://github.com/torvalds/linux/blob/master/Documentation/ABI/stable/sysfs-block
+"""
+from dataclasses import dataclass
+import os
+from pathlib import Path
+import re
+from typing import Tuple
+
+from . import linux_view as host
+from .evidence import _open_directory
+from .linux_owner import _endpoints, _visible
+from .model import Target
+from .picker import Drive, Inventory
+from .sas_wire import _ascii, _designators, _vpd
+from .topology import Topology, admit, physical_key
+
+
+@dataclass(frozen=True)
+class Profile:
+    policy: str
+    vendor: str
+    model: str
+    revision: str
+    driver: str
+    logical: int
+    physical: int
+    blocks: int
+    workloads: Tuple[str, ...]
+
+    def validate(self):
+        if (any(type(text) is not str or not text or not text.isprintable() or text != text.strip()
+                for text in (self.policy, self.vendor, self.model, self.revision, self.driver))
+                or self.vendor.upper() in ("EMC", "SUN", "3PAR", "ATA")
+                or type(self.logical) is not int or self.logical not in (512, 4096)
+                or type(self.physical) is not int or self.physical != self.logical
+                or type(self.blocks) is not int or not 68 <= self.blocks < (1 << 63)//self.logical
+                or type(self.workloads) is not tuple or not self.workloads
+                or any(w not in ("auto", "write", "read", "verify") for w in self.workloads)
+                or len(set(self.workloads)) != len(self.workloads)):
+            raise PermissionError("unqualified SAS disk profile")
+
+
+def _page(device, code):
+    with (device/("vpd_pg%02x" % code)).open("rb") as f:
+        return _vpd(f.read(256), code)
+
+
+def _single_route(sysfs, selected, unit):
+    found = []
+    for entry in (sysfs/"class"/"scsi_device").iterdir():
+        device = entry/"device"
+        if host._scalar(device, "type") not in (0, 14, 20):
+            continue
+        other = host._wwid(device)
+        if not other:
+            raise PermissionError("unidentified SAS peer")
+        if physical_key(other) == unit:
+            found.append(device.resolve(strict=True))
+    if found != [selected]:
+        raise PermissionError("ambiguous SCSI logical unit")
+
+
+def candidate(sysfs, node, number, profiles):
+    source = (node/"device").resolve(strict=True)
+    address = source.name
+    if (not re.fullmatch(r"sd[a-z]+", node.name)
+            or not re.fullmatch(r"(?:0|[1-9][0-9]{0,9})(?::(?:0|[1-9][0-9]{0,9})){3}", address)
+            or host._scalar(source, "type") or host._read(source/"state") != "running\n"
+            or host._scalar(node, "ro") or host._scalar(node,"removable")
+            or host._scalar(node/"queue","rotational") != 1):
+        raise PermissionError("need a fixed online direct-access HDD")
+    serial = _ascii(_page(source, 0x80))
+    unit, ports = _designators(_page(source, 0x83))
+    identifier = host._wwid(node)
+    if not identifier or physical_key(identifier) != unit:
+        raise PermissionError("inconsistent kernel and SAS identifiers")
+    _single_route(sysfs, source, unit)
+    vendor, model, revision = (host._read(source/key).strip() for key in ("vendor", "model", "rev"))
+    driver = host._read(sysfs/"class"/"scsi_host"/("host"+address.split(":")[0])/"proc_name").strip()
+    logical, physical = (host._scalar(node/"queue", key+"_block_size") for key in ("logical","physical"))
+    size = 512*host._scalar(node,"size")
+    matches = [p for p in profiles if type(p) is Profile and
+               (p.vendor,p.model,p.revision,p.driver,p.logical,p.physical,p.blocks*p.logical)
+               == (vendor,model,revision,driver,logical,physical,size)]
+    if len(matches) != 1:
+        raise PermissionError("need one exact SAS model, firmware, controller and geometry profile")
+    profile, = matches
+    profile.validate()
+    target = Target(identifier, host._scalar(node,"diskseq"), vendor, "hdd", profile.blocks,
+                    logical, 0, True, True, True)
+    drive = Drive(target,number,"/dev/"+node.name,"SAS",driver,model,serial,"lun-"+address.split(":")[-1])
+    return drive, profile, ports
+
+
+def scan(picker, records, profiles, *, proc=Path("/proc"), sysfs=Path("/sys")):
+    """Use one visible file-table and mount scan across all picker candidates."""
+    picker.current = None
+    fd = _open_directory(records)
+    try:
+        records_dev = host.backing_device(fd)
+        busy = set()
+        visible = _visible(proc, (), (), observed=busy)
+        nodes = host._devices(sysfs)
+        # A first pass identifies possible whole disks. Revalidate the
+        # selected partition numbers and geometry on the opened descriptor.
+        blocks, edges = host._blocks(nodes)
+        uses = host._uses(visible[1], proc/"swaps", records_dev, set(nodes.values()))
+        host._backing(records_dev, blocks, edges)
+        graph = Topology(blocks, edges, uses, True)
+        drives, excluded = [], []
+        for node, number in nodes.items():
+            if not re.fullmatch(r"sd[a-z]+",node.name):
+                continue
+            try:
+                scope = admit(graph, number)
+                drive, _, _ = candidate(sysfs, node, number, profiles)
+                endpoints, _ = _endpoints(sysfs,scope,drive.namespace)
+                if endpoints & busy or scope.dependants:
+                    raise PermissionError("open endpoint or outstanding child layout")
+                drives.append(drive)
+            except (ValueError, OSError) as exc:
+                excluded.append(("/dev/"+node.name, str(exc)))
+        seen = set()
+        if (visible != _visible(proc, (), (), observed=seen) or seen != busy
+                or nodes != host._devices(sysfs) or host._blocks(nodes) != (blocks, edges)
+                or records_dev != host.backing_device(fd)
+                or host._uses(visible[1], proc/"swaps", records_dev, set(nodes.values())) != uses):
+            raise PermissionError("host inventory changed during discovery")
+        result = picker.refresh(graph, drives)
+        picker.current = Inventory(result.rows, tuple(sorted(result.excluded+tuple(excluded))))
+        return picker.current
+    finally:
+        os.close(fd)

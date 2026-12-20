@@ -77,7 +77,7 @@ def _endpoints(sysfs, scope, namespace):
     return frozenset(result), (address, selected, _identity(selected.stat()), tuple(sorted(entries)))
 
 
-def _visible(proc, forbidden, owned):
+def _visible(proc, forbidden, owned, *, observed=None):
     """Check every visible thread, including distinct descriptor tables."""
     mounts = proc/"self"/"mountinfo"
     details = [row.split() for row in _read(mounts, 8 << 20).splitlines()]
@@ -116,6 +116,8 @@ def _visible(proc, forbidden, owned):
                     if caller:
                         continue
                     raise
+                if observed is not None and device is not None:
+                    observed.add(device)
                 if device in forbidden:
                     raise PermissionError("selected disk or command endpoint is already open")
             if _identity((task/"ns"/"mnt").stat()) != namespace:

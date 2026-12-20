@@ -132,7 +132,7 @@ def _links(node, name, nodes):
         yield nodes[dest]
 
 
-def _blocks(nodes, opened):
+def _blocks(nodes, opened=None):
     selected_spans, selected_numbers = [], set()
     blocks, edges, holders, slaves = [], [], set(), set()
     for path, number in nodes.items():
@@ -144,7 +144,7 @@ def _blocks(nodes, opened):
             partition = _scalar(path, "partition")
             if not partition or not size or start + size >= 2**64:
                 raise ValueError("invalid partition geometry")
-            if nodes[path.parent] == opened.device:
+            if opened is not None and nodes[path.parent] == opened.device:
                 # Linux partition attributes use 512-byte sectors, even
                 # when the logical block size is larger.
                 if (partition in selected_numbers or not start or (start+size)*512 > opened.size

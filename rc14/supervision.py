@@ -73,7 +73,7 @@ class Reader:
         self.process, self.held = process, held
         self.diagnostic_bytes = self.reaped = 0
         self.tail = self.status = b""
-        self.settled = self.uncertain = False
+        self.started = self.settled = self.uncertain = False
         self.sources = {process.stdout, process.stderr}
         for stream in self.sources:
             os.set_blocking(stream.fileno(), False)
@@ -117,6 +117,12 @@ class Reader:
             return
         if not self.process.stdin.closed:
             self.process.stdin.close()
+        if not self.started:
+            # The gate was never sent. The isolated supervisor has exited
+            # without permission to fork its worker.
+            self.settled = True
+            self.owner.complete_supervised_read(self.receiver, self.ticket, "lost", now)
+            return
         if (status != 0 or len(self.status) != 3 or not self.leader_exited
                 or self.status[1] not in (1, 2) or self.status[2] not in (0, 1)):
             self.uncertain = True
@@ -124,6 +130,11 @@ class Reader:
             return
         self.reaped = self.status[1]
         result = "ok" if self.status[2] == 1 and self.reaped == 1+self.held else "unknown"
+        from .disposable import BindingChanged
+        try:
+            self.owner.binding.opened.handle._check()
+        except (BindingChanged, OSError):
+            result = "lost"
         self.settled = True
         self.owner.complete_supervised_read(self.receiver, self.ticket, result, now)
 
@@ -157,6 +168,10 @@ def supervised_read(session, ticket, storage, *, hold=False, noise=0):
         job = Reader(session, ticket, receiver, proc, hold)
         try:
             session.binding.check(target)
+            storage._check()
+            # Set before attempting delivery. An interrupted write is not
+            # affirmative evidence that the worker never started.
+            job.started = True
             proc.stdin.write(b"g")
             if not hold:
                 proc.stdin.close()

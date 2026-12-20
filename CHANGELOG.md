@@ -4,6 +4,8 @@ Published release assets and validation receipts identify the exact delivered so
 
 ## DiskTest 0.9 RC14 · unreleased
 
+- The portable rehearsal locates the test policy and helper even when the ZIP loader has yet to set package metadata. A new terminal check holds half the foreground orders at Ctrl+C while their siblings finish.
+
 - An offline order checks evidence capacity before approval and rejects an unplanned reduction in transfer size before dispatch. Keep the private journal on request and compare an exported report with it after exit.
 - The ATA and SAT disk assessor retains adverse readings even when other fields are missing. A complete retry can resolve an unchanged partial response. A separate four-format trial exercises the file rehearsal outside its checkout.
 

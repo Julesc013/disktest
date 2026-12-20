@@ -67,6 +67,8 @@ Independent product under `source/alsblk/`. Keep runtime 2.0 and distribution 2.
 
 ## Completed work
 
+- [x] W14-05/06/07/08 at [6da06169](https://github.com/Julesc013/disktest/commit/6da06169ed0abe4bbb65b770907b0f2863c3d456) adds simultaneous foreground pause, resume and end checks, fixes the portable loader and separates setup delays from the intended watchdog tests. The [hosted failures and local controls](docs/WORK_0.9.0.md#21-december-2026-aedt--portable-archive-and-timing-failures) do not close the installed product or release gates.
+
 - [x] W14-04/05/06/07 at [61eb85b2](https://github.com/Julesc013/disktest/commit/61eb85b290b53599d96001733fdef7f9c01d5ee2) covers the two redacted ATA/SAT disk pairs, early journal capacity checks, retained offline reports and an isolated rehearsal across four package formats. See the [measurements and limits](docs/WORK_0.9.0.md#21-december-2026-aedt--retained-evidence-and-disposable-delivery).
 
 - [x] W14-06 [4680aabe](https://github.com/Julesc013/disktest/commit/4680aabe5e05ff3f8f62ddd87063ef95fd290e43) follows real terminal resizes in the preview, pause, retry and review paths while keeping the complete recording. See [open workshop settings](docs/0.9.0/rc14/DECISIONS.md#what-the-open-workshop-settings-mean) for the remaining production inputs.

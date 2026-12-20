@@ -237,6 +237,15 @@ def run(ui, file, interactive, provider):
     def submit(ticket, now):
         return provider.dispatch(worker, ticket, now)
 
+    def suspend(session):
+        if session.lost:
+            # No real bus exists here to rediscover a missing drive.
+            return True
+        if (not interactive and session.stop is None and session._current_post()
+                and (session.concerns or session.failures)):
+            control(session, Command.END)
+        return False
+
     def transfer(ticket, cancelled):
         launch = supervised_read if ticket.action.method in ("read", "readback") else supervised_write
         return launch(s, ticket, file, cancelled=cancelled)
@@ -249,7 +258,7 @@ def run(ui, file, interactive, provider):
 
     try:
         run_session(begin, submit=submit, transfer=transfer, show=show_panel, prompt=ask,
-                    repaint=repaint, interactive=interactive)
+                    repaint=repaint, interactive=interactive, suspend=suspend)
     finally:
         display.finish()
 
@@ -343,6 +352,11 @@ def exercise(scripted, report_to=None, *, fixture="hdd", short_test=False, tail_
         state = replay(records, s.journal_witness, collect=False)
         if not state.verified or state.problem or state.history.review.decision != s.decision():
             raise RuntimeError("inconsistent private review")
+        if s.lost:
+            say("Drive identity lost. No grade. The session remains incomplete.")
+            if report_to is not None:
+                export_prefix(records, s.journal_witness, report_to)
+            return 3
         if not scripted:
             while True:
                 command = review_command(s)

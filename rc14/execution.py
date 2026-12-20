@@ -27,7 +27,7 @@ def _ready():
         return False
 
 
-def run_session(open_session, *, submit, transfer, show, prompt, repaint, interactive):
+def run_session(open_session, *, submit, transfer, show, prompt, repaint, interactive, suspend=None):
     """Keep selection, active custody and UI requests on the owning thread."""
     interrupted = waiting_at_menu = False
 
@@ -84,6 +84,8 @@ def run_session(open_session, *, submit, transfer, show, prompt, repaint, intera
             now = current()
             if service():
                 continue
+            if suspend is not None and not s.active and not s.possible and suspend(s):
+                return
             action = s.choose(now)
             if action.method == "review":
                 return

@@ -30,9 +30,10 @@ class Reading:
 
     @property
     def pages(self):
-        # Keep positions, including unavailable neighbours. Never normalise
-        # the remaining counters into a different operation.
-        return tuple(x.payload if x.clean else None for x in self.counters)
+        # Retain even an unsuccessful command's body for adverse evidence.
+        # Inspection requires complete status. Frame.exit_status prevents
+        # any such batch from earning credit or advancing counter history.
+        return tuple(x.payload for x in self.counters)
 
     @property
     def complete(self):

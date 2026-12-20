@@ -73,7 +73,11 @@ class SasDisk:
         self.health = sas_capture.HealthStream(session, self.initial, "0:0:0:1", "epoch-1")
 
     def measurement(self, ticket, now, count=10):
-        sample = self.health.collect(ticket, _replies(self.drive, count))
+        try:
+            sample = self.health.collect(ticket, _replies(self.drive, count))
+        except (PermissionError, ValueError):
+            # No independent topology scan can recover a fictional fixture.
+            return Report(None, "lost")
         return self.health.receive(ticket, sample, _point(self.session, ticket, now), now=now, spare=self.spare)
 
     def dispatch(self, worker, ticket, now):

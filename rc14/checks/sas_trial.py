@@ -5,7 +5,7 @@ from ..assessment import Capture
 from .. import sas_capture
 from ..sas_wire import COMMANDS, Reply
 from ..model import Report
-from ..sas_activity import Snapshot, activity, DiagnosticRun
+from ..sas_activity import activity, DiagnosticRun
 from ..scratch import Reservation, ScratchFile
 from ..topology import Block, Edge
 from ..procedure import FIRMWARE, HEALTH, SHORT_SELF_TEST
@@ -18,17 +18,6 @@ def _counter(page, value, parameter=6, control=0):
 def _point(s, ticket, now, sample=0):
     index = max(4*ticket.sequence + sample, s.last_observation.sequence+1 if s.last_observation else 1)
     return Capture(s.plan.target, s.evidence_scope, index, "fixture-%d" % index, now, now)
-
-
-def _diagnostic(s, ticket, now, index):
-    # Empty page before the order, extended test in progress, then a
-    # completed record with no failing LBA. Quiescence is a separate fact.
-    body = bytes(400)
-    if index:
-        result, hours = (15, 0) if index == 1 else (0, 80)
-        code = 0x20 if ticket.action.method == SHORT_SELF_TEST else 0x40
-        body = bytes((0, 1, 3, 16, code | result, 0, 0, hours)) + b"\xff"*8 + bytes(384)
-    return Snapshot(_point(s, ticket, now, index), 1, b"\x10\x00\x01\x90"+body, None, index != 1)
 
 
 def _vpd(number, data):
@@ -63,6 +52,7 @@ class SasDisk:
     def __init__(self, drive):
         self.drive = drive
         self.recorder = None
+        self.history = ()
         self.spare = 91 if drive.target.media == "ssd" else None
 
     def inspect(self):
@@ -93,14 +83,44 @@ class SasDisk:
             self.recorder.record(ticket, replies, sample, result)
         return result
 
+    def log_page(self, ticket, now, index):
+        entries = self.history
+        if index:
+            code = 0x20 if ticket.action.method == SHORT_SELF_TEST else 0x40
+            result, hours = (15, 0) if index == 1 else (0, 80)
+            entry = bytes((code | result, 0, 0, hours)) + b"\xff"*8 + bytes(4)
+            entries = (entry,) + entries[:19]
+        page = b"\x10\x00\x01\x90"+b"".join(
+            bytes((0, i, 3, 16))+v for i,v in enumerate(entries, 1))+bytes(20*(20-len(entries)))
+        fetch = _replies(self.drive, 10)
+
+        def read(name):
+            if name != "diagnostics":
+                return fetch(name)
+            command, size = COMMANDS[name]
+            return Reply(command, page, b"", 0, 0, 0, 0, 0, 0, size-len(page), 0, 1, size)
+
+        snap, batch = self.health.diagnostic(ticket, read, _point(self.session,ticket,now,index),
+                                             quiescent=index != 1)
+        if self.recorder:
+            phase = ("before", "active", "terminal")[index] if ticket.action.method in FIRMWARE else "activity"
+            if phase == "terminal" and not snap.quiescent:
+                phase = "pending"
+            self.recorder.record(ticket, batch.observations, batch, phase=phase, quiet=snap.quiescent)
+        return snap, entries
+
     def dispatch(self, worker, ticket, now):
         s = self.session
         method = ticket.action.method
         if method in FIRMWARE:
-            owner = DiagnosticRun(s, ticket, _diagnostic(s, ticket, now, 0), lun=1, accepted=True)
+            before, _ = self.log_page(ticket, now, 0)
+            owner = DiagnosticRun(s, ticket, before, lun=1, accepted=True)
             def observe(clock):
-                sample = _diagnostic(s, ticket, clock, 2 if owner.started else 1)
-                s.settle(ticket, owner.poll(sample, now=clock), clock)
+                sample, entries = self.log_page(ticket, clock, 2 if owner.started else 1)
+                report = owner.poll(sample, now=clock)
+                s.settle(ticket, report, clock)
+                if report.self_test is not None:
+                    self.history = entries
             return observe
         if method in HEALTH:
             answer = self.measurement(ticket, now)
@@ -135,12 +155,11 @@ class HpeSSD(SasDisk):
         method = ticket.action.method
         if method in FIRMWARE:
             return super().dispatch(worker, ticket, now)
-        point = _point(s, ticket, now)
         if method in ("label", "clear"):
             answer = self.scratch.execute(ticket)
         elif method == "activity":
-            log = b"\x10\x00\x01\x90" + bytes(400)
-            answer = activity(s, ticket, Snapshot(point, 1, log, None, True), lun=1, now=now)
+            current, _ = self.log_page(ticket, now, 0)
+            answer = activity(s, ticket, current, lun=1, now=now)
         elif method in HEALTH:
             count = 11 if "label" in s.proofs else 10
             answer = self.measurement(ticket, now, count)

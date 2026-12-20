@@ -141,16 +141,18 @@ class SasDisk(TestCase):
                     self.assertEqual(s.decision().grade, None if count == 8 else "PASS")
 
     def test_delayed_quiescence_gets_a_new_capture_on_every_poll(self):
-        from . import sas_trial
-        original = sas_trial._diagnostic
+        from ..sas_capture import HealthStream
+        original = HealthStream.diagnostic
         seen = []
-        def delayed(s, ticket, now, index):
-            sample = original(s, ticket, now, index)
+        def delayed(owner, ticket, read, point, *, quiescent):
+            # Delay the independent quiescence input before acquisition.
+            # Editing a completed receipt must itself be rejected.
+            sample, batch = original(owner, ticket, read, point, quiescent=quiescent and len(seen) != 2)
             seen.append(sample.capture.raw_id)
             if len(seen) > 4:
                 self.fail("reused captured completion never settled")
-            return replace(sample, quiescent=False) if len(seen) == 3 else sample
-        with patch.object(sas_trial, "_diagnostic", delayed), redirect_stdout(StringIO()), \
+            return sample, batch
+        with patch.object(HealthStream, "diagnostic", delayed), redirect_stdout(StringIO()), \
                 patch("rc14.execution.monotonic", side_effect=range(1000)):
             self.assertEqual(rehearse.exercise("smart"), 0)
         self.assertEqual(len(seen), 4)

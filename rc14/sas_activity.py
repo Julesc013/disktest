@@ -65,6 +65,12 @@ class Snapshot:
 
 
 def _current(s, sample, lun, start, now):
+    source = s._sas_acquisition
+    if source is not None:
+        held, source.snapshot = source.snapshot, None
+        if (not held or held[0] is not s.active or held[1] is not sample
+                or source.scope != s.evidence_scope or source.route.unit != lun):
+            return False
     if (type(sample) is not Snapshot or type(lun) is not int or not 0 <= lun < 2**64
             or type(sample.lun) is not int or sample.lun != lun or type(now) is not int):
         return False

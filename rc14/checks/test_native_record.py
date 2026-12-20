@@ -29,7 +29,7 @@ class NativeBodies(TestCase):
                 self.assertEqual(len({r["session"] for r in records}), 1)
                 self.assertEqual(len({r["ticket"] for r in records}), len(records))
                 for r in records:
-                    self.assertEqual(len(r["replies"]), count)
+                    self.assertEqual(len(r["replies"]), 11 if r["method"] == "activity" else count)
                     commands = [reply[0] for reply in r["replies"]]
                     self.assertEqual(commands[0], "12000000ff00")
                     self.assertEqual(commands[:5], commands[-5:])

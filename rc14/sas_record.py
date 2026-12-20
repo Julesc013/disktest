@@ -6,7 +6,7 @@ import os
 from pathlib import Path
 
 from .evidence import _open_directory, _check_file, _identity
-from .procedure import HEALTH
+from .procedure import FIRMWARE, HEALTH
 from .records import Preview, Review
 from .sas_capture import encode_reply
 
@@ -38,10 +38,11 @@ class Recorder:
         finally:
             os.close(root)
 
-    def record(self, ticket, replies, sample, result=None):
+    def record(self, ticket, replies, sample, result=None, *, phase=None, quiet=None):
         self.check()
         health = result.health if result is not None else None
-        row = dict(schema=1, session=self.session, ticket=ticket.sequence if ticket else 0,
+        row = dict(schema=2, phase=phase, quiescent=quiet, session=self.session,
+                   ticket=ticket.sequence if ticket else 0,
                    method=ticket.action.method if ticket else "intake",
                    reading=sample.fingerprint if sample else None,
                    interval=[sample.started, sample.ended] if sample else None,
@@ -94,14 +95,10 @@ def verify_record(directory, expected=None):
             raise PermissionError("SAS evidence replaced during open")
         digest = sha256()
 
-        def consume(row):
-            if type(row) is Preview:
-                sequence, method, acquisition = 0, "intake", None
-            elif type(row) is Review and row.method in HEALTH | {"custody"}:
-                sequence, method = row.ticket, row.method
-                acquisition = row.health.observation if row.health else None
-            else:
-                return
+        schema = None
+
+        def take(row, method, sequence, acquisition):
+            nonlocal schema
             data = stream.readline(_LINE+1)
             if len(data) > _LINE or not data.endswith(b"\n"):
                 raise ValueError("missing complete SAS record")
@@ -109,11 +106,36 @@ def verify_record(directory, expected=None):
                 record = json.loads(data)
             except (RecursionError, UnicodeError) as exc:
                 raise ValueError("invalid SAS record") from exc
-            if (type(record) is not dict or record.get("schema") != 1 or record.get("session") != row.session
+            if schema is None and type(record) is dict:
+                schema = record.get("schema")
+            if (type(record) is not dict or type(schema) is not int or schema not in (1, 2)
+                    or record.get("schema") != schema or record.get("session") != row.session
                     or record.get("ticket") != sequence or record.get("acquisition") != acquisition
                     or (method != "custody" and record.get("method") != method)):
                 raise ValueError("SAS record and journal disagree")
             digest.update(data)
+            return record.get("phase")
+
+        def consume(row):
+            if type(row) is Preview:
+                take(row, "intake", 0, None)
+            elif type(row) is Review and row.method in HEALTH | {"custody"}:
+                take(row, row.method, row.ticket, row.health.observation if row.health else None)
+            elif type(row) is Review and schema == 2:
+                if row.method == "activity":
+                    if take(row, row.method, row.ticket, None) != "activity":
+                        raise ValueError("missing activity observation")
+                elif row.method in FIRMWARE:
+                    phase = take(row, row.method, row.ticket, None)
+                    if phase != "before":
+                        raise ValueError("missing earlier diagnostic history")
+                    phase = take(row, row.method, row.ticket, None)
+                    if phase != "active":
+                        raise ValueError("missing active diagnostic observation")
+                    while phase in ("active", "pending"):
+                        phase = take(row, row.method, row.ticket, None)
+                    if phase != "terminal":
+                        raise ValueError("missing terminal diagnostic observation")
 
         yield consume, digest
         final = os.stat(_NAME, dir_fd=root, follow_symlinks=False)

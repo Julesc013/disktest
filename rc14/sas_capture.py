@@ -10,7 +10,7 @@ from .health_provider import Channel, Frame, Route, disk_health
 from .model import Report
 from .picker import Drive
 from .sas_wire import COMMANDS, Identity, Reply, identify, observe
-from .procedure import HEALTH
+from .procedure import FIRMWARE, HEALTH
 
 _IDENTITY = ("inquiry","serial","identity","characteristics","capacity")
 _COUNTERS = ("non-medium","write-errors","read-errors","verify-errors")
@@ -97,9 +97,13 @@ def _validate(name, reply):
 
 def capture(drive, read):
     """Collect actual returned bodies in order. Never retry a request here."""
+    return _collect(drive, read, _commands(drive))
+
+
+def _collect(drive, read, names):
     evidence = []
     start = monotonic_ns()
-    for name in _commands(drive):
+    for name in names:
         reply = read(name)
         _validate(name, reply)
         evidence.append(reply)
@@ -129,6 +133,7 @@ class _Acquisition:
     issued: int = 0
     pending: object = None
     frame: object = None
+    snapshot: object = None
 
 
 class HealthStream:
@@ -168,6 +173,28 @@ class HealthStream:
                 or self.state.scope != owner.evidence_scope or owner._native_receipt is not None):
             raise PermissionError("not a current SAS health ticket")
         return owner
+
+    def diagnostic(self, ticket, read, point, *, quiescent):
+        """Read log page 10h. Its bytes cannot establish external quiescence."""
+        from .sas_activity import Snapshot
+        owner, state = self.channel.session, self.state
+        owner._check_ticket(ticket)
+        if (ticket.action.method not in FIRMWARE | {"activity"} or owner._sas_acquisition is not state
+                or owner.evidence_scope != state.scope or owner._native_receipt is not None):
+            raise PermissionError("need the current diagnostic observation owner")
+        state.snapshot = None
+        measurement = _collect(state.first.drive, read, _IDENTITY + ("diagnostics",) + _IDENTITY)
+        owner._check_ticket(ticket)
+        if (measurement.identity != state.first.identity or measurement.started <= state.last
+                or owner._sas_acquisition is not state or owner.evidence_scope != state.scope):
+            raise PermissionError("stale or changed SAS diagnostic attachment")
+        state.last = measurement.ended
+        reply, = measurement.counters
+        point = replace(point, raw_id=measurement.fingerprint)
+        sample = Snapshot(point, state.route.unit, reply.payload if reply.clean else b"",
+                          reply.sense or None, quiescent is True and reply.clean)
+        state.snapshot = ticket, sample
+        return sample, measurement
 
     def collect(self, ticket, read):
         """Reserve one collection before the first command, even on error."""

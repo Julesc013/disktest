@@ -287,7 +287,11 @@ class _Order:
                 sample = capture(self.drive, read, observe_spare=self._spare(ticket.sequence))
                 if sample.identity != self.owner.initial.identity:
                     raise PermissionError("different drive during path investigation")
-                _, valid, vector = disk_health(s.scsi_counters, sample.pages, self.drive.target.media, sample.spare_value())
+                reading, valid, vector = disk_health(s.scsi_counters, sample.pages, self.drive.target.media,
+                                                     sample.spare_value())
+                # A controller event can explain a path count only. Use the
+                # same adverse-reading rule as other interim health batches.
+                s._early_wear(reading)
                 if valid and sample.complete and s.scsi_counters == vector:
                     result = "ok"
                 elif not valid or s.scsi_counters != vector:

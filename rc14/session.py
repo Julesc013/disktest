@@ -5,9 +5,9 @@ from dataclasses import dataclass, replace
 import hashlib
 from typing import Optional
 
-from .assessment import CounterTrend, assess_remap, evaluate, repeated_failure, RemapIncident
+from .assessment import ComparisonTrial, CounterTrend, assess_remap, evaluate, repeated_failure, RemapIncident
 from .controls import Actor, Command, ControlRequest, ControlStatus, Effect, EffectReceipt, ReopenPreview
-from .model import Action, Health, Report, SelfTestOutcome, SelfTestReceipt
+from .model import Action, Content, Health, Report, SelfTestOutcome, SelfTestReceipt
 from .procedure import EXTENDED_SELF_TEST, HEALTH, MUTATIONS
 from .surface import Surface
 from .records import CounterLink, Intent, Resolution, Review, Settlement, charge, partial_prefix, principal_change
@@ -65,6 +65,7 @@ class Session:
         self.surface = Surface(plan)
         self.principal_blocks = 0
         self.content_generation = 1
+        self.comparison = ComparisonTrial()
         self.approval_revision = 0
         self.approved = False
         self.lost = False
@@ -124,22 +125,23 @@ class Session:
             raise PermissionError("need the current, unused preview")
         self.approved = True
         self.approval_revision += 1
+        self.comparison = ComparisonTrial()
         self.control_revision += 1
 
         self._review("approve", health=self.inspection)
 
-    def _review(self, method, result="ok", *, span=None, health=None, counter=None):
+    def _review(self, method, result="ok", *, span=None, health=None, counter=None, content=None):
         # Only the guarded path promises a settled decision transcript. The
         # in-memory examples and effect-store cut point tests stay independent.
         if (self.binding is None or self.active or self.possible or self.journal_failed
                 or self.effect_conflict):
             return
         if self.lost:
-            method, result, span, health, counter = "custody", "lost", None, None, None
+            method, result, span, health, counter, content = "custody", "lost", None, None, None, None
         row = Review(self.session_id, self.plan.scope_digest, self.approval_revision,
                      self.sequence, self.clock, method, result, span,
                      health if type(health) is Health else None,
-                     self.decision(), self.choose(self.clock), counter)
+                     self.decision(), self.choose(self.clock), counter, content)
         self._commit_review(row)
 
     def _commit_review(self, row):
@@ -416,6 +418,7 @@ class Session:
                 self.backoff.clear()
         self.plan = preview.plan
         self.approval_revision += 1
+        self.comparison = ComparisonTrial()
         self.surface.plan = preview.plan
         self._invalidate_post()
         self.skipped.discard(preview.method)
@@ -805,6 +808,7 @@ class Session:
         self.return_preview = None
         self.approved = True
         self.approval_revision += 1
+        self.comparison = ComparisonTrial()
         self.control_revision += 1
         self._review("approve-return")
 
@@ -1103,6 +1107,7 @@ class Session:
                                                            "stability", EXTENDED_SELF_TEST):
             self._invalidate_post()
         if action.method in MUTATIONS:
+            self.comparison = ComparisonTrial()
             self.proofs.pop("verify", None)
             if action.method == "write":
                 self.proofs.pop("wear", None)
@@ -1231,6 +1236,18 @@ class Session:
                 and ticket.action.method not in MUTATIONS and ticket.action.method not in HEALTH
                 and self.plan.target.matches(report.target) and report.result != "lost"):
             report = Report(report.target, "stale")
+        if report.content is not None:
+            checking = ticket.action.method in ("compare", "readback", "stability")
+            data = report.content
+            if (type(data) is not Content or report.captured_for is not ticket
+                    or not data.valid(checking) or report.hole is not None
+                    or report.health is not None or report.counters is not None
+                    or (not checking and ticket.action.method not in ("write", "pattern", "zero"))
+                    or report.result not in ("ok", "mismatch")
+                    or (not checking and report.result != "ok")):
+                report = Report(report.target, "lost" if report.result == "lost" else "unknown")
+            elif checking and data.actual != data.expected:
+                report = replace(report, result="mismatch")
         self.counter_link = None
         self._settle(ticket, report, now)
         if self.active is None:
@@ -1240,7 +1257,7 @@ class Session:
             if ticket.action.method == EXTENDED_SELF_TEST and self.self_test_receipt is not None:
                 result = self.self_test_receipt.outcome.value
             self._review(ticket.action.method, result, span=ticket.action.span, health=report.health,
-                         counter=self.counter_link)
+                         counter=self.counter_link, content=report.content)
 
     def _settle(self, ticket, report, now):
         self._check_time(now)
@@ -1334,9 +1351,18 @@ class Session:
                 self._retain("unconfirmed-medium", report)
             self.probe = Action("localise", "verify the reported fault extent", report.hole)
             report = replace(report, result="fault")
+        if report.content is not None and method in ("compare", "readback", "stability"):
+            disputed = self.concerns.get("comparison")
+            cause = self.comparison.compare(ticket, report.content, disputed)
+            if cause == "checker-disproved" and report.result == "ok":
+                self.resolutions["comparison"] = disputed, self.comparison, ticket, report
+                del self.concerns["comparison"]
+            elif cause == "confirmed-content-loss":
+                self.attribution.setdefault(cause, (disputed, self.comparison, ticket, report))
+                self.failures.setdefault(cause, ticket.sequence)
         if report.result == "mismatch" and method in ("compare", "readback", "stability"):
             self._retain("comparison", report)
-            if method == "compare" and self.plan.surface == "zero":
+            if method == "compare" and self.plan.surface == "zero" and report.content is None:
                 # The settled failed sample remains adverse. Allow the approved
                 # whole zero to run instead of re-reading the same bytes forever.
                 del self.surface.samples[action.span]
@@ -1371,6 +1397,10 @@ class Session:
             self._defer(action, now)
         else:
             self.backoff.pop(self._key(action), None)
+        if method == "flush":
+            self.comparison.persisted(ticket)
+        elif method in ("write", "pattern", "zero") and report.content is not None:
+            self.comparison.written(ticket, report.content)
         if method in (self.plan.surface, "write", "compare", "flush", "stability", "readback"):
             self.surface.accept(action, report, now)
             if self.plan.readback and not self.surface.readback:

@@ -19,7 +19,7 @@ from typing import Optional, Tuple, Union
 import zlib
 
 from .assessment import evaluate
-from .model import Action, Decision, Health
+from .model import Action, Content, Decision, Health
 from .records import CounterLink, Intent, Preview, Resolution, Review, Settlement, partial_prefix, principal_change
 
 
@@ -118,6 +118,9 @@ class _History:
                 or (row.health is not None and type(row.health) is not Health)
                 or (row.counter is not None and (type(row.counter) is not CounterLink
                      or not row.counter.matches(row.health, row.clock)))
+                or (row.content is not None and (type(row.content) is not Content
+                    or row.method not in ("write", "zero", "pattern", "compare", "readback", "stability")
+                    or not row.content.valid(row.method in ("compare", "readback", "stability"))))
                 or type(row.decision) is not Decision or type(row.next_action) is not Action
                 or not _token(row.next_action.method, 48)
                 or (row.next_action.span is not None and not _interval(row.next_action.span))
@@ -255,6 +258,8 @@ def _record(payload):
             if source["span"] is not None:
                 source["span"] = tuple(source["span"])
         health = value["health"]
+        if value.get("content") is not None:
+            value["content"] = Content(**value["content"])
         if value.get("counter") is not None:
             value["counter"] = CounterLink(**value["counter"])
         return Review(**dict(value, next_action=Action(**action), decision=Decision(**decision),

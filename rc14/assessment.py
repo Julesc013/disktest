@@ -316,3 +316,43 @@ class CounterTrend:
         self.last = self.recovered = series[-1]
         self.seen.update(item.capture.raw_id for item in series)
         return True
+
+
+class ComparisonTrial:
+    """Bounded chain for one exact write, its barrier and two independent reads."""
+    def __init__(self):
+        self.write = None
+        self.barrier = None
+        self.first = None
+
+    def written(self, ticket, content):
+        self.write = ticket, content
+
+    def persisted(self, ticket):
+        if self.write and self.write[0].action.span == ticket.action.span:
+            self.barrier = ticket
+
+    def compare(self, ticket, content, disputed):
+        if (self.barrier is None or self.barrier.action.span != ticket.action.span
+                or ticket.sequence <= self.barrier.sequence):
+            return None
+        if self.first is None:
+            if not disputed and content.expected != content.actual:
+                self.first = ticket, content
+            return None
+        original, first = self.first
+        if (not disputed or original.sequence != disputed.first_ticket
+                or disputed.first_ticket != disputed.latest_ticket or disputed.count != 1
+                or original.action.method != ticket.action.method
+                or ticket.sequence <= original.sequence or not content.path_checked
+                or content.reader == first.reader or content.verifier == first.verifier):
+            return None
+        written = self.write[1].actual
+        if written != content.expected or first.actual != content.actual:
+            return None
+        if (first.expected != written and content.actual == written and not content.target_fault
+                and not first.target_fault):
+            return "checker-disproved"
+        if first.expected == written and written != content.actual and content.target_fault:
+            return "confirmed-content-loss"
+        return None

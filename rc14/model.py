@@ -1,6 +1,7 @@
 """Facts at the boundary of a single session. All spans are half-open LBAs."""
 from dataclasses import dataclass
 from enum import Enum
+import re
 from typing import TYPE_CHECKING, Optional, Tuple
 
 if TYPE_CHECKING:
@@ -111,6 +112,29 @@ class SelfTestReceipt:
 
 
 @dataclass(frozen=True)
+class Content:
+    """Exact transfer digests. The issuing ticket binds method, span and approval."""
+    actual: str
+    reader: str
+    expected: Optional[str] = None
+    verifier: Optional[str] = None
+    path_checked: bool = False
+    target_fault: bool = False
+
+    def valid(self, comparison):
+        def label(value):
+            return type(value) is str and bool(re.fullmatch(r"[A-Za-z0-9_.-]{1,32}", value))
+        def digest(value):
+            return type(value) is str and bool(re.fullmatch("[0-9a-f]{64}", value))
+        if (not digest(self.actual) or not label(self.reader) or type(self.path_checked) is not bool
+                or type(self.target_fault) is not bool):
+            return False
+        if comparison:
+            return digest(self.expected) and label(self.verifier)
+        return self.expected is self.verifier is None and not self.path_checked and not self.target_fault
+
+
+@dataclass(frozen=True)
 class Report:
     """A settled observation. A progress report is never a receipt."""
     target: Optional[Target]
@@ -124,6 +148,7 @@ class Report:
     # Non-empty only for a provider-confirmed unsubmitted residue.
     unsubmitted: Optional[str] = None
     counters: Optional["CounterSample"] = None
+    content: Optional[Content] = None
 
 
 @dataclass(frozen=True)

@@ -2,7 +2,7 @@
 from dataclasses import dataclass
 from typing import Optional, Tuple
 
-from .model import Action, Decision, Health
+from .model import Action, Content, Decision, Health
 
 _Interval = Tuple[int, int]
 
@@ -106,6 +106,7 @@ class Review:
     decision: Decision
     next_action: Action
     counter: Optional[CounterLink] = None
+    content: Optional[Content] = None
 
 
 @dataclass(frozen=True)

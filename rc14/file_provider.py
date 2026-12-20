@@ -4,7 +4,7 @@ import hashlib
 import struct
 
 from .disposable import BindingChanged, _DisposableFile
-from .model import Report
+from .model import Content, Report
 
 _MAX_CHUNK = 1 << 20
 
@@ -36,19 +36,18 @@ class Pattern:
         return b"".join(hashlib.shake_256(prefix + struct.pack(">Q", i)).digest(self.logical)
                         for i in range(first, first+count))
 
+    def reference(self, first, count):
+        """Construct the checker's bytes without using the producer's packing."""
+        self._check(first, count)
+        seed = b"DiskTest/verify/v1\0" + self.nonce + hashlib.sha256(self.identity.encode()).digest()
+        seed += self.number.to_bytes(8, "big") + self.logical.to_bytes(4, "big")
+        return b"".join(hashlib.shake_256(seed + block.to_bytes(8, "big")).digest(self.logical)
+                        for block in range(first, first+count))
+
     def matches(self, first, payload):
         if type(payload) is not bytes or not payload or len(payload) % self.logical:
             return False
-        self._check(first, len(payload)//self.logical)
-        # Derive the expected address independently of the producer's packing.
-        seed = b"DiskTest/verify/v1\0" + self.nonce + hashlib.sha256(self.identity.encode()).digest()
-        seed += self.number.to_bytes(8, "big") + self.logical.to_bytes(4, "big")
-        for offset in range(0, len(payload), self.logical):
-            block = first + offset // self.logical
-            expected = hashlib.shake_256(seed + block.to_bytes(8, "big")).digest(self.logical)
-            if payload[offset:offset+self.logical] != expected:
-                return False
-        return True
+        return self.reference(first, len(payload)//self.logical) == payload
 
 
 class FileWorker:
@@ -82,6 +81,8 @@ class FileWorker:
         s.claim_worker(ticket)
         lo, hi = ticket.action.span
         unit = target.logical
+        actual, expected = hashlib.sha256(), hashlib.sha256()
+        matched = True
         try:
             if method == "flush":
                 self.storage.barrier()
@@ -103,6 +104,7 @@ class FileWorker:
                             data = bytes([0xA5 if method == "write" else 0]) * length
                         if self.storage.write(offset, data).span != (offset, offset+length):
                             return Report(target, "unknown")
+                        actual.update(data)
                     else:
                         data = self.storage.read(offset, length)
                         if type(data) is not bytes or len(data) != length:
@@ -110,13 +112,19 @@ class FileWorker:
                         if method == "read":
                             continue
                         if method == "readback" and s.plan.surface == "pattern":
-                            matches = self.pattern.matches(first, data)
+                            reference = self.pattern.reference(first, count)
                         else:
-                            matches = data == bytes([0 if method == "readback" else 0xA5]) * length
-                        if not matches:
-                            return Report(target, "mismatch")
+                            reference = bytes([0 if method == "readback" else 0xA5]) * length
+                        matched = matched and data == reference
+                        expected.update(reference)
+                        actual.update(data)
         except BindingChanged:
             return Report(None, "lost")
         except OSError:
             return Report(target, "unknown")
-        return Report(target, "ok", captured_for=ticket)
+        content = None
+        if method in ("write", "pattern", "zero"):
+            content = Content(actual.hexdigest(), "file-writer")
+        elif method in ("compare", "stability", "readback"):
+            content = Content(actual.hexdigest(), "file-reader", expected.hexdigest(), "file-checker")
+        return Report(target, "ok" if matched else "mismatch", captured_for=ticket, content=content)

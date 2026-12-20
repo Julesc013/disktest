@@ -251,3 +251,45 @@ def export_prefix(directory, witness, stream):
                     raise OSError("short report write")
                 block = block[count:]
         stream.flush()
+
+
+def verify_saved_report(directory, source):
+    """Compare a separately retained binary input stream with a closed journal.
+
+    This checks consistency. It cannot establish the authenticity of two
+    jointly replaced copies, resume work or recreate an execution privilege.
+    """
+    import re
+    from .evidence import PrefixWitness, _scan
+    header = [source.readline(256) for _ in range(4)]
+    extent = re.fullmatch(rb"Acknowledged frames  ([1-9][0-9]{0,15})  Journal bytes  ([1-9][0-9]{0,15})\n", header[2])
+    digest = re.fullmatch(rb"Journal SHA-256  ([a-f0-9]{64})\n", header[3])
+    if not extent or not digest:
+        raise ValueError("missing independent report witness")
+    witness = PrefixWitness(int(extent[1]), int(extent[2]), digest[1].decode("ascii"))
+
+    def closed():
+        state = _scan(directory, witness, False, exact=True)
+        if (not state.verified or state.problem or not state.history.review
+                or state.history.review.method != "exit" or state.history.outstanding
+                or state.history.unresolved or state.history.conflict):
+            raise ValueError("journal does not match one closed session")
+
+    class Compare:
+        prefix = b"".join(header)
+
+        def write(self, text):
+            data = text.encode("utf-8")
+            prior = self.prefix[:len(data)]
+            self.prefix = self.prefix[len(prior):]
+            if prior + source.read(len(data)-len(prior)) != data:
+                raise ValueError("saved report differs from verified evidence")
+            return len(text)
+
+        def flush(self):
+            if self.prefix or source.read(1):
+                raise ValueError("unexpected report suffix")
+
+    closed()
+    export_prefix(directory, witness, Compare())
+    closed()

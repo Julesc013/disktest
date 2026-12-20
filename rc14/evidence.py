@@ -636,7 +636,7 @@ def _open_segment(root_fd, index):
         raise
 
 
-def _scan(directory, witness, collect, copy=None):
+def _scan(directory, witness, collect, copy=None, *, exact=False):
     digest = hashlib.sha256()
     history = _History()
     confirmed = history if witness == PrefixWitness(0, 0, digest.hexdigest()) else None
@@ -644,6 +644,8 @@ def _scan(directory, witness, collect, copy=None):
     sequence = offset = 0
 
     def finish(problem=None):
+        if exact and witness and not problem and (offset != witness.end or sequence != witness.sequence):
+            problem = "unexpected data outside the witnessed session"
         synced = tuple(records[:witness.sequence]) if confirmed and collect else ()
         return Replay(tuple(records), synced, confirmed is not None,
                       (problem, offset) if problem else None, confirmed)

@@ -211,12 +211,24 @@ def run(ui, file, interactive, trial=None):
         display.finish()
 
 
-def exercise(scripted, report_to=None, *, fixture="hdd", short_test=False, tail_sample=False):
+def exercise(scripted, report_to=None, *, fixture="hdd", short_test=False, tail_sample=False, keep=None):
     say("OFFLINE   DiskTest 0.9 RC14   Disposable file only")
-    say("Fictional identity, health, topology and firmware. All rehearsal files expire at exit.")
+    say("Fictional identity, health, topology and firmware. " +
+        ("Retaining only the requested evidence." if keep else "All rehearsal files expire at exit."))
     with ExitStack() as stack:
         folder = stack.enter_context(TemporaryDirectory())
-        journal = stack.enter_context(new_journal(folder, segments=4))
+        records = folder
+        if keep is not None:
+            if not scripted or report_to is None:
+                raise ValueError("retention needs an independent scripted report")
+            records = Path(keep).absolute()
+            records.mkdir(mode=0o700)
+            parent = os.open(records.parent, os.O_RDONLY | os.O_DIRECTORY)
+            try:
+                os.fsync(parent)
+            finally:
+                os.close(parent)
+        journal = stack.enter_context(new_journal(records, segments=4))
         defaults = load(folder)
         session_id = secrets.token_hex(16)
         target = replace(HDD, identity="SAS-A", instance=4, extended_self_test_supported=True,
@@ -280,7 +292,7 @@ def exercise(scripted, report_to=None, *, fixture="hdd", short_test=False, tail_
                         say("Change refused  " + str(exc))
         run(ui, file, not scripted, trial)
         s = ui.session
-        state = replay(folder, s.journal_witness, collect=False)
+        state = replay(records, s.journal_witness, collect=False)
         if not state.verified or state.problem or state.history.review.decision != s.decision():
             raise RuntimeError("inconsistent private review")
         if not scripted:
@@ -292,28 +304,43 @@ def exercise(scripted, report_to=None, *, fixture="hdd", short_test=False, tail_
                     if retry(s, command):
                         run(ui, file, True, trial)
                 elif command == "report":
-                    export_prefix(folder, s.journal_witness, sys.stdout)
+                    export_prefix(records, s.journal_witness, sys.stdout)
                 else:
                     show_panel(s, s.clock)
         if not control(s, Command.EXIT):
             raise RuntimeError("session not ready to exit")
         if report_to is not None:
-            export_prefix(folder, s.journal_witness, report_to)
+            export_prefix(records, s.journal_witness, report_to)
         say("Rehearsal closed")
         return 0 if s.decision().grade == "PASS" else 3
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--fixture", choices=("hdd", "hpe-ssd"), default="hdd",
+    parser.add_argument("--fixture", choices=("hdd", "hpe-ssd"),
                         help="Use the ordinary HDD or a synthetic SAS SSD with scratch metadata")
     parser.add_argument("--scripted", choices=STEPS, help="Use a complete fictional order with the selected workload")
     parser.add_argument("--short-test", action="store_true", help="Add a separate synthetic short test")
     parser.add_argument("--tail-sample", action="store_true", help="Request a funded opposite-end comparison")
+    parser.add_argument("--keep-evidence", metavar="NEW_DIRECTORY",
+                        help="Keep this scripted trial's private journal for independent report comparison")
+    parser.add_argument("--verify-report", metavar="DIRECTORY",
+                        help="Read a saved report on stdin and compare it with a closed journal only")
     parser.add_argument("--report", action="store_true", help="Emit only the witnessed plain-text report on stdout")
     try:
         options = parser.parse_args()
         choice = options.scripted
+        if options.verify_report is not None:
+            if (choice or options.keep_evidence is not None or options.short_test or options.tail_sample
+                    or options.report or options.fixture is not None):
+                parser.error("verification accepts no execution options")
+            from ..operator_io import verify_saved_report
+            verify_saved_report(options.verify_report, sys.stdin.buffer)
+            print("Saved report matches the closed offline journal.")
+            sys.exit(0)
+        options.fixture = options.fixture or "hdd"
+        if options.keep_evidence is not None and not options.report:
+            parser.error("--keep-evidence requires --scripted and --report")
         if options.report and not choice:
             parser.error("--report requires --scripted")
         if choice:
@@ -324,7 +351,8 @@ if __name__ == "__main__":
                     destination.encoding = "utf-8"
                 with redirect_stdout(StringIO() if options.report else destination):
                     code = exercise(choice, report_to=destination if options.report else None,
-                                    fixture=options.fixture, short_test=options.short_test, tail_sample=options.tail_sample)
+                                    fixture=options.fixture, short_test=options.short_test,
+                                    tail_sample=options.tail_sample, keep=options.keep_evidence)
                 if destination.stalled or (destination.lost and options.report):
                     warning = ScriptedOutput(sys.stderr)
                     resources.callback(warning.close)

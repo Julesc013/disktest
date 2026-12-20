@@ -95,3 +95,16 @@ class RC11Delivery(unittest.TestCase):
             saved_settings.recovery_settings_semantics(old, new)
         with self.assertRaises(ValueError):
             lanes.workshop_predecessor("0.9.0-rc.15")
+
+    def test_ci_selects_the_same_reviewed_predecessor_paths_as_public_readback(self):
+        import verify_published_release as verification
+        text = (ROOT / ".github/workflows/ci.yml").read_text(encoding="utf-8")
+        selection = text.split('mkdir -p "$RUNNER_TEMP/workshop-install-source"', 1)[1].split(
+            'git archive "v$previous"', 1)[0]
+        for number in range(7, 14):
+            previous = "0.9.0-rc.%s" % number
+            with self.subTest(previous=previous):
+                chosen = subprocess.check_output(
+                    ["bash", "-eu", "-c", selection + 'printf "%s\\n" "${paths[@]}"'],
+                    env={"previous": previous}, cwd=ROOT, text=True)
+                self.assertEqual(tuple(chosen.splitlines()), verification.predecessor_runtime(previous))

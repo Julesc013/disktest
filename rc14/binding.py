@@ -24,6 +24,13 @@ from .topology import DeviceNumber, Edge, Topology, _devnum, admit, physical_key
 from .scratch import Reservation, matches
 
 
+class DirectOwner:
+    """Require provider-specific admission and receipts on direct byte routes."""
+
+    def validate_session(self, session):
+        raise PermissionError("no registered effect provider")
+
+
 class ObservationOnly:
     """A descriptor observer cannot become an executor by editing a summary."""
 
@@ -85,6 +92,8 @@ class _Guard:
                 raise ValueError("this lease already belongs to a different session")
             if self.closed or self.owner != os.getpid():
                 raise PermissionError("inactive lease")
+            if isinstance(self.opened.handle, DirectOwner):
+                self.opened.handle.validate_session(session)
             self._session = session
 
     def inherited(self):
@@ -101,11 +110,12 @@ class _Guard:
         return report
 
     def check_report(self, ticket, report):
-        if type(self.opened.handle) is not _DisposableFile:
+        direct = isinstance(self.opened.handle, DirectOwner)
+        if not direct and type(self.opened.handle) is not _DisposableFile:
             return
         method = ticket.action.method
         spec = METHODS[method]
-        if spec.unit != "blocks" and spec.effect != "layout" and method != "verify":
+        if not direct and spec.unit != "blocks" and spec.effect != "layout" and method != "verify":
             return  # Health, firmware and inventory are fixture observations.
         if self._claimed is ticket and self._observed is report:
             return
@@ -115,7 +125,7 @@ class _Guard:
         raise PermissionError("file outcome differs from the issuing worker")
 
     def check_effect(self, ticket, effect):
-        if (type(self.opened.handle) is not _DisposableFile
+        if ((type(self.opened.handle) is not _DisposableFile and not isinstance(self.opened.handle, DirectOwner))
                 or METHODS[ticket.action.method].effect != "write"):
             return
         if self._claimed is not ticket:

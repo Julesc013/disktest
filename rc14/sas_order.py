@@ -1,0 +1,216 @@
+"""SAS order integration. There are no enabled production station profiles.
+
+A site exclusion owner must cover the host, controller and other initiators
+throughout the order. A selected row, an inspection or a settings file cannot
+supply that authority. All tests substitute a private file at the open boundary.
+"""
+from contextlib import contextmanager
+from dataclasses import dataclass
+import fcntl
+import os
+from pathlib import Path
+from secrets import token_hex
+
+from . import direct_io, linux_view, sas_wire
+from .assessment import Capture
+from .binding import DirectOwner
+from .discovery import Profile, candidate
+from .disposable import BindingChanged
+from .evidence import new_journal
+from .intake import Intake
+from .linux_owner import _Custody, _hold, _open_node
+from .model import LayoutObservation, LayoutState, Report
+from .policy import _read
+from .procedure import HEALTH
+from .sas_capture import HealthStream, capture
+from .sas_record import new_record
+
+
+@dataclass(frozen=True)
+class Station:
+    profile: Profile
+    rules: str
+    checkpoint: int
+    segments: int
+    exclusion: object
+
+    def check(self, drive):
+        p = self.profile
+        p.validate()
+        rules, _ = _read(self.rules)
+        hdd = rules["profiles"]["hdd"]
+        if (not any(self is item for item in STATIONS) or rules["revision"] != p.policy
+                or "write_limit_blocks" not in hdd
+                or type(self.checkpoint) is not int or not 0 < self.checkpoint <= 1 << 30
+                or self.checkpoint % p.logical or type(self.segments) is not int
+                or not 1 <= self.segments <= 256):
+            raise PermissionError("need complete and exact station limits")
+        self.exclusion.check(drive)
+
+
+STATIONS = ()
+
+
+def _open_direct(drive):
+    return _open_node(drive, os.O_RDWR | os.O_DIRECT)
+
+
+def _match(row, sysfs, stations):
+    drive = row.drive
+    node = (sysfs/"dev"/"block"/("%d:%d" % drive.device)).resolve(strict=True)
+    fresh, profile, ports = candidate(sysfs, node, drive.device, tuple(s.profile for s in stations))
+    if (drive != fresh or not drive.target.matches(fresh.target) or row.scope.dependants
+            or row.paths != (drive.path,)):
+        raise PermissionError("selection changed or the profile cannot handle this layout")
+    station, = [s for s in stations if s.profile is profile]
+    station.check(drive)
+    return station, ports
+
+
+class _Owned(_Custody, DirectOwner):
+    observation_only = False
+    access = os.O_RDWR
+    journal = recorder = approved_input = None
+
+    def __init__(self, station, ports, *args):
+        super().__init__(*args)
+        self.station, self.ports = station, ports
+
+    def _inventory(self):
+        station, ports = _match(self.row,self._sysfs,STATIONS)
+        if station is not self.station or ports != self.ports:
+            raise PermissionError("reviewed route changed")
+        return super()._inventory()
+
+    def _verify(self):
+        super()._verify()
+        self.station.check(self.row.drive)
+        if not fcntl.fcntl(self.disk_fd,fcntl.F_GETFL) & os.O_DIRECT:
+            raise PermissionError("lost aligned access")
+        if self.recorder:
+            self.recorder.check()
+
+    def check_descriptor(self):
+        drive = self.row.drive
+        t = drive.target
+        try:
+            self._verify()
+            current = linux_view.opened_disk(self.disk_fd,drive.path)
+            if current != linux_view.Opened(drive.device,t.instance,t.blocks*t.logical,t.logical,False):
+                raise PermissionError("changed opened drive")
+        except (OSError, ValueError) as exc:
+            self.revoke()
+            raise BindingChanged("direct descriptor lost") from exc
+
+    def validate_session(self, session):
+        p = self.station
+        if (self.approved_input is None or session.plan is not self.approved_input
+                or session.plan.order.long_step not in p.profile.workloads
+                or session.plan.source != p.rules or session.plan.transfer
+                or session.plan.received_layout is not LayoutState.BLANK
+                or session.plan.order.scratch or session.plan.order.discard
+                or session.transfer_blocks*p.profile.logical != p.checkpoint
+                or session.journal is not self.journal or session.session_id != self.recorder.session
+                or session.inspection != self.initial.inspection()):
+            raise PermissionError("unreviewed order, store, geometry or station policy")
+        self.journal.require_reservation(self._records)
+
+
+class _Order:
+    session = prepared = None
+
+    def __init__(self, owner):
+        self.owner = owner
+        self.drive = owner.row.drive
+        self.recorder = owner.recorder
+        owner.initial = capture(self.drive,self._read)
+        self._identity(owner.initial)
+        self.initial = owner.initial.inspection()
+        self.recorder.record(None, owner.initial.observations, owner.initial)
+        self.layout = direct_io.initial_layout(owner)
+        if self.layout.state is not LayoutState.BLANK:
+            raise PermissionError("unknown or existing layout needs a separate ownership review")
+
+    def _read(self,name):
+        return sas_wire.observe(self.owner,name,timeout_ms=15000)
+
+    def _identity(self,sample):
+        if (sample.identity.revision != self.owner.station.profile.revision
+                or sample.identity.ports != self.owner.ports):
+            raise PermissionError("firmware or port changed since selection")
+
+    def intake(self, *, long_step="auto", tail_sample=False):
+        owner = self.owner
+        if self.prepared is not None or long_step not in owner.station.profile.workloads:
+            raise PermissionError("order already prepared or workload unavailable")
+        ui = Intake(owner.station.rules,allow_writes=True,long_step=long_step,tail_sample=tail_sample,
+                    journal=owner.journal,session_id=self.recorder.session,binding=owner.binding,
+                    transfer_blocks=owner.station.checkpoint//self.drive.target.logical)
+        ui.answer(self.drive.target)
+        ui.answer(self.initial,layout=LayoutObservation(self.drive.target,self.layout.state))
+        self.prepared = ui
+        return ui
+
+    def start(self, ui, preview):
+        owner = self.owner
+        if (self.session is not None or ui is not self.prepared or preview is not ui.preview
+                or ui.prompt != "log-header-and-preview" or ui.binding is not owner.binding):
+            raise PermissionError("must start the current prepared order once")
+        owner.check()
+        # VPD files may still be cached. Verify the command replies before
+        # consuming approval, then acquire the normal fresh baseline ticket.
+        supplied = tuple(self._read(name) for name in ("inquiry","serial","identity","characteristics","capacity"))
+        if (not all(r.clean for r in supplied)
+                or sas_wire.identify(self.drive,tuple(r.payload for r in supplied)) != owner.initial.identity
+                or direct_io.initial_layout(owner) != self.layout):
+            raise PermissionError("drive or received layout changed during preview")
+        owner.approved_input = preview
+        try:
+            ui.start(preview)
+        finally:
+            owner.approved_input = None
+        s = self.session = ui.session
+        self.health = HealthStream(s,owner.initial,owner.address,"diskseq-%d"%self.drive.target.instance)
+        return s
+
+    def transfer(self,ticket,cancelled):
+        return direct_io.transfer(self.owner,self.session,ticket,cancelled)
+
+    def submit(self,ticket,now):
+        s = self.session
+        if ticket.action.method in HEALTH:
+            s.claim_worker(ticket)
+            attempts = []
+            def read(name):
+                value = self._read(name)
+                attempts.append(value)
+                return value
+            measurement = None
+            try:
+                measurement = self.health.collect(ticket,read)
+                point = Capture(s.plan.target,s.evidence_scope,ticket.sequence,measurement.fingerprint,now,now)
+                report = self.health.receive(ticket,measurement,point,now=now)
+            except (OSError, ValueError):
+                report = Report(None,"lost")
+            self.recorder.record(ticket,attempts,measurement,report)
+            s.settle(ticket,s.binding.witnessed(ticket,report),now)
+            return
+        with self.transfer(ticket,lambda:False) as job:
+            while not job.settled:
+                job.poll(now)
+
+
+@contextmanager
+def acquire(row, leases, records, *, proc=Path("/proc"), sysfs=Path("/sys")):
+    """Selection does not grant a single ticket. Intake and approval remain mandatory."""
+    if not STATIONS:
+        raise PermissionError("no approved SAS station")
+    station, ports = _match(row,sysfs,STATIONS)
+    def factory(*args):
+        return _Owned(station,ports,*args)
+    with _hold(row,leases,records,proc,sysfs,_open_direct,factory) as owner:
+        with new_journal(records,segments=station.segments,reserve=True) as journal, \
+                new_record(records,token_hex(16)) as recorder:
+            owner.journal, owner.recorder = journal, recorder
+            journal.require_reservation(records)
+            yield _Order(owner)

@@ -78,7 +78,8 @@ def observe(owner, name, *, timeout_ms):
     """One data-in request. Short transfers retain the actual body length."""
     if type(name) is not str or name not in COMMANDS or type(timeout_ms) is not int or not 1 <= timeout_ms <= 60000:
         raise ValueError("unsupported inspection or timeout")
-    if (type(owner) is not _Inspection or sys.platform != "linux"
+    from .sas_order import _Owned
+    if (type(owner) not in (_Inspection, _Owned) or sys.platform != "linux"
             or platform.machine() not in ("x86_64", "aarch64") or C.sizeof(_Header) != 88):
         raise PermissionError("requires the inspection owner and a supported Linux SG_IO layout")
     command, size = COMMANDS[name]

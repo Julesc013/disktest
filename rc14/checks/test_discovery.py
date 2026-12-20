@@ -1,6 +1,7 @@
 """A01/A04–A08. Drive discovery from independent sysfs and per-task views."""
 from contextlib import contextmanager
 from dataclasses import replace
+import os
 from unittest import TestCase
 
 from .test_linux_owner import station
@@ -32,6 +33,13 @@ def rig(*, logical=512, blocks=128):
             (disk/field).write_text(str(text)+"\n")
         opened.return_value = replace(opened.return_value, size=blocks*logical, logical=logical)
         image.write_bytes(bytes(blocks*logical))
+        # Substitute the block ioctls, but preserve the real name/open-fd
+        # relationship which the host observer checks before the ioctl.
+        def opened_file(fd, path):
+            if path != "/dev/sda" or not os.path.samestat(os.fstat(fd), image.stat()):
+                raise PermissionError("selected path differs from opened image")
+            return opened.return_value
+        opened.side_effect = opened_file
         profile = discovery.Profile("test-policy", "HPE", SELECTED.model, "E007", "mpt3sas", logical,
                                     logical, blocks, ("write","read","verify","auto"))
         picker = Picker()

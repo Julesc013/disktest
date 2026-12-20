@@ -123,6 +123,8 @@ def _visible(proc, forbidden, owned):
     if not any(ns == current for ns, _ in views):
         raise PermissionError("own namespace missing from visible inventory")
     views.sort()
+    # PIDs live only for one collection. A newly launched peer in the
+    # same namespace must still have every descriptor and mount checked.
     return (current, tuple(views)), (mounts,) + tuple(path for _, path in views)
 
 
@@ -181,14 +183,16 @@ class _Inspection(ObservationOnly):
     def _view(self):
         try:
             self._verify()
-            scope, inputs = self._inventory()
+            collection, inputs = self._inventory()
+            address, endpoints, (own, tasks) = collection
+            scope = address, endpoints, (own, frozenset(ns for ns, _ in tasks))
             if self._scope is not None and self._scope != scope:
                 raise PermissionError("visible namespace or endpoint changed")
             row = self.row
             snapshot = LinuxView(row.drive, self.disk_fd, self._folder, inputs,
                                  self._sysfs, self._proc/"swaps")()
             if (admit(snapshot.graph, row.drive.device) != row.scope
-                    or self._inventory()[0] != scope):
+                    or self._inventory() != (collection, inputs)):
                 raise PermissionError("selected inventory changed while acquiring the disk")
             self._verify()
             self._scope = scope

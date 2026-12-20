@@ -405,46 +405,50 @@ class _Journal:
         self._history = _History()
         self._reserved = False
         self._future = {}
+        self._sealed = {}
+        self._stamp = None
+
+    @staticmethod
+    def _snapshot(info):
+        return _identity(info), info.st_size, info.st_ctime_ns, info.st_mtime_ns
 
     def _reserve(self):
         _allocate(self._file_fd, self._limit)
+        self._stamp = self._snapshot(os.fstat(self._file_fd))
+        # Keep future extents anonymous. There is no staging pathname to
+        # replace or unlink. A crash drops unused files with their last fd.
+        # https://man7.org/linux/man-pages/man2/open.2.html (O_TMPFILE)
         for index in range(1, self._segments):
-            name = ".reserve-%04d" % index
-            fd = os.open(name, os.O_RDWR | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW | os.O_APPEND,
-                         0o600, dir_fd=self._dir_fd)
-            self._future[index] = name, fd
+            fd = os.open(".", os.O_RDWR | os.O_TMPFILE | os.O_APPEND, 0o600, dir_fd=self._dir_fd)
+            self._future[index] = fd, _identity(os.fstat(fd))
             _allocate(fd, self._limit)
         os.fsync(self._dir_fd)
         self._reserved = True
         self._check_allocations()
 
     def _reserved_file(self, index):
-        name, fd = self._future[index]
+        fd, expected = self._future[index]
         info = os.fstat(fd)
-        _check_file(info)
-        if (info.st_size or not os.path.samestat(
-                info, os.stat(name, dir_fd=self._dir_fd, follow_symlinks=False))):
-            raise PermissionError("reserved segment changed")
-        return name, fd
+        if (not _private(info, stat.S_ISREG, 0o600) or info.st_nlink or info.st_size
+                or _identity(info) != expected or info.st_blocks*512 < self._limit):
+            raise PermissionError("future segment changed or lost its reservation")
+        return fd
 
     def _release(self):
-        # Leave a foreign or changed file untouched, even during setup failure.
-        for index, (name, fd) in self._future.items():
-            try:
-                self._reserved_file(index)
-                os.unlink(name, dir_fd=self._dir_fd)
-            except OSError:
-                pass
-            finally:
-                os.close(fd)
+        for fd, _ in self._future.values():
+            os.close(fd)
 
     def _check_allocations(self):
-        if not self._reserved or len(self._future) != self._segments - self._index - 1:
+        if (not self._reserved or len(self._future) != self._segments - self._index - 1
+                or self._snapshot(os.fstat(self._file_fd)) != self._stamp):
             raise PermissionError("no complete private reservation")
         for index in self._future:
-            _, fd = self._reserved_file(index)
-            if os.fstat(fd).st_blocks*512 < self._limit:
-                raise PermissionError("future segment lost its reservation")
+            self._reserved_file(index)
+        for index, saved in self._sealed.items():
+            info = os.stat(_name(index), dir_fd=self._dir_fd, follow_symlinks=False)
+            _check_file(info)
+            if self._snapshot(info) != saved:
+                raise PermissionError("a previous journal segment changed")
 
     def require_reservation(self, directory):
         with self._lock:
@@ -544,18 +548,20 @@ class _Journal:
             if self._tail != witness:
                 raise JournalUncertain("private witness changed before dispatch")
             self._check_intent_tail(intent)
+            if self._reserved:
+                self._check_allocations()
 
     def _rotate(self):
         # The whole effect stays in one file. Sequence and digest span files.
         self._check(self._tail.end)
         if self._reserved:
             index = self._index + 1
-            name, new_fd = self._reserved_file(index)
-            # A link can never replace a colliding journal name. The
-            # original open description stays pinned through the change.
-            os.link(name, _name(index), src_dir_fd=self._dir_fd, dst_dir_fd=self._dir_fd,
-                    follow_symlinks=False)
-            os.unlink(name, dir_fd=self._dir_fd)
+            self._check_allocations()
+            new_fd = self._reserved_file(index)
+            os.link("/proc/thread-self/fd/%d" % new_fd, _name(index),
+                    dst_dir_fd=self._dir_fd, follow_symlinks=True)
+            self._sealed[self._index] = self._stamp
+            self._stamp = self._snapshot(os.fstat(new_fd))
             del self._future[index]
         else:
             new_fd = _create(self._dir_fd, self._index + 1)
@@ -603,6 +609,8 @@ class _Journal:
                 self._check(end)
             except OSError as exc:
                 raise JournalUncertain("Cannot confirm journal record %d" % sequence) from exc
+            if self._reserved:
+                self._stamp = self._snapshot(os.fstat(self._file_fd))
             self._hash.update(frame)
             self._tail = PrefixWitness(sequence, end, self._hash.hexdigest())
             self._history = next_history

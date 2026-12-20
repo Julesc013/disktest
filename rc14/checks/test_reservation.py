@@ -54,7 +54,7 @@ class Reservation(TestCase):
     def test_reserved_prefix_and_future_are_checked_again_at_dispatch(self):
         for loss in ("renamed", "rewritten", "future"):
             with self.subTest(loss=loss), TemporaryDirectory() as base:
-                with evidence.new_journal(base, limit=8192, segments=3, reserve=True) as store:
+                with evidence.new_journal(base, limit=8192, segments=4, reserve=True) as store:
                     for n in range(1, 17):
                         dispatch(store, n)
                     prefix = Path(base)/evidence.EVIDENCE_NAME
@@ -67,6 +67,7 @@ class Reservation(TestCase):
                         with prefix.open("r+b") as f:
                             f.write(b"different")
                     else:
+                        self.assertTrue(store._future)
                         for fd, _ in store._future.values():
                             os.ftruncate(fd, 128)
                     with self.assertRaises(OSError):
@@ -88,3 +89,25 @@ class Reservation(TestCase):
                 store.require_reservation(directory)
                 with self.assertRaises(PermissionError):
                     store.require_reservation(other)
+
+    def test_exit_immediately_after_link_leaves_no_extra_name_or_unusable_prefix(self):
+        with TemporaryDirectory() as base:
+            pid = os.fork()
+            if not pid:
+                try:
+                    link = os.link
+                    def interrupt(*args, **kwargs):
+                        link(*args, **kwargs)
+                        os._exit(0)
+                    with evidence.new_journal(base, limit=3650, segments=8, reserve=True) as store:
+                        dispatch(store, 1)
+                        with patch("os.link", side_effect=interrupt):
+                            dispatch(store, 2)
+                finally:
+                    os._exit(1)
+            self.assertEqual(os.waitpid(pid, 0)[1], 0)
+            self.assertEqual(len(list(Path(base).iterdir())), 2)
+            retained = evidence.replay(base)
+            self.assertIsNone(retained.problem)
+            self.assertEqual(len(retained.observed), 2)
+            self.assertEqual(retained.observed[-1].effect, "complete")

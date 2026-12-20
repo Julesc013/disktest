@@ -21,6 +21,7 @@ HEALTH = frozenset(("baseline", "health", "wear", "post", "monitor"))
 class Ticket:
     sequence: int
     action: Action
+    retry: bool = False
 
 
 @dataclass
@@ -617,10 +618,11 @@ class Session:
         self.backoff[key] = deferred(self.backoff.get(key), now,
                                      self.observation_slot if quiet else None, absent=absent)
 
-    def _refund_absence(self, action):
+    def _refund_absence(self, ticket):
+        action = ticket.action
         if action.method == "write":
             self.surface.write_budget += action.span[1] - action.span[0]
-        elif action.method in ("zero", "pattern") and action.span[0] in self.surface.deferred:
+        elif ticket.retry:
             self.surface.retry_budget += action.span[1] - action.span[0]
 
     def _mark_possible(self, ticket):
@@ -738,13 +740,16 @@ class Session:
         self._resolve_record(receipt, self.journal_intent)
         self.last_resolution = receipt, self.journal_intent
         self.journal_intent = None
+        if receipt.effect is Effect.ABSENT:
+            self._refund_absence(ticket)
         if not self.lost:
             if receipt.effect is Effect.ABSENT:
                 self._defer(ticket.action, self.clock, absent=True)
-                self._refund_absence(ticket.action)
             else:
                 self.backoff.pop(self._key(ticket.action), None)
             if receipt.effect is Effect.COMPLETE:
+                if ticket.action.method == "write":
+                    self.surface.invalidate_sample(ticket.action.span)
                 if ticket.action.method in (self.plan.surface, "write"):
                     self.surface.accept(ticket.action, Report(receipt.target, "ok"), self.clock)
                 self.proofs[ticket.action.method] = ticket.sequence
@@ -772,8 +777,14 @@ class Session:
     def recover_journal(self, replacement, records, live, now):
         """Continue an existing approval after reproducing its synced history."""
         self._check_time(now)
+        # A returned attachment can finish recording its witnessed outcome.
+        # It never acquires the former approval by replacing storage.
+        if self.lost:
+            bound = self.returned if self.actor_settled and self.unsynced_resolution else None
+        else:
+            bound = self.plan.target if self.approved else None
         if (self.journal is None or replacement is self.journal or not self.journal_failed
-                or not self.approved or self.lost or self.closed or not self.plan.target.matches(live)
+                or self.closed or bound is None or not bound.matches(live)
                 or (self.active is not None and self.unsynced_receipt is None)):
             raise PermissionError("journal recovery requires the original live session and target")
         witness = replacement.restore_prefix(records, self.journal_witness)
@@ -804,36 +815,45 @@ class Session:
         self.journal_intent = intent
         self.last_resolution = None
 
-    def _record_settlement(self, ticket, report):
-        if self.journal_intent is None:
+    def _classify(self, ticket, report):
+        """One interpretation for recording, reconciliation and live credit."""
+        action = ticket.action
+        if action.method not in MUTATIONS:
+            return None
+        if (type(report) is not Report or not self.plan.target.matches(report.target)
+                or type(report.result) is not str or report.self_test is not None
+                or (report.captured_for is not None and report.captured_for is not ticket)):
+            return Effect.UNKNOWN
+        if report.hole is None and report.unsubmitted is None:
+            if report.result == "ok":
+                return Effect.COMPLETE
+            if report.result == "busy" or (
+                    action.method == "label" and report.result == "unavailable-no-effect"):
+                return Effect.ABSENT
+        if (report.result == "fault" and action.method in ("zero", "pattern")
+                and type(report.unsubmitted) is str and report.unsubmitted.strip()
+                and self._valid_hole(action, report.hole)):
+            return Effect.PARTIAL if report.hole[0] > action.span[0] else Effect.ABSENT
+        return Effect.UNKNOWN
+
+    def _record_settlement(self, ticket, report, effect):
+        if self.journal is None or effect is None:
             return
         intent = self.journal_intent
-        effect, span = "unknown", None
-        if self.plan.target.matches(report.target):
-            if report.result == "ok" and report.hole is None:
-                effect, span = "complete", intent.span
-            elif self._absent(ticket.action, report):
-                effect = "absent"
-            elif (report.result == "fault" and ticket.action.method == self.plan.surface
-                  and self._valid_hole(ticket.action, report.hole)):
-                end = report.hole[0] * self.plan.target.logical
-                if end == intent.span[0]:
-                    effect = "absent"
-                else:
-                    effect, span = "partial", (intent.span[0], end)
+        if intent is None or intent.ticket != ticket.sequence or intent.method != ticket.action.method:
+            raise ValueError("outcome must belong to the dispatched intent")
+        span = None
+        if effect is Effect.COMPLETE:
+            span = intent.span
+        elif effect is Effect.PARTIAL:
+            span = intent.span[0], report.hole[0] * self.plan.target.logical
         try:
-            self.journal_witness = self.journal.settlement(Settlement(intent, effect, span))
+            self.journal_witness = self.journal.settlement(Settlement(intent, effect.value, span))
         except (OSError, ValueError):
             self.journal_failed = True
             raise
-        if effect != "unknown":
+        if effect is not Effect.UNKNOWN:
             self.journal_intent = None
-
-    @staticmethod
-    def _absent(action, report):
-        return report.hole is None and (
-            report.result == "busy" or
-            (action.method == "label" and report.result == "unavailable-no-effect"))
 
     def launch(self, action, live, now, *, limit=None):
         if action.method in CONTROLS or action != self.choose(now):
@@ -847,11 +867,12 @@ class Session:
                 raise ValueError("invalid surface checkpoint")
             start = action.span[0]
             action = replace(action, span=(start, start + limit))
-        ticket = Ticket(self.sequence + 1, action)
+        retry = action.method in ("zero", "pattern") and action.span[0] in self.surface.deferred
+        ticket = Ticket(self.sequence + 1, action, retry)
         self._record_intent(ticket)
         if action.method == "write":
             self.surface.write_budget -= action.span[1] - action.span[0]
-        if action.method in ("zero", "pattern") and action.span[0] in self.surface.deferred:
+        if ticket.retry:
             # Reserve at dispatch. An uncertain completion cannot refund a write.
             self.surface.retry_budget -= action.span[1] - action.span[0]
         self.clock = now
@@ -977,8 +998,9 @@ class Session:
                     or type(receipt.outcome) is not SelfTestOutcome):
                 # No native completion or other evidence of firmware quiescence.
                 return
+        effect = self._classify(ticket, report)
         try:
-            self._record_settlement(ticket, report)
+            self._record_settlement(ticket, report, effect)
         except (OSError, ValueError):
             self.unsynced_receipt = (ticket, report, now)
             raise
@@ -1010,7 +1032,12 @@ class Session:
             self._invalidate_post()
             self._defer(action, now)
             return
-        if report.result == "unavailable-no-effect" and self._absent(action, report):
+        if effect is Effect.UNKNOWN:
+            if report.result == "fault" and method in ("zero", "pattern"):
+                self._retain("unattributed-write", report)
+            self._mark_possible(ticket)
+            return
+        if report.result == "unavailable-no-effect" and effect is Effect.ABSENT:
             # Retire only a settled route with positive evidence of no effect.
             self.unavailable.add((method, action.route))
             return
@@ -1043,22 +1070,13 @@ class Session:
                 return
         fault = (report.result == "fault" and method == self.plan.surface
                  and self._valid_hole(action, report.hole))
-        if (fault and method in ("zero", "pattern") and self.stop is None
-                and not (type(report.unsubmitted) is str and report.unsubmitted.strip())):
-            self._retain("unattributed-write", report)
-        if action.method == "write" and report.result != "busy":
+        if method == "write" and effect is Effect.COMPLETE:
             self.surface.invalidate_sample(action.span)
-        if self._absent(action, report):
-            # The provider's settled busy receipt certifies that no write
-            # was submitted. Unknown or malformed receipts never refund.
-            self._refund_absence(action)
+        if effect is Effect.ABSENT and not fault:
+            # No submission. A proved cut is still a charged retry attempt.
+            self._refund_absence(ticket)
         if not fault and report.result != ("blank" if method == "verify" else "ok"):
-            # "busy" certifies no effect. Other unsuccessful mutations may
-            # have changed the entire intended region, even on an invalid reply.
-            if method in MUTATIONS and not self._absent(action, report):
-                self._mark_possible(ticket)
-            else:
-                self._defer(action, now)
+            self._defer(action, now)
             return
         if method in HEALTH:
             if not self._health(method, report.health):

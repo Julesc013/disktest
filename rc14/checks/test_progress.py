@@ -34,7 +34,8 @@ def two_gaps(target, left, right, permanent):
             for bad in (left, right):
                 if lo <= bad < hi and (bad in permanent or bad not in hit):
                     hit.add(bad)
-                    result = Report(target, "fault", hole=(bad, bad + 1))
+                    result = Report(target, "fault", hole=(bad, bad + 1),
+                                    unsubmitted="served-set" if a.method == "zero" else None)
                     hi = bad
                     break
             if served.intersection(range(lo, hi)):
@@ -85,7 +86,7 @@ class Progress(unittest.TestCase):
     def test_empty_prefix_is_no_write_but_out_of_scope_flush_still_fails(self):
         b = Bench(HDD)
         b.admit()
-        b.inject("zero", Report(HDD, "fault", hole=(4, 5)))
+        b.inject("zero", Report(HDD, "fault", hole=(4, 5), unsubmitted="prefix-only"))
         b.perform(Action("zero", "no prefix", (4, 5)))
         self.assertFalse(b.pending)
         b.perform(Action("zero", "real prefix", (4, 5)))

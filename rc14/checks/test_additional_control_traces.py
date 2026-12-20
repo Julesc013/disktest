@@ -56,7 +56,7 @@ class OperatorActor(ObservableActor):
             return self.worker_label(s.actor.value)
         if event == "settled-prefix-0:12":
             prefix = int(event.rsplit(":", 1)[1])
-            b.inject("zero", Report(HDD, "fault", hole=(prefix, HDD.blocks)))
+            b.inject("zero", Report(HDD, "fault", hole=(prefix, HDD.blocks), unsubmitted="prefix-only"))
             s.settle(self.principal, b.perform(self.principal.action), self.now)
             assert s.gaps() == ((prefix, HDD.blocks),) and s.decision().grade is None
             assert self.dispatch().action.method == "flush"

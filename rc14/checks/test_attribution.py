@@ -18,7 +18,7 @@ class Attribution(TestCase):
             b.admit()
             b.inject(method, report)
             for _ in range(22):
-                if b.step() == "review":
+                if b.session.choose(b.now).method == "reconcile" or b.step() == "review":
                     break
             self.assertIsNone(b.session.decision().grade)
             self.assertIn(reason, b.session.decision().missing)

@@ -50,7 +50,7 @@ class Progress(unittest.TestCase):
     def test_steady_fault_does_not_repeat_a_write_in_a_tight_loop(self):
         b = Bench()
         b.admit()
-        error = Report(HDD, "fault", hole=(0, 32))
+        error = Report(HDD, "fault", hole=(0, 32), unsubmitted="prefix-only")
         b.inject("zero", error, error)
         b.expect("baseline write flush compare zero read wait zero wait")
         self.assertIsNone(b.session.decision().grade)

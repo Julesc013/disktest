@@ -53,7 +53,7 @@ class Controls(unittest.TestCase):
         self.control(s, "end")
         self.assertFalse(s.control(ControlRequest(old.revision, old.ticket, Command.FINISH)))
         self.assertEqual(s.control_status().actor.value, "draining")
-        receipt = Report(HDD, "fault", hole=(12, 32))
+        receipt = Report(HDD, "fault", hole=(12, 32), unsubmitted="prefix-only")
         b.inject("zero", receipt)
         s.settle(ticket, b.perform(ticket.action), 0)
         step = s.choose(0)
@@ -273,7 +273,7 @@ class Controls(unittest.TestCase):
 
     def test_manual_end_persists_both_settled_ranges_without_crediting_the_hole(self):
         b = self.ready()
-        b.inject("zero", Report(HDD, "fault", hole=(4, 5)))
+        b.inject("zero", Report(HDD, "fault", hole=(4, 5), unsubmitted="prefix-only"))
         b.expect("zero zero")
         s = b.session
         self.control(s, "end")

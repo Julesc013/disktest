@@ -75,8 +75,8 @@ class LongStep(unittest.TestCase):
     def test_persistent_zero_shifts_to_observation_without_time_granting_more_writes(self):
         b = Bench()
         hole = (4, 5)
-        b.inject("zero", Report(HDD, "fault", hole=hole), "ok",
-                 *([Report(HDD, "fault", hole=hole)] * 1000))
+        b.inject("zero", Report(HDD, "fault", hole=hole, unsubmitted="prefix-only"), "ok",
+                 *([Report(HDD, "fault", hole=hole, unsubmitted="prefix-only")] * 1000))
         b.admit()
         for _ in range(2400):
             if b.now >= 50400:

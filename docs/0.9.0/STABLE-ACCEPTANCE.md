@@ -20,13 +20,15 @@ Unavailable classes may be explicitly outside the release envelope, with a reaso
 
 ### Current workshop policy for RC14
 
-Use [D01–D14](rc14/DECISIONS.md) and the [Long step contract](rc14/PROCEDURE.md#long-step-and-end-state). Ordinary HP/HPE follows the media type. Check the HDD Auto zero and SSD Auto read separately. A settled full zero does not require full host comparison on an ordinary Write order. Verify needs independent comparison of the complete known pattern. Check true preservation separately from a read with authorised destructive samples. Require independent configuration and destination proof. No inherited result.
+Use [D01–D17](rc14/DECISIONS.md) and the [Long step contract](rc14/PROCEDURE.md#long-step-and-end-state). Ordinary HP/HPE follows the media type. Check the HDD Auto zero and SSD Auto read separately. A settled full zero does not require full host comparison on an ordinary Write order. Verify needs independent comparison of the complete known pattern. Check true preservation separately from a read with authorised destructive samples. Challenge the [remap and wear rules](rc14/ADJUDICATION.md) and an explicitly eligible Extended SMART order with no implied host coverage. Require independent configuration and destination proof. No inherited result.
 
 An EMC, Sun or 3PAR order transfers without a local workload. Keep generic Dell distinct from the Dell EMC manufacturer name. Confirmed or suspected protected ownership remains a separate restriction. Test the exact candidate with no effect on protected devices. The earlier specialist local read, HOLD, FAST and other old outcome expectations are historical. Verify current PASS and FAIL justification, intake-only STOP, administrative end, open investigation and actual worker status separately.
 
 For prolonged jobs run [the concurrency comparisons](rc14/BENCH.md) and [A32](rc14/ACCEPTANCE.md) after verified prerelease publication with separate hardware authority. Include real 12-hour and 63-hour observations, isolated and concurrent cases, control latency, all incomplete jobs and actual interventions. Do not keep writing a completed order merely to fill a duration. Include a 12-job workload within the declared support envelope or disclose the untested capacity.
 
 ## 2. Required software work before stable
+
+Use the [release contract](../../CONTRIBUTING.md#adaptive-lsblk-release-contract) for a coordinated source freeze. Requalify shared changes against each product separately. A DiskTest acceptance record cannot sign off Adaptive LSBLK or initiate its publication.
 
 ### Historical data and installation
 

@@ -20,7 +20,8 @@ import zlib
 
 from .assessment import evaluate
 from .model import Action, Content, Decision, Health
-from .records import (CounterLink, Intent, Preview, Resolution, Review, ScratchScope, Settlement,
+from .procedure import METHODS
+from .records import (CounterLink, Intent, Preview, Resolution, Review, RevisedWork, ScratchScope, Settlement,
                       metadata_sizes, partial_prefix, principal_change)
 
 
@@ -109,6 +110,21 @@ class _History:
 
     def _review(self, row):
         previous = self.review or self.last
+        if row.method in ("reapprove", "approve-return"):
+            work = row.work
+            if (not previous or type(work) is not RevisedWork or row.revision != previous.revision + 1
+                    or not _positive(work.generation) or not _positive(work.attachment)
+                    or work.long_step not in ("auto", "write", "verify", "read", "smart")
+                    or type(work.required) is not tuple or not work.required
+                    or any(type(step) is not str or step not in METHODS for step in work.required)
+                    or len(set(work.required)) != len(work.required)
+                    or work.end_content not in ("pattern", "zero", "sampled", "deallocated")
+                    or any(type(n) is not int or n < 0 for n in
+                           (work.principal_bytes, work.sample_limit, work.retry_limit))
+                    or type(work.policy) is not str or not re.fullmatch("[0-9a-f]{64}", work.policy)):
+                raise ValueError("missing or invalid revised workload")
+        elif row.work is not None or (previous and row.revision != previous.revision):
+            raise ValueError("only a new approval can revise the workload")
         if row.method == "approve" and (previous is not None or self.preview is None
                 or row.revision != 1 or row.ticket != 0 or row.health != self.preview.health):
             raise ValueError("approval requires one unused matching preview")
@@ -249,6 +265,8 @@ def _body(record):
         value = {"kind": "preview", "value": asdict(record)}
     elif type(record) is Review:
         value = {"kind": "review", "value": asdict(record)}
+        if record.work is None:
+            del value["value"]["work"]
     elif type(record) is Resolution:
         value = {"kind": "resolution", "value": asdict(record)}
     else:
@@ -295,6 +313,11 @@ def _record(payload):
             if source["span"] is not None:
                 source["span"] = tuple(source["span"])
         health = value["health"]
+        if value.get("work") is not None:
+            work = value["work"]
+            if type(work["required"]) is not list:
+                raise ValueError("invalid revised requirements")
+            value["work"] = RevisedWork(**dict(work, required=tuple(work["required"])))
         if value.get("content") is not None:
             value["content"] = Content(**value["content"])
         if value.get("counter") is not None:

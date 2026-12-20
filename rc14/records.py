@@ -121,6 +121,27 @@ class CounterLink:
 
 
 @dataclass(frozen=True)
+class RevisedWork:
+    """The binding and immutable obligations in one new approval event."""
+    long_step: str
+    principal_bytes: int
+    required: Tuple[str, ...]
+    end_content: str
+    sample_limit: int
+    retry_limit: int
+    generation: int
+    attachment: int
+    policy: str
+
+    @classmethod
+    def from_plan(cls, plan, generation):
+        unit = plan.target.logical
+        return cls(plan.order.long_step, plan.procedure.principal_bytes, plan.procedure.required,
+                   plan.procedure.end_content, plan.write_limit_blocks*unit, plan.retry_write_blocks*unit,
+                   generation, plan.target.instance, plan.digest)
+
+
+@dataclass(frozen=True)
 class Review:
     """Read-only assessment for a settled transition. No live worker handle."""
 
@@ -137,6 +158,7 @@ class Review:
     next_action: Action
     counter: Optional[CounterLink] = None
     content: Optional[Content] = None
+    work: Optional[RevisedWork] = None
 
 
 @dataclass(frozen=True)

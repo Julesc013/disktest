@@ -63,6 +63,13 @@ def activity_file(directory, order, brand, model, serial, session):
         os.close(folder)
 
 
+def _workload(row):
+    yield "Discard  " + ("required" if "discard" in row.required else "off")
+    yield "Long step  %s  Principal transfer  %d bytes" % (row.long_step, row.principal_bytes)
+    yield "Required  " + ", ".join(row.required)
+    yield "Sample limit  %d bytes  Retry limit  %d bytes" % (row.sample_limit, row.retry_limit)
+
+
 def lines(row, level, sequence, *, header=True):
     """Render the same typed event for screen, file and private export."""
     detail = LEVELS.index(level)
@@ -75,10 +82,7 @@ def lines(row, level, sequence, *, header=True):
             yield "Session  %s  %s" % (row.session, row.build)
             yield "Initial layout  %s  Health  %s" % (row.layout, row.health)
         yield "Geometry  %d blocks of %d bytes  PI type %d" % (row.blocks, row.logical, row.pi)
-        yield "Discard  " + ("required" if "discard" in row.required else "off")
-        yield "Long step  %s  Principal transfer  %d bytes" % (row.long_step, row.principal_bytes)
-        yield "Required  " + ", ".join(row.required)
-        yield "Sample limit  %d bytes  Retry limit  %d bytes" % (row.sample_limit, row.retry_limit)
+        yield from _workload(row)
         if row.scratch is not None:
             yield "Scratch metadata  %d bytes for creation and removal" % row.scratch.limit
             yield "Reserved child  %d:%d" % row.scratch.child
@@ -89,6 +93,11 @@ def lines(row, level, sequence, *, header=True):
     elif type(row) is Review:
         if row.method in ("approve", "reapprove", "approve-return"):
             yield "Approved  revision %d" % row.revision
+            if row.work is not None:
+                yield from _workload(row.work)
+                yield "Final content  %s  Layout  blank" % row.work.end_content
+                yield "Content generation  %d  Attachment  %d" % (row.work.generation, row.work.attachment)
+                yield "Policy  %s" % row.work.policy
         elif detail >= 2 or row.method not in ("monitor", "path"):
             extent = " [%d, %d)" % row.span if row.span else ""
             yield "%s%s  %s" % (row.method, extent, row.result)

@@ -75,3 +75,20 @@ class RevisedReports(TestCase):
                 self.assertEqual(replay(other, s.journal_witness).history.review.decision, s.decision())
                 finish(s, worker)
                 self.assertEqual(s.decision().grade, "PASS")
+
+    def test_replay_rejects_repeated_or_unbound_revisions(self):
+        with exercise("write") as (s, worker, root, file):
+            finish(s, worker)
+            preview = revised(s)
+            previous = replay(root, s.journal_witness).history
+            s.approve_reopen(preview)
+            current = replay(root, s.journal_witness).history
+            row = current.review
+            self.assertEqual(previous.accept(row), current)
+            for bad in (replace(row, work=None), replace(row, revision=4),
+                        replace(row, method="post"), replace(row, work=replace(row.work, generation=True)),
+                        replace(row, work=replace(row.work, required=("zero", "zero")))):
+                with self.assertRaises(ValueError):
+                    previous.accept(bad)
+            with self.assertRaises(ValueError):
+                current.accept(row)

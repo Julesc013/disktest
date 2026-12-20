@@ -10,7 +10,7 @@ from .controls import Actor, Command, ControlRequest, ControlStatus, Effect, Eff
 from .model import Action, Content, Health, Report, SelfTestOutcome, SelfTestReceipt
 from .procedure import EXTENDED_SELF_TEST, HEALTH, MUTATIONS
 from .surface import Surface
-from .records import (CounterLink, Intent, Preview, Resolution, Review, Settlement, charge,
+from .records import (CounterLink, Intent, Preview, Resolution, Review, RevisedWork, Settlement, charge,
                       partial_prefix, principal_change)
 from .scheduling import deferred
 
@@ -152,10 +152,12 @@ class Session:
             return
         if self.lost:
             method, result, span, health, counter, content = "custody", "lost", None, None, None, None
+        work = (RevisedWork.from_plan(self.plan, self.content_generation)
+                if method in ("reapprove", "approve-return") else None)
         row = Review(self.session_id, self.plan.scope_digest, self.approval_revision,
                      self.sequence, self.clock, method, result, span,
                      health if type(health) is Health else None,
-                     self.decision(), self.choose(self.clock), counter, content)
+                     self.decision(), self.choose(self.clock), counter, content, work)
         self._commit_review(row)
 
     def _commit_review(self, row):

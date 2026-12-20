@@ -10,6 +10,12 @@ python3 -IB -m unittest discover -s rc14/checks -t . -v
 
 The [earlier design examples](../docs/0.9.0/rc14/ACCEPTANCE.md) remain independent. A01 compares an approved sample before the zero. A02 is the regression with a temporary label. It must reach an independent raw read once safe. A03 separately exercises an eight-block gap in a full zero and a one-block read incident at 11 TB. A04 loses the original permission and only monitors the returning drive. Both a mid-run change of identity and a missing write barrier must prevent PASS.
 
+## Try the disposable rehearsal
+
+From a Linux checkout run `python3 -IB rc14/checks/rehearse.py` for the guided terminal or `python3 -IB rc14/checks/rehearse.py --scripted verify` for one complete fictional order. The scripted choices are `auto`, `read`, `write`, `verify` and `smart`. The rehearsal accepts no target path. All payloads, preferences and records live in new private temporary directories and expire at exit. Health, firmware, layout and the inventory are injected. A simulated PASS has no hardware meaning.
+
+For a guided example select 1, enter a fictional six-digit order and its brand, choose a recording level, change the long step if desired and type `start` at the current preview. Ctrl+C opens a control panel between indivisible file units. Resume continues the current order. Finish or End preserves outstanding claims and enters review after safe settlement. Type `details` or `exit` at review. The installed launcher is unchanged.
+
 ## Reproducing the reviewed inputs
 
 See [the root work queue](../TODO.md), [recovery commands](../docs/0.9.0/rc14/HANDOFF.md) and [source-bound review](../docs/0.9.0/rc14/REVIEW.md). The dated counts below describe their respective inputs. Each claimed outcome needs its own independent evidence.

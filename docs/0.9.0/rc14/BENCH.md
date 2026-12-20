@@ -76,3 +76,33 @@ Run `python3 -IB docs/0.9.0/rc14/cases/compare_journals.py` as an ordinary Linux
 | SQLite on tmpfs with same interpreter | 245,760 | 10,000,272 | 0 | 28.02 ms |
 
 Elapsed time includes process startup, verification and exit. Linux accounted bytes came from the child process counters and cannot measure flash writes or unobserved power-loss behaviour. The workspace filesystem identifies itself as ext2/ext3 family through Linux statfs. The experiment does not identify the backing controller. The two filesystem environments also used different interpreters. Compare each pair on its own. The SQLite reference checks payload equality and sync settings. It does not implement the append prototype's external witnessed-prefix rejection, intent reservation or restoration. Use this measurement to prioritize the append prototype while comparing equivalent crash and long-history semantics.
+
+## Integrated file experiment
+
+20 December 2026 AEDT · [a3278f30](https://github.com/Julesc013/disktest/commit/a3278f3014c9c40d70a5d1256feb4b65b5459b88) · CPython 3.12.16 · `python3 -IB rc14/checks/measure_sessions.py`. Each process owned one new nine-block file, submitted one sample and used a shared cooperative lock directory. Targets alternated 512-byte Write and 4,096-byte Verify. Each worker challenged a duplicate owner, exercised pause and resume, checked the final bytes and reread its decision. One sample receipt was withheld until every sibling finished. In batches wider than one a different worker replaced a failed evidence store. The order column is process creation order. All 74 sessions passed.
+
+| Workers | Order | Peers before release | Batch ms | Sum of worker CPU ms | Largest sampled PSS KiB | Longest control pair µs | Final journal bytes |
+| ---: | --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| 1 | Forward | 0 | 201 | 6 | 22,637 | 294 | 11,891 |
+| 1 | Reverse | 0 | 249 | 7 | 22,618 | 308 | 11,891 |
+| 8 | Forward | 7 | 360 | 99 | 21,139 | 854 | 97,924 |
+| 8 | Reverse | 7 | 307 | 99 | 20,848 | 533 | 97,924 |
+| 12 | Forward | 11 | 441 | 116 | 20,654 | 468 | 146,888 |
+| 12 | Reverse | 11 | 389 | 120 | 20,673 | 479 | 146,888 |
+| 16 | Forward | 15 | 544 | 168 | 20,669 | 3,573 | 195,854 |
+| 16 | Reverse | 15 | 483 | 159 | 20,674 | 16,076 | 195,854 |
+
+Batch elapsed includes interpreter startup and exit. Per-worker CPU starts inside the worker. Setup means per batch ranged from 1.72 to 2.98 ms. The pause/resume measurement includes two panel renders. Peak process RSS was 26,940 KiB. PSS was sampled at the end of each worker. The 16-worker jobs issued 200 launches per batch. Logical writes totalled 898,978 bytes in each of those batches. The temporary filesystem reported zero backing writes. The 0.19–48.99 ms injected waits and tiny virtual drives cannot estimate sustained throughput, a physical controller deadline or overnight behaviour.
+
+### Storage comparison with common checks
+
+[1272a6d4](https://github.com/Julesc013/disktest/commit/1272a6d4a4ed0c467fa213e0aea57025314bd9e8) updates the [comparison](cases/compare_journals.py) to encode the same frames and check the same historical charge transitions on append and SQLite. Earlier rows above are historical. Each implementation reproduced the six acknowledged prefixes of two uncertain sample writes with later absence and completion. Both rejected missing, corrupt, unconfirmed and foreign evidence. Use the default temporary directory for tmpfs here and set `TMPDIR` to a new private workspace folder for the ext4 run. Each run used 32 shuffled batches across four widths. The following figures are medians of four 12-worker batches per backend and filesystem on CPython 3.12.16.
+
+| Backend | Filesystem | Final bytes | Logical writes | Kernel write bytes | Batch ms |
+| --- | --- | ---: | ---: | ---: | ---: |
+| Append | ext4 | 194,700 | 194,700 | 2,506,752 | 80.72 |
+| SQLite | ext4 | 344,064 | 10,098,576 | 14,598,144 | 443.32 |
+| Append | tmpfs | 194,700 | 194,700 | 0 | 20.46 |
+| SQLite | tmpfs | 344,064 | 10,098,576 | 0 | 26.67 |
+
+Keep segmented append as the offline implementation. This decision rests on the measured byte costs and equivalent prefix controls for this workload. The SQLite experiment uses separate transactions in DELETE mode with synchronous EXTRA. The experiment does not equate all database recovery guarantees, establish power-cut durability or settle production storage capacity. The retained 14 TB sizing example describes metadata only.

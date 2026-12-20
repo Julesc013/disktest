@@ -4,6 +4,8 @@ Published release assets and validation receipts identify the exact delivered so
 
 ## DiskTest 0.9 RC14 · unreleased
 
+- Added an offline operator rehearsal with a fictional drive, an editable order and workload, a live interruption panel, separate screen and recording levels, guarded previews and independent inspection of the final evidence.
+- The approved procedure names required proofs and permitted routes. Unknown or incompatible providers cannot supply a missing claim. A new historical check binds RC13 as a failed comparison input without enabling reuse of its settings or authority.
 - Guarded runs retain the latest settled assessment and next action. Missing final confirmation prevents PASS. The disposable-file provider checks independently generated Verify bytes and refuses repeated or paused tickets. Read fault localisation and an attributed rejection now require different evidence.
 - The offline engine rechecks the selected scope after recording an intent, protects the evidence volume across cooperating sessions and records ordered firmware diagnostics. An ambiguous write residue stays protected through stop and return. Reopening a plan checks the remaining sample and restoration allowance.
 - Large offline histories now span bounded segments. Inspection can verify the acknowledged prefix without retaining every frame. The scheduler looks up disputed samples directly and checks coverage without enumerating all gaps.

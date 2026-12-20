@@ -79,6 +79,10 @@ Use an isolated target model with one current identity, one possible actor, repo
 | A31 | Python floor, maintained series and preview, named Linux userspaces with missing or changed utilities | Record observed capabilities, explicit skips and refusal controls. No assumptions from distribution names. No extrapolation to booted kernels or other Unix ports. |
 | A32 | Named bench with authorised disposable drives, unexpected removal, actual controller and firmware behaviour and two technicians | Report target-specific evidence privately, effective policy, counts, observed overlap, disputed intervals and second opinion. No physical credit for simulation or containers. |
 
+## Historical expectations
+
+The [decision table](TRACEABILITY.csv) pairs each inherited family and RC13 case with its retained, corrected or retired expectation and an adverse example. Run `python3 -IB tools/check_rc14_lineage.py` from the repository root to check all historical source paths. Add `--csv` to inspect individual source ID, family, witness and current case paths. The old register remains the authority for original file, line and scope. A mapped path identifies a requirement. Only separate execution evidence can demonstrate it.
+
 ## Required evidence per increment
 
 - Use a fake monotonic clock and exact event ordering for long recovery loops. Include stale wakeups, duplicate reports, late completions and worker death. Check finite progress across all runnable choices and controlled sleeping otherwise.

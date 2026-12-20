@@ -1,11 +1,11 @@
 """Independent device and clock. There is no path or subprocess interface."""
 from collections import defaultdict, deque
 from dataclasses import replace
-from pathlib import Path
+from pkgutil import get_data
 
 from ..model import Health, LayoutObservation, LayoutState, Order, Report, Target
 
-RULES = Path(__file__).with_name("trial.json").read_text(encoding="utf-8")
+RULES = get_data(__package__, "trial.json").decode("utf-8")
 HDD = Target("fixture-A", 1, "HPE", "hdd", 32, 512, 0, True, True, True)
 # The fictional native path supplies PI2 and deallocation separately.
 SSD = replace(HDD, media="ssd", pi=2, io_pi=2, discard_supported=True)

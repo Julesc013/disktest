@@ -11,7 +11,6 @@ import ctypes
 import fcntl
 import hashlib
 import os
-from pathlib import Path
 import select
 import signal
 import stat
@@ -199,6 +198,18 @@ def supervised_write(session, ticket, storage, *, hold=False, noise=0, cancelled
     return _supervised(session, ticket, storage, True, hold, noise, cancelled)
 
 
+def _helper(stack):
+    """Keep the exact packaged helper available until the last descendant exits."""
+    from importlib import resources
+    if hasattr(resources, "files"):
+        resource = resources.files(__package__).joinpath("supervision.py")
+        path = stack.enter_context(resources.as_file(resource))
+    else:
+        # Python 3.8 has the context-managed path API only.
+        path = stack.enter_context(resources.path(__package__, "supervision.py"))
+    return str(path.resolve(strict=True))
+
+
 @contextmanager
 def _supervised(session, ticket, storage, writing, hold, noise, cancelled):
     """No path or caller payload. Only fixture controls can delay a descendant."""
@@ -242,7 +253,7 @@ def _supervised(session, ticket, storage, writing, hold, noise, cancelled):
             else:
                 fd = stack.enter_context(storage.reader())
             args = (fd, offset, length, int(hold), noise, folder, storage.capacity, source, digest)
-            command = [sys.executable, "-I", "-B", "-S", str(Path(__file__).resolve()), *map(str, args)]
+            command = [sys.executable, "-I", "-B", "-S", _helper(stack), *map(str, args)]
             proc = subprocess.Popen(command, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
                                     stderr=subprocess.PIPE, bufsize=0, start_new_session=True,
                                     close_fds=True, pass_fds=(fd,) + locks)

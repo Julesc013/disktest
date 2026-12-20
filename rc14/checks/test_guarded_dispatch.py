@@ -6,10 +6,10 @@ from unittest.mock import patch
 
 from .bench import Bench, GOOD, HDD, ORDER, RULES, Report
 from . import test_topology
-from ..evidence import new_journal, replay
+from ..evidence import JournalUncertain, new_journal, replay
 from ..intake import Intake
 from ..model import SelfTestOutcome, SelfTestReceipt
-from ..topology import Use
+from ..topology import Block, Use
 
 
 DISK = replace(HDD, identity="SAS-A", instance=4, extended_self_test_supported=True)
@@ -24,7 +24,9 @@ def intake(level="none", **options):
 
 def scope():
     from ..binding import OpenView
-    return OpenView(DISK, (8, 0), "lun-1", object(), test_topology.Topology().graph(), ((8, 16),))
+    graph = test_topology.Topology().graph()
+    graph = replace(graph, blocks=graph.blocks + (Block((8, 32), 7, "evidence", True),))
+    return OpenView(DISK, (8, 0), "lun-1", object(), graph, ((8, 32),))
 
 
 class GuardedDispatch(TestCase):
@@ -40,11 +42,17 @@ class GuardedDispatch(TestCase):
         from ..binding import guard
         live = scope()
         sibling = replace(live, target=replace(DISK, identity="SATA-B", instance=8),
-                          device=(8, 16), backing=((8, 0),))
+                          device=(8, 16))
         with TemporaryDirectory() as root:
             with guard(root, lambda: live) as first:
                 with self.assertRaises(BlockingIOError), guard(root, lambda: live):
                     self.fail("duplicate coverage")
+                for conflict in (replace(sibling, backing=((8, 0),)),
+                                 replace(sibling, device=(8, 32), backing=((8, 16),),
+                                         target=replace(DISK, identity="evidence", instance=7))):
+                    with self.subTest(device=conflict.device), self.assertRaises(BlockingIOError):
+                        with guard(root, lambda: conflict):
+                            pass
                 with guard(root, lambda: sibling) as second:
                     first.check(DISK)
                     second.check(sibling.target)
@@ -110,3 +118,28 @@ class GuardedDispatch(TestCase):
             history = replay(root, s.journal_witness).synced
             self.assertEqual([row.method for row in history[::2]], ["write", "zero", "extended-self-test"])
             self.assertEqual(history[-1].effect, "complete")
+
+    def test_failed_denial_sync_recovers_without_issuing_the_denied_operation(self):
+        from ..binding import guard
+        live = scope()
+        with TemporaryDirectory() as root, new_journal(root) as journal:
+            with guard(root, lambda: live) as held:
+                ui = intake(journal=journal, session_id="denial", binding=held)
+                ui.answer("approve")
+                s = ui.session
+                t = s.launch(s.choose(0), DISK, 0)
+                s.settle(t, Report(DISK, "ok", GOOD), 0)
+            with patch.object(journal, "settlement", side_effect=JournalUncertain("sync lost")):
+                with self.assertRaises(JournalUncertain):
+                    s.launch(s.choose(0), DISK, 0)
+            self.assertFalse(s.approved)
+            self.assertEqual(s.choose(5).method, "wait")
+            self.assertEqual(s.attempts["write"], 0)
+            prefix = replay(root, s.journal_witness).synced
+            with TemporaryDirectory() as next_root, new_journal(next_root) as successor:
+                s.recover_journal(successor, prefix, DISK, 5)
+                result = replay(next_root, s.journal_witness).synced
+                self.assertEqual((len(result), result[-1].effect), (2, "absent"))
+                self.assertTrue(s.lost)
+                self.assertFalse(s.approved)
+                self.assertEqual(s.choose(5).method, "identify")

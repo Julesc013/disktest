@@ -69,3 +69,32 @@ class LiveInterrupt(TestCase):
             history = replay(root, s.journal_witness).history
             self.assertEqual(history.sample_bytes, 512)
             self.assertFalse(history.outstanding or history.unresolved)
+
+    def test_panel_accepts_its_displayed_commands_and_rejects_an_unrelated_skip(self):
+        from ..execution import run_session
+        from .bench import Bench
+        for response in ("End run", "Finish unit", "Skip write", "skip"):
+            with self.subTest(command=response):
+                b = Bench()
+                b.admit()
+                s = b.session
+                b.expect("baseline")
+                replies = iter(["skip zero", response, "resume"])
+                replies_seen = []
+                def ask(_):
+                    value = next(replies)
+                    replies_seen.append(value)
+                    return value
+                def repaint(*_):
+                    if not replies_seen:
+                        signal.raise_signal(signal.SIGINT)
+                    else:
+                        raise StopIteration
+                with self.assertRaises(StopIteration):
+                    run_session(lambda: s, submit=None, transfer=None, show=lambda *args: None, prompt=ask,
+                                repaint=repaint, interactive=True)
+                self.assertEqual(replies_seen, ["skip zero", response])
+                if response.lower().startswith("skip"):
+                    self.assertEqual(s.skipped, {"write"})
+                else:
+                    self.assertEqual(s.stop.value, response.split()[0].lower())

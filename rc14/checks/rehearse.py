@@ -1,0 +1,194 @@
+"""Interact with one fictional order. Effects are limited to a new temporary file."""
+import argparse
+from contextlib import ExitStack
+from dataclasses import replace
+import os
+from pathlib import Path
+import secrets
+import signal
+import sys
+from tempfile import TemporaryDirectory
+import termios
+from time import monotonic, sleep
+import tty
+
+if not __package__:
+    sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+
+from rc14.binding import guard
+from rc14.console import Display, panel
+from rc14.controls import Command, ControlRequest
+from rc14.disposable import disposable_file
+from rc14.file_provider import FileWorker
+from rc14.intake import Intake
+from rc14.model import LayoutObservation, LayoutState
+from rc14.operator_io import LEVELS, Output, activity_file, edit_order
+from rc14.picker import Drive, Picker
+from rc14.preferences import load
+from rc14.evidence import new_journal, replay
+from rc14.checks.bench import GOOD, ORDER
+from rc14.checks.test_decisions import profile
+from rc14.checks.test_guarded_dispatch import scope
+from rc14.checks.test_file_workloads import STEPS, report
+
+
+def ask_order(prefix):
+    if not sys.stdin.isatty():
+        return edit_order(input("Quality Order  "), prefix)
+    fd = sys.stdin.fileno()
+    old = termios.tcgetattr(fd)
+    try:
+        tty.setcbreak(fd)
+        value = prefix
+        while True:
+            print("\rQuality Order  " + value.ljust(9) + "\rQuality Order  " + value, end="", flush=True)
+            data = os.read(fd, 1)
+            if not data or data == b"\x04":
+                raise EOFError
+            if data in (b"\n", b"\r"):
+                print()
+                return edit_order(value, "")
+            if data in (b"\x08", b"\x7f"):
+                value = value[:-1]
+            elif data.isalnum():
+                if data.upper() == b"Q" and value == prefix:
+                    value = ""
+                value += data.decode("ascii").upper()
+                if len(value) > 8:
+                    raise ValueError("too many order characters")
+            else:
+                raise ValueError("unsupported order input")
+    finally:
+        termios.tcsetattr(fd, termios.TCSADRAIN, old)
+
+
+def control(s, command):
+    return s.control(ControlRequest(s.control_revision, s.active.sequence if s.active else None, command))
+
+
+def run(ui, file, interactive):
+    display = Display(sys.stdout)
+    interrupted = False
+    def request(signum, frame):
+        nonlocal interrupted
+        interrupted = True
+    old = signal.signal(signal.SIGINT, request)
+    start = monotonic()
+    try:
+        ui.start(ui.preview)
+        s = ui.session
+        worker = FileWorker(s, file)
+        while True:
+            now = max(s.clock, int(monotonic()-start))
+            action = s.choose(now)
+            if action.method == "review":
+                display.finish()
+                return
+            if interactive:
+                # Provide time to practise a foreground interrupt between
+                # indivisible units. No artificial delay in scripted runs.
+                display.repaint(s, now)
+                sleep(0.18)
+                display.finish()
+            if interrupted:
+                interrupted = False
+                if not interactive:
+                    control(s, Command.END)
+                    continue
+                control(s, Command.INTERRUPT)
+                print(panel(s, now))
+                while True:
+                    response = input("Resume, details, finish or end  ").strip().lower()
+                    if response in ("resume", "finish", "end"):
+                        control(s, Command(response))
+                        interrupted = False
+                        break
+                    print(panel(s, now))
+                continue
+            if action.method == "wait":
+                if action.wake is None:
+                    raise RuntimeError(action.reason)
+                sleep(min(1, max(0, action.wake-now)))
+                continue
+            if action.method in ("approve", "reconcile", "paused", "settle", "closed"):
+                raise RuntimeError(action.reason)
+            limit = min(4, action.span[1]-action.span[0]) if action.method == s.plan.surface else None
+            ticket = s.launch(action, s.plan.target, now, limit=limit)
+            s.settle(ticket, report(s, worker, ticket), now)
+    finally:
+        display.finish()
+        signal.signal(signal.SIGINT, old)
+
+
+def exercise(scripted):
+    print("OFFLINE   DiskTest 0.9 RC14   Disposable file only")
+    print("Fictional identity, health, layout and firmware. All rehearsal files expire at exit.")
+    with ExitStack() as stack:
+        folder = stack.enter_context(TemporaryDirectory())
+        journal = stack.enter_context(new_journal(folder, segments=4))
+        defaults = load(folder)
+        session_id = secrets.token_hex(16)
+        view = scope()
+        disk = view.target
+        drive = Drive(disk, view.device, "/dev/mock-a", "SAS", "SAS", "Fixture", "EXAMPLE", view.namespace)
+        picker = Picker()
+        inventory = picker.refresh(view.graph, (drive,))
+        print(*inventory.lines(), sep="\n")
+        index = 1 if scripted else int(input("Select a fictional drive  "))
+        selection = picker.select(inventory, index)
+        file = stack.enter_context(disposable_file(disk.blocks*disk.logical))
+        view = replace(view, handle=file)
+        held = stack.enter_context(guard(folder, lambda: view))
+        ui = Intake(profile("hdd", allow_firmware_long_step=True), allow_writes=True, binding=held,
+                    session_id=session_id, journal=journal, long_step=scripted or defaults.long_step)
+        ui.answer(selection.drive.target)
+        ui.answer(GOOD, layout=LayoutObservation(disk, LayoutState.BLANK))
+        print("Initial health  no simulated media errors   Layout  blank")
+        ui.answer(ORDER.number if scripted else ask_order(defaults.prefix))
+        ui.answer(ORDER.brand if scripted else input("Brand on Quality Order  "))
+        if ui.preview.transfer:
+            print("STOP  " + ui.preview.transfer)
+            return 4
+        level = defaults.recording if scripted else input("Recording  [none]  ").strip().lower() or defaults.recording
+        if level not in LEVELS:
+            raise ValueError("choose " + ", ".join(LEVELS))
+        stream = None
+        if level != "none":
+            path, stream = stack.enter_context(activity_file(folder, ui.number, ui.preview.order.brand,
+                                                              drive.model, drive.serial, session_id))
+            print("Temporary recording  " + path.name)
+        ui.output = Output(defaults.display, sys.stdout, level, stream)
+        ui.answer(level)
+        if not scripted:
+            while True:
+                if sys.stdin.isatty():
+                    termios.tcflush(sys.stdin.fileno(), termios.TCIFLUSH)
+                answer = input("Start or change  [start / auto / read / write / verify / smart / exit]  ").strip().lower()
+                if answer == "start":
+                    break
+                if answer == "exit":
+                    return 0
+                if answer in STEPS:
+                    ui.edit(long_step=answer)
+        run(ui, file, not scripted)
+        s = ui.session
+        state = replay(folder, s.journal_witness, collect=False)
+        if not state.verified or state.problem or state.history.review.decision != s.decision():
+            raise RuntimeError("inconsistent private review")
+        if not scripted:
+            while input("Details or exit  ").strip().lower() != "exit":
+                print(panel(s, s.clock))
+        if not control(s, Command.EXIT):
+            raise RuntimeError("session not ready to exit")
+        print("Rehearsal closed")
+        return 0 if s.decision().grade == "PASS" else 3
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--scripted", choices=STEPS, help="Use a complete fictional order with the selected workload")
+    try:
+        sys.exit(exercise(parser.parse_args().scripted))
+    except (OSError, ValueError, RuntimeError, EOFError, KeyboardInterrupt) as exc:
+        print("Rehearsal stopped  %s" % exc, file=sys.stderr)
+        sys.exit(3)

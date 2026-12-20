@@ -22,7 +22,7 @@ class Rehearsal(TestCase):
                 self.assertEqual(run.returncode, 0, run.stderr)
                 self.assertIn("OFFLINE", run.stdout)
                 self.assertLess(run.stdout.index("Long step"), run.stdout.index("Approved"))
-                self.assertIn("Result  PASS", run.stdout)
+                self.assertEqual(run.stdout.count("Result  PASS"), 1)
                 self.assertNotIn("\x1b", run.stdout)
             self.assertEqual(list(Path(cwd).iterdir()), [])
             refused = subprocess.run([sys.executable, "-IB", str(SCRIPT), "--scripted", "/dev/not-a-target"],

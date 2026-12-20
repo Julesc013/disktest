@@ -414,3 +414,26 @@ class PathCorrelation(TestCase):
                         self.assertIn("incomparable-path-evidence",s.concerns)
                     self.assertEqual(s.choose(0).method,"wait")
                     self.assertFalse(s.failures)
+
+
+class ForegroundBoundary(TestCase):
+    def test_foreground_can_advance_a_recipe_but_cannot_supply_bytes_or_flush_early(self):
+        with trial() as (order,image,*_):
+            ui = prepare(order)
+            s = order.start(ui,ui.preview)
+            self.assertEqual(step(order,s),"baseline")
+            t = launch(s)
+            self.assertEqual(t.action.method,"write")
+            with order.transfer(t,lambda:False) as job:
+                with self.assertRaises(AttributeError):
+                    job.write(0,b"x"*512)
+                for attr in ("storage","stream","barrier","read","owner","session"):
+                    self.assertFalse(hasattr(job,attr))
+                self.assertFalse(any(image.read_bytes()))
+                while not job.settled:
+                    job.poll(0)
+                self.assertFalse(job.uncertain)
+            self.assertEqual(image.read_bytes(),b"\xa5"*512+bytes(127*512))
+            with self.assertRaises(PermissionError):
+                with order.transfer(t,lambda:False):
+                    self.fail("reissued settled ticket")

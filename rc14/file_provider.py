@@ -76,13 +76,21 @@ class FileWorker:
             return self.pattern.generate(first, count)
         if method not in ("write", "zero"):
             raise ValueError("not a byte write")
-        return bytes([0xA5 if method == "write" else 0]) * (count*self.session.plan.target.logical)
+        plan = self.session.plan
+        unit = plan.target.logical
+        if method == "zero":
+            return bytes(count*unit)
+        if plan.order.tail_sample and first+count == plan.target.blocks:
+            return b"\xa5"*((count-1)*unit) + b"\x5a"*unit
+        return b"\xa5"*(count*unit)
 
     def _expected(self, block, data):
         s = self.session
         if s.plan.surface == "pattern" and s.surface.coverage.covers("persisted", block, block+1):
             return self.pattern.matches(block, data)
-        return (block == 0 and "write" in s.proofs and data == bytes([0xA5])*s.plan.target.logical
+        marker = 0x5A if s.plan.order.tail_sample and block == s.plan.target.blocks-1 else 0xA5
+        return (data == bytes([marker])*s.plan.target.logical
+                and any(lo <= block < hi for lo, hi in s.surface.confirmed_samples)
                 and not s.surface.coverage.covers("written", block, block+1))
 
     def _layout(self, ticket):
@@ -150,6 +158,9 @@ class FileWorker:
                             reference = self.pattern.reference(first, count)
                         else:
                             reference = bytes([0 if method == "readback" else 0xA5]) * length
+                            if (method != "readback" and s.plan.order.tail_sample
+                                    and first+count == target.blocks):
+                                reference = reference[:-unit] + bytes([0x5A])*unit
                         matched = matched and data == reference
                         expected.update(reference)
                         actual.update(data)

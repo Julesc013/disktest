@@ -132,13 +132,14 @@ class RevisedWork:
     generation: int
     attachment: int
     policy: str
+    tail_sample: bool = False
 
     @classmethod
     def from_plan(cls, plan, generation):
         unit = plan.target.logical
         return cls(plan.order.long_step, plan.procedure.principal_bytes, plan.procedure.required,
                    plan.procedure.end_content, plan.write_limit_blocks*unit, plan.retry_write_blocks*unit,
-                   generation, plan.target.instance, plan.digest)
+                   generation, plan.target.instance, plan.digest, plan.order.tail_sample)
 
 
 @dataclass(frozen=True)
@@ -186,6 +187,7 @@ class Preview:
     discard_supported: bool
     build: str = "DiskTest 0.9 RC14 offline"
     scratch: Optional[ScratchScope] = None
+    tail_sample: bool = False
 
     @classmethod
     def from_plan(cls, session, plan, health, *, scratch=None):
@@ -194,4 +196,5 @@ class Preview:
                    target.brand, target.media, plan.received_layout.value, health, plan.digest,
                    plan.order.long_step, plan.procedure.principal_bytes, plan.write_limit_blocks * target.logical,
                    plan.retry_write_blocks * target.logical, plan.procedure.required, plan.procedure.end_content,
-                   target.blocks, target.logical, target.pi, target.discard_supported, scratch=scratch)
+                   target.blocks, target.logical, target.pi, target.discard_supported, scratch=scratch,
+                   tail_sample=plan.order.tail_sample)

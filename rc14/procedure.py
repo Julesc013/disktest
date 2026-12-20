@@ -72,6 +72,7 @@ class Procedure:
     overrides: Tuple[Tuple[str, Tuple[str, ...]], ...]
     principal_bytes: int
     end_content: str
+    samples: Tuple[Tuple[int, int], ...]
 
     @cached_property
     def table(self):
@@ -106,4 +107,7 @@ def resolve(target, order, surface, readback, providers):
     amount = 0
     if surface and type(target.blocks) is int and type(target.logical) is int:
         amount = target.blocks * target.logical * (1 + int(readback))
-    return Procedure(tuple(required), overrides, amount, end)
+    samples = ((0, 1),)
+    if order.tail_sample and type(target.blocks) is int and target.blocks >= 2:
+        samples += ((target.blocks - 1, target.blocks),)
+    return Procedure(tuple(required), overrides, amount, end, samples)

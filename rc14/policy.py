@@ -171,7 +171,7 @@ def plan(target, order, text, *, layout=None):
     received_layout = layout.state if layout is not None else LayoutState.UNKNOWN
     if (type(order.number) is not str or not re.fullmatch(r"QO[0-9]{6}", order.number)
             or any(type(x) is not bool for x in
-                   (order.scratch, order.discard, order.allow_writes, order.extended_self_test))):
+                   (order.scratch, order.discard, order.allow_writes, order.extended_self_test, order.tail_sample))):
         raise ValueError("invalid order")
     if type(order.long_step) is not str or order.long_step not in ("auto", "write", "read", "verify", "smart"):
         raise ValueError("unknown long step")
@@ -181,7 +181,9 @@ def plan(target, order, text, *, layout=None):
     surface = {"auto": profile.get("surface", ""), "read": "read",
                "write": "zero", "verify": "pattern", "smart": None}[order.long_step]
     if restriction is None:
-        if profile.get("readback") and surface != "zero":
+        if order.tail_sample and (target.blocks < 2 or profile.get("write_limit_blocks", 1) < 2):
+            restriction = "Opposite-end sampling needs two distinct blocks and two approved writes"
+        elif profile.get("readback") and surface != "zero":
             restriction = "This profile requires an independently compared zero"
         elif (order.extended_self_test or surface is None) and target.extended_self_test_supported is not True:
             restriction = "Extended self-test support is unverified"

@@ -113,6 +113,9 @@ class _History:
         if row.method in ("reapprove", "approve-return"):
             work = row.work
             if (not previous or type(work) is not RevisedWork or row.revision != previous.revision + 1
+                    or type(work.tail_sample) is not bool
+                    or (work.tail_sample and (self.preview is None or self.preview.blocks < 2
+                                              or work.sample_limit < 2*self.preview.logical))
                     or not _positive(work.generation) or not _positive(work.attachment)
                     or work.long_step not in ("auto", "write", "verify", "read", "smart")
                     or type(work.required) is not tuple or not work.required
@@ -170,6 +173,8 @@ class _History:
                     or not _positive(record.blocks) or type(record.logical) is not int
                     or record.logical not in (512, 4096) or record.blocks > (2**63 - 1)//record.logical
                     or type(record.pi) is not int or not 0 <= record.pi <= 3
+                    or type(record.tail_sample) is not bool
+                    or (record.tail_sample and (record.blocks < 2 or record.sample_limit < 2*record.logical))
                     or type(record.discard_supported) is not bool
                     or ("discard" in record.required and not record.discard_supported)
                     or ("label" in record.required) != (record.scratch is not None)

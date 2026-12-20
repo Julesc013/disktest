@@ -13,7 +13,8 @@ class Surface:
         # Never merge scheduling units merely because coverage holes touch.
         # Insertion order is the retry rotation. Only settlement moves a unit.
         self.deferred = {}
-        self.samples = {(0, 1): "write"}
+        self.samples = dict.fromkeys(plan.procedure.samples, "write")
+        self.confirmed_samples = set()
         self.incidents = {}  # exact fault span -> retry count
         self.stability = {}
         self.write_budget = plan.write_limit_blocks
@@ -205,6 +206,7 @@ class Surface:
             self.samples[span] = "compare"
         elif method == "compare":
             del self.samples[span]
+            self.confirmed_samples.add(span)
             due = now + self.plan.stability_seconds
             for region, at in self.stability.items():
                 if at is None and region[0] < span[1] and span[0] < region[1]:

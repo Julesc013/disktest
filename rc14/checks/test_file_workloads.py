@@ -38,7 +38,7 @@ def exercise(method, size=512, *, children=False, interior=False, tail=False):
         view = replace(view, target=disk, handle=file)
         with new_journal(root, limit=8192, segments=16) as store, guard(root, lambda: view) as held:
             rules = profile("hdd", allow_firmware_long_step=True) if method == "smart" else RULES
-            ui = Intake(rules, allow_writes=True, long_step=method, journal=store, **({"tail_sample": True} if tail else {}),
+            ui = Intake(rules, allow_writes=True, long_step=method, journal=store, tail_sample=tail,
                         session_id=NONCE.hex(), binding=held)
             ui.answer(disk)
             ui.answer(GOOD, layout=LayoutObservation(disk, inspect(file, size).state))

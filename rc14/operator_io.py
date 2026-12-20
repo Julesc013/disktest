@@ -67,6 +67,8 @@ def _workload(row):
     yield "Discard  " + ("required" if "discard" in row.required else "off")
     yield "Long step  %s  Principal transfer  %d bytes" % (row.long_step, row.principal_bytes)
     yield "Required  " + ", ".join(row.required)
+    if row.tail_sample:
+        yield "Samples  first and last logical blocks"
     yield "Sample limit  %d bytes  Retry limit  %d bytes" % (row.sample_limit, row.retry_limit)
 
 

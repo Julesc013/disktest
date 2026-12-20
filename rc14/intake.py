@@ -11,7 +11,7 @@ from .session import Session
 
 class Intake:
     def __init__(self, rules, *, allow_writes, scratch=False, discard=False,
-                 long_step="auto", extended_self_test=False,
+                 long_step="auto", extended_self_test=False, tail_sample=False,
                  journal=None, session_id=None, binding=None, simulation=False, output=None):
         self.output = output
         self.preview_witness = None
@@ -19,7 +19,7 @@ class Intake:
         self.simulation = simulation is True
         self.prompt = "picker"
         self._rules = rules
-        self._requested = (allow_writes, scratch, discard, long_step, extended_self_test)
+        self._requested = (allow_writes, scratch, discard, long_step, extended_self_test, tail_sample)
         self.preview = None
         self.session = None
         self.layout = None
@@ -66,7 +66,7 @@ class Intake:
     def edit(self, **changes):
         if self.prompt != "log-header-and-preview" or self.session is not None:
             raise PermissionError("edits require a pending preview")
-        if not changes or set(changes) - {"long_step", "scratch", "discard", "extended_self_test"}:
+        if not changes or set(changes) - {"long_step", "scratch", "discard", "extended_self_test", "tail_sample"}:
             raise ValueError("only workload choices can change in the preview")
         order = replace(self.preview.order, **changes)
         proposed = plan(self.target, order, self._rules, layout=self.layout)

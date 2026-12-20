@@ -65,6 +65,7 @@ class Order:
     discard: bool = False
     long_step: str = "auto"
     extended_self_test: bool = False
+    tail_sample: bool = False
 
 
 @dataclass(frozen=True)

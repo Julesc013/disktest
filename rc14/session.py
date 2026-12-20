@@ -77,7 +77,6 @@ class Session:
         self.possible = None
         self.effect_ticket = None
         self.self_test_receipt = None
-        self.sample_proof = None
         self.last_resolution = None
         self.unsynced_resolution = None
         self.effect_conflict = None
@@ -442,8 +441,11 @@ class Session:
             if plan.order.discard and self.discard_completed:
                 raise PermissionError("discard already completed for this order")
             fresh = self.surface.restart(plan)
-            if not returning and self.sample_proof and current.digest == plan.digest:
-                fresh.samples.pop((0, 1))
+            if not returning and current.digest == plan.digest:
+                for span in plan.procedure.samples:
+                    if span in self.surface.confirmed_samples:
+                        fresh.confirmed_samples.add(span)
+                        fresh.samples.pop(span)
         fresh.require_funding()
         if fresh.proof == "written" and plan.full_write_blocks is not None:
             needed = self.principal_blocks + plan.target.blocks - fresh.frontier
@@ -472,8 +474,6 @@ class Session:
             self.surface = revised
             if not same_work:
                 self.content_generation += 1
-                if self.surface.samples:
-                    self.sample_proof = None
                 self.self_test_receipt = None
                 self.proofs.clear()
             else:
@@ -823,7 +823,6 @@ class Session:
         self.actor_settled = False
         self.return_preview = None
         self.proofs.clear()
-        self.sample_proof = None
         self.self_test_receipt = None
         self.surface = self.surface.restart(self.plan)
         if ticket and (ticket.action.method in MUTATIONS or ticket.action.method == EXTENDED_SELF_TEST):
@@ -1664,8 +1663,6 @@ class Session:
                 self.proofs.pop("readback", None)
                 if method == "readback":
                     return
-            if method == "compare" and action.reason == "functional sample":
-                self.sample_proof = ticket.sequence
             if method == "compare" and action.span in self.surface.stability:
                 self.backoff.pop(("read", action.span[0]), None)
         self.proofs[method] = self.sequence

@@ -196,11 +196,20 @@ class Surface:
             del self.stability[span]
         elif method == "write":
             self.samples[span] = "flush"
+            # A later functional sample can overlap a local repair. Its
+            # comparison must settle before the stability clock can restart.
+            for region in self.stability:
+                if region[0] < span[1] and span[0] < region[1]:
+                    self.stability[region] = None
         elif method == "flush":
             self.samples[span] = "compare"
         elif method == "compare":
             del self.samples[span]
+            due = now + self.plan.stability_seconds
+            for region, at in self.stability.items():
+                if at is None and region[0] < span[1] and span[0] < region[1]:
+                    self.stability[region] = due
             if span in self.incidents:
-                self.stability[span] = now + self.plan.stability_seconds
+                self.stability[span] = due
         else:
             raise ValueError("unexpected surface operation")

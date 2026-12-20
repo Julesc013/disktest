@@ -7,7 +7,7 @@ from typing import Optional
 
 from .assessment import ComparisonTrial, CounterTrend, assess_remap, evaluate, repeated_failure, RemapIncident
 from .controls import Actor, Command, ControlRequest, ControlStatus, Effect, EffectReceipt, ReopenPreview
-from .model import Action, Content, Health, Report, SelfTestOutcome, SelfTestReceipt
+from .model import Action, Content, Health, LayoutState, Report, SelfTestOutcome, SelfTestReceipt
 from .procedure import EXTENDED_SELF_TEST, HEALTH, MUTATIONS
 from .surface import Surface
 from .records import (CounterLink, Intent, Preview, Resolution, Review, RevisedWork, Settlement, charge,
@@ -109,6 +109,7 @@ class Session:
         self._diagnostic_result = None
         self.trend = CounterTrend()
         self.discard_completed = False
+        self.review_only = False
         self.counter_link = None
         self.launched = None
         self.concerns = {}
@@ -297,7 +298,7 @@ class Session:
             if self.active:
                 self.actor = Actor.DRAINING
         elif command is Command.REOPEN:
-            if self.choose(self.clock).method != "review" or self.reopening:
+            if self.review_only or self.choose(self.clock).method != "review" or self.reopening:
                 return False
             if request.method is not None and (type(request.method) is not str
                                                or request.method not in self.skipped):
@@ -401,11 +402,21 @@ class Session:
         if blocked and not returning:
             raise PermissionError("missing required provider for " + ", ".join(blocked))
         current = self.plan
-        same_work = not returning and (
-            replace(plan.order, long_step=current.order.long_step) == current.order
-            and plan.surface == current.surface and plan.procedure.required == current.procedure.required
-            and plan.readback == current.readback and plan.received_layout == current.received_layout
-            and plan.stability_seconds == current.stability_seconds)
+        if returning and self.discard_completed:
+            # A historical deallocation cannot be replayed or credited to
+            # the replacement binding. Permit observation and exit only.
+            return self.surface.restart(plan)
+        same_layout = plan.received_layout == current.received_layout or (
+            current.received_layout is LayoutState.LABELLED and current.surface == "zero"
+            and plan.received_layout is LayoutState.BLANK and "verify" in self.proofs
+            and self.surface.coverage.covers("persisted", *self.surface.whole))
+        expected = current.procedure.required
+        if plan.order.discard and not current.order.discard:
+            expected += ("discard",)
+        same_work = not returning and same_layout and (
+            replace(plan.order, long_step=current.order.long_step, discard=current.order.discard) == current.order
+            and plan.surface == current.surface and plan.procedure.required == expected
+            and plan.readback == current.readback and plan.stability_seconds == current.stability_seconds)
         if (self.binding is not None and plan.order.scratch and
                 (not same_work or plan.order != current.order or "label" not in self.proofs)):
             lease = self.return_binding if returning else self.binding
@@ -686,7 +697,7 @@ class Session:
         if "wear" in self.plan.procedure.required and "wear" not in self.proofs:
             yield Action("wear", "check endurance and reliability")
         for span, due in media.stability.items():
-            if not pending or media.coverage.covers("read", *span):
+            if due is not None and (not pending or media.coverage.covers("read", *span)):
                 yield Action("stability", "later read of repaired range", span, due)
 
     @staticmethod
@@ -779,6 +790,8 @@ class Session:
         # witnessed exact prefix releases the unsubmitted part for another use.
         if effect not in (Effect.COMPLETE, Effect.PARTIAL):
             return
+        if ticket.action.method == "discard" and effect is Effect.COMPLETE:
+            self.discard_completed = True
         if self.journal is not None:
             self.principal_blocks = self.journal.history.initial_write_bytes // self.plan.target.logical
         else:
@@ -844,6 +857,9 @@ class Session:
         self.return_preview = None
         self._check_return(live)
         self.surface = self._revised_work(preview.plan, returning=True)
+        if self.discard_completed:
+            self.review_only = True
+            self.stop = Command.END
         self.content_generation += 1
         if self.binding is not None:
             self.binding = self.return_binding
@@ -1634,8 +1650,6 @@ class Session:
                 self.sample_proof = ticket.sequence
             if method == "compare" and action.span in self.surface.stability:
                 self.backoff.pop(("read", action.span[0]), None)
-        if method == "discard":
-            self.discard_completed = True
         self.proofs[method] = self.sequence
 
     @staticmethod

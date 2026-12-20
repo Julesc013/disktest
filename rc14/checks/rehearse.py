@@ -1,5 +1,6 @@
 """Interact with one fictional order. Effects are limited to a new temporary file."""
 import argparse
+import json
 from io import StringIO
 from contextlib import ExitStack, redirect_stdout
 from dataclasses import replace
@@ -17,7 +18,7 @@ import tty
 if not __package__:
     sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
-from rc14.binding import guard
+from rc14.binding import guard, OpenView
 from rc14.console import Display, panel, screen_lines, terminal_width
 from rc14.controls import Command
 from rc14.execution import control, run_session
@@ -31,11 +32,11 @@ from rc14.operator_io import LEVELS, Output, activity_file, edit_order, export_p
 from rc14.picker import Drive, Picker
 from rc14.preferences import load
 from rc14.evidence import new_journal, replay
-from rc14.checks.bench import GOOD, ORDER
-from rc14.checks.test_decisions import profile
-from rc14.checks.test_guarded_dispatch import scope
-from rc14.checks.ssd_trial import HpeSSD
-from rc14.checks.test_file_workloads import STEPS, report
+from rc14.checks.bench import GOOD, HDD, ORDER, RULES
+from rc14.checks.sas_trial import HpeSSD, SasDisk
+from rc14.topology import Block, Topology
+
+STEPS = ("auto", "read", "write", "verify", "smart")
 
 
 class ScriptedOutput:
@@ -178,6 +179,7 @@ def retry(s, command):
 def run(ui, file, interactive, trial=None):
     display = Display(sys.stdout)
     s = worker = None
+    provider = trial if trial is not None else SasDisk()
 
     def begin():
         nonlocal s, worker
@@ -185,15 +187,11 @@ def run(ui, file, interactive, trial=None):
             ui.start(ui.preview)
         s = ui.session
         worker = FileWorker(s, file)
-        if trial is not None:
-            trial.attach(s, file)
+        provider.attach(s, file)
         return s
 
     def submit(ticket, now):
-        if trial is not None:
-            trial.dispatch(worker, ticket, now)
-        else:
-            s.settle(ticket, report(s, worker, ticket), now)
+        return provider.dispatch(worker, ticket, now)
 
     def transfer(ticket, cancelled):
         launch = supervised_read if ticket.action.method == "read" else supervised_write
@@ -220,9 +218,9 @@ def exercise(scripted, report_to=None, *, fixture="hdd"):
         journal = stack.enter_context(new_journal(folder, segments=4))
         defaults = load(folder)
         session_id = secrets.token_hex(16)
-        view = scope()
-        graph = replace(view.graph, edges=(), blocks=tuple(b for b in view.graph.blocks if b.physical))
-        view = replace(view, graph=graph)
+        target = replace(HDD, identity="SAS-A", instance=4, extended_self_test_supported=True)
+        nodes = (Block((8, 0), 4, "SAS-A", True), Block((8, 32), 7, "evidence", True))
+        view = OpenView(target, (8, 0), "lun-1", None, Topology(nodes, (), (), True), ((8, 32),))
         if fixture == "hpe-ssd":
             view = replace(view, target=replace(view.target, media="ssd", blocks=128))
             say("HPE SSD trial   Simulated path and activity   Real temporary file")
@@ -238,12 +236,14 @@ def exercise(scripted, report_to=None, *, fixture="hdd"):
         trial = HpeSSD(view) if fixture == "hpe-ssd" else None
         held = stack.enter_context(guard(folder, lambda: trial.current if trial else view,
                                          reserve=trial.reservation if trial else None))
-        ui = Intake(profile("hdd", allow_firmware_long_step=True), allow_writes=True, binding=held,
+        policy = json.loads(RULES)
+        policy["profiles"]["hdd"]["allow_firmware_long_step"] = True
+        ui = Intake(json.dumps(policy), allow_writes=True, binding=held,
                     session_id=session_id, journal=journal, scratch=trial is not None,
                     long_step=scripted or defaults.long_step)
         ui.answer(selection.drive.target)
         received = inspect(file, disk.logical)
-        initial = replace(GOOD, life_left=None, life_used=50, spare=91) if trial else GOOD
+        initial = replace(GOOD, life_left=None, life_used=50, spare=91) if trial else replace(GOOD, life_left=None, spare=None)
         ui.answer(initial, layout=LayoutObservation(disk, received.state))
         say("Initial health  no simulated media errors   Layout  " + received.kind)
         ui.answer(ORDER.number if scripted else ask_order(defaults.prefix))

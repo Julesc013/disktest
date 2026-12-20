@@ -5,6 +5,7 @@ import sys
 from time import monotonic, sleep
 
 from .controls import Command, ControlRequest
+from .scheduling import deferred
 
 
 def control(session, command, method=None):
@@ -101,6 +102,17 @@ def run_session(open_session, *, submit, transfer, show, prompt, repaint, intera
                     if job.uncertain:
                         raise RuntimeError("transfer custody remains uncertain")
             else:
-                submit(ticket, now)
+                observe = submit(ticket, now)
+                retry = None
+                while s.active is ticket:
+                    if not callable(observe):
+                        raise RuntimeError("active worker needs a continuing observer")
+                    service(live=True)
+                    at = current()
+                    if retry and at < retry.due:
+                        sleep(min(0.1, retry.due-at))
+                        continue
+                    observe(at)
+                    retry = deferred(retry, current(), s.observation_slot)
     finally:
         signal.signal(signal.SIGINT, old)

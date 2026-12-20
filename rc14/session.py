@@ -100,6 +100,7 @@ class Session:
         self.wear_level = "unknown"
         self.inspection = inspection
         self.previous = {}
+        self.native_samples = set()
         self.trend = CounterTrend()
         self.counter_link = None
         self.launched = None
@@ -1181,6 +1182,8 @@ class Session:
         """An ambiguous reply cannot certify growth or clear a contradiction."""
         if not isinstance(reading, Health):
             return
+        if reading.advisory not in (None, "temperature"):
+            self._retain("native-warning", reading)
         for name in ("media_errors", "non_medium"):
             value = getattr(reading, name)
             prior = self.previous.get(name)
@@ -1259,6 +1262,19 @@ class Session:
                 and ticket.action.method not in MUTATIONS and ticket.action.method not in HEALTH
                 and self.plan.target.matches(report.target) and report.result != "lost"):
             report = Report(report.target, "stale")
+        if (ticket.action.method in HEALTH and type(report.health) is Health
+                and report.result != "lost" and self.plan.target.matches(report.target)):
+            sample = report.health
+            if sample.source is not None or sample.observation is not None:
+                if (report.captured_for is not ticket or type(sample.source) is not str or not sample.source
+                        or type(sample.observation) is not str or len(sample.observation) != 64
+                        or any(c not in "0123456789abcdef" for c in sample.observation)
+                        or sample.observation in self.native_samples):
+                    report = Report(report.target, "stale")
+                else:
+                    self.native_samples.add(sample.observation)
+                    if sample.advisory not in (None, "temperature"):
+                        report = replace(report, result="unknown")
         if report.content is not None:
             checking = ticket.action.method in ("compare", "readback", "stability")
             data = report.content

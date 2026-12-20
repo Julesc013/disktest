@@ -94,6 +94,11 @@ def lines(row, level, sequence, *, header=True):
             yield "Ticket  %d  Elapsed  %ds  Route  %s" % (row.ticket, row.clock, row.next_action.route)
             if row.health is not None:
                 yield "Health  %s" % row.health
+                if row.health.advisory:
+                    yield "Health advisory  " + str(row.health.advisory)
+                if detail >= 4 and row.health.source:
+                    yield "Health source  " + row.health.source
+                    yield "Acquisition SHA-256  " + str(row.health.observation)
         if detail >= 4:
             yield "Approval digest  %s  Revision  %d" % (row.approval, row.revision)
             if row.counter:

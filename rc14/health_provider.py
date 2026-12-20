@@ -103,7 +103,10 @@ def _ata(frame, fields):
                     spare, None if fields.remaining else life)
     # Command failure, pending log investigation and device status are distinct.
     # Leave adverse captured fields visible without assigning a verdict here.
-    return health, status == 0 and data["smart_status"]["passed"] is True
+    healthy = data["smart_status"]["passed"] is True
+    if status & 0xf8 or not healthy:
+        health = replace(health, advisory="SMART status 0x%02x" % status)
+    return health, status == 0 and healthy
 
 
 def _nvme(frame):
@@ -115,7 +118,10 @@ def _nvme(frame):
     health = Health(frame.path_count, int.from_bytes(raw[160:176], "little"),
                     spare=raw[3], life_used=raw[5],
                     advisory="temperature" if flags & 2 else None)
-    return health, not (flags & ~2) and raw[3] >= raw[4]
+    if flags & ~2 or raw[3] < raw[4]:
+        return replace(health, advisory="NVMe warning 0x%02x, spare %d, threshold %d" %
+                       (flags, raw[3], raw[4])), False
+    return health, True
 
 
 def _scsi(frame):

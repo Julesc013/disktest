@@ -1,0 +1,188 @@
+"""Read-only SAS observations on one held Linux disk. No arbitrary CDB interface.
+
+References: Linux scsi/sg.h, sg_io_hdr_t, SG_IO and SG_DXFER_FROM_DEV.
+Seagate SCSI Commands Reference 100293068J, INQUIRY, LOG SENSE and READ
+CAPACITY (16). T10 02-396r2, association and protocol of SAS designators.
+https://www.seagate.com/files/staticfiles/support/docs/manual/Interface%20manuals/100293068j.pdf
+https://www.t10.org/ftp/t10/document.02/02-396r2.pdf
+"""
+from dataclasses import dataclass
+import ctypes as C
+import os
+import platform
+import sys
+from types import MappingProxyType
+from typing import Tuple
+
+from .linux_owner import _Inspection
+from .topology import physical_key
+
+
+def _commands():
+    catalog = {"inquiry":(bytes.fromhex("12 00 00 00 ff 00"), 255),
+               "capacity":(bytes.fromhex("9e 10")+bytes(8)+(32).to_bytes(4,"big")+bytes(2), 32)}
+    for name, page in (("serial",0x80), ("identity",0x83), ("characteristics",0xb1)):
+        catalog[name] = bytes((0x12, 1, page, 0, 255, 0)), 255
+    for name, page in (("non-medium",6), ("write-errors",2), ("read-errors",3),
+                       ("verify-errors",5), ("diagnostics",16), ("endurance",17)):
+        # PC=01b selects current cumulative values. No parameter save or reset.
+        catalog[name] = bytes((0x4d, 0, 0x40 | page, 0, 0, 0, 0, 16, 0, 0)), 4096
+    return MappingProxyType(catalog)
+
+
+COMMANDS = _commands()
+
+
+class _Header(C.Structure):
+    _fields_ = [("interface_id",C.c_int), ("dxfer_direction",C.c_int),
+                ("cmd_len",C.c_ubyte), ("mx_sb_len",C.c_ubyte), ("iovec_count",C.c_ushort),
+                ("dxfer_len",C.c_uint), ("dxferp",C.c_void_p), ("cmdp",C.c_void_p), ("sbp",C.c_void_p),
+                ("timeout",C.c_uint), ("flags",C.c_uint), ("pack_id",C.c_int), ("usr_ptr",C.c_void_p),
+                ("status",C.c_ubyte), ("masked_status",C.c_ubyte), ("msg_status",C.c_ubyte),
+                ("sb_len_wr",C.c_ubyte), ("host_status",C.c_ushort), ("driver_status",C.c_ushort),
+                ("resid",C.c_int), ("duration",C.c_uint), ("info",C.c_uint)]
+
+
+@dataclass(frozen=True)
+class Reply:
+    command: bytes
+    payload: bytes
+    sense: bytes
+    status: int
+    masked_status: int
+    msg_status: int
+    host_status: int
+    driver_status: int
+    info: int
+    resid: int
+    sb_len_wr: int
+    duration_ms: int
+    requested: int
+
+    @property
+    def clean(self):
+        return (not any((self.status, self.masked_status, self.msg_status, self.host_status,
+                         self.driver_status, self.info, self.sb_len_wr, self.sense))
+                and 0 <= self.resid < self.requested and self.requested-self.resid == len(self.payload))
+
+
+def _submit(fd, header):
+    # Do not automatically reissue an interrupted ioctl.
+    submit = C.CDLL(None, use_errno=True).ioctl
+    submit.argtypes = (C.c_int, C.c_ulong, C.POINTER(_Header))
+    submit.restype = C.c_int
+    return submit(fd, 0x2285, C.byref(header))
+
+
+def observe(owner, name, *, timeout_ms):
+    """One data-in request. Short transfers retain the actual body length."""
+    if type(name) is not str or name not in COMMANDS or type(timeout_ms) is not int or not 1 <= timeout_ms <= 60000:
+        raise ValueError("unsupported inspection or timeout")
+    if (type(owner) is not _Inspection or sys.platform != "linux"
+            or platform.machine() not in ("x86_64", "aarch64") or C.sizeof(_Header) != 88):
+        raise PermissionError("requires the inspection owner and a supported Linux SG_IO layout")
+    command, size = COMMANDS[name]
+    raw = C.create_string_buffer(command, len(command))
+    sense, payload = C.create_string_buffer(96), C.create_string_buffer(size)
+    header = _Header(interface_id=ord("S"), dxfer_direction=-3, cmd_len=len(command),
+                     mx_sb_len=len(sense), dxfer_len=size, timeout=timeout_ms,
+                     cmdp=C.addressof(raw), dxferp=C.addressof(payload), sbp=C.addressof(sense))
+    owner.check()
+    try:
+        code = _submit(owner.disk_fd, header)
+        if code != 0:
+            error = C.get_errno()
+            raise OSError(error, os.strerror(error))
+        if (raw.raw != command or header.cmd_len != len(command) or header.dxfer_len != size
+                or header.dxfer_direction != -3 or header.mx_sb_len != len(sense)
+                or header.cmdp != C.addressof(raw) or header.dxferp != C.addressof(payload)
+                or header.sbp != C.addressof(sense)):
+            raise ValueError("inconsistent SG_IO completion")
+        body = payload.raw[:size-header.resid] if 0 <= header.resid <= size else b""
+        return Reply(command, body, sense.raw[:header.sb_len_wr], header.status, header.masked_status,
+                     header.msg_status, header.host_status, header.driver_status, header.info,
+                     header.resid, header.sb_len_wr, header.duration, size)
+    finally:
+        owner.check()
+
+
+@dataclass(frozen=True)
+class Identity:
+    vendor: str
+    model: str
+    revision: str
+    serial: str
+    unit_id: str
+    ports: Tuple[str, ...]
+    rotation: int
+    blocks: int
+    logical: int
+
+
+def _ascii(raw):
+    if any(n < 32 or n > 126 for n in raw) or not raw.strip():
+        raise ValueError("missing or unsafe identity field")
+    return raw.decode("ascii").strip()
+
+
+def _vpd(raw, page):
+    if (type(raw) is not bytes or not 4 < len(raw) <= 255 or raw[:2] != bytes((0,page))
+            or int.from_bytes(raw[2:4],"big") != len(raw)-4):
+        raise ValueError("invalid direct-access VPD frame")
+    return raw[4:]
+
+
+def _designators(raw):
+    units, ports = [], []
+    while raw:
+        if len(raw) < 4 or not 0 < raw[3] <= len(raw)-4 or raw[2] or raw[1] & 0x40:
+            raise ValueError("invalid device identification descriptor")
+        code, attr = raw[:2]
+        data, raw = raw[4:4+raw[3]], raw[4+raw[3]:]
+        if attr & 15 != 3:  # other designators never supply NAA identity
+            continue
+        if code & 15 != 1 or (data[0] >> 4, len(data)) not in ((5,8),(6,16)):
+            raise ValueError("ambiguous NAA encoding")
+        value = "naa."+data.hex()
+        if attr == 3 and code == 1:
+            units.append(value)
+        elif attr == 0x93 and code == 0x61:
+            ports.append(value)
+        elif attr & 0x30 != 0x20:
+            raise ValueError("unrecognised NAA association or transport")
+    if len(units) != 1 or not ports or len(set(ports)) != len(ports) or units[0] in ports:
+        raise ValueError("need one logical unit and distinct SAS target ports")
+    return units[0], tuple(sorted(ports))
+
+
+def identify(drive, replies):
+    """Cross-check a narrow, directly attached unprotected SAS device profile."""
+    if type(replies) is not tuple or len(replies) != 5:
+        raise ValueError("incomplete identity response set")
+    inquiry, serial, device, characteristics, capacity = replies
+    if (type(inquiry) is not bytes or not 36 <= len(inquiry) <= 255 or inquiry[0]
+            or inquiry[1] & 0x80 or inquiry[3] & 15 != 2 or inquiry[4]+5 != len(inquiry)):
+        raise ValueError("invalid standard inquiry for a fixed direct-access disk")
+    unit, ports = _designators(_vpd(device, 0x83))
+    info = _vpd(characteristics, 0xb1)
+    if len(info) != 60:
+        raise ValueError("invalid block characteristics length")
+    rotation = int.from_bytes(info[:2],"big")
+    if rotation != 1 and not 0x401 <= rotation <= 0xfffe:
+        raise ValueError("unknown or reserved rotation rate")
+    if type(capacity) is not bytes or len(capacity) != 32 or capacity[12] & 15:
+        raise ValueError("unconfirmed capacity or unsupported protection type")
+    blocks = int.from_bytes(capacity[:8], "big")+1
+    logical = int.from_bytes(capacity[8:12], "big")
+    if logical not in (512,4096) or blocks*logical >= 1 << 63:
+        raise ValueError("unsupported logical size or extent")
+    identity = Identity(_ascii(inquiry[8:16]), _ascii(inquiry[16:32]), _ascii(inquiry[32:36]),
+                        _ascii(_vpd(serial, 0x80)), unit, ports, rotation, blocks, logical)
+    disk = drive.target
+    if (drive.transport != "SAS" or disk.pi != 0 or disk.io_pi != 0
+            or physical_key(disk.identity) != unit or disk.brand != identity.vendor
+            or drive.model != identity.model or drive.serial != identity.serial
+            or disk.media != ("ssd" if rotation == 1 else "hdd")
+            or disk.logical != logical or disk.blocks != blocks):
+        raise PermissionError("SAS attachment differs from the reviewed drive")
+    return identity

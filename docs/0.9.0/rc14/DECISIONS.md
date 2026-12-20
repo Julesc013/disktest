@@ -36,6 +36,8 @@ These are implementation targets for the next work branch. [Evidence R1–R7](RE
 | D19 | Use one validated event sequence for live reduction and evidence replay. Append resolutions and preserve the uncertainty they resolve. | An unrecorded resolution currently permits an unsupported decision or blocks a subsequent recorded intent. |
 | D20 | Before approval, return or reopen, test feasibility against current layout, required claims, attachment, permitted methods and remaining costs. Keep mandatory transfers outside editable aliases. | A technically permitted operation can leave the approved objective impossible. Policy edits cannot silently authorise extra work. |
 | D21 | Rate-limit unchanged uncertainty even after a proved absence. Stagger routine observation independently of actor controls. | Immediate repeat dispatch and concurrent periodic bursts need different corrections. |
+| D22 | Resolve claims, methods and effect limits once per approved revision. Share the [procedure catalogue](ENGINE.md#one-procedure-for-every-route) across normal work, fallback, control and review. | The alternate label can be treated as both absent and uncertain. A provider cannot grade its own result or independently choose the next operation. |
+| D23 | Control the [cost of each decision](ENGINE.md#cost-of-one-decision) with direct span lookup, incremental coverage and one eligibility scan. Check cumulative feasibility before using up the remaining allowance. | The recorded fallback, sample deficit and repeated scans have [paired examples](REVIEW.md#additional-paired-checks). Preserve independent checks and identical scope while removing duplicate decisions. |
 
 ## Remaining decisions and scope
 

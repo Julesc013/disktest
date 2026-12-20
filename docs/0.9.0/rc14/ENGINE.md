@@ -1,6 +1,6 @@
 # Engine design · choose work, preserve proof, keep going
 
-[Procedure](PROCEDURE.md) · [Bench and logs](WORKSHOP.md) · [Tests](ACCEPTANCE.md) · [Decision register](DECISIONS.md)
+[Work queue](../../../TODO.md) · [Procedure](PROCEDURE.md) · [Bench and logs](WORKSHOP.md) · [Tests](ACCEPTANCE.md) · [Decision register](DECISIONS.md)
 
 ## The smallest design that handles this workshop
 
@@ -83,7 +83,7 @@ An attempt records its objective, method, range, evidence generation, cause code
 | Drive missing, reset or node reused | Suspend all effects. Continue same-session observation. Rebind only through the identity protocol. | No work on a replacement. See [bench contract](WORKSHOP.md). |
 | Method defects or missing utility | Mark the method unavailable with a reproducible reason. Attempt the independent route. | Re-enable on relevant change or controlled retry. A tool failure cannot condemn a disk. |
 
-**Proposed scheduling defaults for simulation.** Retry transient observations at 1, 2, 4, 8, 16, 32 then 60 seconds, with bounded deterministic staggering by session. Prefer a change notification. A 30-minute problem interval is a prompt to broaden diagnosis or enter low-frequency observation, never a disk-failure or auto-quit threshold. Start a new interval only on less outstanding work, an actual change in evidence, a newly enabled route, or an operator request. Repeated identical errors, clock ticks and progress-only messages do not reset it.
+Use the [quiet observation schedule](#fairness-across-objectives-and-sessions). The unassigned control and assigned transition have different timing. A 30-minute problem interval is a prompt to broaden diagnosis or enter low-frequency observation. It grants no new authority and cannot end the job. Repeated errors, clock ticks and progress-only messages do not reset it.
 
 Track a compact key of target instance, method, region, normalised error, relevant state version and effect certainty. Exclude timestamps, random IDs, counters of retries and progress text. Detect cycles such as A → B → A by exhausted eligible alternatives in that version, plus a bounded recent-key window. Record first, latest and total occurrences. Unchanged unsupported methods sleep until a relevant event. For a persistent failure with no remaining useful work, leave the controller responsive in the session with evidence and a scheduled non-destructive probe or an explicit external wake condition. Do not issue needless writes to demonstrate liveness. Recovery-round count and real launch count must both be visible.
 
@@ -137,23 +137,22 @@ Parse once at the edge. Decode tool identity, native status, transport and paylo
 
 Use the Python standard library and versioned UTF-8 JSON. Closed lists of recognised IDs and typed fields express matching, requirements, priorities, budgets, defaults and end states. Use explicit named Python functions for recognition, capability probes, command arguments, parsers, recovery actions, effect bounds and evidence predicates. Data may choose reviewed alternatives. Data cannot supply a command, expression, import path, shell fragment, arbitrary action or weaker executor guard.
 
-Illustrative, inert policy fragment, not an accepted production settings file.
+### One procedure for every route
 
-```json
-{
-  "schema": 1,
-  "revision": "workshop-draft-1",
-  "rules": [
-    {"id":"array-only","match":{"brand_any":["EMC","SUN","3PAR"]},"route":"transfer"},
-    {"id":"ordinary-hdd","match":{"media":"hdd"},"prefer":["zero.full","read.full"],"end_layout":"absent"},
-    {"id":"ordinary-ssd","match":{"media":"ssd"},"prefer":["read.full","sample.compare"],"offer":["discard.final"],"end_layout":"absent"}
-  ]
-}
-```
+Resolve the [order and long step](PROCEDURE.md#long-step-and-end-state) into an immutable set of claims. Use one small catalogue indexed by stable method ID to describe alternatives. Compile and validate once per revision. Restrictive observations always combine. Intersect permissions and budgets, union mandatory obligations and apply preferences only to the choices left. For permitted preferences resolve the device profile, saved user setting, explicit command-line selection and reviewed session edit in that order. Show the source of every override. Bind the order, attachment, rules, selected methods, byte limits, expected contents, end state and capability evidence to the preview. Any material change requires a visible revision and appropriate approval.
 
-These rows illustrate selection only. Mandatory claims and named capability and effect contracts live alongside them. Validate schema, strict scalar types and units, recognised keys, name collisions, unknown IDs, missing providers, impossible end states, cycles and contradictory equal-priority defaults before work. Reject ambiguous policy with a precise diagnostic. No implicit last-match-wins. Restrictive evidence is combined across sources including QO brand, inquiry, part, model and destination. Use exact normalised aliases with boundaries, never substring matching such as HP inside unrelated strings.
+| Input | Single owner | Consumer and invariant |
+| --- | --- | --- |
+| Order restrictions, profile defaults, named claims, dependencies, alternatives and limits with units | Validated versioned data plus fixed exclusions in policy | Intake, return and reopen call the same resolver. Empty or changed aliases cannot remove the mandatory transfers. Manufacturer text alone cannot authorise a workload. |
+| Method ID, supported scope, prerequisites, proof IDs, invalidators, possible side effects, cost and settlement requirements | One reviewed method definition bound to a typed Python handler | Preview, selection, execution, recovery, review and packaging use the same definition. A handler reports facts. Only the executor can issue an effect and must independently recheck the actual binding. |
+| Receipt, uncertainty, absence, partial extent, observation time, actor and resolution | One typed event validator and reducer | Validate before appending. Apply only the acknowledged transition to credited state. Live operation and replay must agree on every trusted prefix. An in-flight actor still requires protection during storage failure. |
+| Open claims, material incidents and current grade | One evaluator over the approved plan and committed facts | The selector, common close, user interface, operator log and export consume the same result. A generic success flag cannot clear a specific incident. Independent test expectations remain separately authored. |
 
-Hard identity and use guards always apply. Intersect site permissions with method limits and the live approval. Union mandatory requirements. Resolve allowed preferences by scoped device profile, persistent user settings, explicit CLI and reviewed session changes in that order. Explain source and effective value. Matched restrictions dominate preferences. Changing the default HDD method is one rule edit. Adding a new log page is one typed implementation and fixture. Adding a new class of persistent operation is a code and review change. Never hot-reload policy into an approved run.
+Validate strict types, units, duplicate keys and IDs, missing or unused bindings, unsupported providers, cycles, contradictory equal-priority defaults, impossible final states and profiles with no authorised route before admission. A plan needs a feasible combination of methods for all its claims together. Two individually possible methods can require incompatible final bytes. Do not hot-reload into a running session. Preserve the previous revision and invalidate only what the change affects.
+
+**Worked change.** An ordinary HDD with Write selected needs persisted zero across the requested span. A full read during recovery can diagnose an unknown result. It cannot establish the ordered write. With the same inputs and Verify selected, the required proof becomes the persisted pattern plus independent comparison for that content generation. An explicitly ordered filesystem check remains independent on both routes. A preservation order that excludes a necessary effect cannot start that plan. A transferred order never enters the workload selector.
+
+**Reuse check.** Add a synthetic second provider for one claim. Change its priority in data and retire its capability mid-run. Only eligible dispatch order may change. No new branch in the session, recovery, assessor or renderer should be needed. Remove the proof predicate, remove a required provider or widen a proposed effect beyond approval and require rejection. Test stale completion, same-name methods with different units and reordered definitions. Prove a matching result with different transport evidence and a non-equivalent result with similar wording.
 
 ## Retain knowledge, replace ownership
 
@@ -170,7 +169,7 @@ Audit each candidate against the commit above. Start with a failing external exa
 
 A port is complete only once its replacement tests pass, its obsolete path is absent and an offline maintainer can trace one choice from input to output without walking a second implementation.
 
-## Implementation order and decisions · 20 December 2026 AEDT
+## Scheduling and control contracts
 
 W14-02 through W14-06 · A03, A04, A09, A14–A29. Use this section to turn the small model into the product. The earlier examples are starting points. Production obligations below are open unless demonstrated in the [offline record](https://github.com/Julesc013/disktest/blob/dev/rc14/README.md).
 
@@ -190,18 +189,9 @@ Use a deterministic ready scan, one owner and a single monotonic clock per sessi
 
 **Fairness test.** If K independent challenges remain continuously ready and each selected unit settles, every one receives a turn within K challenge opportunities under rotation. Measure opportunities as well as wall time. No such wall-time guarantee exists for a blocked kernel request or shared outage. Demonstrate K = 1, 2, 8, 12 and 16. Inject a permanently readable output pipe, timers firing together, a repeating unsupported method, a deliberately slow writer and an A→B→A change in diagnostic appearances without actual progress. A new event ID is never evidence of progress by itself.
 
-### Minimal data and ownership at cutover
+### Runtime boundary at cutover
 
-| File or responsibility | Stable input and output | Integration rule |
-| --- | --- | --- |
-| model, policy, intake | Raw facts, submitted order, settings origins and capabilities become a frozen plan with a revision, matched rule IDs, effect envelope and destination. | A plan has a content identity separate from its policy. Validate all units, types, scopes, methods, references and conditional dependencies before Start. |
-| session, surface, coverage | A controller receives one event and time, revises the active claims and issues at most one next action. | Only settlement edits the interval ledger. Keep coverage arithmetic independent of queue order. No UI scheduling or native calls. |
-| assessment | A pure evaluator consumes the plan and evidence references. It returns per-claim proof, missing reasons, unresolved incidents and any justified grade. | Extract the model's existing assessment in place when adding rules. Delete displaced decision logic. Keep test oracles external to the product. |
-| provider definitions and decoders | A method describes applicable scope, prerequisites, proof predicate, permitted effects, cost, alternatives, postconditions, invalidators and evidence schema. | Handlers parse bounded native observations. No handler grades a drive, prompts or recursively calls another procedure. |
-| host and supervision | One dispatch boundary validates target, generation, exclusive custody, plan, operation, extent and reserved cost. | Start and observe exactly one owned worker. Bind its process group, descriptor, timestamps, result and possible effects. A real transport may impose stronger guards. |
-| records, presentation and installation | Ordered immutable facts feed small indexed snapshots, optional logs, export and the installed interface. | No terminal parser, second grade calculator, cross-session authority or read-modify-write of old approvals. Delivery consumes one explicit runtime inventory. |
-
-Keep the model under rc14 until cutover. Move it once into source/disktest with the host methods and data ready. Keep run.py, install.py and one authoritative version location unless the cutover explicitly migrates every consumer. Remove the temporary model root after switching. Keep platform modules isolated so future backends supply their own identity, permissions, transfer, settlement and cleanup evidence. No cross-platform support assertion follows from portability of pure code.
+Keep the model under `rc14/` until cutover. Move it once into `source/disktest/` with the host methods and data ready. Keep `run.py`, `install.py` and one authoritative version location unless the cutover explicitly migrates every consumer. Remove the temporary model root after switching. Keep platform modules isolated so future backends supply their own identity, permissions, transfer, settlement and cleanup evidence. No cross-platform support assertion follows from portability of pure code.
 
 ### Control and settlement protocol
 
@@ -227,7 +217,7 @@ Reconcile data on the medium, persisted writes, observed kernel children and use
 
 ## Integration decisions after the restart review
 
-20 December 2026 AEDT · engineering targets D18–D21 · [observations R1–R7](REVIEW.md) · [build order](HANDOFF.md). These contracts describe the replacement. The offline source still demonstrates the defects.
+20 December 2026 AEDT · engineering targets D18–D23 · [observations R1–R7](REVIEW.md) · [build order](../../../TODO.md). These contracts describe the replacement. The offline source still demonstrates the defects.
 
 Keep the public Session boundary through the next tests. Move the decisions inside it one at a time. Keep Python, the typed immutable inputs, one writer per session and explicit interval arithmetic. Avoid a new workflow language, a central daemon, a second evaluator or storing a second mutable copy of each fact in the UI. The implementation may change names. Each of these responsibilities has one owner.
 

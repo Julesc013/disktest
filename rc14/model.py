@@ -24,6 +24,10 @@ class Target:
     ordinary: bool
     supported: bool
     extended_self_test_supported: bool = False
+    # Media PI type and the independently established transfer path are
+    # separate facts. Ordinary I/O asserts no protected-data capability.
+    io_pi: int = 0
+    discard_supported: bool = False
 
     def matches(self, other, *, returning=False):
         """Ordinary dataclass equality would treat integer 1 as True."""

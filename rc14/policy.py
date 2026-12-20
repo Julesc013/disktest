@@ -149,6 +149,12 @@ def _restriction(target, order, aliases):
             or not _integer(target.pi, 0, 3)
             or not _integer(target.blocks, 1, (2**63 - 1) // target.logical)):
         return "Unsupported geometry or protection"
+    if not _integer(target.io_pi, 0, 3) or target.io_pi != target.pi:
+        return "I/O path does not confirm this protection type"
+    if type(target.discard_supported) is not bool or type(target.extended_self_test_supported) is not bool:
+        return "Invalid provider capability"
+    if order.discard and target.discard_supported is not True:
+        return "Requested discard has no confirmed support on this attachment"
     if order.allow_writes is not True:
         return "This qualification requires a verified write sample"
     if target.media != "ssd" and (order.scratch or order.discard):

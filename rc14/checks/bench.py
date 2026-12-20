@@ -7,7 +7,8 @@ from rc14.model import Health, LayoutObservation, LayoutState, Order, Report, Ta
 
 RULES = Path(__file__).with_name("trial.json").read_text(encoding="utf-8")
 HDD = Target("fixture-A", 1, "HPE", "hdd", 32, 512, 0, True, True, True)
-SSD = replace(HDD, media="ssd", pi=2)
+# The fictional native path supplies PI2 and deallocation separately.
+SSD = replace(HDD, media="ssd", pi=2, io_pi=2, discard_supported=True)
 ORDER = Order("QO000007", "HPE", True)
 GOOD = Health(10, 0, 90, 93)
 COUNTER = replace(GOOD, non_medium=11)

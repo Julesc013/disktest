@@ -148,6 +148,11 @@ class _History:
                     or type(record.order) is not str or not re.fullmatch("QO[0-9]{6}", record.order)
                     or type(record.approval) is not str or not re.fullmatch("[0-9a-f]{64}", record.approval)
                     or type(record.health) is not Health or type(record.required) is not tuple
+                    or not _positive(record.blocks) or type(record.logical) is not int
+                    or record.logical not in (512, 4096) or record.blocks > (2**63 - 1)//record.logical
+                    or type(record.pi) is not int or not 0 <= record.pi <= 3
+                    or type(record.discard_supported) is not bool
+                    or ("discard" in record.required and not record.discard_supported)
                     or ("label" in record.required) != (record.scratch is not None)
                     or (record.scratch is not None and (type(record.scratch) is not ScratchScope
                         or not record.scratch.valid()))):

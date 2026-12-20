@@ -158,6 +158,10 @@ class Preview:
     retry_limit: int
     required: Tuple[str, ...]
     end_content: str
+    blocks: int
+    logical: int
+    pi: int
+    discard_supported: bool
     build: str = "DiskTest 0.9 RC14 offline"
     scratch: Optional[ScratchScope] = None
 
@@ -168,4 +172,4 @@ class Preview:
                    target.brand, target.media, plan.received_layout.value, health, plan.digest,
                    plan.order.long_step, plan.procedure.principal_bytes, plan.write_limit_blocks * target.logical,
                    plan.retry_write_blocks * target.logical, plan.procedure.required, plan.procedure.end_content,
-                   scratch=scratch)
+                   target.blocks, target.logical, target.pi, target.discard_supported, scratch=scratch)

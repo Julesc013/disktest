@@ -23,7 +23,7 @@ class CapabilityScope(TestCase):
                 self.assertTrue(prepare(disk).transfer)
                 b = Bench(disk)
                 b.admit()
-                self.assertIsNone(b.session)
+                self.assertFalse(hasattr(b, "session"))
                 self.assertFalse(b.calls)
 
     def test_a_readable_ssd_does_not_imply_deallocation_support(self):

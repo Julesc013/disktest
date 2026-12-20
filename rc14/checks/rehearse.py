@@ -1,13 +1,13 @@
 """Interact with one fictional order. Effects are limited to a new temporary file."""
 import argparse
 import json
-from io import StringIO
 from contextlib import ExitStack, redirect_stdout
 from dataclasses import replace
 import os
 from pathlib import Path
 import secrets
 import select
+import signal
 import stat
 import sys
 from tempfile import TemporaryDirectory
@@ -113,9 +113,23 @@ def say(*rows, file=None):
 
 
 def ask(prompt):
-    if terminal_width(sys.stdout) is None:
+    if terminal_width(sys.stdout) is None or not sys.stdin.isatty():
         return input(prompt)
-    return input("\n".join(screen_lines(sys.stdout, prompt.rstrip(), reserve=2))+"  ")
+    fd = sys.stdin.fileno()
+    if not termios.tcgetattr(fd)[3] & termios.ICANON:
+        raise PermissionError("guided input requires a line-oriented terminal")
+    # Read one canonical line without buffering the next prompt's answer.
+    # The foreground signal handler owns interrupts even during prompt setup.
+    text = "\n".join(screen_lines(sys.stdout, prompt.rstrip(), reserve=2))+"  "
+    if prompt and len(text.rsplit("\n", 1)[-1])+10 > (terminal_width(sys.stdout) or 80):
+        text = text.rstrip()+"\n> "
+    print(text, end="", flush=True)
+    raw = os.read(fd, 4096)
+    if not raw:
+        raise EOFError
+    if len(raw) > 512 or not raw.endswith(b"\n"):
+        return ""
+    return raw[:-1].decode(sys.stdin.encoding or "utf-8", "strict")
 
 
 def show_panel(s, now):
@@ -159,6 +173,7 @@ def ask_order(prefix):
 
 def confirmation(prompt):
     if sys.stdin.isatty():
+        sys.stdout.flush()
         termios.tcflush(sys.stdin.fileno(), termios.TCIFLUSH)
     return ask(prompt).strip().lower()
 
@@ -240,10 +255,11 @@ def run(ui, file, interactive, trial=None):
         display.finish()
 
 
-def exercise(scripted, report_to=None, *, fixture="hdd", short_test=False, tail_sample=False, keep=None):
+def exercise(scripted, report_to=None, *, fixture="hdd", short_test=False, tail_sample=False, keep=None,
+             display=None, record=None, log_directory=None):
     say("OFFLINE   DiskTest 0.9 RC14   Disposable file only")
     say("Fictional identity, health, topology and firmware. " +
-        ("Retaining only the requested evidence." if keep else "All rehearsal files expire at exit."))
+        ("Keeping the requested records." if keep or log_directory else "All rehearsal files expire at exit."))
     with ExitStack() as stack:
         folder = stack.enter_context(TemporaryDirectory())
         defaults = load(folder)
@@ -297,15 +313,18 @@ def exercise(scripted, report_to=None, *, fixture="hdd", short_test=False, tail_
                 os.close(parent)
         journal = stack.enter_context(new_journal(records, segments=4))
         ui.journal = journal
-        level = defaults.recording if scripted else ask("Recording  [none]  ").strip().lower() or defaults.recording
+        level = record
+        if level is None:
+            level = defaults.recording if scripted else ask("Recording  [none]  ").strip().lower() or defaults.recording
         if level not in LEVELS:
             raise ValueError("choose " + ", ".join(LEVELS))
         stream = None
         if level != "none":
-            path, stream = stack.enter_context(activity_file(folder, ui.number, ui.preview.order.brand,
-                                                              drive.model, drive.serial, session_id))
-            say("Temporary recording  " + path.name)
-        ui.output = Output(defaults.display, sys.stdout, level, stream)
+            path, stream = stack.enter_context(activity_file(log_directory or folder, ui.number,
+                                                              ui.preview.order.brand, drive.model,
+                                                              drive.serial, session_id))
+            say(("Recording  " + str(path)) if log_directory else "Temporary recording  " + path.name)
+        ui.output = Output(display or defaults.display, sys.stdout, level, stream)
         ui.answer(level)
         if not scripted:
             while True:
@@ -340,12 +359,17 @@ def exercise(scripted, report_to=None, *, fixture="hdd", short_test=False, tail_
             raise RuntimeError("session not ready to exit")
         if report_to is not None:
             export_prefix(records, s.journal_witness, report_to)
+        if "recording" in ui.output.lost and (report_to or display == "none" or "screen" in ui.output.lost):
+            say("Recording incomplete. Check the private evidence.", file=sys.stderr)
         say("Rehearsal closed")
         return 0 if s.decision().grade == "PASS" else 3
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--display", choices=LEVELS, help="Operator screen level")
+    parser.add_argument("--record", choices=LEVELS, help="Separate operator file level")
+    parser.add_argument("--log-directory", help="Existing private directory for new operator logs")
     parser.add_argument("--fixture", choices=("hdd", "hpe-ssd"),
                         help="Use the ordinary HDD or a synthetic SAS SSD with scratch metadata")
     parser.add_argument("--scripted", choices=STEPS, help="Use a complete fictional order with the selected workload")
@@ -359,9 +383,14 @@ if __name__ == "__main__":
     try:
         options = parser.parse_args()
         choice = options.scripted
+        views = dict(display=options.display, record=options.record, log_directory=options.log_directory)
+        if bool(options.log_directory) != (options.record not in (None, "none")):
+            parser.error("a persistent recording requires both --record LEVEL and --log-directory")
+        if options.log_directory == "":
+            parser.error("empty log directory")
         if options.verify_report is not None:
             if (choice or options.keep_evidence is not None or options.short_test or options.tail_sample
-                    or options.report or options.fixture is not None):
+                    or options.report or options.fixture is not None or any(v is not None for v in views.values())):
                 parser.error("verification accepts no execution options")
             from ..operator_io import verify_saved_report
             verify_saved_report(options.verify_report, sys.stdin.buffer)
@@ -378,10 +407,12 @@ if __name__ == "__main__":
                 resources.callback(destination.close)
                 if options.report:
                     destination.encoding = "utf-8"
-                with redirect_stdout(StringIO() if options.report else destination):
+                silent = options.report or options.display == "none"
+                sink = resources.enter_context(open(os.devnull, "w", encoding="utf-8")) if silent else destination
+                with redirect_stdout(sink):
                     code = exercise(choice, report_to=destination if options.report else None,
                                     fixture=options.fixture, short_test=options.short_test,
-                                    tail_sample=options.tail_sample, keep=options.keep_evidence)
+                                    tail_sample=options.tail_sample, keep=options.keep_evidence, **views)
                 if destination.stalled or (destination.lost and options.report):
                     warning = ScriptedOutput(sys.stderr)
                     resources.callback(warning.close)
@@ -391,7 +422,14 @@ if __name__ == "__main__":
                     else:
                         warning.write("Display degraded. Optional output was unavailable.\n")
                 sys.exit(code)
-        sys.exit(exercise(None, fixture=options.fixture, short_test=options.short_test, tail_sample=options.tail_sample))
+        if not sys.stdin.isatty() or not sys.stdout.isatty() or options.display == "none":
+            parser.error("guided approval needs a visible terminal. Use --scripted for disposable automation")
+        old = signal.signal(signal.SIGINT, signal.default_int_handler)
+        try:
+            sys.exit(exercise(None, fixture=options.fixture, short_test=options.short_test,
+                              tail_sample=options.tail_sample, **views))
+        finally:
+            signal.signal(signal.SIGINT, old)
     except (OSError, ValueError, RuntimeError, EOFError, KeyboardInterrupt) as exc:
         say("Rehearsal stopped  %s" % exc, file=sys.stderr)
         sys.exit(3)

@@ -4,6 +4,12 @@ import textwrap
 from unicodedata import category, combining, east_asian_width
 
 
+def method_name(method):
+    """Keep the order named Verify distinct from its end-layout observation."""
+    return {"verify":"Check final layout", "extended-self-test":"Extended SMART",
+            "short-self-test":"Short SMART"}.get(method, method)
+
+
 def safe_text(value, unicode=False):
     text = str(value)
     return "".join(c if not category(c).startswith("C") and (unicode or c.isascii()) else
@@ -100,12 +106,12 @@ def panel(session, now, *, width=80, unicode=False):
     step, work = session.choose(now), session.surface
     why = result.failures or result.missing or ("all required claims confirmed",)
     rows = ["Result  " + (result.grade or "No grade"), "Why  " + ", ".join(why),
-            "Next  " + step.method + "  " + step.reason]
+            "Next  " + method_name(step.method) + "  " + step.reason]
     if step.wake is not None:
         rows.append("Wake  %ds from start" % step.wake)
     if session.active:
         active = session.active.action
-        rows.append("Worker  #%d %s  %s" % (status.ticket, active.method, status.actor.value))
+        rows.append("Worker  #%d %s  %s" % (status.ticket, method_name(active.method), status.actor.value))
         if active.span:
             rows.append("Working  [%d, %d)" % active.span)
         if session.last_progress is not None:
@@ -129,7 +135,7 @@ def panel(session, now, *, width=80, unicode=False):
     if session.reopening:
         rows.append("Approval required for reviewed changes")
     if session.attempts:
-        rows.append("Attempts  " + ", ".join("%s %d" % item for item in session.attempts.items()))
+        rows.append("Attempts  " + ", ".join("%s %d" % (method_name(k), n) for k, n in session.attempts.items()))
     if status.panel_open:
         available = session.skippable()
         if available:

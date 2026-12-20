@@ -5,7 +5,7 @@ import os
 from pathlib import Path
 import re
 
-from .console import safe_text, screen_lines
+from .console import method_name, safe_text, screen_lines
 from .evidence import _open_directory
 from .records import Intent, Preview, Resolution, Review
 
@@ -63,16 +63,27 @@ def activity_file(directory, order, brand, model, serial, session):
         os.close(folder)
 
 
-def _workload(row):
+def _workload(row, human):
     yield "Discard  " + ("required" if "discard" in row.required else "off")
-    yield "Long step  %s  Principal transfer  %d bytes" % (row.long_step, row.principal_bytes)
-    yield "Required  " + ", ".join(row.required)
+    step = row.long_step
+    if human:
+        if step == "auto":
+            if "zero" in row.required:
+                step = "Auto selected Write for this HDD"
+            elif "read" in row.required:
+                step = "Auto selected Read for this SSD"
+            else:
+                raise ValueError("missing Auto workload")
+        else:
+            step = "Extended SMART" if step == "smart" else step.title()
+    yield "Long step  %s  Principal transfer  %d bytes" % (step, row.principal_bytes)
+    yield "Required  " + ", ".join(method_name(m) if human else m for m in row.required)
     if row.tail_sample:
         yield "Samples  first and last logical blocks"
     yield "Sample limit  %d bytes  Retry limit  %d bytes" % (row.sample_limit, row.retry_limit)
 
 
-def lines(row, level, sequence, *, header=True):
+def lines(row, level, sequence, *, header=True, human=False):
     """Render the same typed event for screen, file and private export."""
     detail = LEVELS.index(level)
     if not detail:
@@ -84,7 +95,7 @@ def lines(row, level, sequence, *, header=True):
             yield "Session  %s  %s" % (row.session, row.build)
             yield "Initial layout  %s  Health  %s" % (row.layout, row.health)
         yield "Geometry  %d blocks of %d bytes  PI type %d" % (row.blocks, row.logical, row.pi)
-        yield from _workload(row)
+        yield from _workload(row, human)
         if row.scratch is not None:
             yield "Scratch metadata  %d bytes for creation and removal" % row.scratch.limit
             yield "Reserved child  %d:%d" % row.scratch.child
@@ -96,18 +107,20 @@ def lines(row, level, sequence, *, header=True):
         if row.method in ("approve", "reapprove", "approve-return"):
             yield "Approved  revision %d" % row.revision
             if row.work is not None:
-                yield from _workload(row.work)
+                yield from _workload(row.work, human)
                 yield "Final content  %s  Layout  blank" % row.work.end_content
                 yield "Content generation  %d  Attachment  %d" % (row.work.generation, row.work.attachment)
                 yield "Policy  %s" % row.work.policy
         elif detail >= 2 or row.method not in ("monitor", "path"):
             extent = " [%d, %d)" % row.span if row.span else ""
-            yield "%s%s  %s" % (row.method, extent, row.result)
+            label = method_name(row.method) if human else row.method
+            yield "%s%s  %s" % (label, extent, row.result)
         if row.method != "exit" and (row.next_action.method == "review" or row.decision.grade):
             yield "Result  " + (row.decision.grade or "No grade")
             yield "Why  " + ", ".join(row.decision.failures or row.decision.missing or ("all required claims confirmed",))
         if detail >= 2 or row.decision.grade or row.next_action.method == "wait":
-            yield "Next  %s  %s" % (row.next_action.method, row.next_action.reason)
+            name = row.next_action.method
+            yield "Next  %s  %s" % (method_name(name) if human else name, row.next_action.reason)
         if detail >= 3:
             yield "Ticket  %d  Elapsed  %ds  Route  %s" % (row.ticket, row.clock, row.next_action.route)
             if row.health is not None:
@@ -131,7 +144,8 @@ def lines(row, level, sequence, *, header=True):
                     yield "Expected SHA-256  %s  %s" % (data.expected, data.verifier)
                     yield "Path checked  %s  Target fault  %s" % (data.path_checked, data.target_fault)
     elif type(row) is Intent:
-        yield "Intent  #%d %s  bytes [%d, %d)  %s" % (row.ticket, row.method, *row.span, row.route)
+        label = method_name(row.method) if human else row.method
+        yield "Intent  #%d %s  bytes [%d, %d)  %s" % (row.ticket, label, *row.span, row.route)
     else:
         yield "Effect  #%d %s  %s" % (row.intent.ticket, row.effect, row.span)
         if type(row) is Resolution:
@@ -156,7 +170,7 @@ class Output:
             try:
                 if stream is None:
                     raise ValueError("unavailable output")
-                for line in lines(row, level, sequence, header=self.header):
+                for line in lines(row, level, sequence, header=self.header, human=True):
                     parts = screen_lines(stream, line) if name == "screen" else (safe_text(line, True),)
                     for part in parts:
                         if stream.write(part + "\n") != len(part)+1:

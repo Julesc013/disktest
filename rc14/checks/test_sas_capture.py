@@ -184,3 +184,50 @@ class Acquisition(TestCase):
             with self.subTest(field=attr), self.assertRaises(ValueError):
                 entry = replace(items["read-errors"], **{attr:value})
                 capture(SELECTED, dict(items, **{"read-errors":entry}).__getitem__)
+
+    def test_scsi_route_and_identity_drift_revoke_the_entire_inspection(self):
+        import ctypes
+        from . import test_linux_view as host
+        from .test_linux_owner import station
+        from ..sas_capture import read_inspection
+        from .. import sas_wire
+
+        for change in ("none", "address", "serial", "port", "generic", "device"):
+            with self.subTest(change=change), patch.object(host, "DRIVE", SELECTED), \
+                    patch.object(host, "TARGET", SELECTED.target), station() as rig:
+                acquire, root, first, second, disk, opened, image = rig
+                items, history = fixture(), []
+                def submit(fd, header):
+                    self.assertEqual(fd, lease.disk_fd)
+                    command = ctypes.string_at(header.cmdp, header.cmd_len)
+                    name = next(n for n, (c, size) in COMMANDS.items() if c == command)
+                    history.append(name)
+                    value = items[name]
+                    if len(history) == 8:
+                        device = disk/"device"
+                        if change == "address":
+                            (device/"bsg"/"0:0:0:3").rename(device/"bsg"/"0:0:0:4")
+                        elif change == "generic":
+                            (device/"scsi_generic"/"sg0").rename(device/"scsi_generic"/"sg1")
+                        elif change == "device":
+                            (device/"bsg"/"0:0:0:3"/"dev").write_text("244:4\n")
+                    if history.count(name) == 2:
+                        if change == name == "serial":
+                            value = reply(name, value.payload.replace(b"0001",b"0002"))
+                        if change == "port" and name == "identity":
+                            value = reply(name, value.payload[:-1]+b"5")
+                    ctypes.memmove(header.dxferp, value.payload, len(value.payload))
+                    header.resid = value.resid
+                    return 0
+                with acquire() as lease, patch.object(sas_wire, "_submit", side_effect=submit):
+                    if change == "none":
+                        self.assertTrue(read_inspection(lease, timeout_ms=100).complete)
+                        self.assertEqual(len(history), 14)
+                        continue
+                    with self.assertRaises(PermissionError):
+                        read_inspection(lease, timeout_ms=100)
+                    count = len(history)
+                    self.assertEqual(count, 14 if change in ("serial","port") else 8)
+                    with self.assertRaises(PermissionError):
+                        read_inspection(lease, timeout_ms=100)
+                    self.assertEqual(len(history), count)

@@ -27,6 +27,7 @@ class External:
     def check(self, drive):
         if not self.live or drive.namespace != "lun-3":
             raise PermissionError("no station custody")
+        return True
 
 
 @contextmanager
@@ -360,3 +361,52 @@ class Submission(TestCase):
             self.assertEqual(s.surface.coverage.count("read"),128)
             self.assertFalse(s.failures)
             self.assertFalse(any(image.read_bytes()))
+
+
+class PathCorrelation(TestCase):
+    def test_an_external_negative_is_denial_even_when_it_returns_normally(self):
+        with trial() as (order, image, root, external, pages, issued, acquire):
+            ui = prepare(order)
+            external.check = lambda drive: False
+            with self.assertRaises(PermissionError):
+                order.start(ui,ui.preview)
+            self.assertFalse(any(image.read_bytes()))
+
+    def test_one_independently_confirmed_path_event_or_an_open_investigation(self):
+        for condition in ("unknown","wrong","confirmed","increased"):
+            with self.subTest(condition=condition), trial() as row:
+                order, image, root, external, pages, issued, acquire = row
+                ui = prepare(order,"read")
+                s = order.start(ui,ui.preview)
+                step(order,s)
+                original = pages["non-medium"].payload
+                pages["non-medium"] = reply("non-medium",original[:-1]+b"\x0b")
+                for _ in range(14):
+                    if s.choose(0).method=="path":
+                        break
+                    step(order,s)
+                self.assertEqual(s.counter_change,(10,11))
+                if condition != "unknown":
+                    from ..sas_order import PathEvent
+                    def observe(scope, ticket, drive, before, after):
+                        return PathEvent(scope, ticket, "wrong" if condition=="wrong" else drive.target.identity,
+                                         drive.target.instance, drive.namespace, 10, 11, "host-link-recovered",
+                                         hashlib.sha256(b"separate fictional adapter event").hexdigest())
+                    external.observe_path = observe
+                if condition == "increased":
+                    pages["non-medium"] = reply("non-medium",original[:-1]+b"\x0c")
+                self.assertEqual(step(order,s),"path")
+                self.assertIsNone(s.active)
+                if condition == "confirmed":
+                    self.assertFalse(s.unresolved_path)
+                    self.assertEqual(step(order,s),"post")
+                    self.assertEqual(s.decision().grade,"PASS")
+                    self.assertTrue(control(s,Command.EXIT))
+                    report = StringIO()
+                    export_prefix(root,s.journal_witness,report,native=order.recorder)
+                    verify_saved_report(root,BytesIO(report.getvalue().encode()))
+                else:
+                    self.assertTrue(s.unresolved_path)
+                    self.assertIsNone(s.decision().grade)
+                    self.assertEqual(s.choose(0).method,"wait")
+                    self.assertFalse(s.failures)

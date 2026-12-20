@@ -140,6 +140,14 @@ class DiagnosticRun:
         self.conflict = False
         session._register_diagnostic(ticket, self)
 
+    @staticmethod
+    def phase(report):
+        if report.result == "lost":
+            return "lost"
+        if report.self_test is not None:
+            return "terminal"
+        return "active" if report.result == "active" else "pending"
+
     @property
     def lun(self):
         return self._lun
@@ -176,8 +184,13 @@ class DiagnosticRun:
             self.terminal = latest
         elif latest != self.terminal:
             self.disputed = True
-        if self.conflict or _state(sample, log) != "ok":
+        if _state(sample, log) != "ok":
             return unknown
+        if self.conflict:
+            # The actor is idle but its result cannot be attributed. Leave
+            # the issued effect unresolved, with no licence to resubmit it.
+            self.finished = True
+            return Report(None, "lost", captured_for=t)
         if self.disputed:
             # Custody may end even when the observations cannot agree on
             # the outcome. No contradictory pair can certify a verdict.

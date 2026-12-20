@@ -368,10 +368,13 @@ class _Order:
                 s.settle(ticket,Report(None,"lost"),clock)
                 return
             result = run.poll(data[0],now=clock)
-            if result.self_test is None:
-                retain(data,"active" if result.result == "active" else "pending")
+            phase = run.phase(result)
+            retain(data,phase)
+            if phase == "lost":
+                s.settle(ticket,result,clock)
                 return
-            retain(data,"terminal")
+            if phase != "terminal":
+                return
             s.settle(ticket,s.binding.witnessed(ticket,result),clock)
             if s.lost and s.possible:
                 # A real terminal observation can precede a failed final

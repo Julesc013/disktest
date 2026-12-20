@@ -138,9 +138,7 @@ class SasDisk:
                 report = owner.poll(data[0], now=clock)
                 # Quiescence alone does not close a diagnostic. Only the
                 # owner knows whether this exact page completed its order.
-                phase = "terminal" if report.self_test is not None else (
-                    "active" if report.result == "active" else "pending")
-                self.record_log(ticket, data, phase)
+                self.record_log(ticket, data, owner.phase(report))
                 s.settle(ticket, report, clock)
                 if report.self_test is not None:
                     self.history = data[2]

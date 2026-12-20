@@ -149,3 +149,38 @@ class Acquisition(TestCase):
                 s.settle(ticket, result, 0)
                 self.assertIsNone(s.decision().grade)
                 self.assertIn(result.result, ("stale", "lost"))
+
+    def test_collection_is_one_shot_across_decoder_instances(self):
+        from ..sas_capture import capture, HealthStream
+        from ..health_provider import Channel, Frame
+        items = fixture()
+        first = capture(SELECTED, items.__getitem__)
+        b = Bench(SELECTED.target)
+        b.admit()
+        s = b.session
+        stream = HealthStream(s, first, "0:0:0:3", "epoch")
+        t = s.launch(s.choose(0), s.plan.target, 0)
+        point = Capture(s.plan.target, s.evidence_scope, 1, "one", 0, 0)
+        replay = Channel(s, stream.channel.route)
+        with self.assertRaises(PermissionError):
+            replay.receive(Frame(replay.route, point, t, first.pages), now=0)
+        sample = stream.collect(t, items.__getitem__)
+        other = HealthStream(s, first, "0:0:0:3", "epoch")
+        with self.assertRaises(PermissionError):
+            other.collect(t, items.__getitem__)
+        self.assertEqual(other.receive(t, replace(sample), point, now=0).result, "stale")
+        self.assertEqual(other.receive(t, sample, point, now=0).result, "stale")
+
+    def test_initial_health_and_transport_fields_are_also_verified(self):
+        from ..sas_capture import capture
+        items = fixture()
+        clean = capture(SELECTED, items.__getitem__)
+        for change in (dict(observations=clean.observations[:-1]), dict(started=True),
+                       dict(identity=replace(clean.identity, revision="FAKE"))):
+            with self.subTest(change=next(iter(change))), self.assertRaises((PermissionError, ValueError)):
+                replace(clean, **change).inspection()
+        for attr, value in (("status",False), ("duration_ms",-1), ("driver_status",65536),
+                            ("command",bytearray(items["read-errors"].command))):
+            with self.subTest(field=attr), self.assertRaises(ValueError):
+                entry = replace(items["read-errors"], **{attr:value})
+                capture(SELECTED, dict(items, **{"read-errors":entry}).__getitem__)

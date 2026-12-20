@@ -7,6 +7,12 @@ from .model import Action, Decision, Health
 _Interval = Tuple[int, int]
 
 
+def partial_prefix(method, span, end):
+    """Only a whole-write method can settle a known strict prefix."""
+    return (method in ("zero", "pattern") and type(end) is int
+            and span[0] < end < span[1])
+
+
 def charge(method, span, retry):
     """Reserve the same extent in the caller's units (blocks or bytes)."""
     size = span[1] - span[0] if span else 0

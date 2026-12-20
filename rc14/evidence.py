@@ -20,7 +20,7 @@ import zlib
 
 from .assessment import evaluate
 from .model import Action, Decision, Health
-from .records import CounterLink, Intent, Preview, Resolution, Review, Settlement
+from .records import CounterLink, Intent, Preview, Resolution, Review, Settlement, partial_prefix
 
 
 EVIDENCE_NAME = "rc14-evidence.dtf"
@@ -190,6 +190,8 @@ class _History:
                 lo <= first < end <= hi and record.span != record.intent.span)
         else:
             valid = False
+        if valid and record.effect == "partial" and (type(record) is Resolution or record.intent.logical != 1):
+            valid = first == lo and partial_prefix(record.intent.method, record.intent.span, end)
         if not valid or (record.span and any(n % record.intent.logical for n in record.span)):
             raise ValueError("Invalid effect extent or status")
         samples = retries = 0

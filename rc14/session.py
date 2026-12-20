@@ -10,7 +10,7 @@ from .controls import Actor, Command, ControlRequest, ControlStatus, Effect, Eff
 from .model import Action, Health, Report, SelfTestOutcome, SelfTestReceipt
 from .procedure import EXTENDED_SELF_TEST, HEALTH, MUTATIONS
 from .surface import Surface
-from .records import CounterLink, Intent, Resolution, Review, Settlement, charge
+from .records import CounterLink, Intent, Resolution, Review, Settlement, charge, partial_prefix
 from .scheduling import deferred
 
 CONTROLS = frozenset(("approve", "wait", "review", "settle", "reconcile", "paused", "closed", "refresh-identity-and-use"))
@@ -825,7 +825,7 @@ class Session:
         if receipt.effect is Effect.PARTIAL:
             lo, hi = self.possible
             if (receipt.ticket.action.method != self.plan.surface or self.surface.proof != "written"
-                    or type(receipt.prefix_end) is not int or not lo < receipt.prefix_end < hi):
+                    or not partial_prefix(receipt.ticket.action.method, self.possible, receipt.prefix_end)):
                 raise PermissionError("partial receipt requires an exact principal write prefix")
         elif receipt.prefix_end is not None:
             raise PermissionError("unexpected partial range")

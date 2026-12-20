@@ -158,3 +158,70 @@ class NativeBodies(TestCase):
                     self.assertEqual([p[8] for p in pages[3:]],[0x20,0x4f,0x40])
                     self.assertEqual(pages[5][28],0x20)
                 self.assertEqual(replay(tmp,directory,trial.stdout).returncode,0)
+
+    def test_quiet_page_alone_never_ends_history_or_suppresses_export(self):
+        from contextlib import redirect_stdout
+        from dataclasses import replace
+        from io import StringIO
+        from unittest.mock import patch
+        from . import rehearse
+        from ..sas_capture import HealthStream
+        observe = HealthStream.diagnostic
+        cases = ("malformed", "active", "empty", "port", "activity-port", "late-port", "opening-port")
+        for case in cases:
+            with self.subTest(case=case), TemporaryDirectory() as tmp:
+                directory = Path(tmp,"record")
+                logs = Path(tmp,"logs")
+                logs.mkdir(mode=0o700)
+                seen = []
+                def injected(owner, t, fetch, point, *, quiescent):
+                    seen.append(t.action.method)
+                    if len(seen) > 6:
+                        self.fail("unexpected diagnostic polling")
+                    target = 1 if case in ("activity-port","opening-port") else 3
+                    def read(name):
+                        r = fetch(name)
+                        calls.append(name)
+                        if len(seen) != target:
+                            return r
+                        if name == "identity" and "port" in case and (
+                                case != "late-port" or calls.count(name)==2):
+                            return replace(r,payload=r.payload[:-1]+b"\x05")
+                        if name == "diagnostics":
+                            body = r.payload
+                            if case == "empty":
+                                return replace(r,payload=body[:4]+bytes(400))
+                            if case == "malformed":
+                                return replace(r,payload=body[:3]+b"\x88"+body[4:])
+                            if case == "active":
+                                return replace(r,payload=body[:8]+b"\x4f"+bytes(3)+body[12:])
+                        return r
+                    calls = []
+                    return observe(owner,t,read,point,quiescent=quiescent)
+                report = StringIO()
+                with patch.object(HealthStream,"diagnostic",injected), redirect_stdout(StringIO()), \
+                        patch("rc14.execution.monotonic",side_effect=range(1000)):
+                    ssd = case == "activity-port"
+                    code = rehearse.exercise("read" if ssd else "smart",fixture="hpe-ssd" if ssd else "hdd",
+                                              keep=directory, keep_native=True, report_to=report,
+                                              record="debug", log_directory=logs)
+                operator = next(logs.iterdir()).read_bytes()
+                data = report.getvalue().encode()
+                phases = [json.loads(r)["phase"] for r in (directory/"sas.jsonl").read_bytes().splitlines()
+                          if json.loads(r).get("phase")]
+                if "port" in case:
+                    self.assertEqual(code,3)
+                    self.assertNotIn(b"Result  PASS",operator)
+                    self.assertIn(b"Result  No grade",data)
+                    self.assertEqual(phases[-1],"lost")
+                    self.assertIn(b"custody" if ssd else b"Outstanding effect",data)
+                    checked = run(CLI+["--verify-incomplete",str(directory)],input=data,cwd=tmp,
+                                  capture_output=True,timeout=10)
+                    self.assertEqual(checked.returncode,0,checked.stderr)
+                    self.assertNotEqual(replay(tmp,directory,data).returncode,0)
+                else:
+                    self.assertEqual(code,0)
+                    self.assertIn(b"Result  PASS",operator)
+                    self.assertIn(b"Result  PASS",data)
+                    self.assertEqual(phases,["before","active","active" if case=="active" else "pending","terminal"])
+                    self.assertEqual(replay(tmp,directory,data).returncode,0)

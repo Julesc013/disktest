@@ -62,7 +62,7 @@ class Recorder:
                    interval=[sample.started, sample.ended] if sample else None,
                    acquisition=health.observation if health else None,
                    replies=[encode_reply(r) for r in replies])
-        if phase == "path":
+        if phase == "path" or event is not None:
             row["event"] = event
         line = json.dumps(row, separators=(",", ":"), sort_keys=True).encode("ascii")+b"\n"
         if len(line) > _LINE or self.size+len(line) > _LIMIT:
@@ -144,6 +144,12 @@ def verify_record(directory, expected=None):
             if phase != "before":
                 raise ValueError("missing earlier diagnostic history")
             phase = read()
+            if schema == 3:
+                if phase == "lost" and lost:
+                    return
+                if phase != "accepted":
+                    raise ValueError("missing confirmed diagnostic submission")
+                phase = read()
             active = False
             while phase in ("active", "pending"):
                 active |= phase == "active"

@@ -16,6 +16,7 @@ from .evidence import _open_directory
 from .linux_owner import _endpoints, _visible
 from .model import Target
 from .picker import Drive, Inventory
+from .procedure import EXTENDED_SELF_TEST, SHORT_SELF_TEST, FIRMWARE
 from .sas_wire import _ascii, _designators, _vpd
 from .topology import Topology, admissions, physical_key
 
@@ -31,6 +32,7 @@ class Profile:
     physical: int
     blocks: int
     workloads: Tuple[str, ...]
+    diagnostics: Tuple[str, ...] = ()
 
     def validate(self):
         if (any(type(text) is not str or not text or not text.isprintable() or text != text.strip()
@@ -40,7 +42,11 @@ class Profile:
                 or type(self.physical) is not int or self.physical != self.logical
                 or type(self.blocks) is not int or not 68 <= self.blocks < (1 << 63)//self.logical
                 or type(self.workloads) is not tuple or not self.workloads
-                or any(w not in ("auto", "write", "read", "verify") for w in self.workloads)
+                or any(w not in ("auto", "write", "read", "verify", "smart") for w in self.workloads)
+                or type(self.diagnostics) is not tuple
+                or any(type(d) is not str or d not in FIRMWARE for d in self.diagnostics)
+                or len(set(self.diagnostics)) != len(self.diagnostics)
+                or ("smart" in self.workloads and EXTENDED_SELF_TEST not in self.diagnostics)
                 or len(set(self.workloads)) != len(self.workloads)):
             raise PermissionError("unqualified SAS disk profile")
 
@@ -96,7 +102,9 @@ def candidate(sysfs, node, number, profiles, *, routes=None):
     profile, = matches
     profile.validate()
     target = Target(identifier, host._scalar(node,"diskseq"), vendor, "hdd", profile.blocks,
-                    logical, 0, True, True, True)
+                    logical, 0, True, True, True,
+                    short_self_test_supported=SHORT_SELF_TEST in profile.diagnostics,
+                    extended_self_test_supported=EXTENDED_SELF_TEST in profile.diagnostics)
     drive = Drive(target,number,"/dev/"+node.name,"SAS",driver,model,serial,"lun-"+address.split(":")[-1])
     return drive, profile, ports
 

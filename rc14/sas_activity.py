@@ -115,8 +115,13 @@ class DiagnosticRun:
     """Correlate one accepted background diagnostic with its log transition."""
 
     def __init__(self, session, ticket, before, *, lun, accepted):
+        from .binding import DirectOwner
+        direct = session.binding is not None and isinstance(session.binding.opened.handle, DirectOwner)
+        # Direct execution acquires ownership before entering the ioctl. Only
+        # the scripted model can supply a prior acceptance assertion.
         if (ticket is None or ticket is not session.active or ticket.action.method not in FIRMWARE
-                or accepted is not True or not _current(session, before, lun, 0, session.launched)):
+                or accepted is not (None if direct else True)
+                or not _current(session, before, lun, 0, session.launched)):
             raise PermissionError("need the issued command and its prior observation")
         previous = idle_history(before)
         if previous is None:
@@ -124,6 +129,7 @@ class DiagnosticRun:
         if not session._scsi_scope(lun):
             raise PermissionError("diagnostic belongs to another unit")
         self.session, self.ticket, self._lun = session, ticket, lun
+        self.submitted = self.accepted = accepted is True
         self.older = previous[:19]
         if session._diagnostic is not None or not session._accept_capture(before.capture):
             raise PermissionError("stale prior diagnostic history or duplicate ownership")
@@ -140,7 +146,7 @@ class DiagnosticRun:
 
     def poll(self, sample, *, now):
         s, t = self.session, self.ticket
-        if self.finished or s.active is not t:
+        if not self.accepted or self.finished or s.active is not t:
             raise PermissionError("the firmware ticket is no longer active")
         s._check_time(now)
         target = s.plan.target

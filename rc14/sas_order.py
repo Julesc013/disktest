@@ -15,6 +15,7 @@ from secrets import token_hex
 from . import direct_io, linux_view, sas_wire
 from .assessment import Capture
 from .binding import DirectOwner
+from .controls import Actor
 from .discovery import Profile, candidate
 from .disposable import BindingChanged
 from .evidence import new_journal
@@ -23,8 +24,9 @@ from .intake import Intake
 from .linux_owner import _Custody, _hold, _open_node
 from .model import LayoutObservation, LayoutState, Report
 from .policy import _read
-from .procedure import HEALTH
-from .sas_capture import HealthStream, capture
+from .procedure import HEALTH, FIRMWARE
+from .sas_activity import DiagnosticRun, idle_history
+from .sas_capture import DiagnosticLoss, HealthStream, capture
 from .sas_record import new_record
 
 
@@ -70,6 +72,25 @@ class PathEvent:
                 and self.identity == drive.target.identity and self.instance == drive.target.instance
                 and self.namespace == drive.namespace and self.reason == "host-link-recovered"
                 and after == before+1 and (self.before,self.after) == (before,after)
+                and type(self.evidence) is str and bool(re.fullmatch("[0-9a-f]{64}",self.evidence)))
+
+
+@dataclass(frozen=True)
+class ActivityEvent:
+    scope: str
+    ticket: int
+    identity: str
+    instance: int
+    namespace: str
+    ordinal: int
+    idle: bool
+    evidence: str
+
+    def matches(self, session, ticket, drive, ordinal):
+        return (all(type(v) is int for v in (self.ticket,self.instance,self.ordinal))
+                and self.scope == session.evidence_scope and self.ticket == ticket.sequence
+                and self.identity == drive.target.identity and self.instance == drive.target.instance
+                and self.namespace == drive.namespace and self.ordinal == ordinal and type(self.idle) is bool
                 and type(self.evidence) is str and bool(re.fullmatch("[0-9a-f]{64}",self.evidence)))
 
 
@@ -252,14 +273,93 @@ class _Order:
                              event=asdict(response) if response else None)
         s.settle(ticket,s.binding.witnessed(ticket,report),now)
 
+    def _point(self,ticket,now):
+        s = self.session
+        sequence = max(ticket.sequence, s.last_observation.sequence+1 if s.last_observation else 1)
+        return Capture(s.plan.target,s.evidence_scope,sequence,"pending",now,now)
+
+    def _diagnostic(self,ticket,now):
+        s = self.session
+        s._check_ticket(ticket)
+        if s._diagnostic is not None or s.worker_sequence >= ticket.sequence:
+            raise PermissionError("firmware ticket already claimed")
+        observe = getattr(self.owner.station.exclusion,"observe_activity",None)
+        ordinal = 0
+
+        def collect(clock):
+            nonlocal ordinal
+            ordinal += 1
+            event = None
+            def observe_idle():
+                nonlocal event
+                if observe:
+                    try:
+                        proposed = observe(s.evidence_scope,ticket.sequence,self.drive,ordinal)
+                        if type(proposed) is ActivityEvent and proposed.matches(s,ticket,self.drive,ordinal):
+                            event = proposed
+                    except (OSError, ValueError):
+                        pass
+                return event is not None and event.idle
+            try:
+                snap, batch = self.health.diagnostic(ticket,self._read,self._point(ticket,clock),
+                                                     observe_idle=observe_idle)
+            except DiagnosticLoss as exc:
+                self.recorder.record(ticket,exc.observations,None,phase="lost")
+                return None
+            return snap,batch,asdict(event) if event else None
+
+        def retain(data,phase):
+            snap,batch,event = data
+            self.recorder.record(ticket,batch.observations,batch,phase=phase,quiet=snap.quiescent,event=event)
+
+        s._check_time(now)
+        before = collect(now) if s.actor is Actor.RUNNING and not s.submission_cancelled(ticket) else None
+        if (before is None or idle_history(before[0]) is None or s.actor is not Actor.RUNNING
+                or s.submission_cancelled(ticket)):
+            if before:
+                retain(before,"lost")
+            s.refuse_diagnostic_start(ticket,now)
+            return
+        retain(before,"before")
+        run = DiagnosticRun(s,ticket,before[0],lun=self.health.state.route.unit,accepted=None)
+        try:
+            reply = sas_wire.start_diagnostic(self.owner,run)
+        except (OSError,ValueError):
+            if not run.submitted:
+                s._deny_dispatch(ticket,now)
+                s._review("custody","lost")
+                return
+            reply = None
+        self.recorder.record(ticket,(reply,) if reply else (),None,phase="accepted" if run.accepted else "lost")
+        if not run.accepted:
+            s.settle(ticket,Report(None,"lost"),now)
+            return
+
+        def poll(clock):
+            s._check_ticket(ticket)
+            s._check_time(clock)
+            data = collect(clock)
+            if not data:
+                s.settle(ticket,Report(None,"lost"),clock)
+                return
+            result = run.poll(data[0],now=clock)
+            if result.self_test is None:
+                retain(data,"active" if result.result == "active" else "pending")
+                return
+            retain(data,"terminal")
+            s.settle(ticket,s.binding.witnessed(ticket,result),clock)
+        return poll
+
     def submit(self,ticket,now):
         s = self.session
         if ticket.action.method == "path":
             return self._path(ticket,now)
-        if ticket.action.method in HEALTH:
+        if ticket.action.method in HEALTH | FIRMWARE:
             if self.health.state.scope != s.evidence_scope:
                 self.health = HealthStream(s,self.owner.initial,self.owner.address,
                                            "diskseq-%d"%self.drive.target.instance)
+            if ticket.action.method in FIRMWARE:
+                return self._diagnostic(ticket,now)
             s.claim_worker(ticket)
             attempts = []
             def read(name):
@@ -269,7 +369,7 @@ class _Order:
             measurement = None
             try:
                 measurement = self.health.collect(ticket,read)
-                point = Capture(s.plan.target,s.evidence_scope,ticket.sequence,measurement.fingerprint,now,now)
+                point = self._point(ticket,now)
                 report = self.health.receive(ticket,measurement,point,now=now)
             except (OSError, ValueError):
                 report = Report(None,"lost")

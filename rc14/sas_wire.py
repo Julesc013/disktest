@@ -1,4 +1,4 @@
-"""Read-only SAS observations on one held Linux disk. No arbitrary CDB interface.
+"""Fixed SAS observations and owned background self-tests on one held Linux disk.
 
 References: Linux scsi/sg.h, sg_io_hdr_t, SG_IO and SG_DXFER_FROM_DEV.
 Seagate SCSI Commands Reference 100293068J, INQUIRY, LOG SENSE and READ
@@ -187,3 +187,47 @@ def identify(drive, replies):
             or disk.logical != logical or disk.blocks != blocks):
         raise PermissionError("SAS attachment differs from the reviewed drive")
     return identity
+
+
+def start_diagnostic(owner, run):
+    """Issue at most one background test. Seagate 100293068J §3.46, tables 187–188."""
+    from .controls import Actor
+    from .procedure import EXTENDED_SELF_TEST, SHORT_SELF_TEST
+    from .sas_order import _Owned
+    from .sas_activity import DiagnosticRun
+    if type(owner) is not _Owned or type(run) is not DiagnosticRun:
+        raise PermissionError("requires an owned diagnostic")
+    s, t = run.session, run.ticket
+    method = t.action.method
+    s._check_ticket(t)
+    if (s._diagnostic is not run or s.binding is not owner.binding or run.submitted
+            or s.worker_sequence != t.sequence or method not in owner.station.profile.diagnostics
+            or method not in (SHORT_SELF_TEST,EXTENDED_SELF_TEST) or s.journal_intent is None):
+        raise PermissionError("no new diagnostic claim")
+    command = bytes((0x1d,0x20 if method == SHORT_SELF_TEST else 0x40,0,0,0,0))
+    raw = C.create_string_buffer(command,len(command))
+    sense = C.create_string_buffer(96)
+    header = _Header(interface_id=ord("S"),dxfer_direction=-1,cmd_len=len(command),
+                     mx_sb_len=len(sense),timeout=15000,cmdp=C.addressof(raw),sbp=C.addressof(sense))
+    owner.check()
+    s.check_pending_intent(t)
+    owner.check_descriptor()
+    if (s.actor is not Actor.RUNNING or not s.approved or s.lost or s.journal_failed
+            or s.submission_cancelled(t)):
+        raise PermissionError("diagnostic start withdrawn")
+    run.submitted = True
+    try:
+        if _submit(owner.disk_fd,header) != 0:
+            raise OSError("unconfirmed diagnostic submission")
+        if (raw.raw != command or header.cmd_len != len(command) or header.dxfer_direction != -1
+                or header.dxfer_len or header.dxferp or header.mx_sb_len != len(sense)
+                or header.cmdp != C.addressof(raw) or header.sbp != C.addressof(sense)):
+            raise ValueError("inconsistent diagnostic completion")
+        reply = Reply(command,b"",sense.raw[:header.sb_len_wr],header.status,header.masked_status,
+                      header.msg_status,header.host_status,header.driver_status,header.info,
+                      header.resid,header.sb_len_wr,header.duration,0)
+    finally:
+        owner.check()
+    run.accepted = not any((reply.status,reply.masked_status,reply.msg_status,reply.host_status,
+                            reply.driver_status,reply.info,reply.resid,reply.sb_len_wr,reply.sense))
+    return reply

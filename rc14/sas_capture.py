@@ -182,7 +182,7 @@ class HealthStream:
             raise PermissionError("not a current SAS health ticket")
         return owner
 
-    def diagnostic(self, ticket, read, point, *, quiescent):
+    def diagnostic(self, ticket, read, point, *, quiescent=False, observe_idle=None):
         """Read log page 10h. Its bytes cannot establish external quiescence."""
         from .sas_activity import Snapshot
         owner, state = self.channel.session, self.state
@@ -202,6 +202,9 @@ class HealthStream:
                 or owner._sas_acquisition is not state or owner.evidence_scope != state.scope):
             raise DiagnosticLoss(evidence)
         state.last = measurement.ended
+        if observe_idle is not None:
+            quiescent = observe_idle()
+            owner._check_ticket(ticket)
         reply, = measurement.counters
         point = replace(point, raw_id=measurement.fingerprint)
         sample = Snapshot(point, state.route.unit, reply.payload if reply.clean else b"",

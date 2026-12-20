@@ -9,7 +9,7 @@ from unittest import TestCase
 from unittest.mock import patch
 
 from . import rehearse
-from .test_file_workloads import exercise
+from .test_file_workloads import exercise, report
 from ..controls import Actor
 from ..evidence import replay
 from ..supervision import Transfer, supervised_write
@@ -59,7 +59,10 @@ class LiveInterrupt(TestCase):
                 patch.object(Transfer, "poll", observe), patch.object(rehearse, "supervised_write", launch), \
                 patch.object(rehearse, "show_panel", panel), patch.object(rehearse, "sleep"), \
                 patch.object(rehearse, "ask", return_value="end"):
-            rehearse.run(SimpleNamespace(session=s), file, True)
+            def dispatch(worker, ticket, now):
+                s.settle(ticket, report(s, worker, ticket), now)
+            provider = SimpleNamespace(attach=lambda *_: None, dispatch=dispatch)
+            rehearse.run(SimpleNamespace(session=s), file, True, provider)
             self.assertTrue(seen)
             self.assertEqual(seen[0], (Actor.PAUSE_REQUESTED, 1, True))
             self.assertEqual(s.actor, Actor.IDLE)

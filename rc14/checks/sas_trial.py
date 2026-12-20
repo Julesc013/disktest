@@ -2,7 +2,8 @@
 from dataclasses import replace
 
 from ..assessment import Capture
-from ..health_provider import Channel, Frame, Route
+from .. import sas_capture
+from ..sas_wire import COMMANDS, Reply
 from ..model import Report
 from ..sas_activity import Snapshot, activity, DiagnosticRun
 from ..scratch import Reservation, ScratchFile
@@ -30,11 +31,50 @@ def _diagnostic(s, ticket, now, index):
     return Snapshot(_point(s, ticket, now, index), 1, b"\x10\x00\x01\x90"+body, None, index != 1)
 
 
+def _vpd(number, data):
+    return bytes((0, number))+len(data).to_bytes(2,"big")+data
+
+
+def _replies(drive, path_count):
+    # Independent virtual device bytes. A malformed reply is never fixed
+    # up to fit the selected geometry by the receiving code.
+    ssd = drive.target.media == "ssd"
+    fields = {
+        "inquiry": bytes.fromhex("00 00 06 02 1f 00 00 00")+b"HPE     Fixture         0-A ",
+        "serial": _vpd(0x80, b"EXAMPLE"),
+        "identity": _vpd(0x83, bytes.fromhex(
+            "01030008 5000000000000001 61930008 5000000000000002")),
+        "characteristics": _vpd(0xb1, (1 if ssd else 7200).to_bytes(2,"big")+bytes(58)),
+        "capacity": (127 if ssd else 31).to_bytes(8,"big")+b"\x00\x00\x02\x00"+bytes(20),
+        "non-medium": _counter(6, path_count, 0),
+        "write-errors": _counter(2, 0), "read-errors": _counter(3, 0), "verify-errors": _counter(5, 0),
+        "endurance": _counter(17, 50, 1, 3),
+    }
+
+    def read(name):
+        command, size = COMMANDS[name]
+        body = fields[name]
+        return Reply(command, body, b"", 0, 0, 0, 0, 0, 0, size-len(body), 0, 1, size)
+    return sas_capture.capture(drive, read)
+
+
 class SasDisk:
-    """Inject binary replies. The normal channel and firmware owner interpret them."""
+    """Replace only the SCSI transport with fictional responses."""
+    def __init__(self, drive):
+        self.drive = drive
+        self.spare = 91 if drive.target.media == "ssd" else None
+
+    def inspect(self):
+        self.initial = _replies(self.drive, 10)
+        return self.initial.inspection(spare=self.spare)
+
     def attach(self, session, storage):
         self.session = session
-        self.health = Channel(session, Route("sas", "fixture-port", 1, "epoch-1", "fixture", "0-A"))
+        self.health = sas_capture.HealthStream(session, self.initial, "0:0:0:1", "epoch-1")
+
+    def measurement(self, ticket, now, count=10):
+        sample = _replies(self.drive, count)
+        return self.health.receive(ticket, sample, _point(self.session, ticket, now), now=now, spare=self.spare)
 
     def dispatch(self, worker, ticket, now):
         s = self.session
@@ -46,8 +86,7 @@ class SasDisk:
                 s.settle(ticket, owner.poll(sample, now=clock), clock)
             return observe
         if method in HEALTH:
-            raw = (_counter(6, 10, 0), _counter(2, 0), _counter(3, 0), _counter(5, 0))
-            answer = self.health.receive(Frame(self.health.route, _point(s, ticket, now), ticket, raw), now=now)
+            answer = self.measurement(ticket, now)
         else:
             answer = worker.execute(ticket)
         s.settle(ticket, answer, now)
@@ -56,7 +95,8 @@ class SasDisk:
 
 class HpeSSD(SasDisk):
     """Supply fixture observations to the normal decision owner."""
-    def __init__(self, blank):
+    def __init__(self, drive, blank):
+        super().__init__(drive)
         self.blank = self.current = blank
         self.reservation = Reservation(Block((8, 1), 11, "fixture-child", False), (34, 95))
 
@@ -86,9 +126,7 @@ class HpeSSD(SasDisk):
             answer = activity(s, ticket, Snapshot(point, 1, log, None, True), lun=1, now=now)
         elif method in HEALTH:
             count = 11 if "label" in s.proofs else 10
-            raw = (_counter(6, count, 0), _counter(17, 50, 1, 3))
-            answer = self.health.receive(Frame(self.health.route, point, ticket, raw, media_count=0,
-                                               spare=91), now=now)
+            answer = self.measurement(ticket, now, count)
         elif method == "path":
             # Simulated path discriminator. No error is assigned to an LBA.
             answer = Report(s.plan.target, "ok" if s.counter_change == (10, 11) else "unknown",

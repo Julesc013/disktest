@@ -226,13 +226,16 @@ def _nvme(frame):
     return health, True
 
 
-def _disk_errors(session, frame):
-    pages = frame.payload
+def disk_health(previous, pages, media, spare=None):
+    """The same bounded counter rules at intake, baseline and closure."""
     if type(pages) is not tuple or len(pages) > 8:
-        return Health(None, None, advisory="ambiguous SCSI response envelope"), False
+        return Health(None, None, advisory="ambiguous SCSI response envelope"), False, None
     # Decode useful pages by page code even when a missing neighbour
     # shifted the tuple. Only an exact complete response can grant credit.
-    previous = session.scsi_counters
+    wear = None
+    if media == "ssd" and len(pages) == 5:
+        wear = percentage_used(pages[-1])
+        pages = pages[:-1]
     expected = (6, 2, 3, 5)
     observed = []
     changed = False
@@ -247,21 +250,32 @@ def _disk_errors(session, frame):
         if (previous and value != previous[index]) or (not previous and index and value.value):
             changed = True
         observed.append(value)
-    if (len(pages) != 4 or tuple(n.page for n in observed) != expected or frame.media_count is not None
-            or frame.spare is not None or frame.path_count is not None):
+    if (len(pages) != 4 or tuple(n.page for n in observed) != expected
+            or (media == "ssd" and (not wear or wear.status != "value" or not _uint(spare, 100)))
+            or (media == "hdd" and spare is not None)):
         if changed:
-            return Health(None, None, advisory="SCSI counter changed in a partial response"), False
+            return Health(None, None, advisory="SCSI counter changed in a partial response"), False, None
         raise ValueError("missing, malformed or frozen counter")
     vector = tuple(observed)
     path, *counts = vector
     health = Health(path.value, sum(n.value for n in counts))
+    if media == "ssd":
+        health = replace(health, life_used=wear.value, spare=spare)
     if previous and any(
             old.value_bytes != new.value_bytes or old.control != new.control or new.value < old.value
             for old, new in zip(previous, vector)):
-        return replace(health, advisory="SCSI counter reset or format change"), False
-    if not frame.exit_status:
+        return replace(health, advisory="SCSI counter reset or format change"), False, None
+    return health, True, vector
+
+
+def _disk_errors(session, frame):
+    if frame.media_count is not None or frame.path_count is not None:
+        raise ValueError("unexpected supplemental error count")
+    health, valid, vector = disk_health(session.scsi_counters, frame.payload,
+                                         session.plan.target.media, frame.spare)
+    if valid and not frame.exit_status:
         session.scsi_counters = vector
-    return health, True
+    return health, valid
 
 
 def _scsi(frame):
@@ -337,7 +351,8 @@ class Channel:
         counters = None
         try:
             if kind in ("sas", "scsi", "fc"):
-                health, valid = _disk_errors(s, frame) if target.media == "hdd" else _scsi(frame)
+                extended = type(frame.payload) is tuple and len(frame.payload) == 5
+                health, valid = _disk_errors(s, frame) if target.media == "hdd" or extended else _scsi(frame)
                 raw = tuple(data if type(data) is bytes and len(data) <= 65539 else b""
                             for data in frame.payload[:8]) if type(frame.payload) is tuple else ()
             elif target.media == "hdd":

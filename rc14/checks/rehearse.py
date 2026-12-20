@@ -33,7 +33,7 @@ from ..operator_io import LEVELS, Output, activity_file, edit_order, export_pref
 from ..picker import Drive, Picker
 from ..preferences import load
 from ..evidence import new_journal, replay
-from .bench import GOOD, HDD, ORDER, RULES
+from .bench import HDD, ORDER, RULES
 from .sas_trial import HpeSSD, SasDisk
 from ..topology import Block, Topology
 
@@ -221,10 +221,9 @@ def review_command(s):
         return "details"
 
 
-def run(ui, file, interactive, trial=None):
+def run(ui, file, interactive, provider):
     display = Display(sys.stdout)
     s = worker = None
-    provider = trial if trial is not None else SasDisk()
 
     def begin():
         nonlocal s, worker
@@ -264,9 +263,9 @@ def exercise(scripted, report_to=None, *, fixture="hdd", short_test=False, tail_
         folder = stack.enter_context(TemporaryDirectory())
         defaults = load(folder)
         session_id = secrets.token_hex(16)
-        target = replace(HDD, identity="SAS-A", instance=4, extended_self_test_supported=True,
+        target = replace(HDD, identity="naa.5000000000000001", instance=4, extended_self_test_supported=True,
                          short_self_test_supported=True)
-        nodes = (Block((8, 0), 4, "SAS-A", True), Block((8, 32), 7, "evidence", True))
+        nodes = (Block((8, 0), 4, target.identity, True), Block((8, 32), 7, "evidence", True))
         view = OpenView(target, (8, 0), "lun-1", None, Topology(nodes, (), (), True), ((8, 32),))
         if fixture == "hpe-ssd":
             view = replace(view, target=replace(view.target, media="ssd", blocks=128))
@@ -280,19 +279,20 @@ def exercise(scripted, report_to=None, *, fixture="hdd", short_test=False, tail_
         selection = picker.select(inventory, index)
         file = stack.enter_context(disposable_file(disk.blocks*disk.logical))
         view = replace(view, handle=file)
-        trial = HpeSSD(view) if fixture == "hpe-ssd" else None
-        held = stack.enter_context(guard(folder, lambda: trial.current if trial else view,
-                                         reserve=trial.reservation if trial else None))
+        scratch = fixture == "hpe-ssd"
+        trial = HpeSSD(drive, view) if scratch else SasDisk(drive)
+        held = stack.enter_context(guard(folder, lambda: trial.current if scratch else view,
+                                         reserve=trial.reservation if scratch else None))
         policy = json.loads(RULES)
         policy["profiles"]["hdd"]["allow_firmware_long_step"] = True
         ui = Intake(json.dumps(policy), allow_writes=True, binding=held,
-                    session_id=session_id, scratch=trial is not None,
+                    session_id=session_id, scratch=scratch,
                     short_self_test=short_test, tail_sample=tail_sample,
-                    transfer_blocks=4 if trial is None else None,
+                    transfer_blocks=None if scratch else 4,
                     long_step=scripted or defaults.long_step)
         ui.answer(selection.drive.target)
         received = inspect(file, disk.logical)
-        initial = replace(GOOD, life_left=None, life_used=50, spare=91) if trial else replace(GOOD, life_left=None, spare=None)
+        initial = trial.inspect()
         ui.answer(initial, layout=LayoutObservation(disk, received.state))
         say("Initial health  no simulated media errors   Layout  " + received.kind)
         ui.answer(ORDER.number if scripted else ask_order(defaults.prefix))

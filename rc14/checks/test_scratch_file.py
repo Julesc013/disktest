@@ -1,0 +1,125 @@
+"""A02/A04/A11/A14/A16/A20. Materialised scratch transitions in private files."""
+from contextlib import contextmanager
+from dataclasses import replace
+from tempfile import TemporaryDirectory
+from unittest import TestCase
+from unittest.mock import patch
+
+from .bench import GOOD, RULES, ORDER, Report
+from .test_guarded_dispatch import scope
+from ..binding import guard
+from ..disposable import disposable_file
+from ..evidence import new_journal, replay
+from ..file_provider import FileWorker
+from ..intake import Intake
+from ..layout import inspect
+from ..model import LayoutObservation, LayoutState
+from ..topology import Block, Edge, Use
+
+
+@contextmanager
+def ready(unit=512, *, fault=""):
+    from ..scratch import ScratchFile, Reservation
+    view = scope()
+    disk = replace(view.target, media="ssd", blocks=128, logical=unit)
+    graph = replace(view.graph, edges=(), blocks=tuple(n for n in view.graph.blocks if n.physical))
+    child = Block((8, 1), 11, "synthetic-part", False)
+    count = 16384//unit
+    claim = Reservation(child, (2+count, 127-count))
+    with TemporaryDirectory() as root, disposable_file(disk.blocks*unit) as file, new_journal(root) as store:
+        blank = replace(view, target=disk, graph=graph, handle=file)
+        live = [blank]
+        changes = []
+        def observe_change(create):
+            changes.append(create)
+            if not create:
+                if fault != "late-removal":
+                    live[0] = blank
+                return
+            node = replace(child, instance=12) if fault == "replacement" else child
+            use = (Use(node.device, "mount"),) if fault == "mounted" else ()
+            model = replace(graph, blocks=graph.blocks+(node,), uses=use,
+                            edges=(Edge(node.device, view.device, "partition"),))
+            mapped = replace(claim, span=(1, 3)) if fault == "geometry" else claim
+            if fault != "missing":
+                live[0] = replace(blank, graph=model, mapping=mapped)
+        with guard(root, lambda: live[0], reserve=claim) as held:
+            ui = Intake(RULES, allow_writes=True, scratch=True, journal=store,
+                        session_id="1a"*16, binding=held)
+            ui.answer(disk)
+            ui.answer(GOOD, layout=LayoutObservation(disk, LayoutState.BLANK))
+            for answer in (ORDER.number, ORDER.brand, "none", "approve"):
+                ui.answer(answer)
+            s = ui.session
+            yield s, ScratchFile(s, file, observe_change), FileWorker(s, file), file, changes, live, root
+
+
+def step(s, scratch, worker, name):
+    action = s.choose(0)
+    if action.method != name:
+        raise AssertionError((action, name))
+    t = s.launch(action, s.plan.target, 0)
+    if name in ("label", "clear"):
+        reply = scratch.execute(t)
+    elif name in ("baseline", "health", "wear", "post", "activity"):
+        reply = Report(s.plan.target, "ok", GOOD if name != "activity" else None)
+    else:
+        reply = worker.execute(t)
+    s.settle(t, reply, 0)
+    return t
+
+
+class ScratchFileTrial(TestCase):
+    def test_paired_layout_creation_and_removal_preserve_intervening_bytes(self):
+        for unit in (512, 4096):
+            with self.subTest(unit=unit), ready(unit) as (s, scratch, worker, file, changes, live, root):
+                sentinel = bytes([0x5a])*unit
+                file.write(50*unit, sentinel)
+                for op in ("baseline", "label"):
+                    t = step(s, scratch, worker, op)
+                self.assertFalse(s.lost)
+                self.assertEqual(inspect(file, unit).kind, "gpt")
+                self.assertEqual(s.binding.scope[0].dependants, ((8, 1),))
+                with self.assertRaises((ValueError, PermissionError)):
+                    scratch.execute(t)
+                for op in "activity health read clear write flush compare wear verify post".split():
+                    step(s, scratch, worker, op)
+                self.assertEqual(s.choose(0).method, "review")
+                self.assertEqual(s.decision().grade, "PASS")
+                self.assertEqual(s.binding.scope[0].dependants, ())
+                self.assertEqual(changes, [True, False])
+                self.assertEqual(file.read(unit, 49*unit), bytes(49*unit))
+                self.assertEqual(file.read(50*unit, unit), sentinel)
+                self.assertEqual(file.read(51*unit, 77*unit), bytes(77*unit))
+                synced = replay(root, s.journal_witness)
+                self.assertEqual(synced.history.review.decision, s.decision())
+                self.assertEqual(synced.history.metadata_bytes, 2*(3*unit+32768))
+
+    def test_foreign_child_missing_view_mount_or_mapping_never_grants_creation(self):
+        for kind in ("replacement", "missing", "mounted", "geometry"):
+            with self.subTest(kind=kind), ready(fault=kind) as (s, scratch, worker, file, changes, live, root):
+                step(s, scratch, worker, "baseline")
+                step(s, scratch, worker, "label")
+                self.assertNotIn("label", s.proofs)
+                self.assertIsNone(s.decision().grade)
+                self.assertTrue(replay(root, s.journal_witness).history.unresolved)
+                self.assertEqual(s.attempts["read"], 0)
+                self.assertEqual(changes, [True])
+
+    def test_clear_never_rewrites_foreign_bytes_or_repeats_a_notification(self):
+        for kind in ("altered", "late-removal"):
+            with self.subTest(kind=kind), ready(fault=kind) as (s, scratch, worker, file, changes, live, root):
+                for op in "baseline label activity health read".split():
+                    step(s, scratch, worker, op)
+                if kind == "altered":
+                    file.write(127*512+91, b"X")
+                    with patch.object(file, "write", side_effect=AssertionError("foreign overwrite")):
+                        step(s, scratch, worker, "clear")
+                    self.assertEqual(changes, [True])
+                else:
+                    step(s, scratch, worker, "clear")
+                    self.assertEqual(changes, [True, False])
+                self.assertNotIn("clear", s.proofs)
+                self.assertIsNone(s.decision().grade)
+                self.assertTrue(replay(root, s.journal_witness).history.unresolved)
+                self.assertNotEqual(s.choose(10).method, "clear")

@@ -5,7 +5,8 @@ from pkgutil import get_data
 
 from ..model import Health, LayoutObservation, LayoutState, Order, Report, Target
 
-RULES = get_data(__package__, "trial.json").decode("utf-8")
+# Legacy zipimport can leave __package__ unset until module code returns.
+RULES = get_data(__name__.rpartition(".")[0], "trial.json").decode("utf-8")
 HDD = Target("fixture-A", 1, "HPE", "hdd", 32, 512, 0, True, True, True)
 # The fictional native path supplies PI2 and deallocation separately.
 SSD = replace(HDD, media="ssd", pi=2, io_pi=2, discard_supported=True)

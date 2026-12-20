@@ -201,12 +201,13 @@ def supervised_write(session, ticket, storage, *, hold=False, noise=0, cancelled
 def _helper(stack):
     """Keep the exact packaged helper available until the last descendant exits."""
     from importlib import resources
+    package = __name__.rpartition(".")[0]
     if hasattr(resources, "files"):
-        resource = resources.files(__package__).joinpath("supervision.py")
+        resource = resources.files(package).joinpath("supervision.py")
         path = stack.enter_context(resources.as_file(resource))
     else:
         # Python 3.8 has the context-managed path API only.
-        path = stack.enter_context(resources.path(__package__, "supervision.py"))
+        path = stack.enter_context(resources.path(package, "supervision.py"))
     return str(path.resolve(strict=True))
 
 

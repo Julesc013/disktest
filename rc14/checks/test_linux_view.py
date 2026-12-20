@@ -133,3 +133,45 @@ class Host(TestCase):
             with path.open("wb") as ordinary:
                 with self.assertRaises(PermissionError):
                     opened_disk(ordinary.fileno(), path)
+
+    def test_a_complete_scan_is_never_the_execution_authority(self):
+        with host() as (observe, root, disk, child, dm, inspect, backing):
+            with guard(root, observe) as lease:
+                lease.check(TARGET)
+                with self.assertRaises(PermissionError):
+                    lease.bind(object())
+
+    def test_use_and_dependency_changes_during_collection_withdraw_the_result(self):
+        for kind in ("mount", "holder", "wwid", "stable"):
+            with self.subTest(kind=kind), host() as (observe, root, disk, part, dm, inspect, backing):
+                def race(fd):
+                    if backing.call_count == 2:
+                        if kind == "mount":
+                            (root/"extra").write_text(ROOT+"42 31 8:1 / /mnt rw - xfs /dev/old rw\n")
+                        elif kind == "holder":
+                            depend(dm, part)
+                        elif kind == "wwid":
+                            (disk/"wwid").write_text("naa.1122334455667788\n")
+                    return 253, 0
+                backing.side_effect = race
+                if kind == "stable":
+                    self.assertEqual(observe().target, TARGET)
+                else:
+                    with self.assertRaises(PermissionError):
+                        observe()
+
+    def test_unknown_or_ambiguous_backing_is_excluded(self):
+        for change in ("overlay", "multi-device", "partition-past-disk", "overlap", "bad-swap-escape"):
+            with self.subTest(change=change), host() as (observe, root, disk, part, dm, inspect, backing):
+                if change in ("overlay", "multi-device"):
+                    source = "overlay" if change == "overlay" else "btrfs"
+                    (root/"mountinfo").write_text(ROOT.replace("ext4", source))
+                elif change == "partition-past-disk":
+                    (part/"start").write_text("31\n")
+                elif change == "overlap":
+                    other = node(root, "sda2", "8:2", None, None, disk)
+                    (other/"partition").write_text("2\n")
+                else:
+                    (root/"swaps").write_text(SWAPS + "/file\\111 file 8 0 -5\n")
+                with self.assertRaises((OSError, ValueError)), guard(root, observe):
+                    self.fail("insufficient physical evidence")

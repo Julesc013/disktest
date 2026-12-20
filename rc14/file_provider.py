@@ -62,7 +62,14 @@ class FileWorker:
             raise PermissionError("requires the exact leased ordinary file")
         self.session = session
         self.storage = storage
-        self.pattern = Pattern(bytes.fromhex(session.session_id), target.identity, 1, target.logical)
+        self.nonce = bytes.fromhex(session.session_id)
+        if len(self.nonce) != 16:
+            raise ValueError("need a 16-byte trial nonce")
+
+    @property
+    def pattern(self):
+        target = self.session.plan.target
+        return Pattern(self.nonce, target.identity, self.session.content_generation, target.logical)
 
     def execute(self, ticket):
         s = self.session
@@ -81,6 +88,11 @@ class FileWorker:
             else:
                 blocks = _MAX_CHUNK // unit
                 for first in range(lo, hi, blocks):
+                    if first != lo:
+                        try:
+                            s.binding.check(target)
+                        except (OSError, ValueError):
+                            return Report(None, "lost")
                     count = min(blocks, hi-first)
                     offset = first * unit
                     length = count * unit
@@ -93,6 +105,8 @@ class FileWorker:
                             return Report(target, "unknown")
                     else:
                         data = self.storage.read(offset, length)
+                        if type(data) is not bytes or len(data) != length:
+                            return Report(target, "unknown")
                         if method == "read":
                             continue
                         if method == "readback" and s.plan.surface == "pattern":

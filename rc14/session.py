@@ -64,6 +64,7 @@ class Session:
         self.unsynced_receipt = None
         self.surface = Surface(plan)
         self.principal_blocks = 0
+        self.content_generation = 1
         self.approval_revision = 0
         self.approved = False
         self.lost = False
@@ -310,6 +311,14 @@ class Session:
         preview = self.reopen_preview
         return preview is not None and preview.expires_at is not None and now >= preview.expires_at
 
+    def _guard_reopen(self, now):
+        if self.binding is not None:
+            try:
+                self.binding.check(self.plan.target)
+            except (OSError, ValueError) as exc:
+                self._lose(now)
+                raise PermissionError("opened scope changed during review") from exc
+
     def preview_reopen(self, plan=None, *, now=None, expires_at=None):
         now = self.clock if now is None else now
         self._check_time(now)
@@ -323,6 +332,7 @@ class Session:
                 or not self.plan.target.matches(plan.target)
                 or plan.order.number != self.plan.order.number or plan.order.brand != self.plan.order.brand):
             raise PermissionError("reopening must keep the same eligible target and order")
+        self._guard_reopen(now)
         self._revised_work(plan)
         self.control_revision += 1
         self.clock = now
@@ -385,12 +395,14 @@ class Session:
             raise PermissionError("target or use changed before approval")
         if self._preview_expired(now):
             raise PermissionError("refresh expired approval before issuing effects")
+        self._guard_reopen(now)
         revised = self._revised_work(preview.plan)
         self.clock = now
         if preview.plan.scope_digest != self.plan.scope_digest:
             same_work = revised.coverage is self.surface.coverage
             self.surface = revised
             if not same_work:
+                self.content_generation += 1
                 if self.surface.samples:
                     self.sample_proof = None
                 self.self_test_receipt = None
@@ -777,6 +789,7 @@ class Session:
         self.return_preview = None
         self._check_return(live)
         self.surface = self._revised_work(preview.plan, returning=True)
+        self.content_generation += 1
         if self.binding is not None:
             self.binding = self.return_binding
         self.plan = preview.plan

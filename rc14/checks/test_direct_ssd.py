@@ -86,3 +86,35 @@ class SolidOrder(TestCase):
                 body = StringIO()
                 export_prefix(root, s.journal_witness, body, native=order.recorder)
                 verify_saved_report(root, BytesIO(body.getvalue().encode()), incomplete=expected is None)
+
+    def test_link_recovery_does_not_clear_an_adverse_spare_or_endurance_sample(self):
+        from .direct_fixture import reply
+        from ..sas_order import PathEvent
+        for issue in ("clean", "spare", "wear"):
+            gauge = Gauge({"percentage":9} if issue == "spare" else None)
+            with self.subTest(issue=issue), trial(ssd=True, external=gauge) as row:
+                order, _, root, _, pages, *_ = row
+                ui = prepare(order, "auto")
+                s = order.start(ui, ui.preview)
+                self.assertEqual(step(order, s), "baseline")
+                original = pages["endurance"]
+                pages["non-medium"] = reply("non-medium", pages["non-medium"].payload[:-1]+b"\x0b")
+                def path(scope, ticket, drive, before, after):
+                    return PathEvent(scope, ticket, drive.target.identity, drive.target.instance,
+                                     drive.namespace, before, after, "host-link-recovered", "a"*64)
+                gauge.observe_path = path
+                for method in ("read", "read", "write", "flush", "compare", "wear", "path", "verify", "post"):
+                    if method == "path" and issue == "wear":
+                        pages["endurance"] = reply("endurance", original.payload[:-1]+b"\x64")
+                    self.assertEqual(step(order,s), method)
+                    pages["endurance"] = original
+                self.assertFalse(s.unresolved_path)
+                self.assertEqual(s.decision().grade, "PASS" if issue == "clean" else None)
+                if issue != "clean":
+                    self.assertIn("early-wear", s.decision().missing)
+                    self.assertTrue(control(s, Command.END))
+                self.assertTrue(control(s, Command.EXIT))
+                text = StringIO()
+                export_prefix(root, s.journal_witness, text, native=order.recorder)
+                verify_saved_report(root, BytesIO(text.getvalue().encode()))
+                self.assertIn("Result  "+("PASS" if issue == "clean" else "No grade"), text.getvalue())

@@ -76,8 +76,14 @@ def guard(directory, observe):
     opened = observe()
     scope = _scope(opened)
     selected = scope[0]
-    keys = ["identity-" + selected.identity]
-    keys.extend("device-%d-%d" % key for key in (selected.device,) + selected.dependants)
+    # A target may not be another owner's evidence volume, in either
+    # acquisition order. Two readers of the same backing are compatible.
+    keys = {"identity-" + selected.identity: fcntl.LOCK_EX}
+    for device in (selected.device,) + selected.dependants:
+        keys["device-%d-%d" % device] = fcntl.LOCK_EX
+    for node in scope[1]:
+        keys["identity-" + node.identity] = fcntl.LOCK_SH
+        keys["device-%d-%d" % node.device] = fcntl.LOCK_SH
     root = Path(directory).absolute()
     with ExitStack() as stack:
         folder = _open_directory(root)
@@ -89,7 +95,7 @@ def guard(directory, observe):
                          0o600, dir_fd=folder)
             stack.callback(os.close, fd)
             _check_file(os.fstat(fd))
-            fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            fcntl.flock(fd, keys[key] | fcntl.LOCK_NB)
             locks.append((name, fd))
         held = _Guard(root, folder, observe, opened, scope, tuple(locks))
         held.check(opened.target)

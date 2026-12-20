@@ -117,6 +117,9 @@ class Report:
     health: Optional[Health] = None
     hole: Optional[Span] = None
     self_test: Optional[SelfTestReceipt] = None
+    # Synchronous fixtures sample inside the settling ticket. Buffered
+    # providers identify the ticket on which acquisition actually began.
+    captured_for: Optional["Ticket"] = None
 
 
 @dataclass(frozen=True)

@@ -71,6 +71,7 @@ class Session:
         self.backoff = {}
         self.unavailable = set()
         self.proofs = {}
+        self.final_after = 0
         self.failures = {}
         self.resolutions = {}
         self.baseline = None
@@ -257,7 +258,7 @@ class Session:
             self.unavailable.clear()
         self.plan = preview.plan
         self.surface.plan = preview.plan
-        self.proofs.pop("post", None)
+        self._invalidate_post()
         self.skipped.discard(preview.method)
         self.reopening = False
         self.reopen_preview = None
@@ -266,6 +267,15 @@ class Session:
 
     def gaps(self):
         return self.surface.gaps()
+
+    def _invalidate_post(self):
+        # Tickets strictly increase even when the clock has not advanced.
+        # Preserve interim samples in the observation history, never as proof.
+        self.final_after = self.sequence
+        self.proofs.pop("post", None)
+
+    def _current_post(self):
+        return self.proofs.get("post", 0) > self.final_after
 
     def _missing(self):
         yield from self.concerns
@@ -298,7 +308,7 @@ class Session:
             yield "discard"
         if "verify" not in self.proofs:
             yield "end layout"
-        if "post" not in self.proofs:
+        if not self._current_post():
             yield "final health"
 
     def decision(self):
@@ -433,7 +443,7 @@ class Session:
                 return
         if "verify" not in done:
             yield Action("verify", "verify blank layout and geometry")
-        if "post" not in done or (not (manual or pending) and (self.failures or self.concerns)):
+        if not self._current_post() or (not (manual or pending) and (self.failures or self.concerns)):
             yield Action("post", "fresh final health")
         elif manual or (not pending and self.decision().grade == "PASS"):
             yield Action("review", "review settled evidence and outstanding work")
@@ -716,9 +726,11 @@ class Session:
         self.control_revision += 1
         self.actor_revision = self.control_revision
         self.last_progress = None
+        if action.method in MUTATIONS or action.method in ("readback", "compare", "flush",
+                                                           "stability", EXTENDED_SELF_TEST):
+            self._invalidate_post()
         if action.method in MUTATIONS:
             self.proofs.pop("verify", None)
-            self.proofs.pop("post", None)
             if action.method == "write":
                 self.proofs.pop("wear", None)
         return self.active
@@ -851,11 +863,15 @@ class Session:
             return
         if receipt is not None:
             self.self_test_receipt = receipt
-            self.proofs.pop("post", None)
+            self._invalidate_post()
             if receipt.outcome is SelfTestOutcome.PASSED:
                 self.proofs[method] = ticket.sequence
             elif receipt.outcome is SelfTestOutcome.MEDIA_FAILURE:
                 self.failures.setdefault(method, ticket.sequence)
+            return
+        if method in HEALTH and report.captured_for is not None and report.captured_for is not ticket:
+            self._invalidate_post()
+            self._defer(action, now)
             return
         if method == "label" and report.result == "unavailable-no-effect" and report.hole is None:
             # Retire only a settled route with positive evidence of no effect.
@@ -908,15 +924,12 @@ class Session:
             if not self._health(method, report.health):
                 self._defer(action, now)
                 return
-            if method in ("health", "wear"):
-                self.proofs.pop("post", None)
-        if method == "verify":
-            self.proofs.pop("post", None)
+        if method != "post":
+            self._invalidate_post()
         if method in ("probe", "localise"):
             self.probe = None
         if method == "path":
             self.unresolved_path = False
-            self.proofs.pop("post", None)
             self.resolutions["path-confirmed"] = self.sequence
         if (method == "monitor" or (method == "post" and (self.failures or self.concerns))
                 or (fault and action.span == report.hole)):

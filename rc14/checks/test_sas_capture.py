@@ -277,3 +277,52 @@ class Acquisition(TestCase):
                     else:
                         self.assertIn("custody", text)
                         self.assertEqual(len(batches), 3)
+
+    def test_intake_counter_changes_cannot_cancel_in_the_aggregate(self):
+        from contextlib import redirect_stdout
+        from io import StringIO
+        from tempfile import TemporaryDirectory
+        from pathlib import Path
+        from . import rehearse, sas_trial
+        from .test_retained_report import CLI, replay
+        from subprocess import run
+        factory = sas_trial._replies
+        for fixture_name, method in (("hdd","verify"), ("hpe-ssd","read")):
+            for case in ("stable", "switch", "reset", "width"):
+                with self.subTest(fixture=fixture_name, case=case), TemporaryDirectory() as root:
+                    batches = []
+                    def transport(drive, count):
+                        batches.append(count)
+                        if len(batches) > 8:
+                            self.fail("repeated fixed observations after an intake conflict")
+                        get = factory(drive, count)
+                        def read(name):
+                            r = get(name)
+                            if name not in ("write-errors", "read-errors"):
+                                return r
+                            initial = len(batches) == 1
+                            moved = case in ("switch", "reset") and not initial
+                            n = int((name == "write-errors" and not moved) or
+                                    (name == "read-errors" and moved and case == "switch"))
+                            width = 2 if case == "width" and not initial else 4
+                            return reply(name, pages((n,n,n), width=width)[1 if name=="write-errors" else 2])
+                        return read
+                    report, screen, directory = StringIO(), StringIO(), Path(root,"record")
+                    with patch.object(sas_trial,"_replies",side_effect=transport), redirect_stdout(screen):
+                        code = rehearse.exercise(method, fixture=fixture_name, report_to=report,
+                                                  keep=directory, keep_native=True)
+                    data = report.getvalue().encode()
+                    if case == "stable":
+                        self.assertEqual(code, 0)
+                        self.assertIn(b"Result  PASS",data)
+                        self.assertEqual(replay(root, directory, data).returncode,0)
+                    else:
+                        self.assertEqual(code, 3)
+                        self.assertNotIn(b"Intent  #",data)
+                        self.assertIn(b"native-warning",data)
+                        self.assertIn(b"Result  No grade",data)
+                        self.assertEqual(len(batches),2)
+                        result = run(CLI+["--verify-incomplete",str(directory)],input=data,
+                                     capture_output=True,cwd=root,timeout=10)
+                        self.assertEqual(result.returncode,0,result.stderr)
+                    self.assertIn("Initial health  media errors 1",screen.getvalue())

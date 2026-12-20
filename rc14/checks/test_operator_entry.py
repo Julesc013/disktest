@@ -107,3 +107,31 @@ class Entry(TestCase):
             self.assertEqual(unseen.returncode,2)
             self.assertFalse(Path(tmp,"unexpected").exists())
             self.assertEqual(invoke(tmp,"--fixture","sas-direct","--scripted","write","/dev/fiction").returncode,2)
+
+    def test_direct_ssd_reaches_final_health_and_logs_only_approved_writes(self):
+        import json
+        with TemporaryDirectory() as tmp:
+            evidence = Path(tmp)/"ssd"
+            args = ("--fixture", "sas-direct-ssd", "--scripted")
+            result = invoke(tmp, *args, "auto", "--tail-sample", "--report",
+                            "--keep-evidence", str(evidence), "--keep-native")
+            self.assertEqual(result.returncode, 0, result.stderr)
+            report = result.stdout
+            self.assertIn(b"Written principal  0 bytes  Initial sweep  524288 bytes", report)
+            self.assertIn(b"Charged samples  8192 bytes  Charged retries  0 bytes", report)
+            self.assertIn(b"Result  PASS", report)
+            rows = [json.loads(line) for line in (evidence/"sas.jsonl").read_bytes().splitlines()]
+            self.assertEqual([row["method"] for row in rows], ["intake", "baseline", "wear", "post"])
+            for row in rows:
+                self.assertEqual(row["ticket"], row["spare"]["ticket"])
+                self.assertEqual(row["session"], row["spare"]["session"])
+                self.assertEqual(row["spare"]["percentage"], 91)
+            self.assertEqual(invoke(tmp, "--verify-report", str(evidence), data=report).returncode, 0)
+            for mode in ("smart", "write", "verify"):
+                denied = invoke(tmp, *args, mode, "--report")
+                self.assertNotEqual(denied.returncode, 0)
+                self.assertNotIn(b"Approved", denied.stdout)
+            new = Path(tmp)/"without-native"
+            denied = invoke(tmp, *args, "read", "--report", "--keep-evidence", str(new))
+            self.assertEqual(denied.returncode, 2)
+            self.assertFalse(new.exists())

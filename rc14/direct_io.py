@@ -151,9 +151,28 @@ class _Transfer(_ByteWorker):
         s.settle(ticket, s.binding.witnessed(ticket, report), now)
 
 
+class _Progress:
+    """Expose only the foreground protocol. The byte sink belongs to the recipe."""
+    __slots__ = ("__worker",)
+
+    def __init__(self, worker):
+        self.__worker = worker
+
+    @property
+    def settled(self):
+        return self.__worker.settled
+
+    @property
+    def uncertain(self):
+        return self.__worker.uncertain
+
+    def poll(self, now, *, timeout=0):
+        self.__worker.poll(now,timeout=timeout)
+
+
 @contextmanager
 def transfer(owner, s, ticket, cancelled):
-    if (s.binding is not owner.binding or s.binding.opened.handle is not owner
+    if (s.active is not ticket or ticket is None or s.binding is not owner.binding or s.binding.opened.handle is not owner
             or ticket.action.method not in ("read","readback","write","pattern","zero",
                                             "verify","compare","stability","flush","probe")):
         raise PermissionError("need a byte ticket for this exact owner")
@@ -164,7 +183,7 @@ def transfer(owner, s, ticket, cancelled):
         report = Report(s.plan.target,"busy",captured_for=ticket)
         s.settle(ticket,s.binding.witnessed(ticket,report),s.clock)
     try:
-        yield job
+        yield _Progress(job)
     finally:
         if not job.settled and s.active is ticket:
             job.stream.close()

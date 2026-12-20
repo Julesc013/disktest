@@ -8,6 +8,7 @@ from .controls import Actor, Command, ControlRequest, ControlStatus, Effect, Eff
 from .model import Action, Decision, Health, Report, SelfTestOutcome, SelfTestReceipt
 from .surface import Surface
 from .records import Intent, Settlement
+from .scheduling import deferred
 
 MUTATIONS = frozenset(("write", "zero", "pattern", "discard", "label", "clear"))
 CONTROLS = frozenset(("approve", "wait", "review", "settle", "reconcile", "paused", "closed", "refresh-identity-and-use"))
@@ -36,7 +37,11 @@ def _counter(n):
 
 
 class Session:
-    def __init__(self, plan, *, inspection=None, journal=None, session_id=None):
+    def __init__(self, plan, *, inspection=None, journal=None, session_id=None, observation_slot=None):
+        if observation_slot is not None and (type(observation_slot) is not int
+                                             or not 0 <= observation_slot < 60):
+            raise ValueError("observation phase must be an integer second of the minute")
+        self.observation_slot = observation_slot
         if plan.transfer:
             raise ValueError(plan.transfer)
         if journal is not None and (type(session_id) is not str or not session_id.strip()):
@@ -370,7 +375,8 @@ class Session:
                     continue
                 action = Action(self.plan.surface, "missing surface coverage", span)
                 yield action
-                if action.method == "zero" and self._key(action) in self.backoff:
+                retry = self.backoff.get(self._key(action))
+                if action.method == "zero" and retry and not retry.absent:
                     diagnose = True
             if diagnose and "read" not in done:
                 yield Action("read", "diagnose unavailable zero", media.whole)
@@ -451,6 +457,10 @@ class Session:
 
     @staticmethod
     def _key(action):
+        # A worker may shorten the end of a request. It is still the same
+        # missing prefix until there is actual progress.
+        if action.method in ("zero", "pattern", "read") and action.span:
+            return action.method, action.span[0]
         return action.method, action.span
 
     def _check_time(self, now):
@@ -475,48 +485,48 @@ class Session:
             return Action("paused", "await operator control")
         if self.journal_failed:
             return Action("wait", "recover the off-target evidence store", wake=now + 60)
-        wait = None
-        for candidate in self._work():
-            if candidate.method in self.skipped:
-                continue
-            if (candidate.method, candidate.route) in self.unavailable:
-                candidate = replace(candidate, route="alternate")
-                if (candidate.method, candidate.route) in self.unavailable:
-                    continue
-            _, retry_at = self.backoff.get(self._key(candidate), (0, 0))
-            due = max(retry_at, candidate.wake or 0)
-            if now >= due:
-                return candidate
-            if wait is None or due < wait.wake:
-                wait = Action("wait", candidate.reason, wake=due)
-        if wait:
-            return wait
-        if self.skipped and self.approved and not self.lost and not self.possible:
-            if self.stop is None:
-                yield_candidates = self._closing(manual=True)
-                for candidate in yield_candidates:
-                    if (candidate.method, candidate.route) in self.unavailable:
-                        candidate = replace(candidate, route="alternate")
-                        if (candidate.method, candidate.route) in self.unavailable:
-                            continue
-                    _, due = self.backoff.get(self._key(candidate), (0, 0))
-                    if now >= due:
-                        return candidate
-                    if wait is None or due < wait.wake:
-                        wait = Action("wait", candidate.reason, wake=due)
-                if wait:
-                    return wait
+        selected = self._eligible(self._work(), now)
+        if selected:
+            return selected
+        if (self.skipped and self.approved and not self.lost
+                and not self.possible and self.stop is None):
+            selected = self._eligible(self._closing(manual=True), now)
+            if selected:
+                return selected
         if self.unavailable:
             return Action("wait", "await a capability change", wake=now + 60)
         reason = ("sample exceeds remaining write budget" if self.surface.budget_short()
                   else "no authorised effect, await control or new evidence")
         return Action("wait", reason, wake=now + 60)
 
-    def _defer(self, action, now):
+    def _eligible(self, candidates, now):
+        wait = None
+        for candidate in candidates:
+            if candidate.method in self.skipped:
+                continue
+            if (candidate.method, candidate.route) in self.unavailable:
+                candidate = replace(candidate, route="alternate")
+                if (candidate.method, candidate.route) in self.unavailable:
+                    continue
+            retry = self.backoff.get(self._key(candidate))
+            due = max(retry.due if retry else 0, candidate.wake or 0)
+            if now >= due:
+                return candidate
+            if wait is None or due < wait.wake:
+                wait = Action("wait", candidate.reason, wake=due)
+        return wait
+
+    def _defer(self, action, now, *, absent=False):
         key = self._key(action)
-        prior, _ = self.backoff.get(key, (0, 0))
-        delay = min(60, max(1, 2 * prior))
-        self.backoff[key] = delay, now + delay
+        quiet = action.method in ("path", "monitor", "identify")
+        self.backoff[key] = deferred(self.backoff.get(key), now,
+                                     self.observation_slot if quiet else None, absent=absent)
+
+    def _refund_absence(self, action):
+        if action.method == "write":
+            self.surface.write_budget += action.span[1] - action.span[0]
+        elif action.method in ("zero", "pattern") and action.span[0] in self.surface.deferred:
+            self.surface.retry_budget += action.span[1] - action.span[0]
 
     def _mark_possible(self, ticket):
         self.effect_ticket = ticket
@@ -592,6 +602,11 @@ class Session:
             return False
         ticket = self.effect_ticket
         if not self.lost:
+            if receipt.effect is Effect.ABSENT:
+                self._defer(ticket.action, self.clock, absent=True)
+                self._refund_absence(ticket.action)
+            else:
+                self.backoff.pop(self._key(ticket.action), None)
             if receipt.effect is Effect.COMPLETE:
                 if ticket.action.method in (self.plan.surface, "write"):
                     self.surface.accept(ticket.action, Report(receipt.target, "ok"), self.clock)
@@ -877,10 +892,10 @@ class Session:
                  and self._valid_hole(action, report.hole))
         if action.method == "write" and report.result != "busy":
             self.surface.invalidate_sample(action.span)
-        if report.result == "busy" and action.method == "write":
+        if report.result == "busy":
             # The provider's settled busy receipt certifies that no write
             # was submitted. Unknown or malformed receipts never refund.
-            self.surface.write_budget += action.span[1] - action.span[0]
+            self._refund_absence(action)
         if not fault and report.result != ("blank" if method == "verify" else "ok"):
             # "busy" certifies no effect. Other unsuccessful mutations may
             # have changed the entire intended region, even on an invalid reply.
@@ -911,7 +926,7 @@ class Session:
         if method in (self.plan.surface, "write", "compare", "flush", "stability", "readback"):
             self.surface.accept(action, report, now)
             if method == "compare" and action.span in self.surface.stability:
-                self.backoff.pop(("read", action.span), None)
+                self.backoff.pop(("read", action.span[0]), None)
         self.proofs[method] = self.sequence
 
     @staticmethod

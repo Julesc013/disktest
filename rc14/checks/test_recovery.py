@@ -39,7 +39,7 @@ class Recovery(unittest.TestCase):
             b.session.reconcile(HDD, settled=False, absent=True)
         self.assertIsNone(b.session.decision().grade)
         b.session.reconcile(HDD, settled=True, absent=True)
-        b.expect("zero flush verify post review")
+        b.expect("wait zero flush verify post review")
         self.assertEqual(b.session.decision().grade, "PASS")
 
     def test_repeat_read_error_gets_a_scoped_write_and_fresh_read(self):

@@ -56,7 +56,7 @@ class ObservationScheduling(TestCase):
             b.inject("baseline", Report(SSD, "ok", GOOD))
             b.health = COUNTER
             b.inject("path", *["unknown"] * 9)
-            b.expect("baseline path read write flush compare wear verify post")
+            b.expect("baseline read write flush compare wear path verify post")
             b.now = 212
             b.expect("path")
             self.assertEqual(b.session.choose(b.now).wake, next_time)

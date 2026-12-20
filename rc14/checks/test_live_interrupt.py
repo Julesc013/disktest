@@ -1,0 +1,71 @@
+"""A22/A23. Real foreground signals at dispatch and during descendant custody."""
+from contextlib import redirect_stdout
+from io import StringIO
+import os
+import signal
+import subprocess
+from types import SimpleNamespace
+from unittest import TestCase
+from unittest.mock import patch
+
+from . import rehearse
+from .test_file_workloads import exercise
+from ..controls import Actor
+from ..evidence import replay
+from ..supervision import Transfer, supervised_write
+
+
+class LiveInterrupt(TestCase):
+    def test_scripted_sigint_during_staging_refuses_first_byte(self):
+        spawn = subprocess.Popen
+        for interrupt in (False, True):
+            seen = []
+            def stage(*args, **kwargs):
+                child = spawn(*args, **kwargs)
+                seen.append(child)
+                if interrupt and len(seen) == 1:
+                    os.kill(os.getpid(), signal.SIGINT)
+                return child
+            out = StringIO()
+            with self.subTest(interrupt=interrupt), redirect_stdout(StringIO()), patch("subprocess.Popen", stage):
+                old = signal.getsignal(signal.SIGINT)
+                self.assertEqual(rehearse.exercise("write", report_to=out), 3 if interrupt else 0)
+                self.assertIs(signal.getsignal(signal.SIGINT), old)
+                self.assertTrue(all(p.poll() is not None for p in seen))
+                self.assertEqual(len(seen), 1 if interrupt else 9)
+                records = out.getvalue()
+                self.assertIn("Charged samples  %d bytes" % (0 if interrupt else 512), records)
+                self.assertEqual("Effect  #2 complete" in records, not interrupt)
+                self.assertIn("Result  " + ("No grade" if interrupt else "PASS"), records)
+
+    def test_interrupt_shows_owned_worker_before_waiting_descendant_releases(self):
+        seen = []
+        turns = []
+        poll = Transfer.poll
+        def observe(job, now, **options):
+            poll(job, now, **options)
+            if job.held and job.leader_exited and not job.process.stdin.closed:
+                turns.append(now)
+                if len(turns) == 1:
+                    signal.raise_signal(signal.SIGINT)
+                if len(turns) == 5:
+                    job.release()
+        def launch(*args, **kwargs):
+            return supervised_write(*args, hold=True, **kwargs)
+        def panel(s, now):
+            seen.append((s.actor, len(turns), s.active is not None))
+
+        with exercise("write") as (s, worker, root, file), redirect_stdout(StringIO()), \
+                patch.object(Transfer, "poll", observe), patch.object(rehearse, "supervised_write", launch), \
+                patch.object(rehearse, "show_panel", panel), patch.object(rehearse, "sleep"), \
+                patch.object(rehearse, "ask", return_value="end"):
+            rehearse.run(SimpleNamespace(session=s), file, True)
+            self.assertTrue(seen)
+            self.assertEqual(seen[0], (Actor.PAUSE_REQUESTED, 1, True))
+            self.assertEqual(s.actor, Actor.IDLE)
+            self.assertEqual(len(turns), 5)
+            self.assertIsNone(s.decision().grade)
+            self.assertEqual(s.choose(s.clock).method, "review")
+            history = replay(root, s.journal_witness).history
+            self.assertEqual(history.sample_bytes, 512)
+            self.assertFalse(history.outstanding or history.unresolved)

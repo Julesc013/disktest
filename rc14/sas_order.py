@@ -11,6 +11,7 @@ import fcntl
 import os
 from pathlib import Path
 from secrets import token_hex
+from time import monotonic_ns
 
 from . import direct_io, linux_view, sas_wire
 from .assessment import Capture
@@ -26,7 +27,7 @@ from .model import LayoutObservation, LayoutState, Report
 from .policy import _read
 from .procedure import HEALTH, FIRMWARE
 from .sas_activity import DiagnosticRun, idle_history
-from .sas_capture import DiagnosticLoss, HealthStream, capture
+from .sas_capture import DiagnosticLoss, HealthStream, SpareEvent, capture
 from .sas_record import MAX_POLLS, new_record
 
 
@@ -43,9 +44,10 @@ class Station:
         p = self.profile
         p.validate()
         rules, _ = _read(self.rules)
-        hdd = rules["profiles"]["hdd"]
+        limits = rules["profiles"][p.media]
         if (not any(self is item for item in STATIONS) or rules["revision"] != p.policy
-                or "write_limit_blocks" not in hdd
+                or "write_limit_blocks" not in limits
+                or (p.media == "ssd" and not callable(getattr(self.exclusion, "observe_spare", None)))
                 or type(self.checkpoint) is not int or not 0 < self.checkpoint <= 1 << 30
                 or self.checkpoint % p.logical or type(self.segments) is not int
                 or not 1 <= self.segments <= 256
@@ -193,13 +195,29 @@ class _Order:
         self.terminal_log = None
         self.drive = owner.row.drive
         self.recorder = owner.recorder
-        owner.initial = capture(self.drive,self._read)
+        owner.initial = capture(self.drive, self._read, observe_spare=self._spare(0))
         self._identity(owner.initial)
         self.initial = owner.initial.inspection()
         self.recorder.record(None, owner.initial.observations, owner.initial)
         self.layout = direct_io.initial_layout(owner)
         if self.layout.state is not LayoutState.BLANK:
             raise PermissionError("unknown or existing layout needs a separate ownership review")
+
+    def _spare(self, sequence):
+        if self.drive.target.media != "ssd":
+            return None
+
+        def sample():
+            observe = getattr(self.owner.station.exclusion, "observe_spare", None)
+            if not callable(observe):
+                raise PermissionError("missing station spare evidence")
+            start = monotonic_ns()
+            event = observe(self.recorder.session, sequence, self.drive)
+            if type(event) is not SpareEvent:
+                raise PermissionError("missing spare capacity observation")
+            event.check(self.drive, self.recorder.session, sequence, start, monotonic_ns())
+            return event
+        return sample
 
     def _read(self,name):
         return sas_wire.observe(self.owner,name,timeout_ms=15000)
@@ -266,10 +284,10 @@ class _Order:
                 pass
         if type(response) is PathEvent and response.matches(s,ticket,self.drive):
             try:
-                sample = capture(self.drive, read)
+                sample = capture(self.drive, read, observe_spare=self._spare(ticket.sequence))
                 if sample.identity != self.owner.initial.identity:
                     raise PermissionError("different drive during path investigation")
-                _, valid, vector = disk_health(s.scsi_counters, sample.pages, self.drive.target.media, None)
+                _, valid, vector = disk_health(s.scsi_counters, sample.pages, self.drive.target.media, sample.spare_value())
                 if valid and sample.complete and s.scsi_counters == vector:
                     result = "ok"
                 elif not valid or s.scsi_counters != vector:
@@ -429,7 +447,8 @@ class _Order:
                 return value
             measurement = None
             try:
-                measurement = self.health.collect(ticket,read,terminal_log=self.terminal_log)
+                measurement = self.health.collect(ticket, read, terminal_log=self.terminal_log,
+                                                  observe_spare=self._spare(ticket.sequence))
                 point = self._point(ticket,now)
                 report = self.health.receive(ticket,measurement,point,now=now)
             except (OSError, ValueError):

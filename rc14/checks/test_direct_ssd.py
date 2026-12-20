@@ -6,7 +6,7 @@ from time import monotonic_ns
 from unittest import TestCase
 
 from .direct_fixture import External, trial
-from .test_direct_order import prepare, run
+from .test_direct_order import prepare, run, step
 from ..controls import Command
 from ..evidence import replay
 from ..execution import control
@@ -73,9 +73,14 @@ class SolidOrder(TestCase):
                        {"evidence":"unknown"}, {"percentage":9}, {"percentage":10}):
             with self.subTest(change=change), trial(ssd=True, external=Gauge(change)) as row:
                 order, _, root, *_ = row
-                s = run(order, prepare(order,"auto"))
+                ui = prepare(order, "auto")
+                s = order.start(ui, ui.preview)
+                for method in ("baseline", "read", "read", "write", "flush", "compare", "wear", "verify", "post"):
+                    self.assertEqual(step(order, s), method)
                 expected = "FAIL" if change == {"percentage":9} else "PASS" if change == {"percentage":10} else None
                 self.assertEqual(s.decision().grade, expected)
+                if expected == "FAIL":
+                    self.assertTrue(control(s, Command.END))
                 if expected:
                     self.assertTrue(control(s, Command.EXIT))
                 body = StringIO()

@@ -1,5 +1,6 @@
 """Bounded optional SAS response file bound to a witnessed offline report."""
 from contextlib import contextmanager, ExitStack
+from dataclasses import asdict
 from hashlib import sha256
 import json
 import os
@@ -69,6 +70,9 @@ class Recorder:
                    interval=[sample.started, sample.ended] if sample else None,
                    acquisition=health.observation if health else None,
                    replies=[encode_reply(r) for r in replies])
+        if sample is not None and sample.spare is not None:
+            sample.spare.check(sample.drive, self.session, row["ticket"], sample.started, sample.ended)
+            row["spare"] = asdict(sample.spare)
         if phase == "path" or event is not None:
             row["event"] = event
         line = json.dumps(row, separators=(",", ":"), sort_keys=True).encode("ascii")+b"\n"

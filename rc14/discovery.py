@@ -33,19 +33,22 @@ class Profile:
     blocks: int
     workloads: Tuple[str, ...]
     diagnostics: Tuple[str, ...] = ()
+    media: str = "hdd"
 
     def validate(self):
         if (any(type(text) is not str or not text or not text.isprintable() or text != text.strip()
                 for text in (self.policy, self.vendor, self.model, self.revision, self.driver))
                 or self.vendor.upper() in ("EMC", "SUN", "3PAR", "ATA")
+                or type(self.media) is not str or self.media not in ("hdd","ssd")
                 or type(self.logical) is not int or self.logical not in (512, 4096)
                 or type(self.physical) is not int or self.physical != self.logical
                 or type(self.blocks) is not int or not 68 <= self.blocks < (1 << 63)//self.logical
                 or type(self.workloads) is not tuple or not self.workloads
-                or any(w not in ("auto", "write", "read", "verify", "smart") for w in self.workloads)
+                or any(type(w) is not str or w not in ("auto", "write", "read", "verify", "smart") for w in self.workloads)
                 or type(self.diagnostics) is not tuple
                 or any(type(d) is not str or d not in FIRMWARE for d in self.diagnostics)
                 or len(set(self.diagnostics)) != len(self.diagnostics)
+                or (self.media == "ssd" and (self.diagnostics or set(self.workloads) - {"read","auto"}))
                 or ("smart" in self.workloads and EXTENDED_SELF_TEST not in self.diagnostics)
                 or len(set(self.workloads)) != len(self.workloads)):
             raise PermissionError("unqualified SAS disk profile")
@@ -76,12 +79,13 @@ def _routes(sysfs, *, only=None):
 def candidate(sysfs, node, number, profiles, *, routes=None):
     source = (node/"device").resolve(strict=True)
     address = source.name
+    rotation = host._scalar(node/"queue", "rotational")
     if (not re.fullmatch(r"sd[a-z]+", node.name)
             or not re.fullmatch(r"(?:0|[1-9][0-9]{0,9})(?::(?:0|[1-9][0-9]{0,9})){3}", address)
             or host._scalar(source, "type") or host._read(source/"state") != "running\n"
             or host._scalar(node, "ro") or host._scalar(node,"removable")
-            or host._scalar(node/"queue","rotational") != 1):
-        raise PermissionError("need a fixed online direct-access HDD")
+            or rotation not in (0, 1)):
+        raise PermissionError("need a fixed online direct-access disk")
     serial = _ascii(_page(source, 0x80))
     unit, ports = _designators(_page(source, 0x83))
     identifier = host._wwid(node)
@@ -94,14 +98,15 @@ def candidate(sysfs, node, number, profiles, *, routes=None):
     driver = host._read(sysfs/"class"/"scsi_host"/("host"+address.split(":")[0])/"proc_name").strip()
     logical, physical = (host._scalar(node/"queue", key+"_block_size") for key in ("logical","physical"))
     size = 512*host._scalar(node,"size")
-    matches = [p for p in profiles if type(p) is Profile and
+    media = "hdd" if rotation else "ssd"
+    matches = [p for p in profiles if type(p) is Profile and p.media == media and
                (p.vendor,p.model,p.revision,p.driver,p.logical,p.physical,p.blocks*p.logical)
                == (vendor,model,revision,driver,logical,physical,size)]
     if len(matches) != 1:
         raise PermissionError("need one exact SAS model, firmware, controller and geometry profile")
     profile, = matches
     profile.validate()
-    target = Target(identifier, host._scalar(node,"diskseq"), vendor, "hdd", profile.blocks,
+    target = Target(identifier, host._scalar(node,"diskseq"), vendor, media, profile.blocks,
                     logical, 0, True, True, True,
                     short_self_test_supported=SHORT_SELF_TEST in profile.diagnostics,
                     extended_self_test_supported=EXTENDED_SELF_TEST in profile.diagnostics)

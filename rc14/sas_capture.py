@@ -1,10 +1,10 @@
 """Bind a finite sequence of SAS observations to the selected LUN and its owner."""
-from dataclasses import dataclass, fields, replace
+from dataclasses import asdict, dataclass, fields, replace
 from hashlib import sha256
 import json
 import re
 from time import monotonic_ns
-from typing import Tuple
+from typing import Optional, Tuple
 
 from .health_provider import Channel, Frame, Route, disk_health
 from .model import Report
@@ -22,6 +22,30 @@ def encode_reply(reply):
 
 
 @dataclass(frozen=True)
+class SpareEvent:
+    """Separate station evidence. Percentage used on page 11h cannot supply this field."""
+    session: str
+    ticket: int
+    identity: str
+    instance: int
+    namespace: str
+    observed_ns: int
+    percentage: int
+    evidence: str
+
+    def check(self, drive, session, ticket, start, end):
+        if (drive.target.media != "ssd" or type(self.session) is not str or self.session != session
+                or type(self.ticket) is not int or self.ticket != ticket
+                or type(self.identity) is not str or self.identity != drive.target.identity
+                or type(self.instance) is not int or self.instance != drive.target.instance
+                or type(self.namespace) is not str or self.namespace != drive.namespace
+                or type(self.observed_ns) is not int or not start <= self.observed_ns <= end
+                or type(self.percentage) is not int or not 0 <= self.percentage <= 100
+                or type(self.evidence) is not str or not re.fullmatch("[0-9a-f]{64}", self.evidence)):
+            raise PermissionError("missing or unrelated spare capacity observation")
+
+
+@dataclass(frozen=True)
 class Reading:
     drive: Drive
     identity: Identity
@@ -29,6 +53,14 @@ class Reading:
     started: int
     ended: int
     includes_history: bool = False
+    spare: Optional[SpareEvent] = None
+
+    def spare_value(self, supplied=None):
+        if self.spare is None:
+            return supplied
+        if supplied is not None:
+            raise PermissionError("competing sources of spare capacity")
+        return self.spare.percentage
 
     @property
     def counters(self):
@@ -49,6 +81,8 @@ class Reading:
     def encode(self):
         envelope = (self.drive.target.identity, self.drive.target.instance, self.drive.namespace,
                     self.started, self.ended, tuple(map(encode_reply, self.observations)))
+        if self.spare is not None:
+            envelope += (asdict(self.spare),)
         return json.dumps(envelope, separators=(",",":"), ensure_ascii=True).encode("ascii")
 
     @property
@@ -71,7 +105,7 @@ class Reading:
         self.validate()
         if not self.complete:
             raise PermissionError("incomplete SAS inspection status")
-        health, valid, _ = disk_health(None, self.pages, self.drive.target.media, spare)
+        health, valid, _ = disk_health(None, self.pages, self.drive.target.media, self.spare_value(spare))
         if not valid:
             raise PermissionError("incomplete SAS inspection counters")
         return health
@@ -98,25 +132,28 @@ def _validate(name, reply):
         raise ValueError("unsuccessful SAS observation for "+name)
 
 
-def capture(drive, read):
+def capture(drive, read, *, observe_spare=None):
     """Collect actual returned bodies in order. Never retry a request here."""
-    return _collect(drive, read, _commands(drive))
+    return _collect(drive, read, _commands(drive), observe_spare=observe_spare)
 
 
-def _collect(drive, read, names, *, evidence=None):
+def _collect(drive, read, names, *, evidence=None, observe_spare=None):
     if evidence is None:
         evidence = []
     start = monotonic_ns()
+    spare = None
     for name in names:
         reply = read(name)
         _validate(name, reply)
         evidence.append(reply)
+        if name == "endurance" and observe_spare is not None:
+            spare = observe_spare()
         if len(evidence) == len(_IDENTITY):
             first = identify(drive, tuple(x.payload for x in evidence))
     closing = tuple(x.payload for x in evidence[-len(_IDENTITY):])
     if first != identify(drive, closing):
         raise PermissionError("SAS identity changed across the measurement")
-    return Reading(drive, first, tuple(evidence), start, monotonic_ns())
+    return Reading(drive, first, tuple(evidence), start, monotonic_ns(), spare=spare)
 
 
 def read_inspection(lease, *, timeout_ms):
@@ -215,7 +252,7 @@ class HealthStream:
         state.snapshot = ticket, sample
         return sample, measurement
 
-    def collect(self, ticket, read, *, terminal_log=None):
+    def collect(self, ticket, read, *, terminal_log=None, observe_spare=None):
         """Reserve one collection before the first command, even on error."""
         self._check(ticket)
         state = self.state
@@ -224,17 +261,22 @@ class HealthStream:
         state.issued, state.pending = ticket.sequence, None
         start = monotonic_ns()
         if terminal_log is None:
-            sample = capture(state.first.drive, read)
+            sample = capture(state.first.drive, read, observe_spare=observe_spare)
         else:
             # Include page 10h inside the same two identity checks and the
             # acquisition fingerprint, without treating it as an error counter.
             drive = state.first.drive
-            sample = replace(_collect(drive,read,_commands(drive,True)),includes_history=True)
+            sample = replace(_collect(drive,read,_commands(drive,True),
+                                      observe_spare=observe_spare),includes_history=True)
             latest = sample.observations[-len(_IDENTITY)-1]
             if not latest.clean or latest.payload != terminal_log:
                 raise PermissionError("completed diagnostic history changed before health closure")
         self._check(ticket)
         sample.validate()
+        if state.first.spare is not None:
+            if type(sample.spare) is not SpareEvent:
+                raise PermissionError("lost spare capacity source")
+            sample.spare.check(sample.drive, state.first.spare.session, ticket.sequence, sample.started, sample.ended)
         if sample.started <= state.last or not start <= sample.started <= sample.ended <= monotonic_ns():
             raise PermissionError("SAS collection outside the issued measurement")
         state.last = sample.ended
@@ -252,7 +294,7 @@ class HealthStream:
             return Report(None, "lost")
         # Bind both identity checks and transport metadata to the acquisition.
         point = replace(point, raw_id=sample.fingerprint)
-        frame = Frame(self.channel.route, point, ticket, sample.pages, spare=spare,
+        frame = Frame(self.channel.route, point, ticket, sample.pages, spare=sample.spare_value(spare),
                       exit_status=int(not sample.complete))
         state.frame = frame
         try:

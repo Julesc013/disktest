@@ -163,6 +163,8 @@ def rig(*, logical=512, blocks=128, ssd=False):
         opened.side_effect = opened_file
         profile = discovery.Profile("test-policy", "HPE", model, "E007", "mpt3sas", logical,
                                     logical, blocks, ("write","read","verify","auto"))
+        if ssd:
+            profile = replace(profile, media="ssd", workloads=("auto","read"))
         picker = Picker()
         def scan(profiles=(profile,), *, records=None):
             return discovery.scan(picker, records or root/"records", profiles, proc=root/"proc", sysfs=root)

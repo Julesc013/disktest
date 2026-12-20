@@ -960,7 +960,7 @@ class Session:
                 or (self.active is not None and self.unsynced_receipt is None)):
             raise PermissionError("journal recovery requires the original live session and target")
         def check_binding():
-            if self.binding is None or self.denied is not None or custody_only:
+            if self.binding is None or (self.denied is not None and self.lost) or custody_only:
                 return False
             if self.lost:
                 self._check_return(live)
@@ -968,7 +968,7 @@ class Session:
             try:
                 self.binding.check(live)
             except (OSError, ValueError):
-                if self.unsynced_receipt is None and self.pending_review is None:
+                if self.unsynced_receipt is None and self.pending_review is None and self.denied is None:
                     raise
                 # Can only reduce to unknown settlement or custody loss.
                 return True
@@ -996,6 +996,8 @@ class Session:
                 self._commit_review(self.pending_review)
         if self.denied is not None:
             self._record_denial()
+            if changed:
+                self._lose(now)
         if self.unsynced_receipt is not None:
             ticket, report, observed_at = self.unsynced_receipt
             if changed:
@@ -1091,9 +1093,31 @@ class Session:
             self.denied = self.journal_intent
             self._record_denial()
 
+    def check_pending_intent(self, ticket):
+        """Recheck after submission too, without inferring no effect."""
+        if self.binding is not None and (ticket.action.method in MUTATIONS
+                                         or ticket.action.method == EXTENDED_SELF_TEST):
+            self.journal.check_intent(self.journal_intent, self.journal_witness)
+
+    def _before_submission(self, ticket):
+        try:
+            self.check_pending_intent(ticket)
+        except (ValueError, OSError):
+            # The gate is still closed. Freeze the charge until exact-prefix
+            # recovery can append an absence. The drive has not disappeared.
+            self.denied = self.journal_intent
+            self.journal_failed = True
+            self.sequence = ticket.sequence
+            self._receiver = self.active = None
+            self.actor = Actor.IDLE
+            self.control_revision += 1
+            self.actor_revision = self.control_revision
+            raise
+
     def _check_dispatch(self, ticket, now):
         if self.binding is None or ticket.action.method == "identify":
             return
+        self._before_submission(ticket)
         # Called after any intent sync and reservation, before handing out
         # a worker ticket. Even a failed second check consumes its number.
         try:
@@ -1153,6 +1177,7 @@ class Session:
                 or self.worker_sequence >= ticket.sequence or not self.approved or self.lost):
             raise PermissionError("no unclaimed running ticket")
         self.worker_sequence = ticket.sequence
+        self._before_submission(ticket)
         try:
             self.binding.check(self.plan.target)
         except (ValueError, OSError) as exc:
@@ -1177,6 +1202,7 @@ class Session:
                 or self.worker_sequence != ticket.sequence or self.actor is not Actor.RUNNING
                 or not self.approved or self.lost or self.journal_failed):
             raise PermissionError("this worker no longer has permission to start")
+        self._before_submission(ticket)
 
     def complete_supervised_io(self, receiver, ticket, result, now, *, content=None):
         self._check_ticket(ticket)

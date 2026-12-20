@@ -132,6 +132,7 @@ class FileWorker:
                     length = count * unit
                     if method in ("write", "pattern", "zero"):
                         data = self._payload(method, first, count)
+                        s.check_pending_intent(ticket)
                         if self.storage.write(offset, data).span != (offset, offset+length):
                             return Report(target, "unknown")
                         actual.update(data)

@@ -91,6 +91,7 @@ class ScratchFile:
                 data = image if create else bytes(len(image))
                 if storage.read(offset, len(data)) != (bytes(len(data)) if create else image):
                     return Report(target, "unknown")
+                s.check_pending_intent(ticket)
                 if storage.write(offset, data).span != (offset, offset+len(data)):
                     return Report(target, "unknown")
                 # Each returned write already carries its own successful sync.

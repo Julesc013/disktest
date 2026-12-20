@@ -369,6 +369,30 @@ class _Journal:
                 raise PermissionError("private journal changed or unavailable")
             self._check(self._tail.end)
 
+    def _check_intent_tail(self, intent):
+        # An intent is always the final complete frame of the current
+        # segment until settlement. Check exactly that frame in bounded
+        # space, including equal-length edits on the original inode.
+        if (self._poisoned or type(intent) is not Intent or not self._history.outstanding
+                or self._history.last != intent):
+            raise JournalUncertain("no current witnessed intent")
+        try:
+            self._check(self._tail.end)
+            frame = _frame(self._tail.sequence, intent)
+            start = self._tail.end - self._start - len(frame)
+            if start < 0 or os.pread(self._file_fd, len(frame), start) != frame:
+                raise JournalUncertain("last private intent differs from its witness")
+            self._check(self._tail.end)
+        except OSError as exc:
+            self._poisoned = True
+            raise JournalUncertain("cannot confirm the pending private intent") from exc
+
+    def check_intent(self, intent, witness):
+        with self._lock:
+            if self._tail != witness:
+                raise JournalUncertain("private witness changed before dispatch")
+            self._check_intent_tail(intent)
+
     def _rotate(self):
         # The whole effect stays in one file. Sequence and digest span files.
         self._check(self._tail.end)
@@ -388,6 +412,8 @@ class _Journal:
             if self._poisoned:
                 raise JournalUncertain("Test journal is unavailable after a storage failure or close")
             next_history = self._history.accept(record)
+            if type(record) is Settlement:
+                self._check_intent_tail(record.intent)
             sequence = self._tail.sequence + 1
             frame = _frame(sequence, record)
             end = self._tail.end + len(frame)
@@ -500,7 +526,7 @@ class _Journal:
 
 
 def _create(root_fd, index):
-    return os.open(_name(index), os.O_WRONLY | os.O_APPEND | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW,
+    return os.open(_name(index), os.O_RDWR | os.O_APPEND | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW,
                    0o600, dir_fd=root_fd)
 
 

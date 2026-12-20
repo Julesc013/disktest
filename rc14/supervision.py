@@ -159,7 +159,10 @@ class Transfer:
             # The gate was never sent. The isolated supervisor has exited
             # without permission to fork its worker.
             self.settled = True
-            self.owner.complete_supervised_io(self.receiver, self.ticket, self.refusal, now)
+            # An unavailable intent has already revoked this ticket. Only
+            # exact-prefix recovery can persist that particular refusal.
+            if self.owner.active is self.ticket:
+                self.owner.complete_supervised_io(self.receiver, self.ticket, self.refusal, now)
             return
         if (status != 0 or len(self.status) != 3 or not self.leader_exited
                 or self.status[1] not in (1, 2) or self.status[2] not in (0, 1)):

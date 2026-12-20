@@ -1,0 +1,134 @@
+"""A02/A13/A19, F11–F14. Fictional transferred pages, never a device command."""
+from dataclasses import replace
+from unittest import TestCase
+
+from .bench import Bench, HDD, SSD, ORDER
+from .test_sas_sense import fixed
+from ..assessment import Capture
+from ..model import SelfTestOutcome
+
+
+def entry(outcome, *, code=2, hours=40, address=None, sense=(0, 0, 0)):
+    number = 0xffffffffffffffff if address is None else address
+    return (bytes([(code << 5) | outcome, 0]) + hours.to_bytes(2, "big")
+            + number.to_bytes(8, "big") + bytes(sense) + bytes(1))
+
+
+def page(*entries):
+    rows = [bytes([0, i, 3, 16]) + item for i, item in enumerate(entries, 1)]
+    return b"\x10\x00\x01\x90" + b"".join(rows) + bytes((20-len(rows))*20)
+
+
+OLD = entry(0, code=1, hours=33)
+ACTIVE = entry(15, hours=0)
+DONE = entry(0)
+PROGRESS = fixed(code=0x70, key=2, asc=4, ascq=9, progress=0)
+
+
+def observation(s, sequence, data, *, at=None, quiet=True, sense=None):
+    from ..sas_activity import Snapshot
+    instant = sequence if at is None else at
+    capture = Capture(s.plan.target, s.evidence_scope, sequence, "input-%d" % sequence, instant, instant)
+    return Snapshot(capture, 3, data, sense, quiet)
+
+
+class SasActivity(TestCase):
+    def test_decode_complete_page_and_reject_bad_history(self):
+        from ..sas_activity import results
+        good = page(DONE, OLD)
+        self.assertEqual([v.code for v in results(good)], [2, 1])
+        self.assertEqual(results(page()), ())
+        self.assertEqual(results(page(ACTIVE))[0].result, 15)
+        self.assertEqual(results(page(entry(7, address=7, sense=(3, 17, 0))))[0].address, 7)
+        for bad in (None, b"", good[:-1], good+b"\0", b"\x11"+good[1:], good[:5]+b"\x02"+good[6:],
+                    good[:6]+b"\x00"+good[7:], good[:7]+b"\x0f"+good[8:],
+                    good[:4]+bytes(20)+good[24:], page(DONE, ACTIVE), page(entry(15, hours=1)),
+                    page(entry(9)), page(entry(0, address=0)), page(entry(0, sense=(3, 17, 0)))):
+            with self.subTest(data=repr(bad)[:50]):
+                self.assertIsNone(results(bad))
+
+    def test_idle_needs_a_separate_current_observation_and_no_active_disagreement(self):
+        from ..sas_activity import activity
+        for log, signal, quiet, answer in (
+            (page(OLD), None, True, "ok"), (page(OLD), None, False, "unknown"),
+            (page(OLD), PROGRESS, True, "active"), (page(ACTIVE, OLD), None, True, "active"),
+            (page(OLD)[:-1], None, True, "unknown"), (page(OLD), PROGRESS[:-1], True, "unknown"),
+            (page(OLD), None, 1, "unknown")):
+            b = Bench(SSD)
+            b.admit(replace(ORDER, scratch=True))
+            b.expect("baseline label")
+            s = b.session
+            t = s.launch(s.choose(0), SSD, 0)
+            snap = observation(s, 1, log, quiet=quiet, sense=signal)
+            receipt = activity(s, t, snap, lun=3, now=1)
+            self.assertEqual(receipt.result, answer)
+            s.settle(t, receipt, 1)
+            self.assertEqual(s.choose(1).method, "health" if answer == "ok" else "wait")
+            self.assertFalse(s.failures)
+
+    def begin(self):
+        from ..sas_activity import ExtendedRun
+        b = Bench(replace(HDD, extended_self_test_supported=True))
+        b.admit(replace(ORDER, extended_self_test=True))
+        b.expect("baseline write flush compare zero flush")
+        s = b.session
+        t = s.launch(s.choose(1), b.target, 1)
+        initial = observation(s, 1, page(OLD), at=0)
+        return b, t, ExtendedRun(s, t, initial, lun=3, accepted=True)
+
+    def test_requires_a_matched_transition_then_explicit_quiescence_and_fresh_closure(self):
+        for record, outcome, grade in (
+            (DONE, SelfTestOutcome.PASSED, "PASS"), (entry(1), SelfTestOutcome.ABORTED, None),
+            (entry(3), SelfTestOutcome.UNATTRIBUTED, None),
+            (entry(7, address=7, sense=(3, 17, 0)), SelfTestOutcome.MEDIA_FAILURE, "FAIL"),
+            (entry(7, address=32, sense=(3, 17, 0)), SelfTestOutcome.UNATTRIBUTED, None)):
+            with self.subTest(expected=outcome):
+                b, t, run = self.begin()
+                s = b.session
+                for seq, raw, idle in ((2, page(OLD), True), (3, page(ACTIVE, OLD), False),
+                                       (4, page(record, OLD), False)):
+                    r = run.poll(observation(s, seq, raw, quiet=idle), now=seq)
+                    self.assertIsNone(r.self_test)
+                    s.settle(t, r, seq)
+                    self.assertIs(s.active, t)
+                    self.assertEqual(s.choose(seq).method, "settle")
+                result = run.poll(observation(s, 5, page(record, OLD)), now=5)
+                self.assertIs(result.self_test.outcome, outcome)
+                s.settle(t, result, 5)
+                b.now = 5
+                b.expect("verify post")
+                self.assertEqual(s.decision().grade, grade)
+                self.assertEqual(s.attempts["extended-self-test"], 1)
+                with self.assertRaises(PermissionError):
+                    run.poll(observation(s, 6, page(record, OLD)), now=6)
+
+    def test_stale_wrong_lun_foreign_actor_malformed_and_clock_disagreement_cannot_release(self):
+        b, t, run = self.begin()
+        s = b.session
+        active = observation(s, 2, page(ACTIVE, OLD), quiet=False)
+        s.settle(t, run.poll(active, now=2), 2)
+        done = observation(s, 3, page(DONE, OLD))
+        for bad in (replace(done, lun=True), replace(done, lun=5), replace(done, log=page(DONE)),
+                    replace(done, sense=PROGRESS), replace(done, log=page(entry(0, code=1), OLD)),
+                    replace(done, capture=replace(done.capture, raw_id=active.capture.raw_id)),
+                    replace(done, capture=replace(done.capture, session="unrelated")),
+                    replace(done, capture=replace(done.capture, target=replace(b.target, instance=4))),
+                    replace(done, capture=replace(done.capture, ended=4)), replace(done, log=page(DONE)[:-1])):
+            receipt = run.poll(bad, now=3)
+            self.assertIsNone(receipt.self_test)
+            s.settle(t, receipt, 3)
+            self.assertIs(s.active, t)
+            self.assertIsNone(s.decision().grade)
+
+    def test_foreign_or_unconfirmed_start_does_not_inherit_a_completion(self):
+        from ..sas_activity import ExtendedRun
+        b, t, _ = self.begin()
+        s = b.session
+        before = observation(s, 1, page(OLD), at=0)
+        for accepted, snapshot in ((False, before), (1, before),
+                                   (True, replace(before, log=page(ACTIVE, OLD))),
+                                   (True, replace(before, quiescent=False))):
+            with self.assertRaises(PermissionError):
+                ExtendedRun(s, t, snapshot, lun=3, accepted=accepted)
+        self.assertIs(s.active, t)
+        self.assertEqual(s.attempts["extended-self-test"], 1)

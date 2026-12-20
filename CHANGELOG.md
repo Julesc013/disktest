@@ -4,6 +4,11 @@ Published release assets and validation receipts identify the exact delivered so
 
 ## DiskTest 0.9 RC14 · unreleased
 
+- The file rehearsal refuses a second writer even with a different evidence directory. It checks the original target and the full journal again before displaying PASS.
+- Reconnection preserves unresolved ranges and spent allowances. Equivalent plans preserve applicable work. Confirmed discard followed by lost custody permits fresh observations and ungraded exit without repeating discard.
+- Health and firmware observations retain their original unit, capture identity and owner. Unsupported wear results cannot certify exhaustion. Later overlapping writes restart the stability wait.
+- Ctrl+C can prevent a staged write or label and display a running descendant before it exits. The prompt accepts the full action labels and checks named skips against the current step.
+
 - The rehearsal follows changes in terminal width during intake, live messages, pause and review. The operator file and text export retain their full values.
 
 - The offline rehearsal supervises sample and principal writes through process exit and checks End again before submission. A missing or changed pending intent prevents further writes. Replacing the evidence store preserves the charge for a confirmed backup even if the primary never started.

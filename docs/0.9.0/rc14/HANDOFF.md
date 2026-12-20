@@ -6,6 +6,8 @@ Read [AGENTS.md](../../../AGENTS.md) and [the root queue](../../../TODO.md) on c
 
 ## Current checkpoint and next integration
 
+The repaired file runner at [62473661](https://github.com/Julesc013/disktest/commit/624736617dff74d9673ffa7417d72067562065bd) passed 398 tests on Python 3.12.16 and 3.13.5. Read `rc14/execution.py` alongside the session and the provider under test. Run `python3 -IB -m unittest discover -s rc14/checks -t . -p 'test_independent_recheck.py' -v` to exercise the second review. See the [engineering record](../../WORK_0.9.0.md) for prior findings and limits.
+
 The recovered commits are integrated. The [engineering record](../../WORK_0.9.0.md) includes the verified inputs. [4680aabe](https://github.com/Julesc013/disktest/commit/4680aabe5e05ff3f8f62ddd87063ef95fd290e43) passed 371 model methods on both local interpreters. Start from the newest remote `dev` and inspect `work/rc14/verified-effects` for unfinished changes. Reuse a clean worktree or branch from the newer verified input. Never replay the old merge. The [review observations](REVIEW.md) refer to the pre-repair snapshots.
 
 ```sh

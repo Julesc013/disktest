@@ -10,6 +10,8 @@ Start with the **remaining work units** on current `dev`. The original R1–R7 m
 
 This is the only active queue. P0 covers authority, evidence, incorrect grading and uncontrolled retries. P1 covers completion, control, scale, delivery and verification. **Close all P0 and P1 software findings before publication.** Order reflects dependencies. Field acceptance, the companion and deferred items have their own scopes below. When a job closes, tick it here with the tested revision and evidence. Record a blocked job's exact prerequisite and continue independent work. Keep a failed witness open through correction and recheck.
 
+At [62473661](https://github.com/Julesc013/disktest/commit/624736617dff74d9673ffa7417d72067562065bd) the independent probes have regression coverage for simultaneous ownership, lost history, final identity, native measurements, amended orders, discard and Ctrl+C. See the [engineering record](docs/WORK_0.9.0.md) for results and remaining exposure. Repeat at the actual integration boundary. The launcher and delivered packages still exclude the new engine. Prioritise the W14-03 and W14-04 provider path and W14-01 admission checks before cutover.
+
 ## Repair order
 
 Use [R1–R7 and the additional probes](docs/0.9.0/rc14/REVIEW.md), [D01–D23 and Q1–Q8](docs/0.9.0/rc14/DECISIONS.md), the [procedure](docs/0.9.0/rc14/PROCEDURE.md) and [engine contracts](docs/0.9.0/rc14/ENGINE.md#integration-decisions-after-the-restart-review). Fix the existing offline path in small steps before adding host providers. Use an independent expected result and the closest adverse control. Follow each case through settlement, final review or a specific outstanding obstacle.

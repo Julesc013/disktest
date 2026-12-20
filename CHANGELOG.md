@@ -4,6 +4,9 @@ Published release assets and validation receipts identify the exact delivered so
 
 ## DiskTest 0.9 RC14 · unreleased
 
+- An offline order checks evidence capacity before approval and rejects an unplanned reduction in transfer size before dispatch. Keep the private journal on request and compare an exported report with it after exit.
+- The ATA and SAT disk assessor retains adverse readings even when other fields are missing. A complete retry can resolve an unchanged partial response. A separate four-format trial exercises the file rehearsal outside its checkout.
+
 - The rehearsal now decodes SAS HDD error counters, checks short and extended diagnostics independently and can request a separately funded last-block sample. The mixed-order trial waits for all admitted sessions to hold their own leases before work starts.
 - The Linux observation experiment checks the open disk identity, visible mounts, swap, partition geometry and the backing chain of the evidence directory. Observation cannot launch an order.
 

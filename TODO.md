@@ -14,6 +14,8 @@ At [b3e96f88](https://github.com/Julesc013/disktest/commit/b3e96f887af3b05f43f60
 
 The [fourteen-operation comparison](docs/0.9.0/rc14/ENGINE.md#what-happened-to-the-fourteen-inherited-operations) records what was carried forward, changed, excluded and still needs an adapter. [610dfbce](https://github.com/Julesc013/disktest/commit/610dfbcee4c5b71df5944174d6b1df6d4563abf7) includes a Linux observation-only path, explicit short and opposite-end tests and a [measured 16-session rendezvous](docs/WORK_0.9.0.md#21-december-2026-aedt--original-operation-review-host-observations-and-simultaneous-orders). W14-03 still requires live exclusion and complete observation scope. W14-04 still requires approved acquisition, firmware, filesystem and transfer providers. W14-07 still requires one installed engine.
 
+Start the next provider increment from [61eb85b2](https://github.com/Julesc013/disktest/commit/61eb85b290b53599d96001733fdef7f9c01d5ee2) or a newer verified input. Carry one SAS order through live ownership, fresh observations, actual effect verification and closeout in W14-01/03/04. The [delivery experiment](https://github.com/Julesc013/disktest/blob/dev/rc14/README.md#check-the-four-delivery-formats) uses a temporary entry point. The production cutover, independent review and publication gates remain open.
+
 ## Repair order
 
 Use [R1–R7 and the additional probes](docs/0.9.0/rc14/REVIEW.md), [D01–D23 and Q1–Q8](docs/0.9.0/rc14/DECISIONS.md), the [procedure](docs/0.9.0/rc14/PROCEDURE.md) and [engine contracts](docs/0.9.0/rc14/ENGINE.md#integration-decisions-after-the-restart-review). Fix the existing offline path in small steps before adding host providers. Use an independent expected result and the closest adverse control. Follow each case through settlement, final review or a specific outstanding obstacle.
@@ -64,6 +66,8 @@ Independent product under `source/alsblk/`. Keep runtime 2.0 and distribution 2.
 - [ ] **Future scope** — Revisit [conditional capabilities](docs/ROADMAP.md#deferred-capabilities) only with the named evidence and an explicit scope decision. Keep unverified platforms, specialised formats, native packaging and cross-process continuation outside current claims.
 
 ## Completed work
+
+- [x] W14-04/05/06/07 at [61eb85b2](https://github.com/Julesc013/disktest/commit/61eb85b290b53599d96001733fdef7f9c01d5ee2) covers the two redacted ATA/SAT disk pairs, early journal capacity checks, retained offline reports and an isolated rehearsal across four package formats. See the [measurements and limits](docs/WORK_0.9.0.md#21-december-2026-aedt--retained-evidence-and-disposable-delivery).
 
 - [x] W14-06 [4680aabe](https://github.com/Julesc013/disktest/commit/4680aabe5e05ff3f8f62ddd87063ef95fd290e43) follows real terminal resizes in the preview, pause, retry and review paths while keeping the complete recording. See [open workshop settings](docs/0.9.0/rc14/DECISIONS.md#what-the-open-workshop-settings-mean) for the remaining production inputs.
 

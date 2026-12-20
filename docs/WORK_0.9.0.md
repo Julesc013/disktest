@@ -2,6 +2,22 @@
 
 Use [TODO.md](../TODO.md) for priorities, open work and completion. The [handoff](0.9.0/rc14/HANDOFF.md) explains how to recover the checkout and reproduce the checks. The [changelog](../CHANGELOG.md) records what changed. Dates and results below apply to their named inputs. Earlier instructions are historical.
 
+## 21 December 2026 AEDT · Retained evidence and disposable delivery
+
+At [61eb85b2](https://github.com/Julesc013/disktest/commit/61eb85b290b53599d96001733fdef7f9c01d5ee2) the two concurrent invocations of `python3 -IB -m unittest discover -s rc14/checks -t . -v` and `/usr/bin/python3 -IB -m unittest discover -s rc14/checks -t . -v` each passed 445 of 446 methods. The native ext4 test skipped locally because the tools were absent. The [hosted Python 3.13.18 job](https://github.com/Julesc013/disktest/actions/runs/50633423434/job/156237247989) ran that test successfully at the earlier [44d8ff35](https://github.com/Julesc013/disktest/commit/44d8ff3513b9c430d5ae24e4c5e0bd8750c1658f) on a private 16 MiB file. No filesystem was mounted.
+
+| Python | Wall seconds including startup | CPU seconds | Peak RSS in KiB | Captured bytes |
+| --- | ---: | ---: | ---: | ---: |
+| 3.12.16 | 44.339 | 38.172 | 35,036 | 75,835 |
+| 3.13.5 | 44.176 | 36.480 | 33,620 | 75,835 |
+
+Independent rechecks at the same 61eb85b2 input covered the earlier failures at [710c89b4](https://github.com/Julesc013/disktest/commit/710c89b4c70a61b8407f14b333d03c7018b3d1d9) and the subsequent overcorrection that stranded unchanged partial readings.
+
+- `review_product` exercised both redacted SAT pairs and synthetic direct ATA variants. All 120 changed partial readings withheld PASS after a clean retry. All 24 unchanged partial readings waited for complete evidence and then passed. All 24 complete controls matched. Field mappings remain specific to these examples.
+- `review_concurrency` used a 20,000-byte limit. The admitted Verify used 15 records. One-block transfers projected 204 records and stopped before writing. Four later attempts to subdivide stopped before dispatch. Every original-size retry completed in 15 records. SSD Read and Auto each used the projected 21 records or 29 with both challenges, including the path checkpoint. Two original reports verified even with simulated read-only storage. Swapped reports and empty or one-byte trailing segments failed. Policy refusal created no retained folder.
+
+The [disposable delivery check](https://github.com/Julesc013/disktest/blob/dev/rc14/README.md#check-the-four-delivery-formats) rebuilt all four formats identically and observed PASS, PASS and STOP for each format. Both retained reports verified under the alternate local interpreter. These checks cover a temporary fixture entry, ordinary files and supplied observations. Production host ownership, actual firmware and transfers, managed installation, G1–G9 review and publication remain unproved.
+
 ## 21 December 2026 AEDT · Original operation review, host observations and simultaneous orders
 
 The end of this increment is [dc29d4f9](https://github.com/Julesc013/disktest/commit/dc29d4f9df894be0a82b9de9747166c9c372676a). Both local interpreters ran 432 methods via `python3 -IB -m unittest discover -s rc14/checks -t . -v` and `/usr/bin/python3 -IB -m unittest discover -s rc14/checks -t . -v`. Each passed 431 and skipped exactly the native ext4 tool trial because e2fsprogs was absent. Python 3.12.16 and 3.13.5 took 40.098 and 39.562 seconds including startup, 33.190 and 32.401 CPU seconds, and peak RSS 34,292 and 35,588 KiB. The two suites ran concurrently.

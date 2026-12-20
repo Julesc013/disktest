@@ -12,7 +12,7 @@ The [earlier design examples](../docs/0.9.0/rc14/ACCEPTANCE.md) remain independe
 
 ## Try the disposable rehearsal
 
-From a Linux checkout run `python3 -IB rc14/checks/rehearse.py` for the guided terminal or `python3 -IB rc14/checks/rehearse.py --scripted verify` for one complete fictional order. The scripted choices are `auto`, `read`, `write`, `verify` and `smart`. The rehearsal accepts no target path. All payloads, preferences and records live in new private temporary directories and expire at exit. Health, firmware and inventory are injected. Intake and closure inspect bytes in the temporary file. A simulated PASS has no hardware meaning.
+From a Linux checkout run `python3 -IB rc14/checks/rehearse.py` for the guided terminal or `python3 -IB rc14/checks/rehearse.py --scripted verify` for one complete fictional order. The scripted choices are `auto`, `read`, `write`, `verify` and `smart`. The rehearsal accepts no target path. By default the private test files expire at exit. Only an explicit request retains the journal. Health, firmware and inventory are injected. Intake and closure inspect bytes in the temporary file. A simulated PASS has no hardware meaning.
 
 For a guided example select 1, enter a fictional six-digit order and its brand, choose a recording level, change the long step if desired and type `start` at the current preview. Ctrl+C opens the control panel between steps and while a supervised helper is active. An unsubmitted elective effect can be cancelled. A running helper stays owned until settlement. The panel distinguishes a pause request from a confirmed pause. Resume continues the current order. Finish or End preserves outstanding claims and enters review after safe settlement. If the panel offers a method, `skip` defers that method. At review use `details`, `report`, `retry METHOD`, `reopen` or `exit`. For example, after deferring the write sample, type `retry write` and review the remaining allowance. Only `approve` accepts the retry. Declining leaves the prior review intact. The installed launcher is unchanged.
 
@@ -45,6 +45,25 @@ python3 -IB rc14/checks/measure_orders.py
 ```
 
 The short diagnostic is separate from Extended SMART. The last-block challenge requires a second funded block. The ordinary HDD trial has an allowance of one, so a request for both ends stops at admission. The concurrency test runs two start orders at widths of 1, 8, 12 and 16. The mixed batch deliberately refuses one order in every eight. The second batch requires every session to reach approval together. See the [operation review](../docs/0.9.0/rc14/ENGINE.md#what-happened-to-the-fourteen-inherited-operations) for scope and exclusions.
+
+## Keep and verify an offline record
+
+Run as an ordinary user in a Linux checkout. Choose a new private directory for each journal. The report in this example is a separate text file.
+
+```sh
+umask 077
+folder=$(mktemp -d)
+python3 -IB rc14/checks/rehearse.py --fixture hpe-ssd --scripted read --short-test --tail-sample --keep-evidence "$folder/record" --report > "$folder/report.txt"
+python3 -IB rc14/checks/rehearse.py --verify-report "$folder/record" < "$folder/report.txt"
+```
+
+The first command with `rehearse.py` checks the planned space before approval. An ineligible order creates no retained directory. The second reads the closed journal and compares the report without appending or authorising work. A swapped report or truncated stream must fail. Keep an independent copy if you need to detect replacement of both files. Agreement checks consistency only. Protect the retained directory and exported text after the trial.
+
+## Check the four delivery formats
+
+Run `python3 -IB rc14/checks/measure_delivery.py` from a clean checkout as an ordinary user with Git, zstd, venv and a local pip supporting `--python`. It stages the tracked offline modules, a temporary version and a fixture entry point. It builds the Python ZIP, portable pyz, wheel and source archive twice, compares bytes and runs each away from the build tree. Only a disposable environment receives the local wheel. No network installation is needed.
+
+Each format must complete HDD Verify and SSD Read and refuse an ineligible SSD Verify. This tests relocation, package data and helper execution. The published entry point, managed upgrade and rollback still require testing after cutover.
 
 ## Provider experiments
 

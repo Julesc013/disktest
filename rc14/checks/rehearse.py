@@ -6,7 +6,9 @@ from dataclasses import replace
 import os
 from pathlib import Path
 import secrets
+import select
 import signal
+import stat
 import sys
 from tempfile import TemporaryDirectory
 import termios
@@ -40,7 +42,30 @@ class ScriptedOutput:
     def __init__(self, stream):
         self.fd = stream.fileno()
         self.encoding = stream.encoding or "utf-8"
-        self.lost = False
+        self.lost = self.stalled = self.owned = False
+        original = os.fstat(self.fd)
+        if stat.S_ISFIFO(original.st_mode):
+            # dup shares O_NONBLOCK with the calling shell. Use a separate
+            # open description for precisely this pipe and verify its identity.
+            try:
+                fd = os.open("/proc/self/fd/%d" % self.fd, os.O_WRONLY | os.O_NONBLOCK | os.O_CLOEXEC)
+            except OSError as error:
+                import errno
+                self.lost = True
+                self.stalled = error.errno != errno.ENXIO
+                return
+            current = os.fstat(fd)
+            if not stat.S_ISFIFO(current.st_mode) or not os.path.samestat(original, current):
+                os.close(fd)
+                self.stalled = self.lost = True
+                return
+            self.owned = True
+            self.fd = fd
+
+    def close(self):
+        if self.owned:
+            self.owned = False
+            os.close(self.fd)
 
     def isatty(self):
         return False
@@ -49,14 +74,27 @@ class ScriptedOutput:
         if self.lost:
             return len(text)
         remaining = memoryview(text.encode(self.encoding, "replace"))
+        until = monotonic()+0.1
         while remaining:
             try:
                 sent = os.write(self.fd, remaining)
+            except BlockingIOError:
+                left = until - monotonic()
+                waiter = select.poll()
+                waiter.register(self.fd, select.POLLOUT)
+                if left > 0 and waiter.poll(max(1, int(1000*left))):
+                    continue
+                self.stalled = self.lost = True
+                break
             except BrokenPipeError:
                 self.lost = True
                 break
+            except OSError:
+                self.stalled = self.lost = True
+                break
             if sent <= 0:
-                raise OSError("scripted output stopped making progress")
+                self.stalled = self.lost = True
+                break
             remaining = remaining[sent:]
         return len(text)
 
@@ -254,16 +292,26 @@ if __name__ == "__main__":
     try:
         options = parser.parse_args()
         choice = options.scripted
-        if options.report:
-            if not choice:
-                parser.error("--report requires --scripted")
-            destination = ScriptedOutput(sys.stdout)
-            destination.encoding = "utf-8"
-            with redirect_stdout(StringIO()):
-                sys.exit(exercise(choice, report_to=destination, fixture=options.fixture))
+        if options.report and not choice:
+            parser.error("--report requires --scripted")
         if choice:
-            with redirect_stdout(ScriptedOutput(sys.stdout)):
-                sys.exit(exercise(choice, fixture=options.fixture))
+            with ExitStack() as resources:
+                destination = ScriptedOutput(sys.stdout)
+                resources.callback(destination.close)
+                if options.report:
+                    destination.encoding = "utf-8"
+                with redirect_stdout(StringIO() if options.report else destination):
+                    code = exercise(choice, report_to=destination if options.report else None,
+                                    fixture=options.fixture)
+                if destination.stalled or (destination.lost and options.report):
+                    warning = ScriptedOutput(sys.stderr)
+                    resources.callback(warning.close)
+                    if options.report:
+                        warning.write("Report incomplete. Output was unavailable.\n")
+                        code = 3
+                    else:
+                        warning.write("Display degraded. Optional output was unavailable.\n")
+                sys.exit(code)
         sys.exit(exercise(None, fixture=options.fixture))
     except (OSError, ValueError, RuntimeError, EOFError, KeyboardInterrupt) as exc:
         print("Rehearsal stopped  %s" % exc, file=sys.stderr)

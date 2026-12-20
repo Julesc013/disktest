@@ -110,7 +110,11 @@ def capture(drive, read):
 
 def read_inspection(lease, *, timeout_ms):
     """Observe the exclusively held descriptor, never a selection by path."""
-    return capture(lease.row.drive, lambda name: observe(lease, name, timeout_ms=timeout_ms))
+    try:
+        return capture(lease.row.drive, lambda name: observe(lease, name, timeout_ms=timeout_ms))
+    except (PermissionError, ValueError):
+        lease.revoke()
+        raise
 
 
 @dataclass

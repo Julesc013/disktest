@@ -52,17 +52,29 @@ def _raw_device(path):
     return None
 
 
-def _endpoints(sysfs, scope):
+def _endpoints(sysfs, scope, namespace):
     result = {("block", n) for n in (scope.device,) + scope.dependants}
     root = sysfs/"dev"/"block"/("%d:%d" % scope.device)/"device"
+    selected = root.resolve(strict=True)
+    address = selected.name
+    if (not re.fullmatch(r"(?:0|[1-9][0-9]{0,9})(?::(?:0|[1-9][0-9]{0,9})){3}", address)
+            or namespace != "lun-" + address.split(":")[-1]
+            or (sysfs/"class"/"scsi_device"/address/"device").resolve(strict=True) != selected):
+        raise PermissionError("selected SCSI attachment differs from the inventory")
+    entries = []
     for name in ("bsg", "scsi_generic"):
         try:
             paths = list((root/name).iterdir())
         except FileNotFoundError:
             continue
         for entry in paths:
-            result.add(("char", _number(_read(entry/"dev").strip())))
-    return frozenset(result)
+            if ((name == "bsg" and entry.name != address) or
+                    (name == "scsi_generic" and not re.fullmatch(r"sg[0-9]+", entry.name))):
+                raise PermissionError("different SAS command endpoint")
+            number = _number(_read(entry/"dev").strip())
+            entries.append((name, entry.name, _identity(entry.stat()), number))
+            result.add(("char", number))
+    return frozenset(result), (address, selected, _identity(selected.stat()), tuple(sorted(entries)))
 
 
 def _visible(proc, forbidden, owned):
@@ -153,10 +165,18 @@ class _Inspection(ObservationOnly):
                 or _identity(os.fstat(self._folder)) != self._folder_id):
             raise PermissionError("private evidence directory changed")
 
+    @property
+    def address(self):
+        self.check()
+        return self._scope[0][0]
+
+    def revoke(self):
+        self._active = False
+
     def _inventory(self):
-        endpoints = _endpoints(self._sysfs, self.row.scope)
+        endpoints, address = _endpoints(self._sysfs, self.row.scope, self.row.drive.namespace)
         identities, paths = _visible(self._proc, endpoints, (self.disk_fd, self._pin))
-        return (endpoints, identities), paths
+        return (address, endpoints, identities), paths
 
     def _view(self):
         try:

@@ -38,6 +38,12 @@ def station():
         other = root/"ns2"
         other.touch()
         second = task(proc, 101, other)
+        scsi = root/"devices"/"0:0:0:3"
+        scsi.mkdir()
+        (disk/"device").symlink_to(scsi)
+        link = root/"class"/"scsi_device"/scsi.name
+        link.mkdir(parents=True)
+        (link/"device").symlink_to(scsi)
         (disk/"device"/"scsi_generic"/"sg0").mkdir(parents=True)
         (disk/"device"/"scsi_generic"/"sg0"/"dev").write_text("21:0\n")
         (disk/"device"/"bsg"/"0:0:0:3").mkdir(parents=True)
@@ -177,3 +183,12 @@ class ReadCustody(TestCase):
                 fcntl.flock(peer.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
                 with self.assertRaises(PermissionError):
                     lease.check()
+
+    def test_scsi_class_entry_must_still_point_at_the_selected_lun(self):
+        with station() as (acquire, root, first, second, disk, opened, image), acquire() as lease:
+            self.assertEqual(lease.address, "0:0:0:3")
+            path = root/"class"/"scsi_device"/"0:0:0:3"/"device"
+            path.unlink()
+            path.symlink_to(root/"devices"/"sdb")
+            with self.assertRaises(PermissionError):
+                lease.check()

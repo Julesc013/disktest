@@ -1,10 +1,10 @@
-# DiskTest 0.9.0-rc.14 · Asimov implementation handoff
+# DiskTest 0.9 RC14 implementation handoff
 
 **20 December 2026 AEDT. Continue the existing offline restart. Fix the evidence and closure paths before expanding the runtime.** The product in `source/disktest` is still the failed RC13 reference. Keep it off real drives. Read the [postmortem](REVIEW.md), [decisions](DECISIONS.md), [engine changes](ENGINE.md#integration-decisions-after-the-restart-review) and [active queue](../../../TODO.md). [Earlier handoff](https://github.com/Julesc013/disktest/blob/f82e9306f871af2003f7770c8e6c7ff2aaf1a8f1/docs/0.9.0/rc14/HANDOFF.md) is historical.
 
 ## Current checkpoint and next integration
 
-**Recover the work branch first.** At review, dev and `work/rc14/asimov-session` were both `f82e9306`. Subsequent review commits are on dev. `work/rc14/continue-evidence` had eleven locally passing commits through `b94778a8` and one intentionally red test at `442936fe`. The review preserved both histories. There is no reason to reimplement that work, reset either branch or promote the broken head. The [checkpoint protocol](../rc10/CHECKPOINTS.md) applies.
+**Recover the work branch first.** The reviewed work diverged from `dev` at `f82e9306`. Subsequent review commits are on dev. `work/rc14/continue-evidence` had eleven locally passing commits through `b94778a8` and one intentionally red test at `442936fe`. The review preserved both histories. There is no reason to reimplement that work, reset either branch or promote the broken head. The [checkpoint protocol](../rc10/CHECKPOINTS.md) applies.
 
 1. Fetch remote dev and all RC14 work refs. Inspect working tree, branch tips, merge base, changes on each side and existing hosted runs. If the refs advanced, reconcile that work before using these instructions. Work in a fresh worktree when there are unrelated edits. Preserve the existing work branch and both red and green ancestry.
 2. Create a normal integration branch such as `work/rc14/repair-session` from verified current dev. Bring in the reviewed unfinished branch by its verified head, preserving history. Check the merged diff before committing or publishing any update. Keep failing tests on the work branch. Never use a release branch as a checkpoint. The current planning changes and reviewed work touched disjoint paths.

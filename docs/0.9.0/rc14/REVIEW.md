@@ -1,15 +1,15 @@
-# Asimov restart review · 20 December 2026 AEDT
+# DiskTest 0.9 RC14 restart review · 20 December 2026 AEDT
 
 **Continue the restart. Replace the way the session accepts evidence and decides that work is complete before adding a real executor.** The most valuable result of the reset is that we can reproduce incorrect decisions in under a second with a fake drive. A second clean slate would lose working controls without fixing the reason these failures escaped. Nothing in this review qualifies a disk or authorises use of RC13.
 
-[Next implementation steps](HANDOFF.md) · [Queue](../../../TODO.md) · [Work log](../../WORK_0.9.0.md) · [Observation driver](cases/replay_review_20261220.py)
+[Implementation order](../../../TODO.md) · [Recovery commands](HANDOFF.md) · [Work log](../../WORK_0.9.0.md) · [Observation driver](cases/replay_review_20261220.py)
 
 ## What survived the interruption
 
 | Frozen input | Measured scope | Result |
 | --- | --- | --- |
 | [Previous handoff](https://github.com/Julesc013/disktest/commit/f73f593e228a15f2354bec571768817b4ad77a30) | Starting point for the interrupted development pass | Earlier 77-method baseline. The old red formatter run belongs to this input. |
-| [Reviewed dev](https://github.com/Julesc013/disktest/commit/f82e9306f871af2003f7770c8e6c7ff2aaf1a8f1) and `work/rc14/asimov-session` | 32 commits ahead, 43 changed files, +3,720 / −139 | 178/178 locally on each interpreter. [Verify](https://github.com/Julesc013/disktest/actions/runs/50506802457) succeeded with 23 jobs including nine Python and twelve Linux userspace jobs. [Preflight](https://github.com/Julesc013/disktest/actions/runs/50506802396) succeeded. These jobs still package the legacy product. |
+| [Reviewed dev](https://github.com/Julesc013/disktest/commit/f82e9306f871af2003f7770c8e6c7ff2aaf1a8f1) | 32 commits ahead, 43 changed files, +3,720 / −139 | 178/178 locally on each interpreter. [Verify](https://github.com/Julesc013/disktest/actions/runs/50506802457) succeeded with 23 jobs including nine Python and twelve Linux userspace jobs. [Preflight](https://github.com/Julesc013/disktest/actions/runs/50506802396) succeeded. These jobs still package the legacy product. |
 | [Last locally green work input](https://github.com/Julesc013/disktest/commit/b94778a8d56f33120848b46a57093f68f0c19d46) | First eleven commits after reviewed dev | 194/194 locally on each interpreter. Includes in-session sink replacement, constrained SCSI READ address decoding, journal comparison, more control replays and expiring revised previews. |
 | [Work tip](https://github.com/Julesc013/disktest/commit/442936fedc975f32ce10de9ce20d491cf387cff7) on `work/rc14/continue-evidence` | Twelve commits ahead of reviewed dev, 12 files, +951 / −11, zero behind at inspection | 196 methods on each interpreter. Two erroring methods generate six errors including five subtests. The only change since the previous row is [the scheduling test](https://github.com/Julesc013/disktest/blob/442936fedc975f32ce10de9ce20d491cf387cff7/rc14/checks/test_observation_schedule.py). `Session` has no `observation_slot` argument. No hosted push runs were returned for this tip. |
 

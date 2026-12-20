@@ -117,7 +117,9 @@ class Entry(TestCase):
                             "--keep-evidence", str(evidence), "--keep-native")
             self.assertEqual(result.returncode, 0, result.stderr)
             report = result.stdout
-            self.assertIn(b"Written principal  0 bytes  Initial sweep  524288 bytes", report)
+            self.assertIn(b"Written principal  0 bytes", report)
+            reads = [line for line in report.splitlines() if line.startswith(b"read [")]
+            self.assertEqual(reads, [b"read [0, 64)  ok", b"read [64, 128)  ok"])
             self.assertIn(b"Charged samples  8192 bytes  Charged retries  0 bytes", report)
             self.assertIn(b"Result  PASS", report)
             rows = [json.loads(line) for line in (evidence/"sas.jsonl").read_bytes().splitlines()]

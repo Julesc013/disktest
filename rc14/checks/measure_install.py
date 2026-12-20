@@ -13,7 +13,7 @@ from threading import Barrier
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
-from rc14.checks.measure_delivery import VERSION, _prepare, check_direct, clean_snapshot
+from rc14.checks.measure_delivery import VERSION, _prepare, check_direct, check_solid, clean_snapshot
 from rc14.checks.measure_orders import check
 from build_release import build_release
 
@@ -101,6 +101,12 @@ def measure():
             fixture, mode = ("hdd", "verify") if index%2 else ("hpe-ssd", "read")
             directory = root/("evidence-%d" % index)
             gate.wait()
+            if index in (2, 6):
+                body = invoke([entry, "--fixture", "sas-direct-ssd", "--scripted", "auto", "--report",
+                               "--tail-sample", "--record", "debug", "--log-directory", logs,
+                               "--keep-evidence", directory, "--keep-native"])
+                require(b"matches" in invoke([entry, "--verify-report", directory], data=body), "solid replay")
+                return check_solid(body, directory), body
             body = invoke([entry, "--scripted", mode, "--fixture", fixture, "--report",
                            "--record", "debug", "--log-directory", logs, "--keep-evidence", directory])
             row = check(fixture, mode, 0, body)

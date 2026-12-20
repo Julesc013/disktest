@@ -37,6 +37,7 @@ from .bench import HDD, ORDER, RULES
 from .sas_trial import HpeSSD, SasDisk
 from ..topology import Block, Topology
 
+DIRECT = ("sas-direct", "sas-direct-ssd")
 STEPS = ("auto", "read", "write", "verify", "smart")
 
 
@@ -300,13 +301,14 @@ def exercise(scripted, report_to=None, *, fixture="hdd", short_test=False, tail_
                     os.close(parent)
             return records
 
-        if fixture == "sas-direct":
+        if fixture in DIRECT:
             from .direct_fixture import scripted_order
             if keep is not None and not keep_native:
                 raise ValueError("keeping a direct order requires its native evidence")
             records = evidence_directory()
-            say("SAS HDD trial   Synthetic firmware   Aligned temporary file")
-            trial = stack.enter_context(scripted_order(records, select_drive))
+            ssd = fixture == "sas-direct-ssd"
+            say("SAS %s trial   Synthetic observations   Aligned temporary file" % ("SSD" if ssd else "HDD"))
+            trial = stack.enter_context(scripted_order(records, select_drive, ssd=ssd))
             ui = trial.intake(long_step=scripted or defaults.long_step, tail_sample=tail_sample,
                               short_self_test=short_test)
             file = None
@@ -375,13 +377,14 @@ def exercise(scripted, report_to=None, *, fixture="hdd", short_test=False, tail_
         ui.output = Output(display or defaults.display, sys.stdout, level, stream)
         ui.answer(level)
         if not scripted:
+            choices = trial.owner.station.profile.workloads if file is None else STEPS
             while True:
-                answer = confirmation("Start or change  [start / auto / read / write / verify / smart / exit]  ")
+                answer = confirmation("Start or change  [start / " + " / ".join(choices) + " / exit]  ")
                 if answer == "start":
                     break
                 if answer == "exit":
                     return 0
-                if answer in STEPS:
+                if answer in choices:
                     try:
                         ui.edit(long_step=answer)
                     except PermissionError as exc:
@@ -432,7 +435,7 @@ if __name__ == "__main__":
     parser.add_argument("--display", choices=LEVELS, help="Operator screen level")
     parser.add_argument("--record", choices=LEVELS, help="Separate operator file level")
     parser.add_argument("--log-directory", help="Existing private directory for new operator logs")
-    parser.add_argument("--fixture", choices=("hdd", "hpe-ssd", "sas-direct"),
+    parser.add_argument("--fixture", choices=("hdd", "hpe-ssd")+DIRECT,
                         help="Fictional HDD, SSD with scratch metadata or aligned SAS file with synthetic firmware")
     parser.add_argument("--scripted", choices=STEPS, help="Use a complete fictional order with the selected workload")
     parser.add_argument("--short-test", action="store_true", help="Add a separate synthetic short test")
@@ -469,7 +472,7 @@ if __name__ == "__main__":
                   "Saved report matches the closed offline journal.")
             sys.exit(0)
         options.fixture = options.fixture or "hdd"
-        if options.fixture == "sas-direct" and options.keep_evidence is not None and not options.keep_native:
+        if options.fixture in DIRECT and options.keep_evidence is not None and not options.keep_native:
             parser.error("retaining a direct order requires --keep-native")
         if options.keep_evidence is not None and not options.report:
             parser.error("--keep-evidence requires --scripted and --report")

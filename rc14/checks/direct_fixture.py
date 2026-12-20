@@ -165,11 +165,23 @@ class Station(External):
         return 0
 
 
+class SolidStation(External):
+    def observe_spare(self, session, ticket, drive):
+        from hashlib import sha256
+        from time import monotonic_ns
+        from ..sas_capture import SpareEvent
+        evidence = sha256(("fictional-spare-91/%s/%d" % (session, ticket)).encode()).hexdigest()
+        return SpareEvent(session, ticket, drive.target.identity, drive.target.instance,
+                          drive.namespace, monotonic_ns(), 91, evidence)
+
+
 @contextmanager
-def scripted_order(records, select):
+def scripted_order(records, select, *, ssd=False):
     """Feed the command simulator the live session only after real approval."""
-    station = Station()
-    with trial(unit=4096, firmware=station, records=records, select=select) as acquired:
+    station = SolidStation() if ssd else Station()
+    with trial(unit=4096, firmware=None if ssd else station, external=station,
+               ssd=ssd, records=records, select=select) as acquired:
         order = acquired[0]
-        station.read_session = lambda: order.session
+        if not ssd:
+            station.read_session = lambda: order.session
         yield order

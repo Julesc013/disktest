@@ -85,6 +85,27 @@ def _commands(base, output):
             "wheel":[str(venv/"bin"/"disktest")]}
 
 
+def check_solid(body, evidence):
+    """Compare the current report with the actual ordered 4Kn observations."""
+    work = [b"Approved  revision 1", b"baseline  ok", b"read [0, 64)  ok", b"read [64, 128)  ok"]
+    for span in (b"[0, 1)", b"[127, 128)"):
+        work.extend([method+b" "+span+b"  ok" for method in (b"write",b"flush",b"compare")])
+    work.extend([b"wear  ok", b"verify  blank", b"post  ok", b"exit  ok",
+                 b"Charged samples  8192 bytes  Charged retries  0 bytes", b"Result  PASS"])
+    rows = [json.loads(line) for line in (evidence/"sas.jsonl").read_bytes().splitlines()]
+    if ([line for line in body.splitlines() if line in work] != work
+            or [r["method"] for r in rows] != ["intake", "baseline", "wear", "post"]
+            or len({r["spare"]["evidence"] for r in rows}) != 4):
+        raise ValueError("incorrect solid-state sequence or missing fresh evidence")
+    for row in rows:
+        event = row["spare"]
+        if (event["session"] != row["session"] or event["ticket"] != row["ticket"]
+                or row["session"].encode() not in body or event["percentage"] != 91
+                or not row["interval"][0] <= event["observed_ns"] <= row["interval"][1]):
+            raise ValueError("unmatched solid-state observation")
+    return "PASS"
+
+
 def check_direct(cmd, cwd, *, env=None):
     """Challenge each installed entry independently of its launcher and report parser."""
     def run(args, expected=0, data=b""):
@@ -138,10 +159,17 @@ def check_direct(cmd, cwd, *, env=None):
             raise ValueError("direct record not verified")
         run(["--verify-incomplete", evidence], 3, report)
         run(verify, 3, report.replace(b"PASS", b"FAIL"))
+        other = Path(tmp)/"solid"
+        solid = run(["--fixture", "sas-direct-ssd", "--scripted", "auto", "--report", "--tail-sample",
+                     "--keep-native", "--keep-evidence", other])
+        checked = check_solid(solid, other)
+        run(["--verify-report", other], data=solid)
+        run(verify, 3, solid)
+        run(["--verify-report", other], 3, report)
         native.write_bytes(raw[:-1])
         run(verify, 3, report)
         return {"result":"PASS", "native_rows":len(rows), "report_bytes":len(report),
-                "native_bytes":len(raw), "log_bytes":len(log), "refusals":4}
+                "native_bytes":len(raw), "log_bytes":len(log), "refusals":6, "ssd":checked}
 
 
 def measure():

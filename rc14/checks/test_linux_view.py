@@ -1,66 +1,13 @@
 """A04–A06/A11/A28. Synthetic sysfs and proc trees, no device opens."""
-from contextlib import contextmanager
 from dataclasses import replace
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest import TestCase
 from unittest.mock import patch
 
-from .bench import HDD
 from ..binding import guard
-from ..picker import Drive, Picker
-
-SWAPS = "Filename\tType\tSize\tUsed\tPriority\n"
-ROOT = "31 20 253:0 / / rw - ext4 /dev/mapper/root rw\n32 31 0:9 / /proc rw - proc proc rw\n"
-TARGET = replace(HDD, identity="naa.0011223344556677", instance=42)
-DRIVE = Drive(TARGET, (8, 0), "/dev/fixture", "SAS", "HBA", "model", "serial", "lun-3")
-
-
-def node(root, name, number, identity, sequence, parent=None):
-    path = (parent or root/"devices")/name
-    path.mkdir(parents=True)
-    (path/"dev").write_text(number+"\n")
-    (path/"holders").mkdir()
-    if parent is None:
-        (path/"slaves").mkdir()
-        (path/"diskseq").write_text(str(sequence)+"\n")
-        if identity:
-            (path/"wwid").write_text(identity+"\n")
-    else:
-        (path/"partition").write_text("1\n")
-        (path/"start").write_text("8\n")
-        (path/"size").write_text("16\n")
-    (root/"dev"/"block"/number).symlink_to(path)
-    return path
-
-
-def depend(layer, base):
-    (base/"holders"/layer.name).symlink_to(layer)
-    (layer/"slaves"/base.name).symlink_to(base)
-
-
-@contextmanager
-def host():
-    from ..linux_view import LinuxView, Opened
-    with TemporaryDirectory() as d:
-        root = Path(d)
-        (root/"dev"/"block").mkdir(parents=True)
-        selected = node(root, "sda", "8:0", TARGET.identity, 42)
-        part = node(root, "sda1", "8:1", None, None, selected)
-        records = node(root, "sdb", "8:16", "naa.0011223344556678", 19)
-        system = node(root, "sdb1", "8:17", None, None, records)
-        dm = node(root, "dm-0", "253:0", None, 43)
-        depend(dm, system)
-        mnt, other = root/"mountinfo", root/"extra"
-        mnt.write_text(ROOT)
-        other.write_text(ROOT)
-        swaps = root/"swaps"
-        swaps.write_text(SWAPS)
-        opened = Opened((8, 0), 42, 16384, 512, False)
-        with patch("rc14.linux_view.opened_disk", return_value=opened) as inspect, \
-                patch("rc14.linux_view.backing_device", return_value=(253, 0)) as backing:
-            view = LinuxView(DRIVE, 67, 68, (mnt, other), sysfs=root, swaps=swaps)
-            yield view, root, selected, part, dm, inspect, backing
+from ..picker import Picker
+from .host_fixture import SWAPS, ROOT, TARGET, DRIVE, node, depend, host
 
 
 class Host(TestCase):

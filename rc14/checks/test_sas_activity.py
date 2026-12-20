@@ -6,17 +6,7 @@ from .bench import Bench, HDD, SSD, ORDER
 from .test_sas_sense import fixed
 from ..assessment import Capture
 from ..model import SelfTestOutcome
-
-
-def entry(outcome, *, code=2, hours=40, address=None, sense=(0, 0, 0)):
-    number = 0xffffffffffffffff if address is None else address
-    return (bytes([(code << 5) | outcome, 0]) + hours.to_bytes(2, "big")
-            + number.to_bytes(8, "big") + bytes(sense) + bytes(1))
-
-
-def page(*entries):
-    rows = [bytes([0, i, 3, 16]) + item for i, item in enumerate(entries, 1)]
-    return b"\x10\x00\x01\x90" + b"".join(rows) + bytes((20-len(rows))*20)
+from .direct_fixture import entry, page
 
 
 OLD = entry(0, code=1, hours=33)

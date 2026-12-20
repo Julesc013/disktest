@@ -1,0 +1,152 @@
+"""A disposable file with synthetic firmware. Only test processes may install this fixture."""
+from contextlib import contextmanager
+import ctypes
+from dataclasses import replace
+import json
+import os
+from unittest.mock import patch
+
+from .bench import RULES
+from .host_fixture import PAGES, rig
+from .sas_trial import _counter
+from .. import sas_wire
+from ..sas_wire import COMMANDS, Reply
+
+
+def entry(outcome, *, code=2, hours=40, address=None, sense=(0, 0, 0)):
+    number = 0xffffffffffffffff if address is None else address
+    return (bytes([(code << 5) | outcome, 0]) + hours.to_bytes(2, "big")
+            + number.to_bytes(8, "big") + bytes(sense) + bytes(1))
+
+
+def page(*entries):
+    rows = [bytes([0, i, 3, 16]) + item for i, item in enumerate(entries, 1)]
+    return b"\x10\x00\x01\x90" + b"".join(rows) + bytes((20-len(rows))*20)
+
+
+def reply(name, body):
+    cmd, length = COMMANDS[name]
+    return Reply(cmd, body, b"", 0,0,0,0,0,0, length-len(body), 0, 5, length)
+
+
+def fixture():
+    names = ("inquiry", "serial", "identity", "characteristics", "capacity",
+             "non-medium", "write-errors", "read-errors", "verify-errors")
+    errors = (bytes.fromhex("06000005000000010a"), _counter(2, 0), _counter(3, 0), _counter(5, 0))
+    return {name: reply(name, body) for name, body in zip(names, PAGES+errors)}
+
+
+class External:
+    """Separate synthetic exclusion supplied by a test station."""
+    live = True
+
+    def check(self, drive):
+        if not self.live or drive.namespace != "lun-3":
+            raise PermissionError("no station custody")
+        return True
+
+
+@contextmanager
+def trial(*, unit=512, blocks=128, window=None, firmware=None, polls=None):
+    from .. import sas_order
+    with rig(logical=unit, blocks=blocks) as (scan, picker, profile, root, node, image, peer):
+        if firmware is not None:
+            profile = replace(profile, diagnostics=("short-self-test","extended-self-test"),
+                              workloads=profile.workloads+("smart",))
+        row = picker.select(scan((profile,)), 1)
+        pages = fixture()
+        pages["capacity"] = reply("capacity",(blocks-1).to_bytes(8,"big")+unit.to_bytes(4,"big")+bytes(20))
+        commands = {v.command:k for k,v in pages.items()}
+        issued = []
+        def submit(fd, header):
+            if not os.path.samestat(os.fstat(fd),image.stat()):
+                raise AssertionError("wrong descriptor")
+            raw = ctypes.string_at(header.cmdp,header.cmd_len)
+            if firmware is not None and (raw[:1] == b"\x1d" or raw == sas_wire.COMMANDS["diagnostics"][0]):
+                return firmware.submit(raw,header)
+            key = commands[raw]
+            issued.append(key)
+            body = pages[key].payload
+            ctypes.memmove(header.dxferp,body,len(body))
+            header.resid = header.dxfer_len-len(body)
+            return 0
+        external = External() if firmware is None else firmware
+        rules = json.loads(RULES)
+        rules["revision"] = profile.policy
+        rules["profiles"]["hdd"]["write_limit_blocks"] = 2
+        if firmware is not None:
+            rules["profiles"]["hdd"]["allow_firmware_long_step"] = True
+        route = sas_order.Station(profile,json.dumps(rules), window or unit*64, 2, external)
+        if firmware is not None:
+            route = replace(route,diagnostic_polls=8 if polls is None else polls)
+        def open_file(drive):
+            if drive != row.drive:
+                raise AssertionError("wrong drive")
+            return os.open(image,os.O_RDWR | os.O_DIRECT | os.O_NOFOLLOW)
+        def acquire():
+            return sas_order.acquire(row,root/"leases",root/"records",sysfs=root,proc=root/"proc")
+        with patch.object(sas_order,"_open_direct",side_effect=open_file) as opening, \
+                patch.object(sas_wire,"_submit",side_effect=submit):
+            try:
+                with acquire():
+                    raise AssertionError("test rules inherited device authority")
+            except PermissionError:
+                pass
+            opening.assert_not_called()
+            with patch.object(sas_order,"STATIONS",(route,)):
+                with acquire() as order:
+                    yield order, image, root/"records", external, pages, issued, acquire
+
+
+class Station(External):
+    def __init__(self, issue=None):
+        self.issue = issue
+        self.commands = []
+        self.history = []
+        self.running = self.s = None
+        self.polls = 0
+        self.events = []
+
+    def observe_activity(self, scope, sequence, drive, ordinal):
+        from ..sas_order import ActivityEvent
+        self.events.append((sequence,ordinal))
+        if self.issue == "missing":
+            return None
+        return ActivityEvent(scope,sequence,drive.target.identity,drive.target.instance,
+                             drive.namespace,ordinal+int(self.issue=="foreign"),
+                             not self.running and self.issue != "busy","c"*64)
+
+    def submit(self, raw, header):
+        if raw[:1] == b"\x1d":
+            s = self.s
+            if (s.worker_sequence != s.active.sequence or not s.approved or not s.journal_intent
+                    or s._diagnostic is None or self.running or header.dxfer_direction != -1
+                    or header.dxfer_len or header.dxferp or raw.hex() not in ("1d2000000000","1d4000000000")):
+                raise AssertionError("unclaimed, simultaneous or unsupported diagnostic")
+            s.check_pending_intent(s.active)
+            self.commands.append(raw.hex())
+            self.running = raw[1] >> 5
+            self.polls = 0
+            if self.issue == "timeout":
+                raise TimeoutError("submission outcome unavailable")
+            if self.issue == "status":
+                header.status = 2
+            return 0
+        data = page(*self.history)
+        if self.running:
+            self.polls += 1
+            if self.issue == "lost":
+                raise OSError("detached")
+            if self.polls == 1:
+                data = page(entry(15,code=self.running,hours=0),*self.history)
+            elif self.issue == "short" and self.polls == 2:
+                data = data[:-1]
+            else:
+                self.history.insert(0,entry(0,code=self.running))
+                self.running = None
+                data = page(*self.history)
+        elif self.issue == "active":
+            data = page(entry(15,hours=0))
+        ctypes.memmove(header.dxferp,data,len(data))
+        header.resid = header.dxfer_len-len(data)
+        return 0

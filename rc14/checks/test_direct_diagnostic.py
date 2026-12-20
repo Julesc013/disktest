@@ -4,66 +4,13 @@ from io import BytesIO, StringIO
 import json
 from unittest import TestCase
 
-from .test_direct_order import External, trial, prepare, step, launch
+from .test_direct_order import trial, prepare, step, launch
 from .test_sas_activity import entry, page
 from ..controls import Command
 from ..evidence import replay
 from ..execution import control
 from ..operator_io import export_prefix, verify_saved_report
-
-
-class Station(External):
-    def __init__(self, issue=None):
-        self.issue = issue
-        self.commands = []
-        self.history = []
-        self.running = self.s = None
-        self.polls = 0
-        self.events = []
-
-    def observe_activity(self, scope, sequence, drive, ordinal):
-        from ..sas_order import ActivityEvent
-        self.events.append((sequence,ordinal))
-        if self.issue == "missing":
-            return None
-        return ActivityEvent(scope,sequence,drive.target.identity,drive.target.instance,
-                             drive.namespace,ordinal+int(self.issue=="foreign"),
-                             not self.running and self.issue != "busy","c"*64)
-
-    def submit(self, raw, header):
-        if raw[:1] == b"\x1d":
-            s = self.s
-            if (s.worker_sequence != s.active.sequence or not s.approved or not s.journal_intent
-                    or s._diagnostic is None or self.running or header.dxfer_direction != -1
-                    or header.dxfer_len or header.dxferp or raw.hex() not in ("1d2000000000","1d4000000000")):
-                raise AssertionError("unclaimed, simultaneous or unsupported diagnostic")
-            s.check_pending_intent(s.active)
-            self.commands.append(raw.hex())
-            self.running = raw[1] >> 5
-            self.polls = 0
-            if self.issue == "timeout":
-                raise TimeoutError("submission outcome unavailable")
-            if self.issue == "status":
-                header.status = 2
-            return 0
-        data = page(*self.history)
-        if self.running:
-            self.polls += 1
-            if self.issue == "lost":
-                raise OSError("detached")
-            if self.polls == 1:
-                data = page(entry(15,code=self.running,hours=0),*self.history)
-            elif self.issue == "short" and self.polls == 2:
-                data = data[:-1]
-            else:
-                self.history.insert(0,entry(0,code=self.running))
-                self.running = None
-                data = page(*self.history)
-        elif self.issue == "active":
-            data = page(entry(15,hours=0))
-        ctypes.memmove(header.dxferp,data,len(data))
-        header.resid = header.dxfer_len-len(data)
-        return 0
+from .direct_fixture import Station
 
 
 def start(order, station):

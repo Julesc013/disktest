@@ -1,7 +1,4 @@
 """A01/A03/A04/A08/A17/A20/A28. Linux direct I/O on new private files only."""
-from contextlib import contextmanager
-import ctypes
-from dataclasses import replace
 import hashlib
 from io import BytesIO, StringIO
 import json
@@ -9,74 +6,14 @@ import os
 from unittest import TestCase
 from unittest.mock import patch
 
-from .bench import ORDER, RULES
-from .test_discovery import rig
-from .test_sas_capture import fixture, reply
-from .. import sas_wire
+from .bench import ORDER
+from .test_sas_capture import reply
 from ..evidence import replay
 from ..execution import control, run_session
 from ..controls import Command
 from ..model import Report
 from ..operator_io import export_prefix, verify_saved_report
-
-
-class External:
-    """Separate synthetic exclusion supplied by a test station."""
-    live = True
-
-    def check(self, drive):
-        if not self.live or drive.namespace != "lun-3":
-            raise PermissionError("no station custody")
-        return True
-
-
-@contextmanager
-def trial(*, unit=512, blocks=128, window=None, firmware=None, polls=None):
-    from .. import sas_order
-    with rig(logical=unit, blocks=blocks) as (scan, picker, profile, root, node, image, peer):
-        if firmware is not None:
-            profile = replace(profile, diagnostics=("short-self-test","extended-self-test"),
-                              workloads=profile.workloads+("smart",))
-        row = picker.select(scan((profile,)), 1)
-        pages = fixture()
-        pages["capacity"] = reply("capacity",(blocks-1).to_bytes(8,"big")+unit.to_bytes(4,"big")+bytes(20))
-        commands = {v.command:k for k,v in pages.items()}
-        issued = []
-        def submit(fd, header):
-            if not os.path.samestat(os.fstat(fd),image.stat()):
-                raise AssertionError("wrong descriptor")
-            raw = ctypes.string_at(header.cmdp,header.cmd_len)
-            if firmware is not None and (raw[:1] == b"\x1d" or raw == sas_wire.COMMANDS["diagnostics"][0]):
-                return firmware.submit(raw,header)
-            key = commands[raw]
-            issued.append(key)
-            body = pages[key].payload
-            ctypes.memmove(header.dxferp,body,len(body))
-            header.resid = header.dxfer_len-len(body)
-            return 0
-        external = External() if firmware is None else firmware
-        rules = json.loads(RULES)
-        rules["revision"] = profile.policy
-        rules["profiles"]["hdd"]["write_limit_blocks"] = 2
-        if firmware is not None:
-            rules["profiles"]["hdd"]["allow_firmware_long_step"] = True
-        route = sas_order.Station(profile,json.dumps(rules), window or unit*64, 2, external)
-        if firmware is not None:
-            route = replace(route,diagnostic_polls=8 if polls is None else polls)
-        def open_file(drive):
-            if drive != row.drive:
-                raise AssertionError("wrong drive")
-            return os.open(image,os.O_RDWR | os.O_DIRECT | os.O_NOFOLLOW)
-        def acquire():
-            return sas_order.acquire(row,root/"leases",root/"records",sysfs=root,proc=root/"proc")
-        with patch.object(sas_order,"_open_direct",side_effect=open_file) as opening, \
-                patch.object(sas_wire,"_submit",side_effect=submit):
-            with TestCase().assertRaises(PermissionError), acquire():
-                raise AssertionError("test rules inherited device authority")
-            opening.assert_not_called()
-            with patch.object(sas_order,"STATIONS",(route,)):
-                with acquire() as order:
-                    yield order, image, root/"records", external, pages, issued, acquire
+from .direct_fixture import External, trial
 
 
 def prepare(order, mode="write", brand=ORDER.brand, tail=False):

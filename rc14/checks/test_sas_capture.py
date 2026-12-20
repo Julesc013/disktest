@@ -7,18 +7,8 @@ from .test_sas_wire import PAGES, SELECTED
 from .test_sas_disk import pages
 from .bench import Bench
 from ..assessment import Capture
-from ..sas_wire import Reply, COMMANDS
-
-
-def reply(name, body):
-    cmd, length = COMMANDS[name]
-    return Reply(cmd, body, b"", 0,0,0,0,0,0, length-len(body), 0, 5, length)
-
-
-def fixture():
-    names = ("inquiry", "serial", "identity", "characteristics", "capacity",
-             "non-medium", "write-errors", "read-errors", "verify-errors")
-    return {name: reply(name, body) for name,body in zip(names, PAGES+pages((0,0,0)))}
+from ..sas_wire import COMMANDS
+from .direct_fixture import reply, fixture
 
 
 class Acquisition(TestCase):
@@ -187,7 +177,7 @@ class Acquisition(TestCase):
 
     def test_scsi_route_and_identity_drift_revoke_the_entire_inspection(self):
         import ctypes
-        from . import test_linux_view as host
+        from . import host_fixture as host
         from .test_linux_owner import station
         from ..sas_capture import read_inspection
         from .. import sas_wire

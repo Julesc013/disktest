@@ -1,51 +1,10 @@
 """A01/A04–A08. Drive discovery from independent sysfs and per-task views."""
-from contextlib import contextmanager
 from dataclasses import replace
-import os
 from unittest import TestCase
 
-from .test_linux_owner import station
 from .test_linux_view import ROOT
 from .test_sas_wire import PAGES, SELECTED
-from ..picker import Picker
-
-
-@contextmanager
-def rig(*, logical=512, blocks=128):
-    from .. import discovery
-    with station() as (_, root, first, second, disk, opened, image):
-        (root/"dev"/"block"/"8:1").unlink()
-        child = disk/"sda1"
-        for path in child.iterdir():
-            path.rmdir() if path.is_dir() else path.unlink()
-        child.rmdir()
-        (disk/"queue").mkdir()
-        (root/"class"/"scsi_host"/"host0").mkdir(parents=True)
-        (root/"class"/"scsi_host"/"host0"/"proc_name").write_text("mpt3sas\n")
-        for field, text in (("type", 0), ("model", SELECTED.model), ("rev", "E007"),
-                            ("vendor","HPE"), ("state","running"), ("wwid", SELECTED.target.identity)):
-            (disk/"device"/field).write_text(str(text)+"\n")
-        for page, data in zip(("vpd_pg80","vpd_pg83"), PAGES[1:3]):
-            (disk/"device"/page).write_bytes(data)
-        for field, text in (("wwid",SELECTED.target.identity), ("size",blocks*logical//512),
-                            ("queue/logical_block_size",logical), ("queue/physical_block_size",logical),
-                            ("queue/rotational",1), ("ro",0), ("removable",0)):
-            (disk/field).write_text(str(text)+"\n")
-        opened.return_value = replace(opened.return_value, size=blocks*logical, logical=logical)
-        image.write_bytes(bytes(blocks*logical))
-        # Substitute the block ioctls, but preserve the real name/open-fd
-        # relationship which the host observer checks before the ioctl.
-        def opened_file(fd, path):
-            if path != "/dev/sda" or not os.path.samestat(os.fstat(fd), image.stat()):
-                raise PermissionError("selected path differs from opened image")
-            return opened.return_value
-        opened.side_effect = opened_file
-        profile = discovery.Profile("test-policy", "HPE", SELECTED.model, "E007", "mpt3sas", logical,
-                                    logical, blocks, ("write","read","verify","auto"))
-        picker = Picker()
-        def scan(profiles=(profile,)):
-            return discovery.scan(picker, root/"records", profiles, proc=root/"proc", sysfs=root)
-        yield scan, picker, profile, root, disk, image, second
+from .host_fixture import rig
 
 
 class Discovery(TestCase):

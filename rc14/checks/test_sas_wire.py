@@ -5,25 +5,7 @@ from unittest import TestCase
 from unittest.mock import patch
 
 from .test_linux_owner import station
-from .test_linux_view import DRIVE
-
-
-def page(number, payload):
-    return bytes([0, number])+len(payload).to_bytes(2, "big")+payload
-
-
-def descriptor(ident, *, port=False):
-    raw = bytes.fromhex(ident)
-    return (b"\x61\x93" if port else b"\x01\x03")+bytes([0,len(raw)])+raw
-
-
-NAA = "5000aabbcc112233"
-PORT = "5000aabbcc112234"
-SELECTED = replace(DRIVE, target=replace(DRIVE.target, identity="naa."+NAA), path="/dev/sda",
-                   model="Example HDD", serial="FICTION-0001")
-INQUIRY = bytes.fromhex("000006021f000000")+b"HPE     Example HDD     E007"
-PAGES = (INQUIRY, page(0x80, b"FICTION-0001  "), page(0x83, descriptor(NAA)+descriptor(PORT, port=True)),
-         page(0xb1, bytes.fromhex("1c20")+bytes(58)), bytes.fromhex("000000000000001f00000200")+bytes(20))
+from .host_fixture import page, descriptor, NAA, PORT, SELECTED, INQUIRY, PAGES
 
 
 class Identity(TestCase):

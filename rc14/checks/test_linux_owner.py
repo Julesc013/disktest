@@ -1,65 +1,14 @@
 """A04–A06/A23/A28. Private trees and files. No real device is passed to open."""
-from contextlib import contextmanager
 from dataclasses import replace
 import errno
 import os
-from pathlib import Path
 import stat
 from types import SimpleNamespace
 from unittest import TestCase
 from unittest.mock import patch
 
-from .test_linux_view import host, ROOT, TARGET
-from ..picker import Picker
-
-
-def task(proc, pid, ns):
-    folder = proc/str(pid)/"task"/str(pid)
-    (folder/"fd").mkdir(parents=True)
-    (folder/"ns").mkdir()
-    os.link(ns, folder/"ns"/"mnt")
-    (folder/"mountinfo").write_text(ROOT)
-    return folder
-
-
-@contextmanager
-def station():
-    from .. import linux_owner as owner
-    with host() as (view, root, disk, part, dm, opened, backing):
-        proc = root/"proc"
-        (proc/"self").mkdir(parents=True)
-        (proc/"swaps").write_text((root/"swaps").read_text())
-        ns = root/"ns"
-        ns.touch()
-        first = task(proc, 100, ns)
-        (proc/"self"/"mountinfo").write_text(ROOT)
-        (proc/"self"/"ns").mkdir()
-        os.link(ns, proc/"self"/"ns"/"mnt")
-        other = root/"ns2"
-        other.touch()
-        second = task(proc, 101, other)
-        scsi = root/"devices"/"0:0:0:3"
-        scsi.mkdir()
-        (disk/"device").symlink_to(scsi)
-        link = root/"class"/"scsi_device"/scsi.name
-        link.mkdir(parents=True)
-        (link/"device").symlink_to(scsi)
-        (disk/"device"/"scsi_generic"/"sg0").mkdir(parents=True)
-        (disk/"device"/"scsi_generic"/"sg0"/"dev").write_text("21:0\n")
-        (disk/"device"/"bsg"/"0:0:0:3").mkdir(parents=True)
-        (disk/"device"/"bsg"/"0:0:0:3"/"dev").write_text("244:3\n")
-        drive = replace(view.drive, path="/dev/sda")
-        row = Picker().refresh(view().graph, (drive,)).rows[0]
-        leases = root/"leases"
-        records = root/"records"
-        leases.mkdir(mode=0o700)
-        records.mkdir(mode=0o700)
-        image = root/"fixture"
-        image.write_bytes(bytes(16384))
-        def acquire():
-            return owner.inspect_sas(row, leases, records, proc=proc, sysfs=root)
-        with patch.object(owner, "_open_selected", side_effect=lambda d: os.open(image, os.O_RDONLY)):
-            yield acquire, root, first, second, disk, opened, image
+from .test_linux_view import ROOT
+from .host_fixture import task, station
 
 
 class ReadCustody(TestCase):

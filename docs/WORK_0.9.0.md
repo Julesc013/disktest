@@ -2,6 +2,42 @@
 
 Use [TODO.md](../TODO.md) for priorities, open work and completion. The [handoff](0.9.0/rc14/HANDOFF.md) explains how to recover the checkout and reproduce the checks. The [changelog](../CHANGELOG.md) records what changed. Dates and results below apply to their named inputs. Earlier instructions are historical.
 
+## 21 December 2026 AEDT · SAS acquisition and managed trial
+
+The [software input](https://github.com/Julesc013/disktest/commit/605a68c9ea2bbd6114f496886cdcad9cdd8f4a19) follows [6632f17c](https://github.com/Julesc013/disktest/commit/6632f17c31ec9b5da1dff43a6db24439ac9b4fc7). The earlier [integration](https://github.com/Julesc013/disktest/commit/c26df33c86cc11399d81cd17b25243ec47f933d0) passed [23 hosted jobs](https://github.com/Julesc013/disktest/actions/runs/50669406592) and [publication preflight](https://github.com/Julesc013/disktest/actions/runs/50669406583). Those two results cover only that earlier commit. Use the [handoff commands](0.9.0/rc14/HANDOFF.md#verify-a-slice) on each input under review.
+
+### Failures retained and rechecked
+
+| First divergence | Paired outcome |
+| --- | --- |
+| A claimed full read could carry an unsubmitted suffix. A revised Verify could run out of journal space during comparison. | Withhold full credit and project both sweeps before approval. On the independent 14 TB arithmetic case with 512 or 4096 byte blocks, 1 GiB checkpoints need 13,039 windows per sweep and 52,167 ordinary records. The 1 MiB checkpoint case exceeded the test store. No terabytes were transferred. |
+| A pretyped retry could approve a new preview and an inherited ignored interrupt could hide controls. | Require fresh terminal input after the preview. Preserve the interrupt path and warn about incomplete optional recording. The full suite at 052e1500 caught an extra recorder dependency on an independent worker, removed at df91eadb. |
+| A second mount view in one namespace, a task-local alias with the same descriptor number and a replaced file lock escaped detection. | The synthetic Linux inventory now checks each task and the current lock. Moving a command endpoint on request eight stops the batch at eight. Changing the final identity prevents further requests through that inspection. |
+| A pre-write measurement could earn final health credit, including after decoder reconstruction. | Reserve before collection, preserve the attachment across reconstruction and consume only the issued receipt. A lost attachment leaves a separately verifiable incomplete record. |
+| Moving one error from the write page to the read page left the sum unchanged at intake. The screen also printed a fixed zero. | Compare each original value, width and control field. At [a924870f](https://github.com/Julesc013/disktest/commit/a924870f9eaccb1e5bf0c02566785059577688f2) independent rechecks on each interpreter observed 10 closed and 16 incomplete reports and rejected 52 altered copies. Stable historical errors stayed visible. Baseline conflicts issued zero effect intents. |
+| The first private ZIP omitted installer inputs. A direct launch missed the error. | The managed installation now checks the real version through the installed entry. An unrelated report or wrong archive digest is refused. The installer and public version authorities did not change. |
+
+### Frozen software measurements
+
+These are Linux ordinary-user trials on ephemeral storage, with fictional hardware, independent expected outcomes and actual worker subprocesses. The two interpreters exercised the same cases. Counts below are per interpreter. Times are single observed wall times during concurrent qualification, unsuitable for throughput comparisons.
+
+| Case | Python 3.12.16 | Python 3.13.5 |
+| --- | --- | --- |
+| Full discovery | 495 passed, 1 skipped, 108.720 s | 495 passed, 1 skipped, 108.306 s |
+| Simultaneous orders at 1, 8, 12 and 16 in both directions | 140 PASS, 8 expected refusals, 25.236 s | 140 PASS, 8 expected refusals, 25.404 s |
+| Foreground controls at 8, 12 and 16 | 36 ordinary and 18 resumed PASS, 18 early endings without grade, 68.629 s | Same outcomes, 71.847 s |
+| Direct and supervised sessions | 74 each, 4.591 s and 11.273 s | 74 each, 4.796 s and 10.198 s |
+| Managed private trial | 8 distinct reports and logs, 8.688 s | 8 distinct reports and logs, 8.428 s |
+| Packaged Python app | All 25 screen and file pairs, 16 concurrent reports, 12.782 s | Same outcomes, 15.100 s |
+
+Both order runs observed 16 simultaneous admissions. Each 74-session group excluded every duplicate and recovered six store replacements. Each supervised group used 444 helpers and reaped 452 children including the delayed descendants. The order runs recorded peak individual child RSS of 21,820 and 22,284 KiB respectively. These measurements are neither summed process memory nor device waits. In each 16-order packaged run, journals and native files used 536,352 bytes in total including 253,000 bytes of SAS observations. Every report matched its own directory. All 16 cross-session checks were refused. These tiny orders cannot determine site retention.
+
+The temporary installer ZIP, pyz, source archive and wheel were rebuilt twice on Python 3.12.16 and independently rebuilt a third time with identical bytes. Each ran HDD Verify and SSD Read and refused SSD Verify under this profile. The installed private entry also passed direct PATH, Bash, Zsh, dash, rollback, re-upgrade, doctor, uninstall and repeated uninstall checks. [Reproduce the experiment](https://github.com/Julesc013/disktest/blob/dev/rc14/README.md#check-the-four-delivery-formats). The public product still runs RC13. Neither this relocation nor the independent defect rechecks approve a release.
+
+The subsequent independent poll challenge at this input found a mismatch between raw recording and live assessment. A quiet but malformed, empty or still-active page was recorded as terminal before the owner accepted completion. A later genuine completion then prevented export. Retain that case for correction and recheck before using this path.
+
+The native ext4 check skipped on both local interpreters because e2fsprogs was absent. Linux SG_IO observations used substituted responses. No physical device, actual firmware execution, real kernel partition change, production data retention, elevated installation or release operation was exercised. The [remaining decisions](0.9.0/rc14/DECISIONS.md#what-the-open-workshop-settings-mean) and [work units](../TODO.md#implementation-and-verification) still apply.
+
 ## 21 December 2026 AEDT · Portable archive and timing failures
 
 The [hosted run](https://github.com/Julesc013/disktest/actions/runs/50636530620) at [8bdb73e7](https://github.com/Julesc013/disktest/commit/8bdb73e713d452844a0fa17d40aebf25aa86730c) found problems that local Python 3.12 and 3.13 missed. The [3.8](https://github.com/Julesc013/disktest/actions/runs/50636530620/job/156247019341) and [3.9](https://github.com/Julesc013/disktest/actions/runs/50636530620/job/156247019272) ZIP imports passed an unset package name to the policy loader. All three portable orders failed before admission. The [regression](https://github.com/Julesc013/disktest/commit/8f8aedf330e60e04941024a8fc2beaeb0552ddde) reproduces this during import and checks the helper separately. The [repair](https://github.com/Julesc013/disktest/commit/43e02fa0a1bda116d0a573a250e3cdc6ae89b4ab) resolves both resources from their relocated module names. The helper still lives through descendant exit.

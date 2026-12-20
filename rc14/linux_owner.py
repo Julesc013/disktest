@@ -27,13 +27,17 @@ from .topology import admit
 
 
 def _open_selected(drive):
+    return _open_node(drive, os.O_RDONLY)
+
+
+def _open_node(drive, flags):
     if (drive.transport != "SAS" or type(drive.path) is not str
             or not re.fullmatch("/dev/sd[a-z]+", drive.path)):
         raise PermissionError("need a canonical SAS disk path")
     info = os.lstat(drive.path)
     if not stat.S_ISBLK(info.st_mode) or _dev(info.st_rdev) != drive.device:
         raise PermissionError("drive node changed before open")
-    fd = os.open(drive.path, os.O_RDONLY | os.O_EXCL | os.O_CLOEXEC | os.O_NOFOLLOW | os.O_NONBLOCK)
+    fd = os.open(drive.path, flags | os.O_EXCL | os.O_CLOEXEC | os.O_NOFOLLOW | os.O_NONBLOCK)
     try:
         opened = os.fstat(fd)
         if not os.path.samestat(info, opened) or not stat.S_ISBLK(opened.st_mode) or opened.st_rdev != info.st_rdev:
@@ -146,7 +150,10 @@ def _has_lock(fd):
             and locks[0][-2:] == ["0", "EOF"])
 
 
-class _Inspection(ObservationOnly):
+class _Custody:
+    access = os.O_RDONLY
+    observation_only = True
+
     def __init__(self, row, disk, pin, folder, records, proc, sysfs):
         self.row, self.disk_fd, self._pin = row, disk, pin
         self._records, self._folder = records, folder
@@ -161,7 +168,7 @@ class _Inspection(ObservationOnly):
         if not self._active or os.getpid() != self._pid:
             raise PermissionError("inspection is closed or belongs to another process")
         if (not _same_description(self.disk_fd, self._pin) or not _has_lock(self.disk_fd)
-                or fcntl.fcntl(self.disk_fd, fcntl.F_GETFL) & os.O_ACCMODE != os.O_RDONLY
+                or fcntl.fcntl(self.disk_fd, fcntl.F_GETFL) & os.O_ACCMODE != self.access
                 or any(os.get_inheritable(fd) for fd in (self.disk_fd, self._pin, self._folder))):
             raise PermissionError("lost original inspection descriptor")
         info = self._records.lstat()
@@ -198,7 +205,7 @@ class _Inspection(ObservationOnly):
                 raise PermissionError("selected inventory changed while acquiring the disk")
             self._verify()
             self._scope = scope
-            return replace(snapshot, handle=self)
+            return replace(snapshot, handle=self, observation_only=self.observation_only)
         except BaseException:
             self._active = False
             raise
@@ -212,9 +219,19 @@ class _Inspection(ObservationOnly):
             raise
 
 
+class _Inspection(_Custody, ObservationOnly):
+    pass
+
+
 @contextmanager
 def inspect_sas(row, leases, records, *, proc=Path("/proc"), sysfs=Path("/sys")):
     """Claim one selected disk for inspection. Never infer write authority."""
+    with _hold(row, leases, records, proc, sysfs, _open_selected, _Inspection) as held:
+        yield held
+
+
+@contextmanager
+def _hold(row, leases, records, proc, sysfs, opener, factory):
     if (type(row) is not Row or row.drive.path not in row.paths or row.drive.device != row.scope.device
             or row.scope.identity != row.drive.target.identity or row.scope.instance != row.drive.target.instance):
         raise PermissionError("selected row and physical scope disagree")
@@ -222,12 +239,12 @@ def inspect_sas(row, leases, records, *, proc=Path("/proc"), sysfs=Path("/sys"))
         records = Path(records).absolute()
         folder = _open_directory(records)
         stack.callback(os.close, folder)
-        disk = _open_selected(row.drive)
+        disk = opener(row.drive)
         stack.callback(os.close, disk)
         pin = os.dup(disk)
         stack.callback(os.close, pin)
         fcntl.flock(disk, fcntl.LOCK_EX | fcntl.LOCK_NB)
-        active = _Inspection(row, disk, pin, folder, records, proc, sysfs)
+        active = factory(row, disk, pin, folder, records, proc, sysfs)
         try:
             active.binding = stack.enter_context(guard(leases, active._view))
             yield active

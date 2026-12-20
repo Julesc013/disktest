@@ -4,7 +4,7 @@ import hashlib
 import struct
 
 from .disposable import BindingChanged, _DisposableFile
-from .layout import inspect
+from .layout import boundaries
 from .model import Content, LayoutState, Report
 
 _MAX_CHUNK = 1 << 20
@@ -55,20 +55,9 @@ class Pattern:
         return self.reference(first, len(payload)//self.logical) == payload
 
 
-class FileWorker:
-    """An additional byte provider for tickets issued by the guarded Session."""
-
-    def __init__(self, session, storage):
-        target = session.plan.target
-        if (type(storage) is not _DisposableFile or session.binding is None
-                or session.binding.opened.handle is not storage
-                or storage.capacity != target.blocks * target.logical):
-            raise PermissionError("requires the exact leased ordinary file")
-        self.session = session
-        self.storage = storage
-        self.nonce = bytes.fromhex(session.session_id)
-        if len(self.nonce) != 16:
-            raise ValueError("need a 16-byte trial nonce")
+class _ByteWorker:
+    """Shared recipes and closure checks. A concrete owner supplies the I/O."""
+    provider = "file"
 
     @property
     def pattern(self):
@@ -100,7 +89,8 @@ class FileWorker:
     def _layout(self, ticket):
         s = self.session
         try:
-            media = inspect(self.storage, s.plan.target.logical, expected=self._expected)
+            media = boundaries(self.storage.capacity, s.plan.target.logical, self.storage.read,
+                               expected=self._expected)
         except BindingChanged:
             return Report(None, "lost")
         except (ValueError, OSError):
@@ -113,17 +103,7 @@ class FileWorker:
             result = "blank"
         return Report(s.plan.target, result, captured_for=ticket)
 
-    def execute(self, ticket):
-        s = self.session
-        method = ticket.action.method
-        if method not in ("read", "write", "zero", "pattern", "compare", "flush", "stability", "readback", "verify"):
-            raise ValueError("not a byte operation")
-        if s.binding.opened.handle is not self.storage:
-            raise PermissionError("worker belongs to an earlier binding")
-        s.claim_worker(ticket)
-        return s.binding.witnessed(ticket, self._transfer(ticket))
-
-    def _transfer(self, ticket):
+    def _stream(self, ticket):
         s = self.session
         target, method = s.plan.target, ticket.action.method
         if method == "verify":
@@ -140,7 +120,7 @@ class FileWorker:
                 for first in range(lo, hi, blocks):
                     if first != lo:
                         try:
-                            s.binding.check(target)
+                            self._recheck(ticket)
                         except (OSError, ValueError):
                             return Report(None, "lost")
                     count = min(blocks, hi-first)
@@ -157,6 +137,7 @@ class FileWorker:
                         if type(data) is not bytes or len(data) != length:
                             return Report(target, "unknown")
                         if method == "read":
+                            yield (first+count-lo)*unit
                             continue
                         if method == "readback" and s.plan.surface == "pattern":
                             reference = self.pattern.reference(first, count)
@@ -168,13 +149,51 @@ class FileWorker:
                         matched = matched and data == reference
                         expected.update(reference)
                         actual.update(data)
+                    yield (first+count-lo)*unit
         except BindingChanged:
             return Report(None, "lost")
         except OSError:
             return Report(target, "unknown")
         content = None
         if method in ("write", "pattern", "zero"):
-            content = Content(actual.hexdigest(), "file-writer")
+            content = Content(actual.hexdigest(), self.provider+"-writer")
         elif method in ("compare", "stability", "readback"):
-            content = Content(actual.hexdigest(), "file-reader", expected.hexdigest(), "file-checker")
+            content = Content(actual.hexdigest(), self.provider+"-reader", expected.hexdigest(), self.provider+"-checker")
         return Report(target, "ok" if matched else "mismatch", captured_for=ticket, content=content)
+
+
+class FileWorker(_ByteWorker):
+    """An additional byte provider for tickets issued by the guarded Session."""
+
+    def __init__(self, session, storage):
+        target = session.plan.target
+        if (type(storage) is not _DisposableFile or session.binding is None
+                or session.binding.opened.handle is not storage
+                or storage.capacity != target.blocks * target.logical):
+            raise PermissionError("requires the exact leased ordinary file")
+        self.session = session
+        self.storage = storage
+        self.nonce = bytes.fromhex(session.session_id)
+        if len(self.nonce) != 16:
+            raise ValueError("need a 16-byte trial nonce")
+
+    def _recheck(self, ticket):
+        self.session.binding.check(self.session.plan.target)
+
+    def _transfer(self, ticket):
+        stream = self._stream(ticket)
+        while True:
+            try:
+                next(stream)
+            except StopIteration as result:
+                return result.value
+
+    def execute(self, ticket):
+        s = self.session
+        method = ticket.action.method
+        if method not in ("read", "write", "zero", "pattern", "compare", "flush", "stability", "readback", "verify"):
+            raise ValueError("not a byte operation")
+        if s.binding.opened.handle is not self.storage:
+            raise PermissionError("worker belongs to an earlier binding")
+        s.claim_worker(ticket)
+        return s.binding.witnessed(ticket, self._transfer(ticket))

@@ -55,14 +55,22 @@ def inspect(storage, unit, *, expected=None):
     if (type(storage) is not _DisposableFile or type(unit) is not int or unit not in (512, 4096)
             or storage.capacity % unit or storage.capacity < 3*unit):
         raise ValueError("unsupported ordinary-file geometry")
-    blocks = storage.capacity // unit
+    return boundaries(storage.capacity, unit, storage.read, expected=expected)
+
+
+def boundaries(capacity, unit, read, *, expected=None):
+    """Decode bounded endpoint windows on the held provider's read channel."""
+    if (type(capacity) is not int or type(unit) is not int or unit not in (512,4096)
+            or capacity % unit or capacity < 3*unit):
+        raise ValueError("unsupported layout geometry")
+    blocks = capacity // unit
     count = 16384 // unit
     end = blocks-1
     front, back = min(blocks, 2+count), max(0, end-count)
     windows = ((0, front), (back, blocks)) if front <= back else ((0, blocks),)
     sample = {}
     for start, stop in windows:
-        raw = storage.read(start*unit, (stop-start)*unit)
+        raw = read(start*unit, (stop-start)*unit)
         if type(raw) is not bytes or len(raw) != (stop-start)*unit:
             return Layout(LayoutState.UNKNOWN, "short-read")
         for n in range(start, stop):

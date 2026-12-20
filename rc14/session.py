@@ -178,6 +178,14 @@ class Session:
             self.pending_review = row
             raise
         self.pending_review = None
+        if row.decision.grade == "PASS":
+            # Full replay can take time. Supersede the provisional row with
+            # custody loss before exposing a verdict for a different object.
+            try:
+                self.binding.check(self.plan.target)
+            except (OSError, ValueError):
+                self._lose(self.clock)
+                return
         if self.output is not None:
             self.output.emit(row, self.journal_witness.sequence)
 
@@ -1149,7 +1157,12 @@ class Session:
             self._deny_dispatch(ticket, now)
             raise PermissionError("dispatch binding is no longer valid") from exc
 
-    def launch(self, action, live, now, *, limit=None):
+    def submission_cancelled(self, ticket):
+        self._check_ticket(ticket)
+        return (ticket.action.method != "clear" and self._cancelled is not None
+                and self._cancelled())
+
+    def launch(self, action, live, now, *, limit=None, cancelled=None):
         if (type(action) is not Action or type(action.method) is not str or type(action.route) is not str
                 or type(action.reason) is not str or (action.wake is not None and type(action.wake) is not int)
                 or (action.span is not None and (type(action.span) is not tuple or len(action.span) != 2
@@ -1179,6 +1192,20 @@ class Session:
         self.control_revision += 1
         self.actor_revision = self.control_revision
         self.last_progress = None
+        self._cancelled = cancelled
+        if (action.method in MUTATIONS | {EXTENDED_SELF_TEST} and self.submission_cancelled(ticket)):
+            # The intent may have reached disk. Nothing has been handed to
+            # the provider. Preserve cleanup, but withhold other new effects.
+            self.active = None
+            self.actor = Actor.IDLE
+            if self.journal_intent is not None:
+                self.denied = self.journal_intent
+                self._record_denial()
+            else:
+                self._account(ticket, refund=True)
+            self._defer(action, now, absent=True)
+            self._review(action.method, "busy", span=action.span)
+            return None
         if action.method in MUTATIONS or action.method in ("readback", "compare", "flush",
                                                            "stability", EXTENDED_SELF_TEST):
             self._invalidate_post()

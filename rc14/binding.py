@@ -204,6 +204,10 @@ class _Guard:
                 raise PermissionError("invalid current mapping")
             current.mapping.validate(target)
         if self.object_lock is not None:
+            try:
+                self.opened.handle._check()
+            except BindingChanged as exc:
+                raise PermissionError("target name or opened object changed") from exc
             if _identity(os.fstat(self.object_lock)) != self.opened.handle._directory_id:
                 raise PermissionError("target lease no longer bound")
         root = self.root.lstat()

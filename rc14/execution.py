@@ -87,7 +87,9 @@ def run_session(open_session, *, submit, transfer, show, prompt, repaint, intera
             limit = None
             if window is not None and action.method == s.plan.surface:
                 limit = min(window, action.span[1] - action.span[0])
-            ticket = s.launch(action, s.plan.target, now, limit=limit)
+            ticket = s.launch(action, s.plan.target, now, limit=limit, cancelled=lambda: interrupted)
+            if ticket is None:
+                continue
             if action.method in ("read", "write", "zero", "pattern"):
                 with transfer(ticket, lambda: interrupted) as job:
                     while not (job.settled or job.uncertain):

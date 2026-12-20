@@ -151,9 +151,23 @@ class InterruptPTYTests(unittest.TestCase):
         self.assertTrue(result['pause_requested']);self.assertIn('RESUME_CHECK_OK',s.text)
 
     def test_queued_log_pause_before_launch_preserves_deadline(self):
-        s=self.session(duration=.3,timeout=.6,setup='d.CONTROL_MAILBOX.request_pause()')
-        s.wait('Before command launch');s.drain(.8);s.answer('r');s.ready();result=s.result()
-        self.assertFalse(result['timed_out']);self.assertGreater(result['pause_seconds'],.7)
+        # Include a slow interpreter start. The paused interval must exceed
+        # the entire active budget, and an overlong worker must still expire.
+        for duration, timeout_expected in ((.3, False), (10, True)):
+            with self.subTest(duration=duration):
+                s = self.session(duration=duration, timeout=.6,
+                                 setup='d.CONTROL_MAILBOX.request_pause()',
+                                 worker_setup='time.sleep(.38)')
+                s.wait('Before command launch')
+                s.drain(.8)
+                self.assertFalse(s.counter.exists(), 'Worker started during the queued pause')
+                s.answer('r')
+                pid = s.ready()
+                result = s.result()
+                self.assertGreater(result['pause_seconds'], .7)
+                self.assertEqual(result['timed_out'], timeout_expected, result)
+                self.assertEqual(result['returncode'] == 0, not timeout_expected)
+                self.assertEqual('WORKER_DONE %s' % pid in result['stdout'], not timeout_expected)
 
     def test_deadline_excludes_confirmed_pause_time(self):
         s=self.session(duration=.75,timeout=1.4);s.ready();s.interrupt();s.wait('Worker state: paused');s.drain(1)

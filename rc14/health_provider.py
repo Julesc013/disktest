@@ -140,14 +140,42 @@ def _ata(frame, fields):
     return health, status == 0 and healthy
 
 
-def _ata_disk(frame, fields, domain):
+def _partial_ata(data, fields, session, status):
+    # A second look at the independently scoped fields after a companion
+    # parse failure. Never publish credit from this path. Compare every
+    # usable occurrence, including both sides of an ambiguous duplicate.
+    def get(source, key):
+        return source.get(key) if type(source) is dict else None
+    prior = session.trend.last
+    counts = (prior.remapped, prior.pending, prior.uncorrected) if prior else (0, 0, 0)
+    path = session.previous.get("non_medium")
+    previous = counts + (0, path.non_medium if path else 0)
+    table = get(data.get("ata_smart_attributes"), "table")
+    test = get(get(data.get("ata_smart_data"), "self_test"), "status")
+    adverse = bool(status & 0xf8 or get(data.get("smart_status"), "passed") is False
+                   or get(test, "passed") is False or get(test, "value") not in (None, 0))
+    if type(table) is list:
+        if len(table) > 255:
+            adverse = True
+        for row in table[:255]:
+            key = get(row, "id")
+            number = get(get(row, "raw"), "value")
+            if not _uint(key, 255):
+                continue
+            for (expected, name), before in zip(fields.fields, previous):
+                if key == expected and (get(row, "name") != name or not _uint(number, 2**64-1)
+                                        or number != before):
+                    adverse = True
+    message = "ATA adverse evidence in incomplete response" if adverse else None
+    return Health(None, None, advisory=message), False, None
+
+
+def _ata_disk(frame, fields, domain, session):
     data = _ata_envelope(frame, fields)
     try:
         return _disk_attributes(frame, data, fields, domain)
     except (AttributeError, ValueError, TypeError, KeyError, OverflowError):
-        # Identity is already established. Failure of a sibling field or
-        # SMART status cannot make a previously visible peak disappear.
-        return Health(None, None, advisory="incomplete ATA disk response"), False, None
+        return _partial_ata(data, fields, session, frame.exit_status)
 
 
 def _disk_attributes(frame, data, fields, domain):
@@ -165,10 +193,10 @@ def _disk_attributes(frame, data, fields, domain):
     for key, name in fields.fields:
         row = values.get(key)
         if type(row) is not dict or row.get("name") != name or type(row.get("raw")) is not dict:
-            return Health(None, None, advisory="incomplete ATA counter map"), False, None
+            raise ValueError("incomplete ATA counter map")
         raw = row["raw"].get("value")
         if not _uint(raw, 2**64-1):
-            return Health(None, None, advisory="invalid ATA counter"), False, None
+            raise ValueError("invalid ATA counter")
         observed.append(raw)
     remapped, pending, errors, offline, crc = observed
     counters = CounterSample(frame.capture, domain, remapped, pending, errors)
@@ -313,7 +341,7 @@ class Channel:
                 raw = tuple(data if type(data) is bytes and len(data) <= 65539 else b""
                             for data in frame.payload[:8]) if type(frame.payload) is tuple else ()
             elif target.media == "hdd":
-                health, valid, counters = _ata_disk(frame, self.attributes, self.domain)
+                health, valid, counters = _ata_disk(frame, self.attributes, self.domain, s)
                 raw = (frame.payload,)
             else:
                 if not _uint(frame.path_count, 2**128-1) or (kind == "nvme" and not self.namespaced):

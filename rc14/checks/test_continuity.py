@@ -75,8 +75,7 @@ class Continuity(TestCase):
                 s.approve_reopen(s.preview_reopen(b.plan))
                 self.assertEqual(finish(b), "PASS")
                 self.assertEqual(len(b.spans("discard")), 1)
-                if prior:
-                    self.assertEqual(len(b.spans("read")), 1)
+                self.assertEqual(len(b.spans("read")), 1)
 
     def test_rebaseline_cannot_normalise_newly_remapped_blocks(self):
         b = Bench()

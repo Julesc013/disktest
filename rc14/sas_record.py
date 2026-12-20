@@ -13,10 +13,16 @@ from .sas_capture import encode_reply
 _NAME = "sas.jsonl"
 _LINE = 64 << 10
 _LIMIT = 8 << 20
+# Two identity checks, a 4 KiB log, bounded sense bytes, SG metadata
+# and the independent station observation, encoded as one JSON line.
+_POLL = 20 << 10
+MAX_POLLS = 65536
+_MAX_LIMIT = _LIMIT + len(FIRMWARE)*MAX_POLLS*_POLL
 
 
 class Recorder:
-    def __init__(self, directory, root, fd, session, *, direct=False):
+    def __init__(self, directory, root, fd, session, *, direct=False, limit=_LIMIT):
+        self.limit = limit
         self.schema = 3 if direct else 2
         self.directory, self.root = Path(directory).absolute(), root
         self.fd, self.session = fd, session
@@ -35,6 +41,7 @@ class Recorder:
             _check_file(opened)
             if (_identity(os.fstat(root)) != self.folder or _identity(os.fstat(self.root)) != self.folder
                     or _identity(named) != self.file or _identity(opened) != self.file
+                    or (self.schema == 3 and opened.st_blocks*512 < self.limit)
                     or self.stamp != opened.st_ctime_ns
                     or named.st_size != self.size or opened.st_size != self.size):
                 raise PermissionError("private SAS response file changed")
@@ -65,11 +72,15 @@ class Recorder:
         if phase == "path" or event is not None:
             row["event"] = event
         line = json.dumps(row, separators=(",", ":"), sort_keys=True).encode("ascii")+b"\n"
-        if len(line) > _LINE or self.size+len(line) > _LIMIT:
+        bound = _POLL if self.schema == 3 and phase in ("active","pending","terminal") else _LINE
+        limit = self.limit if self.schema == 3 else _LIMIT
+        if len(line) > bound or self.size+len(line) > limit:
             raise ValueError("SAS evidence allowance exhausted")
         if os.write(self.fd, line) != len(line):
             raise OSError("incomplete SAS record")
         os.fsync(self.fd)
+        if self.schema == 3 and os.pread(self.fd,len(line),self.size) != line:
+            raise PermissionError("native evidence append differs from the acquired bytes")
         self.digest.update(line)
         self.size += len(line)
         self.stamp = os.fstat(self.fd).st_ctime_ns
@@ -77,7 +88,11 @@ class Recorder:
 
 
 @contextmanager
-def new_record(directory, session, *, reserve=False):
+def new_record(directory, session, *, reserve=False, polls=0):
+    if (type(polls) is not int or not 0 <= polls <= len(FIRMWARE)*MAX_POLLS
+            or (polls and not reserve)):
+        raise PermissionError("need a bounded native poll reservation")
+    limit = _LIMIT + polls*_POLL
     with ExitStack() as cleanup:
         root = _open_directory(directory)
         cleanup.callback(os.close, root)
@@ -85,9 +100,9 @@ def new_record(directory, session, *, reserve=False):
         cleanup.callback(os.close, fd)
         _check_file(os.fstat(fd))
         if reserve:
-            _allocate(fd, _LIMIT)
+            _allocate(fd, limit)
         os.fsync(root)
-        yield Recorder(directory, root, fd, session, direct=reserve)
+        yield Recorder(directory, root, fd, session, direct=reserve, limit=limit)
 
 
 @contextmanager
@@ -104,7 +119,7 @@ def verify_record(directory, expected=None):
             yield None
             return
         _check_file(named)
-        if not 0 < named.st_size <= _LIMIT:
+        if not 0 < named.st_size <= _MAX_LIMIT:
             raise ValueError("invalid SAS evidence extent")
         fd = os.open(_NAME, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK, dir_fd=root)
         stream = cleanup.enter_context(os.fdopen(fd, "rb"))
@@ -128,6 +143,7 @@ def verify_record(directory, expected=None):
             if schema is None and type(record) is dict:
                 schema = record.get("schema")
             if (type(record) is not dict or type(schema) is not int or schema not in (1, 2, 3)
+                    or (schema != 3 and named.st_size > _LIMIT)
                     or record.get("schema") != schema or record.get("session") != row.session
                     or record.get("ticket") != sequence or record.get("acquisition") != acquisition
                     or (method != "custody" and record.get("method") != method)):

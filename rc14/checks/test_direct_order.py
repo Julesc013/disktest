@@ -61,8 +61,8 @@ def trial(*, unit=512, blocks=128, window=None, firmware=None, polls=None):
         if firmware is not None:
             rules["profiles"]["hdd"]["allow_firmware_long_step"] = True
         route = sas_order.Station(profile,json.dumps(rules), window or unit*64, 2, external)
-        if polls is not None:
-            route = replace(route,diagnostic_polls=polls)
+        if firmware is not None:
+            route = replace(route,diagnostic_polls=8 if polls is None else polls)
         def open_file(drive):
             if drive != row.drive:
                 raise AssertionError("wrong drive")

@@ -27,7 +27,7 @@ from .policy import _read
 from .procedure import HEALTH, FIRMWARE
 from .sas_activity import DiagnosticRun, idle_history
 from .sas_capture import DiagnosticLoss, HealthStream, capture
-from .sas_record import new_record
+from .sas_record import MAX_POLLS, new_record
 
 
 @dataclass(frozen=True)
@@ -37,6 +37,7 @@ class Station:
     checkpoint: int
     segments: int
     exclusion: object
+    diagnostic_polls: int = 0
 
     def check(self, drive):
         p = self.profile
@@ -47,7 +48,9 @@ class Station:
                 or "write_limit_blocks" not in hdd
                 or type(self.checkpoint) is not int or not 0 < self.checkpoint <= 1 << 30
                 or self.checkpoint % p.logical or type(self.segments) is not int
-                or not 1 <= self.segments <= 256):
+                or not 1 <= self.segments <= 256
+                or type(self.diagnostic_polls) is not int or not 0 <= self.diagnostic_polls <= MAX_POLLS
+                or bool(p.diagnostics) != bool(self.diagnostic_polls)):
             raise PermissionError("need complete and exact station limits")
         if self.exclusion.check(drive) is not True:
             raise PermissionError("station exclusion is unconfirmed")
@@ -124,7 +127,14 @@ class _Owned(_Custody, DirectOwner):
 
     def _view(self):
         current = super()._view()
-        if self.recorder:
+        # During an accepted command only collection is allowed. Every
+        # observation checks custody and the live file stamp, then reads back
+        # its own append. Settlement and every new effect verify the prefix.
+        session = self.binding._session if self.recorder else None
+        run = session._diagnostic if session is not None else None
+        observing = (run is not None and run.accepted and not run.finished
+                     and session.active is run.ticket)
+        if self.recorder and not observing:
             try:
                 self.recorder.verify()
             except OSError:
@@ -410,7 +420,8 @@ def acquire(row, leases, records, *, proc=Path("/proc"), sysfs=Path("/sys")):
         return _Owned(station,ports,*args)
     with _hold(row,leases,records,proc,sysfs,_open_direct,factory) as owner:
         with new_journal(records,segments=station.segments,reserve=True) as journal, \
-                new_record(records,token_hex(16),reserve=True) as recorder:
+                new_record(records,token_hex(16),reserve=True,
+                           polls=station.diagnostic_polls*len(station.profile.diagnostics)) as recorder:
             owner.journal, owner.recorder = journal, recorder
             journal.require_reservation(records)
             yield _Order(owner)

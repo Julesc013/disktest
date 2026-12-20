@@ -5,7 +5,7 @@ retained independently. A valid frame can remain visible after a failed sync.
 Replay reports observations and has no ability to authorise an effect.
 """
 from contextlib import ExitStack, contextmanager
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, replace
 import errno
 import hashlib
 import json
@@ -27,6 +27,11 @@ _FRAME = struct.Struct(">4sQII")
 _MAX_PAYLOAD = 1024
 _MAX_RECORD = _FRAME.size + _MAX_PAYLOAD
 _MAX_BYTES = 1024 * 1024
+_MAX_SEGMENTS = 256
+
+
+def _name(index):
+    return EVIDENCE_NAME if not index else "%s.%04d" % (EVIDENCE_NAME, index)
 
 
 class JournalUncertain(OSError):
@@ -53,6 +58,7 @@ class Replay:
     synced: Tuple[_Record, ...]
     verified: bool
     problem: Optional[Tuple[str, int]]
+    history: Optional["_History"] = None
 
 
 def _interval(span):
@@ -84,6 +90,8 @@ class _History:
     unresolved: bool = False
     resolved: bool = False
     conflict: bool = False
+    # Cumulative observed bytes, never a claim of unique coverage or persistence.
+    principal_bytes: int = 0
 
     def accept(self, record):
         if self.conflict:
@@ -98,7 +106,7 @@ class _History:
                     raise ValueError("Wrong session or target, or non-advancing ticket")
                 if record.generation != self.last.generation and record.approval == self.last.approval:
                     raise ValueError("Changed generation needs a different approval")
-            return _History(record, outstanding=True)
+            return replace(self, last=record, outstanding=True, resolved=False)
         if type(record) not in (Settlement, Resolution):
             raise ValueError("Unknown record type")
         _check_intent(record.intent)
@@ -108,7 +116,7 @@ class _History:
             if not _token(record.witness, 64):
                 raise ValueError("missing resolution evidence")
             if record.effect == "conflict" and self.resolved and record.span is None:
-                return _History(self.last, unresolved=True, conflict=True)
+                return replace(self, unresolved=True, conflict=True)
             if not self.unresolved or record.effect == "unknown":
                 raise ValueError("resolution requires an uncertain settlement")
         elif not self.outstanding:
@@ -124,8 +132,11 @@ class _History:
             valid = False
         if not valid:
             raise ValueError("Invalid effect extent or status")
-        return _History(self.last, unresolved=record.effect == "unknown",
-                        resolved=type(record) is Resolution)
+        amount = 0
+        if record.span and record.intent.method in ("zero", "pattern"):
+            amount = record.span[1] - record.span[0]
+        return replace(self, outstanding=False, unresolved=record.effect == "unknown",
+                       resolved=type(record) is Resolution, principal_bytes=self.principal_bytes + amount)
 
 
 def _body(record):
@@ -198,7 +209,9 @@ def _open_directory(directory):
 
 
 class _Journal:
-    def __init__(self, directory, directory_fd, file_fd, limit):
+    def __init__(self, directory, directory_fd, file_fd, limit, segments):
+        self._segments = segments
+        self._index = self._start = 0
         self._directory = directory
         self._folder_id = _identity(os.fstat(directory_fd))
         self._dir_fd = directory_fd
@@ -213,12 +226,12 @@ class _Journal:
 
     def _check(self, length):
         folder = self._directory.lstat()
-        named = os.stat(EVIDENCE_NAME, dir_fd=self._dir_fd, follow_symlinks=False)
+        named = os.stat(_name(self._index), dir_fd=self._dir_fd, follow_symlinks=False)
         opened = os.fstat(self._file_fd)
         _check_file(opened)
         if (not _private(folder, stat.S_ISDIR, 0o700) or _identity(folder) != self._folder_id
                 or _identity(named) != self._file_id or _identity(opened) != self._file_id
-                or opened.st_size != length):
+                or opened.st_size != length - self._start):
             raise PermissionError("Test journal path, binding or length changed")
 
     def check_ready(self):
@@ -226,6 +239,20 @@ class _Journal:
             if self._poisoned or self._tail.sequence:
                 raise PermissionError("need a new private journal")
             self._check(0)
+
+    def _rotate(self):
+        # The whole effect stays in one file. Sequence and digest span files.
+        self._check(self._tail.end)
+        new_fd = _create(self._dir_fd, self._index + 1)
+        old_fd, self._file_fd = self._file_fd, new_fd
+        os.close(old_fd)
+        self._file_id = _identity(os.fstat(new_fd))
+        self._start = self._tail.end
+        self._index += 1
+        self._check(self._start)
+        os.fsync(new_fd)
+        os.fsync(self._dir_fd)
+        self._check(self._start)
 
     def _append(self, record, reserve):
         with self._lock:
@@ -235,10 +262,14 @@ class _Journal:
             sequence = self._tail.sequence + 1
             frame = _frame(sequence, record)
             end = self._tail.end + len(frame)
-            if end + reserve > self._limit:
-                raise JournalFull("Insufficient capacity to commit this record and any required settlement")
+            rotate = end - self._start + reserve > self._limit
+            if rotate and (type(record) is not Intent or self._index + 1 >= self._segments
+                           or len(frame) + reserve > self._limit):
+                raise JournalFull("Insufficient room for the effect and all settlement records")
             self._poisoned = True
             try:
+                if rotate:
+                    self._rotate()
                 remainder = memoryview(frame)
                 while remainder:
                     self._check(end - len(remainder))
@@ -263,7 +294,7 @@ class _Journal:
         expected = empty if witness is None else witness
         if (self._poisoned or self._tail != empty or type(records) is not tuple
                 or type(expected) is not PrefixWitness or len(records) != expected.sequence
-                or not 0 <= expected.end <= self._limit):
+                or not 0 <= expected.end <= self._limit * self._segments):
             raise ValueError("need a new store and the exact prior synced prefix")
         self._check(0)
         history, checksum, end = _History(), hashlib.sha256(), 0
@@ -277,22 +308,42 @@ class _Journal:
         if PrefixWitness(len(records), end, checksum.hexdigest()) != expected:
             raise ValueError("prefix differs from its independent witness")
         for record in records:
-            if type(record) is Intent:
-                self.intent(record)
-            elif type(record) is Resolution:
-                self.resolution(record)
-            else:
-                self.settlement(record)
+            self._copy(record)
+        return self._confirm(expected)
+
+    def _copy(self, record):
+        if type(record) is Intent:
+            self.intent(record)
+        elif type(record) is Resolution:
+            self.resolution(record)
+        else:
+            self.settlement(record)
+
+    def _confirm(self, expected):
         if self._tail != expected:
             self._poisoned = True
             raise JournalUncertain("restored prefix changed during copying")
         return self._tail
 
+    def restore_from(self, directory, witness):
+        """Check twice. Never adopt a visible suffix or collect a whole history."""
+        self.check_ready()
+        if not replay(directory, witness, collect=False).verified:
+            raise ValueError("prefix differs from its independent witness")
+        try:
+            result = _scan(directory, witness, False, self._copy)
+            if not result.verified:
+                raise JournalUncertain("source changed during recovery")
+            return self._confirm(witness)
+        except BaseException:
+            self._poisoned = True
+            raise
+
     def intent(self, record):
         if type(record) is not Intent:
             raise ValueError("Expected a typed intent")
         # Never spend the space required to explain a possible outcome.
-        return self._append(record, reserve=2 * _MAX_RECORD)
+        return self._append(record, reserve=3 * _MAX_RECORD)
 
     def resolution(self, record):
         if type(record) is not Resolution:
@@ -305,91 +356,134 @@ class _Journal:
         return self._append(record, reserve=0)
 
 
+def _create(root_fd, index):
+    return os.open(_name(index), os.O_WRONLY | os.O_APPEND | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW,
+                   0o600, dir_fd=root_fd)
+
+
 @contextmanager
-def new_journal(directory, *, limit=_MAX_BYTES):
-    """Create a journal in an owned, private test directory using exclusive creation."""
-    if type(limit) is not int or not 2 * _MAX_RECORD <= limit <= _MAX_BYTES:
+def new_journal(directory, *, limit=_MAX_BYTES, segments=1):
+    """Create exclusive segments as required, under a fixed total allowance."""
+    if (type(limit) is not int or not 2 * _MAX_RECORD <= limit <= _MAX_BYTES
+            or type(segments) is not int or not 1 <= segments <= _MAX_SEGMENTS):
         raise ValueError("Invalid test journal capacity")
     directory = Path(directory).absolute()
     with ExitStack() as cleanup:
         root_fd = _open_directory(directory)
         cleanup.callback(os.close, root_fd)
-        fd = os.open(EVIDENCE_NAME, os.O_WRONLY | os.O_APPEND | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW,
-                     0o600, dir_fd=root_fd)
-        cleanup.callback(os.close, fd)
-        journal = _Journal(directory, root_fd, fd, limit)
-        journal._check(0)
-        os.fsync(fd)
-        os.fsync(root_fd)
-        journal._check(0)
+        with os.scandir(root_fd) as items:
+            if any(entry.name.startswith(EVIDENCE_NAME + ".") for entry in items):
+                raise FileExistsError("Existing test journal segment")
+        fd = _create(root_fd, 0)
+        journal = _Journal(directory, root_fd, fd, limit, segments)
         try:
+            journal._check(0)
+            os.fsync(fd)
+            os.fsync(root_fd)
+            journal._check(0)
             yield journal
         finally:
             with journal._lock:
                 journal._poisoned = True
+                os.close(journal._file_fd)
 
 
-def _read_frames(stream, witness):
+def _open_segment(root_fd, index):
+    name = _name(index)
+    named = os.stat(name, dir_fd=root_fd, follow_symlinks=False)
+    _check_file(named)
+    fd = os.open(name, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK, dir_fd=root_fd)
+    try:
+        opened = os.fstat(fd)
+        _check_file(opened)
+        if _identity(opened) != _identity(named):
+            raise PermissionError("Test evidence identity changed during open")
+        return os.fdopen(fd, "rb")
+    except BaseException:
+        os.close(fd)
+        raise
+
+
+def _scan(directory, witness, collect, copy=None):
     digest = hashlib.sha256()
-    boundary = PrefixWitness(0, 0, digest.hexdigest())
-    verified = witness == boundary
-    records = []
     history = _History()
-    offset = 0
-    problem = None
-    while True:
-        header = stream.read(_FRAME.size)
-        if not header:
-            break
-        if len(header) != _FRAME.size:
-            problem = ("torn-header", offset)
-            break
-        magic, sequence, size, checksum = _FRAME.unpack(header)
-        if magic != _MAGIC or sequence != len(records) + 1 or not 0 < size <= _MAX_PAYLOAD:
-            problem = ("invalid-header", offset)
-            break
-        if offset + _FRAME.size + size > _MAX_BYTES:
-            problem = ("capacity", offset)
-            break
-        body = stream.read(size)
-        if len(body) != size:
-            problem = ("torn-payload", offset)
-            break
-        if zlib.crc32(header[:-4] + body) != checksum:
-            problem = ("checksum", offset)
-            break
-        try:
-            record = _record(body)
-            history = history.accept(record)
-        except (ValueError, KeyError, TypeError, RecursionError):
-            problem = ("invalid-record", offset)
-            break
-        offset += _FRAME.size + size
-        records.append(record)
-        digest.update(header)
-        digest.update(body)
-        if witness and sequence == witness.sequence:
-            verified = witness == PrefixWitness(sequence, offset, digest.hexdigest())
-    return Replay(tuple(records), tuple(records[:witness.sequence]) if verified else (), verified, problem)
+    confirmed = history if witness == PrefixWitness(0, 0, digest.hexdigest()) else None
+    records = []
+    sequence = offset = 0
+
+    def finish(problem=None):
+        synced = tuple(records[:witness.sequence]) if confirmed and collect else ()
+        return Replay(tuple(records), synced, confirmed is not None,
+                      (problem, offset) if problem else None, confirmed)
+
+    with ExitStack() as cleanup:
+        root_fd = _open_directory(directory)
+        cleanup.callback(os.close, root_fd)
+        # The directory is not an index of proof. Missing or reordered frames
+        # cannot be skipped even if a later file is well formed.
+        last = 0
+        with os.scandir(root_fd) as entries:
+            for entry in entries:
+                if entry.name.startswith(EVIDENCE_NAME + "."):
+                    suffix = entry.name[len(EVIDENCE_NAME)+1:]
+                    if not re.fullmatch("[0-9]{4}", suffix) or not 0 < int(suffix) < _MAX_SEGMENTS:
+                        return finish("invalid-segment")
+                    last = max(last, int(suffix))
+        for index in range(last + 1):
+            try:
+                stream = _open_segment(root_fd, index)
+            except FileNotFoundError:
+                if index == 0:
+                    raise
+                return finish("missing-segment")
+            start = offset
+            with stream:
+                while True:
+                    header = stream.read(_FRAME.size)
+                    if not header:
+                        if offset == start and index != last:
+                            return finish("empty-segment")
+                        break
+                    if len(header) != _FRAME.size:
+                        return finish("torn-header")
+                    magic, number, size, checksum = _FRAME.unpack(header)
+                    if magic != _MAGIC or number != sequence + 1 or not 0 < size <= _MAX_PAYLOAD:
+                        return finish("invalid-header")
+                    if offset - start + _FRAME.size + size > _MAX_BYTES:
+                        return finish("capacity")
+                    body = stream.read(size)
+                    if len(body) != size:
+                        return finish("torn-payload")
+                    if zlib.crc32(header[:-4] + body) != checksum:
+                        return finish("checksum")
+                    try:
+                        record = _record(body)
+                        if offset == start and type(record) is not Intent:
+                            return finish("invalid-segment")
+                        history = history.accept(record)
+                    except (ValueError, KeyError, TypeError, RecursionError):
+                        return finish("invalid-record")
+                    sequence = number
+                    offset += _FRAME.size + size
+                    if collect:
+                        records.append(record)
+                    digest.update(header)
+                    digest.update(body)
+                    if copy and sequence <= witness.sequence:
+                        copy(record)
+                    if witness and sequence == witness.sequence:
+                        if witness == PrefixWitness(sequence, offset, digest.hexdigest()):
+                            confirmed = history
+                        if copy:
+                            return finish()
+    return finish()
 
 
-def replay(directory, witness=None):
-    """Read only. A missing or mismatched witness yields zero synced records."""
+def replay(directory, witness=None, *, collect=True):
+    """Without a matching witness there is no confirmed history or authority."""
     if witness is not None and (
             type(witness) is not PrefixWitness or type(witness.sequence) is not int
             or type(witness.end) is not int or min(witness.sequence, witness.end) < 0
             or type(witness.digest) is not str or not re.fullmatch(r"[0-9a-f]{64}", witness.digest)):
         raise ValueError("Invalid prefix witness")
-    with ExitStack() as cleanup:
-        root_fd = _open_directory(directory)
-        cleanup.callback(os.close, root_fd)
-        named = os.stat(EVIDENCE_NAME, dir_fd=root_fd, follow_symlinks=False)
-        _check_file(named)
-        fd = os.open(EVIDENCE_NAME, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK, dir_fd=root_fd)
-        cleanup.callback(os.close, fd)
-        opened = os.fstat(fd)
-        _check_file(opened)
-        if _identity(opened) != _identity(named):
-            raise PermissionError("Test evidence identity changed during open")
-        stream = cleanup.enter_context(os.fdopen(fd, "rb", closefd=False))
-        return _read_frames(stream, witness)
+    return _scan(directory, witness, collect)

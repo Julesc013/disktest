@@ -6,7 +6,7 @@ Read [AGENTS.md](../../../AGENTS.md) and [the root queue](../../../TODO.md) on c
 
 ## Current checkpoint and next integration
 
-The recovered commits are integrated. The [engineering record](../../WORK_0.9.0.md) includes the verified inputs. [1dc8c0ea](https://github.com/Julesc013/disktest/commit/1dc8c0ea42a84caab85157538a66767cc115a670) passed 295 model methods on both local interpreters. Start from the newest remote `dev` and inspect `work/rc14/verified-effects` for unfinished changes. Reuse a clean worktree or branch from the newer verified input. Never replay the old merge. The [review observations](REVIEW.md) refer to the pre-repair snapshots.
+The recovered commits are integrated. The [engineering record](../../WORK_0.9.0.md) includes the verified inputs. [8e7aa300](https://github.com/Julesc013/disktest/commit/8e7aa300e6453f052c6de16b03df12b80bd53bb5) passed 298 model methods on both local interpreters. Start from the newest remote `dev` and inspect `work/rc14/verified-effects` for unfinished changes. Reuse a clean worktree or branch from the newer verified input. Never replay the old merge. The [review observations](REVIEW.md) refer to the pre-repair snapshots.
 
 ```sh
 git status --short --branch

@@ -4,6 +4,7 @@ Published release assets and validation receipts identify the exact delivered so
 
 ## DiskTest 0.9 RC14 · unreleased
 
+- A failed comparison retains the written, expected and observed digests. Independent evidence can disprove a checker error or confirm continuing target corruption. A clean retry alone leaves the cause unresolved.
 - Partial Verify and compared Write runs resume at the first unproved block. The disposable-file worker rejects short transfers, changes the pattern for a new sweep and stops after losing the opened object. A revised SSD order accounts for principal writes already performed.
 - A guarded session records loss of custody even if final health appeared clean. Recovery after simultaneous journal and handle loss preserves possible effects. A native counter change can be resolved only by matching the retained observation to the completed recovery trial and collecting fresh closing evidence.
 - Corrected two offline rehearsal links that failed outside the repository. The installed program and published archives are unchanged.

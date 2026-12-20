@@ -306,7 +306,15 @@ class _Order:
             except DiagnosticLoss as exc:
                 self.recorder.record(ticket,exc.observations,None,phase="lost")
                 return None
-            return snap,batch,asdict(event) if event else None
+            data = snap,batch,asdict(event) if event else None
+            # The independent observer may itself discover a revoked grant.
+            # Recheck before using or labelling its answer.
+            try:
+                self.owner.check()
+            except (OSError,ValueError):
+                retain(data,"lost")
+                return None
+            return data
 
         def retain(data,phase):
             snap,batch,event = data
@@ -321,7 +329,14 @@ class _Order:
             s.refuse_diagnostic_start(ticket,now)
             return
         retain(before,"before")
-        run = DiagnosticRun(s,ticket,before[0],lun=self.health.state.route.unit,accepted=None)
+        try:
+            run = DiagnosticRun(s,ticket,before[0],lun=self.health.state.route.unit,accepted=None)
+        except PermissionError:
+            if s.active is not None or not s.lost or s.journal_failed:
+                raise
+            # claim_worker has settled the unissued intent as absent.
+            s._review("custody","lost")
+            return
         try:
             reply = sas_wire.start_diagnostic(self.owner,run)
         except (OSError,ValueError):
@@ -348,6 +363,10 @@ class _Order:
                 return
             retain(data,"terminal")
             s.settle(ticket,s.binding.witnessed(ticket,result),clock)
+            if s.lost and s.possible:
+                # A real terminal observation can precede a failed final
+                # binding check. Keep both facts and no completion credit.
+                self.recorder.record(ticket,(),None,phase="lost")
         return poll
 
     def submit(self,ticket,now):

@@ -154,6 +154,9 @@ def verify_record(directory, expected=None):
             while phase in ("active", "pending"):
                 active |= phase == "active"
                 phase = read()
+            if lost and schema == 3 and active and phase == "terminal":
+                # An unresolved settlement still needs the subsequent loss.
+                phase = read()
             expected = "lost" if lost else "terminal"
             if phase != expected or (not lost and not active):
                 raise ValueError("diagnostic history disagrees with settlement")

@@ -130,7 +130,7 @@ class DiagnosticRun:
             raise PermissionError("diagnostic belongs to another unit")
         self.session, self.ticket, self._lun = session, ticket, lun
         self.submitted = self.accepted = accepted is True
-        self.older = previous[:19]
+        self.previous = previous
         if session._diagnostic is not None or not session._accept_capture(before.capture):
             raise PermissionError("stale prior diagnostic history or duplicate ownership")
         self.terminal = None
@@ -155,12 +155,16 @@ class DiagnosticRun:
                 or not s._accept_capture(sample.capture)):
             return unknown
         log = results(sample.log)
-        if not log:
+        # A malformed transfer says nothing. A complete, empty page is
+        # positive evidence of a regression once activity has been observed.
+        if log is None or (not self.started and log == self.previous):
             return unknown
         expected = 1 if t.action.method == SHORT_SELF_TEST else 2
-        if log[0].code != expected or log[1:] != self.older:
-            if self.started:
-                self.conflict = True
+        if (not log or log[0].code != expected or log[1:] != self.previous[:19]
+                or (not self.started and log[0].result != 15)):
+            # A different new result cannot be a harmless stale copy of
+            # the pre-command log. A later matching pair cannot repair it.
+            self.conflict = True
             return unknown
         latest = log[0]
         if latest.result == 15:
@@ -168,8 +172,6 @@ class DiagnosticRun:
                 self.conflict = True
             self.started = True
             return Report(target, "active", captured_for=t)
-        if not self.started:
-            return unknown
         if self.terminal is None:
             self.terminal = latest
         elif latest != self.terminal:

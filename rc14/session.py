@@ -368,6 +368,23 @@ class Session:
         preview = self.reopen_preview
         return preview is not None and preview.expires_at is not None and now >= preview.expires_at
 
+    def review_options(self):
+        """Offer only currently feasible continuations of this order.
+
+        A materially different plan still needs its own fresh preview.
+        """
+        if (self.review_only or self.reopening or self.closed or self.lost or self.journal_failed
+                or self.active or self.possible or self.choose(self.clock).method != "review"
+                or self.decision().grade == "PASS"):
+            return ()
+        try:
+            self._revised_work(self.plan)
+        except (OSError, ValueError):
+            return ()
+        if self.skipped:
+            return tuple(sorted(self.skipped))
+        return (None,) if self.stop or self.decision().missing else ()
+
     def _guard_reopen(self, now):
         if self.binding is not None:
             try:

@@ -136,8 +136,11 @@ def panel(session, now, *, width=80, unicode=False):
             rows.append("Skip " + available)
         rows.append("Resume   Details   Finish unit   End run")
     if step.method == "review":
-        if session.skipped and result.grade != "PASS":
-            rows.append("Retry skipped")
+        available = session.review_options()
+        if available == (None,):
+            rows.append("Reopen")
+        elif available:
+            rows.extend("Retry " + name for name in available)
         rows.append("Exit")
     lines = [progress(session, now, width, unicode=unicode)]
     for row in rows:

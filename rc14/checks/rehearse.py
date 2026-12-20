@@ -130,8 +130,13 @@ def ask_order(prefix):
     try:
         tty.setcbreak(fd)
         value = prefix
+        if (terminal_width(sys.stdout) or 80) < 25:
+            say("Quality Order")
         while True:
-            print("\rQuality Order  " + value.ljust(9) + "\rQuality Order  " + value, end="", flush=True)
+            available = max(1, (terminal_width(sys.stdout) or 80)-1)
+            label = "Quality Order  " if available >= 24 else ""
+            text = (label+value)[-available:]
+            print("\r"+text.ljust(min(available, len(label)+9))+"\r"+text, end="", flush=True)
             data = os.read(fd, 1)
             if not data or data == b"\x04":
                 raise EOFError
@@ -152,22 +157,38 @@ def ask_order(prefix):
         termios.tcsetattr(fd, termios.TCSADRAIN, old)
 
 
+def confirmation(prompt):
+    if sys.stdin.isatty():
+        termios.tcflush(sys.stdin.fileno(), termios.TCIFLUSH)
+    return ask(prompt).strip().lower()
+
+
 def retry(s, command):
     request = command.split()
+    available = s.review_options()
+    if request == ["retry", "skipped"] and len(available) == 1 and available[0]:
+        request = ["retry", available[0]]
     method = request[1] if len(request) == 2 else None
-    if (len(request) > 2 or (request[0] == "retry" and method is None)
-            or (request[0] == "reopen" and method is not None)
-            or not control(s, Command.REOPEN, method)):
-        say("Choose reopen or retry followed by a skipped method.")
+    if (not available or method not in available or
+            (request != ["reopen"] if method is None else request != ["retry", method])):
+        say("No eligible continuation for that request.",
+            "Remaining sample allowance  %d blocks" % s.surface.write_budget)
+        return False
+    if not control(s, Command.REOPEN, method):
         return False
     try:
         preview = s.preview_reopen()
         show_panel(s, s.clock)
         say("Remaining sample allowance  %d blocks   Retry allowance  %d blocks" %
-              (s.surface.write_budget, s.surface.retry_budget))
+            (s.surface.write_budget, s.surface.retry_budget))
         if method:
             say("Restore skipped method  " + method)
-        if ask("Approve remaining work  [approve / no]  ").strip().lower() == "approve":
+        try:
+            answer = confirmation("Approve remaining work  [approve / no]  ")
+        except (KeyboardInterrupt, EOFError):
+            say("Approval declined. Returning to review.")
+            answer = "no"
+        if answer == "approve":
             s.approve_reopen(preview)
             return True
     except PermissionError as exc:
@@ -175,6 +196,14 @@ def retry(s, command):
     if s.reopening:
         control(s, Command.DECLINE)
     return False
+
+
+def review_command(s):
+    choices = ["Details", "report"] + ["retry "+name if name else "reopen" for name in s.review_options()]
+    try:
+        return ask(", ".join(choices)+" or exit  ").strip().lower()
+    except KeyboardInterrupt:
+        return "details"
 
 
 def run(ui, file, interactive, trial=None):
@@ -195,7 +224,7 @@ def run(ui, file, interactive, trial=None):
         return provider.dispatch(worker, ticket, now)
 
     def transfer(ticket, cancelled):
-        launch = supervised_read if ticket.action.method == "read" else supervised_write
+        launch = supervised_read if ticket.action.method in ("read", "readback") else supervised_write
         return launch(s, ticket, file, cancelled=cancelled)
 
     def repaint(session, now):
@@ -280,9 +309,7 @@ def exercise(scripted, report_to=None, *, fixture="hdd", short_test=False, tail_
         ui.answer(level)
         if not scripted:
             while True:
-                if sys.stdin.isatty():
-                    termios.tcflush(sys.stdin.fileno(), termios.TCIFLUSH)
-                answer = ask("Start or change  [start / auto / read / write / verify / smart / exit]  ").strip().lower()
+                answer = confirmation("Start or change  [start / auto / read / write / verify / smart / exit]  ")
                 if answer == "start":
                     break
                 if answer == "exit":
@@ -299,7 +326,7 @@ def exercise(scripted, report_to=None, *, fixture="hdd", short_test=False, tail_
             raise RuntimeError("inconsistent private review")
         if not scripted:
             while True:
-                command = ask("Details, report, reopen, retry METHOD or exit  ").strip().lower()
+                command = review_command(s)
                 if command == "exit":
                     break
                 if command == "reopen" or command == "retry" or command.startswith("retry "):

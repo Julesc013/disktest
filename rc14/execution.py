@@ -29,17 +29,21 @@ def _ready():
 
 def run_session(open_session, *, submit, transfer, show, prompt, repaint, interactive):
     """Keep selection, active custody and UI requests on the owning thread."""
-    interrupted = False
+    interrupted = waiting_at_menu = False
 
     def request(signum, frame):
         nonlocal interrupted
+        if waiting_at_menu:
+            # Only interrupt the blocking input, never a provider or a
+            # settlement. The existing panel owns this request.
+            raise KeyboardInterrupt
         interrupted = True
 
     def current():
         return max(s.clock, int(monotonic() - start))
 
     def service(*, live=False):
-        nonlocal interrupted
+        nonlocal interrupted, waiting_at_menu
         if interrupted:
             interrupted = False
             if not interactive:
@@ -52,9 +56,15 @@ def run_session(open_session, *, submit, transfer, show, prompt, repaint, intera
         if live and not _ready():
             return False
         try:
+            waiting_at_menu = not live
             reply = prompt("" if live else "Resume, details, finish, end or eligible skip  ").strip().lower()
+        except KeyboardInterrupt:
+            interrupted = True
+            return True
         except EOFError:
             reply = "end"
+        finally:
+            waiting_at_menu = False
         reply = {"finish unit": "finish", "end run": "end"}.get(reply, reply)
         if reply == "skip" or reply.startswith("skip "):
             method = s.skippable() if reply == "skip" else reply[5:].strip()
@@ -91,7 +101,7 @@ def run_session(open_session, *, submit, transfer, show, prompt, repaint, intera
             ticket = s.launch(action, s.plan.target, now, cancelled=lambda: interrupted)
             if ticket is None:
                 continue
-            if action.method in ("read", "write", "zero", "pattern"):
+            if action.method in ("read", "write", "zero", "pattern", "readback"):
                 with transfer(ticket, lambda: interrupted) as job:
                     while not (job.settled or job.uncertain):
                         service(live=True)

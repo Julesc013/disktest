@@ -159,10 +159,21 @@ class Output:
                 for line in lines(row, level, sequence, header=self.header):
                     parts = screen_lines(stream, line) if name == "screen" else (safe_text(line, True),)
                     for part in parts:
-                        stream.write(part + "\n")
+                        if stream.write(part + "\n") != len(part)+1:
+                            raise OSError("incomplete operator output")
                 stream.flush()
             except (OSError, ValueError, UnicodeError):
                 self.lost.add(name)
+                if name == "recording" and "screen" not in self.lost:
+                    screen = self.sinks[0][2]
+                    if screen is not None and self.sinks[0][1] != "none":
+                        try:
+                            for line in screen_lines(screen, "Recording incomplete. Check the private evidence."):
+                                if screen.write(line+"\n") != len(line)+1:
+                                    raise OSError("short warning")
+                            screen.flush()
+                        except (OSError, ValueError, UnicodeError):
+                            self.lost.add("screen")
         if type(row) is Preview:
             self.header = False
 

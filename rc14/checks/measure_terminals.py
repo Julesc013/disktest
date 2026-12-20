@@ -81,7 +81,7 @@ class Terminal:
         self.expect(b"Resume")
         self.resize(100)
 
-    def finish(self, command):
+    def finish(self, command, *, revisions=1):
         self.expect(b"Details, report")
         self.send(b"report\n")
         text = self.expect(b"Details, report").replace(b"\r", b"")
@@ -91,8 +91,10 @@ class Terminal:
             raise ValueError("incomplete terminal report")
         rows = report.decode("utf-8").splitlines()
         expected = "No grade" if command == "end" else "PASS"
-        for prefix, required in (("Result  ", expected), ("Quality Order  ", "QO%s  HPE" % self.order),
-                                 ("Approved  ", "revision 1")):
+        approvals = [s for s in rows if s.startswith("Approved  ")]
+        if approvals != ["Approved  revision %d" % n for n in range(1, revisions + 1)]:
+            raise ValueError("wrong, duplicate or missing approval")
+        for prefix, required in (("Result  ", expected), ("Quality Order  ", "QO%s  HPE" % self.order)):
             if [s for s in rows if s.startswith(prefix)] != [prefix+required]:
                 raise ValueError("wrong, duplicate or missing "+prefix)
         ids = [s.split()[1] for s in rows if s.startswith("Session  ")]

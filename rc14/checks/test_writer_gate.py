@@ -1,6 +1,7 @@
 """A04/A13/A22/A23/A28. The last non-submission boundary of the file trial."""
 from contextlib import redirect_stdout, redirect_stderr
 from io import StringIO
+import fcntl
 import os
 import subprocess
 from unittest import TestCase
@@ -71,14 +72,14 @@ class WriterGate(TestCase):
     def test_terminal_uses_a_fixed_helper_for_every_data_write_and_principal_read(self):
         from .rehearse import exercise
         spawn = subprocess.Popen
-        for fixture, mode, writes, reads in (("hdd", "write", 9, 0), ("hdd", "verify", 9, 0),
+        for fixture, mode, writes, reads in (("hdd", "write", 9, 0), ("hdd", "verify", 9, 8),
                                             ("hpe-ssd", "read", 1, 1)):
             seen = []
             def record(command, **options):
                 self.assertTrue(command[4].endswith("/supervision.py"))
                 self.assertTrue(options["start_new_session"])
                 self.assertTrue(options["close_fds"])
-                seen.append(int(command[-2]) >= 0)
+                seen.append((fcntl.fcntl(options["pass_fds"][0], fcntl.F_GETFL) & os.O_ACCMODE) == os.O_RDWR)
                 return spawn(command, **options)
             out = StringIO()
             with self.subTest(mode=mode), patch("subprocess.Popen", record), redirect_stdout(out), redirect_stderr(out):

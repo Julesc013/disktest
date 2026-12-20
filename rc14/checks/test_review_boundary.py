@@ -1,0 +1,93 @@
+"""A22/A24–A28. Real terminal input generations and independent text sinks."""
+from contextlib import contextmanager, redirect_stdout
+from io import StringIO
+import os
+import select
+from tempfile import TemporaryDirectory
+from unittest import TestCase
+from unittest.mock import patch
+
+from . import rehearse
+from .measure_terminals import Terminal
+from .test_file_workloads import exercise
+from .test_revised_report import finish
+
+
+@contextmanager
+def interactive():
+    with TemporaryDirectory() as tmp:
+        t = Terminal(tmp, 4)
+        try:
+            t.prepare()
+            t.resize(100)
+            t.send(b"start\n")
+            t.expect(b"baseline  ok")
+            t.send(b"\x03")
+            t.expect(b"Resume, details")
+            yield t
+        finally:
+            t.close()
+
+
+class Foreground(TestCase):
+    def test_queued_retry_requires_input_after_its_own_preview(self):
+        with interactive() as t:
+            t.send(b"skip write\nretry write\napprove\n")
+            t.expect(b"Approve remaining work")
+            if select.select([t.fd], [], [], .4)[0]:
+                t.pending += os.read(t.fd, 8192)
+            self.assertNotIn(b"Approved  revision 2", t.pending)
+            t.send(b"\x03")
+            t.expect(b"Details, report")
+            t.send(b"retry skipped\n")
+            t.expect(b"Approve remaining work")
+            t.send(b"approve\n")
+            t.expect(b"Approved  revision 2")
+            t.expect(b"Result  PASS")
+            t.finish("resume", revisions=2)
+
+    def test_repeated_interrupt_refreshes_without_stacking_a_second_pause(self):
+        with interactive() as t:
+            t.send(b"\x03")
+            self.assertTrue(select.select([t.fd], [], [], 2)[0], "interrupt did not refresh")
+            t.expect(b"Resume, details")
+            t.send(b"resume\n")
+            t.expect(b"Result  PASS")
+            t.expect(b"Details, report")
+            t.send(b"\x03")
+            t.finish("resume")
+
+    def test_clean_review_cannot_prompt_for_a_noop_revision(self):
+        with exercise("write") as (s, w, _, _), redirect_stdout(StringIO()):
+            finish(s, w)
+            before = s.journal_witness
+            with patch.object(rehearse, "ask", return_value="approve") as prompt:
+                self.assertFalse(rehearse.retry(s, "reopen"))
+                prompt.assert_not_called()
+            self.assertEqual(s.journal_witness, before)
+            self.assertEqual(s.decision().grade, "PASS")
+
+    def test_broken_optional_recording_warns_once_and_does_not_change_grade(self):
+        for short in (True, False):
+            writes = []
+            class Sink:
+                def write(self, text):
+                    writes.append(text)
+                    if not short:
+                        raise OSError("full")
+                    return 1
+                def flush(self):
+                    pass
+            @contextmanager
+            def fake(*args):
+                from pathlib import Path
+                yield Path("example.log"), Sink()
+
+            screen = StringIO()
+            inputs = ["1", "000007", "HPE", "debug", "start", "exit"]
+            with patch.object(rehearse, "activity_file", fake), patch.object(rehearse, "sleep"), \
+                    patch("builtins.input", side_effect=inputs), redirect_stdout(screen):
+                self.assertEqual(rehearse.exercise(None), 0)
+            self.assertIn("Result  PASS", screen.getvalue())
+            self.assertEqual(screen.getvalue().count("Recording incomplete"), 1)
+            self.assertEqual(len(writes), 1)

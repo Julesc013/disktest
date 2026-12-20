@@ -17,8 +17,11 @@ class Surface:
         self.incidents = {}  # exact fault span -> retry count
         self.stability = {}
         self.write_budget = plan.write_limit_blocks
-        self.readback = False
         self.retry_budget = plan.retry_write_blocks
+
+    @property
+    def readback(self):
+        return self.coverage.covers("compared", *self.whole)
 
     def gaps(self):
         return self.coverage.gaps(self.proof) if self.plan.surface is not None else ()
@@ -132,7 +135,6 @@ class Surface:
             lo, hi = span
             self.coverage.record("uncertain-write", lo, hi)
             self.deferred[lo] = hi
-            self.readback = False
 
     def pending_persistence(self):
         if self.proof == "written":
@@ -142,7 +144,7 @@ class Surface:
         if self.proof == "written" and not self.coverage.covers("persisted", *self.whole):
             return Action("flush", "persist completed principal write", self.whole)
         if self.plan.readback and not self.readback:
-            return Action("readback", "ordered whole comparison", self.whole)
+            return Action("readback", "ordered whole comparison", self.coverage.first_gap("compared"))
         return None
 
     def accept(self, action, report, now):
@@ -175,7 +177,7 @@ class Surface:
                 else:
                     self.coverage.record("read", lo, hi)
         elif method == "readback":
-            self.readback = True
+            self.coverage.record("match", *span)
         elif method == "flush" and self.samples.get(span) != "flush":
             self.coverage.record("barrier", *span)
         elif method == "stability":

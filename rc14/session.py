@@ -611,7 +611,7 @@ class Session:
     def _key(action):
         # A worker may shorten the end of a request. It is still the same
         # missing prefix until there is actual progress.
-        if action.method in ("zero", "pattern", "read") and action.span:
+        if action.method in ("zero", "pattern", "read", "readback") and action.span:
             return action.method, action.span[0]
         return action.method, action.span
 
@@ -836,6 +836,8 @@ class Session:
             if receipt.effect is Effect.COMPLETE:
                 if ticket.action.method == "write":
                     self.surface.invalidate_sample(ticket.action.span)
+                    if not self.surface.readback:
+                        self.proofs.pop("readback", None)
                 if ticket.action.method in (self.plan.surface, "write"):
                     self.surface.accept(ticket.action, Report(receipt.target, "ok"), self.clock)
                 self.proofs[ticket.action.method] = ticket.sequence
@@ -992,13 +994,17 @@ class Session:
             raise PermissionError("dispatch binding is no longer valid") from exc
 
     def launch(self, action, live, now, *, limit=None):
-        if action.method in CONTROLS or action != self.choose(now):
+        if (type(action) is not Action or type(action.method) is not str or type(action.route) is not str
+                or type(action.reason) is not str or (action.wake is not None and type(action.wake) is not int)
+                or (action.span is not None and (type(action.span) is not tuple or len(action.span) != 2
+                    or any(type(x) is not int for x in action.span)))
+                or action.method in CONTROLS or action != self.choose(now)):
             raise PermissionError("outside current dispatch")
         if action.method != "identify" and not self.plan.target.matches(live):
             self._lose(now)
             raise PermissionError("target changed")
         if limit is not None:
-            if (action.method != self.plan.surface or type(limit) is not int
+            if (action.method not in (self.plan.surface, "readback") or type(limit) is not int
                     or not 0 < limit <= action.span[1] - action.span[0]):
                 raise ValueError("invalid surface checkpoint")
             start = action.span[0]
@@ -1127,6 +1133,13 @@ class Session:
         return complete
 
     def settle(self, ticket, report, now):
+        self._check_ticket(ticket)
+        if type(report) is not Report:
+            raise ValueError("expected a typed worker receipt")
+        if (report.captured_for is not None and report.captured_for is not ticket
+                and ticket.action.method not in MUTATIONS and ticket.action.method not in HEALTH
+                and self.plan.target.matches(report.target) and report.result != "lost"):
+            report = Report(report.target, "stale")
         self._settle(ticket, report, now)
         if self.active is None:
             result = report.result
@@ -1266,6 +1279,10 @@ class Session:
             self.backoff.pop(self._key(action), None)
         if method in (self.plan.surface, "write", "compare", "flush", "stability", "readback"):
             self.surface.accept(action, report, now)
+            if self.plan.readback and not self.surface.readback:
+                self.proofs.pop("readback", None)
+                if method == "readback":
+                    return
             if method == "compare" and action.reason == "functional sample":
                 self.sample_proof = ticket.sequence
             if method == "compare" and action.span in self.surface.stability:

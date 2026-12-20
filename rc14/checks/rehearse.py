@@ -369,7 +369,7 @@ def exercise(scripted, report_to=None, *, fixture="hdd", short_test=False, tail_
         elif not state.history.review or state.history.review.decision != s.decision():
             raise RuntimeError("inconsistent private review")
         if s.lost or "native-warning" in s.concerns:
-            reason = "Drive identity lost" if s.lost else "Health readings cannot be compared"
+            reason = "Drive identity or exclusive use unconfirmed" if s.lost else "Health readings cannot be compared"
             say(reason + ". No grade. The session remains incomplete.")
             if s.effect_ticket:
                 say("Firmware activity is unresolved. No further operations are authorised.")

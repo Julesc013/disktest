@@ -5,7 +5,7 @@ from ..assessment import Capture
 from .. import sas_capture
 from ..sas_wire import COMMANDS, Reply
 from ..model import Report
-from ..sas_activity import activity, DiagnosticRun
+from ..sas_activity import activity, DiagnosticRun, idle_history
 from ..scratch import Reservation, ScratchFile
 from ..topology import Block, Edge
 from ..procedure import FIRMWARE, HEALTH, SHORT_SELF_TEST
@@ -106,7 +106,10 @@ class SasDisk:
         except sas_capture.DiagnosticLoss as error:
             if self.recorder:
                 self.recorder.record(ticket, error.observations, None, phase="lost")
-            self.session.settle(ticket, Report(None, "lost"), now)
+            if index == 0 and ticket.action.method in FIRMWARE:
+                self.session.refuse_diagnostic_start(ticket, now)
+            else:
+                self.session.settle(ticket, Report(None, "lost"), now)
             return None
         return snap, batch, entries
 
@@ -121,6 +124,10 @@ class SasDisk:
         if method in FIRMWARE:
             before = self.log_page(ticket, now, 0)
             if not before:
+                return
+            if idle_history(before[0]) is None:
+                self.record_log(ticket, before, "lost")
+                s.refuse_diagnostic_start(ticket, now)
                 return
             self.record_log(ticket, before, "before")
             owner = DiagnosticRun(s, ticket, before[0], lun=1, accepted=True)

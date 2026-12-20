@@ -106,6 +106,11 @@ def activity(session, ticket, sample, *, lun, now):
     return report
 
 
+def idle_history(sample):
+    previous = results(sample.log)
+    return previous if _state(sample, previous) == "ok" else None
+
+
 class DiagnosticRun:
     """Correlate one accepted background diagnostic with its log transition."""
 
@@ -113,8 +118,8 @@ class DiagnosticRun:
         if (ticket is None or ticket is not session.active or ticket.action.method not in FIRMWARE
                 or accepted is not True or not _current(session, before, lun, 0, session.launched)):
             raise PermissionError("need the issued command and its prior observation")
-        previous = results(before.log)
-        if _state(before, previous) != "ok":
+        previous = idle_history(before)
+        if previous is None:
             raise PermissionError("earlier activity or history is unresolved")
         if not session._scsi_scope(lun):
             raise PermissionError("diagnostic belongs to another unit")

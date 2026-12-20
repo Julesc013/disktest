@@ -1402,6 +1402,17 @@ class Session:
         self.native_samples.add(point.raw_id)
         return True
 
+    def refuse_diagnostic_start(self, ticket, now):
+        """Revoke an unclaimed firmware dispatch when prior activity is unresolved."""
+        self._check_ticket(ticket)
+        self._check_time(now)
+        if (ticket.action.method not in FIRMWARE or self.binding is None
+                or self._diagnostic is not None or self.worker_sequence >= ticket.sequence
+                or self.journal_failed or self.journal_intent is None):
+            raise PermissionError("only an unclaimed firmware start can be refused")
+        self._deny_dispatch(ticket, now)
+        self._review("custody", "lost")
+
     def _register_diagnostic(self, ticket, owner):
         self._check_ticket(ticket)
         if ticket.action.method not in FIRMWARE or self._diagnostic is not None:

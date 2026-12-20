@@ -7,6 +7,7 @@ from functools import cached_property
 from typing import Optional
 
 from .model import LayoutObservation, LayoutState, Order, Target
+from .procedure import EXTENDED_SELF_TEST, Procedure, resolve
 
 
 @dataclass(frozen=True)
@@ -24,6 +25,7 @@ class Plan:
     write_limit_blocks: int
     retry_write_blocks: int
     transfer: Optional[str]
+    procedure: Procedure
     received_layout: LayoutState = LayoutState.UNKNOWN
 
     source: str = field(default="", repr=False, compare=False)
@@ -36,7 +38,7 @@ class Plan:
 
     @property
     def requires_self_test(self):
-        return self.order.long_step == "smart" or self.order.extended_self_test
+        return EXTENDED_SELF_TEST in self.procedure.required
 
     def wear_band(self, reading):
         used = reading.used_percent()
@@ -80,7 +82,10 @@ def _integer(value, low, high):
 
 def _read(text):
     rules = json.loads(text, object_pairs_hook=_unique)
-    _fields(rules, "schema revision transfer profiles stability_seconds retry_write_blocks")
+    names = "schema revision transfer profiles stability_seconds retry_write_blocks"
+    if type(rules) is dict and "providers" in rules:
+        names += " providers"
+    _fields(rules, names)
     if not _integer(rules["schema"], 1, 1):
         raise ValueError("unknown schema")
     if type(rules["revision"]) is not str or not rules["revision"].strip():
@@ -182,7 +187,12 @@ def plan(target, order, text, *, layout=None):
                 restriction = "Principal SSD write exceeds the approved full-write scope"
             elif order.scratch or order.discard:
                 restriction = "Review the conflicting temporary or final layout first"
+    readback = surface == "pattern" or profile.get("readback", False)
+    procedure = resolve(target, order, surface, readback, rules.get("providers", {}))
+    missing = procedure.blocked(())
+    if restriction is None and missing:
+        restriction = "Missing required provider for " + ", ".join(missing)
     return Plan(target, order, rules["revision"], digest, surface,
-                surface == "pattern" or profile.get("readback", False), rules["stability_seconds"],
+                readback, rules["stability_seconds"],
                 profile.get("used_warn_at"), profile.get("used_fail_at"), profile.get("spare_min"),
-                profile.get("write_limit_blocks", 1), rules["retry_write_blocks"], restriction, received_layout, text)
+                profile.get("write_limit_blocks", 1), rules["retry_write_blocks"], restriction, procedure, received_layout, text)

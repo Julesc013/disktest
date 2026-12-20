@@ -8,14 +8,12 @@ from typing import Optional
 from .assessment import assess_remap, evaluate, repeated_failure, RemapIncident
 from .controls import Actor, Command, ControlRequest, ControlStatus, Effect, EffectReceipt, ReopenPreview
 from .model import Action, Health, Report, SelfTestOutcome, SelfTestReceipt
+from .procedure import EXTENDED_SELF_TEST, HEALTH, MUTATIONS
 from .surface import Surface
 from .records import Intent, Resolution, Review, Settlement, charge
 from .scheduling import deferred
 
-MUTATIONS = frozenset(("write", "zero", "pattern", "discard", "label", "clear"))
 CONTROLS = frozenset(("approve", "wait", "review", "settle", "reconcile", "paused", "closed", "refresh-identity-and-use"))
-EXTENDED_SELF_TEST = "extended-self-test"
-HEALTH = frozenset(("baseline", "health", "wear", "post", "monitor"))
 
 
 @dataclass(frozen=True)
@@ -308,7 +306,7 @@ class Session:
         plan = self.plan if plan is None else plan
         if (type(plan) is not type(self.plan) or plan.transfer
                 or not self.plan.target.matches(plan.target)
-                or plan.order.number != self.plan.order.number):
+                or plan.order.number != self.plan.order.number or plan.order.brand != self.plan.order.brand):
             raise PermissionError("reopening must keep the same eligible target and order")
         self._revised_work(plan)
         self.control_revision += 1
@@ -329,6 +327,9 @@ class Session:
 
     def _revised_work(self, plan, *, returning=False):
         plan.validate()
+        blocked = plan.procedure.blocked(self.unavailable)
+        if blocked and not returning:
+            raise PermissionError("missing required provider for " + ", ".join(blocked))
         current = self.plan
         same_work = not returning and (
             plan.order == current.order and plan.surface == current.surface
@@ -379,8 +380,8 @@ class Session:
                 self.proofs.pop("wear", None)
                 self.proofs.pop("verify", None)
             self.baseline = None
-            self.backoff.clear()
-            self.unavailable.clear()
+            if not same_work:
+                self.backoff.clear()
         self.plan = preview.plan
         self.approval_revision += 1
         self.surface.plan = preview.plan
@@ -429,18 +430,18 @@ class Session:
             yield "baseline"
         if self.unresolved_path:
             yield "path"
-        if self.plan.order.scratch and not {"label", "clear"} <= self.proofs.keys():
+        if "label" in self.plan.procedure.required and not {"label", "clear"} <= self.proofs.keys():
             yield "scratch layout"
-        if self.plan.order.scratch and "health" not in self.proofs:
+        if "label" in self.plan.procedure.required and "health" not in self.proofs:
             yield "setup health"
         if "comparison" in self.concerns:
             yield "functional sample"
         yield from self.surface.missing()
         if self.plan.requires_self_test and EXTENDED_SELF_TEST not in self.proofs:
             yield EXTENDED_SELF_TEST
-        if self.plan.target.media == "ssd" and "wear" not in self.proofs:
+        if "wear" in self.plan.procedure.required and "wear" not in self.proofs:
             yield "wear"
-        if self.plan.order.discard and "discard" not in self.proofs:
+        if "discard" in self.plan.procedure.required and "discard" not in self.proofs:
             yield "discard"
         if "verify" not in self.proofs:
             yield "end layout"
@@ -487,10 +488,10 @@ class Session:
         if self.probe:
             yield self.probe
             return
-        if self.plan.order.scratch:
+        if "label" in self.plan.procedure.required:
             if "label" not in done:
                 if ("label" not in self.skipped
-                        and not all(("label", route) in self.unavailable for route in ("primary", "alternate"))):
+                        and self.plan.procedure.route("label", self.unavailable) is not None):
                     yield Action("label", "approved scratch exercise")
                     return
             else:
@@ -558,11 +559,11 @@ class Session:
                 and EXTENDED_SELF_TEST not in self.skipped):
             yield Action(EXTENDED_SELF_TEST, "ordered firmware diagnostic")
             return
-        if (self.plan.order.discard and "discard" not in done and "wear" in done
+        if ("discard" in self.plan.procedure.required and "discard" not in done and "wear" in done
                 and (not self.plan.requires_self_test or EXTENDED_SELF_TEST in done)
                 and not self.failures and not self.concerns and not self.unresolved_path
                 and all(row[2].disposition == "recovered" for row in self.incidents.values())
-                and (not self.plan.order.scratch or "health" in done)):
+                and ("label" not in self.plan.procedure.required or "health" in done)):
             yield Action("discard", "approved final discard", media.whole)
             return
         yield from self._closing()
@@ -596,7 +597,7 @@ class Session:
             for action in media.sample_work(skip=self.skipped):
                 if not pending or media.coverage.covers("read", *action.span):
                     yield action
-        if self.plan.target.media == "ssd" and "wear" not in self.proofs:
+        if "wear" in self.plan.procedure.required and "wear" not in self.proofs:
             yield Action("wear", "check endurance and reliability")
         for span, due in media.stability.items():
             if not pending or media.coverage.covers("read", *span):
@@ -632,36 +633,40 @@ class Session:
             return Action("paused", "await operator control")
         if self.journal_failed:
             return Action("wait", "recover the off-target evidence store", wake=now + 60)
-        selected = self._eligible(self._work(), now)
-        if selected:
-            return selected
+        # Fallback review is eligible only when the normal agenda has
+        # neither a launch nor a scheduled wake. Both use one selector.
+        agendas = [self._work()]
         if (self.skipped and self.approved and not self.lost
                 and not self.possible and self.stop is None):
-            selected = self._eligible(self._closing(manual=True), now)
-            if selected:
-                return selected
-        if self.unavailable:
-            return Action("wait", "await a capability change", wake=now + 60)
-        reason = ("sample exceeds remaining write budget" if self.surface.budget_short()
-                  else "no authorised effect, await control or new evidence")
-        return Action("wait", reason, wake=now + 60)
-
-    def _eligible(self, candidates, now):
+            agendas.append(self._closing(manual=True))
         wait = None
-        for candidate in candidates:
-            if candidate.method in self.skipped:
-                continue
-            if (candidate.method, candidate.route) in self.unavailable:
-                candidate = replace(candidate, route="alternate")
-                if (candidate.method, candidate.route) in self.unavailable:
+        for agenda in agendas:
+            for candidate in agenda:
+                method = candidate.method
+                if method in self.skipped:
                     continue
-            retry = self.backoff.get(self._key(candidate))
-            due = max(retry.due if retry else 0, candidate.wake or 0)
-            if now >= due:
-                return candidate
-            if wait is None or due < wait.wake:
-                wait = Action("wait", candidate.reason, wake=due)
-        return wait
+                if method not in CONTROLS:
+                    route = self.plan.procedure.route(method, self.unavailable)
+                    if route is None:
+                        continue
+                    if candidate.route != route:
+                        candidate = replace(candidate, route=route)
+                retry = self.backoff.get(self._key(candidate))
+                due = max(retry.due if retry else 0, candidate.wake or 0)
+                if now >= due:
+                    return candidate
+                if wait is None or due < wait.wake:
+                    wait = Action("wait", candidate.reason, wake=due)
+            if wait:
+                return wait
+        missing = self.plan.procedure.blocked(self.unavailable)
+        if missing:
+            reason = "await a capability change for " + ", ".join(missing)
+        elif self.surface.budget_short():
+            reason = "sample write budget short by %d blocks" % self.surface.sample_deficit()
+        else:
+            reason = "no authorised effect, await control or new evidence"
+        return Action("wait", reason, wake=now + 60)
 
     def _defer(self, action, now, *, absent=False):
         key = self._key(action)
@@ -1077,7 +1082,7 @@ class Session:
         if valid_other and reading.non_medium != before:
             self.counter_change = before, reading.non_medium
             self.unresolved_path = True
-        if method in ("wear", "post") and self.plan.target.media == "ssd":
+        if method in ("wear", "post") and "wear" in self.plan.procedure.required:
             self.wear_level = self.plan.wear_band(reading)
             if self.wear_level == "unknown":
                 complete = False

@@ -16,7 +16,8 @@ _LIMIT = 8 << 20
 
 
 class Recorder:
-    def __init__(self, directory, root, fd, session):
+    def __init__(self, directory, root, fd, session, *, direct=False):
+        self.schema = 3 if direct else 2
         self.directory, self.root = Path(directory).absolute(), root
         self.fd, self.session = fd, session
         self.folder = _identity(os.fstat(root))
@@ -51,16 +52,18 @@ class Recorder:
         if digest.digest() != self.digest.digest():
             raise PermissionError("retained SAS response changed")
 
-    def record(self, ticket, replies, sample, result=None, *, phase=None, quiet=None):
+    def record(self, ticket, replies, sample, result=None, *, phase=None, quiet=None, event=None):
         self.check()
         health = result.health if result is not None else None
-        row = dict(schema=2, phase=phase, quiescent=quiet, session=self.session,
+        row = dict(schema=self.schema, phase=phase, quiescent=quiet, session=self.session,
                    ticket=ticket.sequence if ticket else 0,
                    method=ticket.action.method if ticket else "intake",
                    reading=sample.fingerprint if sample else None,
                    interval=[sample.started, sample.ended] if sample else None,
                    acquisition=health.observation if health else None,
                    replies=[encode_reply(r) for r in replies])
+        if phase == "path":
+            row["event"] = event
         line = json.dumps(row, separators=(",", ":"), sort_keys=True).encode("ascii")+b"\n"
         if len(line) > _LINE or self.size+len(line) > _LIMIT:
             raise ValueError("SAS evidence allowance exhausted")
@@ -84,7 +87,7 @@ def new_record(directory, session, *, reserve=False):
         if reserve:
             _allocate(fd, _LIMIT)
         os.fsync(root)
-        yield Recorder(directory, root, fd, session)
+        yield Recorder(directory, root, fd, session, direct=reserve)
 
 
 @contextmanager
@@ -124,7 +127,7 @@ def verify_record(directory, expected=None):
                 raise ValueError("invalid SAS record") from exc
             if schema is None and type(record) is dict:
                 schema = record.get("schema")
-            if (type(record) is not dict or type(schema) is not int or schema not in (1, 2)
+            if (type(record) is not dict or type(schema) is not int or schema not in (1, 2, 3)
                     or record.get("schema") != schema or record.get("session") != row.session
                     or record.get("ticket") != sequence or record.get("acquisition") != acquisition
                     or (method != "custody" and record.get("method") != method)):
@@ -166,13 +169,16 @@ def verify_record(directory, expected=None):
                 return
             elif type(row) is Review and row.method in HEALTH | {"custody"}:
                 take(row, row.method, row.ticket, row.health.observation if row.health else None)
-            elif type(row) is Review and schema == 2:
-                if row.method == "activity":
+            elif type(row) is Review and schema in (2,3):
+                if schema == 3 and row.method == "path":
+                    if take(row, row.method, row.ticket, None) != "path":
+                        raise ValueError("missing path evidence")
+                elif row.method == "activity":
                     if take(row, row.method, row.ticket, None) != "activity":
                         raise ValueError("missing activity observation")
                 elif row.method in FIRMWARE:
                     diagnostic(row)
-            elif (schema == 2 and type(row) is Settlement and row.intent.method in FIRMWARE
+            elif (schema in (2,3) and type(row) is Settlement and row.intent.method in FIRMWARE
                   and row.effect == "unknown"):
                 diagnostic(row.intent, lost=True)
 

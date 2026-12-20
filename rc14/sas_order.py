@@ -5,7 +5,8 @@ throughout the order. A selected row, an inspection or a settings file cannot
 supply that authority. All tests substitute a private file at the open boundary.
 """
 from contextlib import contextmanager
-from dataclasses import dataclass
+from dataclasses import asdict, dataclass
+import re
 import fcntl
 import os
 from pathlib import Path
@@ -17,6 +18,7 @@ from .binding import DirectOwner
 from .discovery import Profile, candidate
 from .disposable import BindingChanged
 from .evidence import new_journal
+from .health_provider import disk_health
 from .intake import Intake
 from .linux_owner import _Custody, _hold, _open_node
 from .model import LayoutObservation, LayoutState, Report
@@ -45,7 +47,30 @@ class Station:
                 or self.checkpoint % p.logical or type(self.segments) is not int
                 or not 1 <= self.segments <= 256):
             raise PermissionError("need complete and exact station limits")
-        self.exclusion.check(drive)
+        if self.exclusion.check(drive) is not True:
+            raise PermissionError("station exclusion is unconfirmed")
+
+
+@dataclass(frozen=True)
+class PathEvent:
+    scope: str
+    ticket: int
+    identity: str
+    instance: int
+    namespace: str
+    before: int
+    after: int
+    reason: str
+    evidence: str
+
+    def matches(self, session, ticket, drive):
+        before, after = session.counter_change
+        return (all(type(v) is int for v in (self.ticket,self.instance,self.before,self.after))
+                and self.scope == session.evidence_scope and self.ticket == ticket.sequence
+                and self.identity == drive.target.identity and self.instance == drive.target.instance
+                and self.namespace == drive.namespace and self.reason == "host-link-recovered"
+                and after == before+1 and (self.before,self.after) == (before,after)
+                and type(self.evidence) is str and bool(re.fullmatch("[0-9a-f]{64}",self.evidence)))
 
 
 STATIONS = ()
@@ -189,8 +214,48 @@ class _Order:
     def transfer(self,ticket,cancelled):
         return direct_io.transfer(self.owner,self.session,ticket,cancelled)
 
+    def _path(self,ticket,now):
+        s = self.session
+        s.claim_worker(ticket)
+        response = None
+        sample = None
+        attempts = []
+        result = "unknown"
+        def read(name):
+            value = self._read(name)
+            attempts.append(value)
+            return value
+        observe = getattr(self.owner.station.exclusion,"observe_path",None)
+        if observe:
+            try:
+                response = observe(s.evidence_scope,ticket.sequence,self.drive,*s.counter_change)
+            except (OSError, ValueError):
+                pass
+        if type(response) is PathEvent and response.matches(s,ticket,self.drive):
+            try:
+                sample = capture(self.drive, read)
+                if sample.identity != self.owner.initial.identity:
+                    raise PermissionError("different drive during path investigation")
+                _, valid, vector = disk_health(s.scsi_counters, sample.pages, self.drive.target.media, None)
+                if valid and sample.complete and s.scsi_counters == vector:
+                    result = "ok"
+                elif not valid or s.scsi_counters != vector:
+                    s._retain("incomparable-path-evidence",sample.fingerprint)
+            except OSError:
+                result = "lost"
+            except ValueError:
+                s._retain("incomparable-path-evidence","invalid-counter")
+        else:
+            response = None
+        report = Report(None if result=="lost" else s.plan.target,result,captured_for=ticket)
+        self.recorder.record(ticket,attempts,sample,report,phase="path",
+                             event=asdict(response) if response else None)
+        s.settle(ticket,s.binding.witnessed(ticket,report),now)
+
     def submit(self,ticket,now):
         s = self.session
+        if ticket.action.method == "path":
+            return self._path(ticket,now)
         if ticket.action.method in HEALTH:
             if self.health.state.scope != s.evidence_scope:
                 self.health = HealthStream(s,self.owner.initial,self.owner.address,

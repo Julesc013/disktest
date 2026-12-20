@@ -408,5 +408,9 @@ class PathCorrelation(TestCase):
                 else:
                     self.assertTrue(s.unresolved_path)
                     self.assertIsNone(s.decision().grade)
+                    if condition == "increased":
+                        # The second movement needs a fresh closing reading.
+                        self.assertEqual(step(order,s),"post")
+                        self.assertIn("incomparable-path-evidence",s.concerns)
                     self.assertEqual(s.choose(0).method,"wait")
                     self.assertFalse(s.failures)

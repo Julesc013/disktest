@@ -186,3 +186,46 @@ class ScratchFileTrial(TestCase):
                 self.assertTrue(replay(root, s.journal_witness).history.unresolved)
             finally:
                 moved.rename(file.path)
+
+    def test_preview_records_exact_both_end_ranges_and_approved_envelope(self):
+        from io import StringIO
+        from ..operator_io import export_prefix
+        for unit in (512, 4096):
+            with ready(unit) as (s, scratch, worker, file, changes, live, root):
+                preview = replay(root, s.journal_witness).history.preview
+                end = 128*unit
+                self.assertEqual(preview.scratch.regions, ((0, 16384+2*unit), (end-16384-unit, end)))
+                self.assertEqual(preview.scratch.child, (8, 1))
+                self.assertEqual(preview.scratch.limit, 2*(32768+3*unit))
+                stream = StringIO()
+                export_prefix(root, s.journal_witness, stream)
+                for marker in ("Scratch metadata", str(preview.scratch.limit), "8:1", str(end-16384-unit)):
+                    self.assertIn(marker, stream.getvalue())
+                self.assertEqual(changes, [])
+
+    def test_reservation_is_mandatory_and_the_inspected_bytes_must_still_be_blank(self):
+        from ..scratch import Reservation
+        for case in ("missing", "changed", "wrong-geometry", "already-occupied"):
+            with self.subTest(case=case), TemporaryDirectory() as root, disposable_file(128*512) as file:
+                source = scope()
+                disk = replace(source.target, media="ssd", blocks=128)
+                graph = replace(source.graph, blocks=tuple(n for n in source.graph.blocks if n.physical), edges=())
+                blank = replace(source, graph=graph, target=disk, handle=file)
+                number = (8, 16) if case == "already-occupied" else (8, 1)
+                claim = Reservation(Block(number, 11, "scratch", False), (34, 95))
+                if case == "wrong-geometry":
+                    claim = replace(claim, span=(35, 95))
+                if case == "missing":
+                    claim = None
+                with self.assertRaises(PermissionError):
+                    with new_journal(root) as store, guard(root, lambda: blank, reserve=claim) as held:
+                        ui = Intake(RULES, allow_writes=True, scratch=True, journal=store,
+                                    session_id="a0"*16, binding=held)
+                        ui.answer(disk)
+                        ui.answer(GOOD, layout=LayoutObservation(disk, LayoutState.BLANK))
+                        for value in (ORDER.number, ORDER.brand, "none"):
+                            ui.answer(value)
+                        if case == "changed":
+                            file.write(127*512, b"EFI PART")
+                        ui.answer("approve")
+                self.assertEqual(file.read(0, 512), bytes(512))

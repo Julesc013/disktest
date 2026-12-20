@@ -1,5 +1,6 @@
 """Linux file-only experiment. No supplied paths, target devices or live firmware."""
-from contextlib import ExitStack
+import argparse
+from contextlib import ExitStack, nullcontext
 from dataclasses import replace
 import json
 import multiprocessing as mp
@@ -23,6 +24,7 @@ from rc14.file_provider import FileWorker
 from rc14.intake import Intake
 from rc14.layout import inspect
 from rc14.model import LayoutObservation
+from rc14.supervision import supervised_write
 from rc14.topology import Block, Topology
 from rc14.checks.bench import GOOD, ORDER, RULES, HDD
 from rc14.checks.test_guarded_dispatch import scope
@@ -35,7 +37,7 @@ def counters(name):
             if sep and text.split() and text.split()[0].isdecimal()}
 
 
-def _run(index, directory, start, held, release, out):
+def _run(index, directory, start, held, release, out, supervised):
     t0, cpu0 = monotonic(), process_time()
     before = counters("io")
     unit = 4096 if index % 2 else 512
@@ -70,7 +72,7 @@ def _run(index, directory, start, held, release, out):
         start.wait(timeout=45)
         if index and not held.wait(45):
             raise TimeoutError("leader never acquired a running ticket")
-        seconds_waited = control_us = 0
+        seconds_waited = control_us = helpers = reaped = helper_time = 0
         replaced = False
         for _ in range(40):
             action = s.choose(0)
@@ -89,29 +91,57 @@ def _run(index, directory, start, held, release, out):
                         raise AssertionError("actor state did not settle")
                     panel(s, 0, width=56)
                 control_us = (monotonic_ns()-then)//1000
-            reply = report(s, worker, ticket)
-            if not index and action.method == "write":
-                then = monotonic()
-                held.set()
-                if not release.wait(60):
-                    raise TimeoutError("controller did not release the delayed receipt")
-                seconds_waited = monotonic()-then
-                if s.active is not ticket or s.choose(0).method != "settle":
-                    raise AssertionError("session silently released its ticket")
-            if index == 1 and action.method == "write":
+            delay = not index and action.method == "write"
+            fail = index == 1 and action.method == "write"
+            use_helper = supervised and action.method in ("write", "pattern", "zero")
+            helper = supervised_write(s, ticket, storage, hold=delay) if use_helper else nullcontext()
+            began = monotonic()
+            with helper as job:
+                if use_helper:
+                    helpers += 1
+                else:
+                    reply = report(s, worker, ticket)
+                if delay:
+                    if use_helper:
+                        while not job.leader_exited:
+                            if job.uncertain or job.settled or monotonic()-began > 45:
+                                raise RuntimeError("missing delayed descendant")
+                            job.poll(0, timeout=0.05)
+                    then = monotonic()
+                    held.set()
+                    if not release.wait(60):
+                        raise TimeoutError("controller did not release the delayed receipt")
+                    seconds_waited = monotonic()-then
+                    if s.active is not ticket or s.choose(0).method != "settle":
+                        raise AssertionError("session silently released its ticket")
+                    if use_helper:
+                        job.release()
+                fault = patch("os.fsync", side_effect=OSError("fixture settlement failure")) if fail else nullcontext()
                 try:
-                    with patch("os.fsync", side_effect=OSError("fixture settlement failure")):
-                        s.settle(ticket, reply, 0)
+                    with fault:
+                        if use_helper:
+                            while not job.settled:
+                                if job.uncertain or monotonic()-began-seconds_waited > 45:
+                                    raise RuntimeError("missing supervised transfer receipt")
+                                job.poll(0, timeout=0.05)
+                        else:
+                            s.settle(ticket, reply, 0)
                 except JournalUncertain:
+                    if not fail:
+                        raise
                     prefix = replay(root, s.journal_witness)
                     root = cleanup.enter_context(TemporaryDirectory())
                     replacement = cleanup.enter_context(new_journal(root, limit=8192, segments=16))
                     s.recover_journal(replacement, prefix.synced, target, 0)
                     replaced = True
                 else:
-                    raise AssertionError("injected storage failure missed")
-            else:
-                s.settle(ticket, reply, 0)
+                    if fail:
+                        raise AssertionError("injected storage failure missed")
+                if use_helper:
+                    reaped += job.reaped
+                    helper_time += monotonic()-began
+        if supervised and (helpers != 6 or reaped != 6 + (index == 0)):
+            raise AssertionError("wrong helper or child count")
         snapshot = replay(root, s.journal_witness, collect=False)
         data = storage.path.read_bytes()
         expected = worker.pattern.matches(0, data) if mode == "verify" else data == bytes(unit*9)
@@ -121,7 +151,10 @@ def _run(index, directory, start, held, release, out):
                 or replaced != (index == 1)):
             raise AssertionError("wrong bytes, duplicate submission or unsupported review")
         after = counters("io")
-        result = dict(index=index, unit=unit, grade=s.decision().grade, duplicate_excluded=True,
+        children = resource.getrusage(resource.RUSAGE_CHILDREN)
+        result = dict(helpers=helpers, reaped=reaped, helper_wall_s=helper_time,
+                      children_cpu_s=children.ru_utime+children.ru_stime, children_peak_kib=children.ru_maxrss,
+                      index=index, unit=unit, grade=s.decision().grade, duplicate_excluded=True,
                       principal_bytes=snapshot.history.principal_bytes, sample_submissions=s.attempts["write"],
                       store_replaced=replaced, launches=s.sequence, journal_bytes=s.journal_witness.end,
                       pss_kib=counters("smaps_rollup")["Pss"], rss_kib=resource.getrusage(resource.RUSAGE_SELF).ru_maxrss,
@@ -132,7 +165,9 @@ def _run(index, directory, start, held, release, out):
     out.close()
 
 
-def batch(width, reverse):
+def batch(width, reverse, *, supervised=False):
+    if type(supervised) is not bool or type(reverse) is not bool:
+        raise ValueError("expected explicit boolean trial options")
     if type(width) is not int or not 1 <= width <= 16:
         raise ValueError("expected one through sixteen file sessions")
     context = mp.get_context("spawn")
@@ -144,7 +179,7 @@ def batch(width, reverse):
         try:
             for index in (reversed(range(width)) if reverse else range(width)):
                 reader, writer = context.Pipe(duplex=False)
-                child = context.Process(target=_run, args=(index, root, start, held, release, writer))
+                child = context.Process(target=_run, args=(index, root, start, held, release, writer, supervised))
                 child.start()
                 writer.close()
                 workers.append(child)
@@ -176,9 +211,13 @@ def batch(width, reverse):
                 child.join(5)
             for endpoint in readers:
                 endpoint.close()
-    return dict(width=width, reverse=reverse, order=[r["index"] for r in rows],
+    return dict(width=width, reverse=reverse, supervised=supervised, order=[r["index"] for r in rows],
                 wall_s=monotonic()-began, sessions=rows)
 
 
 if __name__ == "__main__":
-    print(json.dumps([batch(n, order) for n in (1, 8, 12, 16) for order in (False, True)], indent=2))
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--supervised", action="store_true", help="hold a live descendant in each batch")
+    options = parser.parse_args()
+    print(json.dumps([batch(n, order, supervised=options.supervised)
+                      for n in (1, 8, 12, 16) for order in (False, True)], indent=2))

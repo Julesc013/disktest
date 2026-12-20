@@ -100,6 +100,7 @@ class _History:
     principal_bytes: int = 0
     initial_write_bytes: int = 0
     metadata_bytes: int = 0
+    last_metadata_bytes: int = 0
     sample_bytes: int = 0
     retry_bytes: int = 0
     review: Optional[Review] = None
@@ -167,7 +168,7 @@ class _History:
                 if record.generation != self.last.generation and record.approval == self.last.approval:
                     raise ValueError("Changed generation needs a different approval")
             samples, retries = record.charge()
-            return replace(self, last=record, outstanding=True, resolved=False, review=None,
+            return replace(self, last=record, outstanding=True, resolved=False, review=None, last_metadata_bytes=0,
                            sample_bytes=self.sample_bytes+samples, retry_bytes=self.retry_bytes+retries)
         if type(record) not in (Settlement, Resolution):
             raise ValueError("Unknown record type")
@@ -187,11 +188,16 @@ class _History:
                 record.effect != "absent" or record.intent.method not in ("zero", "pattern")))):
             raise ValueError("invalid attempt charge")
         metadata = record.metadata_bytes if type(record) is Settlement else 0
+        pair = 32768 + 3*record.intent.logical
+        backup = 16384 + record.intent.logical
         if type(metadata) is not int or (metadata and (record.intent.method not in ("label", "clear")
                 or record.effect not in ("complete", "unknown") or record.intent.logical == 1
-                or metadata != 32768 + 3*record.intent.logical or record.intent.span[0]
-                or metadata >= record.intent.span[1])):
+                or (metadata != pair and not (record.effect == "unknown" and metadata == backup))
+                or record.intent.span[0] or pair >= record.intent.span[1])):
             raise ValueError("invalid scratch metadata extent")
+        if type(record) is Resolution and self.last_metadata_bytes and (
+                record.effect == "absent" or self.last_metadata_bytes != pair):
+            raise ValueError("resolution contradicts the witnessed scratch writes")
         if record.effect in ("absent", "unknown"):
             valid = record.span is None
         elif record.effect in ("complete", "partial") and _interval(record.span):
@@ -215,6 +221,7 @@ class _History:
         return replace(self, outstanding=False, unresolved=record.effect == "unknown",
                        initial_write_bytes=self.initial_write_bytes + initial,
                        metadata_bytes=self.metadata_bytes + metadata,
+                       last_metadata_bytes=metadata or self.last_metadata_bytes,
                        resolved=type(record) is Resolution, principal_bytes=self.principal_bytes + amount,
                        sample_bytes=self.sample_bytes-samples, retry_bytes=self.retry_bytes-retries)
 

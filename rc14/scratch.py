@@ -86,17 +86,18 @@ class ScratchFile:
         try:
             if not matches(storage, target.logical, self.windows, not create, lease.reserve.span):
                 return Report(target, "unknown")
-            for offset, image in self.windows:
+            for index, (offset, image) in enumerate(self.windows, 1):
                 lease.check(target)
                 data = image if create else bytes(len(image))
                 if storage.read(offset, len(data)) != (bytes(len(data)) if create else image):
                     return Report(target, "unknown")
                 if storage.write(offset, data).span != (offset, offset+len(data)):
                     return Report(target, "unknown")
+                # Each returned write already carries its own successful sync.
+                lease.note_layout(ticket, self.windows[:index])
             storage.barrier()
             if not matches(storage, target.logical, self.windows, create, lease.reserve.span):
                 return Report(target, "unknown")
-            lease.note_layout(ticket, self.windows)
             self.notify(create)
             lease.adopt_layout(target, ticket)
         except BindingChanged:

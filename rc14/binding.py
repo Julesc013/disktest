@@ -12,6 +12,7 @@ from pathlib import Path
 import stat
 from typing import Optional, Tuple
 
+from .disposable import BindingChanged
 from .evidence import _check_file, _identity, _open_directory, _private
 from .model import Target
 from .topology import DeviceNumber, Edge, Topology, _devnum, admit
@@ -76,7 +77,7 @@ class _Guard:
         return sum(len(raw) for _, raw in self.windows) if ticket is self.changed else 0
 
     def adopt_layout(self, target, ticket):
-        if ticket is not self.changed or self.reserve is None or ticket is self.adopted:
+        if ticket is not self.changed or len(self.windows) != 2 or self.reserve is None or ticket is self.adopted:
             raise PermissionError("unwitnessed layout change")
         creating = ticket.action.method == "label"
         view = self.observe()
@@ -102,11 +103,20 @@ class _Guard:
             raise
         self.adopted = ticket
 
-    def check_layout(self, target, ticket):
-        if self.reserve is not None and (self.adopted is not ticket
-                or not matches(self.opened.handle, target.logical, self.windows,
-                               ticket.action.method == "label", self.reserve.span)):
-            raise PermissionError("layout changed or unconfirmed")
+    def check_layout(self, target, ticket, *, reconcile=False):
+        if self.reserve is None:
+            return
+        try:
+            if (ticket is not self.changed or len(self.windows) != 2
+                    or not matches(self.opened.handle, target.logical, self.windows,
+                                   ticket.action.method == "label", self.reserve.span)):
+                raise PermissionError("layout changed or unconfirmed")
+        except BindingChanged as exc:
+            raise PermissionError("lost file binding during observation") from exc
+        if reconcile and self.adopted is not ticket:
+            self.adopt_layout(target, ticket)
+        if self.adopted is not ticket:
+            raise PermissionError("await a confirmed child transition")
 
     def check(self, target):
         if self.closed or os.getpid() != self.owner:

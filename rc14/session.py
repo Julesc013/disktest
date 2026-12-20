@@ -875,8 +875,8 @@ class Session:
             if receipt.effect is Effect.ABSENT and self.binding.metadata_bytes(ticket):
                 raise PermissionError("confirmed metadata contradicts absence")
             if receipt.effect is Effect.COMPLETE:
+                self.binding.check_layout(receipt.target, ticket, reconcile=True)
                 self.binding.check(receipt.target)
-                self.binding.check_layout(receipt.target, ticket)
         self._resolve_record(receipt, self.journal_intent)
         self._account_principal(ticket, receipt.effect, receipt.prefix_end)
         self.last_resolution = receipt, self.journal_intent

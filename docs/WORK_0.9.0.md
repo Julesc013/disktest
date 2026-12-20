@@ -2,6 +2,10 @@
 
 Use [TODO.md](../TODO.md) for priorities, open work and completion. The [handoff](0.9.0/rc14/HANDOFF.md) explains how to recover the checkout and reproduce the checks. The [changelog](../CHANGELOG.md) records what changed. Dates and results below apply to their named inputs. Earlier instructions are historical.
 
+## 20 December 2026 AEDT · Recovery of six recorded repair commits
+
+The parent of the [six commits](https://github.com/Julesc013/disktest/compare/3f2b6905...f9f92943) passed [Verify](https://github.com/Julesc013/disktest/actions/runs/50593158922) and [preflight](https://github.com/Julesc013/disktest/actions/runs/50593158951). On [f9f92943](https://github.com/Julesc013/disktest/commit/f9f92943253827002cd2011a0f2573fda1fd7f94), the [handoff commands](0.9.0/rc14/HANDOFF.md#verify-a-slice) passed. Isolated verbose discovery passed 217 methods each on CPython 3.12.16 and 3.13.5, with elapsed 2.878 and 2.753 s, CPU 2.859 and 2.728 s, peak RSS 25,916 and 25,468 KiB, zero output blocks and 35,116 captured bytes each. The separate reference rejected 204 control mutations. The worker and journal comparisons used disposable files. No terminal or hardware qualification. See [the queue](../TODO.md) for the remaining differences.
+
 ## 20 December 2026 AEDT · First RC14 integration
 
 [daffff12](https://github.com/Julesc013/disktest/commit/daffff12d926615343a3d4425573a2e3ac97e63b) includes all twelve recovered commits, R3a, R3b and R1. Isolated discovery under Python 3.12.16 and 3.13.5 passed 204 methods each. Elapsed seconds were 1.89 and 1.85, CPU seconds 1.865 and 1.849, peak RSS 24,760 and 24,608 KiB, captured text 33,047 bytes each. The [handoff commands](0.9.0/rc14/HANDOFF.md#verify-a-slice), all 142 companion checks, archive verification and public Markdown passed. Paired tests had exposed six missing-slot errors, immediate repeat requests and 48 delayed completions with stale health. Only synthetic and ordinary-file evidence. See [TODO.md](../TODO.md) for outstanding repairs and gates.

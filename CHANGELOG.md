@@ -4,6 +4,7 @@ Published release assets and validation receipts identify the exact delivered so
 
 ## DiskTest 0.9 RC14 · unreleased
 
+- Recovered the offline evidence, eligibility and grading changes. The model records linked resolutions, checks remaining sample costs, distinguishes ambiguous incidents from attributed failure and matches all 68 control responses.
 - The offline session now spreads quiet polls across assigned slots, slows repeated confirmed non-submissions and requires fresh health after delayed comparisons. The installed runtime is unchanged.
 
 **20 December 2026.** The [offline model](https://github.com/Julesc013/disktest/blob/dev/rc14/README.md) exercises fictional targets and disposable files. This planning update leaves the installed RC13 program, version, release workflows and Adaptive LSBLK 2.0 unchanged.

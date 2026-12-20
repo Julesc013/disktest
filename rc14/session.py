@@ -125,6 +125,11 @@ class Session:
     def approve(self, preview):
         if preview is not self.plan or self.approved or self.lost:
             raise PermissionError("need the current, unused preview")
+        if self.binding is not None and preview.order.scratch:
+            scratch = self.binding.prepare_layout(preview)
+            prepared = self.journal.history.preview
+            if prepared is None or prepared.scratch != scratch:
+                raise PermissionError("scratch reservation differs from the witnessed preview")
         self.approved = True
         self.approval_revision += 1
         self.comparison = ComparisonTrial()
@@ -364,6 +369,13 @@ class Session:
             plan.order == current.order and plan.surface == current.surface
             and plan.readback == current.readback and plan.received_layout == current.received_layout
             and plan.stability_seconds == current.stability_seconds)
+        if (self.binding is not None and plan.order.scratch and
+                (not same_work or "label" not in self.proofs)):
+            lease = self.return_binding if returning else self.binding
+            revised = lease.prepare_layout(plan)
+            header = self.journal.history.preview
+            if not header or header.scratch != revised or self.journal.history.metadata_bytes:
+                raise PermissionError("a new scratch exercise needs a new witnessed allowance")
         if same_work:
             # Project the two new limits without mutating live coverage,
             # dropping disputed ranges or charging for an equivalent pass.

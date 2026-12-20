@@ -12,7 +12,10 @@ from pathlib import Path
 import stat
 from typing import Optional, Tuple
 
-from .disposable import BindingChanged
+from .disposable import BindingChanged, _DisposableFile
+from .layout import inspect
+from .model import LayoutState
+from .records import ScratchScope
 from .evidence import _check_file, _identity, _open_directory, _private
 from .model import Target
 from .topology import DeviceNumber, Edge, Topology, _devnum, admit
@@ -69,6 +72,22 @@ class _Guard:
                 or not self.opened.target.matches(target, returning=True)):
             raise PermissionError("return requires a new lease for the same namespace and backing")
         successor.check(target)
+
+    def prepare_layout(self, plan):
+        if not plan.order.scratch:
+            return None
+        self.check(plan.target)
+        file = self.opened.handle
+        if (self.reserve is None or type(file) is not _DisposableFile
+                or plan.received_layout is not LayoutState.BLANK or self.mapping is not None
+                or file.capacity != plan.target.blocks*plan.target.logical):
+            raise PermissionError("need a reserved blank ordinary file before approving scratch work")
+        try:
+            if inspect(file, plan.target.logical).state is not LayoutState.BLANK:
+                raise PermissionError("scratch metadata is no longer blank")
+        except BindingChanged as exc:
+            raise PermissionError("scratch file changed during preview") from exc
+        return ScratchScope.for_image(self.reserve.child.device, plan.target.logical, file.capacity)
 
     def note_layout(self, ticket, windows):
         self.changed, self.windows = ticket, windows

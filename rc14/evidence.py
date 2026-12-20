@@ -20,7 +20,8 @@ import zlib
 
 from .assessment import evaluate
 from .model import Action, Content, Decision, Health
-from .records import CounterLink, Intent, Preview, Resolution, Review, Settlement, partial_prefix, principal_change
+from .records import (CounterLink, Intent, Preview, Resolution, Review, ScratchScope, Settlement,
+                      metadata_sizes, partial_prefix, principal_change)
 
 
 EVIDENCE_NAME = "rc14-evidence.dtf"
@@ -146,7 +147,10 @@ class _History:
                     or (self.preview and self.preview.session != record.session)
                     or type(record.order) is not str or not re.fullmatch("QO[0-9]{6}", record.order)
                     or type(record.approval) is not str or not re.fullmatch("[0-9a-f]{64}", record.approval)
-                    or type(record.health) is not Health or type(record.required) is not tuple):
+                    or type(record.health) is not Health or type(record.required) is not tuple
+                    or ("label" in record.required) != (record.scratch is not None)
+                    or (record.scratch is not None and (type(record.scratch) is not ScratchScope
+                        or not record.scratch.valid()))):
                 raise ValueError("invalid private preview")
             return replace(self, preview=record)
         if type(record) is Review:
@@ -188,8 +192,12 @@ class _History:
                 record.effect != "absent" or record.intent.method not in ("zero", "pattern")))):
             raise ValueError("invalid attempt charge")
         metadata = record.metadata_bytes if type(record) is Settlement else 0
-        pair = 32768 + 3*record.intent.logical
-        backup = 16384 + record.intent.logical
+        front, backup = metadata_sizes(record.intent.logical)
+        pair = front + backup
+        if type(metadata) is int and metadata and self.preview and (
+                not self.preview.scratch or self.metadata_bytes + metadata > self.preview.scratch.limit
+                or self.preview.scratch.regions[-1][1] != record.intent.span[1]):
+            raise ValueError("unapproved metadata exposure")
         if type(metadata) is not int or (metadata and (record.intent.method not in ("label", "clear")
                 or record.effect not in ("complete", "unknown") or record.intent.logical == 1
                 or (metadata != pair and not (record.effect == "unknown" and metadata == backup))
@@ -263,6 +271,10 @@ def _record(payload):
     if obj["kind"] == "intent":
         return _read_intent(value)
     if obj["kind"] == "preview":
+        if value.get("scratch") is not None:
+            item = value["scratch"]
+            value["scratch"] = ScratchScope(**dict(item, child=tuple(item["child"]),
+                                            regions=tuple(tuple(i) for i in item["regions"])))
         return Preview(**dict(value, required=tuple(value["required"]), health=Health(**value["health"])))
     if obj["kind"] == "review":
         decision = value["decision"]

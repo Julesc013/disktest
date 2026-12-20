@@ -7,6 +7,35 @@ from .model import Action, Content, Decision, Health
 _Interval = Tuple[int, int]
 
 
+def metadata_sizes(unit):
+    """Exact front and backup bytes in the one supported scratch profile."""
+    return 16384 + 2*unit, 16384 + unit
+
+
+@dataclass(frozen=True)
+class ScratchScope:
+    child: Tuple[int, int]
+    regions: Tuple[_Interval, _Interval]
+    limit: int
+
+    @classmethod
+    def for_image(cls, child, logical, capacity):
+        first, last = metadata_sizes(logical)
+        if (type(logical) is not int or logical not in (512, 4096) or type(capacity) is not int
+                or capacity % logical or capacity <= first + last or type(child) is not tuple
+                or len(child) != 2 or not all(type(n) is int and 0 <= n < 2**32 for n in child)):
+            raise ValueError("invalid metadata scope")
+        return cls(child, ((0, first), (capacity-last, capacity)), 2*(first+last))
+
+    def valid(self):
+        if (type(self.regions) is not tuple or len(self.regions) != 2 or type(self.limit) is not int
+                or any(type(span) is not tuple or len(span) != 2 or not all(type(k) is int for k in span)
+                       for span in self.regions)):
+            return False
+        unit = (self.regions[0][1]-16384)//2
+        return self == self.for_image(self.child, unit, self.regions[1][1])
+
+
 def partial_prefix(method, span, end):
     """Only a whole-write method can settle a known strict prefix."""
     return (method in ("zero", "pattern") and type(end) is int
@@ -130,11 +159,13 @@ class Preview:
     required: Tuple[str, ...]
     end_content: str
     build: str = "DiskTest 0.9 RC14 offline"
+    scratch: Optional[ScratchScope] = None
 
     @classmethod
-    def from_plan(cls, session, plan, health):
+    def from_plan(cls, session, plan, health, *, scratch=None):
         target = plan.target
         return cls(session, plan.scope_digest, plan.order.number, plan.order.brand, target.identity,
                    target.brand, target.media, plan.received_layout.value, health, plan.digest,
                    plan.order.long_step, plan.procedure.principal_bytes, plan.write_limit_blocks * target.logical,
-                   plan.retry_write_blocks * target.logical, plan.procedure.required, plan.procedure.end_content)
+                   plan.retry_write_blocks * target.logical, plan.procedure.required, plan.procedure.end_content,
+                   scratch=scratch)

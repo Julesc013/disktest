@@ -229,3 +229,23 @@ class ScratchFileTrial(TestCase):
                             file.write(127*512, b"EFI PART")
                         ui.answer("approve")
                 self.assertEqual(file.read(0, 512), bytes(512))
+
+    def test_equivalent_reopen_preserves_cost_and_a_new_trial_cannot_refill_it(self):
+        from ..controls import Command, ControlRequest
+        from ..policy import plan
+        with ready() as (s, scratch, worker, file, changes, live, root):
+            for op in "baseline label activity health read clear write flush compare wear verify post".split():
+                step(s, scratch, worker, op)
+            self.assertEqual(s.decision().grade, "PASS")
+            charged = s.journal.history.metadata_bytes
+            self.assertTrue(s.control(ControlRequest(s.control_revision, None, Command.REOPEN)))
+            changed = replace(s.plan.order, long_step="read")
+            another = plan(s.plan.target, changed, RULES,
+                           layout=LayoutObservation(s.plan.target, LayoutState.BLANK))
+            with self.assertRaises(PermissionError):
+                s.preview_reopen(another)
+            s.approve_reopen(s.preview_reopen())
+            step(s, scratch, worker, "post")
+            self.assertEqual(s.decision().grade, "PASS")
+            self.assertEqual(s.journal.history.metadata_bytes, charged)
+            self.assertEqual(changes, [True, False])

@@ -77,6 +77,11 @@ def lines(row, level, sequence, *, header=True):
         yield "Long step  %s  Principal transfer  %d bytes" % (row.long_step, row.principal_bytes)
         yield "Required  " + ", ".join(row.required)
         yield "Sample limit  %d bytes  Retry limit  %d bytes" % (row.sample_limit, row.retry_limit)
+        if row.scratch is not None:
+            yield "Scratch metadata  %d bytes for creation and removal" % row.scratch.limit
+            yield "Reserved child  %d:%d" % row.scratch.child
+            for region in row.scratch.regions:
+                yield "Metadata bytes  [%d, %d)" % region
         yield "Final content  %s  Layout  blank" % row.end_content
         yield "Policy  %s  Approval required" % row.policy
     elif type(row) is Review:

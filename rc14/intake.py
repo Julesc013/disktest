@@ -56,7 +56,8 @@ class Intake:
         if self.journal is not None and self.binding is not None:
             self.binding.check(self.target)
             self.journal.check_ready(self.preview_witness)
-            header = Preview.from_plan(self.session_id, proposed, self.initial)
+            scratch = self.binding.prepare_layout(proposed)
+            header = Preview.from_plan(self.session_id, proposed, self.initial, scratch=scratch)
             self.preview_witness = self.journal.preview(header)
             if self.output is not None:
                 self.output.emit(header, self.preview_witness.sequence)

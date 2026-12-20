@@ -87,9 +87,9 @@ class Qualification(unittest.TestCase):
         b.admit()
         b.inject("post", Report(HDD, "ok", replace(GOOD, media_errors=1)))
         b.expect("baseline write flush compare zero flush verify post wait")
-        self.assertEqual(b.session.decision().grade, "FAIL")
+        self.assertIsNone(b.session.decision().grade)
         b.expect("post wait")
-        self.assertIn("media-growth", b.session.decision().failures)
+        self.assertIn("media-growth", b.session.decision().missing)
 
     def test_q3_thresholds_and_absent_wear(self):
         for life, spare, grade in ((20, 10, "PASS"), (0, 10, "FAIL"), (20, 9, "FAIL"),

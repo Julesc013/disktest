@@ -14,16 +14,8 @@ from .bench import GOOD, HDD, ORDER, RULES, Report
 from .test_control_traces import CASES, ObservableActor, bounds, compare
 
 
-def replay_external(name, actor, *differences):
-    """Check the literal external trace except for explicitly recorded open differences."""
-    observed = actor.trace(event for event, _, _ in CASES[name])
-    if not differences or observed == CASES[name]:
-        compare(name, observed)
-    else:
-        substitutions = {row[0]: row for row in differences}
-        expected = tuple(substitutions.get(row[0], row) for row in CASES[name])
-        if observed != expected:
-            raise AssertionError((name, expected, observed))
+def replay_external(name, actor):
+    compare(name, actor.trace(event for event, _, _ in CASES[name]))
 
 
 class OperatorActor(ObservableActor):
@@ -168,8 +160,13 @@ def finish_idle(bench):
 
 
 def failed_review(bench):
-    bench.inject("compare", "mismatch")
-    bench.expect("baseline write flush compare")
+    from .test_control_traces import pair
+    bench.expect("baseline")
+    session = bench.session
+    ticket = session.launch(session.choose(0), HDD, 0)
+    session.observe_failure(ticket, *pair(session), 0)
+    session.settle(ticket, bench.perform(ticket.action), 0)
+    bench.expect("flush compare")
 
 
 def read_review(bench):

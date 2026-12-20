@@ -34,16 +34,16 @@ class Progress(unittest.TestCase):
         b.admit(replace(ORDER, scratch=True))
         b.inject("health", Report(SSD, "unsupported", replace(GOOD, media_errors=5)))
         b.expect("baseline label activity health health read")
-        self.assertIn("media-growth", b.session.decision().failures)
+        self.assertIn("media-growth", b.session.decision().missing)
 
     def test_hdd_failed_comparison_still_gets_whole_zero_and_post(self):
         b = Bench()
         b.admit()
         b.inject("compare", "mismatch")
         b.expect("baseline write flush compare")
-        self.assertEqual(b.session.decision().grade, "FAIL")
+        self.assertIsNone(b.session.decision().grade)
         b.expect("zero flush verify post wait")
-        self.assertIn("comparison", b.session.decision().failures)
+        self.assertIn("comparison", b.session.decision().missing)
         self.assertIn("functional sample", b.session.decision().missing)
         self.assertEqual(b.spans("zero"), [(0, 32)])
 

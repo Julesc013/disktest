@@ -64,9 +64,9 @@ class FourJourneys(unittest.TestCase):
         b = counter_case()
         b.inject("health", Report(SSD, "ok", replace(COUNTER, media_errors=1)))
         b.expect(LABEL)
-        self.assertEqual(b.session.decision().grade, "FAIL")
+        self.assertIsNone(b.session.decision().grade)
         b.expect(SSD_IO + " verify post wait")
-        self.assertIn("media-growth", b.session.decision().failures)
+        self.assertIn("media-growth", b.session.decision().missing)
         self.assertFalse(b.discarded)
 
     def test_A02_path_uncertain_does_other_work_without_discard(self):
@@ -106,7 +106,7 @@ class FourJourneys(unittest.TestCase):
         disk = replace(HDD, blocks=TOTAL)
         b = Bench(disk)
         hole = (1_000_000, 1_000_008)
-        b.inject("zero", Report(disk, "fault", hole=hole))
+        b.inject("zero", Report(disk, "fault", hole=hole, unsubmitted="simulated-cut"))
         b.inject("flush", "ok", "busy")
         b.admit()
         b.expect(HDD_START + " zero zero zero flush wait")

@@ -65,7 +65,7 @@ class Replay:
         elif stimulus == "approved-local-window":
             self.complete()
         elif stimulus == "settled-prefix":
-            self.complete(Report(b.target, "fault", hole=(LEFT, RIGHT)))
+            self.complete(Report(b.target, "fault", hole=(LEFT, RIGHT), unsubmitted="prefix-only"))
         elif stimulus == "flush-unknown":
             self.complete("unknown")
         elif stimulus == "progress-only":

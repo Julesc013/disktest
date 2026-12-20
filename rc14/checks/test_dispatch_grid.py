@@ -76,11 +76,11 @@ class DispatchGrid(unittest.TestCase):
                     self.assertIsNone(b.session.decision().grade)
                     b.inject("post", Report(target, "ok", replace(GOOD, media_errors=1)))
                     for _ in range(48):
-                        if b.session.decision().grade == "FAIL":
+                        if "media-growth" in b.session.decision().missing:
                             break
                         self.assertIsNone(b.session.decision().grade)
                         b.step()
-                    self.assertIn("media-growth", b.session.decision().failures)
+                    self.assertIn("media-growth", b.session.decision().missing)
                     for op in MUTATE:
                         # During setup-health or wear backoff an independent
                         # adverse post can pre-empt the elective discard.

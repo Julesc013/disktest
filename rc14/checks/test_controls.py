@@ -149,8 +149,8 @@ class Controls(unittest.TestCase):
     def test_confirmed_failure_survives_end_and_clean_health(self):
         b = Bench()
         b.admit()
-        b.inject("compare", "mismatch")
-        b.expect(HDD_START)
+        from .test_additional_control_traces import failed_review
+        failed_review(b)
         self.assertEqual(b.session.decision().grade, "FAIL")
         self.control(b.session, "end")
         b.expect("verify post review")

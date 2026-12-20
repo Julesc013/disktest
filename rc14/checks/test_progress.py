@@ -73,7 +73,8 @@ class Progress(unittest.TestCase):
 
     def test_adjacent_zero_end_to_end(self):
         b = Bench(HDD)
-        b.inject("zero", Report(HDD, "fault", hole=(4, 5)), Report(HDD, "fault", hole=(5, 6)))
+        b.inject("zero", Report(HDD, "fault", hole=(4, 5), unsubmitted="cut-1"),
+                 Report(HDD, "fault", hole=(5, 6), unsubmitted="cut-2"))
         b.admit()
         for _ in range(24):
             if b.step() == "review":

@@ -120,6 +120,8 @@ class Report:
     # Synchronous fixtures sample inside the settling ticket. Buffered
     # providers identify the ticket on which acquisition actually began.
     captured_for: Optional["Ticket"] = None
+    # Non-empty only for a provider-confirmed unsubmitted residue.
+    unsubmitted: Optional[str] = None
 
 
 @dataclass(frozen=True)

@@ -134,6 +134,7 @@ def assess_remap(incident, observations, *, rule=RecoveryRule()):
     compared = False
     delayed_checks = 0
     intervening = False
+    pending_after_reference = False
 
     def deferred(reason, *needed):
         return RecoveryAssessment("unresolved", reason, tuple(ids), needed)
@@ -163,6 +164,8 @@ def assess_remap(incident, observations, *, rule=RecoveryRule()):
             if trend_anchor and (item.remapped > trend_anchor.remapped
                                  or item.uncorrected > trend_anchor.uncorrected):
                 return reject("post-repair-media-growth")
+            if trend_anchor and item.pending:
+                pending_after_reference = True
             if compared and item.pending == 0 and item.remapped == baseline.remapped + 1:
                 if reference is None:
                     reference = item
@@ -216,6 +219,8 @@ def assess_remap(incident, observations, *, rule=RecoveryRule()):
                 delayed_checks += 1
 
     missing = []
+    if pending_after_reference:
+        missing.append("new pending interval requires independent adjudication")
     if repair is None:
         missing.append("settled authorised repair")
     if not compared:
@@ -231,3 +236,26 @@ def assess_remap(incident, observations, *, rule=RecoveryRule()):
     if missing:
         return deferred("insufficient-recovery", *missing)
     return RecoveryAssessment("recovered", "stable-single-remap", tuple(ids))
+
+
+def repeated_failure(before, after, target, scope, now):
+    """Two distinct, already attributed native faults on the same current LBA."""
+    if type(before) is not SurfaceEvidence or type(after) is not SurfaceEvidence:
+        return False
+    a, b = before.capture, after.capture
+    return (type(a) is Capture and _capture_valid(a, a) and _capture_valid(b, a)
+            and a.session == scope and target.matches(a.target)
+            and a.sequence < b.sequence and a.raw_id != b.raw_id
+            and a.ended <= b.started and b.ended <= now
+            and before.operation == after.operation == "medium-fault"
+            and _span(before.span, target.blocks) and _span(after.span, target.blocks)
+            and before.span == after.span and before.span[1] == before.span[0] + 1
+            and _text(before.generation) and before.generation == after.generation)
+
+
+def evaluate(missing, rejections):
+    """Grade only established findings. Unresolved evidence remains explicit."""
+    from .model import Decision
+    gaps = tuple(dict.fromkeys(missing))
+    reasons = tuple(rejections)
+    return Decision("FAIL" if reasons else None if gaps else "PASS", gaps, reasons)

@@ -4,8 +4,9 @@ from dataclasses import dataclass, replace
 import hashlib
 from typing import Optional
 
+from .assessment import assess_remap, evaluate, repeated_failure, RemapIncident
 from .controls import Actor, Command, ControlRequest, ControlStatus, Effect, EffectReceipt, ReopenPreview
-from .model import Action, Decision, Health, Report, SelfTestOutcome, SelfTestReceipt
+from .model import Action, Health, Report, SelfTestOutcome, SelfTestReceipt
 from .surface import Surface
 from .records import Intent, Resolution, Settlement
 from .scheduling import deferred
@@ -69,6 +70,8 @@ class Session:
         self.effect_conflict = None
         self.return_preview = None
         self.active = None
+        self.attribution = {}
+        self.incidents = {}
         self.clock = 0
         self.sequence = 0
         self.attempts = Counter()
@@ -106,9 +109,58 @@ class Session:
         self.approved = True
         self.control_revision += 1
 
+    @property
+    def evidence_scope(self):
+        if not self.session_id:
+            raise PermissionError("attributed evidence needs a session identity")
+        return self.session_id + ":" + self.plan.scope_digest
+
+    def observe_failure(self, ticket, before, after, now):
+        self._check_ticket(ticket)
+        self._check_time(now)
+        if not repeated_failure(before, after, self.plan.target, self.evidence_scope, now):
+            raise ValueError("need independent current same-scope medium failures")
+        self.clock = now
+        self.attribution.setdefault("recurrent-medium-fault", (before, after))
+        self.failures.setdefault("recurrent-medium-fault", ticket.sequence)
+        self._invalidate_post()
+        self.control_revision += 1
+
+    def observe_remap(self, incident, observations, now):
+        self._check_time(now)
+        if (type(incident) is not RemapIncident or not self.approved or self.lost
+                or not self.plan.target.matches(incident.before.capture.target)
+                or incident.before.capture.session != self.evidence_scope):
+            raise ValueError("unbound remap evidence")
+        series = tuple(observations)
+        key = incident.initial.capture.raw_id
+        old = self.incidents.get(key)
+        if old and (old[0] != incident or series[:len(old[1])] != old[1]):
+            raise ValueError("earlier incident observations cannot be replaced")
+        if any(item.capture.ended > now for item in (incident.initial,) + series):
+            raise ValueError("future observation")
+        result = assess_remap(incident, series)
+        self.incidents[key] = incident, series, result
+        self.clock = now
+        self._invalidate_post()
+        if result.disposition == "rejected":
+            self.failures.setdefault(result.reason, self.sequence)
+        self.control_revision += 1
+        return result
+
     def control_status(self):
+        inspection = draining = None
+        if self.lost and self.returned and not self.actor_settled and self.effect_ticket:
+            draining = self.effect_ticket.sequence
+        if self.stop and self.possible and not self.active:
+            inspection = "review-no-grade" if not self.failures else "review-fail"
+        elif self.panel_open and self.probe and "persistence" in self.decision().missing:
+            inspection = "review-uncertain-persistence"
+        elif self.failures:
+            inspection = "show-fail" if self.active else "review-fail"
         return ControlStatus(self.control_revision, self.active.sequence if self.active else None,
-                             self.actor, self.actor_revision, self.panel_open, self.stop is not None)
+                             self.actor, self.actor_revision, self.panel_open, self.stop is not None,
+                             inspection, draining)
 
     def control(self, request):
         view = self.control_status()
@@ -295,6 +347,9 @@ class Session:
 
     def _missing(self):
         yield from self.concerns
+        for key, (_, _, result) in self.incidents.items():
+            if result.disposition == "unresolved":
+                yield "remap " + key
         if self.effect_conflict:
             yield "contradictory effect"
         if self.journal_failed:
@@ -317,7 +372,7 @@ class Session:
             yield "scratch layout"
         if self.plan.order.scratch and "health" not in self.proofs:
             yield "setup health"
-        if "comparison" in self.failures:
+        if "comparison" in self.concerns:
             yield "functional sample"
         yield from self.surface.missing()
         if self.plan.requires_self_test and EXTENDED_SELF_TEST not in self.proofs:
@@ -332,9 +387,7 @@ class Session:
             yield "final health"
 
     def decision(self):
-        missing = tuple(self._missing())
-        grade = "FAIL" if self.failures else None if missing else "PASS"
-        return Decision(grade, missing, tuple(self.failures))
+        return evaluate(self._missing(), self.failures)
 
     def _work(self):
         done, media = self.proofs, self.surface
@@ -445,6 +498,7 @@ class Session:
         if (self.plan.order.discard and "discard" not in done and "wear" in done
                 and (not self.plan.requires_self_test or EXTENDED_SELF_TEST in done)
                 and not self.failures and not self.concerns and not self.unresolved_path
+                and all(row[2].disposition == "recovered" for row in self.incidents.values())
                 and (not self.plan.order.scratch or "health" in done)):
             yield Action("discard", "approved final discard", media.whole)
             return
@@ -885,7 +939,7 @@ class Session:
                 return False
             self.baseline = reading
         if valid_medium and reading.media_errors > self.baseline.media_errors:
-            self.failures.setdefault("media-growth", self.sequence)
+            self._retain("media-growth", reading, self.baseline)
         before = self.counter_change[1] if self.counter_change else self.baseline.non_medium
         if valid_other and reading.non_medium != before:
             self.counter_change = before, reading.non_medium
@@ -951,7 +1005,8 @@ class Session:
             elif receipt.outcome is SelfTestOutcome.MEDIA_FAILURE:
                 self.failures.setdefault(method, ticket.sequence)
             return
-        if method in HEALTH and report.captured_for is not None and report.captured_for is not ticket:
+        if method in HEALTH and ((report.captured_for is not None and report.captured_for is not ticket)
+                                 or (method == "post" and ticket.sequence <= self.final_after)):
             self._invalidate_post()
             self._defer(action, now)
             return
@@ -980,7 +1035,7 @@ class Session:
             self.probe = Action("localise", "verify the reported fault extent", report.hole)
             report = replace(report, result="fault")
         if report.result == "mismatch" and method in ("compare", "readback", "stability"):
-            self.failures.setdefault("comparison", self.sequence)
+            self._retain("comparison", report)
             if method == "compare" and self.plan.surface == "zero":
                 # The settled failed sample remains adverse. Allow the approved
                 # whole zero to run instead of re-reading the same bytes forever.
@@ -988,6 +1043,9 @@ class Session:
                 return
         fault = (report.result == "fault" and method == self.plan.surface
                  and self._valid_hole(action, report.hole))
+        if (fault and method in ("zero", "pattern") and self.stop is None
+                and not (type(report.unsubmitted) is str and report.unsubmitted.strip())):
+            self._retain("unattributed-write", report)
         if action.method == "write" and report.result != "busy":
             self.surface.invalidate_sample(action.span)
         if self._absent(action, report):

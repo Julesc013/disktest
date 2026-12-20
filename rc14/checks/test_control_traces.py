@@ -4,6 +4,7 @@ from pathlib import Path
 from runpy import run_path
 import unittest
 
+from ..assessment import Capture, SurfaceEvidence
 from ..controls import Actor, Command, ControlRequest, Effect, EffectReceipt
 from ..policy import plan
 from .bench import Bench, GOOD, HDD, ORDER, RULES, Report
@@ -16,6 +17,13 @@ CASES, compare = REFERENCE["CASES"], REFERENCE["compare"]
 
 def bounds(span):
     return "%d:%d" % span
+
+
+def pair(s):
+    def capture(seq):
+        observed = Capture(HDD, s.evidence_scope, seq, "sensor-%d" % seq, 0, 0)
+        return SurfaceEvidence(observed, "medium-fault", (4, 5), "same-command")
+    return capture(1), capture(2)
 
 
 class ObservableActor:
@@ -62,6 +70,23 @@ class ObservableActor:
             self.principal = self.dispatch()
             assert s.approved and s.actor is Actor.RUNNING
             return self.worker_label("running-ticket")
+        if event == "attributed-nonrecoverable-fault":
+            s.observe_failure(self.principal, *pair(s), self.now)
+            assert s.active is self.principal and s.decision().grade == "FAIL"
+            return s.control_status().inspection
+        if event == "actor-settled" and s.active is self.principal:
+            # The separate worker positively reports no target submission.
+            s.settle(self.principal, Report(HDD, "busy"), self.now)
+            assert s.active is None and s.decision().grade == "FAIL"
+            assert s.gaps() == ((0, 32),) and not b.spans("discard")
+            return "preserve-diagnostic-evidence"
+        if event == "later-healthy-summary":
+            for expected in ("verify", "post"):
+                ticket = self.dispatch()
+                assert ticket.action.method == expected
+                s.settle(ticket, b.perform(ticket.action), self.now)
+            assert s.choose(self.now).method == "review" and s.decision().grade == "FAIL"
+            return s.control_status().inspection
         if event == "interrupt":
             prior = s.control_status()
             self.request(Command.INTERRUPT)
@@ -122,8 +147,8 @@ class ObservableActor:
         if event == "interrupted":
             self.request(Command.INTERRUPT)
             assert "persistence" in s.decision().missing and s.decision().grade is None
-            return {"review": "review-uncertain-persistence",
-                    "probe": "reconcile-barrier"}[s.choose(self.now).method]
+            assert s.choose(self.now).method == "probe"
+            return s.control_status().inspection
         if event == "old-actor-exit":
             s.settle(self.principal, Report(HDD, "unknown"), self.now)
             action = s.choose(self.now)
@@ -133,8 +158,8 @@ class ObservableActor:
             assert not s.resolve_effect(EffectReceipt(self.principal, HDD, True, Effect.UNKNOWN,
                                                       "worker exit without a known write result"))
             assert s.decision().grade is None and "uncertain effect" in s.decision().missing
-            return {"review": "review-no-grade",
-                    "reconcile": "still-reconciling-no-grade"}[s.choose(self.now).method]
+            assert s.choose(self.now).method == "reconcile"
+            return s.control_status().inspection
         if event == "old-instance-gone":
             s.settle(self.principal, Report(None, "lost"), self.now)
             assert not s.approved and s.possible == self.principal.action.span and s.returned is None
@@ -150,10 +175,10 @@ class ObservableActor:
             self.identify(self.returning)
             assert s.returned == self.returning and not s.actor_settled and not s.approved
             self.assert_return_preview_refused()
-            if s.actor is Actor.DRAINING:
-                return self.worker_label(s.actor.value)
             assert s.possible and s.choose(self.now).method == "reconcile"
-            return "reconcile-with-actor-unsettled"
+            owner = s.control_status().draining_ticket
+            assert owner == self.principal.sequence
+            return "draining-%d" % (owner - self.principal.sequence + 1)
         if event == "actor-settled":
             s.observe_return(self.returning, actor_settled=True)
             assert s.actor_settled and s.possible and not s.approved
@@ -211,24 +236,6 @@ class ControlTraces(unittest.TestCase):
         for name in ("pause", "slow-path"):
             with self.subTest(name=name):
                 self.replay(name)
-
-    def test_unsettled_and_return_traces_name_exact_response_differences(self):
-        differences = {
-            "end-uncertain": {"insufficient-evidence": "still-reconciling-no-grade"},
-            "late": {"interrupted": "reconcile-barrier"},
-            "replaced": {"original-returns-actor-active": "reconcile-with-actor-unsettled"},
-        }
-        for name, responses in differences.items():
-            with self.subTest(name=name):
-                trace = ObservableActor().trace(event for event, _, _ in CASES[name])
-                self.assertEqual(len(CASES[name]), len(trace))
-                for (event, response, effect), (stimulus, actual, actual_effect) in zip(CASES[name], trace):
-                    self.assertEqual((stimulus, actual_effect), (event, effect))
-                    # The offline model may keep reconciling instead of opening a
-                    # review panel. Verify the unresolved evidence and authority in
-                    # the stimulus driver. A full match remains an acceptable result.
-                    self.assertIn(actual, (response, responses.get(event)),
-                                  "unexplained response difference for " + event)
 
     @staticmethod
     def replay(name):

@@ -96,7 +96,8 @@ class FileTrace:
             else:
                 self.test.assertEqual((method, span), ("zero", WHOLE))
                 self.write(method, (span[0], prefix_fault))
-                report = Report(self.target, "fault", hole=(prefix_fault, prefix_fault + 1))
+                report = Report(self.target, "fault", hole=(prefix_fault, prefix_fault + 1),
+                                unsubmitted="file-prefix-only")
         elif method == "flush":
             self.test.assertTrue(set(range(*span)) <= self.synced)
         elif method in ("compare", "stability"):
@@ -174,6 +175,6 @@ class DisposableSessions(TestCase):
                 os.fsync(independent.fileno())
             self.assertFalse(matches_pattern(trace.read(WHOLE), *WHOLE))
             self.assertEqual(trace.step(), "readback")
-            self.assertEqual(trace.session.decision().grade, "FAIL")
-            self.assertIn("comparison", trace.session.decision().failures)
+            self.assertIsNone(trace.session.decision().grade)
+            self.assertIn("comparison", trace.session.decision().missing)
             self.assertEqual(trace.principal_writes, [WHOLE])

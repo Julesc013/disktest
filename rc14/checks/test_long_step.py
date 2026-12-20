@@ -44,7 +44,7 @@ class LongStep(unittest.TestCase):
         self.assertIn("readback", b.session.decision().missing)
         b.stable[2], b.stable[3] = b.stable[3], b.stable[2]
         b.expect("readback")
-        self.assertIn("comparison", b.session.decision().failures)
+        self.assertIn("comparison", b.session.decision().missing)
         self.assertEqual(b.spans("pattern"), [(0, 32)])
 
     def test_override_cannot_erase_required_readback_or_exceed_limits(self):

@@ -41,6 +41,8 @@ class ControlStatus:
     actor_revision: int
     panel_open: bool
     ending: bool
+    inspection: Optional[str] = None
+    draining_ticket: Optional[int] = None
 
 
 @dataclass(frozen=True)

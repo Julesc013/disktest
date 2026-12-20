@@ -54,7 +54,7 @@ class Bench:
             self.events.append("STOP")
             return
         self.events.append("preview")
-        self.session = Session(self.plan)
+        self.session = Session(self.plan, session_id="bench")
         self.events.append("approve")
         self.session.approve(self.plan)
         self.allow = order.allow_writes

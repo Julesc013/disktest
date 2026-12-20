@@ -4,15 +4,8 @@ from unittest import TestCase
 
 from .bench import Bench, GOOD, HDD, Report
 from .test_assessment import INCIDENT, GOOD as RECOVERED, counts
-from .test_control_traces import ObservableActor, CASES, compare
-from ..assessment import assess_remap, Capture, SurfaceEvidence
-
-
-def pair(s):
-    def capture(seq):
-        observed = Capture(HDD, s.evidence_scope, seq, "sensor-%d" % seq, 0, 0)
-        return SurfaceEvidence(observed, "medium-fault", (4, 5), "same-command")
-    return capture(1), capture(2)
+from .test_control_traces import ObservableActor, CASES, compare, pair
+from ..assessment import assess_remap
 
 
 class Attribution(TestCase):
@@ -62,3 +55,29 @@ class Attribution(TestCase):
             with self.subTest(name=name):
                 observed = ObservableActor().trace(e for e, _, _ in CASES[name])
                 compare(name, observed)
+
+    def test_live_incident_blocks_then_recovers_then_reopens_on_recurrence(self):
+        from .test_assessment import surface
+        b = Bench()
+        b.admit()
+        b.expect("baseline write flush compare zero flush verify")
+        s = b.session
+        def bound(item):
+            return replace(item, capture=replace(item.capture, session=s.evidence_scope))
+        incident = replace(INCIDENT, before=bound(INCIDENT.before), initial=bound(INCIDENT.initial))
+        evidence = tuple(map(bound, RECOVERED))
+        active = s.launch(s.choose(0), HDD, 0)
+        self.assertEqual(s.observe_remap(incident, evidence[:3], 12).disposition, "unresolved")
+        s.settle(active, Report(HDD, "ok", GOOD), 12)
+        self.assertIn("final health", s.decision().missing)
+        self.assertIsNone(s.decision().grade)
+        with self.assertRaises(ValueError):
+            s.observe_remap(incident, evidence[1:], 7212)
+        self.assertEqual(s.observe_remap(incident, evidence, 7212).disposition, "recovered")
+        b.now = 7212
+        b.expect("post review")
+        self.assertEqual(s.decision().grade, "PASS")
+        relapse = evidence + (bound(surface(11, 8000, "medium-fault")),)
+        self.assertEqual(s.observe_remap(incident, relapse, 8000).disposition, "rejected")
+        self.assertEqual(s.decision().grade, "FAIL")
+        self.assertIn("final health", s.decision().missing)

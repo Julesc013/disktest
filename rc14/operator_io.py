@@ -310,9 +310,12 @@ def verify_saved_report(directory, source, *, incomplete=False):
             raise ValueError("journal does not match a settled prefix")
         last = state.history.review
         if incomplete:
-            if (last.method != "custody" or last.result != "lost" or last.decision.grade is not None
-                    or "custody" not in last.decision.missing):
-                raise ValueError("expected ungraded custody loss")
+            from .procedure import HEALTH
+            custody = (last.method == "custody" and last.result == "lost" and "custody" in last.decision.missing)
+            counters = (last.method in HEALTH and last.result == "unknown"
+                        and "native-warning" in last.decision.missing)
+            if last.decision.grade is not None or not (custody or counters):
+                raise ValueError("expected ungraded custody loss or incomparable measurements")
         elif last.method != "exit":
             raise ValueError("journal does not match one closed session")
 

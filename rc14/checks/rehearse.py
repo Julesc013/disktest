@@ -240,8 +240,9 @@ def run(ui, file, interactive, provider, *, recorder=None):
     def suspend(session):
         if recorder is not None:
             recorder.check()
-        if session.lost:
-            # No real bus exists here to rediscover a missing drive.
+        # A fixed fictional source cannot rediscover a lost drive or
+        # establish a new counter domain. Preserve the settled prefix.
+        if session.lost or "native-warning" in session.concerns:
             return True
         if (not interactive and session.stop is None and session._current_post()
                 and (session.concerns or session.failures)):
@@ -305,7 +306,8 @@ def exercise(scripted, report_to=None, *, fixture="hdd", short_test=False, tail_
         received = inspect(file, disk.logical)
         initial = trial.inspect()
         ui.answer(initial, layout=LayoutObservation(disk, received.state))
-        say("Initial health  no simulated media errors   Layout  " + received.kind)
+        say("Initial health  media errors %d   Non-medium events %d   Layout  %s" %
+            (initial.media_errors, initial.non_medium, received.kind))
         ui.answer(ORDER.number if scripted else ask_order(defaults.prefix))
         ui.answer(ORDER.brand if scripted else ask("Brand on Quality Order  "))
         if ui.preview.transfer:
@@ -360,8 +362,9 @@ def exercise(scripted, report_to=None, *, fixture="hdd", short_test=False, tail_
         state = replay(records, s.journal_witness, collect=False)
         if not state.verified or state.problem or state.history.review.decision != s.decision():
             raise RuntimeError("inconsistent private review")
-        if s.lost:
-            say("Drive identity lost. No grade. The session remains incomplete.")
+        if s.lost or "native-warning" in s.concerns:
+            reason = "Drive identity lost" if s.lost else "Health readings cannot be compared"
+            say(reason + ". No grade. The session remains incomplete.")
             if report_to is not None:
                 export_prefix(records, s.journal_witness, report_to, native=trial.recorder)
             return 3
@@ -403,7 +406,7 @@ if __name__ == "__main__":
                         help="Save private SAS command replies beside retained evidence")
     verification = parser.add_mutually_exclusive_group()
     verification.add_argument("--verify-incomplete", metavar="DIRECTORY",
-                              help="Check an ungraded custody-loss report on stdin without resuming work")
+                              help="Check an incomplete, ungraded report on stdin without resuming work")
     verification.add_argument("--verify-report", metavar="DIRECTORY",
                         help="Read a saved report on stdin and compare it with a closed journal only")
     parser.add_argument("--report", action="store_true", help="Emit only the witnessed plain-text report on stdout")

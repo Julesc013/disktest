@@ -143,12 +143,22 @@ class HealthStream:
             raise PermissionError("different SCSI logical unit")
         route = Route("sas", address, lun, epoch, first.identity.model, first.identity.revision)
         current = session._sas_acquisition
+        vector = None
         scope = session.evidence_scope
         if current is None or current.scope != scope:
+            # Keep each error page and its representation. A sum can
+            # conceal a drop on one page and a rise on another.
+            media = first.drive.target.media
+            spare = session.inspection.spare if media == "ssd" and session.inspection else None
+            health, valid, vector = disk_health(None, first.pages, media, spare)
+            if not valid or (session.inspection is not None and health != session.inspection):
+                raise PermissionError("SAS measurements differ from the reviewed intake")
             current = _Acquisition(scope, route, first, first.ended)
         elif current.first != first or current.route != route:
             raise PermissionError("cannot replace SAS intake within an approval")
         self.channel = Channel(session, route)
+        if session.scsi_counters is None:
+            session.scsi_counters = vector
         self.state = session._sas_acquisition = current
 
     def _check(self, ticket):

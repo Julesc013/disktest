@@ -1,4 +1,5 @@
 """A23/A28/A29. Exercise actual private allocation, rotation and refusal."""
+from dataclasses import replace
 from pathlib import Path
 import errno
 import os
@@ -8,6 +9,7 @@ from unittest.mock import patch
 
 from .. import evidence
 from .test_segments import dispatch
+from .test_evidence import INTENT
 
 
 class Reservation(TestCase):
@@ -18,7 +20,11 @@ class Reservation(TestCase):
                 path.mkdir(mode=0o700)
             with evidence.new_journal(dirs[0], limit=8192, segments=3, reserve=True) as store:
                 entries = list(dirs[0].iterdir())
-                self.assertEqual(len(entries), 3)
+                self.assertEqual(len(entries), 1)
+                self.assertEqual(len(store._future), 2)
+                for fd, _ in store._future.values():
+                    self.assertEqual(os.fstat(fd).st_nlink, 0)
+                    self.assertGreaterEqual(os.fstat(fd).st_blocks*512, 8192)
                 for path in entries:
                     self.assertEqual(path.stat().st_size, 0)
                     self.assertGreaterEqual(path.stat().st_blocks*512, 8192)
@@ -35,24 +41,42 @@ class Reservation(TestCase):
                 self.assertEqual(evidence.replay(dirs[0], tail).history, store.history)
             self.assertTrue(all(p.stat().st_size > 0 for p in dirs[0].iterdir()))
 
-    def test_lost_allocation_and_substitution_fail_before_intent(self):
-        for replace in (True, False):
-            with self.subTest(replace=replace), TemporaryDirectory() as base:
-                with evidence.new_journal(base, limit=8192, segments=2, reserve=True) as store:
-                    first = dispatch(store, 1)
-                    future, = [p for p in Path(base).iterdir() if p.name != evidence.EVIDENCE_NAME]
-                    if replace:
-                        future.rename(Path(base)/"moved")
-                        future.write_bytes(b"foreign")
+    def test_a_new_file_is_never_unlinked_at_rotation_or_release(self):
+        with TemporaryDirectory() as base:
+            foreign = Path(base)/".reserve-0001"
+            with evidence.new_journal(base, limit=8192, segments=3, reserve=True) as store:
+                self.assertFalse(foreign.exists())
+                foreign.write_bytes(b"sibling")
+                for n in range(1, 17):
+                    dispatch(store, n)
+            self.assertEqual(foreign.read_bytes(), b"sibling")
+
+    def test_reserved_prefix_and_future_are_checked_again_at_dispatch(self):
+        for loss in ("renamed", "rewritten", "future"):
+            with self.subTest(loss=loss), TemporaryDirectory() as base:
+                with evidence.new_journal(base, limit=8192, segments=3, reserve=True) as store:
+                    for n in range(1, 17):
+                        dispatch(store, n)
+                    prefix = Path(base)/evidence.EVIDENCE_NAME
+                    item = replace(INTENT, ticket=17)
+                    tail = store.intent(item)
+                    if loss == "renamed":
+                        prefix.rename(Path(base)/"moved")
+                        prefix.write_bytes(b"sibling")
+                    elif loss == "rewritten":
+                        with prefix.open("r+b") as f:
+                            f.write(b"different")
                     else:
-                        future.write_bytes(bytes(32))
-                    with self.assertRaises((OSError, ValueError)):
-                        store.check_capacity(3)
-                    with self.assertRaises((OSError, ValueError)):
-                        dispatch(store, 2)
-                    self.assertEqual(evidence.replay(base, first).history.last.ticket, 1)
-                if replace:
-                    self.assertEqual(future.read_bytes(), b"foreign")
+                        for fd, _ in store._future.values():
+                            os.ftruncate(fd, 128)
+                    with self.assertRaises(OSError):
+                        store.check_intent(item, tail)
+                    store.settlement(evidence.Settlement(item, "unknown"))
+                    self.assertTrue(store.history.unresolved)
+                    with self.assertRaises(OSError):
+                        store.require_reservation(base)
+                if loss == "renamed":
+                    self.assertEqual(prefix.read_bytes(), b"sibling")
 
     def test_no_caller_can_pass_an_unreserved_or_foreign_store_as_reserved(self):
         with TemporaryDirectory() as directory:

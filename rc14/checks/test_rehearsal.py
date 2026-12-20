@@ -67,3 +67,13 @@ class Rehearsal(TestCase):
                     pass
                 os.waitpid(pid, 0)
             os.close(master)
+
+    def test_scripted_session_survives_a_real_closed_pipe(self):
+        read, write = os.pipe()
+        os.close(read)
+        try:
+            result = subprocess.run([sys.executable, "-IB", str(SCRIPT), "--scripted", "verify"],
+                                    stdout=write, stderr=subprocess.PIPE, timeout=10)
+        finally:
+            os.close(write)
+        self.assertEqual((result.returncode, result.stderr), (0, b""))

@@ -120,3 +120,25 @@ class SolidOrder(TestCase):
                 export_prefix(root, s.journal_witness, text, native=order.recorder)
                 verify_saved_report(root, BytesIO(text.getvalue().encode()))
                 self.assertIn("Result  "+("PASS" if issue == "clean" else "No grade"), text.getvalue())
+
+    def test_exhaustion_trend_starts_with_the_inspected_bytes_once(self):
+        from .direct_fixture import reply
+        for baseline, later in ((50,50), (51,51), (49,49), (49,50)):
+            with self.subTest(baseline=baseline, later=later), trial(ssd=True, external=Gauge()) as row:
+                order, _, root, _, pages, *_ = row
+                ui = prepare(order, "auto")
+                s = order.start(ui, ui.preview)
+                prefix = pages["endurance"].payload[:-1]
+                pages["endurance"] = reply("endurance", prefix + bytes([baseline]))
+                self.assertEqual(step(order, s), "baseline")
+                pages["endurance"] = reply("endurance", prefix + bytes([later]))
+                for method in ("read", "read", "write", "flush", "compare", "wear", "verify", "post"):
+                    self.assertEqual(step(order, s), method)
+                if baseline < 50:
+                    self.assertIn("wear-regression", s.decision().missing)
+                    self.assertTrue(control(s, Command.END))
+                self.assertEqual(s.decision().grade, None if baseline < 50 else "PASS")
+                self.assertTrue(control(s, Command.EXIT))
+                body = StringIO()
+                export_prefix(root, s.journal_witness, body, native=order.recorder)
+                verify_saved_report(root, BytesIO(body.getvalue().encode()))

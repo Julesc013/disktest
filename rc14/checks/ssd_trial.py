@@ -6,7 +6,6 @@ from ..health_provider import Channel, Frame, Route
 from ..model import Report
 from ..sas_activity import Snapshot, activity
 from ..scratch import Reservation, ScratchFile
-from ..supervision import supervised_read
 from ..topology import Block, Edge
 from .test_sas_logs import page, parameter
 
@@ -35,13 +34,6 @@ class HpeSSD:
     def dispatch(self, worker, ticket, now):
         s = self.session
         method = ticket.action.method
-        if method == "read":
-            with supervised_read(s, ticket, self.storage) as job:
-                while not (job.settled or job.uncertain):
-                    job.poll(now, timeout=0.05)
-                if job.uncertain:
-                    raise RuntimeError("the disposable reader could not establish complete custody")
-            return
         point = Capture(s.plan.target, s.evidence_scope, ticket.sequence, "fixture-%d" % ticket.sequence, now, now)
         if method in ("label", "clear"):
             answer = self.scratch.execute(ticket)

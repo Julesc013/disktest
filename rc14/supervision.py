@@ -111,6 +111,7 @@ class Transfer:
         self.diagnostic_bytes = self.reaped = 0
         self.tail = self.status = b""
         self.started = self.settled = self.uncertain = False
+        self.refusal = "gate-lost"
         self.sources = {process.stdout, process.stderr}
         for stream in self.sources:
             os.set_blocking(stream.fileno(), False)
@@ -158,7 +159,7 @@ class Transfer:
             # The gate was never sent. The isolated supervisor has exited
             # without permission to fork its worker.
             self.settled = True
-            self.owner.complete_supervised_io(self.receiver, self.ticket, "gate-lost", now)
+            self.owner.complete_supervised_io(self.receiver, self.ticket, self.refusal, now)
             return
         if (status != 0 or len(self.status) != 3 or not self.leader_exited
                 or self.status[1] not in (1, 2) or self.status[2] not in (0, 1)):
@@ -191,7 +192,7 @@ def supervised_write(session, ticket, storage, *, hold=False, noise=0):
 @contextmanager
 def _supervised(session, ticket, storage, writing, hold, noise):
     """No path or caller payload. Only fixture controls can delay a descendant."""
-    from .disposable import _DisposableFile
+    from .disposable import BindingChanged, _DisposableFile
     from .file_provider import FileWorker
     from .model import Content
     session._check_ticket(ticket)
@@ -208,39 +209,50 @@ def _supervised(session, ticket, storage, writing, hold, noise):
             or type(hold) is not bool or type(noise) is not int or not 0 <= noise <= _MAX_DIAGNOSTICS):
         raise ValueError("invalid file trial window")
     with ExitStack() as stack:
-        source = folder = -1
-        digest = 0
-        content = arm = confirm = None
-        locks = tuple(descriptor for _, descriptor in session.binding.locks)
-        if writing:
-            payload = FileWorker(session, storage)._payload(ticket.action.method, start, stop-start)
-            if type(payload) is not bytes or len(payload) != length:
-                raise ValueError("incomplete payload")
-            content = Content(hashlib.sha256(payload).hexdigest(), "file-writer")
-            digest = int(content.actual, 16)
-            staged = stack.enter_context(TemporaryFile())
-            if staged.write(payload) != length:
-                raise OSError("short staging write")
-            staged.flush()
-            source = staged.fileno()
-            fd, folder, arm, confirm = stack.enter_context(storage._writer(offset, length))
-            locks += (folder, source)
-        else:
-            fd = stack.enter_context(storage.reader())
-        args = (fd, offset, length, int(hold), noise, folder, storage.capacity, source, digest)
-        command = [sys.executable, "-I", "-B", "-S", str(Path(__file__).resolve()), *map(str, args)]
         receiver = session.claim_supervised_io(ticket)
+        proc = None
         try:
+            source = folder = -1
+            digest = 0
+            content = arm = confirm = None
+            locks = tuple(descriptor for _, descriptor in session.binding.locks)
+            if writing:
+                payload = FileWorker(session, storage)._payload(ticket.action.method, start, stop-start)
+                if type(payload) is not bytes or len(payload) != length:
+                    raise ValueError("incomplete payload")
+                content = Content(hashlib.sha256(payload).hexdigest(), "file-writer")
+                digest = int(content.actual, 16)
+                staged = stack.enter_context(TemporaryFile())
+                if staged.write(payload) != length:
+                    raise OSError("short staging write")
+                staged.flush()
+                source = staged.fileno()
+                fd, folder, arm, confirm = stack.enter_context(storage._writer(offset, length))
+                locks += (folder, source)
+            else:
+                fd = stack.enter_context(storage.reader())
+            args = (fd, offset, length, int(hold), noise, folder, storage.capacity, source, digest)
+            command = [sys.executable, "-I", "-B", "-S", str(Path(__file__).resolve()), *map(str, args)]
             proc = subprocess.Popen(command, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
                                     stderr=subprocess.PIPE, bufsize=0, start_new_session=True,
                                     close_fds=True, pass_fds=(fd,) + locks)
-        except OSError:
-            session.complete_supervised_io(receiver, ticket, "not-started", session.clock)
+            job = Transfer(session, ticket, receiver, proc, hold, confirm, content)
+        except (BindingChanged, OSError, ValueError) as error:
+            # Even an unusable stream set belongs to the parent. No gate
+            # has been sent. Closing stdin makes the isolated helper exit.
+            if proc is not None:
+                proc.stdin.close()
+                proc.wait()
+                proc.stdout.close()
+                proc.stderr.close()
+            status = "gate-lost" if isinstance(error, BindingChanged) else "not-started"
+            session.complete_supervised_io(receiver, ticket, status, session.clock)
             raise
-        job = Transfer(session, ticket, receiver, proc, hold, confirm, content)
         try:
             session.binding.check(target)
             storage._check()
+            job.refusal = "not-started"
+            session.check_supervised_gate(receiver, ticket)
             # Set before attempting delivery. An interrupted write is not
             # affirmative evidence that the worker never started.
             if arm is not None:

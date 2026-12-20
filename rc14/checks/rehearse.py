@@ -23,6 +23,7 @@ from rc14.console import Display, panel
 from rc14.controls import Command, ControlRequest
 from rc14.disposable import disposable_file
 from rc14.file_provider import FileWorker
+from rc14.supervision import supervised_read, supervised_write
 from rc14.intake import Intake
 from rc14.layout import inspect
 from rc14.model import LayoutObservation
@@ -217,6 +218,14 @@ def run(ui, file, interactive, trial=None):
             if trial is None and action.method == s.plan.surface:
                 limit = min(4, action.span[1]-action.span[0])
             ticket = s.launch(action, s.plan.target, now, limit=limit)
+            if action.method in ("read", "write", "zero", "pattern"):
+                launch = supervised_read if action.method == "read" else supervised_write
+                with launch(s, ticket, file) as job:
+                    while not (job.settled or job.uncertain):
+                        job.poll(max(s.clock, int(monotonic()-start)), timeout=0.05)
+                    if job.uncertain:
+                        raise RuntimeError("the disposable helper could not establish complete custody")
+                continue
             if trial is not None:
                 trial.dispatch(worker, ticket, now)
                 continue

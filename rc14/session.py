@@ -1170,6 +1170,14 @@ class Session:
         self._receiver = object()
         return self._receiver
 
+    def check_supervised_gate(self, receiver, ticket):
+        """A ticket can be cancelled during helper setup, before any submission."""
+        self._check_ticket(ticket)
+        if (self._receiver is None or receiver is not self._receiver
+                or self.worker_sequence != ticket.sequence or self.actor is not Actor.RUNNING
+                or not self.approved or self.lost or self.journal_failed):
+            raise PermissionError("this worker no longer has permission to start")
+
     def complete_supervised_io(self, receiver, ticket, result, now, *, content=None):
         self._check_ticket(ticket)
         self._check_time(now)

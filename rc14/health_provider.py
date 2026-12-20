@@ -161,7 +161,7 @@ class Channel:
         object.__setattr__(self, "attributes", attributes)
         object.__setattr__(self, "namespaced", namespaced)
         object.__setattr__(self, "domain", domain)
-        session._bind_observations(self.scope, domain, route.unit)
+        session._bind_observations(self.scope, domain, route.unit, route.protocol)
 
     def receive(self, frame, *, now):
         s = self.session
@@ -180,7 +180,7 @@ class Channel:
         unknown = Report(target, "unknown", captured_for=ticket)
         if (type(frame) is not Frame or frame.ticket is not ticket or not _valid(frame.route)
                 or frame.route != self.route or s.evidence_scope != self.scope
-                or s._native_scope != (self.scope, self.domain, self.route.unit)
+                or s._native_scope != (self.scope, self.domain, self.route.unit, self.route.protocol)
                 or not _uint(frame.exit_status, 255)):
             return unknown
         at = frame.capture

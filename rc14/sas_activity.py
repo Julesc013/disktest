@@ -91,9 +91,8 @@ def activity(session, ticket, sample, *, lun, now):
     state = "unknown"
     if session._native_receipt is not None:
         raise PermissionError("settle the original activity observation first")
-    scope = session._native_scope
     if (_current(session, sample, lun, session.launched, now)
-            and (scope is None or (scope[0] == session.evidence_scope and scope[2] == lun))
+            and session._scsi_scope(lun)
             and session._accept_capture(sample.capture)):
         state = _state(sample, results(sample.log))
     report = Report(session.plan.target, state, captured_for=ticket)
@@ -111,7 +110,7 @@ class ExtendedRun:
         previous = results(before.log)
         if _state(before, previous) != "ok":
             raise PermissionError("earlier activity or history is unresolved")
-        if session._native_scope and session._native_scope[2] != lun:
+        if not session._scsi_scope(lun):
             raise PermissionError("diagnostic belongs to another unit")
         self.session, self.ticket, self._lun = session, ticket, lun
         self.older = previous[:19]

@@ -173,7 +173,6 @@ class Session:
             witness = self.journal.review(row)
             if row.decision.grade == "PASS":
                 self.journal.verify_final(witness)
-            self.journal_witness = witness
         except (OSError, TypeError, ValueError):
             self.journal_failed = True
             self.pending_review = row
@@ -187,6 +186,9 @@ class Session:
             except (OSError, ValueError):
                 self._lose(self.clock)
                 return
+        # Keep the prior prefix authoritative until custody also passes.
+        # If the superseding loss row fails, recovery starts before PASS.
+        self.journal_witness = witness
         if self.output is not None:
             self.output.emit(row, self.journal_witness.sequence)
 
@@ -1312,10 +1314,17 @@ class Session:
             witness.latest_ticket = self.sequence
             witness.count += 1
 
-    def _bind_observations(self, scope, domain, unit):
+    def _bind_observations(self, scope, domain, unit, protocol):
         # Rebuilding a decoder cannot silently replace a route mid-approval.
         if self._native_scope is None or self._native_scope[0] != scope:
-            self._native_scope = scope, domain, unit
+            self._native_scope = scope, domain, unit, protocol
+
+    def _scsi_scope(self, lun):
+        if self._native_scope is None:
+            return True
+        scope, _, unit, protocol = self._native_scope
+        return (scope == self.evidence_scope and unit == lun
+                and protocol in ("sas", "scsi", "fc"))
 
     def _accept_capture(self, point):
         """Capture identity survives a channel restart or policy amendment."""
@@ -1448,7 +1457,8 @@ class Session:
         if self.binding is not None:
             self.binding.check_report(ticket, report)
         if report.result != "lost":
-            if self._diagnostic is not None and report.self_test is not None:
+            if (report.self_test is not None and
+                    (self._diagnostic is not None or self._native_scope is not None)):
                 if (self._diagnostic_result is None or self._diagnostic_result[0] is not report
                         or now < self._diagnostic_result[1]):
                     raise PermissionError("need the owning diagnostic's current quiescence receipt")

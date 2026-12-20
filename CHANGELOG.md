@@ -4,6 +4,12 @@ Published release assets and validation receipts identify the exact delivered so
 
 ## DiskTest 0.9 RC14 · unreleased
 
+- The offline SAS trial now checks drive identity around each measurement, keeps separate error counters from intake and links the short and extended diagnostic histories. A changed attachment or incomparable reading leaves an ungraded record. Optional raw responses can be verified separately from operator text.
+
+- Fixed false completion for an unsubmitted range and insufficient evidence capacity after an order change. Large file transfers now stream through a bounded helper buffer. Ctrl+C remains available during review, revised approvals require fresh input and a lost recording is reported.
+
+- Added an ordinary-user rehearsal of managed upgrade, rollback, shell activation, parallel orders and removal. The launcher for physical testing has not switched to this engine.
+
 - The portable rehearsal locates the test policy and helper even when the ZIP loader has yet to set package metadata. A new terminal check holds half the foreground orders at Ctrl+C while their siblings finish.
 
 - An offline order checks evidence capacity before approval and rejects an unplanned reduction in transfer size before dispatch. Keep the private journal on request and compare an exported report with it after exit.

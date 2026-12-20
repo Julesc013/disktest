@@ -175,8 +175,8 @@ The [historical catalogue](../../../source/disktest/operation_catalog.py) is the
 
 | Original operation | New owner and retained requirement | Remaining difference |
 | --- | --- | --- |
-| Baseline | Health channel checks the route, current capture and counter history. | Native commands, per-model calibration and independent inspection identity remain open. |
-| Short | An explicit short test needs independent capability, a new short record and quiescence. | No implicit firmware start. Responses are injected. |
+| Baseline | The SAS channel retains separate non-medium, write, read and verify counters from intake, their widths and control fields. | Profile calibration and live attribution remain open. |
+| Short | An ordered short test needs positive command acceptance, a scoped active observation, matched completion and independent quiescence. | The fixture supplies acceptance, page bytes and quiescence. No firmware command is submitted to hardware. |
 | Prepare | Scratch provider writes paired GPT metadata in reserved regions and requires matching child geometry. | Kernel notification and child observation are simulated. |
 | Front | A funded sample requires write, persistence and independent comparison. | The trial uses one logical block. Workshop sample sizes are open. |
 | Filesystem | A separate 16 MiB private-image experiment checks creation and read-only verification. | No mounted or live scratch integration. Never infer filesystem success from successful GPT creation. |
@@ -185,7 +185,7 @@ The [historical catalogue](../../../source/disktest/operation_catalog.py) is the
 | Compare | A profile can require zero readback. Verify writes a known pattern and compares it independently. | Verify does not trigger an extra full zero. Device persistence remains unproved. |
 | Tail | A separately requested and funded last block uses a distinct marker. | No extra write by default. The two ends must be distinct. |
 | Read | SSD Auto uses one host read with actual sparse coverage. | Read alone grants no new write permission. A preservation restriction can stop qualification at intake. |
-| Long | An ordered extended test uses a separate proof and the same firmware owner as Short. | Its completion supplies no whole-read credit. |
+| Long | Short and extended tests share one owner and carry the earlier result into the next log. Full comparisons have separate write and readback coverage. | Firmware completion supplies no whole-read credit. |
 | Discard | Once-only, approved, supported and conditional on applicable claims. | Model only. A settled discard survives custody loss as history and cannot repeat. |
 | Post | Revalidate layout, latest health, complete acknowledged evidence and current target before showing PASS. | Real host durability, retention and route freshness still need qualification. |
 | Remove | Keep online by default. No implicit detach, reset, conversion or ownership clearing. | No detach provider. Any future explicit removal requires separate scope and tests. |
@@ -193,6 +193,16 @@ The [historical catalogue](../../../source/disktest/operation_catalog.py) is the
 The old registry's fixed settlement phases, fallback by string matching and command-only completion are excluded from the new engine. They still exist in the installed RC13 reference. The remaining switch must replace the entire launcher path in one change once the providers are ready. A concurrent install of both controllers would undermine the single-owner check.
 
 The Linux observer compares the selected block descriptor with its current path, sequence, size, logical unit and read-only state. It checks sysfs parent and holder relationships, each supplied mount namespace, swaps and the complete observed chain behind the evidence directory. See the [kernel block ABI](https://github.com/torvalds/linux/blob/master/Documentation/ABI/stable/sysfs-block), [mountinfo fields](https://man7.org/linux/man-pages/man5/proc_pid_mountinfo.5.html) and [block device queries](https://man7.org/linux/man-pages/man8/blockdev.8.html). An incomplete scope, unsupported backing or inconsistent second observation stops the trial. The observer cannot prove exclusive ownership. Its lease refuses an executing session.
+
+### SAS observation boundary
+
+An inspection holds an exclusively opened read-only block descriptor, pins the same open description and checks its existing advisory lock. Each request rechecks the selected SCSI class entry, logical unit, endpoint names and identities, storage topology, observed use and private evidence directory. Two tasks with one mount namespace may expose different views. An equal descriptor number in another task does not identify this owner. Absent facilities, hidden use, a change during observation or a contradictory identity invalidate the inspection. The owner cannot be promoted to a writer. The visible process list alone cannot establish complete host, cluster or controller exclusion.
+
+Only the fixed data-in queries in [the SAS transport](https://github.com/Julesc013/disktest/blob/dev/rc14/sas_wire.py) are implemented. Each complete health batch brackets its four error pages and, where applicable, endurance with two independent observations of identity and capacity. A diagnostic batch brackets the self-test log the same way. Reserve health collection against the active ticket before sending any query. Retain the original attachment and last monotonic acquisition end across decoder reconstruction. Consume only the corresponding receipt. Do not infer idle firmware from a log.
+
+Compare each error page with its counterpart before adding totals. A decrease in write errors cannot offset an increase in read errors. Preserve adverse information even from an unsuccessful command. Such a command cannot advance the reference counters or earn completion credit. The fixed offline fixture can stop with a witnessed ungraded prefix when it cannot rediscover a device or resolve a changed counter domain. Real rediscovery and renewed approval still need a host provider.
+
+A durable checkpoint is independent of the worker buffer. The supervised helper streams a prescribed range through bounded 1 MiB transfers. Accounting covers write and readback ranges separately and charges the final short range at its actual size. An unsubmitted suffix cannot supply full coverage. Recalculate remaining evidence costs on a revised order before accepting it. The modeled large-drive result measures control decisions and record counts only.
 
 ## Scheduling and control contracts
 

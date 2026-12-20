@@ -61,11 +61,33 @@ python3 -IB rc14/checks/rehearse.py --verify-report "$folder/record" < "$folder/
 
 The first command with `rehearse.py` checks the planned space before approval. An ineligible order creates no retained directory. The second reads the closed journal and compares the report without appending or authorising work. A swapped report or truncated stream must fail. Keep an independent copy if you need to detect replacement of both files. Agreement checks consistency only. Protect the retained directory and exported text after the trial.
 
+### Inspect the SAS responses and operator log
+
+The optional operator log and the private evidence have separate jobs. The operator log follows the selected detail level. The report checks each retained acquisition against the journal. Use a fresh directory. These commands use a private regular file and fictional drive replies.
+
+```sh
+umask 077
+trial=$(mktemp -d)
+mkdir "$trial/logs"
+python3 -IB rc14/checks/rehearse.py --scripted smart --short-test --report --record debug --log-directory "$trial/logs" --keep-evidence "$trial/record" --keep-native > "$trial/report.txt"
+python3 -IB rc14/checks/rehearse.py --verify-report "$trial/record" < "$trial/report.txt"
+```
+
+The `sas.jsonl` file contains command bytes, returned bodies, sense, transport status and timing. Each hex field is encoded in the order declared by [Reply](sas_wire.py). A separate digest in the report covers the file. Keep that report independently. Consistency checking cannot detect coordinated replacement of every copy. The trial caps each response group at 64 KiB and the entire file at 8 MiB. Those limits are experimental. A live site still needs to decide which bodies to keep, how much storage to reserve and when to dispose of them.
+
+If identity disappears or the fixed fixture cannot compare newly changed counters, the command exits with status 3 and a witnessed incomplete report. Use `--verify-incomplete` in place of `--verify-report` only for that case. Each verifier rejects the opposite state. Neither can resume work. A storage failure can prevent a complete report. Preserve the earlier evidence for investigation.
+
+For the guided interface, run `python3 -IB rc14/checks/rehearse.py` at a terminal. Ctrl+C opens the controls. Confirm a revised order after seeing its new preview. Pasted answers from an earlier prompt cannot approve the revision. Select `--display` and `--record` independently from `none`, `concise`, `normal`, `verbose` and `debug`. A persistent recording requires an existing private `--log-directory`. A silent screen requires scripted operation.
+
 ## Check the four delivery formats
 
 Run `python3 -IB rc14/checks/measure_delivery.py` from a clean checkout as an ordinary user with Git, zstd, venv and a local pip supporting `--python`. It stages the tracked offline modules, a temporary version and a fixture entry point. It builds the Python ZIP, portable pyz, wheel and source archive twice, compares bytes and runs each away from the build tree. Only a disposable environment receives the local wheel. No network installation is needed.
 
-Each format must complete HDD Verify and SSD Read and refuse an ineligible SSD Verify. This tests relocation, package data and helper execution. The published entry point, managed upgrade and rollback still require testing after cutover.
+Each format must complete HDD Verify and SSD Read and refuse an ineligible SSD Verify. The public entry point and release artifacts still require equivalent checks on the actual cutover revision.
+
+### Check a managed upgrade
+
+Run `python3 -IB rc14/checks/measure_install.py` from a clean checkout as an ordinary user with Git, Bash, Zsh and dash. It creates a temporary home, shell profiles and an installation prefix containing a space. The real installer observes the RC13 version, rejects a wrong archive digest, upgrades to the private trial, rolls back, upgrades again and verifies the active entry. The test removes the trial source and archive, exercises real shell forwarding, runs eight overlapping orders, checks their logs and reports, refuses a cross-session report and uninstalls twice. The test does not install the new engine for everyday use.
 
 ## Provider experiments
 

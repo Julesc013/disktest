@@ -6,7 +6,7 @@ Read [AGENTS.md](../../../AGENTS.md) and [the root queue](../../../TODO.md) on c
 
 ## Current checkpoint and next integration
 
-Start with [6da06169](https://github.com/Julesc013/disktest/commit/6da06169ed0abe4bbb65b770907b0f2863c3d456) or a newer verified input. Recheck the [original hosted failures](../../WORK_0.9.0.md#21-december-2026-aedt--portable-archive-and-timing-failures) on the actual 3.8 and 3.9 archive paths. Run `python3 -IB rc14/checks/measure_terminals.py` for independent foreground controls. The [comparison of fourteen responsibilities](ENGINE.md#what-happened-to-the-fourteen-inherited-operations) lists provider limits. Repeat `python3 -IB rc14/checks/measure_orders.py` for the mixed and all-admitted cases. Inspect the native ext4 test disposition separately. Never count a skip as a successful tool run.
+Start with [605a68c9](https://github.com/Julesc013/disktest/commit/605a68c9ea2bbd6114f496886cdcad9cdd8f4a19) or newer verified `dev`. Review the [SAS observation boundary](ENGINE.md#sas-observation-boundary) and [original operations](ENGINE.md#what-happened-to-the-fourteen-inherited-operations). The temporary installed command accepts fictional orders only. It leaves the public runtime and release inputs unchanged. The next provider must establish actual ownership and current device evidence through the same session, including all alternate paths, effective storage availability, activity, persistence and recovery. Keep uncalibrated profiles disabled. Inspect the native ext4 test disposition separately.
 
 Reproduce the [retained evidence and four-format trial](https://github.com/Julesc013/disktest/blob/dev/rc14/README.md#keep-and-verify-an-offline-record) in a clean checkout. Compare a fresh journal to its own report and to the report from a different session. The second check must fail. Test the capacity refusal before dispatch and the unchanged partial reading alongside each changed field. The [engineering record](../../WORK_0.9.0.md) separates these observations from actual installer behaviour. The Linux view only observes a supplied descriptor. The next provider must still prove exclusion, use and ownership at the last dispatch boundary and keep a changed or unresolved target out of service.
 
@@ -17,8 +17,8 @@ The recovered commits are integrated. The [engineering record](../../WORK_0.9.0.
 ```sh
 git status --short --branch
 git fetch origin 'refs/heads/dev:refs/remotes/origin/dev' 'refs/heads/work/rc14/*:refs/remotes/origin/work/rc14/*'
-git log --left-right --oneline origin/dev...origin/work/rc14/verified-effects
-git diff --stat origin/dev...origin/work/rc14/verified-effects
+git log --left-right --oneline origin/dev...origin/work/rc14/sas-owner
+git diff --stat origin/dev...origin/work/rc14/sas-owner
 python3 -IB -m unittest discover -s rc14/checks -t . -p 'test_file_workloads.py' -v
 ```
 
@@ -39,6 +39,10 @@ python3 -IB docs/0.9.0/rc14/cases/check_workers.py
 python3 -IB docs/0.9.0/rc14/cases/compare_journals.py
 python3 -IB rc14/checks/measure_sessions.py
 python3 -IB rc14/checks/measure_sessions.py --supervised
+python3 -IB rc14/checks/measure_orders.py
+python3 -IB rc14/checks/measure_terminals.py
+python3 -IB rc14/checks/measure_install.py
+python3 -IB rc14/checks/measure_delivery.py
 python3 -IB rc14/checks/rehearse.py --scripted verify
 python3 -IB rc14/checks/rehearse.py --scripted verify --report
 python3 -IB rc14/checks/rehearse.py --fixture hpe-ssd --scripted read --report

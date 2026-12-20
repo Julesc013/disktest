@@ -130,8 +130,10 @@ class Session:
         # Only the guarded path promises a settled decision transcript. The
         # in-memory examples and effect-store cut point tests stay independent.
         if (self.binding is None or self.active or self.possible or self.journal_failed
-                or self.effect_conflict or self.lost):
+                or self.effect_conflict):
             return
+        if self.lost:
+            method, result, span, health, counter = "custody", "lost", None, None, None
         row = Review(self.session_id, self.plan.scope_digest, self.approval_revision,
                      self.sequence, self.clock, method, result, span,
                      health if type(health) is Health else None,
@@ -703,6 +705,7 @@ class Session:
         self.possible = ticket.action.span or self.surface.whole
 
     def _lose(self, now, ticket=None):
+        self.clock = now
         self.reopening = False
         self.reopen_preview = None
         self.approved = False
@@ -722,6 +725,8 @@ class Session:
             self._mark_possible(ticket)
         self.control_revision += 1
         self._defer(Action("identify", "binding lost"), now)
+        if ticket is None and self.journal_intent is None:
+            self._review("custody")
 
     def observe_return(self, live, *, actor_settled, binding=None):
         if not self.returned or not self.returned.matches(live) or actor_settled is not True:
@@ -878,8 +883,9 @@ class Session:
         self._check_time(now)
         # A returned attachment can finish recording its witnessed outcome.
         # It never acquires the former approval by replacing storage.
-        if self.denied is not None:
-            # Dispatch never entered the worker. Rebinding is still mandatory.
+        custody_only = self.lost and self.pending_review is not None and self.pending_review.method == "custody"
+        if self.denied is not None or custody_only:
+            # Recording a refusal or loss of custody grants no authority.
             bound = self.plan.target
         elif self.lost:
             bound = self.returned if self.actor_settled and self.unsynced_resolution else None
@@ -889,27 +895,48 @@ class Session:
                 or self.closed or bound is None or not bound.matches(live)
                 or (self.active is not None and self.unsynced_receipt is None)):
             raise PermissionError("journal recovery requires the original live session and target")
-        if self.binding is not None and self.denied is None:
+        def check_binding():
+            if self.binding is None or self.denied is not None or custody_only:
+                return False
             if self.lost:
                 self._check_return(live)
-            else:
+                return False
+            try:
                 self.binding.check(live)
+            except (OSError, ValueError):
+                if self.unsynced_receipt is None and self.pending_review is None:
+                    raise
+                # Can only reduce to unknown settlement or custody loss.
+                return True
+            return False
+
+        changed = check_binding()
         if source is not None:
             if records is not None:
                 raise ValueError("choose one source for the acknowledged prefix")
             witness = replacement.restore_from(source, self.journal_witness)
         else:
             witness = replacement.restore_prefix(records, self.journal_witness)
+        changed = changed or check_binding()
         self.journal = replacement
         self.journal_witness = witness
         self.journal_failed = False
         self.control_revision += 1
         if self.pending_review is not None:
-            self._commit_review(self.pending_review)
+            if changed:
+                self._lose(now)
+            elif custody_only:
+                self.clock = now
+                self._review("custody")
+            else:
+                self._commit_review(self.pending_review)
         if self.denied is not None:
             self._record_denial()
         if self.unsynced_receipt is not None:
             ticket, report, observed_at = self.unsynced_receipt
+            if changed:
+                report = Report(None, "lost")
+                self.unsynced_receipt = ticket, report, observed_at
             self.settle(ticket, report, observed_at)
         if self.unsynced_resolution is not None:
             self.resolve_effect(self.unsynced_resolution)
@@ -988,6 +1015,17 @@ class Session:
         self._account(None, refund=True)
         self.journal_intent = self.denied = None
 
+    def _deny_dispatch(self, ticket, now):
+        # Both guards run before a worker can enter. This is positive
+        # non-submission even when the lease itself is no longer usable.
+        self.active = None
+        self.actor = Actor.IDLE
+        self._lose(now)
+        if self.journal_intent is not None:
+            self.sequence = ticket.sequence
+            self.denied = self.journal_intent
+            self._record_denial()
+
     def _check_dispatch(self, ticket, now):
         if self.binding is None or ticket.action.method == "identify":
             return
@@ -996,11 +1034,7 @@ class Session:
         try:
             self.binding.check(self.plan.target)
         except (OSError, ValueError) as exc:
-            self._lose(now)
-            if self.journal_intent is not None:
-                self.sequence = ticket.sequence
-                self.denied = self.journal_intent
-                self._record_denial()
+            self._deny_dispatch(ticket, now)
             raise PermissionError("dispatch binding is no longer valid") from exc
 
     def launch(self, action, live, now, *, limit=None):
@@ -1056,8 +1090,7 @@ class Session:
         try:
             self.binding.check(self.plan.target)
         except (ValueError, OSError) as exc:
-            self.settle(ticket, Report(self.plan.target, "busy"), self.clock)
-            self._lose(self.clock)
+            self._deny_dispatch(ticket, self.clock)
             raise PermissionError("scope changed before worker dispatch") from exc
 
     def progress(self, ticket, byte_count):

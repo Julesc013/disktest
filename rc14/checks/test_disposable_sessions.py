@@ -11,7 +11,7 @@ from struct import iter_unpack
 from unittest import TestCase
 
 from ..disposable import disposable_file
-from ..model import Report
+from ..model import Report, LayoutObservation, LayoutState
 from ..policy import plan
 from ..session import Session
 from .bench import GOOD, HDD, ORDER, RULES, SSD
@@ -37,7 +37,8 @@ class FileTrace:
         self.test = test
         self.storage = storage
         self.target = replace(SSD if method == "read" else HDD, blocks=BLOCKS)
-        self.plan = plan(self.target, replace(ORDER, long_step=method), RULES)
+        self.plan = plan(self.target, replace(ORDER, long_step=method), RULES,
+                         layout=LayoutObservation(self.target, LayoutState.BLANK))
         self.session = Session(self.plan)
         self.session.approve(self.plan)
         self.storage.write(0, SEED)

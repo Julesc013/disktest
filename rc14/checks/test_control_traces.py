@@ -167,7 +167,9 @@ class ObservableActor:
             assert s.choose(self.now).method == "approve" and not s.approved
             return "fresh-preview"
         if event == "renewed-approval":
-            preview = s.preview_return(plan(self.returning, ORDER, RULES))
+            from .test_decisions import profile
+            revised = profile("hdd", write_limit_blocks=2)
+            preview = s.preview_return(plan(self.returning, ORDER, revised))
             s.approve_return(preview, self.returning)
             ticket = self.dispatch(self.returning)
             assert ticket.action.method == "baseline"

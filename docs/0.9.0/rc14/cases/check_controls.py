@@ -2,6 +2,8 @@
 
 Each triple carries a stimulus, the required observable response, and its only
 permitted new effect. A dash forbids new effects, even if a worker is still alive.
+The returned drive has lost sample credit. The new approval explicitly
+funds its sample. The historical zero-first row is preserved in REVIEW.md.
 Times are virtual. The driver must map actual launches and receipts independently.
 """
 from itertools import zip_longest
@@ -49,7 +51,7 @@ CASES = {
                         ("original-returns-actor-active", "draining-1", "-"),
                         ("actor-settled", "reconcile-original", "-"),
                         ("proved-absent", "fresh-preview", "-"),
-                        ("renewed-approval", "running-new-ticket", "zero-0:32")),
+                        ("renewed-approval", "running-new-ticket", "write-0:1")),
     "logging": (("intent-sync-failed", "recover-off-target-store", "-"),
                 ("optional-file-also-lost", "recover-off-target-store", "-"),
                 ("durable-intent-and-fresh-binding", "running-ticket-1", "zero-0:32"),

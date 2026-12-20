@@ -79,8 +79,8 @@ class Surface:
             yield "stability"
 
     def budget_short(self):
-        return any(end - start > self.write_budget for (start, end), stage in self.samples.items()
-                   if stage == "write")
+        return sum(end - start for (start, end), stage in self.samples.items()
+                   if stage == "write") > self.write_budget
 
     def sample_work(self, only=None, skip=()):
         # A mutation must settle and its bytes be checked before a different write.

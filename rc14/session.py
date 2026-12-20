@@ -46,6 +46,7 @@ class Session:
             raise ValueError(plan.transfer)
         if journal is not None and (type(session_id) is not str or not session_id.strip()):
             raise ValueError("recorded dispatch needs a session ID")
+        plan.validate()
         self.plan = plan
         self.journal = journal
         self.session_id = session_id
@@ -62,6 +63,7 @@ class Session:
         self.possible = None
         self.effect_ticket = None
         self.self_test_receipt = None
+        self.sample_proof = None
         self.last_resolution = None
         self.unsynced_resolution = None
         self.effect_conflict = None
@@ -234,6 +236,19 @@ class Session:
         self.reopen_preview = None
         return self.preview_reopen(plan, now=now, expires_at=expires_at)
 
+    def _revised_work(self, plan, *, returning=False):
+        plan.validate()
+        fresh = Surface(plan)
+        # Costs are cumulative across revisions. Only the reviewed ceiling
+        # can increase. A new attachment never inherits earlier credit.
+        fresh.write_budget -= self.plan.write_limit_blocks - self.surface.write_budget
+        fresh.retry_budget -= self.plan.retry_write_blocks - self.surface.retry_budget
+        if not returning and self.sample_proof and self.plan.digest == plan.digest:
+            fresh.samples.pop((0, 1))
+        if fresh.budget_short() or min(fresh.write_budget, fresh.retry_budget) < 0:
+            raise PermissionError("review remaining write budget before approving this revision")
+        return fresh
+
     def approve_reopen(self, preview, *, now=None, live=None):
         if (preview is None or preview is not self.reopen_preview or not self.reopening
                 or preview.revision != self.control_revision or self.lost or self.active or self.possible):
@@ -249,11 +264,10 @@ class Session:
             raise PermissionError("refresh expired approval before issuing effects")
         self.clock = now
         if preview.plan.scope_digest != self.plan.scope_digest:
-            remaining_write = self.surface.write_budget
-            remaining_retry = self.surface.retry_budget
-            self.surface = Surface(preview.plan)
-            self.surface.write_budget = min(remaining_write, self.surface.write_budget)
-            self.surface.retry_budget = min(remaining_retry, self.surface.retry_budget)
+            self.surface = self._revised_work(preview.plan)
+            if self.surface.samples:
+                self.sample_proof = None
+            self.self_test_receipt = None
             self.proofs.clear()
             self.baseline = None
             self.backoff.clear()
@@ -287,6 +301,8 @@ class Session:
             yield "durable evidence"
         if not self.approved or self.reopening:
             yield "approval"
+        if self.surface.budget_short():
+            yield "sample write budget"
         if self.active:
             yield "worker"
         if self.lost:
@@ -416,11 +432,13 @@ class Session:
             yield Action("clear", "reconcile temporary label")
             return
         yield from self._follow_up(pending=False)
-        if tuple(media.missing()):
-            if self.skipped:
+        if any(media.missing()):
+            if media.budget_short():
+                yield from self._closing(pending=True)
+            elif self.skipped:
                 yield from self._closing(manual=True)
             return
-        if (self.plan.requires_self_test and not self.attempts[EXTENDED_SELF_TEST]
+        if (self.plan.requires_self_test and self.self_test_receipt is None
                 and EXTENDED_SELF_TEST not in self.skipped):
             yield Action(EXTENDED_SELF_TEST, "ordered firmware diagnostic")
             return
@@ -457,8 +475,14 @@ class Session:
 
     def _sample_work(self, only=None):
         for action in self.surface.sample_work(only=only, skip=self.skipped):
-            if action.method != "write" or "compare" not in self.skipped:
-                yield action
+            if action.method == "write":
+                if "compare" in self.skipped:
+                    continue
+                cost = action.span[1] - action.span[0]
+                if (cost == self.surface.write_budget and self.surface.budget_short()
+                        and len(self.surface.samples) > 1):
+                    continue
+            yield action
 
     def _follow_up(self, *, pending):
         media = self.surface
@@ -558,6 +582,8 @@ class Session:
         self.actor_settled = False
         self.return_preview = None
         self.proofs.clear()
+        self.sample_proof = None
+        self.self_test_receipt = None
         previous = self.surface
         self.surface = Surface(self.plan)
         self.surface.write_budget = previous.write_budget
@@ -576,9 +602,10 @@ class Session:
     def preview_return(self, plan):
         if (not self.lost or not self.actor_settled or self.active or self.possible
                 or type(plan) is not type(self.plan) or plan.transfer or not self.returned.matches(plan.target)
-                or plan != replace(self.plan, target=self.returned)):
+                or plan.order != self.plan.order):
             raise PermissionError("return requires proven identity, reconciled effects and a current plan")
         self.control_revision += 1
+        self._revised_work(plan, returning=True)
         self.return_preview = ReopenPreview(plan, self.control_revision, None)
         return self.return_preview
 
@@ -586,8 +613,8 @@ class Session:
         if (preview is None or preview is not self.return_preview or preview.revision != self.control_revision
                 or not self.lost or self.active or self.possible or not self.returned.matches(live)):
             raise PermissionError("return requires the latest preview and observed binding")
+        self.surface = self._revised_work(preview.plan, returning=True)
         self.plan = preview.plan
-        self.surface.plan = self.plan
         self.baseline = None
         self.unavailable.clear()
         self.backoff.clear()
@@ -993,6 +1020,8 @@ class Session:
             self.backoff.pop(self._key(action), None)
         if method in (self.plan.surface, "write", "compare", "flush", "stability", "readback"):
             self.surface.accept(action, report, now)
+            if method == "compare" and action.reason == "functional sample":
+                self.sample_proof = ticket.sequence
             if method == "compare" and action.span in self.surface.stability:
                 self.backoff.pop(("read", action.span[0]), None)
         self.proofs[method] = self.sequence

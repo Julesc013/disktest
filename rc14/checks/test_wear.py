@@ -3,6 +3,7 @@ import unittest
 from dataclasses import replace
 
 from .bench import Bench, GOOD, ORDER, RULES, SSD
+from ..model import LayoutObservation, LayoutState
 from ..policy import plan
 from ..session import Session
 from .test_decisions import profile
@@ -46,8 +47,9 @@ class Wear(unittest.TestCase):
                 self.assertEqual(b.discarded, grade == "PASS")
 
     def test_threshold_edit_requires_approval_of_new_plan(self):
-        default = plan(SSD, ORDER, RULES)
-        revised = plan(SSD, ORDER, profile("ssd", used_fail_at=90))
+        blank = LayoutObservation(SSD, LayoutState.BLANK)
+        default = plan(SSD, ORDER, RULES, layout=blank)
+        revised = plan(SSD, ORDER, profile("ssd", used_fail_at=90), layout=blank)
         self.assertNotEqual(default.scope_digest, revised.scope_digest)
         session = Session(revised)
         with self.assertRaises(PermissionError):

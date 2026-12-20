@@ -3,7 +3,7 @@ from collections import defaultdict, deque
 from dataclasses import replace
 from pathlib import Path
 
-from rc14.model import Health, Order, Report, Target
+from rc14.model import Health, LayoutObservation, LayoutState, Order, Report, Target
 
 RULES = Path(__file__).with_name("trial.json").read_text(encoding="utf-8")
 HDD = Target("fixture-A", 1, "HPE", "hdd", 32, 512, 0, True, True, True)
@@ -48,7 +48,8 @@ class Bench:
         from rc14.policy import plan
         from rc14.session import Session
         self.events.extend(["inspect", order.number, order.brand, "log"])
-        self.plan = plan(self.target, order, policy)
+        observed = LayoutState.LABELLED if self.layout else LayoutState.BLANK
+        self.plan = plan(self.target, order, policy, layout=LayoutObservation(self.target, observed))
         if self.plan.transfer:
             self.events.append("STOP")
             return

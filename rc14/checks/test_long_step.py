@@ -33,9 +33,8 @@ class LongStep(unittest.TestCase):
     def test_hdd_read_does_not_invent_blank_layout_after_sample(self):
         b = Bench()
         b.admit(replace(ORDER, long_step="read"))
-        b.expect("baseline read write flush compare verify post wait")
-        self.assertIn("end layout", b.session.decision().missing)
-        self.assertIsNone(b.session.decision().grade)
+        self.assertIn("blank final layout", b.plan.transfer)
+        self.assertEqual(b.calls, [])
         self.assertFalse(b.spans("clear"))
 
     def test_verify_swapped_blocks_prevent_pass(self):

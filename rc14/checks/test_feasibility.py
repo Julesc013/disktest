@@ -67,6 +67,7 @@ class Feasibility(unittest.TestCase):
                 self.assertTrue(s.control(ControlRequest(s.control_revision, None, Command.REOPEN)))
                 revised = plan(target, replace(order, long_step="verify"), RULES)
                 s.approve_reopen(s.preview_reopen(revised))
+                b.plan = revised  # the independent byte checker also needs the new pattern contract
                 b.expect("baseline pattern flush readback wear")
         self.assertEqual(b.spans("write"), [(0, 1)])
 

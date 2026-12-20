@@ -2,7 +2,8 @@
 import hashlib
 import json
 import re
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, field
+from functools import cached_property
 from typing import Optional
 
 from .model import LayoutObservation, LayoutState, Order, Target
@@ -25,6 +26,14 @@ class Plan:
     transfer: Optional[str]
     received_layout: LayoutState = LayoutState.UNKNOWN
 
+    source: str = field(default="", repr=False, compare=False)
+
+    def validate(self):
+        resolved = plan(self.target, self.order, self.source,
+                        layout=LayoutObservation(self.target, self.received_layout))
+        if resolved.transfer or resolved.scope_digest != self.scope_digest:
+            raise PermissionError(resolved.transfer or "plan differs from reviewed definition")
+
     @property
     def requires_self_test(self):
         return self.order.long_step == "smart" or self.order.extended_self_test
@@ -39,10 +48,12 @@ class Plan:
             return "reject"
         return "warning" if used >= self.used_warn_at else "normal"
 
-    @property
+    @cached_property
     def scope_digest(self):
         """Includes effective options and the entire reviewed target and order."""
-        data = json.dumps(asdict(self), sort_keys=True, separators=(",", ":"))
+        values = asdict(self)
+        del values["source"]
+        data = json.dumps(values, sort_keys=True, separators=(",", ":"))
         return hashlib.sha256(data.encode("utf-8")).hexdigest()
 
 
@@ -88,9 +99,14 @@ def _read(text):
     profiles = rules["profiles"]
     _fields(profiles, "hdd ssd")
     hdd, ssd = profiles["hdd"], profiles["ssd"]
+    if type(hdd) is dict and "write_limit_blocks" in hdd and not _integer(
+            hdd["write_limit_blocks"], 1, 2**63 - 1):
+        raise ValueError("write_limit_blocks")
     firmware_option = "allow_firmware_long_step"
     for profile, fields in ((hdd, "surface readback"),
                             (ssd, "surface used_warn_at used_fail_at spare_min write_limit_blocks full_write_blocks")):
+        if profile is hdd and type(hdd) is dict and "write_limit_blocks" in hdd:
+            fields += " write_limit_blocks"
         if type(profile) is dict and firmware_option in profile:
             if type(profile[firmware_option]) is not bool:
                 raise ValueError(firmware_option)
@@ -107,7 +123,7 @@ def _read(text):
         raise ValueError("write_limit_blocks")
     if not _integer(ssd["full_write_blocks"], 0, 2**63 - 1):
         raise ValueError("full_write_blocks")
-    return rules, aliases
+    return rules, aliases | {"EMC", "3PAR", "SUN"}
 
 
 def _restriction(target, order, aliases):
@@ -159,7 +175,7 @@ def plan(target, order, text, *, layout=None):
             restriction = "Extended self-test support is unverified"
         elif surface is None and not profile.get("allow_firmware_long_step", False):
             restriction = "This profile requires a full host workload"
-        elif surface in ("read", None) and received_layout is LayoutState.LABELLED and not order.scratch:
+        elif surface in ("read", None) and received_layout is not LayoutState.BLANK and not order.scratch:
             restriction = "Read or SMART cannot produce the required blank final layout without an approved change"
         elif target.media == "ssd" and surface in ("zero", "pattern"):
             if target.blocks > profile["full_write_blocks"]:
@@ -169,4 +185,4 @@ def plan(target, order, text, *, layout=None):
     return Plan(target, order, rules["revision"], digest, surface,
                 surface == "pattern" or profile.get("readback", False), rules["stability_seconds"],
                 profile.get("used_warn_at"), profile.get("used_fail_at"), profile.get("spare_min"),
-                profile.get("write_limit_blocks", 1), rules["retry_write_blocks"], restriction, received_layout)
+                profile.get("write_limit_blocks", 1), rules["retry_write_blocks"], restriction, received_layout, text)

@@ -89,6 +89,7 @@ class Recovery(unittest.TestCase):
         b.expect("baseline read read read write flush compare wear")
         self.assertEqual(b.spans("write"), [(0, 1)])
         self.assertIsNone(b.session.decision().grade)
+        b.expect("verify post")  # unfunded repair cannot suppress safe closing observations
         self.assertIn("budget", b.session.choose(0).reason)
         self.assertEqual(b.session.choose(0).method, "wait")
 

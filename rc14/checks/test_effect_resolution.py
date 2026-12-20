@@ -67,7 +67,10 @@ class EffectResolution(unittest.TestCase):
         with self.assertRaises(PermissionError):
             s.preview_return(plan(returned, ORDER, RULES))
         s.resolve_effect(EffectReceipt(ticket, returned, True, Effect.ABSENT, "verified-absent"))
-        new_plan = plan(returned, ORDER, RULES)
+        from .test_decisions import profile
+        with self.assertRaises(PermissionError):
+            s.preview_return(plan(returned, ORDER, RULES))
+        new_plan = plan(returned, ORDER, profile("hdd", write_limit_blocks=2))
         with self.assertRaises(PermissionError):
             s.preview_return(replace(new_plan, surface="pattern"))
         stale = s.preview_return(new_plan)
@@ -86,5 +89,5 @@ class EffectResolution(unittest.TestCase):
         self.assertNotEqual(ticket.sequence, ticket2.sequence)
 
         s.settle(ticket2, Report(returned, "ok", b.health), next_observation)
-        self.assertEqual(s.surface.write_budget, 0)
-        self.assertEqual(s.choose(next_observation).method, "zero")
+        self.assertEqual(s.surface.write_budget, 1)
+        self.assertEqual(s.choose(next_observation).method, "write")

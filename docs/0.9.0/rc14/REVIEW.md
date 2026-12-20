@@ -189,3 +189,7 @@ One run each including startup, measured with monotonic time and Linux wait4. Ca
 - The [libnvme health structure](https://manpages.debian.org/experimental/libnvme-dev/nvme_smart_log-libnvme3.2.en.html) defines percentage used as an estimate that may exceed 100. Reaching 100 can reject an order under D16 without proving a present hardware failure. Never transpose NVMe semantics to undocumented ATA or SAS fields.
 
 The review covered the new model, its relevant tests, the changed branch history, design contracts and release entry points. It did not reproduce the entire legacy qualification locally, audit every provider or establish power-loss, device, performance, overnight or operator acceptance. CI success on the earlier dev source cannot qualify a later build.
+
+### R4 return control correction
+
+The [old last row of replaced](https://github.com/Julesc013/disktest/blob/97a2a3e6a21aadb1720fb61ecf3690858e6e4406/docs/0.9.0/rc14/cases/check_controls.py) expected `renewed-approval / running-new-ticket / zero-0:32`. On the old budget this left no viable sample after positive custody loss. Retain the same unfunded input as a refusal. The new positive example explicitly authorises two sample blocks cumulatively. One has already been charged. The next effect must be `write-0:1`, then persistence and comparison before the zero. The end-to-end control checks the actual balance, repeated sample, zero, verified final state and fresh health. No old sample credit or additional authority is implicit.

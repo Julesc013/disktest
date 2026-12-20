@@ -37,14 +37,16 @@ class LayoutIntake(unittest.TestCase):
         witnessed = self.enter(HDD, self.witness(HDD, "BLANK"))
         unknown = self.enter(HDD, self.witness(HDD, "UNKNOWN"))
         self.assertEqual(witnessed.prompt, "recording")
-        self.assertEqual(unknown.prompt, "recording")
+        self.assertEqual(unknown.prompt, "transfer")
         self.assertNotEqual(witnessed.preview.scope_digest, unknown.preview.scope_digest)
         self.assertEqual(witnessed.preview.digest, unknown.preview.digest)
 
         witnessed.answer("none")
         witnessed.answer("approve")
         drive = Bench(HDD)
+        drive.layout = False
         drive.admit(replace(ORDER, long_step="read"))
+        drive.layout = True  # observed blank at intake, changed before closure
         drive.session = witnessed.session
         drive.plan = witnessed.preview
         drive.expect("baseline read write flush compare verify")

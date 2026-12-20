@@ -5,6 +5,7 @@ from itertools import combinations
 import unittest
 
 from .bench import Bench, GOOD, HDD, ORDER, RULES, SSD, Report
+from ..model import LayoutObservation, LayoutState
 from ..policy import plan
 from ..session import Session
 from ..model import Action
@@ -12,7 +13,7 @@ from ..model import Action
 
 def two_gaps(target, left, right, permanent):
     """Observe effects, not internal coverage. A cut-off is an experiment limit."""
-    p = plan(target, ORDER, RULES)
+    p = plan(target, ORDER, RULES, layout=LayoutObservation(target, LayoutState.BLANK))
     s = Session(p)
     s.approve(p)
     hit, served, repeats = set(), set(), Counter()

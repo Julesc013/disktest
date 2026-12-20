@@ -61,7 +61,7 @@ Independent product under `source/alsblk/`. Keep runtime 2.0 and distribution 2.
 
 ## Completed work
 
-- [x] [Recorded intake, procedure, live controls and disposable rehearsal](rc14/README.md#try-the-disposable-rehearsal) with the five workload choices, all 25 output level pairs, closed pipes, a foreground interrupt and exclusive temporary operator files. W14-06 retains the native and installed interaction checks.
+- [x] [Recorded intake, procedure, live controls and disposable rehearsal](https://github.com/Julesc013/disktest/blob/dev/rc14/README.md#try-the-disposable-rehearsal) with the five workload choices, all 25 output level pairs, closed pipes, a foreground interrupt and exclusive temporary operator files. W14-06 retains the native and installed interaction checks.
 - [x] [Historical comparison input](https://github.com/Julesc013/disktest/commit/44f5d0d50c667a0cbdb705ab9239795e1702f755) and [predecessor selection](https://github.com/Julesc013/disktest/commit/76ba7839b68c376428062095c732f03be028a42b). Recomputed all 74 authored runtime hashes and checked changed-input refusals.
 - [x] [Requirement paths](https://github.com/Julesc013/disktest/commit/a90beb92268719b33378ab0291f50777957d46cc) for 623 source IDs, 34 inherited families and 32 historical cases. Each family and case has a decision and adverse control. The index supplies no test credit.
 

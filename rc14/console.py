@@ -104,6 +104,9 @@ def panel(session, now, *, width=80, unicode=False):
     if session.attempts:
         rows.append("Attempts  " + ", ".join("%s %d" % item for item in session.attempts.items()))
     if status.panel_open:
+        available = session.skippable()
+        if available:
+            rows.append("Skip " + available)
         rows.append("Resume   Details   Finish unit   End run")
     if step.method == "review":
         if session.skipped and result.grade != "PASS":

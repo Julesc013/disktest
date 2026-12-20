@@ -222,6 +222,13 @@ class Session:
                              self.actor, self.actor_revision, self.panel_open, self.stop is not None,
                              inspection, draining)
 
+    def skippable(self):
+        if self.stop is not None or self.closed or self.lost or self.journal_failed:
+            return None
+        current = self.active.action if self.active else self._select(self.clock, include_panel=False)
+        protected = CONTROLS | {"baseline", "flush", "clear", "verify", "post", "identify"}
+        return None if current.method in protected else current.method
+
     def control(self, request):
         view = self.control_status()
         if (type(request) is not ControlRequest or type(request.revision) is not int
@@ -252,9 +259,7 @@ class Session:
             if self.actor in (Actor.PAUSED, Actor.PAUSE_REQUESTED):
                 self.actor = Actor.RESUME_REQUESTED
         elif command is Command.SKIP:
-            current = self.active.action if self.active else self.choose(self.clock)
-            if (type(request.method) is not str or request.method != current.method or self.stop
-                    or current.method in CONTROLS | {"baseline", "flush", "clear", "verify", "post", "identify"}):
+            if type(request.method) is not str or request.method != self.skippable():
                 return False
             self.skipped.add(request.method)
             self.panel_open = False
@@ -669,6 +674,9 @@ class Session:
         self.unavailable.clear()
 
     def choose(self, now):
+        return self._select(now, include_panel=True)
+
+    def _select(self, now, *, include_panel):
         self._check_time(now)
         if self.closed:
             return Action("closed", "operator exited review")
@@ -678,7 +686,7 @@ class Session:
             if self._preview_expired(now):
                 return Action("refresh-identity-and-use", "renew the expired approval")
             return Action("approve", "review the changed scope")
-        if self.panel_open and self.stop is None:
+        if include_panel and self.panel_open and self.stop is None:
             return Action("paused", "await operator control")
         if self.journal_failed:
             return Action("wait", "recover the off-target evidence store", wake=now + 60)

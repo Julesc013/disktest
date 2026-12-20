@@ -132,8 +132,33 @@ def ask_order(prefix):
         termios.tcsetattr(fd, termios.TCSADRAIN, old)
 
 
-def control(s, command):
-    return s.control(ControlRequest(s.control_revision, s.active.sequence if s.active else None, command))
+def control(s, command, method=None):
+    return s.control(ControlRequest(s.control_revision, s.active.sequence if s.active else None, command, method))
+
+
+def retry(s, command):
+    request = command.split()
+    method = request[1] if len(request) == 2 else None
+    if (len(request) > 2 or (request[0] == "retry" and method is None)
+            or (request[0] == "reopen" and method is not None)
+            or not control(s, Command.REOPEN, method)):
+        print("Choose reopen or retry followed by a skipped method.")
+        return False
+    try:
+        preview = s.preview_reopen()
+        print(panel(s, s.clock))
+        print("Remaining sample allowance  %d blocks   Retry allowance  %d blocks" %
+              (s.surface.write_budget, s.surface.retry_budget))
+        if method:
+            print("Restore skipped method  " + method)
+        if input("Approve remaining work  [approve / no]  ").strip().lower() == "approve":
+            s.approve_reopen(preview)
+            return True
+    except PermissionError as exc:
+        print("Reopen refused  " + str(exc))
+    if s.reopening:
+        control(s, Command.DECLINE)
+    return False
 
 
 def run(ui, file, interactive, trial=None):
@@ -143,9 +168,10 @@ def run(ui, file, interactive, trial=None):
         nonlocal interrupted
         interrupted = True
     old = signal.signal(signal.SIGINT, request)
-    start = monotonic()
+    start = monotonic() - (ui.session.clock if ui.session is not None else 0)
     try:
-        ui.start(ui.preview)
+        if ui.session is None:
+            ui.start(ui.preview)
         s = ui.session
         worker = FileWorker(s, file)
         if trial is not None:
@@ -170,7 +196,10 @@ def run(ui, file, interactive, trial=None):
                 control(s, Command.INTERRUPT)
                 print(panel(s, now))
                 while True:
-                    response = input("Resume, details, finish or end  ").strip().lower()
+                    response = input("Resume, details, finish, end or eligible skip  ").strip().lower()
+                    if response == "skip" and control(s, Command.SKIP, s.skippable()):
+                        interrupted = False
+                        break
                     if response in ("resume", "finish", "end"):
                         control(s, Command(response))
                         interrupted = False
@@ -268,10 +297,13 @@ def exercise(scripted, report_to=None, *, fixture="hdd"):
             raise RuntimeError("inconsistent private review")
         if not scripted:
             while True:
-                command = input("Details, report or exit  ").strip().lower()
+                command = input("Details, report, reopen, retry METHOD or exit  ").strip().lower()
                 if command == "exit":
                     break
-                if command == "report":
+                if command == "reopen" or command == "retry" or command.startswith("retry "):
+                    if retry(s, command):
+                        run(ui, file, True, trial)
+                elif command == "report":
                     export_prefix(folder, s.journal_witness, sys.stdout)
                 else:
                     print(panel(s, s.clock))

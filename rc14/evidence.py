@@ -18,7 +18,7 @@ from threading import Lock
 from typing import Optional, Tuple, Union
 import zlib
 
-from .records import Intent, Settlement
+from .records import Intent, Resolution, Settlement
 
 
 EVIDENCE_NAME = "rc14-evidence.dtf"
@@ -37,7 +37,7 @@ class JournalFull(OSError):
     """The configured prototype capacity would be exceeded."""
 
 
-_Record = Union[Intent, Settlement]
+_Record = Union[Intent, Resolution, Settlement]
 
 
 @dataclass(frozen=True)
@@ -82,8 +82,12 @@ class _History:
     last: Optional[Intent] = None
     outstanding: bool = False
     unresolved: bool = False
+    resolved: bool = False
+    conflict: bool = False
 
     def accept(self, record):
+        if self.conflict:
+            raise ValueError("conflicting evidence requires adjudication")
         if type(record) is Intent:
             _check_intent(record)
             if self.outstanding or self.unresolved:
@@ -95,11 +99,20 @@ class _History:
                 if record.generation != self.last.generation and record.approval == self.last.approval:
                     raise ValueError("Changed generation needs a different approval")
             return _History(record, outstanding=True)
-        if type(record) is not Settlement:
+        if type(record) not in (Settlement, Resolution):
             raise ValueError("Unknown record type")
         _check_intent(record.intent)
-        if not self.outstanding or record.intent != self.last:
+        if record.intent != self.last or type(record.effect) is not str:
             raise ValueError("Settlement has no matching durable intent")
+        if type(record) is Resolution:
+            if not _token(record.witness, 64):
+                raise ValueError("missing resolution evidence")
+            if record.effect == "conflict" and self.resolved and record.span is None:
+                return _History(self.last, unresolved=True, conflict=True)
+            if not self.unresolved or record.effect == "unknown":
+                raise ValueError("resolution requires an uncertain settlement")
+        elif not self.outstanding:
+            raise ValueError("no unsettled intent")
         if record.effect in ("absent", "unknown"):
             valid = record.span is None
         elif record.effect in ("complete", "partial") and _interval(record.span):
@@ -111,12 +124,15 @@ class _History:
             valid = False
         if not valid:
             raise ValueError("Invalid effect extent or status")
-        return _History(self.last, unresolved=record.effect == "unknown")
+        return _History(self.last, unresolved=record.effect == "unknown",
+                        resolved=type(record) is Resolution)
 
 
 def _body(record):
     if type(record) is Intent:
         value = {"kind": "intent", "value": asdict(record)}
+    elif type(record) is Resolution:
+        value = {"kind": "resolution", "value": asdict(record)}
     else:
         value = {"kind": "settlement", "value": asdict(record)}
     return json.dumps(value, ensure_ascii=True, separators=(",", ":"), sort_keys=True).encode("ascii")
@@ -142,9 +158,10 @@ def _record(payload):
     value = obj["value"]
     if obj["kind"] == "intent":
         return _read_intent(value)
-    if obj["kind"] == "settlement":
+    if obj["kind"] in ("settlement", "resolution"):
+        cls = Resolution if obj["kind"] == "resolution" else Settlement
         span = None if value["span"] is None else tuple(value["span"])
-        return Settlement(**dict(value, intent=_read_intent(value["intent"]), span=span))
+        return cls(**dict(value, intent=_read_intent(value["intent"]), span=span))
     raise ValueError("Unrecognised evidence record")
 
 
@@ -256,6 +273,8 @@ class _Journal:
         for record in records:
             if type(record) is Intent:
                 self.intent(record)
+            elif type(record) is Resolution:
+                self.resolution(record)
             else:
                 self.settlement(record)
         if self._tail != expected:
@@ -266,7 +285,13 @@ class _Journal:
     def intent(self, record):
         if type(record) is not Intent:
             raise ValueError("Expected a typed intent")
-        return self._append(record, reserve=_MAX_RECORD)
+        # Never spend the space required to explain a possible outcome.
+        return self._append(record, reserve=2 * _MAX_RECORD)
+
+    def resolution(self, record):
+        if type(record) is not Resolution:
+            raise ValueError("Expected a typed resolution")
+        return self._append(record, reserve=0)
 
     def settlement(self, record):
         if type(record) is not Settlement:

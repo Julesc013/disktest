@@ -23,3 +23,13 @@ class Settlement:
     intent: Intent
     effect: str
     span: Optional[_Interval] = None
+
+
+@dataclass(frozen=True)
+class Resolution:
+    """Evidence following an uncertain settlement. Never replaces the original."""
+
+    intent: Intent
+    effect: str
+    span: Optional[_Interval]
+    witness: str

@@ -7,7 +7,7 @@ from typing import Optional
 from .controls import Actor, Command, ControlRequest, ControlStatus, Effect, EffectReceipt, ReopenPreview
 from .model import Action, Decision, Health, Report, SelfTestOutcome, SelfTestReceipt
 from .surface import Surface
-from .records import Intent, Settlement
+from .records import Intent, Resolution, Settlement
 from .scheduling import deferred
 
 MUTATIONS = frozenset(("write", "zero", "pattern", "discard", "label", "clear"))
@@ -62,7 +62,9 @@ class Session:
         self.possible = None
         self.effect_ticket = None
         self.self_test_receipt = None
-        self.effect_receipts = []
+        self.last_resolution = None
+        self.unsynced_resolution = None
+        self.effect_conflict = None
         self.return_preview = None
         self.active = None
         self.clock = 0
@@ -159,7 +161,7 @@ class Session:
             self.reopening = False
             self.reopen_preview = None
         elif command is Command.EXIT:
-            if self.active or self.possible or self.lost:
+            if self.active or self.possible or self.lost or self.effect_conflict:
                 raise PermissionError("owned work or possible effects remain unsettled")
             if not self.reopening and self.choose(self.clock).method != "review":
                 return False
@@ -279,6 +281,8 @@ class Session:
 
     def _missing(self):
         yield from self.concerns
+        if self.effect_conflict:
+            yield "contradictory effect"
         if self.journal_failed:
             yield "durable evidence"
         if not self.approved or self.reopening:
@@ -318,6 +322,9 @@ class Session:
 
     def _work(self):
         done, media = self.proofs, self.surface
+        if self.effect_conflict:
+            yield Action("reconcile", "contradictory effect evidence", self.effect_conflict)
+            return
         if self.lost and self.actor_settled:
             if self.possible:
                 yield Action("reconcile", "settle possible effects on the original binding", self.possible)
@@ -592,7 +599,43 @@ class Session:
         self.approved = True
         self.control_revision += 1
 
+    def _resolve_record(self, receipt, intent, *, conflict=False):
+        if self.journal is None:
+            return
+        span = None
+        if not conflict:
+            if receipt.effect is Effect.COMPLETE:
+                span = intent.span
+            elif receipt.effect is Effect.PARTIAL:
+                span = intent.span[0], receipt.prefix_end * self.plan.target.logical
+        resolution = Resolution(intent, "conflict" if conflict else receipt.effect.value, span,
+                                hashlib.sha256(receipt.witness.encode("utf-8", "surrogatepass")).hexdigest())
+        try:
+            self.journal_witness = self.journal.resolution(resolution)
+        except (ValueError, OSError):
+            self.journal_failed = True
+            self.unsynced_resolution = receipt
+            raise
+        self.unsynced_resolution = None
+
     def resolve_effect(self, receipt):
+        if self.journal_failed or self.effect_conflict:
+            raise PermissionError("unsettled evidence store or contradictory effect")
+        if self.last_resolution and type(receipt) is EffectReceipt:
+            prior, intent = self.last_resolution
+            if receipt.ticket is prior.ticket and prior.target.matches(receipt.target):
+                if (receipt.worker_settled is not True or type(receipt.effect) is not Effect
+                        or type(receipt.witness) is not str or not receipt.witness.strip()
+                        or type(receipt.prefix_end) not in (int, type(None))):
+                    raise PermissionError("invalid repeat")
+                if receipt == prior:
+                    return True
+                if receipt.effect is not Effect.UNKNOWN and (
+                        receipt.effect, receipt.prefix_end) != (prior.effect, prior.prefix_end):
+                    self._resolve_record(receipt, intent, conflict=True)
+                    self.effect_conflict = prior.ticket.action.span or self.surface.whole
+                    self._invalidate_post()
+                raise PermissionError("receipt differs from the settled witness")
         bound = self.returned if self.lost and self.actor_settled else self.plan.target
         if (type(receipt) is not EffectReceipt or self.active or not self.possible
                 or (self.lost and not self.actor_settled)
@@ -611,6 +654,9 @@ class Session:
         if receipt.effect is Effect.UNKNOWN:
             return False
         ticket = self.effect_ticket
+        self._resolve_record(receipt, self.journal_intent)
+        self.last_resolution = receipt, self.journal_intent
+        self.journal_intent = None
         if not self.lost:
             if receipt.effect is Effect.ABSENT:
                 self._defer(ticket.action, self.clock, absent=True)
@@ -630,7 +676,6 @@ class Session:
             # Lost custody requires a new continuous observation. Keep
             # witnessed effects as history, without carrying forward credit.
             self.proofs.clear()
-        self.effect_receipts.append(receipt)
         self.effect_ticket = None
         self.possible = None
         self.control_revision += 1
@@ -658,6 +703,8 @@ class Session:
         if self.unsynced_receipt is not None:
             ticket, report, observed_at = self.unsynced_receipt
             self.settle(ticket, report, observed_at)
+        if self.unsynced_resolution is not None:
+            self.resolve_effect(self.unsynced_resolution)
         self.clock = now
 
     def _record_intent(self, ticket):
@@ -674,6 +721,7 @@ class Session:
             self.journal_failed = True
             raise
         self.journal_intent = intent
+        self.last_resolution = None
 
     def _record_settlement(self, ticket, report):
         if self.journal_intent is None:
@@ -683,7 +731,7 @@ class Session:
         if self.plan.target.matches(report.target):
             if report.result == "ok" and report.hole is None:
                 effect, span = "complete", intent.span
-            elif report.result == "busy" and report.hole is None:
+            elif self._absent(ticket.action, report):
                 effect = "absent"
             elif (report.result == "fault" and ticket.action.method == self.plan.surface
                   and self._valid_hole(ticket.action, report.hole)):
@@ -697,7 +745,14 @@ class Session:
         except (OSError, ValueError):
             self.journal_failed = True
             raise
-        self.journal_intent = None
+        if effect != "unknown":
+            self.journal_intent = None
+
+    @staticmethod
+    def _absent(action, report):
+        return report.hole is None and (
+            report.result == "busy" or
+            (action.method == "label" and report.result == "unavailable-no-effect"))
 
     def launch(self, action, live, now, *, limit=None):
         if action.method in CONTROLS or action != self.choose(now):
@@ -873,7 +928,7 @@ class Session:
             self._invalidate_post()
             self._defer(action, now)
             return
-        if method == "label" and report.result == "unavailable-no-effect" and report.hole is None:
+        if report.result == "unavailable-no-effect" and self._absent(action, report):
             # Retire only a settled route with positive evidence of no effect.
             self.unavailable.add((method, action.route))
             return
@@ -908,14 +963,14 @@ class Session:
                  and self._valid_hole(action, report.hole))
         if action.method == "write" and report.result != "busy":
             self.surface.invalidate_sample(action.span)
-        if report.result == "busy":
+        if self._absent(action, report):
             # The provider's settled busy receipt certifies that no write
             # was submitted. Unknown or malformed receipts never refund.
             self._refund_absence(action)
         if not fault and report.result != ("blank" if method == "verify" else "ok"):
             # "busy" certifies no effect. Other unsuccessful mutations may
             # have changed the entire intended region, even on an invalid reply.
-            if method in MUTATIONS and report.result != "busy":
+            if method in MUTATIONS and not self._absent(action, report):
                 self._mark_possible(ticket)
             else:
                 self._defer(action, now)

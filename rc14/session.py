@@ -101,7 +101,11 @@ class Session:
         self.wear_level = "unknown"
         self.inspection = inspection
         self.previous = {}
+        self.last_observation = None
         self.native_samples = set()
+        self._native_receipt = None
+        self._diagnostic = None
+        self._diagnostic_result = None
         self.trend = CounterTrend()
         self.counter_link = None
         self.launched = None
@@ -1255,7 +1259,36 @@ class Session:
             witness.latest_ticket = self.sequence
             witness.count += 1
 
+    def _accept_capture(self, point):
+        """Capture identity survives a channel restart or policy amendment."""
+        prior = self.last_observation
+        if (point.raw_id in self.native_samples or
+                (prior and (point.sequence <= prior.sequence or point.started < prior.ended))):
+            return False
+        self.last_observation = point
+        self.native_samples.add(point.raw_id)
+        return True
+
+    def _register_diagnostic(self, ticket, owner):
+        self._check_ticket(ticket)
+        if ticket.action.method != EXTENDED_SELF_TEST or self._diagnostic is not None:
+            raise PermissionError("diagnostic already owned or not ordered")
+        if self.binding is not None:
+            self.claim_worker(ticket)
+        self._diagnostic = owner
+
+    def _diagnostic_reply(self, owner, response, now):
+        if owner is not self._diagnostic or self._diagnostic_result is not None:
+            raise PermissionError("different or completed diagnostic")
+        self._diagnostic_result = response, now
+        return response
+
     def _observe_counters(self, reading):
+        if reading.source is not None and reading.used_percent() is not None:
+            prior = self.previous.get("wear")
+            if prior and prior.source == reading.source and reading.used_percent() < prior.used_percent():
+                self._retain("wear-regression", reading, prior)
+            self.previous["wear"] = reading
         # Inspection belongs to ticket zero. Retain usable fields even if the
         # other counter is missing. No assumption about resets or wraparound.
         for name in ("media_errors", "non_medium"):
@@ -1351,8 +1384,17 @@ class Session:
             raise PermissionError("wait for complete worker custody evidence")
         if type(report) is not Report:
             raise ValueError("expected a typed worker receipt")
+        self._check_time(now)
         if self.binding is not None:
             self.binding.check_report(ticket, report)
+        if report.result != "lost":
+            if self._diagnostic is not None and report.self_test is not None:
+                if (self._diagnostic_result is None or self._diagnostic_result[0] is not report
+                        or now < self._diagnostic_result[1]):
+                    raise PermissionError("need the owning diagnostic's current quiescence receipt")
+            native = self._native_receipt
+            if native is not None and native[0] is ticket and (native[1] is not report or now < native[2]):
+                raise PermissionError("changed or premature native health receipt")
         if (report.captured_for is not None and report.captured_for is not ticket
                 and ticket.action.method not in MUTATIONS and ticket.action.method not in HEALTH
                 and self.plan.target.matches(report.target) and report.result != "lost"):
@@ -1361,13 +1403,13 @@ class Session:
                 and report.result != "lost" and self.plan.target.matches(report.target)):
             sample = report.health
             if sample.source is not None or sample.observation is not None:
-                if (report.captured_for is not ticket or type(sample.source) is not str or not sample.source
+                if (self._native_receipt is None or self._native_receipt[0] is not ticket
+                        or self._native_receipt[1] is not report or report.captured_for is not ticket
+                        or type(sample.source) is not str or not sample.source
                         or type(sample.observation) is not str or len(sample.observation) != 64
-                        or any(c not in "0123456789abcdef" for c in sample.observation)
-                        or sample.observation in self.native_samples):
+                        or any(c not in "0123456789abcdef" for c in sample.observation)):
                     report = Report(report.target, "stale")
                 else:
-                    self.native_samples.add(sample.observation)
                     if sample.advisory not in (None, "temperature"):
                         report = replace(report, result="unknown")
         if report.content is not None:
@@ -1385,6 +1427,8 @@ class Session:
         self.counter_link = None
         self._settle(ticket, report, now)
         if self.active is None:
+            self._native_receipt = None
+            self._diagnostic = self._diagnostic_result = None
             result = report.result
             if type(result) is not str or len(result) > 64 or not result.isascii() or not result.replace("-", "").isalnum():
                 result = "unrecognised"

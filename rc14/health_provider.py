@@ -156,10 +156,16 @@ class Channel:
         self.namespaced = per_namespace is True and 0 < route.unit < 0xffffffff
         identity = [asdict(route), asdict(attributes) if attributes else None]
         self.domain = route.protocol + "-" + hashlib.sha256(json.dumps(identity, sort_keys=True).encode()).hexdigest()
-        self.last = None
-        self.seen = set()
 
     def receive(self, frame, *, now):
+        s = self.session
+        if s._native_receipt is not None:
+            raise PermissionError("settle the original acquisition before another observation")
+        report = self._decode(frame, now)
+        s._native_receipt = s.active, report, now
+        return report
+
+    def _decode(self, frame, now):
         s = self.session
         s._check_time(now)
         ticket, target = s.active, s.plan.target
@@ -172,11 +178,8 @@ class Channel:
             return unknown
         at = frame.capture
         if (not _capture_valid(at, at) or at.session != self.scope or not target.matches(at.target)
-                or not s.launched <= at.started <= at.ended <= now or at.raw_id in self.seen
-                or (self.last and (at.sequence <= self.last.sequence or at.started < self.last.ended))):
+                or not s.launched <= at.started <= at.ended <= now or not s._accept_capture(at)):
             return unknown
-        self.last = at
-        self.seen.add(at.raw_id)
         kind = self.route.protocol
         try:
             if kind in ("sas", "scsi", "fc"):

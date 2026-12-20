@@ -111,6 +111,7 @@ class ExtendedRun:
         self.started = False
         self.finished = False
         self.conflict = False
+        session._register_diagnostic(ticket, self)
 
     def poll(self, sample, *, now):
         s, t = self.session, self.ticket
@@ -149,4 +150,5 @@ class ExtendedRun:
         else:
             outcome = SelfTestOutcome.UNATTRIBUTED
         self.finished = True
-        return Report(target, "ok", self_test=SelfTestReceipt(t, outcome), captured_for=t)
+        result = Report(target, "ok", self_test=SelfTestReceipt(t, outcome), captured_for=t)
+        return s._diagnostic_reply(self, result, now)

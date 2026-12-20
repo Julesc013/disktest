@@ -62,6 +62,11 @@ class Surface:
         if hole:
             self.deferred[hole[0]] = hole[1]
 
+    def defer_read(self, span):
+        if self.plan.surface != "read":
+            raise ValueError("only principal reads can defer a host outage")
+        self._advance(span,span)
+
     def _partition_read(self, span, hole):
         # A successful prefix still owes the challenge from the wider report.
         # Keep that proof obligation separate from outstanding read coverage.

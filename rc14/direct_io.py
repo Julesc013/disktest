@@ -10,7 +10,9 @@ https://docs.kernel.org/block/writeback_cache_control.html
 from contextlib import contextmanager
 import mmap
 import os
+from time import sleep
 
+from .controls import Actor
 from .disposable import BindingChanged
 from .file_provider import _ByteWorker, _MAX_CHUNK
 from .layout import boundaries
@@ -35,10 +37,18 @@ def initial_layout(owner):
     return result
 
 
+class _GateClosed(Exception):
+    def __init__(self, lost):
+        self.lost = lost
+
+
 class _Transfer(_ByteWorker):
     provider = "direct"
 
-    def __init__(self, owner, session, ticket):
+    def __init__(self, owner, session, ticket, cancelled):
+        self.cancelled = cancelled
+        self.completed = 0
+        self.submitted = False
         self.owner, self.session, self.ticket = owner, session, ticket
         self.nonce = bytes.fromhex(session.session_id)
         self.storage = self
@@ -71,16 +81,29 @@ class _Transfer(_ByteWorker):
         self._window(offset, length, False)
         return _read(self.owner, offset, length)
 
+    def _write_gate(self):
+        s, t = self.session, self.ticket
+        try:
+            self.owner.check()
+            s.check_pending_intent(t)
+            self.owner.check_descriptor()
+        except (BindingChanged, OSError, ValueError) as exc:
+            raise _GateClosed(True) from exc
+        if (s.actor is not Actor.RUNNING or self.cancelled() or s.submission_cancelled(t)
+                or not s.approved or s.lost or s.journal_failed or s.active is not t):
+            raise _GateClosed(False)
+
     def write(self, offset, data):
         length = len(data)
         self._window(offset, length, True)
         with mmap.mmap(-1, length) as buffer:
             buffer[:] = data
-            self.session.check_pending_intent(self.ticket)
-            self.owner.check_descriptor()
+            self._write_gate()
             # Never issue the remainder of a short direct write.
+            self.submitted = True
             if os.pwritev(self.owner.disk_fd,[buffer],offset) != length:
                 raise OSError("unsettled direct write")
+        self.completed += length
         self.span = offset, offset+length
         return self
 
@@ -95,14 +118,36 @@ class _Transfer(_ByteWorker):
             return
         s, ticket = self.session, self.ticket
         s._check_ticket(ticket)
+        if s.actor is Actor.PAUSE_REQUESTED:
+            s.observe_paused(ticket, s.actor_revision)
+        if s.actor is Actor.PAUSED:
+            sleep(min(0.05,timeout))
+            return
+        if s.actor is Actor.RESUME_REQUESTED:
+            s.observe_resumed(ticket, s.actor_revision)
         try:
             count = next(self.stream)
+        except _GateClosed as stop:
+            self.settled = True
+            if stop.lost:
+                report = Report(None,"lost")
+            elif not self.completed:
+                report = Report(s.plan.target,"busy",captured_for=ticket)
+            else:
+                lo, hi = ticket.action.span
+                report = Report(s.plan.target,"fault",hole=(lo+self.completed//self.unit,hi),
+                                unsubmitted="cancelled-before-next-request",captured_for=ticket)
         except StopIteration as result:
             report = result.value
         else:
             s.progress(ticket, count)
             return
         self.settled = True
+        if (METHODS[ticket.action.method].effect == "write" and not self.submitted
+                and report.result in ("lost","unknown")):
+            s._deny_dispatch(ticket,now)
+            s._review("custody")
+            return
         s.settle(ticket, s.binding.witnessed(ticket, report), now)
 
 
@@ -113,7 +158,7 @@ def transfer(owner, s, ticket, cancelled):
                                             "verify","compare","stability","flush","probe")):
         raise PermissionError("need a byte ticket for this exact owner")
     s.claim_worker(ticket)
-    job = _Transfer(owner,s,ticket)
+    job = _Transfer(owner,s,ticket,cancelled)
     if cancelled() or s.submission_cancelled(ticket):
         job.settled = True
         report = Report(s.plan.target,"busy",captured_for=ticket)

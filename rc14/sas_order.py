@@ -112,13 +112,16 @@ class _Owned(_Custody, DirectOwner):
             self.revoke()
             raise BindingChanged("direct descriptor lost") from exc
 
+    def validate_revision(self, plan):
+        if (plan.source != self.station.rules or plan.order.long_step not in self.station.profile.workloads
+                or plan.received_layout is not LayoutState.BLANK or plan.order.scratch or plan.order.discard):
+            raise PermissionError("different station rules or unsupported revised work")
+
     def validate_session(self, session):
         p = self.station
+        self.validate_revision(session.plan)
         if (self.approved_input is None or session.plan is not self.approved_input
-                or session.plan.order.long_step not in p.profile.workloads
-                or session.plan.source != p.rules or session.plan.transfer
-                or session.plan.received_layout is not LayoutState.BLANK
-                or session.plan.order.scratch or session.plan.order.discard
+                or session.plan.transfer
                 or session.transfer_blocks*p.profile.logical != p.checkpoint
                 or session.journal is not self.journal or session.session_id != self.recorder.session
                 or session.inspection != self.initial.inspection()):
@@ -189,6 +192,9 @@ class _Order:
     def submit(self,ticket,now):
         s = self.session
         if ticket.action.method in HEALTH:
+            if self.health.state.scope != s.evidence_scope:
+                self.health = HealthStream(s,self.owner.initial,self.owner.address,
+                                           "diskseq-%d"%self.drive.target.instance)
             s.claim_worker(ticket)
             attempts = []
             def read(name):

@@ -427,6 +427,8 @@ class Session:
 
     def _revised_work(self, plan, *, returning=False):
         plan.validate()
+        if self.binding is not None:
+            self.binding.validate_revision(plan)
         blocked = plan.procedure.blocked(self.unavailable)
         if blocked and not returning:
             raise PermissionError("missing required provider for " + ", ".join(blocked))
@@ -1684,6 +1686,13 @@ class Session:
             return
         if method in HEALTH and report.result != "ok":
             self._uncertain(report.health)
+        if (method == "read" == self.plan.surface and report.result == "unknown"
+                and report.captured_for is ticket and self.transfer_blocks is not None):
+            # This is missing coverage without an attributed media incident.
+            # A host failure confers no authority to issue a repair write.
+            self.surface.defer_read(action.span)
+            self._defer(action, now)
+            return
         if method == "flush" and report.result == "unknown":
             self.probe = Action("probe", "investigate missing barrier receipt", action.span)
             self._defer(action, now)

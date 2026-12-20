@@ -96,6 +96,10 @@ class _Guard:
                 self.opened.handle.validate_session(session)
             self._session = session
 
+    def validate_revision(self, plan):
+        if isinstance(self.opened.handle, DirectOwner):
+            self.opened.handle.validate_revision(plan)
+
     def inherited(self):
         locks = tuple(fd for _, fd in self.locks)
         return locks if self.object_lock is None else locks + (self.object_lock,)

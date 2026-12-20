@@ -76,7 +76,11 @@ class ReceiptCustody(TestCase):
                     self.assertEqual(receipt.result, "ok")
                     if lost:
                         file.path.rename(file.path.with_name("changed"))
-                    s.settle(t, receipt, 0)
+                    try:
+                        s.settle(t, receipt, 0)
+                    finally:
+                        if lost:
+                            file.path.with_name("changed").rename(file.path)
                     history = replay(root, s.journal_witness).history
                     self.assertEqual(s.lost, lost)
                     self.assertEqual(history.unresolved, lost and mode == "write")

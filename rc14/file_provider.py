@@ -130,12 +130,12 @@ class _ByteWorker:
                         data = self._payload(method, first, count)
                         s.check_pending_intent(ticket)
                         if self.storage.write(offset, data).span != (offset, offset+length):
-                            return Report(target, "unknown")
+                            return Report(target, "unknown", captured_for=ticket)
                         actual.update(data)
                     else:
                         data = self.storage.read(offset, length)
                         if type(data) is not bytes or len(data) != length:
-                            return Report(target, "unknown")
+                            return Report(target, "unknown", captured_for=ticket)
                         if method == "read":
                             yield (first+count-lo)*unit
                             continue
@@ -155,7 +155,7 @@ class _ByteWorker:
         except BindingChanged:
             return Report(None, "lost")
         except OSError:
-            return Report(target, "unknown")
+            return Report(target, "unknown", captured_for=ticket)
         content = None
         if method in ("write", "pattern", "zero"):
             content = Content(actual.hexdigest(), self.provider+"-writer")

@@ -101,11 +101,20 @@ def admit(snapshot, device):
         raise PermissionError("multiple paths with unresolved ownership")
     children, counts = defaultdict(list), dict.fromkeys(blocks, 0)
     seen_edges = set()
+    partitions = set()
     for link in snapshot.edges:
         if (type(link) is not Edge or not _devnum(link.dependent) or not _devnum(link.backing)
                 or link.kind not in ("partition", "holder") or link.dependent not in blocks
                 or link.backing not in blocks or (link.dependent, link.backing) in seen_edges):
             raise ValueError("dependency inventory is incomplete or ambiguous")
+        if blocks[link.dependent].physical:
+            raise PermissionError("a physical whole-device root cannot itself have backing")
+        if link.kind == "partition":
+            if counts[link.dependent] or not blocks[link.backing].physical:
+                raise PermissionError("partition needs one physical whole-device parent")
+            partitions.add(link.dependent)
+        elif link.dependent in partitions:
+            raise PermissionError("partition cannot also be a holder")
         seen_edges.add((link.dependent, link.backing))
         children[link.backing].append(link)
         counts[link.dependent] += 1

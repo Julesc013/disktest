@@ -136,9 +136,16 @@ class Transfer:
         self.owner._check_time(now)
         if type(timeout) not in (int, float) or not 0 <= timeout <= 0.25:
             raise ValueError("need a bounded observation turn")
-        ready = select.select(list(self.sources), [], [], timeout)[0] if self.sources else ()
-        for stream in ready:
-            block = os.read(stream.fileno(), 65536)
+        events = select.poll()
+        streams = {stream.fileno(): stream for stream in self.sources}
+        for fd in streams:
+            events.register(fd, select.POLLIN)
+        for fd, _ in events.poll(round(timeout * 1000)) if streams else ():
+            stream = streams[fd]
+            try:
+                block = os.read(fd, 65536)
+            except (BlockingIOError, InterruptedError):
+                continue
             if not block:
                 self.sources.remove(stream)
                 stream.close()
@@ -218,7 +225,7 @@ def _supervised(session, ticket, storage, writing, hold, noise):
             source = folder = -1
             digest = 0
             content = arm = confirm = None
-            locks = tuple(descriptor for _, descriptor in session.binding.locks)
+            locks = session.binding.inherited()
             if writing:
                 payload = FileWorker(session, storage)._payload(ticket.action.method, start, stop-start)
                 if type(payload) is not bytes or len(payload) != length:

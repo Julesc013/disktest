@@ -131,6 +131,7 @@ class Session:
             scratch = self.binding.prepare_layout(preview)
             expected = Preview.from_plan(self.session_id, preview, self.inspection, scratch=scratch)
             self.journal.check_preview(expected)
+            self.binding.bind(self)
         self.approved = True
         self.approval_revision += 1
         self.comparison = ComparisonTrial()
@@ -797,6 +798,7 @@ class Session:
             raise PermissionError("return requires the observed binding and a settled actor")
         if self.binding is not None:
             self.binding.check_return(binding, live)
+            binding.bind(self)
             self.return_binding = binding
         self.actor_settled = True
         self.control_revision += 1

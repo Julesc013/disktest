@@ -9,6 +9,7 @@ import fcntl
 import hashlib
 import os
 from pathlib import Path
+from threading import Lock
 import stat
 from typing import Optional, Tuple
 
@@ -64,6 +65,22 @@ class _Guard:
         self.closed = False
         self.folder_id = _identity(os.fstat(folder))
         self.owner = os.getpid()
+        self._admission = Lock()
+        self._session = None
+        self.object_lock = None
+
+    def bind(self, session):
+        """One lifetime owner even if a caller supplies a second journal."""
+        with self._admission:
+            if self._session is not None and self._session is not session:
+                raise ValueError("this lease already belongs to a different session")
+            if self.closed or self.owner != os.getpid():
+                raise PermissionError("inactive lease")
+            self._session = session
+
+    def inherited(self):
+        locks = tuple(fd for _, fd in self.locks)
+        return locks if self.object_lock is None else locks + (self.object_lock,)
 
     def claim(self, ticket):
         self._claimed, self._observed = ticket, None
@@ -186,6 +203,9 @@ class _Guard:
             if type(current.mapping) is not Reservation:
                 raise PermissionError("invalid current mapping")
             current.mapping.validate(target)
+        if self.object_lock is not None:
+            if _identity(os.fstat(self.object_lock)) != self.opened.handle._directory_id:
+                raise PermissionError("target lease no longer bound")
         root = self.root.lstat()
         if not _private(root, stat.S_ISDIR, 0o700) or _identity(root) != _identity(os.fstat(self.folder)):
             raise PermissionError("lease directory replaced")
@@ -234,6 +254,19 @@ def guard(directory, observe, *, reserve=None):
             fcntl.flock(fd, keys[key] | fcntl.LOCK_NB)
             locks.append((name, fd))
         held = _Guard(root, folder, observe, opened, scope, tuple(locks), reserve)
+        if type(opened.handle) is _DisposableFile:
+            # The private directory owns exactly one disposable target.
+            # Every contender needs a fresh open description, including
+            # contenders using an unrelated evidence directory.
+            target = opened.handle
+            target._check()
+            fd = os.open(".", os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW,
+                         dir_fd=target._directory_fd)
+            stack.callback(os.close, fd)
+            fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            if _identity(os.fstat(fd)) != target._directory_id:
+                raise PermissionError("target lease identity changed")
+            held.object_lock = fd
         held.check(opened.target)
         try:
             yield held

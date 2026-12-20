@@ -417,8 +417,17 @@ class Session:
         expected = current.procedure.required
         if plan.order.discard and not current.order.discard:
             expected += ("discard",)
+        tail = (plan.target.blocks - 1, plan.target.blocks)
+        if (current.order.tail_sample and not plan.order.tail_sample
+                and self.surface.samples.get(tail) != "write"):
+            raise PermissionError("a submitted tail marker cannot be removed from the order")
+        add_tail = plan.order.tail_sample and not current.order.tail_sample and plan.surface in ("read", None)
+        if add_tail and self.discard_completed:
+            raise PermissionError("no new write after final discard")
+        equivalent = replace(plan.order, long_step=current.order.long_step, discard=current.order.discard,
+                             tail_sample=False if add_tail else plan.order.tail_sample)
         same_work = not returning and same_layout and (
-            replace(plan.order, long_step=current.order.long_step, discard=current.order.discard) == current.order
+            equivalent == current.order
             and plan.surface == current.surface and plan.procedure.required == expected
             and plan.readback == current.readback and plan.stability_seconds == current.stability_seconds)
         if (self.binding is not None and plan.order.scratch and
@@ -433,6 +442,10 @@ class Session:
             # dropping disputed ranges or charging for an equivalent pass.
             fresh = copy(self.surface)
             fresh.plan = plan
+            if add_tail:
+                fresh.samples = dict(fresh.samples)
+                fresh.samples[tail] = "write"
+                fresh.confirmed_samples = fresh.confirmed_samples - {tail}
             fresh.write_budget += plan.write_limit_blocks - current.write_limit_blocks
             fresh.retry_budget += plan.retry_write_blocks - current.retry_write_blocks
         else:

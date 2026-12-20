@@ -155,6 +155,10 @@ def _blocks(nodes, opened):
             key = "partition/%d/%d/%d/%d" % (path.stat().st_ino, partition, start, size)
             blocks.append(Block(number, _scalar(path.parent, "diskseq"), key, False))
         else:
+            for child in path.iterdir():
+                if (not child.is_symlink() and child.is_dir() and (child/"partition").is_file()
+                        and child not in nodes):
+                    raise PermissionError("unlisted partition below a whole device")
             parents = tuple(_links(path, "slaves", nodes))
             slaves.update((number, dev) for dev in parents)
             wwid = _wwid(path)
@@ -233,7 +237,9 @@ def _backing(records, blocks, edges):
             raise PermissionError("evidence lacks a known physical root")
     if not backing:
         raise PermissionError("missing physical evidence backing")
-    return tuple(sorted(backing))
+    chain = (records, tuple(block for block in blocks if block.device in seen),
+             tuple(link for link in edges if link.dependent in seen))
+    return tuple(sorted(backing)), chain
 
 
 @dataclass(frozen=True, eq=False)
@@ -271,5 +277,6 @@ class LinuxView:
                 or _uses(self.mountinfo, self.swaps, records, set(nodes.values())) != uses
                 or opened_disk(self.disk_fd, drive.path) != current):
             raise PermissionError("identity or use changed during host observation")
+        roots, chain = _backing(records, blocks, edges)
         return OpenView(target, current.device, drive.namespace, self, Topology(blocks, edges, uses, True),
-                        _backing(records, blocks, edges), observation_only=True)
+                        roots, observation_only=True, evidence_chain=chain)

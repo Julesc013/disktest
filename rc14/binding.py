@@ -34,6 +34,7 @@ class OpenView:
     backing: Tuple[DeviceNumber, ...]
     mapping: Optional[Reservation] = None
     observation_only: bool = False
+    evidence_chain: tuple = ()
 
 
 def _scope(view):
@@ -125,6 +126,7 @@ class _Guard:
                 or successor.opened.handle is self.opened.handle
                 or successor.opened.namespace != self.opened.namespace
                 or successor.scope[1] != self.scope[1]
+                or successor.opened.evidence_chain != self.opened.evidence_chain
                 or not self.opened.target.matches(target, returning=True)):
             raise PermissionError("return requires a new lease for the same namespace and backing")
         successor.check(target)
@@ -199,6 +201,7 @@ class _Guard:
         current = self.observe()
         if (_scope(current) != self.scope or current.handle is not self.opened.handle
                 or current.observation_only is not self.opened.observation_only
+                or current.evidence_chain != self.opened.evidence_chain
                 or current.mapping != self.mapping
                 or current.namespace != self.opened.namespace
                 or not self.opened.target.matches(current.target) or not current.target.matches(target)):

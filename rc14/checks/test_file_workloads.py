@@ -21,9 +21,12 @@ STEPS = ("auto", "read", "write", "verify", "smart")
 
 
 @contextmanager
-def exercise(method, size=512):
+def exercise(method, size=512, *, children=True):
     from ..file_provider import FileWorker
     view = scope()
+    if not children:
+        graph = replace(view.graph, edges=(), blocks=tuple(b for b in view.graph.blocks if b.physical))
+        view = replace(view, graph=graph)
     disk = replace(view.target, blocks=9, logical=size, media="ssd" if method == "read" else "hdd")
     with disposable_file(disk.blocks * size) as file, TemporaryDirectory() as root:
         file.write(0, b"z" * disk.blocks * size)

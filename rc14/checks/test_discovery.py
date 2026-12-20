@@ -101,3 +101,38 @@ class Discovery(TestCase):
                 result = scan()
                 self.assertFalse(result.rows)
                 self.assertIn("/dev/sda",dict(result.excluded))
+
+    def test_unnumbered_route_appearing_during_scan_invalidates_the_selection(self):
+        from unittest.mock import patch
+        from .. import discovery
+        endpoints = discovery._endpoints
+        with rig() as (scan,picker,profile,root,*_):
+            snapshot = scan()
+            def change(*args):
+                result = endpoints(*args)
+                extra = root/"class"/"scsi_device"/"1:0:1:3"/"device"
+                extra.mkdir(parents=True)
+                (extra/"type").write_text("0\n")
+                (extra/"wwid").write_text(SELECTED.target.identity.upper()+"\n")
+                return result
+            with patch.object(discovery,"_endpoints",change), self.assertRaises(PermissionError):
+                scan()
+            with self.assertRaises(PermissionError):
+                picker.select(snapshot,1)
+            self.assertFalse(scan().rows)
+
+    def test_numbering_does_not_enumerate_all_peers_or_rebuild_the_graph_for_every_disk(self):
+        from unittest.mock import patch
+        from .measure_direct import _add
+        from .. import linux_view, topology
+        for width in (4, 16):
+            with self.subTest(width=width), rig() as (scan,picker,profile,root,disk,*_):
+                for i in range(1,width):
+                    _add(root,disk,i)
+                with patch.object(linux_view,"_scalar",wraps=linux_view._scalar) as scalar, \
+                        patch.object(topology,"physical_key",wraps=topology.physical_key) as key:
+                    self.assertEqual(len(scan().rows),width)
+                peers = sum("scsi_device" in row.args[0].parts and row.args[1] == "type"
+                            for row in scalar.call_args_list)
+                self.assertEqual(peers,2*width)
+                self.assertLessEqual(key.call_count,6*(width+3))

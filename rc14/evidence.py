@@ -693,7 +693,7 @@ def _scan(directory, witness, collect, copy=None, *, exact=False):
                 while True:
                     header = stream.read(_FRAME.size)
                     if not header:
-                        if offset == start and index != last:
+                        if offset == start and (index != last or exact):
                             return finish("empty-segment")
                         break
                     if len(header) != _FRAME.size:

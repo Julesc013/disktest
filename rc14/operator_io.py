@@ -179,67 +179,71 @@ def export(snapshot, stream):
     stream.flush()
 
 
-def export_prefix(directory, witness, stream):
-    """Stage a read-only text projection. Never print an unverified partial scan."""
-    from tempfile import TemporaryFile
+def _project(directory, witness, staged):
     from .evidence import _scan, replay
 
     checked = replay(directory, witness, collect=False)
     if not checked.verified or not checked.history.preview:
         raise ValueError("need a witnessed session with intake evidence")
+    checksum = sha256()
+    seq = 0
+
+    def emit(line):
+        text = safe_text(line, True) + "\n"
+        checksum.update(text.encode("utf-8"))
+        staged.write(text)
+
+    def render(row):
+        nonlocal seq
+        seq += 1
+        if seq == 1 and type(row) is not Preview:
+            raise ValueError("missing initial order")
+        for line in lines(row, "debug", seq, header=seq == 1):
+            if not line.startswith(("Result  ", "Why  ")):
+                emit(line)
+        if type(row) is Review and row.decision.missing:
+            emit("Open at frame %d  %s" % (seq, ", ".join(row.decision.missing)))
+        if type(row) is Review and row.decision.failures:
+            emit("Findings at frame %d  %s" % (seq, ", ".join(row.decision.failures)))
+
+    emit("DiskTest 0.9 RC14   OFFLINE   Private session report")
+    emit("Fictional target and injected provider evidence. No hardware qualification.")
+    emit("Acknowledged frames  %d  Journal bytes  %d" % (witness.sequence, witness.end))
+    emit("Journal SHA-256  " + witness.digest)
+    snapshot = _scan(directory, witness, False, render)
+    if not snapshot.verified or seq != witness.sequence or snapshot.history != checked.history:
+        raise ValueError("evidence changed during projection")
+    history = snapshot.history
+    emit("")
+    emit("Current assessment at frame %d" % seq)
+    emit("Written principal  %d bytes  Initial sweep  %d bytes" % (
+        history.principal_bytes, history.initial_write_bytes))
+    emit("Charged samples  %d bytes  Charged retries  %d bytes" % (
+        history.sample_bytes, history.retry_bytes))
+    emit("Observed scratch metadata  %d bytes" % history.metadata_bytes)
+    decision = history.review.decision if history.review else None
+    if history.outstanding or history.unresolved:
+        emit("Outstanding effect  #%d  %s  bytes [%d, %d)" % (
+            history.last.ticket, history.last.method, *history.last.span))
+        if history.conflict:
+            emit("Conflicting settlement evidence")
+    elif decision:
+        if decision.missing:
+            emit("Still required  " + ", ".join(decision.missing))
+        if decision.failures:
+            emit("Confirmed failures  " + ", ".join(decision.failures))
+    else:
+        emit("No settled review in this prefix")
+    emit("Result  " + (decision.grade if decision and decision.grade else "No grade"))
+    staged.write("Report SHA-256  " + checksum.hexdigest() + "\n")
+
+
+def export_prefix(directory, witness, stream):
+    """Stage a read-only text projection. Never print an unverified partial scan."""
+    from tempfile import TemporaryFile
     # Keep staging off the target and out of memory for segmented sessions.
     with TemporaryFile(mode="w+", dir=directory, encoding="utf-8", newline="\n") as staged:
-        checksum = sha256()
-        seq = 0
-
-        def emit(line):
-            text = safe_text(line, True) + "\n"
-            checksum.update(text.encode("utf-8"))
-            staged.write(text)
-
-        def render(row):
-            nonlocal seq
-            seq += 1
-            if seq == 1 and type(row) is not Preview:
-                raise ValueError("missing initial order")
-            for line in lines(row, "debug", seq, header=seq == 1):
-                if not line.startswith(("Result  ", "Why  ")):
-                    emit(line)
-            if type(row) is Review and row.decision.missing:
-                emit("Open at frame %d  %s" % (seq, ", ".join(row.decision.missing)))
-            if type(row) is Review and row.decision.failures:
-                emit("Findings at frame %d  %s" % (seq, ", ".join(row.decision.failures)))
-
-        emit("DiskTest 0.9 RC14   OFFLINE   Private session report")
-        emit("Fictional target and injected provider evidence. No hardware qualification.")
-        emit("Acknowledged frames  %d  Journal bytes  %d" % (witness.sequence, witness.end))
-        emit("Journal SHA-256  " + witness.digest)
-        snapshot = _scan(directory, witness, False, render)
-        if not snapshot.verified or seq != witness.sequence or snapshot.history != checked.history:
-            raise ValueError("evidence changed during projection")
-        history = snapshot.history
-        emit("")
-        emit("Current assessment at frame %d" % seq)
-        emit("Written principal  %d bytes  Initial sweep  %d bytes" % (
-            history.principal_bytes, history.initial_write_bytes))
-        emit("Charged samples  %d bytes  Charged retries  %d bytes" % (
-            history.sample_bytes, history.retry_bytes))
-        emit("Observed scratch metadata  %d bytes" % history.metadata_bytes)
-        decision = history.review.decision if history.review else None
-        if history.outstanding or history.unresolved:
-            emit("Outstanding effect  #%d  %s  bytes [%d, %d)" % (
-                history.last.ticket, history.last.method, *history.last.span))
-            if history.conflict:
-                emit("Conflicting settlement evidence")
-        elif decision:
-            if decision.missing:
-                emit("Still required  " + ", ".join(decision.missing))
-            if decision.failures:
-                emit("Confirmed failures  " + ", ".join(decision.failures))
-        else:
-            emit("No settled review in this prefix")
-        emit("Result  " + (decision.grade if decision and decision.grade else "No grade"))
-        staged.write("Report SHA-256  " + checksum.hexdigest() + "\n")
+        _project(directory, witness, staged)
         staged.seek(0)
         while True:
             block = staged.read(16384)
@@ -291,5 +295,9 @@ def verify_saved_report(directory, source):
                 raise ValueError("unexpected report suffix")
 
     closed()
-    export_prefix(directory, witness, Compare())
+    # Compare incrementally. The only consumer is private and publishes
+    # nothing until both checks finish. Verification needs no writable file.
+    comparison = Compare()
+    _project(directory, witness, comparison)
+    comparison.flush()
     closed()

@@ -98,7 +98,7 @@ def _invalid(value):
     raise ValueError("nonstandard number")
 
 
-def _ata_data(frame, fields):
+def _ata_envelope(frame, fields):
     payload = frame.payload
     if type(payload) is not bytes or not 0 < len(payload) <= 1 << 20:
         raise ValueError("missing or oversize ATA capture")
@@ -106,6 +106,10 @@ def _ata_data(frame, fields):
     if (data["model_name"] != fields.model or data["firmware_version"] != fields.firmware
             or data["serial_number"] != frame.capture.target.identity):
         raise ValueError("underlying device was not confirmed")
+    return data
+
+
+def _ata_data(frame, data):
     status = data["smartctl"]["exit_status"]
     if not _uint(status, 255) or status != frame.exit_status or status & 3:
         raise ValueError("unbound ATA command response")
@@ -122,7 +126,7 @@ def _ata_data(frame, fields):
 
 
 def _ata(frame, fields):
-    data, status, values = _ata_data(frame, fields)
+    data, status, values = _ata_data(frame, _ata_envelope(frame, fields))
     media, life, spare = (values[n]["raw"]["value"] for n in (fields.media, fields.life, fields.spare))
     if not (_uint(media, 2**64-1) and _uint(life, 100 if fields.remaining else 255) and _uint(spare, 100)):
         raise ValueError("unrecognised units")
@@ -137,7 +141,17 @@ def _ata(frame, fields):
 
 
 def _ata_disk(frame, fields, domain):
-    data, status, values = _ata_data(frame, fields)
+    data = _ata_envelope(frame, fields)
+    try:
+        return _disk_attributes(frame, data, fields, domain)
+    except (AttributeError, ValueError, TypeError, KeyError, OverflowError):
+        # Identity is already established. Failure of a sibling field or
+        # SMART status cannot make a previously visible peak disappear.
+        return Health(None, None, advisory="incomplete ATA disk response"), False, None
+
+
+def _disk_attributes(frame, data, fields, domain):
+    data, status, values = _ata_data(frame, data)
     t = frame.capture.target
     unit, capacity = data["logical_block_size"], data["user_capacity"]
     if (data["device"]["protocol"] != "ATA" or data["device"]["type"] != frame.route.protocol

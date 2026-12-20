@@ -1232,6 +1232,15 @@ class Session:
                     or not 0 < limit <= action.span[1] - action.span[0]):
                 raise ValueError("invalid surface checkpoint")
             start = action.span[0]
+            remaining = action.span[1] - start
+            if (self.binding is not None and limit < remaining and
+                    (action.method == "readback" or self.transfer_blocks is None)):
+                # A caller may subdivide a nominally whole request. Recheck
+                # the resulting number of reviews before granting this slice.
+                # Readback has no effect intent or subsequent barrier.
+                windows = (remaining + limit - 1)//limit
+                records = windows*(3 if action.method in MUTATIONS else 1)
+                self.journal.check_capacity(records + 4)
             action = replace(action, span=(start, start + limit))
         retry = action.method in ("zero", "pattern") and action.span[0] in self.surface.deferred
         ticket = Ticket(self.sequence + 1, action, retry)

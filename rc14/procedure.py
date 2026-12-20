@@ -96,6 +96,8 @@ class Procedure:
         transfers = (blocks - 1)//window if window is not None and surface else 0
         additional = len(self.samples) - 1
         reviews = 2 + len(self.required) + transfers + 3*additional
+        if "label" in self.required:
+            reviews += 1  # path correlation after the scratch activity check
         effects = sum(method in MUTATIONS or method in FIRMWARE for method in self.required)
         if surface in ("pattern", "zero"):
             reviews += 1  # separate full-pass persistence after the sample

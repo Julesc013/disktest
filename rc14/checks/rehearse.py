@@ -217,18 +217,6 @@ def exercise(scripted, report_to=None, *, fixture="hdd", short_test=False, tail_
         ("Retaining only the requested evidence." if keep else "All rehearsal files expire at exit."))
     with ExitStack() as stack:
         folder = stack.enter_context(TemporaryDirectory())
-        records = folder
-        if keep is not None:
-            if not scripted or report_to is None:
-                raise ValueError("retention needs an independent scripted report")
-            records = Path(keep).absolute()
-            records.mkdir(mode=0o700)
-            parent = os.open(records.parent, os.O_RDONLY | os.O_DIRECTORY)
-            try:
-                os.fsync(parent)
-            finally:
-                os.close(parent)
-        journal = stack.enter_context(new_journal(records, segments=4))
         defaults = load(folder)
         session_id = secrets.token_hex(16)
         target = replace(HDD, identity="SAS-A", instance=4, extended_self_test_supported=True,
@@ -253,7 +241,7 @@ def exercise(scripted, report_to=None, *, fixture="hdd", short_test=False, tail_
         policy = json.loads(RULES)
         policy["profiles"]["hdd"]["allow_firmware_long_step"] = True
         ui = Intake(json.dumps(policy), allow_writes=True, binding=held,
-                    session_id=session_id, journal=journal, scratch=trial is not None,
+                    session_id=session_id, scratch=trial is not None,
                     short_self_test=short_test, tail_sample=tail_sample,
                     transfer_blocks=4 if trial is None else None,
                     long_step=scripted or defaults.long_step)
@@ -267,6 +255,19 @@ def exercise(scripted, report_to=None, *, fixture="hdd", short_test=False, tail_
         if ui.preview.transfer:
             say("STOP  " + ui.preview.transfer, file=report_to or sys.stdout)
             return 4
+        records = folder
+        if keep is not None:
+            if not scripted or report_to is None:
+                raise ValueError("retention needs an independent scripted report")
+            records = Path(keep).absolute()
+            records.mkdir(mode=0o700)
+            parent = os.open(records.parent, os.O_RDONLY | os.O_DIRECTORY)
+            try:
+                os.fsync(parent)
+            finally:
+                os.close(parent)
+        journal = stack.enter_context(new_journal(records, segments=4))
+        ui.journal = journal
         level = defaults.recording if scripted else ask("Recording  [none]  ").strip().lower() or defaults.recording
         if level not in LEVELS:
             raise ValueError("choose " + ", ".join(LEVELS))

@@ -132,11 +132,18 @@ def _disk_errors(session, frame):
         raise ValueError("need independent SAS disk counter pages")
     path = non_medium_count(pages[0])
     counts = tuple(uncorrected_blocks(raw, number) for raw, number in zip(pages[1:], (2, 3, 5)))
-    if any(n.status != "value" for n in (path,) + counts):
-        raise ValueError("missing, malformed or frozen counter")
     previous = session.scsi_counters
-    health = Health(path.value, sum(n.value for n in counts))
     vector = (path,) + counts
+    if any(n.status != "value" for n in vector):
+        # Preserve a changed usable field even when another page failed.
+        # Never impute zero or a previous value for a missing parameter.
+        changed = any(n.status == "value" and
+                      ((previous and n != previous[i]) or (not previous and i and n.value))
+                      for i, n in enumerate(vector))
+        if changed:
+            return Health(None, None, advisory="SCSI counter changed in a partial response"), False
+        raise ValueError("missing, malformed or frozen counter")
+    health = Health(path.value, sum(n.value for n in counts))
     if previous and any(
             old.value_bytes != new.value_bytes or old.control != new.control or new.value < old.value
             for old, new in zip(previous, vector)):

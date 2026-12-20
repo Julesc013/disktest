@@ -114,8 +114,10 @@ class DiagnosticRun:
             raise PermissionError("diagnostic belongs to another unit")
         self.session, self.ticket, self._lun = session, ticket, lun
         self.older = previous[:19]
-        self.last = before.capture
-        self.seen = {before.capture.raw_id}
+        if session._diagnostic is not None or not session._accept_capture(before.capture):
+            raise PermissionError("stale prior diagnostic history or duplicate ownership")
+        self.terminal = None
+        self.disputed = False
         self.started = False
         self.finished = False
         self.conflict = False
@@ -132,13 +134,9 @@ class DiagnosticRun:
         s._check_time(now)
         target = s.plan.target
         unknown = Report(target, "unknown", captured_for=t)
-        if not _current(s, sample, self.lun, max(s.launched, self.last.ended), now):
+        if (not _current(s, sample, self.lun, s.launched, now)
+                or not s._accept_capture(sample.capture)):
             return unknown
-        point = sample.capture
-        if point.sequence <= self.last.sequence or point.raw_id in self.seen:
-            return unknown
-        self.last = point
-        self.seen.add(point.raw_id)
         log = results(sample.log)
         if not log:
             return unknown
@@ -149,11 +147,23 @@ class DiagnosticRun:
             return unknown
         latest = log[0]
         if latest.result == 15:
+            if self.terminal is not None:
+                self.conflict = True
             self.started = True
             return Report(target, "active", captured_for=t)
-        if self.conflict or not self.started or _state(sample, log) != "ok":
+        if not self.started:
             return unknown
-        if latest.result == 0:
+        if self.terminal is None:
+            self.terminal = latest
+        elif latest != self.terminal:
+            self.disputed = True
+        if self.conflict or _state(sample, log) != "ok":
+            return unknown
+        if self.disputed:
+            # Custody may end even when the observations cannot agree on
+            # the outcome. No contradictory pair can certify a verdict.
+            outcome = SelfTestOutcome.UNATTRIBUTED
+        elif latest.result == 0:
             outcome = SelfTestOutcome.PASSED
         elif latest.result in (1, 2):
             outcome = SelfTestOutcome.ABORTED

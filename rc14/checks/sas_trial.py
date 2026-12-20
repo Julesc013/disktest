@@ -15,7 +15,7 @@ def _counter(page, value, parameter=6, control=0):
 
 
 def _point(s, ticket, now, sample=0):
-    index = 4*ticket.sequence + sample
+    index = max(4*ticket.sequence + sample, s.last_observation.sequence+1 if s.last_observation else 1)
     return Capture(s.plan.target, s.evidence_scope, index, "fixture-%d" % index, now, now)
 
 

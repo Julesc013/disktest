@@ -169,3 +169,32 @@ class Recheck(TestCase):
         ch = Channel(s, replace(ch.route, epoch="power-epoch-2"), per_namespace=True)
         acquire(b, ch, log(0))
         self.assertIn("wear-regression", s.decision().missing)
+
+    def test_activity_cannot_use_another_lun_or_an_edited_idle_receipt(self):
+        from .test_health_provider import acquire, scsi
+        from .test_sas_activity import ACTIVE, observation, page
+        from ..sas_activity import activity
+        for fault in ("edited", "other", "bare", None):
+            with self.subTest(fault=fault):
+                b, ch = begin("sas")
+                s = b.session
+                acquire(b, ch, scsi(10))
+                b.expect("label")
+                t = s.launch(s.choose(0), SSD, 0)
+                raw = page(ACTIVE) if fault in ("edited", "bare") else page()
+                lun = 9 if fault == "other" else 3
+                sample = replace(observation(s, 2, raw, at=0), lun=lun)
+                reply = activity(s, t, sample, lun=lun, now=0)
+                if fault in ("edited", "bare"):
+                    with self.assertRaises(PermissionError):
+                        s.settle(t, replace(reply, result="ok") if fault == "edited" else Report(SSD, "ok"), 0)
+                s.settle(t, reply, 0)
+                self.assertEqual(s.choose(0).method, "wait" if fault else "health")
+
+    def test_cannot_retarget_an_active_diagnostic(self):
+        from .test_sas_activity import ACTIVE, OLD, observation, page, SasActivity
+        b, t, run = SasActivity().begin()
+        active = observation(b.session, 2, page(ACTIVE, OLD), quiet=False)
+        b.session.settle(t, run.poll(active, now=2), 2)
+        with self.assertRaises(AttributeError):
+            run.lun = 9

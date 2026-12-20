@@ -66,7 +66,8 @@ def experiment():
             if seen != rec.size-previous:
                 raise AssertionError("polling amplified prefix reads")
             poll_bytes = seen
-            pages["diagnostics"] = reply("diagnostics",page(entry(0,hours=63)))
+            station.history.append(entry(0,hours=63))
+            pages["diagnostics"] = reply("diagnostics",page(*station.history))
             station.running = None
             poll(now)
         if s.active or s.clock != now:

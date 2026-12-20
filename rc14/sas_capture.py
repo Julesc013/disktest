@@ -28,10 +28,12 @@ class Reading:
     observations: Tuple[Reply, ...]
     started: int
     ended: int
+    includes_history: bool = False
 
     @property
     def counters(self):
-        return self.observations[len(_IDENTITY):-len(_IDENTITY)]
+        end = len(_IDENTITY) + int(self.includes_history)
+        return self.observations[len(_IDENTITY):-end]
 
     @property
     def pages(self):
@@ -56,9 +58,10 @@ class Reading:
     def validate(self):
         if (type(self.started) is not int or type(self.ended) is not int
                 or not 0 <= self.started <= self.ended or type(self.observations) is not tuple
-                or len(self.observations) != len(_commands(self.drive))):
+                or type(self.includes_history) is not bool
+                or len(self.observations) != len(_commands(self.drive,self.includes_history))):
             raise ValueError("incomplete acquisition")
-        for name, reply in zip(_commands(self.drive), self.observations):
+        for name, reply in zip(_commands(self.drive,self.includes_history), self.observations):
             _validate(name, reply)
         for group in (self.observations[:len(_IDENTITY)], self.observations[-len(_IDENTITY):]):
             if identify(self.drive, tuple(x.payload for x in group)) != self.identity:
@@ -74,9 +77,9 @@ class Reading:
         return health
 
 
-def _commands(drive):
+def _commands(drive,history=False):
     extra = ("endurance",) if drive.target.media == "ssd" else ()
-    return _IDENTITY + _COUNTERS + extra + _IDENTITY
+    return _IDENTITY + _COUNTERS + extra + (("diagnostics",) if history else ()) + _IDENTITY
 
 
 def _validate(name, reply):
@@ -212,7 +215,7 @@ class HealthStream:
         state.snapshot = ticket, sample
         return sample, measurement
 
-    def collect(self, ticket, read):
+    def collect(self, ticket, read, *, terminal_log=None):
         """Reserve one collection before the first command, even on error."""
         self._check(ticket)
         state = self.state
@@ -220,7 +223,16 @@ class HealthStream:
             raise PermissionError("SAS acquisition already attempted")
         state.issued, state.pending = ticket.sequence, None
         start = monotonic_ns()
-        sample = capture(state.first.drive, read)
+        if terminal_log is None:
+            sample = capture(state.first.drive, read)
+        else:
+            # Include page 10h inside the same two identity checks and the
+            # acquisition fingerprint, without treating it as an error counter.
+            drive = state.first.drive
+            sample = replace(_collect(drive,read,_commands(drive,True)),includes_history=True)
+            latest = sample.observations[-len(_IDENTITY)-1]
+            if not latest.clean or latest.payload != terminal_log:
+                raise PermissionError("completed diagnostic history changed before health closure")
         self._check(ticket)
         sample.validate()
         if sample.started <= state.last or not start <= sample.started <= sample.ended <= monotonic_ns():

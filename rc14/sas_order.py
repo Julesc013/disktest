@@ -190,6 +190,7 @@ class _Order:
 
     def __init__(self, owner):
         self.owner = owner
+        self.terminal_log = None
         self.drive = owner.row.drive
         self.recorder = owner.recorder
         owner.initial = capture(self.drive,self._read)
@@ -355,6 +356,7 @@ class _Order:
         s._check_time(now)
         before = collect(now) if s.actor is Actor.RUNNING and not s.submission_cancelled(ticket) else None
         if (before is None or idle_history(before[0]) is None or s.actor is not Actor.RUNNING
+                or (self.terminal_log is not None and before[0].log != self.terminal_log)
                 or s.submission_cancelled(ticket)):
             if before:
                 retain(before,"lost")
@@ -400,6 +402,8 @@ class _Order:
             if phase != "terminal":
                 return
             s.settle(ticket,s.binding.witnessed(ticket,result),clock)
+            if not s.lost and ticket.action.method in s.diagnostics:
+                self.terminal_log = data[0].log
             if s.lost and s.possible:
                 # A real terminal observation can precede a failed final
                 # binding check. Keep both facts and no completion credit.
@@ -424,7 +428,7 @@ class _Order:
                 return value
             measurement = None
             try:
-                measurement = self.health.collect(ticket,read)
+                measurement = self.health.collect(ticket,read,terminal_log=self.terminal_log)
                 point = self._point(ticket,now)
                 report = self.health.receive(ticket,measurement,point,now=now)
             except (OSError, ValueError):

@@ -1,0 +1,142 @@
+"""A04/A12/A13/A19. Replace only the ioctl and independent station signal."""
+import ctypes
+from io import BytesIO, StringIO
+import json
+from unittest import TestCase
+
+from .test_direct_order import External, trial, prepare, step, launch
+from .test_sas_activity import entry, page
+from ..controls import Command
+from ..evidence import replay
+from ..execution import control
+from ..operator_io import export_prefix, verify_saved_report
+
+
+class Station(External):
+    def __init__(self, issue=None):
+        self.issue = issue
+        self.commands = []
+        self.history = []
+        self.running = self.s = None
+        self.polls = 0
+        self.events = []
+
+    def observe_activity(self, scope, sequence, drive, ordinal):
+        from ..sas_order import ActivityEvent
+        self.events.append((sequence,ordinal))
+        if self.issue == "missing":
+            return None
+        return ActivityEvent(scope,sequence,drive.target.identity,drive.target.instance,
+                             drive.namespace,ordinal+int(self.issue=="foreign"),
+                             not self.running and self.issue != "busy","c"*64)
+
+    def submit(self, raw, header):
+        if raw[:1] == b"\x1d":
+            s = self.s
+            if (s.worker_sequence != s.active.sequence or not s.approved or not s.journal_intent
+                    or s._diagnostic is None or self.running or header.dxfer_direction != -1
+                    or header.dxfer_len or header.dxferp or raw.hex() not in ("1d2000000000","1d4000000000")):
+                raise AssertionError("unclaimed, simultaneous or unsupported diagnostic")
+            s.check_pending_intent(s.active)
+            self.commands.append(raw.hex())
+            self.running = raw[1] >> 5
+            self.polls = 0
+            if self.issue == "timeout":
+                raise TimeoutError("submission outcome unavailable")
+            if self.issue == "status":
+                header.status = 2
+            return 0
+        data = page(*self.history)
+        if self.running:
+            self.polls += 1
+            if self.issue == "lost":
+                raise OSError("detached")
+            if self.polls == 1:
+                data = page(entry(15,code=self.running,hours=0),*self.history)
+            elif self.issue == "short" and self.polls == 2:
+                data = data[:-1]
+            else:
+                self.history.insert(0,entry(0,code=self.running))
+                self.running = None
+                data = page(*self.history)
+        elif self.issue == "active":
+            data = page(entry(15,hours=0))
+        ctypes.memmove(header.dxferp,data,len(data))
+        header.resid = header.dxfer_len-len(data)
+        return 0
+
+
+def start(order, station):
+    ui = prepare(order,"smart")
+    ui.edit(short_self_test=True)
+    station.s = order.start(ui,ui.preview)
+    return station.s
+
+
+class DirectDiagnostic(TestCase):
+    def test_support_needs_a_matching_profile(self):
+        with trial() as (order,*_):
+            ui = prepare(order)
+            with self.assertRaises((ValueError,PermissionError)):
+                ui.edit(short_self_test=True)
+
+    def test_two_commands_one_log_history_and_a_fresh_final_measurement(self):
+        for issue in (None,"short"):
+            station = Station(issue)
+            with self.subTest(issue=issue), trial(firmware=station) as (order,image,root,*_):
+                s = start(order,station)
+                for _ in range(30):
+                    if s.choose(s.clock).method == "review":
+                        break
+                    ticket = launch(s)
+                    poll = order.submit(ticket,s.clock)
+                    if poll:
+                        with self.assertRaises(PermissionError):
+                            order.submit(ticket,s.clock)
+                        for _ in range(4):
+                            if not s.active:
+                                break
+                            self.assertIsNone(s.decision().grade)
+                            poll(s.clock+1)
+                        self.assertIsNone(s.active)
+                        with self.assertRaises((ValueError,PermissionError)):
+                            poll(s.clock+1)
+                self.assertEqual(s.decision().grade,"PASS")
+                self.assertEqual(station.commands,["1d2000000000","1d4000000000"])
+                self.assertEqual(len(s.diagnostics),2)
+                self.assertEqual(len(station.events),6 if not issue else 8)
+                self.assertEqual(image.read_bytes(),b"\xa5"*512+bytes(127*512))
+                self.assertEqual(replay(root,s.journal_witness).history.principal_bytes,0)
+                self.assertTrue(control(s,Command.EXIT))
+                report = StringIO()
+                export_prefix(root,s.journal_witness,report,native=order.recorder)
+                verify_saved_report(root,BytesIO(report.getvalue().encode()))
+                records = [json.loads(line) for line in (root/"sas.jsonl").read_text().splitlines()]
+                self.assertEqual([r["replies"][0][0] for r in records if r["phase"] == "accepted"],station.commands)
+                self.assertEqual(records[-1]["method"],"post")
+
+    def test_unconfirmed_idle_and_uncertain_submission_cannot_repeat(self):
+        for issue in ("missing","busy","active","foreign","end","timeout","status","lost"):
+            station = Station(issue)
+            with self.subTest(issue=issue), trial(firmware=station) as (order,image,root,*_):
+                s = start(order,station)
+                self.assertEqual(step(order,s),"baseline")
+                t = launch(s)
+                self.assertEqual(t.action.method,"short-self-test")
+                if issue == "end":
+                    self.assertTrue(control(s,Command.END))
+                poll = order.submit(t,s.clock)
+                if poll:
+                    poll(s.clock+1)
+                possible = issue in ("timeout","status","lost")
+                self.assertEqual(len(station.commands),int(possible))
+                self.assertFalse(any(image.read_bytes()))
+                self.assertIsNone(s.decision().grade)
+                self.assertIsNone(s.active)
+                self.assertEqual(bool(replay(root,s.journal_witness).history.unresolved),possible)
+                with self.assertRaises((ValueError,PermissionError)):
+                    order.submit(t,s.clock)
+                self.assertEqual(len(station.commands),int(possible))
+                report = StringIO()
+                export_prefix(root,s.journal_witness,report,native=order.recorder)
+                verify_saved_report(root,BytesIO(report.getvalue().encode()),incomplete=True)

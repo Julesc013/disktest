@@ -31,10 +31,13 @@ class External:
 
 
 @contextmanager
-def trial(*, unit=512, blocks=128, window=None):
+def trial(*, unit=512, blocks=128, window=None, firmware=None):
     from .. import sas_order
     with rig(logical=unit, blocks=blocks) as (scan, picker, profile, root, node, image, peer):
-        row = picker.select(scan(), 1)
+        if firmware is not None:
+            profile = replace(profile, diagnostics=("short-self-test","extended-self-test"),
+                              workloads=profile.workloads+("smart",))
+        row = picker.select(scan((profile,)), 1)
         pages = fixture()
         pages["capacity"] = reply("capacity",(blocks-1).to_bytes(8,"big")+unit.to_bytes(4,"big")+bytes(20))
         commands = {v.command:k for k,v in pages.items()}
@@ -42,16 +45,21 @@ def trial(*, unit=512, blocks=128, window=None):
         def submit(fd, header):
             if not os.path.samestat(os.fstat(fd),image.stat()):
                 raise AssertionError("wrong descriptor")
-            key = commands[ctypes.string_at(header.cmdp,header.cmd_len)]
+            raw = ctypes.string_at(header.cmdp,header.cmd_len)
+            if firmware is not None and (raw[:1] == b"\x1d" or raw == sas_wire.COMMANDS["diagnostics"][0]):
+                return firmware.submit(raw,header)
+            key = commands[raw]
             issued.append(key)
             body = pages[key].payload
             ctypes.memmove(header.dxferp,body,len(body))
             header.resid = header.dxfer_len-len(body)
             return 0
-        external = External()
+        external = External() if firmware is None else firmware
         rules = json.loads(RULES)
         rules["revision"] = profile.policy
         rules["profiles"]["hdd"]["write_limit_blocks"] = 2
+        if firmware is not None:
+            rules["profiles"]["hdd"]["allow_firmware_long_step"] = True
         route = sas_order.Station(profile,json.dumps(rules), window or unit*64, 2, external)
         def open_file(drive):
             if drive != row.drive:

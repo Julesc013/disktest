@@ -1309,8 +1309,8 @@ class Session:
 
     def claim_supervised_io(self, ticket):
         self._check_ticket(ticket)
-        if (ticket.action.method not in ("read", "write", "zero", "pattern")
-                or (ticket.action.method != "read" and (self.journal_intent is None
+        if (ticket.action.method not in ("read", "readback", "write", "zero", "pattern")
+                or (ticket.action.method not in ("read", "readback") and (self.journal_intent is None
                     or self.journal_intent.ticket != ticket.sequence
                     or self.journal_intent.method != ticket.action.method))):
             raise PermissionError("expected a read or a witnessed byte mutation")
@@ -1330,11 +1330,12 @@ class Session:
     def complete_supervised_io(self, receiver, ticket, result, now, *, content=None):
         self._check_ticket(ticket)
         self._check_time(now)
-        writing = ticket.action.method != "read"
+        method = ticket.action.method
         if (self._receiver is None or receiver is not self._receiver or type(result) is not str
                 or result not in ("unknown", "ok", "lost", "not-started", "gate-lost")
-                or (writing and result == "ok" and (type(content) is not Content or not content.valid(False)))
-                or ((not writing or result != "ok") and content is not None)):
+                or (method != "read" and result == "ok" and
+                    (type(content) is not Content or not content.valid(method == "readback")))
+                or ((method == "read" or result != "ok") and content is not None)):
             raise PermissionError("need the original owner and a settled observation")
         self._receiver = None
         if result == "gate-lost":

@@ -14,6 +14,7 @@ import os
 import select
 import signal
 import stat
+import struct
 import subprocess
 import sys
 from tempfile import TemporaryFile
@@ -32,59 +33,133 @@ def _matches(fd, folder, capacity):
             and os.path.samestat(opened, os.stat("target", dir_fd=folder, follow_symlinks=False)))
 
 
-def _transfer(fd, offset, length, held, noise, folder, capacity, payload):
+def generate_pattern(seed, first, count, unit):
+    """Produce absolute-LBA pattern bytes. The reader uses separate packing."""
+    return b"".join(hashlib.shake_256(seed + struct.pack(">Q", i)).digest(unit)
+                    for i in range(first, first+count))
+
+
+def reference_pattern(seed, first, count, unit):
+    return b"".join(hashlib.shake_256(seed + i.to_bytes(8, "big")).digest(unit)
+                    for i in range(first, first+count))
+
+
+def _recipe(worker, method, start, stop):
+    if method == "pattern":
+        return b"P"+worker.pattern.producer_seed()
+    if method == "readback":
+        return b"C"+worker.pattern.checker_seed() if worker.session.plan.surface == "pattern" else b"R"
+    if method == "zero":
+        return b"Z"
+    if method == "write":
+        plan = worker.session.plan
+        return b"T" if plan.order.tail_sample and stop == plan.target.blocks else b"A"
+    if method == "read":
+        return b"D"
+    raise ValueError("invalid stream method")
+
+
+def _transfer(fd, offset, length, held, noise, folder, capacity, recipe, unit, result_fd):
     if held:
         child = os.fork()
         if not child:
             os.close(1)
             os.close(2)
+            os.close(result_fd)
             # Retain the file description and lease while the leader exits.
             os._exit(0 if os.read(0, 1) == b"y" else 1)
     while noise:
         noise -= os.write(2, b"d" * min(16384, noise))
-    if payload is None:
-        return 0 if len(os.pread(fd, length, offset)) == length else 1
-    remaining = memoryview(payload)
-    while remaining:
+    kind = recipe[:1]
+    writing = kind in (b"A", b"T", b"P", b"Z")
+    actual = hashlib.sha256()
+    expected = hashlib.sha256()
+    end = offset+length
+    for pos in range(offset, end, _MAX_IO):
+        size = min(_MAX_IO, end-pos)
         if not _matches(fd, folder, capacity):
             return 1
-        done = os.pwrite(fd, remaining, offset)
-        if not 0 < done <= len(remaining):
+        if not writing:
+            data = os.pread(fd, size, pos)
+            if len(data) != size:
+                return 1
+            if kind == b"D":
+                continue
+            check = reference_pattern(recipe[1:], pos//unit, size//unit, unit) if kind == b"C" else bytes(size)
+            expected.update(check)
+        else:
+            if kind == b"P":
+                data = generate_pattern(recipe[1:], pos//unit, size//unit, unit)
+            elif kind == b"Z":
+                data = bytes(size)
+            elif kind == b"T" and pos+size == end:
+                data = b"\xa5"*(size-unit)+b"\x5a"*unit
+            else:
+                data = b"\xa5"*size
+            sent = 0
+            while sent < size:
+                if sent and not _matches(fd, folder, capacity):
+                    return 1
+                done = os.pwrite(fd, memoryview(data)[sent:], pos+sent)
+                if not 0 < done <= size-sent:
+                    return 1
+                sent += done
+        actual.update(data)
+    if writing:
+        os.fsync(fd)
+    if not _matches(fd, folder, capacity):
+        return 1
+    if kind != b"D":
+        content = actual.digest() + (b"" if writing else expected.digest())
+        if os.write(result_fd, content) != len(content):
             return 1
-        offset += done
-        remaining = remaining[done:]
-    os.fsync(fd)
-    return 0 if _matches(fd, folder, capacity) else 1
+    return 0
 
 
-def _supervisor(fd, offset, length, held, noise, folder, capacity, source, digest):
+def _supervisor(fd, offset, length, held, noise, folder, capacity, unit, source, digest):
     opened = os.fstat(fd)
-    writing = source >= 0
     access = fcntl.fcntl(fd, fcntl.F_GETFL) & os.O_ACCMODE
-    if (not stat.S_ISREG(opened.st_mode) or access != (os.O_RDWR if writing else os.O_RDONLY)
-            or not 0 <= offset < offset+length <= opened.st_size == capacity or length > _MAX_IO
+    if (not stat.S_ISREG(opened.st_mode) or unit not in (512, 4096)
+            or not 0 <= offset < offset+length <= opened.st_size == capacity
+            or offset % unit or length % unit or capacity % unit
             or held not in (0, 1) or not 0 <= noise <= _MAX_DIAGNOSTICS):
         return 2
-    payload = None
-    if writing:
+    recipe = b"D"
+    if source >= 0:
         staged = os.fstat(source)
-        if (not _matches(fd, folder, capacity) or not stat.S_ISREG(staged.st_mode)
-                or staged.st_size != length or staged.st_nlink or staged.st_uid != os.geteuid()):
+        if (not stat.S_ISREG(staged.st_mode) or not 0 < staged.st_size <= 256
+                or staged.st_nlink or staged.st_uid != os.geteuid()):
             return 2
-        payload = os.pread(source, length, 0)
-        if len(payload) != length or int.from_bytes(hashlib.sha256(payload).digest(), "big") != digest:
-            return 2
+        record = os.pread(source, 257, 0)
         os.close(source)
+        if (len(record) != staged.st_size or int.from_bytes(hashlib.sha256(record).digest(), "big") != digest
+                or record[:28] != struct.pack(">QQQI", offset, length, capacity, unit)):
+            return 2
+        recipe = record[28:]
+        if recipe[:1] in (b"P", b"C"):
+            if (not recipe[1:].startswith(b"DiskTest/verify/v1\0")
+                    or len(recipe[1:]) != len(b"DiskTest/verify/v1\0")+60
+                    or int.from_bytes(recipe[-4:], "big") != unit):
+                return 2
+        elif recipe not in (b"A", b"T", b"Z", b"R"):
+            return 2
+    writing = recipe[:1] in (b"A", b"T", b"Z", b"P")
+    if (access != (os.O_RDWR if writing else os.O_RDONLY)
+            or not _matches(fd, folder, capacity)):
+        return 2
     # Linux UAPI linux/prctl.h. This process owns no unrelated children.
     signal.signal(signal.SIGCHLD, signal.SIG_DFL)
     if ctypes.CDLL(None).prctl(36, 1, 0, 0, 0) != 0 or os.read(0, 1) != b"g":
         return 2
+    reader, writer = os.pipe()
     leader = os.fork()
     if not leader:
         try:
-            os._exit(_transfer(fd, offset, length, held, noise, folder, capacity, payload))
+            os.close(reader)
+            os._exit(_transfer(fd, offset, length, held, noise, folder, capacity, recipe, unit, writer))
         finally:
             os._exit(2)
+    os.close(writer)
     os.close(2)
     _, status = os.waitpid(leader, 0)
     count = 1
@@ -97,14 +172,18 @@ def _supervisor(fd, offset, length, held, noise, folder, capacity, source, diges
             break
         ok = ok and status == 0
         count += 1
-    os.write(1, bytes([count, int(ok and count == 1+held)]))
+    digests = os.read(reader, 65)
+    os.close(reader)
+    required = 32 if writing else 0 if recipe == b"D" else 64
+    ok = ok and count == 1+held and len(digests) == required
+    os.write(1, bytes([count, int(ok)]) + (digests if ok else b""))
     return 0
 
 
 class Transfer:
     """Drain at most one bounded chunk per stream per turn."""
-    def __init__(self, owner, ticket, receiver, process, held, confirm, content):
-        self.confirm, self.content = confirm, content
+    def __init__(self, owner, ticket, receiver, process, held, confirm):
+        self.confirm = confirm
         self.owner, self.ticket, self.receiver = owner, ticket, receiver
         self.process, self.held = process, held
         self.diagnostic_bytes = self.reaped = 0
@@ -152,7 +231,7 @@ class Transfer:
                 self.diagnostic_bytes += len(block)
                 self.tail = (self.tail + block)[-4096:]
             else:
-                self.status = (self.status + block)[:4]
+                self.status = (self.status + block)[:68]
         if self.sources:
             return
         try:
@@ -170,7 +249,10 @@ class Transfer:
             if self.owner.active is self.ticket:
                 self.owner.complete_supervised_io(self.receiver, self.ticket, self.refusal, now)
             return
-        if (status != 0 or len(self.status) != 3 or not self.leader_exited
+        method = self.ticket.action.method
+        required = 0 if method == "read" else 64 if method == "readback" else 32
+        if (status != 0 or len(self.status) < 3 or not self.leader_exited
+                or len(self.status) != 3 + (required if self.status[2] else 0)
                 or self.status[1] not in (1, 2) or self.status[2] not in (0, 1)):
             self.uncertain = True
             self.owner.observe_uncertain(self.ticket)
@@ -185,9 +267,17 @@ class Transfer:
                 self.confirm()
         except (BindingChanged, OSError, ValueError):
             result = "lost"
+        content = None
+        if result == "ok" and required:
+            from .model import Content
+            actual = self.status[3:35].hex()
+            if method == "readback":
+                expected = self.status[35:].hex()
+                content = Content(actual, "file-reader", expected, "file-checker")
+            else:
+                content = Content(actual, "file-writer")
         self.settled = True
-        self.owner.complete_supervised_io(self.receiver, self.ticket, result, now,
-                                          content=self.content if result == "ok" else None)
+        self.owner.complete_supervised_io(self.receiver, self.ticket, result, now, content=content)
 
 
 def supervised_read(session, ticket, storage, *, hold=False, noise=0, cancelled=None):
@@ -216,9 +306,8 @@ def _supervised(session, ticket, storage, writing, hold, noise, cancelled):
     """No path or caller payload. Only fixture controls can delay a descendant."""
     from .disposable import BindingChanged, _DisposableFile
     from .file_provider import FileWorker
-    from .model import Content
     session._check_ticket(ticket)
-    methods = ("write", "pattern", "zero") if writing else ("read",)
+    methods = ("write", "pattern", "zero") if writing else ("read", "readback")
     if (type(storage) is not _DisposableFile or session.binding is None
             or session.binding.opened.handle is not storage or ticket.action.method not in methods
             or session.worker_sequence >= ticket.sequence):
@@ -227,7 +316,7 @@ def _supervised(session, ticket, storage, writing, hold, noise, cancelled):
     start, stop = ticket.action.span
     offset = start*target.logical
     length = (stop-start)*target.logical
-    if (storage.capacity != target.blocks*target.logical or not 0 < length <= _MAX_IO
+    if (storage.capacity != target.blocks*target.logical or not 0 <= offset < offset+length <= storage.capacity
             or type(hold) is not bool or type(noise) is not int or not 0 <= noise <= _MAX_DIAGNOSTICS):
         raise ValueError("invalid file trial window")
     with ExitStack() as stack:
@@ -236,29 +325,33 @@ def _supervised(session, ticket, storage, writing, hold, noise, cancelled):
         try:
             source = folder = -1
             digest = 0
-            content = arm = confirm = None
+            arm = confirm = None
             locks = session.binding.inherited()
-            if writing:
-                payload = FileWorker(session, storage)._payload(ticket.action.method, start, stop-start)
-                if type(payload) is not bytes or len(payload) != length:
-                    raise ValueError("incomplete payload")
-                content = Content(hashlib.sha256(payload).hexdigest(), "file-writer")
-                digest = int(content.actual, 16)
+            if ticket.action.method != "read":
+                # Stage a fixed-size, range-bound description, never a full
+                # pass. Only the isolated worker expands it to actual bytes.
+                worker = FileWorker(session, storage)
+                record = (struct.pack(">QQQI", offset, length, storage.capacity, target.logical)
+                          + _recipe(worker, ticket.action.method, start, stop))
+                digest = int.from_bytes(hashlib.sha256(record).digest(), "big")
                 staged = stack.enter_context(TemporaryFile())
-                if staged.write(payload) != length:
+                if staged.write(record) != len(record):
                     raise OSError("short staging write")
                 staged.flush()
                 source = staged.fileno()
+                locks += (source,)
+            if writing:
                 fd, folder, arm, confirm = stack.enter_context(storage._writer(offset, length))
-                locks += (folder, source)
             else:
                 fd = stack.enter_context(storage.reader())
-            args = (fd, offset, length, int(hold), noise, folder, storage.capacity, source, digest)
+                folder = storage._directory_fd
+            locks += (folder,)
+            args = (fd, offset, length, int(hold), noise, folder, storage.capacity, target.logical, source, digest)
             command = [sys.executable, "-I", "-B", "-S", _helper(stack), *map(str, args)]
             proc = subprocess.Popen(command, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
                                     stderr=subprocess.PIPE, bufsize=0, start_new_session=True,
                                     close_fds=True, pass_fds=(fd,) + locks)
-            job = Transfer(session, ticket, receiver, proc, hold, confirm, content)
+            job = Transfer(session, ticket, receiver, proc, hold, confirm)
         except (BindingChanged, OSError, ValueError) as error:
             # Even an unusable stream set belongs to the parent. No gate
             # has been sent. Closing stdin makes the isolated helper exit.

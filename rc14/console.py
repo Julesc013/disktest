@@ -68,8 +68,12 @@ def progress(session, now, width, *, unicode=False):
     if plan.surface is None:
         return "SMART  reported progress only"[:width]
     unit = plan.target.logical
-    total = plan.target.blocks * unit
+    passes = 2 if plan.readback else 1
+    total = plan.target.blocks * unit * passes
     done = surface.coverage.count(surface.proof) * unit
+    comparing = plan.readback and done == total//2
+    if plan.readback:
+        done += surface.coverage.count("compared") * unit
     percent = done * 100 // total
     rate, eta = "rate ?", "ETA ?"
     if now > 0 and done:
@@ -77,10 +81,10 @@ def progress(session, now, width, *, unicode=False):
         seconds = ((total - done) * now + done - 1) // done
         eta = "ETA " + ("%ds" % seconds if seconds < 3600 else "%gh" % round(seconds / 3600, 1))
     label = "%d%%" % percent
-    values = "1/1 %s  %s  %s" % (label, rate, eta)
+    values = "%d/%d %s  %s  %s" % (2 if comparing else 1, passes, label, rate, eta)
     if len(values) > width:
         return next((text for text in (label+" "+eta, label) if len(text) <= width), "?")
-    prefix = surface.proof + " "
+    prefix = "compared " if comparing else surface.proof + " "
     if len(prefix) + len(values) <= width:
         values = prefix + values
     space = min(48, width - len(values) - 3)
@@ -114,6 +118,10 @@ def panel(session, now, *, width=80, unicode=False):
         gap = work.coverage.first_gap(work.proof)
         if gap:
             rows.append("Missing  [%d, %d)  first open range" % gap)
+        if session.plan.readback:
+            remaining = work.coverage.first_gap("compared")
+            if remaining:
+                rows.append("Missing comparison  [%d, %d)" % remaining)
         if work.proof == "written":
             rows.append("Persisted  %d bytes" % (work.coverage.count("persisted") * session.plan.target.logical))
     if session.skipped:

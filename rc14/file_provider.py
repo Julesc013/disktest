@@ -30,20 +30,24 @@ class Pattern:
                 or first + count > 2**64 or count * self.logical > _MAX_CHUNK):
             raise ValueError("invalid pattern window")
 
-    def generate(self, first, count):
-        self._check(first, count)
+    def producer_seed(self):
         key = hashlib.sha256(self.identity.encode()).digest()
-        prefix = b"DiskTest/verify/v1\0" + struct.pack(">16s32sQI", self.nonce, key, self.number, self.logical)
-        return b"".join(hashlib.shake_256(prefix + struct.pack(">Q", i)).digest(self.logical)
-                        for i in range(first, first+count))
+        return b"DiskTest/verify/v1\0" + struct.pack(">16s32sQI", self.nonce, key, self.number, self.logical)
+
+    def checker_seed(self):
+        seed = b"DiskTest/verify/v1\0" + self.nonce + hashlib.sha256(self.identity.encode()).digest()
+        return seed + self.number.to_bytes(8, "big") + self.logical.to_bytes(4, "big")
+
+    def generate(self, first, count):
+        from .supervision import generate_pattern
+        self._check(first, count)
+        return generate_pattern(self.producer_seed(), first, count, self.logical)
 
     def reference(self, first, count):
         """Construct the checker's bytes without using the producer's packing."""
+        from .supervision import reference_pattern
         self._check(first, count)
-        seed = b"DiskTest/verify/v1\0" + self.nonce + hashlib.sha256(self.identity.encode()).digest()
-        seed += self.number.to_bytes(8, "big") + self.logical.to_bytes(4, "big")
-        return b"".join(hashlib.shake_256(seed + block.to_bytes(8, "big")).digest(self.logical)
-                        for block in range(first, first+count))
+        return reference_pattern(self.checker_seed(), first, count, self.logical)
 
     def matches(self, first, payload):
         if type(payload) is not bytes or not payload or len(payload) % self.logical:

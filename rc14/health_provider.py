@@ -13,9 +13,9 @@ used. No default ATA attribute IDs, translation assumptions or device profiles.
 from dataclasses import asdict, dataclass, replace
 import hashlib
 import json
-from typing import Optional
+from typing import Optional, Tuple
 
-from .assessment import Capture, _capture_valid
+from .assessment import Capture, CounterSample, _capture_valid
 from .model import Health, Report
 from .procedure import HEALTH
 from .sas_logs import non_medium_count, percentage_used, uncorrected_blocks
@@ -39,6 +39,28 @@ class Attributes:
     life: int
     spare: int
     remaining: bool
+
+
+@dataclass(frozen=True)
+class DiskAttributes:
+    """An explicit calibration for one ATA disk model and firmware.
+
+    Each (ID, name) identifies a raw field. The roles, in order, are
+    remapped blocks, pending blocks, reported errors, offline uncorrectable
+    blocks and interface CRC errors. No model acquires an implicit map.
+    """
+    model: str
+    firmware: str
+    fields: Tuple[Tuple[int, str], ...]
+    units: str
+
+    def check(self, route):
+        if ((route.model, route.firmware) != (self.model, self.firmware) or self.units != "logical-blocks"
+                or type(self.fields) is not tuple or len(self.fields) != 5 or any(
+                    type(row) is not tuple or len(row) != 2 or not _uint(row[0], 255) or not row[0]
+                    or type(row[1]) is not str or not row[1].strip() for row in self.fields)
+                or len({row[0] for row in self.fields}) != 5 or len({row[1] for row in self.fields}) != 5):
+            raise ValueError("incomplete or mismatched HDD counter profile")
 
 
 @dataclass(frozen=True)
@@ -76,7 +98,7 @@ def _invalid(value):
     raise ValueError("nonstandard number")
 
 
-def _ata(frame, fields):
+def _ata_data(frame, fields):
     payload = frame.payload
     if type(payload) is not bytes or not 0 < len(payload) <= 1 << 20:
         raise ValueError("missing or oversize ATA capture")
@@ -96,6 +118,11 @@ def _ata(frame, fields):
         if not _uint(key, 255) or not key or key in values:
             raise ValueError("ambiguous attribute")
         values[key] = item
+    return data, status, values
+
+
+def _ata(frame, fields):
+    data, status, values = _ata_data(frame, fields)
     media, life, spare = (values[n]["raw"]["value"] for n in (fields.media, fields.life, fields.spare))
     if not (_uint(media, 2**64-1) and _uint(life, 100 if fields.remaining else 255) and _uint(spare, 100)):
         raise ValueError("unrecognised units")
@@ -107,6 +134,39 @@ def _ata(frame, fields):
     if status & 0xf8 or not healthy:
         health = replace(health, advisory="SMART status 0x%02x" % status)
     return health, status == 0 and healthy
+
+
+def _ata_disk(frame, fields, domain):
+    data, status, values = _ata_data(frame, fields)
+    t = frame.capture.target
+    unit, capacity = data["logical_block_size"], data["user_capacity"]
+    if (data["device"]["protocol"] != "ATA" or data["device"]["type"] != frame.route.protocol
+            or not _uint(unit, 4096) or unit != t.logical or not _uint(capacity["blocks"], 2**63-1)
+            or capacity["blocks"] != t.blocks or not _uint(capacity["bytes"], 2**63-1)
+            or capacity["bytes"] != t.blocks*t.logical
+            or not _uint(data["rotation_rate"], 65534) or data["rotation_rate"] <= 1
+            or any(x is not None for x in (frame.path_count, frame.media_count, frame.spare))):
+        raise ValueError("incompatible HDD route, capacity or field source")
+    observed = []
+    for key, name in fields.fields:
+        row = values.get(key)
+        if type(row) is not dict or row.get("name") != name or type(row.get("raw")) is not dict:
+            return Health(None, None, advisory="incomplete ATA counter map"), False, None
+        raw = row["raw"].get("value")
+        if not _uint(raw, 2**64-1):
+            return Health(None, None, advisory="invalid ATA counter"), False, None
+        observed.append(raw)
+    remapped, pending, errors, offline, crc = observed
+    counters = CounterSample(frame.capture, domain, remapped, pending, errors)
+    support = data["smart_support"]
+    test = data["ata_smart_data"]["self_test"]["status"]
+    # This is health evidence only. A historical test result can never
+    # settle an ordered diagnostic, and an active test cannot certify idle.
+    clean = (status == 0 and support["available"] is True and support["enabled"] is True
+             and data["smart_status"]["passed"] is True and not offline and test.get("passed") is True
+             and type(test.get("value")) is int and test["value"] == 0)
+    warning = None if clean else "ATA status, offline error or diagnostic needs review"
+    return Health(crc, errors, advisory=warning), clean, counters
 
 
 def _nvme(frame):
@@ -179,10 +239,14 @@ class Channel:
     def __init__(self, session, route, *, attributes=None, per_namespace=False):
         if (not _valid(route) or route.protocol not in ("ata", "sat", "sas", "scsi", "fc", "nvme")
                 or (session.plan.target.media != "ssd" and
-                    (session.plan.target.media != "hdd" or route.protocol not in ("sas", "scsi", "fc")))
+                    (session.plan.target.media != "hdd" or route.protocol not in ("sas", "scsi", "fc", "ata", "sat")))
                 or not session.approved):
             raise ValueError("need an approved, scoped health route")
-        if route.protocol in ("ata", "sat"):
+        if route.protocol in ("ata", "sat") and session.plan.target.media == "hdd":
+            if type(attributes) is not DiskAttributes:
+                raise ValueError("ATA HDD requires an explicit calibration")
+            attributes.check(route)
+        elif route.protocol in ("ata", "sat"):
             if type(attributes) is not Attributes:
                 raise ValueError("ATA requires an explicit field profile")
             keys = attributes.media, attributes.life, attributes.spare
@@ -228,17 +292,21 @@ class Channel:
                 or not s.launched <= at.started <= at.ended <= now or not s._accept_capture(at)):
             return unknown
         kind = self.route.protocol
+        counters = None
         try:
             if kind in ("sas", "scsi", "fc"):
                 health, valid = _disk_errors(s, frame) if target.media == "hdd" else _scsi(frame)
                 raw = tuple(data if type(data) is bytes and len(data) <= 65539 else b""
                             for data in frame.payload[:8]) if type(frame.payload) is tuple else ()
+            elif target.media == "hdd":
+                health, valid, counters = _ata_disk(frame, self.attributes, self.domain)
+                raw = (frame.payload,)
             else:
                 if not _uint(frame.path_count, 2**128-1) or (kind == "nvme" and not self.namespaced):
                     return unknown
                 health, valid = _nvme(frame) if kind == "nvme" else _ata(frame, self.attributes)
                 raw = (frame.payload,)
-        except (ValueError, TypeError, KeyError, RecursionError, OverflowError):
+        except (ValueError, TypeError, KeyError, AttributeError, RecursionError, OverflowError):
             return unknown
         # The same binary pages with different external counters, capture
         # bounds or scope must not have the same acquisition fingerprint.
@@ -252,4 +320,5 @@ class Channel:
             digest.update(len(block).to_bytes(8, "big"))
             digest.update(block)
         health = replace(health, source=self.domain, observation=digest.hexdigest())
-        return Report(target, "ok" if valid and not frame.exit_status else "unknown", health, captured_for=ticket)
+        return Report(target, "ok" if valid and not frame.exit_status else "unknown",
+                      health, captured_for=ticket, counters=counters)

@@ -1531,6 +1531,18 @@ class Session:
                 else:
                     if sample.advisory not in (None, "temperature"):
                         report = replace(report, result="unknown")
+        # Only an explicitly proved partial write can carry an unsubmitted
+        # residue. Do this before both live settlement and the recorded review.
+        # A contradictory firmware receipt cannot prove quiescence.
+        method = ticket.action.method
+        if method not in MUTATIONS and report.result != "lost" and (
+                report.unsubmitted is not None
+                or (report.self_test is not None and method not in FIRMWARE)
+                or (report.hole is not None and not (
+                    method == "read" and report.result in ("fault", "medium")
+                    and self._valid_hole(ticket.action, report.hole)))):
+            report = Report(report.target, "unknown", report.health, captured_for=report.captured_for,
+                            counters=report.counters)
         if report.content is not None:
             checking = ticket.action.method in ("compare", "readback", "stability")
             data = report.content
@@ -1640,8 +1652,6 @@ class Session:
                 self._retain("media-growth", reading, self.baseline)
             self.unavailable.add((method, action.route))
             return
-        if report.hole is not None and report.result not in ("fault", "medium"):
-            report = replace(report, result="unknown")
         if method in HEALTH and report.result != "ok":
             self._uncertain(report.health)
         if method == "flush" and report.result == "unknown":

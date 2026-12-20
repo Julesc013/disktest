@@ -60,7 +60,11 @@ class Residue(TestCase):
             self.assertEqual(s.decision().grade, grade)
             copy = replay(root, s.journal_witness, collect=False)
             self.assertTrue(copy.verified)
-            self.assertEqual(copy.history.review.decision.grade, grade)
+            if s.active:
+                self.assertTrue(copy.history.outstanding)
+                self.assertIsNone(copy.history.review)
+            else:
+                self.assertEqual(copy.history.review.decision.grade, grade)
             if method in ("read", "readback"):
                 self.assertEqual(s.surface.coverage.count("read" if method == "read" else "compared"),
                                  32 if grade else 28)

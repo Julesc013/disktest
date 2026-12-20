@@ -157,3 +157,33 @@ class AtaDisk(TestCase):
                         acquire(s, channel, bodies[1], b.now)
                         self.assertIsNone(s.decision().grade)
                         self.assertIn("native-warning", s.decision().missing)
+
+    def test_a_clean_partial_needs_a_fresh_complete_reply_but_no_false_incident(self):
+        target, route, bodies = pair("b")
+        for defect in ("status", "missing-attribute", "unsupported", "duplicate", "truncated-status"):
+            with self.subTest(defect=defect):
+                b = Bench(target)
+                b.layout = False
+                b.admit()
+                s = b.session
+                channel = Channel(s, route, attributes=fields(route))
+                acquire(s, channel, bodies[0], 0)
+                b.expect("write flush compare zero flush verify")
+                data = json.loads(bodies[1])
+                table = data["ata_smart_attributes"]["table"]
+                if defect == "status":
+                    del data["smart_status"]
+                elif defect == "unsupported":
+                    del data["smart_support"]
+                elif defect == "duplicate":
+                    table.append(table[0])
+                elif defect == "missing-attribute":
+                    table.remove(next(r for r in table if r["id"] == 198))
+                else:
+                    data["ata_smart_data"]["self_test"]["status"] = None
+                partial = acquire(s, channel, json.dumps(data).encode(), 0)
+                self.assertNotEqual(partial.result, "ok")
+                self.assertIsNone(s.decision().grade)
+                b.expect("wait")
+                acquire(s, channel, bodies[1], b.now)
+                self.assertEqual(s.decision().grade, "PASS")

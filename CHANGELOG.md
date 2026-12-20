@@ -4,6 +4,8 @@ Published release assets and validation receipts identify the exact delivered so
 
 ## DiskTest 0.9 RC14 · unreleased
 
+- The offline rehearsal now inspects its temporary file at intake and closure. The new `--report` option prints a self-contained record of acknowledged evidence with charged bytes, unfinished claims, the current assessment and a text checksum.
+- Added an isolated Linux child-supervision trial, a bounded SAS self-test observer and six synthetic health routes. Stale or foreign observations cannot supply closing health. A temperature-only warning remains advisory.
 - A failed comparison retains the written, expected and observed digests. Independent evidence can disprove a checker error or confirm continuing target corruption. A clean retry alone leaves the cause unresolved.
 - Partial Verify and compared Write runs resume at the first unproved block. The disposable-file worker rejects short transfers, changes the pattern for a new sweep and stops after losing the opened object. A revised SSD order accounts for principal writes already performed.
 - A guarded session records loss of custody even if final health appeared clean. Recovery after simultaneous journal and handle loss preserves possible effects. A native counter change can be resolved only by matching the retained observation to the completed recovery trial and collecting fresh closing evidence.
@@ -16,7 +18,7 @@ Published release assets and validation receipts identify the exact delivered so
 - Recovered the offline evidence, eligibility and grading changes. The model records linked resolutions, checks remaining sample costs, distinguishes ambiguous incidents from attributed failure and matches all 68 control responses.
 - The offline session now spreads quiet polls across assigned slots, slows repeated confirmed non-submissions and requires fresh health after delayed comparisons. The installed runtime is unchanged.
 
-**20 December 2026.** The [offline model](https://github.com/Julesc013/disktest/blob/dev/rc14/README.md) exercises fictional targets and disposable files. This planning update leaves the installed RC13 program, version, release workflows and Adaptive LSBLK 2.0 unchanged.
+**20 December 2026.** The [offline model](https://github.com/Julesc013/disktest/blob/dev/rc14/README.md) exercises fictional targets and disposable files. This development work leaves the installed RC13 program, version, release workflows and Adaptive LSBLK 2.0 unchanged.
 
 - Consolidated open jobs, completed work and dependencies in [TODO.md](TODO.md). The [handoff](docs/0.9.0/rc14/HANDOFF.md) now gives checkout recovery, verified test commands and cutover references.
 - Recorded [seven findings and three additional probes](docs/0.9.0/rc14/REVIEW.md), including an alternate-route journal failure, cumulative sample shortfall and repeated scheduling scans. The [engine contract](docs/0.9.0/rc14/ENGINE.md) defines the expected corrections. See the root queue for current repair status.

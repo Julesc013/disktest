@@ -12,9 +12,23 @@ The [earlier design examples](../docs/0.9.0/rc14/ACCEPTANCE.md) remain independe
 
 ## Try the disposable rehearsal
 
-From a Linux checkout run `python3 -IB rc14/checks/rehearse.py` for the guided terminal or `python3 -IB rc14/checks/rehearse.py --scripted verify` for one complete fictional order. The scripted choices are `auto`, `read`, `write`, `verify` and `smart`. The rehearsal accepts no target path. All payloads, preferences and records live in new private temporary directories and expire at exit. Health, firmware, layout and the inventory are injected. A simulated PASS has no hardware meaning.
+From a Linux checkout run `python3 -IB rc14/checks/rehearse.py` for the guided terminal or `python3 -IB rc14/checks/rehearse.py --scripted verify` for one complete fictional order. The scripted choices are `auto`, `read`, `write`, `verify` and `smart`. The rehearsal accepts no target path. All payloads, preferences and records live in new private temporary directories and expire at exit. Health, firmware and inventory are injected. Intake and closure inspect bytes in the temporary file. A simulated PASS has no hardware meaning.
 
-For a guided example select 1, enter a fictional six-digit order and its brand, choose a recording level, change the long step if desired and type `start` at the current preview. Ctrl+C opens a control panel between indivisible file units. Resume continues the current order. Finish or End preserves outstanding claims and enters review after safe settlement. Type `details` or `exit` at review. The installed launcher is unchanged.
+For a guided example select 1, enter a fictional six-digit order and its brand, choose a recording level, change the long step if desired and type `start` at the current preview. Ctrl+C opens a control panel between indivisible file units. Resume continues the current order. Finish or End preserves outstanding claims and enters review after safe settlement. Type `details`, `report` or `exit` at review. The installed launcher is unchanged.
+
+To print just the private text report, run this from the checkout.
+
+```sh
+python3 -IB rc14/checks/rehearse.py --scripted verify --report
+```
+
+The report includes the order, workload, intent and effect history, elapsed seconds, selected health evidence, content digests, outstanding work, charges and last witnessed assessment. It excludes unacknowledged records. The final SHA-256 covers all preceding bytes in the UTF-8 report with LF endings. This detects a changed copy if you have the original digest. It does not authenticate the author. The journal digest refers separately to the original acknowledged frames. The report cannot grant approval or resume an order.
+
+## Provider experiments
+
+- [Supervised reads](supervision.py) run a fixed Linux helper on a read-only descriptor for the leased temporary file. The [process tests](checks/test_supervision.py) hold a descendant beyond its leader, exercise a closed stream and drain a noisy pipe. The receipt remains uncertain if complete process settlement is unproved. There is no arbitrary command interface.
+- [SAS activity](sas_activity.py) accepts supplied current-value transfers and independent command confirmation. The [health adapter](health_provider.py) takes fixture ATA, SAT, SAS, SCSI, FC or namespace-scoped NVMe observations. No physical profile is enabled. Identity, scope and the non-page fields must be independently supplied.
+- [Layout inspection](layout.py) checks a narrowly defined pair of GPT headers and arrays. The [paired cases](checks/test_layout_bytes.py) include damaged metadata and a stale kernel child. Blank only describes the known test image at the locations examined. No ownership, erase or filesystem guarantee follows.
 
 ## Reproducing the reviewed inputs
 

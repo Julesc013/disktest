@@ -6,7 +6,7 @@ Read [AGENTS.md](../../../AGENTS.md) and [the root queue](../../../TODO.md) on c
 
 ## Current checkpoint and next integration
 
-The recovered commits are integrated. The [engineering record](../../WORK_0.9.0.md) includes the verified inputs. [8e7aa300](https://github.com/Julesc013/disktest/commit/8e7aa300e6453f052c6de16b03df12b80bd53bb5) passed 298 model methods on both local interpreters. Start from the newest remote `dev` and inspect `work/rc14/verified-effects` for unfinished changes. Reuse a clean worktree or branch from the newer verified input. Never replay the old merge. The [review observations](REVIEW.md) refer to the pre-repair snapshots.
+The recovered commits are integrated. The [engineering record](../../WORK_0.9.0.md) includes the verified inputs. [43a7ca52](https://github.com/Julesc013/disktest/commit/43a7ca525fa8204d7699626866512eb52067ada0) passed 327 model methods on both local interpreters. Start from the newest remote `dev` and inspect `work/rc14/verified-effects` for unfinished changes. Reuse a clean worktree or branch from the newer verified input. Never replay the old merge. The [review observations](REVIEW.md) refer to the pre-repair snapshots.
 
 ```sh
 git status --short --branch
@@ -29,6 +29,7 @@ python3 -IB docs/0.9.0/rc14/cases/check_workers.py
 python3 -IB docs/0.9.0/rc14/cases/compare_journals.py
 python3 -IB rc14/checks/measure_sessions.py
 python3 -IB rc14/checks/rehearse.py --scripted verify
+python3 -IB rc14/checks/rehearse.py --scripted verify --report
 python3 -IB tools/check_rc14_lineage.py
 PYTHONPATH=source:tools:tests python3 -B -m unittest test_rc10_delivery test_rc11_delivery test_rc5_validation_lanes
 ```

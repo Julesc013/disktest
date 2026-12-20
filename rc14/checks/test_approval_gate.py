@@ -55,3 +55,24 @@ class ApprovalGate(TestCase):
             self.assertFalse(second.approved)
             self.assertEqual(replay(root, original).observed, replay(root, original).synced)
             self.assertEqual(ui.session.choose(0).method, "baseline")
+
+    def test_racing_first_approval_leaves_only_the_winning_session_eligible(self):
+        from unittest.mock import patch
+        live = scope()
+        with TemporaryDirectory() as root, new_journal(root) as journal, guard(root, lambda: live) as held:
+            ui = intake(journal=journal, binding=held, session_id="one")
+            first, second = (Session(ui.preview, inspection=GOOD, journal=journal,
+                                     session_id="one", binding=held) for _ in range(2))
+            check = journal.check_preview
+            def race(preview):
+                check(preview)
+                with patch.object(journal, "check_preview", check):
+                    first.approve(ui.preview)
+            with patch.object(journal, "check_preview", race), self.assertRaises(ValueError):
+                second.approve(ui.preview)
+            self.assertTrue(first.approved)
+            self.assertFalse(second.approved)
+            self.assertIsNone(second.pending_review)
+            rows = replay(root, first.journal_witness)
+            self.assertEqual(rows.synced, rows.observed)
+            self.assertEqual(len(rows.synced), 2)

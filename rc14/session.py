@@ -10,7 +10,8 @@ from .controls import Actor, Command, ControlRequest, ControlStatus, Effect, Eff
 from .model import Action, Content, Health, Report, SelfTestOutcome, SelfTestReceipt
 from .procedure import EXTENDED_SELF_TEST, HEALTH, MUTATIONS
 from .surface import Surface
-from .records import CounterLink, Intent, Resolution, Review, Settlement, charge, partial_prefix, principal_change
+from .records import (CounterLink, Intent, Preview, Resolution, Review, Settlement, charge,
+                      partial_prefix, principal_change)
 from .scheduling import deferred
 
 CONTROLS = frozenset(("approve", "wait", "review", "settle", "reconcile", "paused", "closed", "refresh-identity-and-use"))
@@ -125,17 +126,23 @@ class Session:
     def approve(self, preview):
         if preview is not self.plan or self.approved or self.lost:
             raise PermissionError("need the current, unused preview")
-        if self.binding is not None and preview.order.scratch:
+        if self.binding is not None:
+            self.binding.check(preview.target)
             scratch = self.binding.prepare_layout(preview)
-            prepared = self.journal.history.preview
-            if prepared is None or prepared.scratch != scratch:
-                raise PermissionError("scratch reservation differs from the witnessed preview")
+            expected = Preview.from_plan(self.session_id, preview, self.inspection, scratch=scratch)
+            self.journal.check_preview(expected)
         self.approved = True
         self.approval_revision += 1
         self.comparison = ComparisonTrial()
         self.control_revision += 1
 
-        self._review("approve", health=self.inspection)
+        try:
+            self._review("approve", health=self.inspection)
+        except (OSError, ValueError, TypeError):
+            # No operation can inherit an unconfirmed first approval.
+            self.approved = False
+            self.pending_review = None
+            raise
 
     def _review(self, method, result="ok", *, span=None, health=None, counter=None, content=None):
         # Only the guarded path promises a settled decision transcript. The

@@ -109,6 +109,9 @@ class _History:
 
     def _review(self, row):
         previous = self.review or self.last
+        if row.method == "approve" and (previous is not None or self.preview is None
+                or row.revision != 1 or row.ticket != 0 or row.health != self.preview.health):
+            raise ValueError("approval requires one unused matching preview")
         if self.preview and not previous and (row.session != self.preview.session
                                               or row.approval != self.preview.approval):
             raise ValueError("review differs from prepared scope")
@@ -381,16 +384,26 @@ class _Journal:
         if (self._poisoned or type(intent) is not Intent or not self._history.outstanding
                 or self._history.last != intent):
             raise JournalUncertain("no current witnessed intent")
+        self._check_frame(intent)
+
+    def check_preview(self, preview):
+        with self._lock:
+            if (self._poisoned or self._history.review is not None or self._history.last is not None
+                    or type(preview) is not Preview or self._history.preview != preview):
+                raise PermissionError("need the unused current private preview")
+            self._check_frame(preview)
+
+    def _check_frame(self, record):
         try:
             self._check(self._tail.end)
-            frame = _frame(self._tail.sequence, intent)
+            frame = _frame(self._tail.sequence, record)
             start = self._tail.end - self._start - len(frame)
             if start < 0 or os.pread(self._file_fd, len(frame), start) != frame:
-                raise JournalUncertain("last private intent differs from its witness")
+                raise JournalUncertain("private frame differs from its witness")
             self._check(self._tail.end)
         except OSError as exc:
             self._poisoned = True
-            raise JournalUncertain("cannot confirm the pending private intent") from exc
+            raise JournalUncertain("cannot confirm the pending private frame") from exc
 
     def check_intent(self, intent, witness):
         with self._lock:
@@ -419,6 +432,8 @@ class _Journal:
             next_history = self._history.accept(record)
             if type(record) is Settlement:
                 self._check_intent_tail(record.intent)
+            elif type(record) is Review and record.method == "approve":
+                self._check_frame(self._history.preview)
             sequence = self._tail.sequence + 1
             frame = _frame(sequence, record)
             end = self._tail.end + len(frame)

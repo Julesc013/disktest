@@ -167,7 +167,8 @@ class NativeBodies(TestCase):
         from . import rehearse
         from ..sas_capture import HealthStream
         observe = HealthStream.diagnostic
-        cases = ("malformed", "active", "empty", "port", "activity-port", "late-port", "opening-port")
+        cases = ("malformed", "active", "empty", "port", "activity-port", "late-port", "opening-port",
+                 "preexisting-activity", "preexisting-unknown")
         for case in cases:
             with self.subTest(case=case), TemporaryDirectory() as tmp:
                 directory = Path(tmp,"record")
@@ -178,7 +179,7 @@ class NativeBodies(TestCase):
                     seen.append(t.action.method)
                     if len(seen) > 6:
                         self.fail("unexpected diagnostic polling")
-                    target = 1 if case in ("activity-port","opening-port") else 3
+                    target = 1 if case in ("activity-port","opening-port") or case.startswith("preexisting") else 3
                     def read(name):
                         r = fetch(name)
                         calls.append(name)
@@ -191,6 +192,11 @@ class NativeBodies(TestCase):
                             body = r.payload
                             if case == "empty":
                                 return replace(r,payload=body[:4]+bytes(400))
+                            if case == "preexisting-unknown":
+                                return replace(r, status=2)
+                            if case == "preexisting-activity":
+                                from .test_sas_activity import ACTIVE, page
+                                return replace(r, payload=page(ACTIVE))
                             if case == "malformed":
                                 return replace(r,payload=body[:3]+b"\x88"+body[4:])
                             if case == "active":
@@ -209,8 +215,10 @@ class NativeBodies(TestCase):
                 data = report.getvalue().encode()
                 phases = [json.loads(r)["phase"] for r in (directory/"sas.jsonl").read_bytes().splitlines()
                           if json.loads(r).get("phase")]
-                if "port" in case:
+                if "port" in case or case.startswith("preexisting"):
                     self.assertEqual(code,3)
+                    if case.startswith("preexisting"):
+                        self.assertEqual(len(seen), 1)
                     self.assertNotIn(b"Result  PASS",operator)
                     self.assertIn(b"Result  No grade",data)
                     self.assertEqual(phases[-1],"lost")

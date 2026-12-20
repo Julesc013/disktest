@@ -5,7 +5,7 @@ throughout the order. A selected row, an inspection or a settings file cannot
 supply that authority. All tests substitute a private file at the open boundary.
 """
 from contextlib import contextmanager
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, replace
 import re
 import fcntl
 import os
@@ -291,11 +291,14 @@ class _Order:
                                                      sample.spare_value())
                 # A controller event can explain a path count only. Use the
                 # same adverse-reading rule as other interim health batches.
-                s._early_wear(reading)
+                reading = replace(reading, source=self.health.channel.domain, observation=sample.fingerprint)
                 if valid and sample.complete and s.scsi_counters == vector:
+                    s._observe_counters(reading)
+                    s._early_wear(reading)
                     result = "ok"
-                elif not valid or s.scsi_counters != vector:
-                    s._retain("incomparable-path-evidence",sample.fingerprint)
+                else:
+                    s._uncertain(reading)
+                    s._retain("incomparable-path-evidence", sample.fingerprint)
             except OSError:
                 result = "lost"
             except ValueError:

@@ -3,6 +3,7 @@ from dataclasses import replace
 from pathlib import Path
 import errno
 import os
+from time import sleep
 from tempfile import TemporaryDirectory
 from unittest import TestCase
 from unittest.mock import patch
@@ -111,3 +112,33 @@ class Reservation(TestCase):
             self.assertIsNone(retained.problem)
             self.assertEqual(len(retained.observed), 2)
             self.assertEqual(retained.observed[-1].effect, "complete")
+
+    def test_settling_an_effect_cannot_make_a_modified_active_prefix_current(self):
+        with TemporaryDirectory() as base, evidence.new_journal(base, reserve=True) as store:
+            dispatch(store, 1)
+            item = replace(INTENT, ticket=2)
+            witness = store.intent(item)
+            store.check_intent(item, witness)
+            sleep(0.02)  # distinguish ctime on millisecond-resolution filesystems
+            with (Path(base)/evidence.EVIDENCE_NAME).open("r+b") as edit:
+                edit.write(b"JUNK")
+                edit.flush()
+                os.fsync(edit.fileno())
+            with self.assertRaises(OSError):
+                store.settlement(evidence.Settlement(item, "complete", item.span))
+            self.assertTrue(store.history.outstanding)
+            self.assertFalse(evidence.replay(base, witness).verified)
+
+    def test_collision_after_allocation_invalidates_approval_and_dispatch(self):
+        with TemporaryDirectory() as base, evidence.new_journal(base, segments=2, reserve=True) as store:
+            witness = store.intent(INTENT)
+            foreign = Path(base)/(evidence.EVIDENCE_NAME+".0001")
+            foreign.write_bytes(b"foreign")
+            with self.assertRaises(OSError):
+                store.require_reservation(base)
+            with self.assertRaises(OSError):
+                store.check_capacity(12)
+            with self.assertRaises(OSError):
+                store.check_intent(INTENT, witness)
+            store.settlement(evidence.Settlement(INTENT,"unknown"))
+            self.assertEqual(foreign.read_bytes(), b"foreign")

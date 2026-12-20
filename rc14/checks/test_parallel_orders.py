@@ -32,3 +32,27 @@ class ParallelOrders(TestCase):
             check("hdd", "verify", 0, out[:-9])
         with self.assertRaises(ValueError):
             check("hdd", "read", 0, out)
+
+    def test_stop_is_never_counted_as_an_active_order(self):
+        from .measure_orders import batch
+        result = batch(8, False)
+        self.assertEqual(sum(r["result"] == "STOP" for r in result["orders"]), 1)
+        self.assertEqual(result["overlap"], 7)
+        self.assertEqual(sum(r["observed_approval"] for r in result["orders"]), 7)
+
+    def test_contradictions_cannot_be_repaired_by_recomputing_the_footer(self):
+        from .measure_orders import check
+        script = Path(__file__).with_name("rehearse.py")
+        output = subprocess.check_output([sys.executable, "-IB", str(script), "--scripted", "verify", "--report"],
+                                         timeout=15)
+        body = output.rsplit(b"Report SHA-256  ", 1)[0]
+        sample = b"pattern [0, 4)  ok\n"
+        changes = [body.replace(b"Result  PASS", b"Result  No grade\nResult  PASS"),
+                   body.replace(b"Effect  #2 complete", b"Effect  #2 absent"),
+                   body.replace(b"Acquisition SHA-256  ", b"Acquisition SHA-256  nonsense"),
+                   body.replace(sample, b"").replace(b"Approved  revision 1", sample+b"Approved  revision 1"),
+                   body.replace(b"Effect  #5 complete  (0, 2048)", b"Effect  #5 complete  (0, 8192)")]
+        for i, data in enumerate(changes):
+            self.assertNotEqual(data, body)
+            with self.subTest(change=i), self.assertRaises(ValueError):
+                check("hdd", "verify", 0, data+b"Report SHA-256  "+sha256(data).hexdigest().encode()+b"\n")

@@ -1201,6 +1201,9 @@ class Session:
     def _health(self, method, reading, counters=None):
         if not isinstance(reading, Health):
             return False
+        if self.baseline is not None and self.baseline.source != reading.source:
+            self._uncertain(reading)
+            return False
         self._observe_counters(reading)
         if method not in ("wear", "post"):
             self._early_wear(reading)

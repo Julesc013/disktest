@@ -1,5 +1,5 @@
 """Facts at the boundary of a single session. All spans are half-open LBAs."""
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from enum import Enum
 import re
 from typing import TYPE_CHECKING, Optional, Tuple
@@ -70,6 +70,9 @@ class Health:
     life_left: Optional[int] = None
     spare: Optional[int] = None
     life_used: Optional[int] = None
+    source: Optional[str] = field(default=None, repr=False)
+    observation: Optional[str] = field(default=None, repr=False)
+    advisory: Optional[str] = field(default=None, repr=False)
 
     def used_percent(self):
         """Only calibrated percentages in the same scope and reporting period."""

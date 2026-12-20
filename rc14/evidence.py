@@ -429,6 +429,24 @@ class _Journal:
             raise JournalUncertain("no current witnessed intent")
         self._check_frame(intent)
 
+    def check_capacity(self, records):
+        """Conservative clean-path admission. This is not a space reservation."""
+        with self._lock:
+            if self._poisoned or type(records) is not int or records <= 0:
+                raise PermissionError("invalid or unavailable evidence budget")
+            self._check(self._tail.end)
+            # Rotation must always leave three record slots after a new
+            # intent. Discard that slack separately in every usable segment.
+            used = self._tail.end - self._start
+            here = max(0, (self._limit - used)//_MAX_RECORD - 3)
+            each = max(0, self._limit//_MAX_RECORD - 3)
+            available = here + (self._segments - self._index - 1)*each
+            if available < records:
+                raise PermissionError("insufficient journal capacity for %d planned records" % records)
+            space = os.fstatvfs(self._file_fd)
+            if space.f_bavail*space.f_frsize < (records + 3)*_MAX_RECORD:
+                raise PermissionError("insufficient free storage for the planned evidence")
+
     def check_preview(self, preview):
         with self._lock:
             if (self._poisoned or self._history.review is not None or self._history.last is not None

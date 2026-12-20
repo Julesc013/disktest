@@ -40,7 +40,10 @@ def _counter(n):
 
 class Session:
     def __init__(self, plan, *, inspection=None, journal=None, session_id=None, observation_slot=None,
-                 binding=None, output=None):
+                 binding=None, output=None, transfer_blocks=None):
+        if transfer_blocks is not None and (type(transfer_blocks) is not int or transfer_blocks <= 0):
+            raise ValueError("expected a positive number of blocks per transfer")
+        self._transfer_blocks = transfer_blocks
         self.output = output
         if binding is not None and journal is None:
             raise PermissionError("guarded sessions require private evidence")
@@ -130,6 +133,10 @@ class Session:
         self.reopen_method = None
         self.reopen_preview = None
 
+    @property
+    def transfer_blocks(self):
+        return self._transfer_blocks
+
     def approve(self, preview):
         if preview is not self.plan or self.approved or self.lost:
             raise PermissionError("need the current, unused preview")
@@ -138,6 +145,8 @@ class Session:
             scratch = self.binding.prepare_layout(preview)
             expected = Preview.from_plan(self.session_id, preview, self.inspection, scratch=scratch)
             self.journal.check_preview(expected)
+            self.journal.check_capacity(preview.procedure.evidence_records(
+                preview.target.blocks, preview.surface, self.transfer_blocks))
             self.binding.bind(self)
         self.approved = True
         self.approval_revision += 1
@@ -1213,6 +1222,11 @@ class Session:
         if action.method != "identify" and not self.plan.target.matches(live):
             self._lose(now)
             raise PermissionError("target changed")
+        if action.method == self.plan.surface and self.transfer_blocks is not None:
+            normal = min(self.transfer_blocks, action.span[1]-action.span[0])
+            if limit is not None and (type(limit) is not int or limit != normal):
+                raise PermissionError("transfer window differs from the admitted record budget")
+            limit = normal
         if limit is not None:
             if (action.method not in (self.plan.surface, "readback") or type(limit) is not int
                     or not 0 < limit <= action.span[1] - action.span[0]):

@@ -87,6 +87,21 @@ class Procedure:
     def route(self, method, unavailable):
         return next((route for route in self.routes(method) if (method, route) not in unavailable), None)
 
+    def evidence_records(self, blocks, surface, window=None):
+        """Ordinary path, one witnessed approval and a closing review.
+
+        Each settled method has a review. Every effect also has an intent
+        and settlement. Extra probes and unplanned faults can cost more.
+        """
+        transfers = (blocks - 1)//window if window is not None and surface else 0
+        additional = len(self.samples) - 1
+        reviews = 2 + len(self.required) + transfers + 3*additional
+        effects = sum(method in MUTATIONS or method in FIRMWARE for method in self.required)
+        if surface in ("pattern", "zero"):
+            reviews += 1  # separate full-pass persistence after the sample
+            effects += transfers
+        return reviews + 2*(effects + additional)
+
     def blocked(self, unavailable):
         return tuple(method for method in self.required if self.route(method, unavailable) is None)
 

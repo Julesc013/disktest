@@ -27,7 +27,7 @@ def _ready():
         return False
 
 
-def run_session(open_session, *, submit, transfer, show, prompt, repaint, interactive, window=None):
+def run_session(open_session, *, submit, transfer, show, prompt, repaint, interactive):
     """Keep selection, active custody and UI requests on the owning thread."""
     interrupted = False
 
@@ -88,10 +88,7 @@ def run_session(open_session, *, submit, transfer, show, prompt, repaint, intera
                 continue
             if action.method in ("approve", "reconcile", "paused", "settle", "closed"):
                 raise RuntimeError(action.reason)
-            limit = None
-            if window is not None and action.method == s.plan.surface:
-                limit = min(window, action.span[1] - action.span[0])
-            ticket = s.launch(action, s.plan.target, now, limit=limit, cancelled=lambda: interrupted)
+            ticket = s.launch(action, s.plan.target, now, cancelled=lambda: interrupted)
             if ticket is None:
                 continue
             if action.method in ("read", "write", "zero", "pattern"):

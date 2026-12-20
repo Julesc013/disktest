@@ -206,7 +206,7 @@ def run(ui, file, interactive, trial=None):
 
     try:
         run_session(begin, submit=submit, transfer=transfer, show=show_panel, prompt=ask,
-                    repaint=repaint, interactive=interactive, window=4 if trial is None else None)
+                    repaint=repaint, interactive=interactive)
     finally:
         display.finish()
 
@@ -255,6 +255,7 @@ def exercise(scripted, report_to=None, *, fixture="hdd", short_test=False, tail_
         ui = Intake(json.dumps(policy), allow_writes=True, binding=held,
                     session_id=session_id, journal=journal, scratch=trial is not None,
                     short_self_test=short_test, tail_sample=tail_sample,
+                    transfer_blocks=4 if trial is None else None,
                     long_step=scripted or defaults.long_step)
         ui.answer(selection.drive.target)
         received = inspect(file, disk.logical)

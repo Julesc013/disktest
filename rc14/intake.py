@@ -12,7 +12,8 @@ from .session import Session
 class Intake:
     def __init__(self, rules, *, allow_writes, scratch=False, discard=False,
                  long_step="auto", extended_self_test=False, tail_sample=False, short_self_test=False,
-                 journal=None, session_id=None, binding=None, simulation=False, output=None):
+                 journal=None, session_id=None, binding=None, simulation=False, output=None, transfer_blocks=None):
+        self.transfer_blocks = transfer_blocks
         self.output = output
         self.preview_witness = None
         self.journal, self.session_id, self.binding = journal, session_id, binding
@@ -84,7 +85,8 @@ class Intake:
             self.journal.check_ready(self.preview_witness)
             self.binding.check(self.target)
         session = Session(preview, inspection=self.initial, journal=self.journal,
-                          session_id=self.session_id, binding=self.binding, output=self.output)
+                          session_id=self.session_id, binding=self.binding, output=self.output,
+                          transfer_blocks=self.transfer_blocks)
         session.approve(preview)
         self.session = session
         self.prompt = "running"

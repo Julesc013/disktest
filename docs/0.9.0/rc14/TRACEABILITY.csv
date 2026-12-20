@@ -1,0 +1,67 @@
+source,decision,cases,expectation,opposite
+A12-01,correct,A04 A09 A24,Reopening needs a current reviewed delta,Buffered Start cannot renew a spent approval
+A12-02,retain,A04 A05 A06 A09 A24,Verify opened attachment and consumers after intent,Changed namespace blocks launch
+A12-03,correct,A07 A09 A19 A22,Keep order brand and diagnostic scope separate from device maker,Generic identification cannot cancel an array restriction
+A12-04,retain,A03 A16 A20,Compare exact settled intervals and persistence,A duplicate prefix cannot close a different hole
+A12-05,retain,A23 A24 A25,Track actor state while a checkpoint finishes,Signal acknowledgement cannot grant settlement
+A12-06,retain,A06 A12 A17,Bind native fields to the actual protocol route,An unsupported optional page cannot erase an adverse field
+A12-07,retain,A02 A12 A13 A18,Interpret scoped fixed and descriptor status,Zero progress alone cannot prove inactivity
+A12-08,correct,A13 A19 A21,Seek other permitted work while an observation is delayed,An idle timer cannot authorise overlap
+A12-09,correct,A16 A18 A22 A23,Attribute the affected extent and test the competing explanation,A command error alone cannot condemn the target
+A12-10,retain,A01 A02 A11 A14 A15,Inspect both copies and current kernel children after a timeout,A visible signature cannot settle an active writer
+A12-11,correct,A10 A11 A14 A15,Reconcile required cleanup independently of elective layout success,An unordered format cannot repair missing evidence
+A12-12,retain,A05 A23 A28,Isolate unrelated inventory churn from target and evidence checks,A missing relevant dependency blocks dispatch
+A12-13,retain,A04 A14 A23 A24,Retain custody through descendant and firmware quiescence,Leader exit cannot release another actor
+A12-14,retire,A04 A14 A24 A28,Replace inherited restart permission with witnessed inspection and new approval,A new process cannot replay an old mutation
+A12-15,retain,A26 A28 A29,Verify a contiguous durable evidence prefix and retain uncertainties,A visible unsynced suffix grants no credit
+A12-16,correct,A01 A09 A10 A13 A19 A20,Resolve one ordered workload with all its claims,An unordered extra full write cannot become a default
+A12-17,correct,A20 A24 A26,Finish limits new work and preserves settlement,A shortened pass cannot earn whole coverage
+A12-18,correct,A12 A13 A19,Require a current completion for ordered extended diagnostics,An older firmware result cannot supply host bytes
+A12-19,correct,A03 A16 A19 A29,Validate exact attempted and settled work independently of backend,Reported aggregate bytes cannot replace coverage
+A12-20,correct,A16 A17 A18 A22,Require attributed recovery exposure and reopen late recurrence,A successful rewrite alone cannot acquit an incident
+A12-21,retain,A09 A17 A20 A24,Invalidate final observations when material obligations change,Interim health cannot survive a later comparison
+A12-22,retire,A16 A21 A22 A24,Replace generic HOLD and fast grades with explicit missing claims or a proved verdict,Elapsed time cannot turn an unresolved outage into FAIL
+A12-23,retain,A24 A25 A27,Keep one live control panel and the current ticket,Repeated input cannot replay a stale choice
+A12-24,correct,A25 A26,Use independent screen and recording levels over the same events,Terminal escapes never enter an operator file
+A12-25,correct,A09 A17 A18 A22,Keep thermal observations advisory by default,A native protection refusal still requires investigation
+A12-26,retain,A05 A21 A23 A29,Exercise independent sessions plus shared contention,One slow job cannot hold unrelated targets
+A12-27,correct,A09 A24 A27,Separate persistent defaults from an approved run,A preference cannot contain approval or settled work
+A12-28,correct,A01 A02 A07 A08 A10 A18,Classify exact order exclusions alongside actual media constraints,Ordinary HPE does not imply a preservation order
+A12-29,retain,A05 A06 A30,Check the invoked entry point and independent companion,An obsolete PATH winner cannot identify the reviewed build
+A12-30,retain,A27 A30 A31,Verify installations upgrade rollback and removal in isolated scopes,An unrelated user file cannot be replaced by cleanup
+A12-31,retain,A21 A23 A29,Measure resource consumption and virtual timing separately,Virtual clock advances cannot qualify elapsed bench exposure
+A12-32,retain,A32,Require authorised operator and physical trials on delivered bytes,A simulator cannot certify a real drive
+A12-33,retain,A30 A31,Bind all delivery evidence to reviewed source and observed platform,An older receipt cannot fill a missing lane
+A12-34,retain,A03 A14 A16 A28 A31,Challenge every material step before and after proof,A second fault cannot silently erase the first
+T13-01,retain,A01 A02 A08 A10 A14,Use confirmed convergence to avoid duplicate refresh,Delayed convergence keeps dependent work protected
+T13-02,correct,A11 A14 A21,Resolve a slow notification with fresh independent observations,Timeout alone cannot imply no effect
+T13-03,retain,A04 A05 A11 A14,Check child identity use ownership and barriers,Replaced child cannot inherit the original lease
+T13-04,correct,A14 A15 A23,Keep setup and cleanup dependencies distinct,A teardown observation cannot certify creation
+T13-05,correct,A02 A17 A19,Investigate non-medium growth and continue eligible raw work,An active actor still prohibits conflicting work
+T13-06,retain,A12 A13 A17,Bind the ninth observation to the same active diagnostic,A truncated or unrelated page cannot settle activity
+T13-07,correct,A02 A17 A18 A22,Retain adverse observations across all health stages,A later clean summary cannot clear a specific incident
+T13-08,retain,A23 A24 A25,Show requested and observed actor transitions on one panel,Pause requested is not pause confirmed
+T13-09,retain,A24 A25 A27,Bind input to current state and one approval,Queued Enter cannot issue an additional operation
+T13-10,retain,A03 A16 A24 A28,Preserve exact work and persistence across skips,A mandatory barrier cannot be skipped
+T13-11,correct,A20 A24,Permit End to shorten remaining work without losing settlement,A stale Finish cannot extend the stopped job
+T13-12,retain,A21 A25 A29,Keep one visible line with settled progress and qualified ETA,Silent helpers cannot fabricate forward progress
+T13-13,retire,A25 A26,Replace terminal-history duplication with 25 independent level pairs,File selection cannot depend on screen repaint
+T13-14,correct,A24 A26 A28,Keep optional human streams independent of private diagnostics,Closing an optional pipe cannot change the drive verdict
+T13-15,retain,A26 A27 A28,Record a prepared order and disclose incomplete optional history,An unstarted selection cannot produce a run result
+T13-16,retain,A30 A31,Inspect actual launcher precedence and ownership,An obsolete installation cannot masquerade as current
+T13-17,retain,A05 A30,Rehearse isolated user and administrator entry with spaces,Modified input cannot gain privileged trust
+T13-18,retain,A27 A30,Verify every lifecycle transaction boundary,Rollback cannot revive saved test authority
+T13-19,correct,A03 A13 A14 A16 A20 A24 A28,Map fourteen responsibilities to required evidence across outcomes,Completing a helper cannot imply its claim is true
+T13-20,correct,A12 A13 A17 A18,Separate historical counters from live attributable failures,An unexplained reset cannot supply a clean trend
+T13-21,retain,A04 A05 A23 A28,Exercise contention plus ambiguity and failed storage,A second path cannot start another writer
+T13-22,retain,A26 A30 A31,Compare all delivered forms against the same observable contract,A local source pass cannot validate a different wheel
+T13-23,retain,A09 A19,Validate provider identities proof units and effect limits,A superficially matching method cannot widen permission
+T13-24,correct,A14 A16 A21 A24,Retry only after a relevant change or eligible wake,Changing route cannot reset the same risk
+T13-25,retain,A11 A14 A15,Require the same reconciliation evidence live and after decoding,One stale view invalidates a claimed cleanup
+T13-26,retain,A06 A08 A10 A12 A13 A17,Prove protocol and namespace scope for each answer,Bridge identification alone cannot grant a native method
+T13-27,correct,A07 A09 A27,Validate defaults and keep fixed transfer rules,Empty aliases cannot admit SUN EMC or 3PAR
+T13-28,correct,A03 A04 A24 A28,Inspect every durable cut point without adopting old authority,Missing acknowledgement permits no duplicate write
+T13-29,retain,A26 A30 A31,Bind changed expectations and actual receipts to the frozen source,A renamed test count cannot certify equivalent evidence
+T13-30,retire,A17 A18 A20 A22 A24,Replace historical grade names with assessed claims and scope,Operator cancellation alone cannot reject a disk
+T13-31,retain,A21 A23 A25 A29,Compare equivalent work at one through sixteen sessions,Short synthetic timings cannot establish physical controller throughput
+T13-32,retain,A32,Run separately authorised field and operator acceptance after publication,Prepublication evidence cannot close field approval

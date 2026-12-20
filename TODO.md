@@ -55,7 +55,7 @@ Independent product under `source/alsblk/`. Keep runtime 2.0 and distribution 2.
 - [ ] **Historical evidence** — Reconcile [#4](https://github.com/Julesc013/disktest/issues/4) with the measured W14 changes and [#12](https://github.com/Julesc013/disktest/issues/12) with sanitised workshop regressions. Record retained, superseded and unverified examples. Do not publish private inputs or inherit an old verdict.
 - [ ] **Licence** — [#6](https://github.com/Julesc013/disktest/issues/6) needs the maintainer's terms and scope before aligning files and metadata.
 - [ ] **Workload extensions** — For timed or repeated passes, track each pass, deadline, content generation and residual range separately. A20 applies even while these options remain unavailable. No partial run earns whole-drive credit.
-- [ ] **Future scope** — Revisit [conditional capabilities](docs/ROADMAP.md#deferred-capabilities-not-enabled-by-this-roadmap) only with the named evidence and an explicit scope decision. Keep unverified platforms, specialised formats, native packaging and cross-process continuation outside current claims.
+- [ ] **Future scope** — Revisit [conditional capabilities](docs/ROADMAP.md#deferred-capabilities) only with the named evidence and an explicit scope decision. Keep unverified platforms, specialised formats, native packaging and cross-process continuation outside current claims.
 
 ## Completed work
 
@@ -65,6 +65,7 @@ Checked items describe their stated scope only. The model, reference examples, s
 - [x] Record the [initial design](https://github.com/Julesc013/disktest/commit/d5ccaa65a865e2521782f9f62f1026c1edd9068d), [resource baseline and eight-writer comparison](docs/0.9.0/rc14/BASELINE.md), 20 range examples, 12 timed journeys with 137 responses, 68 control rows and eight paired policy questions. Preserve the [initial software results](https://github.com/Julesc013/disktest/blob/dev/rc14/README.md).
 - [x] [Reproduce the split histories](docs/0.9.0/rc14/REVIEW.md) at 178 and 194 passing methods and the 196-method failing work tip. Document R1–R7 and the [corrected polling arithmetic](docs/0.9.0/rc14/ENGINE.md#fairness-across-objectives-and-sessions).
 - [x] [Reproduce three additional cases](https://github.com/Julesc013/disktest/commit/ad556454abff7a37b0ec5cc1a9dc9be1d598818b) and [define shared decision ownership](https://github.com/Julesc013/disktest/commit/ad1b0d9eea437d0480e30c11a60b34f12fc1e72c). Fixes remain open above.
+- [x] [Consolidate the queue](https://github.com/Julesc013/disktest/commit/237761f63c4e7ba6e7914a01f3765d3972f600f5), [verify the recovery instructions](https://github.com/Julesc013/disktest/commit/d490cedf28e99e2a39166935311dc0b24d19d00e) and define the [independent companion release boundary](https://github.com/Julesc013/disktest/commit/e73135487036e324392941ac12b23fb7863982d8).
 
 ## History
 

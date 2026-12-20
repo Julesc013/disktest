@@ -1,8 +1,8 @@
-# RC14 · One drive, one open session, one decision
+# DiskTest 0.9 RC14 design reference
 
-**Offline model · 20 December 2026 · no RC14 product or hardware approval yet.** Read the [restart review](REVIEW.md) first. Continue with the [implementation handoff](HANDOFF.md), [adjudication trials](ADJUDICATION.md), [forty fault families](FAULTS.md) and [bench evidence](BENCH.md). See the [first results](https://github.com/Julesc013/disktest/blob/dev/rc14/README.md). A failed method must leave a reason and a next action. It must never silently cancel independent work. Finishing a whole drive is expensive. Preserve proven ranges and revisit only disputed work.
+[TODO.md](../../../TODO.md) owns priorities and progress. The [handoff](HANDOFF.md) contains recovery commands. Read the [restart review](REVIEW.md) for observed faults and the [model record](https://github.com/Julesc013/disktest/blob/dev/rc14/README.md) for the limits of the offline implementation. No installable RC14 or hardware approval exists.
 
-[Active queue](../../../TODO.md) · [Procedure and policy](PROCEDURE.md) · [Execution and data](ENGINE.md) · [Workshop interface and resources](WORKSHOP.md) · [Acceptance cases](ACCEPTANCE.md) · [Decisions and sources](DECISIONS.md)
+[Procedure and policy](PROCEDURE.md) · [Execution and data](ENGINE.md) · [Workshop interface and resources](WORKSHOP.md) · [Acceptance](ACCEPTANCE.md) · [Decisions and sources](DECISIONS.md) · [Adjudication](ADJUDICATION.md) · [Fault families](FAULTS.md) · [Bench evidence](BENCH.md)
 
 ## First worked example
 
@@ -25,8 +25,4 @@ The [RC13 archive](https://github.com/Julesc013/disktest/releases/tag/v0.9.0-rc.
 - The operator owns workshop acceptance rules. The engineering team owns how to prove them. A missing OEM definition is a research question. A code bug is a reproducible defect. Neither is a failing disk.
 - No implementation or bench operation is authorised by a planning example. Safety and evidence requirements apply to all modes, including retries, a drive already believed bad and an unattended run.
 
-## Initial implementation boundary · historical starting point
-
-Start with one clean HDD, the HPE counter case above, one gap on a very large disk and an adversarial device replacement. Hand-author expected choices, allowed effects and forbidden actions before writing the selector. Run these cases end to end with a fake clock, scripted devices and a recording executor. The engine must explain its next action and remaining obligations with the screen and optional log disconnected. Delete a required observation and verify that the explanation and decision change. Then introduce real tools on disposable regular files. Delay native device effects until the proof, measurement and review boundaries in [Acceptance](ACCEPTANCE.md) are met.
-
-A design change earns its cost if the same four cases get easier to explain, another independent method can be added locally, or a measured failure or resource limit improves. Shorter source alone is insufficient.
+A design change earns its cost if the initial cases get easier to explain, another independent method can be added locally, or a measured failure or resource limit improves. Use [A01–A04](ACCEPTANCE.md#four-first-end-to-end-examples) as the first comparisons. Shorter source alone is insufficient.

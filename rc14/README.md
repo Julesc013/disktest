@@ -10,9 +10,9 @@ python3 -IB -m unittest discover -s rc14/checks -t . -v
 
 The [earlier design examples](../docs/0.9.0/rc14/ACCEPTANCE.md) remain independent. A01 compares an approved sample before the zero. A02 is the regression with a temporary label. It must reach an independent raw read once safe. A03 separately exercises an eight-block gap in a full zero and a one-block read incident at 11 TB. A04 loses the original permission and only monitors the returning drive. Both a mid-run change of identity and a missing write barrier must prevent PASS.
 
-## Current integration task
+## Reproducing the reviewed inputs
 
-Start with the [source-bound review](../docs/0.9.0/rc14/REVIEW.md) and [next actions](../docs/0.9.0/rc14/HANDOFF.md). The 178 integrated methods and 194 locally passing work-parent methods both leave critical gaps. The later 196-method work tip deliberately introduces a failing schedule test. Keep those inputs separate. No local or hosted count establishes qualification.
+See [the root work queue](../TODO.md), [recovery commands](../docs/0.9.0/rc14/HANDOFF.md) and [source-bound review](../docs/0.9.0/rc14/REVIEW.md). The dated counts below describe their respective inputs. Each claimed outcome needs its own independent evidence.
 
 ## What runs
 
@@ -55,4 +55,4 @@ The session now tracks typed operator requests, owned worker transitions, settle
 
 The [journal tests](checks/test_recorded_dispatch.py) cover optional injection of [the prototype evidence store](evidence.py) into the session. Intent is synced before dispatch and an attributable effect is recorded before credit. The prototype keeps an outstanding receipt when its store cannot settle. The work branch demonstrates in-run recovery from specific storage failures. Durable resolution, observations and decisions, realistic workload measurements and an equivalent SQLite comparison remain open.
 
-There are 178 passing model methods on CPython 3.12.16 and 3.13.5, including independent file and journal checks. [Five independently authored control journeys](checks/test_control_traces.py) now replay 35 rows against Session. All effects match. Three responses remain under investigation. The [later work branch](../docs/0.9.0/rc14/REVIEW.md) extends this coverage. [Linux snapshot rules](topology.py) and [two SAS log decoders](sas_logs.py) supply early typed boundaries using fixtures. The [current work log](../docs/WORK_0.9.0.md) carries the source-bound checkpoint and outstanding tests.
+There are 178 passing model methods on CPython 3.12.16 and 3.13.5, including independent file and journal checks. [Five independently authored control journeys](checks/test_control_traces.py) now replay 35 rows against Session. All effects match. Three responses remain under investigation. The [later work branch](../docs/0.9.0/rc14/REVIEW.md) extends this coverage. [Linux snapshot rules](topology.py) and [two SAS log decoders](sas_logs.py) supply early typed boundaries using fixtures. The [engineering record](../docs/WORK_0.9.0.md) preserves the original results.

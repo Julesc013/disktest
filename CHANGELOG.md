@@ -2,9 +2,13 @@
 
 Published release assets and validation receipts identify the exact delivered source. Historical entries describe their own revisions, not a validation of later changes.
 
-## 0.9.0-rc.14 · planning
+## DiskTest 0.9 RC14 · unreleased
 
-- [Clean implementation plan](docs/0.9.0/rc14/README.md), [case matrix](docs/0.9.0/rc14/ACCEPTANCE.md) and [measured RC13 baseline](docs/0.9.0/rc14/BASELINE.md). Runtime behaviour and version remain unchanged.
+**20 December 2026.** The [offline model](https://github.com/Julesc013/disktest/blob/dev/rc14/README.md) exercises fictional targets and disposable files. This planning update leaves the installed RC13 program, version, release workflows and Adaptive LSBLK 2.0 unchanged.
+
+- Consolidated open jobs, completed work and dependencies in [TODO.md](TODO.md). The [handoff](docs/0.9.0/rc14/HANDOFF.md) now gives checkout recovery, verified test commands and cutover references.
+- Recorded [seven findings and three additional probes](docs/0.9.0/rc14/REVIEW.md), including an alternate-route journal failure, cumulative sample shortfall and repeated scheduling scans. The [engine contract](docs/0.9.0/rc14/ENGINE.md) defines the expected corrections. These defects remain open.
+- Documented [separate release controls](CONTRIBUTING.md#adaptive-lsblk-release-contract) for the two products. No live input fix or 2.1 build has shipped.
 
 ## 0.9.0-rc.13 · archived evaluation
 

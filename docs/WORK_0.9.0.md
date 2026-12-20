@@ -2,6 +2,12 @@
 
 Use [TODO.md](../TODO.md) for priorities, open work and completion. The [handoff](0.9.0/rc14/HANDOFF.md) explains how to recover the checkout and reproduce the checks. The [changelog](../CHANGELOG.md) records what changed. Dates and results below apply to their named inputs. Earlier instructions are historical.
 
+## 20 December 2026 AEDT · Repository handoff rehearsal
+
+The [root queue and recovery instructions](https://github.com/Julesc013/disktest/commit/237761f63c4e7ba6e7914a01f3765d3972f600f5) were tested with [442936fe](https://github.com/Julesc013/disktest/commit/442936fedc975f32ce10de9ce20d491cf387cff7) in a separate detached worktree. A no-commit merge applied all 12 changed paths without conflict. The isolated dotted test invocation failed to import `rc14`. The [discovery command](0.9.0/rc14/HANDOFF.md#current-checkpoint-and-next-integration) selected both intended methods. CPython 3.12.16 and 3.13.5 reported six expected `observation_slot` errors in both focused and 196-method discovery. The [historical driver](0.9.0/rc14/REVIEW.md#reproduce-without-a-drive) matched the original work-tip stdout digest on both. The comparison ran 32 temporary-file batches on Python 3.12.16. The rehearsal was discarded. No work-branch behaviour entered `dev`.
+
+The [paired follow-up observations](0.9.0/rc14/REVIEW.md#additional-paired-checks) and [release contract](../CONTRIBUTING.md#adaptive-lsblk-release-contract) describe additional checks. The planning changes leave source, installed version, workflows, frozen distributions, historical receipts and publication state intact. [TODO.md](../TODO.md) owns the open repairs.
+
 ## 20 December 2026 AEDT · RC14 review baseline
 
 [Development input](https://github.com/Julesc013/disktest/commit/8c4329cfc15190a751320149c06390ae702e0d80) includes the [restart review](0.9.0/rc14/REVIEW.md), reproduction driver and [corrected polling example](0.9.0/rc14/ENGINE.md#fairness-across-objectives-and-sessions). It has three planning commits beyond `f82e9306`. The [unfinished test input](https://github.com/Julesc013/disktest/commit/442936fedc975f32ce10de9ce20d491cf387cff7) has twelve different commits beyond that common ancestor. The schedule test still fails there. [Verify](https://github.com/Julesc013/disktest/actions/runs/50569198872) and [preflight](https://github.com/Julesc013/disktest/actions/runs/50569198389) apply only to the development input. The installed product remains the failed RC13 reference.

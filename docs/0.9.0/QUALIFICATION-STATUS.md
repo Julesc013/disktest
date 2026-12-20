@@ -1,8 +1,11 @@
 # DiskTest 0.9.0 candidate qualification status
 
-## RC14 offline development · 19 December 2026 AEDT
+## DiskTest 0.9 RC14 · 20 December 2026 AEDT
 
-[Design](rc14/README.md) · [Queue](../../TODO.md) · [Acceptance cases](rc14/ACCEPTANCE.md). The [model trials](https://github.com/Julesc013/disktest/blob/dev/rc14/README.md) exercise decisions on fictional devices. No installable RC14 or hardware qualification exists. The entries below record earlier decisions at their dates.
+**Offline evaluation only.** [Root queue](../../TODO.md) · [Observed failures](rc14/REVIEW.md) · [Acceptance cases](rc14/ACCEPTANCE.md) · [Delivery gates](rc14/HANDOFF.md#cutover-and-delivery). No installable RC14, completed release gate or physical qualification follows from the passing model tests. The candidate-specific predecessor binding is still absent. The installed program remains RC13.
+
+<details>
+<summary>Historical candidate decisions through RC13</summary>
 
 ## RC13 archived evaluation · 19 December 2026 AEDT
 
@@ -51,9 +54,11 @@ Use [Revision 3 and the acceptance register](rc10/README.md#acceptance-register)
 | Can an RC be published? | Follow the [review and seal procedure](rc10/IMPLEMENTATION-AND-DELIVERY.md#k-decision-and-exact-publication-sequence) on the exact integrated commit. |
 | Can I promote it to stable? | [Stable acceptance](STABLE-ACCEPTANCE.md) requires the workshop pilot on the delivered candidate and separate stable qualification. |
 
+</details>
+
 ## Evidence for reviewers
 
-Start with the [current work log](../WORK_0.9.0.md). Check the commit recorded there against the subject of the [Verify workflow](https://github.com/Julesc013/disktest/actions/workflows/ci.yml?query=branch%3Adev). A green run confirms the automated checks for that commit. Release also requires a reviewed record for every applicable gate.
+Use the [engineering record](../WORK_0.9.0.md) to identify the tested input. Compare it with the subject of the [Verify workflow](https://github.com/Julesc013/disktest/actions/workflows/ci.yml?query=branch%3Adev). A green run confirms the automated checks for that commit. Release also requires a reviewed record for every applicable gate.
 
 | Gates | What the reviewer checks | Starting point |
 | --- | --- | --- |

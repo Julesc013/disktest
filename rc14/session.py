@@ -107,6 +107,7 @@ class Session:
         self._diagnostic = None
         self._diagnostic_result = None
         self.trend = CounterTrend()
+        self.discard_completed = False
         self.counter_link = None
         self.launched = None
         self.concerns = {}
@@ -243,7 +244,11 @@ class Session:
         if self.stop is not None or self.closed or self.lost or self.journal_failed:
             return None
         current = self.active.action if self.active else self._select(self.clock, include_panel=False)
-        protected = CONTROLS | {"baseline", "flush", "clear", "verify", "post", "identify"}
+        protected = set(CONTROLS) | {"baseline", "flush", "clear", "verify", "post", "identify"}
+        if "label" in self.proofs and "clear" not in self.proofs:
+            protected.add("activity")
+        if self.probe:
+            protected.add(self.probe.method)
         return None if current.method in protected else current.method
 
     def control(self, request):
@@ -388,11 +393,12 @@ class Session:
             raise PermissionError("missing required provider for " + ", ".join(blocked))
         current = self.plan
         same_work = not returning and (
-            plan.order == current.order and plan.surface == current.surface
+            replace(plan.order, long_step=current.order.long_step) == current.order
+            and plan.surface == current.surface and plan.procedure.required == current.procedure.required
             and plan.readback == current.readback and plan.received_layout == current.received_layout
             and plan.stability_seconds == current.stability_seconds)
         if (self.binding is not None and plan.order.scratch and
-                (not same_work or "label" not in self.proofs)):
+                (not same_work or plan.order != current.order or "label" not in self.proofs)):
             lease = self.return_binding if returning else self.binding
             revised = lease.prepare_layout(plan)
             header = self.journal.history.preview
@@ -408,9 +414,9 @@ class Session:
         else:
             if not returning and self.surface.incidents:
                 raise PermissionError("resolve outstanding stability incidents before changing workload")
-            fresh = Surface(plan)
-            fresh.write_budget -= current.write_limit_blocks - self.surface.write_budget
-            fresh.retry_budget -= current.retry_write_blocks - self.surface.retry_budget
+            if plan.order.discard and self.discard_completed:
+                raise PermissionError("discard already completed for this order")
+            fresh = self.surface.restart(plan)
             if not returning and self.sample_proof and current.digest == plan.digest:
                 fresh.samples.pop((0, 1))
         fresh.require_funding()
@@ -449,7 +455,7 @@ class Session:
                 self.proofs.pop("wear", None)
                 self.proofs.pop("verify", None)
             self.baseline = None
-            self.trend = CounterTrend()
+            # The approved work changed. The native counter stream did not.
             if not same_work:
                 self.backoff.clear()
         self.plan = preview.plan
@@ -789,10 +795,7 @@ class Session:
         self.proofs.clear()
         self.sample_proof = None
         self.self_test_receipt = None
-        previous = self.surface
-        self.surface = Surface(self.plan)
-        self.surface.write_budget = previous.write_budget
-        self.surface.retry_budget = previous.retry_budget
+        self.surface = self.surface.restart(self.plan)
         if ticket and (ticket.action.method in MUTATIONS or ticket.action.method == EXTENDED_SELF_TEST):
             self._mark_possible(ticket)
         self.control_revision += 1
@@ -837,7 +840,6 @@ class Session:
             self.binding = self.return_binding
         self.plan = preview.plan
         self.baseline = None
-        self.trend = CounterTrend()
         self.unavailable.clear()
         self.backoff.clear()
         self.probe = None
@@ -1510,10 +1512,14 @@ class Session:
             self.unavailable.add((method, action.route))
             return
         if method in HEALTH and report.result == "unsupported":
-            if self.baseline:
-                self._health(method, report.health, report.counters)
-            else:
-                self._uncertain(report.health)
+            # Unsupported pages may report adverse fields, but cannot
+            # certify a wear threshold, advance the baseline or close work.
+            reading = report.health
+            self._uncertain(reading)
+            if (self.baseline and isinstance(reading, Health)
+                    and reading.source == self.baseline.source and _counter(reading.media_errors)
+                    and reading.media_errors > self.baseline.media_errors):
+                self._retain("media-growth", reading, self.baseline)
             self.unavailable.add((method, action.route))
             return
         if report.hole is not None and report.result not in ("fault", "medium"):
@@ -1591,6 +1597,8 @@ class Session:
                 self.sample_proof = ticket.sequence
             if method == "compare" and action.span in self.surface.stability:
                 self.backoff.pop(("read", action.span[0]), None)
+        if method == "discard":
+            self.discard_completed = True
         self.proofs[method] = self.sequence
 
     @staticmethod

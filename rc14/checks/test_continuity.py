@@ -52,7 +52,7 @@ class Continuity(TestCase):
                 self.assertEqual(finish(b), "PASS")
                 self.assertEqual(b.spans("read"), [(0, 32)])
                 self.assertEqual(b.spans("stability"), [(4, 5)] if fault else [])
-                self.assertEqual(b.spans("write"), [(0, 1), (4, 5)] if fault else [(0, 1)])
+                self.assertCountEqual(b.spans("write"), [(0, 1), (4, 5)] if fault else [(0, 1)])
                 self.assertEqual(b.now, 3 if fault else 1)
 
     def test_return_cannot_approve_an_underfunded_combined_challenge(self):

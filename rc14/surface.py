@@ -19,6 +19,17 @@ class Surface:
         self.write_budget = plan.write_limit_blocks
         self.retry_budget = plan.retry_write_blocks
 
+    def restart(self, plan):
+        """Loss voids completion, never a debit or outstanding challenge."""
+        fresh = Surface(plan)
+        fresh.write_budget -= self.plan.write_limit_blocks - self.write_budget
+        fresh.retry_budget -= self.plan.retry_write_blocks - self.retry_budget
+        fresh.incidents.update(self.incidents)
+        # A fresh whole read may subsume the old hole. Recreate the exact
+        # challenges independently, including interrupted stability waits.
+        fresh.samples.update(dict.fromkeys(self.incidents, "write"))
+        return fresh
+
     @property
     def readback(self):
         return self.coverage.covers("compared", *self.whole)

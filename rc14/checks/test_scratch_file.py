@@ -123,3 +123,66 @@ class ScratchFileTrial(TestCase):
                 self.assertIsNone(s.decision().grade)
                 self.assertTrue(replay(root, s.journal_witness).history.unresolved)
                 self.assertNotEqual(s.choose(10).method, "clear")
+
+    def test_cut_between_copies_keeps_the_known_write_and_refuses_absence(self):
+        from ..controls import Effect, EffectReceipt
+        from ..records import Resolution
+        for stage in ("label", "clear"):
+            with self.subTest(stage=stage), ready() as (s, scratch, worker, file, changes, live, root):
+                step(s, scratch, worker, "baseline")
+                if stage == "clear":
+                    for op in "label activity health read".split():
+                        step(s, scratch, worker, op)
+                before = s.journal.history.metadata_bytes
+                call = file.write
+                def interrupt(off, data):
+                    if off == 0:
+                        raise OSError("front write not started")
+                    return call(off, data)
+                with patch.object(file, "write", side_effect=interrupt):
+                    t = step(s, scratch, worker, stage)
+                self.assertIs(s.effect_ticket, t)
+                confirmed = replay(root, s.journal_witness).history
+                self.assertTrue(confirmed.unresolved)
+                self.assertEqual(confirmed.metadata_bytes, before + 16384 + 512)
+                with self.assertRaises(PermissionError):
+                    s.resolve_effect(EffectReceipt(t, s.plan.target, True, Effect.ABSENT, "contradicted"))
+                with self.assertRaises(ValueError):
+                    s.journal.resolution(Resolution(confirmed.last, "absent", None, "contradicted"))
+                self.assertEqual(changes, [] if stage == "label" else [True])
+                self.assertEqual(s.choose(100).method, "reconcile")
+
+    def test_a_lagging_view_can_be_reobserved_without_repeating_any_metadata_write(self):
+        from ..controls import Effect, EffectReceipt
+        with ready(fault="late-removal") as (s, scratch, worker, file, changes, live, root):
+            blank = live[0]
+            for op in "baseline label activity health read clear".split():
+                t = step(s, scratch, worker, op)
+            self.assertIs(s.effect_ticket, t)
+            done = EffectReceipt(t, s.plan.target, True, Effect.COMPLETE, "independent-copies")
+            with patch.object(file, "write", side_effect=AssertionError("repeat")):
+                with self.assertRaises(PermissionError):
+                    s.resolve_effect(done)
+                live[0] = blank
+                self.assertTrue(s.resolve_effect(done))
+            self.assertEqual(changes, [True, False])
+            for op in "write flush compare wear verify post".split():
+                step(s, scratch, worker, op)
+            self.assertEqual(s.decision().grade, "PASS")
+            self.assertEqual(s.attempts["clear"], 1)
+            self.assertEqual(replay(root, s.journal_witness).history.metadata_bytes, 2*(32768+3*512))
+
+    def test_change_between_notification_and_receipt_never_certifies_the_old_pair(self):
+        with ready() as (s, scratch, worker, file, changes, live, root):
+            step(s, scratch, worker, "baseline")
+            t = s.launch(s.choose(0), s.plan.target, 0)
+            response = scratch.execute(t)
+            moved = file.path.with_name("moved")
+            file.path.rename(moved)
+            try:
+                s.settle(t, response, 0)
+                self.assertTrue(s.lost)
+                self.assertIs(s.effect_ticket, t)
+                self.assertTrue(replay(root, s.journal_witness).history.unresolved)
+            finally:
+                moved.rename(file.path)

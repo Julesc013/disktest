@@ -1,0 +1,148 @@
+"""Read-only operator views. Repaints never enter the evidence stream."""
+import os
+import textwrap
+from unicodedata import category, combining, east_asian_width
+
+
+def safe_text(value, unicode=False):
+    text = str(value)
+    return "".join(c if not category(c).startswith("C") and (unicode or c.isascii()) else
+                   (" " if c.isspace() else "?") for c in text)
+
+
+def wrapped(value, width, unicode):
+    """Bound each printed line in terminal cells, including wide glyphs."""
+    if type(width) is not int or width < 1:
+        raise ValueError("positive width required")
+    text = safe_text(value, unicode)
+    if text.isascii():
+        yield from textwrap.wrap(text, width=width, break_on_hyphens=False)
+        return
+    line, used = [], 0
+    for char in text:
+        cost = 0 if combining(char) else 2 if east_asian_width(char) in ("F", "W") else 1
+        if cost > width:
+            char, cost = "?", 1
+        if used + cost > width:
+            yield "".join(line)
+            line, used = [], 0
+        line.append(char)
+        used += cost
+    if line:
+        yield "".join(line)
+
+
+def _rate(n):
+    unit = "B"
+    for next_unit in ("KiB", "MiB", "GiB", "TiB", "PiB"):
+        if n < 1024:
+            break
+        n /= 1024
+        unit = next_unit
+    return ("%g" % round(n, 1)) + " " + unit + "/s"
+
+
+def progress(session, now, width, *, unicode=False):
+    if type(width) is not int or width < 1:
+        raise ValueError("positive width required")
+    surface, plan = session.surface, session.plan
+    if plan.surface is None:
+        return "SMART  reported progress only"[:width]
+    unit = plan.target.logical
+    total = plan.target.blocks * unit
+    done = surface.coverage.count(surface.proof) * unit
+    percent = done * 100 // total
+    rate, eta = "rate ?", "ETA ?"
+    if now > 0 and done:
+        rate = _rate(done / now)
+        seconds = ((total - done) * now + done - 1) // done
+        eta = "ETA " + ("%ds" % seconds if seconds < 3600 else "%gh" % round(seconds / 3600, 1))
+    label = "%d%%" % percent
+    values = "1/1 %s  %s  %s" % (label, rate, eta)
+    if len(values) > width:
+        return next((text for text in (label+" "+eta, label) if len(text) <= width), "?")
+    prefix = surface.proof + " "
+    if len(prefix) + len(values) <= width:
+        values = prefix + values
+    space = min(48, width - len(values) - 3)
+    if space >= 3:
+        filled = space * done // total
+        bar = ("█" if unicode else "#") * filled + "-" * (space-filled)
+        values += " [" + bar + "]"
+    return values
+
+
+def panel(session, now, *, width=80, unicode=False):
+    status, result = session.control_status(), session.decision()
+    step, work = session.choose(now), session.surface
+    why = result.failures or result.missing or ("all required claims confirmed",)
+    rows = ["Result  " + (result.grade or "No grade"), "Why  " + ", ".join(why),
+            "Next  " + step.method + "  " + step.reason]
+    if step.wake is not None:
+        rows.append("Wake  %ds from start" % step.wake)
+    if session.active:
+        active = session.active.action
+        rows.append("Worker  #%d %s  %s" % (status.ticket, active.method, status.actor.value))
+        if active.span:
+            rows.append("Working  [%d, %d)" % active.span)
+        if session.last_progress is not None:
+            rows.append("Reported  %s bytes by worker" % session.last_progress)
+    if status.draining_ticket:
+        rows.append("Draining  #%d" % status.draining_ticket)
+    if session.possible or session.effect_conflict:
+        rows.append("Uncertain  [%d, %d)" % (session.possible or session.effect_conflict))
+    if session.plan.surface:
+        gap = work.coverage.first_gap(work.proof)
+        if gap:
+            rows.append("Missing  [%d, %d)  first open range" % gap)
+        if work.proof == "written":
+            rows.append("Persisted  %d bytes" % (work.coverage.count("persisted") * session.plan.target.logical))
+    if session.skipped:
+        rows.append("Skipped  " + ", ".join(sorted(session.skipped)))
+    if session.reopening:
+        rows.append("Approval required for reviewed changes")
+    if session.attempts:
+        rows.append("Attempts  " + ", ".join("%s %d" % item for item in session.attempts.items()))
+    if status.panel_open:
+        rows.append("Resume   Details   Finish unit   End run")
+    if step.method == "review":
+        if session.skipped and result.grade != "PASS":
+            rows.append("Retry skipped")
+        rows.append("Exit")
+    lines = [progress(session, now, width, unicode=unicode)]
+    for row in rows:
+        lines.extend(wrapped(row, width, unicode))
+    return "\n".join(lines)
+
+
+class Display:
+    """Optional one-line TTY. Caught output loss has no controller side effect."""
+
+    def __init__(self, stream, *, term=None):
+        self.stream = stream
+        self.painted = False
+        self.lost = False
+        self.tty = bool(stream and stream.isatty() and (term or os.environ.get("TERM")) not in (None, "dumb"))
+        self.unicode = getattr(stream, "encoding", "").lower().replace("-", "") == "utf8" if self.tty else False
+
+    def _send(self, text):
+        try:
+            self.stream.write(text)
+            self.stream.flush()
+        except (OSError, ValueError):
+            self.lost = True
+
+    def repaint(self, session, now):
+        if self.tty and not self.lost:
+            try:
+                width = max(1, os.get_terminal_size(self.stream.fileno()).columns - 1)
+            except (ValueError, OSError):
+                self.lost = True
+                return
+            self._send("\r\x1b[2K" + progress(session, now, width, unicode=self.unicode))
+            self.painted = True
+
+    def finish(self):
+        if self.painted and not self.lost:
+            self._send("\r\x1b[2K")
+        self.painted = False

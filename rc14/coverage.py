@@ -10,6 +10,12 @@ class _Runs:
 
     def __init__(self):
         self.spans = []  # type: List[Span]
+        self.count = 0
+
+    def _splice(self, start, stop, new):
+        removed = sum(self.spans[i][1] - self.spans[i][0] for i in range(start, stop))
+        self.count += sum(hi - lo for lo, hi in new) - removed
+        self.spans[start:stop] = new
 
     def _first(self, lo):
         index = bisect_left(self.spans, (lo,))
@@ -26,7 +32,7 @@ class _Runs:
         if start < stop:
             lo = min(lo, spans[start][0])
             hi = max(hi, spans[stop - 1][1])
-        spans[start:stop] = [(lo, hi)]
+        self._splice(start, stop, [(lo, hi)])
 
     def remove(self, lo, hi):
         spans = self.spans
@@ -34,7 +40,7 @@ class _Runs:
         stop = bisect_left(spans, (hi,))
         if start < stop:
             left, right = spans[start][0], spans[stop - 1][1]
-            spans[start:stop] = [(a, b) for a, b in ((left, lo), (hi, right)) if a < b]
+            self._splice(start, stop, [(a, b) for a, b in ((left, lo), (hi, right)) if a < b])
 
     def intersections(self, lo, hi):
         for index in range(self._first(lo), len(self.spans)):
@@ -87,6 +93,12 @@ class Coverage:
         if type(lo) is not int or type(hi) is not int or not 0 <= lo < hi <= self.blocks:
             raise ValueError("bounds")
         return next(self._facts[proof].missing(lo, hi), None) is None
+
+    def count(self, proof):
+        return self._facts[proof].count
+
+    def first_gap(self, proof):
+        return next(self._facts[proof].missing(0, self.blocks), None)
 
     def gaps(self, proof):
         return tuple(self._facts[proof].missing(0, self.blocks))

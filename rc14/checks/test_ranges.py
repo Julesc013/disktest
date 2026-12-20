@@ -44,6 +44,8 @@ class CoverageAccounting(unittest.TestCase):
                     missing = reference["missing"](case)
                     self.assertEqual([list(x) for x in facts.gaps(proof)],
                                      missing, (size, index, proof))
+                    self.assertEqual(facts.count(proof), size - sum(right-left for left, right in missing))
+                    self.assertEqual(facts.first_gap(proof), tuple(missing[0]) if missing else None)
                     covered = all(left >= hi or right <= lo for left, right in missing)
                     self.assertEqual(facts.covers(proof, lo, hi), covered, (size, index, proof))
 

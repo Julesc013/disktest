@@ -828,7 +828,9 @@ class Session:
             reason = "sample write budget short by %d blocks" % self.surface.sample_deficit()
         else:
             reason = "no authorised effect, await control or new evidence"
-        return Action("wait", reason, wake=now + 60)
+        # The periodic refresh is for an external change. There is no
+        # scheduled work whose eligibility can improve by advancing time.
+        return Action("wait", reason, wake=now + 60, needs_input=True)
 
     def _defer(self, action, now, *, absent=False):
         key = self._key(action)

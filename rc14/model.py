@@ -101,6 +101,7 @@ class Action:
     span: Optional[Span] = None
     wake: Optional[int] = None
     route: str = "primary"
+    needs_input: bool = False
 
 
 class SelfTestOutcome(Enum):

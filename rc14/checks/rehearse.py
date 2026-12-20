@@ -269,7 +269,7 @@ def run(ui, file, interactive, provider, *, recorder=None):
 
     try:
         run_session(begin, submit=submit, transfer=transfer, show=show_panel, prompt=ask,
-                    repaint=repaint, interactive=interactive, suspend=suspend)
+                    repaint=repaint, interactive=interactive, suspend=suspend, fixed_input=not interactive)
     finally:
         display.finish()
 

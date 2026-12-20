@@ -27,7 +27,8 @@ def _ready():
         return False
 
 
-def run_session(open_session, *, submit, transfer, show, prompt, repaint, interactive, suspend=None):
+def run_session(open_session, *, submit, transfer, show, prompt, repaint, interactive, suspend=None,
+                fixed_input=False):
     """Keep selection, active custody and UI requests on the owning thread."""
     interrupted = waiting_at_menu = False
 
@@ -94,6 +95,12 @@ def run_session(open_session, *, submit, transfer, show, prompt, repaint, intera
             if service():
                 continue
             if action.method == "wait":
+                if fixed_input and action.needs_input:
+                    # Preserve genuine retry deadlines and active observation.
+                    # Only an exhausted fixed source can request automatic end.
+                    if s.stop is not None or not control(s, Command.END):
+                        raise RuntimeError("unable to close without additional evidence")
+                    continue
                 if action.wake is None:
                     raise RuntimeError(action.reason)
                 sleep(min(1, max(0, action.wake-current())))

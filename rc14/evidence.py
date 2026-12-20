@@ -394,6 +394,21 @@ class _Journal:
         """Immutable reduction of acknowledged frames, also used during replay."""
         return self._history
 
+    def verify_final(self, witness):
+        """Recompute the acknowledged history before publishing a positive grade."""
+        with self._lock:
+            try:
+                if self._poisoned or self._tail != witness:
+                    raise ValueError("journal advanced during assessment")
+                self._check(witness.end)
+                checked = replay(self._directory, witness, collect=False)
+                if not checked.verified or checked.problem or checked.history != self._history:
+                    raise ValueError("incomplete or inconsistent assessment history")
+                self._check(witness.end)
+            except (OSError, ValueError, TypeError) as exc:
+                self._poisoned = True
+                raise JournalUncertain("cannot verify all evidence for a passing result") from exc
+
     def check_ready(self, prepared=None):
         with self._lock:
             if self._poisoned or (self._tail != prepared if prepared is not None else self._tail.sequence):

@@ -163,7 +163,10 @@ class Session:
 
     def _commit_review(self, row):
         try:
-            self.journal_witness = self.journal.review(row)
+            witness = self.journal.review(row)
+            if row.decision.grade == "PASS":
+                self.journal.verify_final(witness)
+            self.journal_witness = witness
         except (OSError, TypeError, ValueError):
             self.journal_failed = True
             self.pending_review = row

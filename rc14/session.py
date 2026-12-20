@@ -416,6 +416,8 @@ class Session:
         if returning and self.discard_completed:
             # A historical deallocation cannot be replayed or credited to
             # the replacement binding. Permit observation and exit only.
+            if self.binding is not None:
+                self.journal.check_capacity(4)  # approval, layout, health and exit
             return self.surface.restart(plan)
         if self.discard_completed and (not plan.order.discard or "discard" not in self.proofs):
             raise PermissionError("a completed discard cannot be removed or repeated")
@@ -473,6 +475,11 @@ class Session:
             needed = self.principal_blocks + plan.target.blocks - fresh.frontier
             if needed > plan.full_write_blocks:
                 raise PermissionError("principal write budget short by %d blocks" % (needed - plan.full_write_blocks))
+        if self.binding is not None:
+            retained = set(self.proofs) if same_work else set()
+            retained.difference_update(("post", "baseline", "wear", "verify"))
+            self.journal.check_capacity(plan.procedure.evidence_records(
+                plan.target.blocks, plan.surface, self.transfer_blocks, remaining=fresh, retained=retained))
         return fresh
 
     def approve_reopen(self, preview, *, now=None, live=None):
@@ -1222,7 +1229,7 @@ class Session:
         if action.method != "identify" and not self.plan.target.matches(live):
             self._lose(now)
             raise PermissionError("target changed")
-        if action.method == self.plan.surface and self.transfer_blocks is not None:
+        if action.method in (self.plan.surface, "readback") and self.transfer_blocks is not None:
             normal = min(self.transfer_blocks, action.span[1]-action.span[0])
             if limit is not None and (type(limit) is not int or limit != normal):
                 raise PermissionError("transfer window differs from the admitted record budget")
@@ -1233,8 +1240,7 @@ class Session:
                 raise ValueError("invalid surface checkpoint")
             start = action.span[0]
             remaining = action.span[1] - start
-            if (self.binding is not None and limit < remaining and
-                    (action.method == "readback" or self.transfer_blocks is None)):
+            if self.binding is not None and limit < remaining and self.transfer_blocks is None:
                 # A caller may subdivide a nominally whole request. Recheck
                 # the resulting number of reviews before granting this slice.
                 # Readback has no effect intent or subsequent barrier.

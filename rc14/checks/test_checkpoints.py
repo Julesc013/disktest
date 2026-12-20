@@ -9,7 +9,6 @@ from unittest.mock import patch
 from .bench import RULES, GOOD, ORDER
 from .test_file_workloads import report, NONCE
 from .test_guarded_dispatch import scope
-from .test_revised_report import revised
 from ..binding import guard
 from ..controls import Command, ControlRequest
 from ..disposable import disposable_file
@@ -48,7 +47,8 @@ def finish(session, worker, *, damage=False):
         actions.append(ticket.action)
         last = action.method == "readback" and ticket.action.span[1] == session.plan.target.blocks
         if damage and last:
-            worker.storage.write(worker.storage.capacity-1, b"x")
+            last_byte = worker.storage.read(worker.storage.capacity-1, 1)
+            worker.storage.write(worker.storage.capacity-1, bytes([last_byte[0] ^ 1]))
         session.settle(ticket, report(session, worker, ticket), session.clock)
         if damage and last:
             break
@@ -61,17 +61,19 @@ class Checkpoints(TestCase):
             with checkpoint_work("read", limit=budget) as (s, w, root):
                 finish(s, w)
                 self.assertEqual(s.decision().grade, "PASS")
+                self.assertTrue(s.control(ControlRequest(s.control_revision, None, Command.REOPEN)))
                 first = s.journal_witness
+                amended = plan(s.plan.target, replace(s.plan.order, long_step="verify"), RULES)
                 if budget == 48000:
                     with self.assertRaisesRegex(PermissionError, "capacity"):
-                        revised(s)
+                        s.preview_reopen(amended)
                     self.assertEqual(s.journal_witness, first)
                     # A bounded continuation fits when the completed sweep is reused.
                     preview = s.preview_reopen()
                     s.approve_reopen(preview)
                     self.assertFalse(any(a.method == "read" for a in finish(s, w)))
                 else:
-                    preview = revised(s)
+                    preview = s.preview_reopen(amended)
                     with patch("os.fstatvfs", return_value=SimpleNamespace(f_bavail=0, f_frsize=4096)):
                         with self.assertRaisesRegex(PermissionError, "storage"):
                             s.approve_reopen(preview)

@@ -102,8 +102,6 @@ def check(fixture, mode, code, raw):
         required.insert(required.index("verify  blank"), "extended-self-test  passed")
     if principal:
         required.insert(required.index("verify  blank"), "flush [0, 32)  ok")
-    if mode == "verify":
-        required.insert(required.index("verify  blank"), "readback [0, 32)  ok")
     if any(lines.count(item) != 1 for item in required) or [r for r in lines if r in required] != required:
         raise ValueError("missing, reordered or duplicate order evidence")
     _effects(lines, blocks)
@@ -117,18 +115,21 @@ def check(fixture, mode, code, raw):
         match = re.fullmatch(r"(zero|pattern|read|readback) \[([0-9]+), ([0-9]+)\)  ok", row)
         if match:
             scans.append((index, match[1], int(match[2]), int(match[3])))
-    cursor = 0
+    cursor = compared = 0
     for index, op, start, end in scans:
         if op == "readback":
-            if mode != "verify" or (start, end) != (0, blocks):
-                raise ValueError("unexpected comparison")
+            if (mode != "verify" or cursor != blocks or start != compared
+                    or end != min(blocks, start+4) or end <= start
+                    or not lines.index("flush [0, 32)  ok") < index < lines.index("verify  blank")):
+                raise ValueError("missing, out-of-order or unbounded comparison")
+            compared = end
             continue
         if (op != method or start != cursor or not start < end <= blocks
                 or index >= lines.index("verify  blank")
                 or (principal and index >= lines.index("flush [0, 32)  ok"))):
             raise ValueError("principal range gap, overlap or invalid barrier")
         cursor = end
-    if cursor != (blocks if method else 0):
+    if cursor != (blocks if method else 0) or compared != (blocks if mode == "verify" else 0):
         raise ValueError("missing surface")
     fingerprints = [r for r in lines if r.startswith("Acquisition SHA-256  ")]
     if (len(fingerprints) != (4 if ssd else 2) or len(fingerprints) != len(set(fingerprints))

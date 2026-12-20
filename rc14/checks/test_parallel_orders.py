@@ -23,7 +23,9 @@ class ParallelOrders(TestCase):
         body, digest = out.rsplit(b"Report SHA-256  ", 1)
         for before, after in ((b"pattern [4, 8)", b"pattern [3, 8)"), (b"pattern [4, 8)", b"pattern [5, 8)"),
                               (b"Charged samples  512", b"Charged samples  1024"),
-                              (b"post  ok", b"post  stale"), (b"readback [0, 32)", b"readback [0, 31)")):
+                              (b"post  ok", b"post  stale"), (b"readback [28, 32)", b"readback [28, 31)"),
+                              (b"readback [4, 8)", b"readback [3, 8)"),
+                              (b"readback [0, 4)", b"readback [0, 32)")):
             edited = body.replace(before, after)
             self.assertNotEqual(body, edited)
             with self.subTest(after=after), self.assertRaises(ValueError):

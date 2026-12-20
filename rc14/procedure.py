@@ -87,22 +87,40 @@ class Procedure:
     def route(self, method, unavailable):
         return next((route for route in self.routes(method) if (method, route) not in unavailable), None)
 
-    def evidence_records(self, blocks, surface, window=None):
-        """Ordinary path, one witnessed approval and a closing review.
+    def evidence_records(self, blocks, surface, window=None, *, remaining=None, retained=()):
+        """Project settlement records for the clean path, including both sweeps.
 
-        Each settled method has a review. Every effect also has an intent
-        and settlement. Extra probes and unplanned faults can cost more.
+        Count runs arithmetically, even for terabytes. A revised order may
+        reuse confirmed work. An actual fault can still need additional space.
         """
-        transfers = (blocks - 1)//window if window is not None and surface else 0
-        additional = len(self.samples) - 1
-        reviews = 2 + len(self.required) + transfers + 3*additional
-        if "label" in self.required:
-            reviews += 1  # path correlation after the scratch activity check
-        effects = sum(method in MUTATIONS or method in FIRMWARE for method in self.required)
-        if surface in ("pattern", "zero"):
-            reviews += 1  # separate full-pass persistence after the sample
-            effects += transfers
-        return reviews + 2*(effects + additional)
+        def checkpoints(spans):
+            return sum(1 + ((hi-lo-1)//window if window else 0) for lo, hi in spans)
+
+        def cost(method):
+            return 3 if method in MUTATIONS or method in FIRMWARE else 1
+
+        whole = ((0, blocks),)
+        records = 2  # approval and closing review
+        for method in self.required:
+            if method in ("write", "flush", "compare", "readback", surface) or method in retained:
+                continue
+            records += cost(method) + int(method == "label")  # path correlation
+        if remaining is None:
+            records += 5*len(self.samples)
+        else:
+            records += sum({"write":5, "flush":2, "compare":1}[stage]
+                           for stage in remaining.samples.values())
+            records += len(remaining.incidents)
+        if surface:
+            pending = whole if remaining is None else remaining.spans()
+            records += checkpoints(pending)*cost(surface)
+        if surface in ("pattern", "zero") and (remaining is None or
+                not remaining.coverage.covers("persisted", 0, blocks)):
+            records += 1
+        if "readback" in self.required:
+            gaps = whole if remaining is None else remaining.coverage.gaps("compared")
+            records += checkpoints(gaps)
+        return records
 
     def blocked(self, unavailable):
         return tuple(method for method in self.required if self.route(method, unavailable) is None)

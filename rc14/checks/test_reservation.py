@@ -48,12 +48,14 @@ class Reservation(TestCase):
                         future.write_bytes(bytes(32))
                     with self.assertRaises((OSError, ValueError)):
                         store.check_capacity(3)
+                    with self.assertRaises((OSError, ValueError)):
+                        dispatch(store, 2)
                     self.assertEqual(evidence.replay(base, first).history.last.ticket, 1)
                 if replace:
                     self.assertEqual(future.read_bytes(), b"foreign")
 
     def test_no_caller_can_pass_an_unreserved_or_foreign_store_as_reserved(self):
-        with TemporaryDirectory() as directory, TemporaryDirectory() as other:
+        with TemporaryDirectory() as directory:
             with evidence.new_journal(directory) as store:
                 with self.assertRaises(PermissionError):
                     store.require_reservation(directory)

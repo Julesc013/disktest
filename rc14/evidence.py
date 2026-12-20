@@ -6,6 +6,7 @@ Replay reports observations and has no ability to authorise an effect.
 """
 from contextlib import ExitStack, contextmanager
 from dataclasses import asdict, dataclass, replace
+import ctypes
 import errno
 import hashlib
 import json
@@ -368,6 +369,25 @@ def _open_directory(directory):
         raise
 
 
+def _allocate(fd, size):
+    """Linux fallocate(FALLOC_FL_KEEP_SIZE). Zero-length files contain no events."""
+    # https://man7.org/linux/man-pages/man2/fallocate.2.html
+    libc = ctypes.CDLL(None, use_errno=True)
+    allocate = getattr(libc, "fallocate64", None)
+    if allocate is None and ctypes.sizeof(ctypes.c_long) == 8:
+        allocate = getattr(libc, "fallocate", None)
+    if allocate is None:
+        raise OSError(errno.ENOTSUP, "private storage cannot reserve space")
+    allocate.argtypes = (ctypes.c_int, ctypes.c_int, ctypes.c_int64, ctypes.c_int64)
+    allocate.restype = ctypes.c_int
+    if allocate(fd, 1, 0, size) != 0:
+        code = ctypes.get_errno()
+        raise OSError(code, os.strerror(code))
+    os.fsync(fd)
+    if os.fstat(fd).st_blocks * 512 < size:
+        raise PermissionError("incomplete private allocation")
+
+
 class _Journal:
     def __init__(self, directory, directory_fd, file_fd, limit, segments):
         self._segments = segments
@@ -383,6 +403,55 @@ class _Journal:
         self._hash = hashlib.sha256()
         self._tail = PrefixWitness(0, 0, self._hash.hexdigest())
         self._history = _History()
+        self._reserved = False
+        self._future = {}
+
+    def _reserve(self):
+        _allocate(self._file_fd, self._limit)
+        for index in range(1, self._segments):
+            name = ".reserve-%04d" % index
+            fd = os.open(name, os.O_RDWR | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW | os.O_APPEND,
+                         0o600, dir_fd=self._dir_fd)
+            self._future[index] = name, fd
+            _allocate(fd, self._limit)
+        os.fsync(self._dir_fd)
+        self._reserved = True
+        self._check_allocations()
+
+    def _reserved_file(self, index):
+        name, fd = self._future[index]
+        info = os.fstat(fd)
+        _check_file(info)
+        if (info.st_size or not os.path.samestat(
+                info, os.stat(name, dir_fd=self._dir_fd, follow_symlinks=False))):
+            raise PermissionError("reserved segment changed")
+        return name, fd
+
+    def _release(self):
+        # Leave a foreign or changed file untouched, even during setup failure.
+        for index, (name, fd) in self._future.items():
+            try:
+                self._reserved_file(index)
+                os.unlink(name, dir_fd=self._dir_fd)
+            except OSError:
+                pass
+            finally:
+                os.close(fd)
+
+    def _check_allocations(self):
+        if not self._reserved or len(self._future) != self._segments - self._index - 1:
+            raise PermissionError("no complete private reservation")
+        for index in self._future:
+            _, fd = self._reserved_file(index)
+            if os.fstat(fd).st_blocks*512 < self._limit:
+                raise PermissionError("future segment lost its reservation")
+
+    def require_reservation(self, directory):
+        with self._lock:
+            if self._poisoned or Path(directory).absolute() != self._directory:
+                raise PermissionError("need the selected private evidence store")
+            self._check(self._tail.end)
+            self._check_allocations()
 
     def _check(self, length):
         folder = self._directory.lstat()
@@ -391,6 +460,7 @@ class _Journal:
         _check_file(opened)
         if (not _private(folder, stat.S_ISDIR, 0o700) or _identity(folder) != self._folder_id
                 or _identity(named) != self._file_id or _identity(opened) != self._file_id
+                or (self._reserved and opened.st_blocks*512 < self._limit)
                 or opened.st_size != length - self._start):
             raise PermissionError("Test journal path, binding or length changed")
 
@@ -430,7 +500,7 @@ class _Journal:
         self._check_frame(intent)
 
     def check_capacity(self, records):
-        """Conservative clean-path admission. This is not a space reservation."""
+        """Conservative clean-path admission. Unreserved trials only estimate free space."""
         with self._lock:
             if self._poisoned or type(records) is not int or records <= 0:
                 raise PermissionError("invalid or unavailable evidence budget")
@@ -443,6 +513,9 @@ class _Journal:
             available = here + (self._segments - self._index - 1)*each
             if available < records:
                 raise PermissionError("insufficient journal capacity for %d planned records" % records)
+            if self._reserved:
+                self._check_allocations()
+                return
             space = os.fstatvfs(self._file_fd)
             if space.f_bavail*space.f_frsize < (records + 3)*_MAX_RECORD:
                 raise PermissionError("insufficient free storage for the planned evidence")
@@ -475,7 +548,17 @@ class _Journal:
     def _rotate(self):
         # The whole effect stays in one file. Sequence and digest span files.
         self._check(self._tail.end)
-        new_fd = _create(self._dir_fd, self._index + 1)
+        if self._reserved:
+            index = self._index + 1
+            name, new_fd = self._reserved_file(index)
+            # A link can never replace a colliding journal name. The
+            # original open description stays pinned through the change.
+            os.link(name, _name(index), src_dir_fd=self._dir_fd, dst_dir_fd=self._dir_fd,
+                    follow_symlinks=False)
+            os.unlink(name, dir_fd=self._dir_fd)
+            del self._future[index]
+        else:
+            new_fd = _create(self._dir_fd, self._index + 1)
         old_fd, self._file_fd = self._file_fd, new_fd
         os.close(old_fd)
         self._file_id = _identity(os.fstat(new_fd))
@@ -490,6 +573,8 @@ class _Journal:
         with self._lock:
             if self._poisoned:
                 raise JournalUncertain("Test journal is unavailable after a storage failure or close")
+            if self._reserved and type(record) is Intent:
+                self._check_allocations()
             next_history = self._history.accept(record)
             if type(record) is Settlement:
                 self._check_intent_tail(record.intent)
@@ -612,9 +697,9 @@ def _create(root_fd, index):
 
 
 @contextmanager
-def new_journal(directory, *, limit=_MAX_BYTES, segments=1):
+def new_journal(directory, *, limit=_MAX_BYTES, segments=1, reserve=False):
     """Create exclusive segments as required, under a fixed total allowance."""
-    if (type(limit) is not int or not 2 * _MAX_RECORD <= limit <= _MAX_BYTES
+    if (type(reserve) is not bool or type(limit) is not int or not 2 * _MAX_RECORD <= limit <= _MAX_BYTES
             or type(segments) is not int or not 1 <= segments <= _MAX_SEGMENTS):
         raise ValueError("Invalid test journal capacity")
     directory = Path(directory).absolute()
@@ -630,11 +715,14 @@ def new_journal(directory, *, limit=_MAX_BYTES, segments=1):
             journal._check(0)
             os.fsync(fd)
             os.fsync(root_fd)
+            if reserve:
+                journal._reserve()
             journal._check(0)
             yield journal
         finally:
             with journal._lock:
                 journal._poisoned = True
+                journal._release()
                 os.close(journal._file_fd)
 
 

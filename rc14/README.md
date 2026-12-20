@@ -14,7 +14,7 @@ The [earlier design examples](../docs/0.9.0/rc14/ACCEPTANCE.md) remain independe
 
 From a Linux checkout run `python3 -IB rc14/checks/rehearse.py` for the guided terminal or `python3 -IB rc14/checks/rehearse.py --scripted verify` for one complete fictional order. The scripted choices are `auto`, `read`, `write`, `verify` and `smart`. The rehearsal accepts no target path. All payloads, preferences and records live in new private temporary directories and expire at exit. Health, firmware and inventory are injected. Intake and closure inspect bytes in the temporary file. A simulated PASS has no hardware meaning.
 
-For a guided example select 1, enter a fictional six-digit order and its brand, choose a recording level, change the long step if desired and type `start` at the current preview. Ctrl+C opens a control panel between indivisible file units. Resume continues the current order. Finish or End preserves outstanding claims and enters review after safe settlement. Type `details`, `report` or `exit` at review. The installed launcher is unchanged.
+For a guided example select 1, enter a fictional six-digit order and its brand, choose a recording level, change the long step if desired and type `start` at the current preview. Ctrl+C opens a control panel between indivisible file units. Resume continues the current order. Finish or End preserves outstanding claims and enters review after safe settlement. If the panel offers a method, `skip` defers that method. At review use `details`, `report`, `retry METHOD`, `reopen` or `exit`. For example, after deferring the write sample, type `retry write` and review the remaining allowance. Only `approve` accepts the retry. Declining leaves the prior review intact. The installed launcher is unchanged.
 
 To print just the private text report, run this from the checkout.
 
@@ -23,6 +23,16 @@ python3 -IB rc14/checks/rehearse.py --scripted verify --report
 ```
 
 The report includes the order, workload, intent and effect history, elapsed seconds, selected health evidence, content digests, outstanding work, charges and last witnessed assessment. It excludes unacknowledged records. The final SHA-256 covers all preceding bytes in the UTF-8 report with LF endings. This detects a changed copy if you have the original digest. It does not authenticate the author. The journal digest refers separately to the original acknowledged frames. The report cannot grant approval or resume an order.
+
+### HPE SAS SSD example
+
+```sh
+python3 -IB rc14/checks/rehearse.py --fixture hpe-ssd --scripted read --report
+```
+
+This checks the reported post-label sequence in one session. The example reserves a fictional child, creates a paired GPT in a private 65,536-byte file, injects confirmed idle and a non-medium count change from 10 to 11, investigates the path, reads the whole file under child supervision and removes only the witnessed metadata. The final steps exercise a 512-byte sample, wear, independent layout and fresh health. The hardware identity, child notifications, counter values and path explanation are simulated. The 68,608 metadata bytes include creation and removal. No sample or metadata allowance from this example applies to a real SSD.
+
+Use `--fixture hpe-ssd` on its own for the terminal. Auto and Read are eligible on this test profile. SMART, Verify and Write conflict with the fixture's permitted scope. A blocked optional screen can degrade independently of the session. If a requested report cannot be delivered, the scripted interface reports incomplete output and exits with status 3.
 
 ## Provider experiments
 

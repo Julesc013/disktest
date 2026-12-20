@@ -6,7 +6,7 @@ Read [AGENTS.md](../../../AGENTS.md) and [the root queue](../../../TODO.md) on c
 
 ## Current checkpoint and next integration
 
-The recovered commits are integrated. The [engineering record](../../WORK_0.9.0.md) includes the verified inputs. [43a7ca52](https://github.com/Julesc013/disktest/commit/43a7ca525fa8204d7699626866512eb52067ada0) passed 327 model methods on both local interpreters. Start from the newest remote `dev` and inspect `work/rc14/verified-effects` for unfinished changes. Reuse a clean worktree or branch from the newer verified input. Never replay the old merge. The [review observations](REVIEW.md) refer to the pre-repair snapshots.
+The recovered commits are integrated. The [engineering record](../../WORK_0.9.0.md) includes the verified inputs. [990cdd28](https://github.com/Julesc013/disktest/commit/990cdd28267ba5c57d18e318566062c7fe51e7ff) passed 342 model methods on both local interpreters. Start from the newest remote `dev` and inspect `work/rc14/verified-effects` for unfinished changes. Reuse a clean worktree or branch from the newer verified input. Never replay the old merge. The [review observations](REVIEW.md) refer to the pre-repair snapshots.
 
 ```sh
 git status --short --branch
@@ -15,6 +15,8 @@ git log --left-right --oneline origin/dev...origin/work/rc14/verified-effects
 git diff --stat origin/dev...origin/work/rc14/verified-effects
 python3 -IB -m unittest discover -s rc14/checks -t . -p 'test_file_workloads.py' -v
 ```
+
+The model now has two end-to-end rehearsal fixtures. Compare the [HPE example](https://github.com/Julesc013/disktest/blob/dev/rc14/README.md#hpe-sas-ssd-example) against A02 and F12. The next integration boundary is the distinction between fixture assertions and live provider capabilities. Trace the order from `rc14/procedure.py` through `rc14/session.py`, `rc14/health_provider.py` and `rc14/binding.py`. Verify the remaining provider and custody requirements in the [root queue](../../../TODO.md#implementation-and-verification) before cutover. Do not substitute a rehearsal result for a qualified device path.
 
 ## Verify a slice
 
@@ -30,6 +32,7 @@ python3 -IB docs/0.9.0/rc14/cases/compare_journals.py
 python3 -IB rc14/checks/measure_sessions.py
 python3 -IB rc14/checks/rehearse.py --scripted verify
 python3 -IB rc14/checks/rehearse.py --scripted verify --report
+python3 -IB rc14/checks/rehearse.py --fixture hpe-ssd --scripted read --report
 python3 -IB tools/check_rc14_lineage.py
 PYTHONPATH=source:tools:tests python3 -B -m unittest test_rc10_delivery test_rc11_delivery test_rc5_validation_lanes
 ```

@@ -4,6 +4,8 @@ Published release assets and validation receipts identify the exact delivered so
 
 ## DiskTest 0.9 RC14 · unreleased
 
+- Added a [SAS SSD rehearsal](https://github.com/Julesc013/disktest/blob/dev/rc14/README.md#hpe-sas-ssd-example) with actual temporary-file layout changes and a supervised read. A delayed inventory update can settle cleanup without repeating it. The preview identifies each metadata region, the reserved child and the combined allowance.
+- The foreground panel offers Skip only for eligible work. Retry a skipped method from review, inspect the remaining allowance and explicitly approve continuation. A stalled optional pipe no longer blocks the scripted run. The interface flags incomplete report delivery separately.
 - The offline rehearsal now inspects its temporary file at intake and closure. The new `--report` option prints a self-contained record of acknowledged evidence with charged bytes, unfinished claims, the current assessment and a text checksum.
 - Added an isolated Linux child-supervision trial, a bounded SAS self-test observer and six synthetic health routes. Stale or foreign observations cannot supply closing health. A temperature-only warning remains advisory.
 - A failed comparison retains the written, expected and observed digests. Independent evidence can disprove a checker error or confirm continuing target corruption. A clean retry alone leaves the cause unresolved.

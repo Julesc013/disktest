@@ -2,6 +2,10 @@
 
 Use [TODO.md](../TODO.md) for priorities, open work and completion. The [handoff](0.9.0/rc14/HANDOFF.md) explains how to recover the checkout and reproduce the checks. The [changelog](../CHANGELOG.md) records what changed. Dates and results below apply to their named inputs. Earlier instructions are historical.
 
+## 20 December 2026 AEDT · First RC14 integration
+
+[daffff12](https://github.com/Julesc013/disktest/commit/daffff12d926615343a3d4425573a2e3ac97e63b) includes all twelve recovered commits, R3a, R3b and R1. Isolated discovery under Python 3.12.16 and 3.13.5 passed 204 methods each. Elapsed seconds were 1.89 and 1.85, CPU seconds 1.865 and 1.849, peak RSS 24,760 and 24,608 KiB, captured text 33,047 bytes each. The [handoff commands](0.9.0/rc14/HANDOFF.md#verify-a-slice), all 142 companion checks, archive verification and public Markdown passed. Paired tests had exposed six missing-slot errors, immediate repeat requests and 48 delayed completions with stale health. Only synthetic and ordinary-file evidence. See [TODO.md](../TODO.md) for outstanding repairs and gates.
+
 ## 20 December 2026 AEDT · Repository handoff rehearsal
 
 The [root queue and recovery instructions](https://github.com/Julesc013/disktest/commit/237761f63c4e7ba6e7914a01f3765d3972f600f5) were tested with [442936fe](https://github.com/Julesc013/disktest/commit/442936fedc975f32ce10de9ce20d491cf387cff7) in a separate detached worktree. A no-commit merge applied all 12 changed paths without conflict. The isolated dotted test invocation failed to import `rc14`. The [discovery command](0.9.0/rc14/HANDOFF.md#current-checkpoint-and-next-integration) selected both intended methods. CPython 3.12.16 and 3.13.5 reported six expected `observation_slot` errors in both focused and 196-method discovery. The [historical driver](0.9.0/rc14/REVIEW.md#reproduce-without-a-drive) matched the original work-tip stdout digest on both. The comparison ran 32 temporary-file batches on Python 3.12.16. The rehearsal was discarded. No work-branch behaviour entered `dev`.

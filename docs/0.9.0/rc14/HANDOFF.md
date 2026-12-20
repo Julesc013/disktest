@@ -6,51 +6,19 @@ Read [AGENTS.md](../../../AGENTS.md) and [the root queue](../../../TODO.md) on c
 
 ## Current checkpoint and next integration
 
-These are fixed inputs, not instructions to move a branch back to a previous commit. Fetch and inspect newer work first.
-
-| Reference | What the next developer should find |
-| --- | --- |
-| [Common ancestor f82e9306](https://github.com/Julesc013/disktest/commit/f82e9306f871af2003f7770c8e6c7ff2aaf1a8f1) | 178 offline methods passed. Later planning commits on `dev` retain this model. Confirm the actual diff. |
-| [Review input 8c4329cf](https://github.com/Julesc013/disktest/commit/8c4329cfc15190a751320149c06390ae702e0d80) | Historical reproduction driver, R1–R7 and corrected clock arithmetic. [Additional observations](REVIEW.md#additional-paired-checks) were recorded afterward. |
-| [Work parent b94778a8](https://github.com/Julesc013/disktest/commit/b94778a8d56f33120848b46a57093f68f0c19d46) | Eleven commits on top of the common ancestor. 194 locally passing methods. Includes journal recovery, control traces, narrow SCSI READ decoding and expiring previews. |
-| [Unfinished 442936fe](https://github.com/Julesc013/disktest/commit/442936fedc975f32ce10de9ce20d491cf387cff7) | Twelfth commit adds only `test_observation_schedule.py`. Its two methods produce six errors in a 196-method suite. Keep the failing test. |
-
-From a trusted clone, first inspect the current graph. If interrupted again, compare any newer integration branch with both tips and resume the latest verified work. A clean checkout alone does not show what another branch contains.
+The [merge](https://github.com/Julesc013/disktest/commit/b15482aeab2f220afa09f764f50d7aeba9996da2) retained the full unfinished branch and removed its old temporary prefix. [daffff12](https://github.com/Julesc013/disktest/commit/daffff12d926615343a3d4425573a2e3ac97e63b) passes 204 model methods on both local interpreters. Begin from the newest remote `dev` and inspect `work/rc14/repair-session` for unfinished changes. Reuse a clean worktree or branch from the newer verified input. Never replay the old merge. The [review observations](REVIEW.md) refer to the pre-repair snapshots.
 
 ```sh
 git status --short --branch
 git fetch origin 'refs/heads/dev:refs/remotes/origin/dev' 'refs/heads/work/rc14/*:refs/remotes/origin/work/rc14/*'
-git branch --all --verbose
-base=$(git rev-parse --verify origin/dev)
-work=$(git rev-parse --verify origin/work/rc14/continue-evidence)
-git merge-base "$base" "$work"
-git log --left-right --oneline "$base...$work"
-git diff --stat "$base...$work"
-git diff --stat "$work...$base"
-```
-
-If the work is already integrated, skip the merge and resume [the first open job](../../../TODO.md#repair-order). Otherwise check that the work still contains `442936fe` and review every newer commit. For the reviewed split, create a fresh normal worktree. If this branch name already exists inspect it first. Do not reset or overwrite it.
-
-```sh
-scratch=$(mktemp -d) &&
-git worktree add -b work/rc14/repair-session "$scratch/integration" "$base" &&
-cd "$scratch/integration" &&
-git merge --no-ff --no-commit "$work" &&
-git diff --cached --stat &&
-git diff --cached --check
-```
-
-Review the staged merge and its parents. From the merged root use discovery with an explicit top level so isolated Python imports the local package. A zero-test run or an import failure is the wrong baseline.
-
-```sh
+git log --left-right --oneline origin/dev...origin/work/rc14/repair-session
+git diff --stat origin/dev...origin/work/rc14/repair-session
 python3 -IB -m unittest discover -s rc14/checks -t . -p 'test_observation_schedule.py' -v
 ```
 
-At this split the expected first failure is `Session.__init__() got an unexpected keyword argument 'observation_slot'`. Preserve the merge and red history on the work branch. Before integration replace the inherited temporary directory prefix in `docs/0.9.0/rc14/cases/compare_journals.py` with `rc14-storage-` and check the merged tree for obsolete project names. Keep the [split ramp](ENGINE.md#fairness-across-objectives-and-sessions) separate from grading changes. The assigned 14-hour fixture requires 10,140 checks, recurring peak one from second 180, no gap or recovery lag above 60 seconds and no extra principal or sample effect. The unstaggered control still peaks at twelve.
-
 ## Verify a slice
 
-Run from the appropriate root. The first command covers the model. The four reference checks exercise examples and an independent file harness. The benchmark on the final line exists only after bringing in the work branch. Use a second supported interpreter where available. The worker and journal checks use temporary files and up to sixteen worker processes.
+Run from the appropriate root. The first command covers the model. The four reference checks exercise examples and an independent file harness. Use a second supported interpreter where available. The worker and journal checks use temporary files and up to sixteen worker processes.
 
 ```sh
 python3 -IB -m unittest discover -s rc14/checks -t . -v

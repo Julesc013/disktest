@@ -4,10 +4,12 @@ Published release assets and validation receipts identify the exact delivered so
 
 ## DiskTest 0.9 RC14 · unreleased
 
+- The offline session now spreads quiet polls across assigned slots, slows repeated confirmed non-submissions and requires fresh health after delayed comparisons. The installed runtime is unchanged.
+
 **20 December 2026.** The [offline model](https://github.com/Julesc013/disktest/blob/dev/rc14/README.md) exercises fictional targets and disposable files. This planning update leaves the installed RC13 program, version, release workflows and Adaptive LSBLK 2.0 unchanged.
 
 - Consolidated open jobs, completed work and dependencies in [TODO.md](TODO.md). The [handoff](docs/0.9.0/rc14/HANDOFF.md) now gives checkout recovery, verified test commands and cutover references.
-- Recorded [seven findings and three additional probes](docs/0.9.0/rc14/REVIEW.md), including an alternate-route journal failure, cumulative sample shortfall and repeated scheduling scans. The [engine contract](docs/0.9.0/rc14/ENGINE.md) defines the expected corrections. These defects remain open.
+- Recorded [seven findings and three additional probes](docs/0.9.0/rc14/REVIEW.md), including an alternate-route journal failure, cumulative sample shortfall and repeated scheduling scans. The [engine contract](docs/0.9.0/rc14/ENGINE.md) defines the expected corrections. See the root queue for current repair status.
 - Documented [separate release controls](CONTRIBUTING.md#adaptive-lsblk-release-contract) for the two products. No live input fix or 2.1 build has shipped.
 
 ## 0.9.0-rc.13 · archived evaluation

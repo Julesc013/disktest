@@ -100,8 +100,9 @@ def capture(drive, read):
     return _collect(drive, read, _commands(drive))
 
 
-def _collect(drive, read, names):
-    evidence = []
+def _collect(drive, read, names, *, evidence=None):
+    if evidence is None:
+        evidence = []
     start = monotonic_ns()
     for name in names:
         reply = read(name)
@@ -134,6 +135,13 @@ class _Acquisition:
     pending: object = None
     frame: object = None
     snapshot: object = None
+
+
+class DiagnosticLoss(PermissionError):
+    """Preserve the replies actually received, even before the final check."""
+    def __init__(self, observations):
+        super().__init__("SAS diagnostic attachment unconfirmed")
+        self.observations = tuple(observations)
 
 
 class HealthStream:
@@ -183,11 +191,16 @@ class HealthStream:
                 or owner.evidence_scope != state.scope or owner._native_receipt is not None):
             raise PermissionError("need the current diagnostic observation owner")
         state.snapshot = None
-        measurement = _collect(state.first.drive, read, _IDENTITY + ("diagnostics",) + _IDENTITY)
+        evidence = []
+        try:
+            measurement = _collect(state.first.drive, read, _IDENTITY + ("diagnostics",) + _IDENTITY,
+                                   evidence=evidence)
+        except (OSError, ValueError) as error:
+            raise DiagnosticLoss(evidence) from error
         owner._check_ticket(ticket)
         if (measurement.identity != state.first.identity or measurement.started <= state.last
                 or owner._sas_acquisition is not state or owner.evidence_scope != state.scope):
-            raise PermissionError("stale or changed SAS diagnostic attachment")
+            raise DiagnosticLoss(evidence)
         state.last = measurement.ended
         reply, = measurement.counters
         point = replace(point, raw_id=measurement.fingerprint)

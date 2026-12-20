@@ -100,27 +100,43 @@ class SasDisk:
             command, size = COMMANDS[name]
             return Reply(command, page, b"", 0, 0, 0, 0, 0, 0, size-len(page), 0, 1, size)
 
-        snap, batch = self.health.diagnostic(ticket, read, _point(self.session,ticket,now,index),
-                                             quiescent=index != 1)
+        try:
+            snap, batch = self.health.diagnostic(ticket, read, _point(self.session, ticket, now, index),
+                                                 quiescent=index != 1)
+        except sas_capture.DiagnosticLoss as error:
+            if self.recorder:
+                self.recorder.record(ticket, error.observations, None, phase="lost")
+            self.session.settle(ticket, Report(None, "lost"), now)
+            return None
+        return snap, batch, entries
+
+    def record_log(self, ticket, data, phase):
         if self.recorder:
-            phase = ("before", "active", "terminal")[index] if ticket.action.method in FIRMWARE else "activity"
-            if phase == "terminal" and not snap.quiescent:
-                phase = "pending"
-            self.recorder.record(ticket, batch.observations, batch, phase=phase, quiet=snap.quiescent)
-        return snap, entries
+            sample, batch, _ = data
+            self.recorder.record(ticket, batch.observations, batch, phase=phase, quiet=sample.quiescent)
 
     def dispatch(self, worker, ticket, now):
         s = self.session
         method = ticket.action.method
         if method in FIRMWARE:
-            before, _ = self.log_page(ticket, now, 0)
-            owner = DiagnosticRun(s, ticket, before, lun=1, accepted=True)
+            before = self.log_page(ticket, now, 0)
+            if not before:
+                return
+            self.record_log(ticket, before, "before")
+            owner = DiagnosticRun(s, ticket, before[0], lun=1, accepted=True)
             def observe(clock):
-                sample, entries = self.log_page(ticket, clock, 2 if owner.started else 1)
-                report = owner.poll(sample, now=clock)
+                data = self.log_page(ticket, clock, 2 if owner.started else 1)
+                if not data:
+                    return
+                report = owner.poll(data[0], now=clock)
+                # Quiescence alone does not close a diagnostic. Only the
+                # owner knows whether this exact page completed its order.
+                phase = "terminal" if report.self_test is not None else (
+                    "active" if report.result == "active" else "pending")
+                self.record_log(ticket, data, phase)
                 s.settle(ticket, report, clock)
                 if report.self_test is not None:
-                    self.history = entries
+                    self.history = data[2]
             return observe
         if method in HEALTH:
             answer = self.measurement(ticket, now)
@@ -158,8 +174,11 @@ class HpeSSD(SasDisk):
         if method in ("label", "clear"):
             answer = self.scratch.execute(ticket)
         elif method == "activity":
-            current, _ = self.log_page(ticket, now, 0)
-            answer = activity(s, ticket, current, lun=1, now=now)
+            current = self.log_page(ticket, now, 0)
+            if not current:
+                return
+            self.record_log(ticket, current, "activity")
+            answer = activity(s, ticket, current[0], lun=1, now=now)
         elif method in HEALTH:
             count = 11 if "label" in s.proofs else 10
             answer = self.measurement(ticket, now, count)

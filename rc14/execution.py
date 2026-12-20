@@ -84,7 +84,7 @@ def run_session(open_session, *, submit, transfer, show, prompt, repaint, intera
             now = current()
             if service():
                 continue
-            if suspend is not None and not s.active and not s.possible and suspend(s):
+            if suspend is not None and not s.active and suspend(s):
                 return
             action = s.choose(now)
             if action.method == "review":

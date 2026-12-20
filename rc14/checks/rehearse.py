@@ -360,11 +360,19 @@ def exercise(scripted, report_to=None, *, fixture="hdd", short_test=False, tail_
         run(ui, file, not scripted, trial, recorder=trial.recorder)
         s = ui.session
         state = replay(records, s.journal_witness, collect=False)
-        if not state.verified or state.problem or state.history.review.decision != s.decision():
+        if not state.verified or state.problem:
+            raise RuntimeError("unverified private review")
+        if s.lost and s.effect_ticket:
+            if (not state.history.unresolved or state.history.last.ticket != s.effect_ticket.sequence
+                    or state.history.last.method != s.effect_ticket.action.method or s.decision().grade is not None):
+                raise RuntimeError("missing unresolved firmware evidence")
+        elif not state.history.review or state.history.review.decision != s.decision():
             raise RuntimeError("inconsistent private review")
         if s.lost or "native-warning" in s.concerns:
             reason = "Drive identity lost" if s.lost else "Health readings cannot be compared"
             say(reason + ". No grade. The session remains incomplete.")
+            if s.effect_ticket:
+                say("Firmware activity is unresolved. No further operations are authorised.")
             if report_to is not None:
                 export_prefix(records, s.journal_witness, report_to, native=trial.recorder)
             return 3

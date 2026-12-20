@@ -7,7 +7,7 @@ from pathlib import Path
 
 from .evidence import _open_directory, _check_file, _identity
 from .procedure import FIRMWARE, HEALTH
-from .records import Preview, Review
+from .records import Preview, Review, Settlement
 from .sas_capture import encode_reply
 
 _NAME = "sas.jsonl"
@@ -116,6 +116,23 @@ def verify_record(directory, expected=None):
             digest.update(data)
             return record.get("phase")
 
+        def diagnostic(row, *, lost=False):
+            def read():
+                return take(row, row.method, row.ticket, None)
+            phase = read()
+            if phase == "lost" and lost:
+                return
+            if phase != "before":
+                raise ValueError("missing earlier diagnostic history")
+            phase = read()
+            active = False
+            while phase in ("active", "pending"):
+                active |= phase == "active"
+                phase = read()
+            expected = "lost" if lost else "terminal"
+            if phase != expected or (not lost and not active):
+                raise ValueError("diagnostic history disagrees with settlement")
+
         def consume(row):
             if type(row) is Preview:
                 take(row, "intake", 0, None)
@@ -126,16 +143,10 @@ def verify_record(directory, expected=None):
                     if take(row, row.method, row.ticket, None) != "activity":
                         raise ValueError("missing activity observation")
                 elif row.method in FIRMWARE:
-                    phase = take(row, row.method, row.ticket, None)
-                    if phase != "before":
-                        raise ValueError("missing earlier diagnostic history")
-                    phase = take(row, row.method, row.ticket, None)
-                    if phase != "active":
-                        raise ValueError("missing active diagnostic observation")
-                    while phase in ("active", "pending"):
-                        phase = take(row, row.method, row.ticket, None)
-                    if phase != "terminal":
-                        raise ValueError("missing terminal diagnostic observation")
+                    diagnostic(row)
+            elif (schema == 2 and type(row) is Settlement and row.intent.method in FIRMWARE
+                  and row.effect == "unknown"):
+                diagnostic(row.intent, lost=True)
 
         yield consume, digest
         final = os.stat(_NAME, dir_fd=root, follow_symlinks=False)

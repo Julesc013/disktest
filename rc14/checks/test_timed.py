@@ -20,7 +20,8 @@ class Replay:
         scratch = family == "A02"
         target = SSD if scratch else replace(HDD, blocks=BLOCKS) if family == "A03" else HDD
         self.b = Bench(target)
-        self.intake = Intake(RULES, simulation=True, allow_writes=True, scratch=scratch, discard=scratch)
+        self.intake = Intake(RULES, simulation=True, session_id="timed", allow_writes=True,
+                             scratch=scratch, discard=scratch)
         self.s = None
         self.ticket = None
 
@@ -61,6 +62,8 @@ class Replay:
         elif stimulus == "cause-unresolved":
             self.complete(Report(SSD, "ok", replace(COUNTER, non_medium=12)))
         elif stimulus == "confirmed-repeated-medium":
+            from .test_native_attribution import fault
+            self.s.observe_failure(self.ticket, fault(self.s, 1, 31), fault(self.s, 2, 31), tick)
             self.complete(Report(SSD, "medium", hole=(31, 32)))
         elif stimulus == "approved-local-window":
             self.complete()

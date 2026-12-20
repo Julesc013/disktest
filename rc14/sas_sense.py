@@ -152,3 +152,21 @@ def read_error_address(sense, issued, returned, *, check_condition):
     if end <= 2**(8 * sense.information_bytes) and start <= sense.information < end:
         return sense.information
     return None
+
+
+def read_observation(data, issued, returned, capture, *, lun, check_condition, generation):
+    """Translate one scoped response to an observation, never a verdict."""
+    from .assessment import Capture, SurfaceEvidence
+    from .model import Target
+
+    if (not _valid_read(issued) or type(capture) is not Capture or type(capture.target) is not Target
+            or type(lun) is not int or issued.lun != lun or issued.target != capture.target.identity
+            or type(capture.target.instance) is not int or issued.generation != capture.target.instance
+            or type(capture.sequence) is not int or issued.ticket != capture.sequence
+            or type(capture.target.blocks) is not int or issued.span[1] > capture.target.blocks
+            or type(generation) is not str or not generation.strip()):
+        return None
+    address = read_error_address(decode_sense(data), issued, returned, check_condition=check_condition)
+    if address is None:
+        return None
+    return SurfaceEvidence(capture, "medium-fault", (address, address + 1), generation)

@@ -80,6 +80,7 @@ class Session:
         self.return_preview = None
         self.active = None
         self.attribution = {}
+        self.confirmed_fault = None
         self.incidents = {}
         self.clock = 0
         self.sequence = 0
@@ -147,7 +148,7 @@ class Session:
     def evidence_scope(self):
         if not self.session_id:
             raise PermissionError("attributed evidence needs a session identity")
-        return self.session_id + ":" + self.plan.scope_digest
+        return "%s:%d:%s" % (self.session_id, self.approval_revision, self.plan.scope_digest)
 
     def observe_failure(self, ticket, before, after, now):
         self._check_ticket(ticket)
@@ -155,6 +156,7 @@ class Session:
         if not repeated_failure(before, after, self.plan.target, self.evidence_scope, now):
             raise ValueError("need independent current same-scope medium failures")
         self.clock = now
+        self.confirmed_fault = ticket.sequence, before.span
         self.attribution.setdefault("recurrent-medium-fault", (before, after))
         self.failures.setdefault("recurrent-medium-fault", ticket.sequence)
         self._invalidate_post()
@@ -797,6 +799,10 @@ class Session:
         self.journal_intent = None
         if receipt.effect is Effect.ABSENT:
             self._account(ticket, refund=True)
+            disputed = self.concerns.get("unattributed-write")
+            if disputed and disputed.first_ticket == disputed.latest_ticket == ticket.sequence:
+                self.resolutions["unattributed-write"] = disputed, receipt
+                del self.concerns["unattributed-write"]
         if not self.lost:
             if receipt.effect is Effect.ABSENT:
                 self._defer(ticket.action, self.clock, absent=True)
@@ -938,7 +944,7 @@ class Session:
     def _check_dispatch(self, ticket, now):
         if self.binding is None or ticket.action.method == "identify":
             return
-        # Called after any intent sync and before charging or handing out
+        # Called after any intent sync and reservation, before handing out
         # a worker ticket. Even a failed second check consumes its number.
         try:
             self.binding.check(self.plan.target)
@@ -1173,8 +1179,10 @@ class Session:
             self._defer(action, now)
             return
         if method == "read" and report.result == "medium" and self._valid_hole(action, report.hole):
-            # This is an attributed, repeated medium failure, not a host EIO.
-            self.failures.setdefault("confirmed-medium", self.sequence)
+            # A reported LBA can guide localisation. Only the separately
+            # attributed pair on this ticket can support a rejection.
+            if self.confirmed_fault != (ticket.sequence, report.hole):
+                self._retain("unconfirmed-medium", report)
             self.probe = Action("localise", "verify the reported fault extent", report.hole)
             report = replace(report, result="fault")
         if report.result == "mismatch" and method in ("compare", "readback", "stability"):

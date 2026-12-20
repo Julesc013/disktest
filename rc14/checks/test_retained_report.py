@@ -1,0 +1,62 @@
+"""A24/A28. Close, discard all session authority and verify in a new interpreter."""
+from hashlib import sha256
+from pathlib import Path
+from stat import S_IMODE
+from subprocess import run
+import sys
+from tempfile import TemporaryDirectory
+from unittest import TestCase
+
+from ..evidence import EVIDENCE_NAME
+
+CLI = [sys.executable, "-IB", str(Path(__file__).with_name("rehearse.py"))]
+
+
+def replay(root, folder, body, *extra):
+    return run(CLI+["--verify-report", str(folder), *extra], input=body, capture_output=True,
+               cwd=root, timeout=10)
+
+
+class Retention(TestCase):
+    def test_replay_is_independent_read_only_and_cannot_reapprove(self):
+        with TemporaryDirectory() as root:
+            folder = Path(root, "record")
+            start = CLI+["--fixture", "hpe-ssd", "--scripted", "read", "--report", "--keep-evidence", str(folder)]
+            trial = run(start, cwd=root, capture_output=True, timeout=12)
+            self.assertEqual(trial.returncode, 0, trial.stderr)
+            self.assertEqual(S_IMODE(folder.stat().st_mode), 0o700)
+            log = folder/EVIDENCE_NAME
+            self.assertEqual(list(folder.iterdir()), [log])
+            self.assertEqual(S_IMODE(log.stat().st_mode), 0o600)
+            original = log.read_bytes()
+            self.assertNotIn(b"Result  PASS", original)
+            confirmed = replay(root, folder, trial.stdout)
+            self.assertEqual(confirmed.returncode, 0, confirmed.stderr)
+            self.assertIn(b"matches", confirmed.stdout)
+            self.assertFalse(confirmed.stderr)
+            self.assertNotIn(b"Approved", confirmed.stdout)
+            self.assertNotEqual(run(start, cwd=root, capture_output=True, timeout=5).returncode, 0)
+            self.assertNotEqual(replay(root, folder, trial.stdout, "--scripted", "read").returncode, 0)
+            self.assertEqual(log.read_bytes(), original)
+            self.assertEqual(list(folder.iterdir()), [log])
+            body = trial.stdout.rsplit(b"Report SHA-256  ", 1)[0].replace(b"Result  PASS", b"Result  FAIL")
+            changed = body+b"Report SHA-256  "+sha256(body).hexdigest().encode()+b"\n"
+            for report in (changed, trial.stdout[:-5], trial.stdout+b"appended", b"x"*1024):
+                self.assertNotEqual(replay(root, folder, report).returncode, 0)
+            for damaged in (original[:-1], original+b"extra", original[:20]+bytes([original[20]^1])+original[21:]):
+                log.write_bytes(damaged)
+                refused = replay(root, folder, trial.stdout)
+                self.assertNotEqual(refused.returncode, 0)
+                self.assertNotIn(b"matches", refused.stdout)
+                self.assertEqual(log.read_bytes(), damaged)
+
+    def test_retention_never_reuses_an_existing_or_linked_destination(self):
+        with TemporaryDirectory() as root:
+            alias = Path(root, "alias")
+            alias.symlink_to(root)
+            for folder in (root, alias):
+                bad = run(CLI+["--scripted", "write", "--report", "--keep-evidence", str(folder)],
+                          cwd=root, capture_output=True, timeout=5)
+                self.assertNotEqual(bad.returncode, 0)
+                self.assertNotIn(b"Approved", bad.stdout)
+            self.assertEqual(list(Path(root).iterdir()), [alias])

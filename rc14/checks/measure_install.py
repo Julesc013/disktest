@@ -13,7 +13,7 @@ from threading import Barrier
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
-from rc14.checks.measure_delivery import VERSION, _prepare, clean_snapshot
+from rc14.checks.measure_delivery import VERSION, _prepare, check_direct, clean_snapshot
 from rc14.checks.measure_orders import check
 from build_release import build_release
 
@@ -94,6 +94,7 @@ def measure():
         require(invoke(["dash", "-c", "disktest --version"]) == current, "PATH resolution")
         invoke([entry, "--device", "fictional"], code=2)
         require(b"--scripted" in invoke([entry, "--help"]), "offline help unavailable")
+        direct = check_direct([entry], home, env=env)
         gate = Barrier(8, timeout=30)
 
         def order(index):
@@ -120,7 +121,7 @@ def measure():
         require(not entry.exists() and all(p.read_bytes() == b for p,b in saved.items()), "uninstall residue")
         require(all(p.read_bytes() == b"# preserve local settings\n" for p in profiles), "profile drift")
         clean_snapshot(ROOT, revision)
-        return dict(source=revision, temporary_tree=trial, archive_sha256=digest, transitions=transitions,
+        return dict(source=revision, temporary_tree=trial, archive_sha256=digest, transitions=transitions, direct=direct,
                     shells=shell_results+["dash"], results=[r for r,_ in results], operator_files=len(saved),
                     matched_reports=8, refused_cross_read=True, refused_wrong_archive=True, scope="Private prefix, fictional orders only")
 

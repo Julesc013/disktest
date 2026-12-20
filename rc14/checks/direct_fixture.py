@@ -47,13 +47,16 @@ class External:
 
 
 @contextmanager
-def trial(*, unit=512, blocks=128, window=None, firmware=None, polls=None):
+def trial(*, unit=512, blocks=128, window=None, firmware=None, polls=None, records=None, select=None):
     from .. import sas_order
     with rig(logical=unit, blocks=blocks) as (scan, picker, profile, root, node, image, peer):
         if firmware is not None:
             profile = replace(profile, diagnostics=("short-self-test","extended-self-test"),
                               workloads=profile.workloads+("smart",))
-        row = picker.select(scan((profile,)), 1)
+        if records is None:
+            records = root/"records"
+        snapshot = scan((profile,), records=records)
+        row = picker.select(snapshot, select(snapshot) if select else 1)
         pages = fixture()
         pages["capacity"] = reply("capacity",(blocks-1).to_bytes(8,"big")+unit.to_bytes(4,"big")+bytes(20))
         commands = {v.command:k for k,v in pages.items()}
@@ -84,7 +87,7 @@ def trial(*, unit=512, blocks=128, window=None, firmware=None, polls=None):
                 raise AssertionError("wrong drive")
             return os.open(image,os.O_RDWR | os.O_DIRECT | os.O_NOFOLLOW)
         def acquire():
-            return sas_order.acquire(row,root/"leases",root/"records",sysfs=root,proc=root/"proc")
+            return sas_order.acquire(row,root/"leases",records,sysfs=root,proc=root/"proc")
         with patch.object(sas_order,"_open_direct",side_effect=open_file) as opening, \
                 patch.object(sas_wire,"_submit",side_effect=submit):
             try:
@@ -95,7 +98,7 @@ def trial(*, unit=512, blocks=128, window=None, firmware=None, polls=None):
             opening.assert_not_called()
             with patch.object(sas_order,"STATIONS",(route,)):
                 with acquire() as order:
-                    yield order, image, root/"records", external, pages, issued, acquire
+                    yield order, image, records, external, pages, issued, acquire
 
 
 class Station(External):
@@ -106,6 +109,9 @@ class Station(External):
         self.running = self.s = None
         self.polls = 0
         self.events = []
+
+    def read_session(self):
+        return self.s
 
     def observe_activity(self, scope, sequence, drive, ordinal):
         from ..sas_order import ActivityEvent
@@ -118,7 +124,7 @@ class Station(External):
 
     def submit(self, raw, header):
         if raw[:1] == b"\x1d":
-            s = self.s
+            s = self.read_session()
             if (s.worker_sequence != s.active.sequence or not s.approved or not s.journal_intent
                     or s._diagnostic is None or self.running or header.dxfer_direction != -1
                     or header.dxfer_len or header.dxferp or raw.hex() not in ("1d2000000000","1d4000000000")):
@@ -150,3 +156,13 @@ class Station(External):
         ctypes.memmove(header.dxferp,data,len(data))
         header.resid = header.dxfer_len-len(data)
         return 0
+
+
+@contextmanager
+def scripted_order(records, select):
+    """Feed the command simulator the live session only after real approval."""
+    station = Station()
+    with trial(unit=4096, firmware=station, records=records, select=select) as acquired:
+        order = acquired[0]
+        station.read_session = lambda: order.session
+        yield order

@@ -227,6 +227,10 @@ def run(ui, file, interactive, provider, *, recorder=None):
 
     def begin():
         nonlocal s, worker
+        if file is None:
+            if ui.session is None:
+                provider.start(ui, ui.preview)
+            return ui.session
         if ui.session is None:
             ui.start(ui.preview)
         s = ui.session
@@ -235,6 +239,8 @@ def run(ui, file, interactive, provider, *, recorder=None):
         return s
 
     def submit(ticket, now):
+        if file is None:
+            return provider.submit(ticket, now)
         return provider.dispatch(worker, ticket, now)
 
     def suspend(session):
@@ -250,6 +256,8 @@ def run(ui, file, interactive, provider, *, recorder=None):
         return False
 
     def transfer(ticket, cancelled):
+        if file is None:
+            return provider.transfer(ticket, cancelled)
         launch = supervised_read if ticket.action.method in ("read", "readback") else supervised_write
         return launch(s, ticket, file, cancelled=cancelled)
 
@@ -274,38 +282,68 @@ def exercise(scripted, report_to=None, *, fixture="hdd", short_test=False, tail_
     with ExitStack() as stack:
         folder = stack.enter_context(TemporaryDirectory())
         defaults = load(folder)
-        session_id = secrets.token_hex(16)
-        target = replace(HDD, identity="naa.5000000000000001", instance=4, extended_self_test_supported=True,
-                         short_self_test_supported=True)
-        nodes = (Block((8, 0), 4, target.identity, True), Block((8, 32), 7, "evidence", True))
-        view = OpenView(target, (8, 0), "lun-1", None, Topology(nodes, (), (), True), ((8, 32),))
-        if fixture == "hpe-ssd":
-            view = replace(view, target=replace(view.target, media="ssd", blocks=128))
-            say("HPE SSD trial   Simulated path and activity   Real temporary file")
-        disk = view.target
-        drive = Drive(disk, view.device, "/dev/mock-a", "SAS", "SAS", "Fixture", "EXAMPLE", view.namespace)
-        picker = Picker()
-        inventory = picker.refresh(view.graph, (drive,))
-        say(*inventory.lines())
-        index = 1 if scripted else int(ask("Select a fictional drive  "))
-        selection = picker.select(inventory, index)
-        file = stack.enter_context(disposable_file(disk.blocks*disk.logical))
-        view = replace(view, handle=file)
-        scratch = fixture == "hpe-ssd"
-        trial = HpeSSD(drive, view) if scratch else SasDisk(drive)
-        held = stack.enter_context(guard(folder, lambda: trial.current if scratch else view,
-                                         reserve=trial.reservation if scratch else None))
-        policy = json.loads(RULES)
-        policy["profiles"]["hdd"]["allow_firmware_long_step"] = True
-        ui = Intake(json.dumps(policy), allow_writes=True, binding=held,
-                    session_id=session_id, scratch=scratch,
-                    short_self_test=short_test, tail_sample=tail_sample,
-                    transfer_blocks=None if scratch else 4,
-                    long_step=scripted or defaults.long_step)
-        ui.answer(selection.drive.target)
-        received = inspect(file, disk.logical)
-        initial = trial.inspect()
-        ui.answer(initial, layout=LayoutObservation(disk, received.state))
+        def select_drive(inventory):
+            say(*inventory.lines())
+            return 1 if scripted else int(ask("Select a fictional drive  "))
+
+        def evidence_directory():
+            records = folder
+            if keep is not None:
+                if not scripted or report_to is None:
+                    raise ValueError("retention needs an independent scripted report")
+                records = Path(keep).absolute()
+                records.mkdir(mode=0o700)
+                parent = os.open(records.parent, os.O_RDONLY | os.O_DIRECTORY)
+                try:
+                    os.fsync(parent)
+                finally:
+                    os.close(parent)
+            return records
+
+        if fixture == "sas-direct":
+            from .direct_fixture import scripted_order
+            if keep is not None and not keep_native:
+                raise ValueError("keeping a direct order requires its native evidence")
+            records = evidence_directory()
+            say("SAS HDD trial   Synthetic firmware   Aligned temporary file")
+            trial = stack.enter_context(scripted_order(records, select_drive))
+            ui = trial.intake(long_step=scripted or defaults.long_step, tail_sample=tail_sample,
+                              short_self_test=short_test)
+            file = None
+            initial, received = trial.initial, trial.layout
+            drive, session_id = trial.drive, trial.recorder.session
+        else:
+            session_id = secrets.token_hex(16)
+            target = replace(HDD, identity="naa.5000000000000001", instance=4, extended_self_test_supported=True,
+                             short_self_test_supported=True)
+            nodes = (Block((8, 0), 4, target.identity, True), Block((8, 32), 7, "evidence", True))
+            view = OpenView(target, (8, 0), "lun-1", None, Topology(nodes, (), (), True), ((8, 32),))
+            if fixture == "hpe-ssd":
+                view = replace(view, target=replace(view.target, media="ssd", blocks=128))
+                say("HPE SSD trial   Simulated path and activity   Real temporary file")
+            disk = view.target
+            drive = Drive(disk, view.device, "/dev/mock-a", "SAS", "SAS", "Fixture", "EXAMPLE", view.namespace)
+            picker = Picker()
+            inventory = picker.refresh(view.graph, (drive,))
+            index = select_drive(inventory)
+            selection = picker.select(inventory, index)
+            file = stack.enter_context(disposable_file(disk.blocks*disk.logical))
+            view = replace(view, handle=file)
+            scratch = fixture == "hpe-ssd"
+            trial = HpeSSD(drive, view) if scratch else SasDisk(drive)
+            held = stack.enter_context(guard(folder, lambda: trial.current if scratch else view,
+                                             reserve=trial.reservation if scratch else None))
+            policy = json.loads(RULES)
+            policy["profiles"]["hdd"]["allow_firmware_long_step"] = True
+            ui = Intake(json.dumps(policy), allow_writes=True, binding=held,
+                        session_id=session_id, scratch=scratch,
+                        short_self_test=short_test, tail_sample=tail_sample,
+                        transfer_blocks=None if scratch else 4,
+                        long_step=scripted or defaults.long_step)
+            ui.answer(selection.drive.target)
+            received = inspect(file, disk.logical)
+            initial = trial.inspect()
+            ui.answer(initial, layout=LayoutObservation(disk, received.state))
         say("Initial health  media errors %d   Non-medium events %d   Layout  %s" %
             (initial.media_errors, initial.non_medium, received.kind))
         ui.answer(ORDER.number if scripted else ask_order(defaults.prefix))
@@ -313,25 +351,16 @@ def exercise(scripted, report_to=None, *, fixture="hdd", short_test=False, tail_
         if ui.preview.transfer:
             say("STOP  " + ui.preview.transfer, file=report_to or sys.stdout)
             return 4
-        records = folder
-        if keep is not None:
-            if not scripted or report_to is None:
-                raise ValueError("retention needs an independent scripted report")
-            records = Path(keep).absolute()
-            records.mkdir(mode=0o700)
-            parent = os.open(records.parent, os.O_RDONLY | os.O_DIRECTORY)
-            try:
-                os.fsync(parent)
-            finally:
-                os.close(parent)
-        journal = stack.enter_context(new_journal(records, segments=4))
-        if keep_native:
-            if not keep:
-                raise ValueError("native bodies require retained evidence")
-            from ..sas_record import new_record
-            trial.recorder = stack.enter_context(new_record(records, session_id))
-            trial.recorder.record(None, trial.initial.observations, trial.initial)
-        ui.journal = journal
+        if file is not None:
+            records = evidence_directory()
+            journal = stack.enter_context(new_journal(records, segments=4))
+            if keep_native:
+                if not keep:
+                    raise ValueError("native bodies require retained evidence")
+                from ..sas_record import new_record
+                trial.recorder = stack.enter_context(new_record(records, session_id))
+                trial.recorder.record(None, trial.initial.observations, trial.initial)
+            ui.journal = journal
         level = record
         if level is None:
             level = defaults.recording if scripted else ask("Recording  [none]  ").strip().lower() or defaults.recording
@@ -383,9 +412,9 @@ def exercise(scripted, report_to=None, *, fixture="hdd", short_test=False, tail_
                     break
                 if command == "reopen" or command == "retry" or command.startswith("retry "):
                     if retry(s, command):
-                        run(ui, file, True, trial)
+                        run(ui, file, True, trial, recorder=trial.recorder)
                 elif command == "report":
-                    export_prefix(records, s.journal_witness, sys.stdout)
+                    export_prefix(records, s.journal_witness, sys.stdout, native=trial.recorder)
                 else:
                     show_panel(s, s.clock)
         if not control(s, Command.EXIT):
@@ -403,8 +432,8 @@ if __name__ == "__main__":
     parser.add_argument("--display", choices=LEVELS, help="Operator screen level")
     parser.add_argument("--record", choices=LEVELS, help="Separate operator file level")
     parser.add_argument("--log-directory", help="Existing private directory for new operator logs")
-    parser.add_argument("--fixture", choices=("hdd", "hpe-ssd"),
-                        help="Use the ordinary HDD or a synthetic SAS SSD with scratch metadata")
+    parser.add_argument("--fixture", choices=("hdd", "hpe-ssd", "sas-direct"),
+                        help="Fictional HDD, SSD with scratch metadata or aligned SAS file with synthetic firmware")
     parser.add_argument("--scripted", choices=STEPS, help="Use a complete fictional order with the selected workload")
     parser.add_argument("--short-test", action="store_true", help="Add a separate synthetic short test")
     parser.add_argument("--tail-sample", action="store_true", help="Request a funded opposite-end comparison")
@@ -440,6 +469,8 @@ if __name__ == "__main__":
                   "Saved report matches the closed offline journal.")
             sys.exit(0)
         options.fixture = options.fixture or "hdd"
+        if options.fixture == "sas-direct" and options.keep_evidence is not None and not options.keep_native:
+            parser.error("retaining a direct order requires --keep-native")
         if options.keep_evidence is not None and not options.report:
             parser.error("--keep-evidence requires --scripted and --report")
         if options.report and not choice:

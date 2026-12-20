@@ -24,7 +24,8 @@ from rc14.checks.measure_orders import check
 
 
 VERSION = "0.9.0-rc.14"
-TRIAL = ("__init__.py", "bench.py", "trial.json", "sas_trial.py", "rehearse.py")
+TRIAL = ("__init__.py", "bench.py", "trial.json", "sas_trial.py", "rehearse.py",
+         "host_fixture.py", "direct_fixture.py")
 BOOT = """from .engine import main
 console_main = main
 """
@@ -84,6 +85,65 @@ def _commands(base, output):
             "wheel":[str(venv/"bin"/"disktest")]}
 
 
+def check_direct(cmd, cwd, *, env=None):
+    """Challenge each installed entry independently of its launcher and report parser."""
+    def run(args, expected=0, data=b""):
+        proc = subprocess.run(cmd+args, cwd=cwd, env=env, input=data, capture_output=True, timeout=60)
+        if proc.returncode != expected or (expected == 0 and proc.stderr):
+            raise ValueError((proc.returncode, proc.stderr[-340:], proc.stdout[-140:]))
+        return proc.stdout
+
+    with TemporaryDirectory(dir=cwd) as tmp:
+        logs, evidence = Path(tmp)/"logs", Path(tmp)/"private"
+        logs.mkdir(mode=0o700)
+        args = ["--fixture", "sas-direct", "--scripted", "smart", "--short-test", "--tail-sample",
+                "--report", "--record", "debug", "--log-directory", logs, "--keep-evidence", evidence]
+        run(args, 2)
+        if evidence.exists() or list(logs.iterdir()):
+            raise ValueError("retained private bytes before consent")
+        report = run(args+["--keep-native"])
+        body, sep, digest = report.rpartition(b"Report SHA-256  ")
+        if not sep or digest != sha256(body).hexdigest().encode()+b"\n":
+            raise ValueError("direct report digest")
+        path, = logs.iterdir()
+        native = evidence/"sas.jsonl"
+        log, raw = path.read_bytes(), native.read_bytes()
+        if any(p.stat().st_mode & 0o777 != 0o600 for p in (path, native)):
+            raise ValueError("private permissions")
+        required = [b"Approved  revision 1", b"baseline  ok", b"short-self-test  passed"]
+        for span in (b"[0, 1)", b"[127, 128)"):
+            required.extend([action+b" "+span+b"  ok" for action in (b"write", b"flush", b"compare")])
+        required += [b"extended-self-test  passed", b"verify  blank", b"post  ok", b"exit  ok",
+                     b"Native SAS SHA-256  "+sha256(raw).hexdigest().encode(),
+                     b"Charged samples  8192 bytes  Charged retries  0 bytes", b"Result  PASS"]
+        if [line for line in body.splitlines() if line in required] != required:
+            raise ValueError("missing, out-of-order or duplicate direct observations")
+        rows = [json.loads(line) for line in raw.splitlines()]
+        phases = [("intake", None), ("baseline", None)]
+        for method in ("short-self-test", "extended-self-test"):
+            phases.extend((method, phase) for phase in ("before", "accepted", "active", "terminal"))
+        phases.append(("post", None))
+        accepted = [r["replies"][0][0] for r in rows if r["phase"] == "accepted"]
+        if ([(r["method"], r["phase"]) for r in rows] != phases or
+                any(r["schema"] != 3 or r["session"] != rows[0]["session"] for r in rows) or
+                accepted != ["1d2000000000", "1d4000000000"] or
+                [reply[0] for reply in rows[-1]["replies"]].count("4d005000000000100000") != 1):
+            raise ValueError("inconsistent diagnostic commands or final history")
+        if (any(c.encode() in report+log for c in accepted) or
+                any(token not in report or token not in log for token in
+                    (rows[0]["session"].encode(), b"Approved  revision 1", b"Result  PASS"))):
+            raise ValueError("leaked commands or divergent recording")
+        verify = ["--verify-report", evidence]
+        if b"matches" not in run(verify, data=report):
+            raise ValueError("direct record not verified")
+        run(["--verify-incomplete", evidence], 3, report)
+        run(verify, 3, report.replace(b"PASS", b"FAIL"))
+        native.write_bytes(raw[:-1])
+        run(verify, 3, report)
+        return {"result":"PASS", "native_rows":len(rows), "report_bytes":len(report),
+                "native_bytes":len(raw), "log_bytes":len(log), "refusals":4}
+
+
 def measure():
     if os.geteuid() == 0:
         raise PermissionError("this trial is for ordinary users only")
@@ -102,9 +162,10 @@ def measure():
         # Ensure an installed or portable run cannot import from the temporary
         # build input after the workspace has been removed.
         shutil.rmtree(stage)
-        results, problems = {}, []
+        results, problems, direct = {}, [], {}
         for name, cmd in commands.items():
             results[name] = []
+            direct[name] = check_direct(cmd, cwd)
             for fixture, mode in (("hdd", "verify"), ("hpe-ssd", "read"), ("hpe-ssd", "verify")):
                 attempt = subprocess.run(cmd+["--report", "--scripted", mode, "--fixture", fixture],
                                          cwd=cwd, capture_output=True, timeout=30)
@@ -119,7 +180,7 @@ def measure():
         if problems or list(cwd.iterdir()):
             raise RuntimeError(problems or "unrequested output")
         clean_snapshot(ROOT, revision)
-        return {"source":revision, "temporary_tree_commit":trial, "rebuild":hashes, "cases":results,
+        return {"source":revision, "temporary_tree_commit":trial, "rebuild":hashes, "cases":results, "direct":direct,
                 "scope":"Disposable file-only relocation with fixture entry, no candidate or release authority"}
 
 

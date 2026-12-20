@@ -209,12 +209,13 @@ class _Order:
                 or sample.identity.ports != self.owner.ports):
             raise PermissionError("firmware or port changed since selection")
 
-    def intake(self, *, long_step="auto", tail_sample=False):
+    def intake(self, *, long_step="auto", tail_sample=False, short_self_test=False):
         owner = self.owner
         if self.prepared is not None or long_step not in owner.station.profile.workloads:
             raise PermissionError("order already prepared or workload unavailable")
         ui = Intake(owner.station.rules,allow_writes=True,long_step=long_step,tail_sample=tail_sample,
-                    journal=owner.journal,session_id=self.recorder.session,binding=owner.binding,
+                    short_self_test=short_self_test, journal=owner.journal,
+                    session_id=self.recorder.session,binding=owner.binding,
                     transfer_blocks=owner.station.checkpoint//self.drive.target.logical)
         ui.answer(self.drive.target)
         ui.answer(self.initial,layout=LayoutObservation(self.drive.target,self.layout.state))

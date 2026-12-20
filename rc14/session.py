@@ -83,6 +83,7 @@ class Session:
         self.incidents = {}
         self.clock = 0
         self.sequence = 0
+        self.worker_sequence = 0
         self.attempts = Counter()
         self.backoff = {}
         self.unavailable = set()
@@ -986,6 +987,20 @@ class Session:
     def _check_ticket(self, ticket):
         if not self.active or self.active is not ticket:
             raise ValueError("stale or unrelated completion")
+
+    def claim_worker(self, ticket):
+        """Consume one actual execution right, even across worker replacement."""
+        self._check_ticket(ticket)
+        if (self.binding is None or self.journal_failed or self.actor is not Actor.RUNNING
+                or self.worker_sequence >= ticket.sequence or not self.approved or self.lost):
+            raise PermissionError("no unclaimed running ticket")
+        self.worker_sequence = ticket.sequence
+        try:
+            self.binding.check(self.plan.target)
+        except (ValueError, OSError) as exc:
+            self.settle(ticket, Report(self.plan.target, "busy"), self.clock)
+            self._lose(self.clock)
+            raise PermissionError("scope changed before worker dispatch") from exc
 
     def progress(self, ticket, byte_count):
         self._check_ticket(ticket)

@@ -105,6 +105,18 @@ class _DisposableFile:
             self._invalid = True
             raise BindingChanged("Disposable workspace, file identity or geometry has changed")
 
+    @property
+    def capacity(self):
+        return self._capacity
+
+    def barrier(self):
+        with self._lock:
+            self._check()
+            if self._uncertain is not None:
+                raise UncertainWrite(self._uncertain)
+            os.fsync(self._file_fd)
+            self._check()
+
     def read(self, offset, length):
         self._span(offset, length)
         with self._lock:

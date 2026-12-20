@@ -184,3 +184,69 @@ class DiagnosticSpace(TestCase):
                 with trial(firmware=station,polls=value):
                     self.fail("admitted a non-reserved diagnostic")
             self.assertFalse(station.commands)
+
+
+class DiagnosticContinuity(TestCase):
+    def test_foreign_activity_new_failure_or_disappearing_history_cannot_earn_a_pass(self):
+        active = page(entry(15,code=1,hours=0))
+        foreign = page(entry(15,code=2,hours=0))
+        failure = page(entry(7,code=1,address=7,sense=(3,17,0)))
+        done = page(entry(0,code=1))
+        for prefix,valid in (((foreign,active),False), ((failure,active),False),
+                             ((active,page()),False), ((active,foreign),False),
+                             ((page(),active),True), ((active,done[:-1]),True)):
+            class Sequence(Station):
+                def submit(self,raw,header):
+                    if not self.running or raw[:1] == b"\x1d":
+                        return super().submit(raw,header)
+                    data = (prefix+(done,))[self.polls]
+                    self.polls += 1
+                    if self.polls == 3:
+                        self.running = None
+                    ctypes.memmove(header.dxferp,data,len(data))
+                    header.resid = header.dxfer_len-len(data)
+                    return 0
+            station = Sequence()
+            with self.subTest(prefix=[v[:10] for v in prefix]), trial(firmware=station) as (order,image,root,*_):
+                s = start(order,station)
+                step(order,s)
+                t = launch(s)
+                poll = order.submit(t,s.clock)
+                for clock in range(1,4):
+                    poll(clock)
+                self.assertEqual(station.commands,["1d2000000000"])
+                self.assertFalse(any(image.read_bytes()))
+                self.assertEqual(s.active is None,valid)
+                self.assertEqual(t.action.method in s.diagnostics,valid)
+                if not valid:
+                    self.assertIsNone(s.decision().grade)
+                    self.assertIs(s.active,t)
+                    self.assertEqual(s.choose(3600).method,"settle")
+
+    def test_loss_at_the_independent_observation_retains_an_incomplete_report(self):
+        for when in (1,2,3):
+            class Revoked(Station):
+                def observe_activity(self,*args):
+                    event = super().observe_activity(*args)
+                    if event.ordinal == when:
+                        self.live = False
+                    return event
+            station = Revoked()
+            with self.subTest(ordinal=when), trial(firmware=station) as (order,image,root,*_):
+                s = start(order,station)
+                step(order,s)
+                t = launch(s)
+                poll = order.submit(t,s.clock)
+                for clock in (1,2):
+                    if s.active:
+                        poll(clock)
+                self.assertFalse(any(image.read_bytes()))
+                self.assertTrue(s.lost)
+                self.assertIsNone(s.decision().grade)
+                self.assertEqual(len(station.commands), int(when > 1))
+                self.assertEqual(bool(replay(root,s.journal_witness).history.unresolved),when > 1)
+                body = StringIO()
+                export_prefix(root,s.journal_witness,body,native=order.recorder)
+                verify_saved_report(root,BytesIO(body.getvalue().encode()),incomplete=True)
+                with self.assertRaises(ValueError):
+                    verify_saved_report(root,BytesIO(body.getvalue().encode()))

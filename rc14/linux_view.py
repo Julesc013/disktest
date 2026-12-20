@@ -1,0 +1,256 @@
+"""Read-only Linux observations for an already opened and identified disk.
+
+The holder supplies a reviewed physical identity, exclusive descriptor, record
+directory descriptor and complete set of relevant mountinfo paths. Nothing
+here opens a device or grants exclusivity. Unsupported backing stays closed.
+"""
+from dataclasses import dataclass
+import fcntl
+import os
+from pathlib import Path
+import platform
+import re
+import stat
+import struct
+import sys
+from typing import Tuple
+
+from .binding import OpenView
+from .picker import Drive
+from .topology import Block, DeviceNumber, Edge, Topology, Use, _devnum, mounted_objects
+
+
+@dataclass(frozen=True)
+class Opened:
+    device: DeviceNumber
+    sequence: int
+    size: int
+    logical: int
+    readonly: bool
+
+
+def _dev(value):
+    return os.major(value), os.minor(value)
+
+
+def opened_disk(fd, path):
+    """Query only an existing block fd, on the 64-bit generic Linux ioctl ABI."""
+    source = os.fstat(fd)
+    node = os.stat(path)
+    if (not stat.S_ISBLK(source.st_mode) or not stat.S_ISBLK(node.st_mode)
+            or source.st_rdev != node.st_rdev or not os.path.samestat(source, node)):
+        raise PermissionError("selected path no longer identifies the opened disk")
+    if (sys.platform != "linux" or platform.machine() not in ("x86_64", "aarch64")
+            or struct.calcsize("P") != 8):
+        raise PermissionError("unqualified block ioctl ABI")
+
+    def read(code, fmt):
+        value = bytearray(struct.calcsize(fmt))
+        if fcntl.ioctl(fd, code, value) != 0:
+            raise PermissionError("unconfirmed disk observation")
+        return struct.unpack(fmt, value)[0]
+    # linux/fs.h BLKGETDISKSEQ, BLKGETSIZE64, BLKSSZGET and BLKROGET.
+    return Opened(_dev(source.st_rdev), read(0x80081280, "=Q"), read(0x80081272, "=Q"),
+                  read(0x1268, "=I"), bool(read(0x125e, "=I")))
+
+
+def backing_device(fd):
+    info = os.fstat(fd)
+    if not stat.S_ISDIR(info.st_mode):
+        raise PermissionError("evidence needs an open directory")
+    return _dev(info.st_dev)
+
+
+def swap_device(name, kind):
+    info = os.stat(name)
+    if kind == "file" and stat.S_ISREG(info.st_mode):
+        return _dev(info.st_dev)
+    if kind == "partition" and stat.S_ISBLK(info.st_mode):
+        return _dev(info.st_rdev)
+    raise PermissionError("unresolved swap storage")
+
+
+def _read(path, limit=4096):
+    with path.open("rb") as source:
+        raw = source.read(limit + 1)
+    if len(raw) > limit or not raw.endswith(b"\n") or b"\x00" in raw:
+        raise ValueError("incomplete or oversized host observation")
+    return raw.decode("utf-8", "strict")
+
+
+def _number(name):
+    if not re.fullmatch(r"[0-9]{1,10}:[0-9]{1,10}", name):
+        raise ValueError("invalid kernel block number")
+    result = tuple(map(int, name.split(":")))
+    if not _devnum(result):
+        raise ValueError("block number outside supported range")
+    return result
+
+
+def _scalar(node, name):
+    value = _read(node/name)[:-1]
+    if not re.fullmatch("[0-9]{1,20}", value) or int(value) >= 2**64:
+        raise ValueError("invalid block attribute")
+    return int(value)
+
+
+def _wwid(node):
+    for path in (node/"wwid", node/"device"/"wwid"):
+        try:
+            value = _read(path)[:-1].strip()
+        except FileNotFoundError:
+            continue
+        if not value or not value.isprintable():
+            raise ValueError("invalid world-wide identifier")
+        return value
+    return None
+
+
+def _devices(root):
+    """Resolve actual sysfs parents, never infer them from a name suffix."""
+    devices = (root/"devices").resolve(strict=True)
+    nodes, numbers = {}, set()
+    for link in (root/"dev"/"block").iterdir():
+        path = link.resolve(strict=True)
+        number = _number(link.name)
+        if (devices not in path.parents or path in nodes or _number(_read(path/"dev")[:-1]) != number
+                or number in numbers):
+            raise PermissionError("inconsistent kernel device mapping")
+        nodes[path] = number
+        numbers.add(number)
+    return nodes
+
+
+def _links(node, name, nodes):
+    for link in (node/name).iterdir():
+        dest = link.resolve(strict=True)
+        if dest not in nodes or link.name != dest.name:
+            raise PermissionError("unresolved kernel dependency")
+        yield nodes[dest]
+
+
+def _blocks(nodes):
+    blocks, edges, holders, slaves = [], [], set(), set()
+    for path, number in nodes.items():
+        holders.update((dev, number) for dev in _links(path, "holders", nodes))
+        if (path/"partition").exists():
+            if path.parent not in nodes:
+                raise PermissionError("unresolved partition parent")
+            start, size = _scalar(path, "start"), _scalar(path, "size")
+            partition = _scalar(path, "partition")
+            if not partition or not size or start + size >= 2**64:
+                raise ValueError("invalid partition geometry")
+            edges.append(Edge(number, nodes[path.parent], "partition"))
+            # Inode and extents detect replacement or a geometry-only change
+            # even if the drive instance and the device numbers persist.
+            key = "partition/%d/%d/%d/%d" % (path.stat().st_ino, partition, start, size)
+            blocks.append(Block(number, _scalar(path.parent, "diskseq"), key, False))
+        else:
+            parents = tuple(_links(path, "slaves", nodes))
+            slaves.update((number, dev) for dev in parents)
+            wwid = _wwid(path)
+            physical = bool(wwid) and not parents and "virtual" not in path.parts
+            blocks.append(Block(number, _scalar(path, "diskseq"), wwid or str(path), physical))
+    if holders != slaves:
+        raise PermissionError("kernel holder and backing lists disagree")
+    edges.extend(Edge(a, b, "holder") for a, b in sorted(slaves))
+    return tuple(blocks), tuple(edges)
+
+
+# Only single-device filesystems have a sufficiently direct st_dev mapping
+# here. For example a btrfs or overlay mount needs a separate backing resolver.
+_SINGLE = frozenset(("ext2", "ext3", "ext4", "xfs", "vfat", "exfat", "ntfs3", "iso9660"))
+_PSEUDO = frozenset(("proc", "sysfs", "tmpfs", "devtmpfs", "devpts", "ramfs", "cgroup",
+                     "cgroup2", "securityfs", "pstore", "efivarfs", "bpf", "tracefs", "debugfs",
+                     "configfs", "fusectl", "mqueue", "hugetlbfs", "autofs", "nsfs", "binfmt_misc"))
+
+
+def _uses(mounts, swaps, records, known):
+    visible = set()
+    for mount in mounts:
+        body = _read(mount, 8 << 20)
+        mounted_objects(body)
+        for line in body.splitlines():
+            fields = line.split()
+            dev = _number(fields[2])
+            fs = fields[fields.index("-")+1]
+            if fs in _PSEUDO and dev[0] == 0:
+                continue
+            if fs not in _SINGLE or dev not in known:
+                raise PermissionError("unresolved mounted filesystem backing")
+            visible.add(dev)
+    if records not in visible:
+        raise PermissionError("evidence directory needs a known mounted volume")
+    used = {Use(dev, "mount") for dev in visible}
+    lines = _read(swaps, 1 << 20).splitlines()
+    if not lines or lines[0].split() != ["Filename", "Type", "Size", "Used", "Priority"]:
+        raise ValueError("invalid swap inventory")
+    for row in lines[1:]:
+        fields = row.split()
+        if (len(fields) != 5 or not fields[0].startswith("/") or fields[1] not in ("partition", "file")
+                or not all(re.fullmatch("[0-9]{1,20}", n) for n in fields[2:4])
+                or not re.fullmatch("-?[0-9]{1,10}", fields[4])
+                or re.search(r"\\(?!040|011|012|134)", fields[0])):
+            raise ValueError("incomplete swap inventory")
+        name = re.sub(r"\\([0-7]{3})", lambda m: chr(int(m[1], 8)), fields[0])
+        dev = swap_device(name, fields[1])
+        if dev not in known:
+            raise PermissionError("unknown swap backing")
+        used.add(Use(dev, "swap"))
+    used.add(Use(records, "records"))
+    return tuple(sorted(used, key=lambda use: (use.device, use.kind)))
+
+
+def _backing(records, blocks, edges):
+    parents = {b.device: set() for b in blocks}
+    roots = {b.device for b in blocks if b.physical}
+    for link in edges:
+        parents[link.dependent].add(link.backing)
+    todo, seen, backing = [records], set(), set()
+    while todo:
+        node = todo.pop()
+        if node in seen:
+            continue
+        seen.add(node)
+        if node in roots:
+            backing.add(node)
+        elif parents.get(node):
+            todo.extend(parents[node])
+        else:
+            raise PermissionError("evidence lacks a known physical root")
+    if not backing:
+        raise PermissionError("missing physical evidence backing")
+    return tuple(sorted(backing))
+
+
+@dataclass(frozen=True, eq=False)
+class LinuxView:
+    drive: Drive
+    disk_fd: int
+    evidence_fd: int
+    mountinfo: Tuple[Path, ...]
+    sysfs: Path = Path("/sys")
+    swaps: Path = Path("/proc/swaps")
+
+    def __call__(self):
+        drive, target = self.drive, self.drive.target
+        if type(self.mountinfo) is not tuple or not self.mountinfo:
+            raise PermissionError("no mount namespaces supplied")
+        current = opened_disk(self.disk_fd, drive.path)
+        if (current.device != drive.device or current.sequence != target.instance
+                or current.logical != target.logical or current.size != target.logical * target.blocks
+                or current.readonly is not False or target.exclusive is not True):
+            raise PermissionError("changed disk, geometry or write scope")
+        records = backing_device(self.evidence_fd)
+        nodes = _devices(self.sysfs)
+        blocks, edges = _blocks(nodes)
+        selected = next((b for b in blocks if b.device == current.device), None)
+        if (not selected or not selected.physical or target.identity != selected.identity
+                or current.sequence != selected.instance):
+            raise PermissionError("physical identity differs from opened disk")
+        uses = _uses(self.mountinfo, self.swaps, records, set(nodes.values()))
+        if (_devices(self.sysfs) != nodes or backing_device(self.evidence_fd) != records
+                or opened_disk(self.disk_fd, drive.path) != current):
+            raise PermissionError("identity changed during host observation")
+        return OpenView(target, current.device, drive.namespace, self, Topology(blocks, edges, uses, True),
+                        _backing(records, blocks, edges))

@@ -14,9 +14,9 @@ from .test_revised_report import finish
 
 
 @contextmanager
-def interactive():
+def interactive(*, inherited_ignore=False):
     with TemporaryDirectory() as tmp:
-        t = Terminal(tmp, 4)
+        t = Terminal(tmp, 4, inherited_ignore=inherited_ignore)
         try:
             t.prepare()
             t.resize(100)
@@ -47,14 +47,16 @@ class Foreground(TestCase):
             t.finish("resume", revisions=2)
 
     def test_repeated_interrupt_refreshes_without_stacking_a_second_pause(self):
-        with interactive() as t:
+        with interactive(inherited_ignore=True) as t:
             t.send(b"\x03")
             self.assertTrue(select.select([t.fd], [], [], 2)[0], "interrupt did not refresh")
             t.expect(b"Resume, details")
             t.send(b"resume\n")
             t.expect(b"Result  PASS")
             t.expect(b"Details, report")
+            t.expect(b"or exit  ")
             t.send(b"\x03")
+            self.assertTrue(select.select([t.fd], [], [], 2)[0])
             t.finish("resume")
 
     def test_clean_review_cannot_prompt_for_a_noop_revision(self):

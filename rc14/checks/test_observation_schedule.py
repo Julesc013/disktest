@@ -46,3 +46,37 @@ class ObservationScheduling(TestCase):
         for invalid in (True, -1, 60, 1.5, "0"):
             with self.subTest(invalid=invalid), self.assertRaises(ValueError):
                 Session(preview, observation_slot=invalid)
+
+    def test_missed_wakes_coalesce_and_only_quiet_probes_use_slots(self):
+        for slot, next_time in ((5, 245), (59, 239), (None, 214)):
+            b = Bench(SSD)
+            b.admit()
+            b.session = Session(b.plan, observation_slot=slot)
+            b.session.approve(b.plan)
+            b.inject("baseline", Report(SSD, "ok", GOOD))
+            b.health = COUNTER
+            b.inject("path", *["unknown"] * 9)
+            b.expect("baseline path read write flush compare wear verify post")
+            b.now = 212
+            b.expect("path")
+            self.assertEqual(b.session.choose(b.now).wake, next_time)
+            self.assertEqual(len(b.spans("path")), 2)
+
+    def test_shifted_start_and_same_slot_do_not_lose_early_recovery(self):
+        for slot in (19, 19, 45):
+            b = Bench(SSD)
+            b.admit()
+            b.now = 17
+            b.session = Session(b.plan, observation_slot=slot)
+            b.session.approve(b.plan)
+            b.inject("baseline", Report(SSD, "ok", GOOD))
+            b.health = COUNTER
+            b.inject("path", *["unknown"] * 6)
+            arrivals = []
+            for _ in range(32):
+                if b.session.choose(b.now).method == "path":
+                    arrivals.append(b.now)
+                if b.step() == "review":
+                    break
+            self.assertEqual(arrivals, [17, 18, 20, 24, 32, (32 + 60 + slot)//2, 60 + slot])
+            self.assertEqual(b.session.decision().grade, "PASS")

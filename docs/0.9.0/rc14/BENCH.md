@@ -131,3 +131,18 @@ Keep segmented append as the offline implementation. This decision rests on the 
 One sample and five principal transfers per order produced 444 helper launches and 452 worker or descendant exits inside the helpers. Every sibling finished before the delayed receipt. All 148 runs excluded a second owner and each set recovered six failed syncs. The control measurement includes two model transitions and two 56-column panels before the actual data transfer. It excludes human and terminal delay. The PSS reading is a session sample, and child peak RSS is a maximum, so these numbers cannot be added into a concurrent peak. Linux process counters include staging and filesystem activity and give no physical flash wear measurement.
 
 A separate tmpfs comparison at [0745f629](https://github.com/Julesc013/disktest/commit/0745f6290f22d8110c40635b63c02e5a218cc84d) also passed. Child CPU totalled 20.943 seconds and the kernel write_bytes counter stayed at zero. The experiment provides no physical throughput, device wait or booted host qualification. One fresh interpreter per very small interval has a substantial measured cost. Compare larger bounded work units and retained supervision with the same fault cases before selecting a live provider. Retain the earlier append versus SQLite comparison separately.
+
+## Checkpoint size and transfer buffers · 21 December 2026 AEDT
+
+An independent recheck of [20670698](https://github.com/Julesc013/disktest/commit/20670698c80a897b8c09ea0c227d52792afcef47) separated two controls. The buffer bounds each helper's working I/O. The checkpoint determines the range the scheduler can mark complete at a durable settlement. A larger checkpoint reduces record overhead and increases the extent that may need investigation after an interruption. The experiments do not choose production values.
+
+| Exact file size | Logical unit | One checkpoint per pass | At most 1 MiB per checkpoint |
+| --- | --- | --- | --- |
+| 2,097,664 bytes | 512 bytes | 16 frames, 9,226 journal bytes | 24 frames, 13,819 journal bytes |
+| 2,101,248 bytes | 4,096 bytes | 16 frames, 9,229 journal bytes | 24 frames, 13,810 journal bytes |
+
+Counts include the preview. The worker wrote and compared exactly the principal file size in each case. The final checkpoint included the single remaining logical block. Incomplete receipts withheld PASS. One simulated interruption at 11 TB retried one block. A revised order with insufficient remaining storage was refused before its first mutation.
+
+The separate arithmetic model evaluated a 14,000,000,000,000-byte Verify order on both logical sizes. A 1 GiB checkpoint produced 13,039 ranges per sweep, 26,085 tickets and 52,167 projected records. A 1 MiB checkpoint required 53,405,775 records and exceeded the test store. Across Python 3.12.16 and 3.13.5 the traced incremental peak for the symbolic model was 10,577–13,069 bytes and process peak RSS was 28,184–28,888 KiB. The model did not allocate or transfer 14 TB, write that many journal frames or measure the speed of a disk.
+
+Repeat [the checkpoint cases](https://github.com/Julesc013/disktest/blob/dev/rc14/checks/test_checkpoints.py) and [streamed file tests](https://github.com/Julesc013/disktest/blob/dev/rc14/checks/test_streaming.py). Compare deliberate faults with adjacent clean results and record physical costs separately.

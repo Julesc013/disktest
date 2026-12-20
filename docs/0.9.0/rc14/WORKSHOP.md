@@ -37,6 +37,20 @@ Separate physical identity from namespace, LUN and path identity. A multipath de
 - On a capable TTY use detected width, Unicode with measured cell widths, transient status and optional colour. Fall back to plain ASCII and sparse milestones for pipes, dumb terminals or poor encodings. Shorten the bar before removing rate or ETA. At 56 columns retain cycle, percentage, rate and ETA in both alphabets. Show unknown values honestly. Keep verified coverage distinct from a native worker's apparent progress. Recompute on resize.
 - Separate persistent defaults, session overrides, objective settings and display controls. Changes to display can be live. Changes to method, scope, required proof or destination must show the difference and re-establish approval before new effects. Protect settings writes with a version and atomic replacement, detect concurrent edits and never store approval, active PIDs, target choices or completed work as preferences.
 
+### Reading the offline diagnostic record
+
+The [file rehearsal](https://github.com/Julesc013/disktest/blob/dev/rc14/README.md#inspect-the-sas-responses-and-operator-log) supports two separate consistency checks. Match a saved report with its original private directory. The verifier reads evidence only. It cannot authorise an operation.
+
+| Observation | Operator meaning | Verification |
+| --- | --- | --- |
+| Closed review, including an intentional early end | Read the grade or the remaining requirements. The session exited normally. | `--verify-report` |
+| Initial observation finds prior activity or cannot establish exclusive use | The trial did not start its own test. Its effect is recorded as absent. Another actor may still exist. | `--verify-incomplete` |
+| Drive disappears after possible firmware submission | The original operation remains unresolved. A return to the same path cannot close it. | `--verify-incomplete` |
+| Incomparable counter history or lost attachment | Read the last consistent evidence. The trial cannot issue a grade. | `--verify-incomplete` |
+| Missing or damaged required evidence | Preserve the available files. A report without the original witness cannot establish completion. | Refuse verification |
+
+A quiet poll is insufficient when the corresponding log page is malformed, empty or still in progress. Preserve the observation, continue polling the same operation and issue one terminal record only after the diagnostic owner has accepted the outcome.
+
 ### One way out and back
 
 Ctrl+C first requests control. Pause an interruptible worker only with confirmed process ownership and observed state, or finish the current indivisible unit while showing that it is still running. Offer Resume, Details, Finish current unit, Skip this method, End run now and explicit Exit as applicable. Normal completion, deliberate end, skip to review and exhausted useful work share the same reconciliation and review functions. Ending limits new elective work. It cannot declare an outstanding device command settled.

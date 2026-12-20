@@ -6,14 +6,14 @@ Read [AGENTS.md](../../../AGENTS.md) and [the root queue](../../../TODO.md) on c
 
 ## Current checkpoint and next integration
 
-The [merge](https://github.com/Julesc013/disktest/commit/b15482aeab2f220afa09f764f50d7aeba9996da2) retained the full unfinished branch and removed its old temporary prefix. [daffff12](https://github.com/Julesc013/disktest/commit/daffff12d926615343a3d4425573a2e3ac97e63b) passes 204 model methods on both local interpreters. The six subsequent repairs through [f9f92943](https://github.com/Julesc013/disktest/commit/f9f92943253827002cd2011a0f2573fda1fd7f94) pass 217 methods on both interpreters. The guarded evidence and cost changes through [531c276f](https://github.com/Julesc013/disktest/commit/531c276fd5e22836d81026225cfa2c4882f3444f) pass 239 methods. Begin from the newest remote `dev` and inspect `work/rc14/verified-effects` for unfinished changes. Reuse a clean worktree or branch from the newer verified input. Never replay the old merge. The [review observations](REVIEW.md) refer to the pre-repair snapshots.
+The [merge](https://github.com/Julesc013/disktest/commit/b15482aeab2f220afa09f764f50d7aeba9996da2) retained the full unfinished branch and removed its old temporary prefix. [daffff12](https://github.com/Julesc013/disktest/commit/daffff12d926615343a3d4425573a2e3ac97e63b) passes 204 model methods on both local interpreters. The six subsequent repairs through [f9f92943](https://github.com/Julesc013/disktest/commit/f9f92943253827002cd2011a0f2573fda1fd7f94) pass 217 methods on both interpreters. The guarded evidence and cost changes through [531c276f](https://github.com/Julesc013/disktest/commit/531c276fd5e22836d81026225cfa2c4882f3444f) pass 239 methods. The guarded file provider, review and attribution changes through [b869a76a](https://github.com/Julesc013/disktest/commit/b869a76ae3e2c979866ebf1e01bf9c66d5b352aa) pass 249 methods. Begin from the newest remote `dev` and inspect `work/rc14/verified-effects` for unfinished changes. Reuse a clean worktree or branch from the newer verified input. Never replay the old merge. The [review observations](REVIEW.md) refer to the pre-repair snapshots.
 
 ```sh
 git status --short --branch
 git fetch origin 'refs/heads/dev:refs/remotes/origin/dev' 'refs/heads/work/rc14/*:refs/remotes/origin/work/rc14/*'
 git log --left-right --oneline origin/dev...origin/work/rc14/verified-effects
 git diff --stat origin/dev...origin/work/rc14/verified-effects
-python3 -IB -m unittest discover -s rc14/checks -t . -p 'test_record_costs.py' -v
+python3 -IB -m unittest discover -s rc14/checks -t . -p 'test_file_workloads.py' -v
 ```
 
 ## Verify a slice

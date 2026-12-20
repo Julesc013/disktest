@@ -4,6 +4,7 @@ Published release assets and validation receipts identify the exact delivered so
 
 ## DiskTest 0.9 RC14 · unreleased
 
+- Guarded runs retain the latest settled assessment and next action. Missing final confirmation prevents PASS. The disposable-file provider checks independently generated Verify bytes and refuses repeated or paused tickets. Read fault localisation and an attributed rejection now require different evidence.
 - The offline engine rechecks the selected scope after recording an intent, protects the evidence volume across cooperating sessions and records ordered firmware diagnostics. An ambiguous write residue stays protected through stop and return. Reopening a plan checks the remaining sample and restoration allowance.
 - Large offline histories now span bounded segments. Inspection can verify the acknowledged prefix without retaining every frame. The scheduler looks up disputed samples directly and checks coverage without enumerating all gaps.
 - Recovered the offline evidence, eligibility and grading changes. The model records linked resolutions, checks remaining sample costs, distinguishes ambiguous incidents from attributed failure and matches all 68 control responses.

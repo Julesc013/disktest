@@ -262,3 +262,101 @@ class DirectFaults(TestCase):
             self.assertEqual(s.choose(1).method,"probe")
             self.assertEqual(step(order,s),"probe")
             self.assertEqual(s.surface.coverage.count("persisted"),0)
+
+
+class Submission(TestCase):
+    def test_first_and_later_submissions_recheck_mount_cancel_end_and_pause(self):
+        from .test_linux_view import ROOT
+        from ..controls import Actor
+        for after in (False, True):
+            for change in ("mount","cancel","end","pause","station"):
+                with self.subTest(after=after, change=change), trial(blocks=4097,window=4097*512) as row:
+                    order, image, root, external, pages, issued, acquire = row
+                    ui = prepare(order)
+                    s = order.start(ui,ui.preview)
+                    self.assertEqual(step(order,s),"baseline")
+                    if after:
+                        for name in ("write","flush","compare"):
+                            self.assertEqual(step(order,s),name)
+                    t = launch(s)
+                    cancel = False
+                    with patch("os.pwritev",wraps=os.pwritev) as write, order.transfer(t,lambda:cancel) as job:
+                        if after:
+                            job.poll(0)
+                            self.assertEqual(write.call_count,1)
+                        if change == "mount":
+                            (root.parent/"proc/101/task/101/mountinfo").write_text(
+                                ROOT+"67 31 8:0 / /changed rw - ext4 /dev/sda rw\n")
+                        elif change == "cancel":
+                            cancel = True
+                        elif change == "end":
+                            self.assertTrue(control(s,Command.END))
+                        elif change == "station":
+                            external.live = False
+                        else:
+                            self.assertTrue(control(s,Command.INTERRUPT))
+                        job.poll(0)
+                        self.assertEqual(write.call_count,int(after))
+                        if change == "pause":
+                            self.assertEqual(s.actor,Actor.PAUSED)
+                            self.assertTrue(control(s,Command.RESUME))
+                            for _ in range(6):
+                                if not job.settled:
+                                    job.poll(0)
+                            self.assertEqual(write.call_count,3 if after else 1)
+                        self.assertTrue(job.settled)
+                    if change != "pause":
+                        self.assertEqual(s.lost,change in ("mount","station"))
+                        state = replay(root,s.journal_witness).history
+                        if not after:
+                            self.assertEqual(state.sample_bytes,0)
+                            self.assertFalse(state.unresolved)
+                        self.assertIsNone(s.decision().grade)
+
+    def test_reopen_preserves_the_current_station_and_rebinds_acquisition(self):
+        from ..policy import plan
+        from ..model import LayoutObservation, LayoutState
+        with trial() as (order, image, root, external, pages, issued, acquire):
+            ui = prepare(order)
+            s = order.start(ui,ui.preview)
+            self.assertEqual(step(order,s),"baseline")
+            self.assertTrue(control(s,Command.END))
+            for name in ("verify","post"):
+                self.assertEqual(step(order,s),name)
+            self.assertTrue(control(s,Command.REOPEN))
+            rules = json.loads(s.plan.source)
+            rules["profiles"]["hdd"]["write_limit_blocks"] = 300
+            changed = plan(s.plan.target,s.plan.order,json.dumps(rules),
+                           layout=LayoutObservation(s.plan.target,LayoutState.BLANK))
+            with self.assertRaises(PermissionError):
+                s.preview_reopen(changed)
+            s.approve_reopen(s.preview_reopen())
+            for _ in range(20):
+                if s.choose(s.clock).method=="review" or s.lost:
+                    break
+                step(order,s)
+            self.assertEqual(s.decision().grade,"PASS")
+            self.assertEqual(issued.count("non-medium"),4)
+
+    def test_persistent_read_outage_continues_the_unaffected_suffix(self):
+        with trial() as (order, image, root, external, pages, issued, acquire):
+            ui = prepare(order,"read")
+            s = order.start(ui,ui.preview)
+            step(order,s)
+            original = os.preadv
+            def read(fd, data, offset):
+                if offset == 0:
+                    raise OSError("host outage")
+                return original(fd,data,offset)
+            with patch("os.preadv",side_effect=read):
+                self.assertEqual(step(order,s),"read")
+                self.assertEqual(s.choose(0).span,(64,128))
+                self.assertEqual(step(order,s),"read")
+                self.assertEqual(s.surface.coverage.count("read"),64)
+                self.assertFalse(s.surface.incidents)
+                self.assertEqual(s.choose(0).method,"wait")
+            s.clock = s.choose(0).wake
+            self.assertEqual(step(order,s),"read")
+            self.assertEqual(s.surface.coverage.count("read"),128)
+            self.assertFalse(s.failures)
+            self.assertFalse(any(image.read_bytes()))

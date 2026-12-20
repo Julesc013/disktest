@@ -95,3 +95,55 @@ class Feasibility(unittest.TestCase):
         b.expect("baseline write flush compare zero flush verify post review")
         self.assertEqual(s.decision().grade, "PASS")
         self.assertEqual(s.surface.write_budget, 0)
+
+    def test_active_reservation_is_not_an_extra_required_sample(self):
+        b = Bench()
+        b.admit()
+        b.expect("baseline")
+        s = b.session
+        ticket = s.launch(s.choose(0), HDD, 0)
+        self.assertEqual(s.surface.write_budget, 0)
+        self.assertNotIn("sample write budget", s.decision().missing)
+        s.settle(ticket, Report(HDD, "unknown"), 0)
+        self.assertNotIn("sample write budget", s.decision().missing)
+        self.assertIn("uncertain effect", s.decision().missing)
+        s.resolve_effect(EffectReceipt(ticket, HDD, True, Effect.ABSENT, "not-submitted"))
+        self.assertEqual(s.surface.write_budget, 1)
+
+    def test_skip_then_restore_requires_enough_retry_allowance(self):
+        b = Bench()
+        rules = json.loads(RULES)
+        rules["retry_write_blocks"] = 0
+        b.admit(policy=json.dumps(rules))
+        b.expect("baseline")
+        s = b.session
+        self.assertTrue(s.control(ControlRequest(s.control_revision, None, Command.SKIP, "write")))
+        b.expect("zero flush verify post review")
+        self.assertTrue(s.control(ControlRequest(s.control_revision, None, Command.REOPEN, "write")))
+        with self.assertRaisesRegex(PermissionError, "retry"):
+            s.preview_reopen()
+        self.assertIsNone(s.reopen_preview)
+        self.assertEqual(b.spans("write"), [])
+
+    def test_changing_policy_cannot_forget_an_unfunded_challenge(self):
+        b = Bench(SSD)
+        b.admit()
+        b.inject("read", Report(SSD, "fault", hole=(2, 7)))
+        b.expect("baseline read read read")
+        s = b.session
+        self.assertTrue(s.control(ControlRequest(s.control_revision, None, Command.END)))
+        b.expect("verify post review")
+        self.assertTrue(s.control(ControlRequest(s.control_revision, None, Command.REOPEN)))
+        def revised(funds):
+            return plan(SSD, ORDER, profile("ssd", write_limit_blocks=funds),
+                        layout=LayoutObservation(SSD, LayoutState.BLANK))
+        with self.assertRaisesRegex(PermissionError, "budget"):
+            s.preview_reopen(revised(5))
+        s.approve_reopen(s.preview_reopen(revised(6)))
+        for _ in range(24):
+            if b.step() == "review":
+                break
+        self.assertEqual(b.spans("write"), [(2, 7), (0, 1)])
+        self.assertEqual(b.spans("read"), [(0, 32), (7, 32), (2, 7)])
+        self.assertEqual(s.surface.write_budget, 0)
+        self.assertEqual(s.decision().grade, "PASS")

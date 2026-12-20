@@ -51,6 +51,33 @@ class Resolution:
     witness: str
 
 @dataclass(frozen=True)
+class CounterLink:
+    """The enclosing review binds the session, revision and target scope."""
+    raw_id: str
+    sequence: int
+    started: int
+    ended: int
+    domain: str
+    remapped: int
+    pending: int
+    uncorrected: int
+
+    @classmethod
+    def from_sample(cls, sample):
+        at = sample.capture
+        return cls(at.raw_id, at.sequence, at.started, at.ended, sample.domain,
+                   sample.remapped, sample.pending, sample.uncorrected)
+
+    def matches(self, health, clock):
+        return (type(health) is Health and type(health.media_errors) is int
+                and health.media_errors == self.uncorrected
+                and all(type(v) is str and v.strip() for v in (self.domain, self.raw_id))
+                and all(type(n) is int and n >= 0 for n in (self.sequence, self.started, self.ended,
+                                                           self.remapped, self.pending, self.uncorrected))
+                and self.started <= self.ended <= clock)
+
+
+@dataclass(frozen=True)
 class Review:
     """Read-only assessment for a settled transition. No live worker handle."""
 
@@ -65,6 +92,7 @@ class Review:
     health: Optional[Health]
     decision: Decision
     next_action: Action
+    counter: Optional[CounterLink] = None
 
 
 @dataclass(frozen=True)

@@ -5,12 +5,12 @@ from dataclasses import dataclass, replace
 import hashlib
 from typing import Optional
 
-from .assessment import assess_remap, evaluate, repeated_failure, RemapIncident
+from .assessment import CounterTrend, assess_remap, evaluate, repeated_failure, RemapIncident
 from .controls import Actor, Command, ControlRequest, ControlStatus, Effect, EffectReceipt, ReopenPreview
 from .model import Action, Health, Report, SelfTestOutcome, SelfTestReceipt
 from .procedure import EXTENDED_SELF_TEST, HEALTH, MUTATIONS
 from .surface import Surface
-from .records import Intent, Resolution, Review, Settlement, charge
+from .records import CounterLink, Intent, Resolution, Review, Settlement, charge
 from .scheduling import deferred
 
 CONTROLS = frozenset(("approve", "wait", "review", "settle", "reconcile", "paused", "closed", "refresh-identity-and-use"))
@@ -96,6 +96,9 @@ class Session:
         self.wear_level = "unknown"
         self.inspection = inspection
         self.previous = {}
+        self.trend = CounterTrend()
+        self.counter_link = None
+        self.launched = None
         self.concerns = {}
         if inspection is not None:
             self._observe_counters(inspection)
@@ -123,7 +126,7 @@ class Session:
 
         self._review("approve", health=self.inspection)
 
-    def _review(self, method, result="ok", *, span=None, health=None):
+    def _review(self, method, result="ok", *, span=None, health=None, counter=None):
         # Only the guarded path promises a settled decision transcript. The
         # in-memory examples and effect-store cut point tests stay independent.
         if (self.binding is None or self.active or self.possible or self.journal_failed
@@ -132,7 +135,7 @@ class Session:
         row = Review(self.session_id, self.plan.scope_digest, self.approval_revision,
                      self.sequence, self.clock, method, result, span,
                      health if type(health) is Health else None,
-                     self.decision(), self.choose(self.clock))
+                     self.decision(), self.choose(self.clock), counter)
         self._commit_review(row)
 
     def _commit_review(self, row):
@@ -181,6 +184,11 @@ class Session:
         self.incidents[key] = incident, series, result
         self.clock = now
         self._invalidate_post()
+        growth = self.concerns.get("media-growth")
+        if (result.disposition == "recovered" and growth and growth.count == 1
+                and self.trend.discharge(incident, series)):
+            self.resolutions["media-growth"] = growth, key, result.evidence
+            del self.concerns["media-growth"]
         if result.disposition == "rejected":
             self.failures.setdefault(result.reason, self.sequence)
         self.control_revision += 1
@@ -384,6 +392,7 @@ class Session:
                 self.proofs.pop("wear", None)
                 self.proofs.pop("verify", None)
             self.baseline = None
+            self.trend = CounterTrend()
             if not same_work:
                 self.backoff.clear()
         self.plan = preview.plan
@@ -749,6 +758,7 @@ class Session:
             self.binding = self.return_binding
         self.plan = preview.plan
         self.baseline = None
+        self.trend = CounterTrend()
         self.unavailable.clear()
         self.backoff.clear()
         self.probe = None
@@ -1018,6 +1028,7 @@ class Session:
         self.sequence += 1
         self.attempts[action.method] += 1
         self.active = ticket
+        self.launched = now
         self.actor = Actor.RUNNING
         self.control_revision += 1
         self.actor_revision = self.control_revision
@@ -1099,7 +1110,7 @@ class Session:
                 (level == "unknown" and (reading.life_left is not None or reading.life_used is not None))):
             self._retain(reason, reading)
 
-    def _health(self, method, reading):
+    def _health(self, method, reading, counters=None):
         if not isinstance(reading, Health):
             return False
         self._observe_counters(reading)
@@ -1108,11 +1119,26 @@ class Session:
         valid_medium = _counter(reading.media_errors)
         valid_other = _counter(reading.non_medium)
         complete = valid_medium and valid_other
+        tracked = self.trend.original is not None
+        if counters is not None:
+            if (not self.session_id or (self.baseline and not tracked)
+                    or not self.trend.accepts(counters, reading.media_errors, self.plan.target,
+                                              self.evidence_scope, self.launched, self.clock)):
+                self._retain("unmatched-counter", reading)
+                return False
+            self.counter_link = CounterLink.from_sample(counters)
+            for concern in self.trend.observe(counters):
+                self._retain(concern, reading, self.baseline)
+        elif tracked:
+            # Insist on the same native stream for a closing claim. A scalar
+            # from a fallback cannot silently change counter domains.
+            self._uncertain(reading)
+            return False
         if self.baseline is None:
             if not complete:
                 return False
             self.baseline = reading
-        if valid_medium and reading.media_errors > self.baseline.media_errors:
+        if counters is None and valid_medium and reading.media_errors > self.baseline.media_errors:
             self._retain("media-growth", reading, self.baseline)
         before = self.counter_change[1] if self.counter_change else self.baseline.non_medium
         if valid_other and reading.non_medium != before:
@@ -1140,6 +1166,7 @@ class Session:
                 and ticket.action.method not in MUTATIONS and ticket.action.method not in HEALTH
                 and self.plan.target.matches(report.target) and report.result != "lost"):
             report = Report(report.target, "stale")
+        self.counter_link = None
         self._settle(ticket, report, now)
         if self.active is None:
             result = report.result
@@ -1147,7 +1174,8 @@ class Session:
                 result = "unrecognised"
             if ticket.action.method == EXTENDED_SELF_TEST and self.self_test_receipt is not None:
                 result = self.self_test_receipt.outcome.value
-            self._review(ticket.action.method, result, span=ticket.action.span, health=report.health)
+            self._review(ticket.action.method, result, span=ticket.action.span, health=report.health,
+                         counter=self.counter_link)
 
     def _settle(self, ticket, report, now):
         self._check_time(now)
@@ -1220,7 +1248,7 @@ class Session:
             return
         if method in HEALTH and report.result == "unsupported":
             if self.baseline:
-                self._health(method, report.health)
+                self._health(method, report.health, report.counters)
             else:
                 self._uncertain(report.health)
             self.unavailable.add((method, action.route))
@@ -1258,7 +1286,7 @@ class Session:
             self._defer(action, now)
             return
         if method in HEALTH:
-            if not self._health(method, report.health):
+            if not self._health(method, report.health, report.counters):
                 self._defer(action, now)
                 return
         if method in MUTATIONS and effect in (Effect.COMPLETE, Effect.PARTIAL):

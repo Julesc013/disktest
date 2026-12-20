@@ -4,6 +4,7 @@ from enum import Enum
 from typing import TYPE_CHECKING, Optional, Tuple
 
 if TYPE_CHECKING:
+    from .assessment import CounterSample
     from .session import Ticket
 
 Span = Tuple[int, int]
@@ -122,6 +123,7 @@ class Report:
     captured_for: Optional["Ticket"] = None
     # Non-empty only for a provider-confirmed unsubmitted residue.
     unsubmitted: Optional[str] = None
+    counters: Optional["CounterSample"] = None
 
 
 @dataclass(frozen=True)

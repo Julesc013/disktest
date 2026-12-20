@@ -259,3 +259,60 @@ def evaluate(missing, rejections):
     gaps = tuple(dict.fromkeys(missing))
     reasons = tuple(rejections)
     return Decision("FAIL" if reasons else None if gaps else "PASS", gaps, reasons)
+
+
+class CounterTrend:
+    """Link one native observation stream to the separate incident assessor.
+
+    A change is dischargeable only when its *actual* baseline and first changed
+    sample occur in the adjudicated series. Repeated equal scalar values alone
+    carry no such link. Retain the original baseline across a successful trial.
+    """
+    def __init__(self):
+        self.original = self.last = self.change = self.recovered = None
+        self.seen = set()
+
+    def accepts(self, sample, media, target, session, launched, now):
+        if type(sample) is not CounterSample or type(sample.capture) is not Capture:
+            return False
+        capture = sample.capture
+        prior = self.last
+        return (target.matches(capture.target) and capture.session == session
+                and _capture_valid(capture, capture)
+                and _counts_valid(sample, self.original.domain if self.original else sample.domain)
+                and _clock(media) and sample.uncorrected == media
+                and launched <= capture.started <= capture.ended <= now
+                and capture.raw_id not in self.seen
+                and (prior is None or (prior.capture.sequence < capture.sequence
+                                       and prior.capture.ended <= capture.started)))
+
+    def observe(self, sample):
+        previous = self.last
+        self.seen.add(sample.capture.raw_id)
+        if self.original is None:
+            self.original = sample
+        self.last = sample
+        if sample.pending:
+            yield "pending-defects"
+        if previous and sample.remapped < previous.remapped:
+            yield "counter-regression"
+        anchor = self.recovered or self.original
+        if sample.remapped > anchor.remapped or sample.uncorrected > anchor.uncorrected:
+            if self.change is None:
+                self.change = sample
+            yield "media-growth"
+
+    def discharge(self, incident, series):
+        # Called only for a completed, independently assessed extended trial.
+        # Do not explain multiple errors, an unrelated sample or a second
+        # incident using this one-block recovery.
+        if (self.original is None or not self.change or self.recovered
+                or self.original != incident.before or self.change not in series
+                or self.last not in series or self.original.pending
+                or self.change.remapped != self.original.remapped + 1
+                or not 0 <= self.change.uncorrected - self.original.uncorrected <= 1
+                or self.change.uncorrected != series[-1].uncorrected):
+            return False
+        self.last = self.recovered = series[-1]
+        self.seen.update(item.capture.raw_id for item in series)
+        return True

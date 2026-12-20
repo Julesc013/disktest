@@ -2,6 +2,14 @@
 
 Use [TODO.md](../TODO.md) for priorities, open work and completion. The [handoff](0.9.0/rc14/HANDOFF.md) explains how to recover the checkout and reproduce the checks. The [changelog](../CHANGELOG.md) records what changed. Dates and results below apply to their named inputs. Earlier instructions are historical.
 
+## 21 December 2026 AEDT · Profiled SAS orders
+
+[Changes from 8238df9e to 3fd4a3b6](https://github.com/Julesc013/disktest/compare/8238df9e...3fd4a3b6) connect the picker and observed Linux attachment to a separate order owner. The [direct order tests](https://github.com/Julesc013/disktest/blob/3fd4a3b6b6d93e43edfa3fb5171d7fbd50e2933e/rc14/checks/test_direct_order.py) use new regular files in place of drives, scripted host views and binary SAS replies. They cover Auto, Read, Write and Verify at 512 and 4096 bytes. A write could previously start after a late mount, pause or End. The transfer now rechecks before each write and keeps the uncertain prefix distinct from a proven absence. The failed flush, path counter, edited preview, reopening and damaged record cases are retained. See the [boundaries](0.9.0/rc14/ENGINE.md#profiled-sas-hdd-orders) and [measurements](0.9.0/rc14/BENCH.md#profiled-sas-and-storage-checks).
+
+At 3fd4a3b6, full discovery passed 520 of 521 methods on each of Python 3.12.16 and 3.13.5 in 132.483 s and 130.943 s respectively. Each skipped the private native ext4 image because e2fsprogs was absent. All 29 delivery and validation checks, 142 companion tests, the 30-member archive, lineage, predecessor and design cases passed. The controls rejected 204 mutations across 68 rows. The 12 journeys covered 137 first divergences, seven unsafe variants and two false coverage claims. The RC14 Markdown check found a missing release draft, supplied in the subsequent documentation change. The explicit RC14 readiness check rejected the authored RC13 version.
+
+The station registry remains empty. A positive site exclusion observation, live host visibility, independent path telemetry, firmware command execution, approved profiles, remaining device families and the public switch still require evidence. These tests and the scoped rechecks below cannot approve a release or a physical order.
+
 ## 21 December 2026 AEDT · Diagnostic export recheck
 
 At [20670698](https://github.com/Julesc013/disktest/commit/20670698c80a897b8c09ea0c227d52792afcef47), the [diagnostic regression cases](https://github.com/Julesc013/disktest/blob/20670698c80a897b8c09ea0c227d52792afcef47/rc14/checks/test_native_record.py) cover the 605a68c9 discrepancy below. The owner now distinguishes a failed pre-start check, active work, an inconclusive poll, confirmed completion and a lost attachment. The pre-start check can settle an unclaimed intent as absent. Lost contact after possible submission leaves the firmware effect open. Never infer permission to launch another operation from either report.

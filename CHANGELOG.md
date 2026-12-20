@@ -4,6 +4,10 @@ Published release assets and validation receipts identify the exact delivered so
 
 ## DiskTest 0.9 RC14 · unreleased
 
+- The SAS HDD trial now connects Linux inventory, approval, aligned transfers and report verification. It checks the selected path again before each write, retains partial effects, continues independent reads after an inconclusive error and requires separate evidence for a changed path.
+
+- The trial reserves private journal and native record space before work. Unused journal segments stay anonymous until rotation. A changed or replaced record prevents new work.
+
 - The offline SAS trial now checks drive identity around each measurement, keeps separate error counters from intake and links the short and extended diagnostic histories. A changed attachment or incomparable reading leaves an ungraded record. Optional raw responses can be verified separately from operator text.
 
 - Fixed false completion for an unsubmitted range and insufficient evidence capacity after an order change. Large file transfers now stream through a bounded helper buffer. Ctrl+C remains available during review, revised approvals require fresh input and a lost recording is reported.

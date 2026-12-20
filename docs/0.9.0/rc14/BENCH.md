@@ -146,3 +146,20 @@ Counts include the preview. The worker wrote and compared exactly the principal 
 The separate arithmetic model evaluated a 14,000,000,000,000-byte Verify order on both logical sizes. A 1 GiB checkpoint produced 13,039 ranges per sweep, 26,085 tickets and 52,167 projected records. A 1 MiB checkpoint required 53,405,775 records and exceeded the test store. Across Python 3.12.16 and 3.13.5 the traced incremental peak for the symbolic model was 10,577–13,069 bytes and process peak RSS was 28,184–28,888 KiB. The model did not allocate or transfer 14 TB, write that many journal frames or measure the speed of a disk.
 
 Repeat [the checkpoint cases](https://github.com/Julesc013/disktest/blob/dev/rc14/checks/test_checkpoints.py) and [streamed file tests](https://github.com/Julesc013/disktest/blob/dev/rc14/checks/test_streaming.py). Compare deliberate faults with adjacent clean results and record physical costs separately.
+
+## Profiled SAS and storage checks
+
+The independent storage recheck at [c956dba8](https://github.com/Julesc013/disktest/commit/c956dba8c7d4ee977965d83ad14b9338afc1fcc9) covered six reservation, name and custody defects. Per interpreter it passed 63 focused methods and ran 37 concurrent journals across widths 1, 8, 12 and 16. It observed 296 distinct allocations, 3,552 frames, 222 named segments, 2,424,832 bytes reserved and 1,150,935 bytes stored. All 37 duplicates, 428 foreign witnesses and 100 same-length corruptions were refused. Process death after linking preserved the replayable prefix. The 22-file private manifest SHA-256 was `3c91e3f3f2c5ea857330899563b3d9721d608c9ad87f06ed14bc57ceb775395e`.
+
+The independent order recheck at [3fd4a3b6](https://github.com/Julesc013/disktest/commit/3fd4a3b6b6d93e43edfa3fb5171d7fbd50e2933e) ran 57 focused methods on each interpreter. It repeated 25 scenarios on 512-byte tmpfs and 4096-byte ext4 inputs on each interpreter, then ran 16 additional flush cases. It verified 112 journal replays and four expected refusals before dispatch after native evidence damage. Eight transient flush failures recovered after a probe and wait with no data reissue. In eight persistent cases, 24 turns earned no persisted coverage or grade. The 25-file private manifest SHA-256 was `9ba46787f686a6f8a5cd1fc51e971e930427f86acf284eaa384bc14301aa3788`. These scoped reviews on synthetic inputs do not decide G1–G9.
+
+The table records separate commands at 3fd4a3b6. Run each script from [rc14/checks](https://github.com/Julesc013/disktest/tree/3fd4a3b6b6d93e43edfa3fb5171d7fbd50e2933e/rc14/checks) with `python3 -IB` from the repository root. Measurements give elapsed seconds, user plus system CPU seconds and maximum child RSS in KiB. Peak RSS is neither concurrent PSS nor a hardware sizing limit. The temporary installed and terminal fixtures use their own synthetic providers.
+
+| Command | Python 3.12.16 | Python 3.13.5 | Observations per interpreter |
+| --- | --- | --- | --- |
+| `measure_install.py` | 14.905 / 17.485 / 27,516 | 7.011 / 13.209 / 27,348 | Eight matched reports and operator files. Wrong archive and cross-read refused. Bash, Zsh and Dash. |
+| `measure_orders.py` | 27.868 / 96.269 / 22,076 | 20.984 / 76.324 / 22,540 | 140 passes and eight intake stops. |
+| `measure_sessions.py` | 3.998 / 20.849 / 30,392 | 3.020 / 16.859 / 29,520 | 74 passes with duplicate checks. |
+| `measure_sessions.py --supervised` | 8.662 / 41.163 / 30,400 | 8.012 / 39.017 / 29,556 | 74 passes with supervised file workers. |
+| `measure_terminals.py` | 64.296 / 59.971 / 24,500 | 63.638 / 57.909 / 25,356 | 36 uninterrupted passes, 18 resumed passes and 18 ungraded early ends. |
+| `measure_delivery.py` | 15.170 / 10.007 / 41,388 | Unrun | Each of source, ZIP, wheel and pyz produced two passes and one intake refusal using temporary packaging inputs. |

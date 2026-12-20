@@ -6,9 +6,16 @@ Read [AGENTS.md](../../../AGENTS.md) and [the root queue](../../../TODO.md) on c
 
 ## Current checkpoint and next integration
 
-Start with [20670698](https://github.com/Julesc013/disktest/commit/20670698c80a897b8c09ea0c227d52792afcef47) or newer verified `dev`. Review the [SAS observation boundary](ENGINE.md#sas-observation-boundary) and [original operations](ENGINE.md#what-happened-to-the-fourteen-inherited-operations). The temporary installed command accepts fictional orders only. It leaves the public runtime and release inputs unchanged. The next provider must establish actual ownership and current device evidence through the same session, including all alternate paths, effective storage availability, activity, persistence and recovery. Keep uncalibrated profiles disabled. Inspect the native ext4 test disposition separately.
+Start with [3fd4a3b6](https://github.com/Julesc013/disktest/commit/3fd4a3b6b6d93e43edfa3fb5171d7fbd50e2933e) or newer verified `dev`. Read the [order boundary](ENGINE.md#profiled-sas-hdd-orders) and [original operations](ENGINE.md#what-happened-to-the-fourteen-inherited-operations). Run the following on an ordinary Linux account with a private temporary filesystem that supports reservations and the alignment under test. These cases substitute new regular files and synthetic host and protocol observations.
 
-Reproduce the [retained evidence and four-format trial](https://github.com/Julesc013/disktest/blob/dev/rc14/README.md#keep-and-verify-an-offline-record) in a clean checkout. Compare a fresh journal to its own report and to the report from a different session. The second check must fail. Test the capacity refusal before dispatch and the unchanged partial reading alongside each changed field. The [engineering record](../../WORK_0.9.0.md) separates these observations from actual installer behaviour. The Linux view only observes a supplied descriptor. The next provider must still prove exclusion, use and ownership at the last dispatch boundary and keep a changed or unresolved target out of service.
+```sh
+python3 -IB -m unittest -v rc14.checks.test_discovery rc14.checks.test_direct_order
+python3 -IB -m unittest discover -s rc14/checks -t . -v
+```
+
+Keep the station registry empty until the site can prove independent exclusion, current use and complete profile data. Recheck loss between durable claim and each transfer. Retain partial and uncertain effects on interruption. Measure shared inventory contention independently of the regular-file session and terminal experiments. Verify the native ext4 disposition separately.
+
+Reproduce the [retained evidence and four-format trial](https://github.com/Julesc013/disktest/blob/dev/rc14/README.md#keep-and-verify-an-offline-record) in a clean checkout. Compare a fresh journal to its own report and to the report from a different session. The second check must fail. Test the capacity refusal before dispatch and the unchanged partial reading alongside each changed field. The [engineering record](../../WORK_0.9.0.md) separates these observations from actual installer behaviour. The Linux view observes a supplied descriptor. A live provider still needs independent proof of the exclusion scope beyond visible processes and an actual path-event source.
 
 The repaired file runner at [62473661](https://github.com/Julesc013/disktest/commit/624736617dff74d9673ffa7417d72067562065bd) passed 398 tests on Python 3.12.16 and 3.13.5. Read `rc14/execution.py` alongside the session and the provider under test. Run `python3 -IB -m unittest discover -s rc14/checks -t . -p 'test_independent_recheck.py' -v` to exercise the second review. See the [engineering record](../../WORK_0.9.0.md) for prior findings and limits.
 

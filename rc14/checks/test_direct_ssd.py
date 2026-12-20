@@ -90,7 +90,7 @@ class SolidOrder(TestCase):
     def test_link_recovery_does_not_clear_an_adverse_spare_or_endurance_sample(self):
         from .direct_fixture import reply
         from ..sas_order import PathEvent
-        for issue in ("clean", "spare", "wear"):
+        for issue in ("clean", "spare", "wear", "fall-at-path", "fall-at-post"):
             gauge = Gauge({"percentage":9} if issue == "spare" else None)
             with self.subTest(issue=issue), trial(ssd=True, external=gauge) as row:
                 order, _, root, _, pages, *_ = row
@@ -104,14 +104,16 @@ class SolidOrder(TestCase):
                                      drive.namespace, before, after, "host-link-recovered", "a"*64)
                 gauge.observe_path = path
                 for method in ("read", "read", "write", "flush", "compare", "wear", "path", "verify", "post"):
-                    if method == "path" and issue == "wear":
-                        pages["endurance"] = reply("endurance", original.payload[:-1]+b"\x64")
+                    if method == "path" and issue in ("wear", "fall-at-path", "fall-at-post"):
+                        used = {"wear":100, "fall-at-path":49, "fall-at-post":99}[issue]
+                        pages["endurance"] = reply("endurance", original.payload[:-1]+bytes([used]))
                     self.assertEqual(step(order,s), method)
                     pages["endurance"] = original
                 self.assertFalse(s.unresolved_path)
                 self.assertEqual(s.decision().grade, "PASS" if issue == "clean" else None)
                 if issue != "clean":
-                    self.assertIn("early-wear", s.decision().missing)
+                    reason = "wear-regression" if issue.startswith("fall") else "early-wear"
+                    self.assertIn(reason, s.decision().missing)
                     self.assertTrue(control(s, Command.END))
                 self.assertTrue(control(s, Command.EXIT))
                 text = StringIO()

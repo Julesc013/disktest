@@ -85,6 +85,65 @@ A private regular-file experiment described a **fictional** 14,000,000,000,000-b
 
 The independent file harness released 7, 11 and 15 siblings before the delayed worker at widths 8, 12 and 16 respectively, in both orders. Across all eight runs including width one it rechecked 77,594,624 bytes and rejected 222 injected corruptions. These workers are separate from the actual selector. The work-branch journal comparator ran 32 batches on tmpfs with Python 3.12.16. At width 12 the four-repeat medians were 155,532 final bytes and 155,532 logical written bytes for append versus 245,760 and 10,000,272 for SQLite. Median elapsed times were 26.66 and 26.17 ms respectively. Both recorded zero backing write bytes here. There is no measured disk throughput advantage or equivalent crash guarantee in this comparison.
 
+## Additional paired checks
+
+On 20 December 2026 AEDT these three probes agreed on [the integrated model](https://github.com/Julesc013/disktest/commit/54b2e41d5e6b5c7127e0eee4d7c4eed8352310c9) and [the unfinished model](https://github.com/Julesc013/disktest/commit/442936fedc975f32ce10de9ce20d491cf387cff7) under CPython 3.12.16 and 3.13.5. They extend R2, R4 and R7. Only fictional targets and a temporary regular file were used. Treat these as historical observations. Put the paired regression tests on the implementation branch before changing the behaviour.
+
+### R2 · A02, A14, A15, A28 · A proved absence disables an alternate route
+
+Give the SSD scratch and discard order from `test_scratch_closure` one `unavailable-no-effect` label reply. With recording disabled the alternate label runs and the model passes. With `new_journal` and a fresh session ID attached as in `test_recorded_dispatch`, the synced settlement says `unknown`. The live selector offers the alternate label, but recording its intent raises `An earlier effect is open or unresolved` before a second launch. Only one label reached the fake executor. With a genuinely unknown first result the controller correctly requests reconciliation. A normally completed first label with recording enabled reaches review.
+
+Require one interpretation of the provider receipt before either storage or Session takes action. Proved non-submission may retire that route and admit an eligible alternative after durable settlement. An ambiguous result protects the original scope. Never manufacture absence from an error string. Test both paths across sink replacement and a lost sync acknowledgement. Assert effects, grades and replay at the last witnessed prefix.
+
+### R4 · A09, A16, A21 · Local affordability hides an aggregate shortfall
+
+Use the unmodified SSD fixture with four sample blocks available. Inject one-block read faults starting at block 4 in ascending order, then allow the suffix and individual retries to succeed. Stop after baseline and `2n + 1` reads for `n` faults. For two, three and four faults the pending sample writes cost three, four and five blocks including the ordinary sample. `Surface.budget_short()` returned false in all three cases. The first two cases reached PASS. At four faults the model spent four blocks, then still lacked a functional sample, end layout and final health after 35 more steps. No over-budget write was observed. The predicate tests whether any single item is too large. It cannot answer whether the entire plan is feasible.
+
+Keep individual dispatch limits. Recompute remaining feasibility when the first extra obligation appears. Distinguish an unaffordable mandatory set from a forbidden individual action. Explain the deficit before consuming the last allowance, preserve spent cost, allow independent safe observations and require explicit authority for any increase. Include exact-fit, one-short, overlapping, repeated and reserved-but-unsettled cases.
+
+### R7 · A16, A21, A23, A29 · One decision repeatedly scans blocked samples
+
+With `n` two-block disputes and no remaining write allowance, the next action is `wear`. `Session._work` asks `Surface.sample_work(only=span)` about each dispute. Each request scans the entire sample map in four stages. A further four scans select follow-up work. The measured number of sample entries visited in one `choose(0)` was `4n² + 4n` for this fixture. This counts dictionary entries yielded by `items()`, independent of host speed. It excludes fixture setup, other operations and elapsed device time.
+
+| Blocked spans | 1 | 8 | 16 | 32 | 64 | 128 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Sample entries visited | 8 | 288 | 1,088 | 4,224 | 16,640 | 66,048 |
+
+Reproduce from either frozen checkout with `python3 -IB -` and the following standard input. The counting map preserves iteration order and no probe changes the selected action. Repeat with a single affordable challenge at the end of the rotation when testing the replacement.
+
+```python
+import json
+import sys
+from dataclasses import replace
+from pathlib import Path
+
+sys.path.insert(0, str(Path.cwd()))
+from rc14.checks.bench import Bench, Report, RULES, SSD
+
+class Count(dict):
+    visits = 0
+    def items(self):
+        for entry in super().items():
+            self.visits += 1
+            yield entry
+
+for n in (1, 8, 16, 32, 64, 128):
+    b = Bench(replace(SSD, blocks=2*n + 2))
+    rules = json.loads(RULES)
+    rules["profiles"]["ssd"]["write_limit_blocks"] = 1
+    b.admit(policy=json.dumps(rules))
+    holes = [Report(b.target, "fault", hole=(1+2*i, 3+2*i)) for i in range(n)]
+    b.inject("read", *holes, "ok", *holes)
+    b.expect("baseline " + "read " * (2*n + 1) + "write flush compare")
+    surface = b.session.surface
+    before = b.session.choose(0)
+    surface.samples = Count(surface.samples)
+    assert b.session.choose(0) == before
+    print(n, before.method, surface.samples.visits)
+```
+
+The [implementation contract](ENGINE.md#cost-of-one-decision) specifies the scaling and equivalence checks. The historical measurements describe a design fault. A lower visit count alone cannot demonstrate correct service of a late eligible range.
+
 ## Reproduce without a drive
 
 Use a trusted checkout containing this review and its history. Fetch both refs, verify the frozen commits exist and use fresh, detached worktrees. Never reset an existing checkout. Run the driver from each worktree root using the absolute script path from this review. These Linux checks use synthetic targets, ordinary temporary files and no device arguments. Run unprivileged. The work-tip suite is expected to return nonzero.

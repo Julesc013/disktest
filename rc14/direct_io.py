@@ -110,7 +110,7 @@ class _Transfer(_ByteWorker):
 def transfer(owner, s, ticket, cancelled):
     if (s.binding is not owner.binding or s.binding.opened.handle is not owner
             or ticket.action.method not in ("read","readback","write","pattern","zero",
-                                            "verify","compare","stability","flush")):
+                                            "verify","compare","stability","flush","probe")):
         raise PermissionError("need a byte ticket for this exact owner")
     s.claim_worker(ticket)
     job = _Transfer(owner,s,ticket)

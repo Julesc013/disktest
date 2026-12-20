@@ -76,6 +76,16 @@ class _Owned(_Custody, DirectOwner):
         super().__init__(*args)
         self.station, self.ports = station, ports
 
+    def _view(self):
+        current = super()._view()
+        if self.recorder:
+            try:
+                self.recorder.verify()
+            except OSError:
+                self.revoke()
+                raise
+        return current
+
     def _inventory(self):
         station, ports = _match(self.row,self._sysfs,STATIONS)
         if station is not self.station or ports != self.ports:
@@ -210,7 +220,7 @@ def acquire(row, leases, records, *, proc=Path("/proc"), sysfs=Path("/sys")):
         return _Owned(station,ports,*args)
     with _hold(row,leases,records,proc,sysfs,_open_direct,factory) as owner:
         with new_journal(records,segments=station.segments,reserve=True) as journal, \
-                new_record(records,token_hex(16)) as recorder:
+                new_record(records,token_hex(16),reserve=True) as recorder:
             owner.journal, owner.recorder = journal, recorder
             journal.require_reservation(records)
             yield _Order(owner)

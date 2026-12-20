@@ -305,11 +305,11 @@ def verify_saved_report(directory, source, *, incomplete=False):
 
     def check_state():
         state = _scan(directory, witness, False, exact=True)
-        from .procedure import FIRMWARE, HEALTH
+        from .procedure import FIRMWARE, HEALTH, MUTATIONS
         if not state.verified or state.problem or state.history.outstanding or state.history.conflict:
             raise ValueError("invalid or unacknowledged journal")
         if (incomplete and state.history.unresolved and state.history.last is not None
-                and state.history.last.method in FIRMWARE and state.history.review is None):
+                and state.history.last.method in FIRMWARE | MUTATIONS and state.history.review is None):
             return
         if not state.history.review or state.history.unresolved:
             raise ValueError("journal does not match a settled prefix")

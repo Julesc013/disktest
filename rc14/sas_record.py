@@ -5,7 +5,7 @@ import json
 import os
 from pathlib import Path
 
-from .evidence import _open_directory, _check_file, _identity
+from .evidence import _allocate, _open_directory, _check_file, _identity
 from .procedure import FIRMWARE, HEALTH
 from .records import Preview, Review, Settlement
 from .sas_capture import encode_reply
@@ -21,6 +21,7 @@ class Recorder:
         self.fd, self.session = fd, session
         self.folder = _identity(os.fstat(root))
         self.file = _identity(os.fstat(fd))
+        self.stamp = os.fstat(fd).st_ctime_ns
         self.digest, self.size = sha256(), 0
         self.check()
 
@@ -33,10 +34,22 @@ class Recorder:
             _check_file(opened)
             if (_identity(os.fstat(root)) != self.folder or _identity(os.fstat(self.root)) != self.folder
                     or _identity(named) != self.file or _identity(opened) != self.file
+                    or self.stamp != opened.st_ctime_ns
                     or named.st_size != self.size or opened.st_size != self.size):
                 raise PermissionError("private SAS response file changed")
         finally:
             os.close(root)
+
+    def verify(self):
+        """Recheck every retained native byte against the live acquisition digest."""
+        self.check()
+        digest = sha256()
+        for start in range(0, self.size, _LINE):
+            data = os.pread(self.fd, min(_LINE, self.size-start), start)
+            digest.update(data)
+        self.check()
+        if digest.digest() != self.digest.digest():
+            raise PermissionError("retained SAS response changed")
 
     def record(self, ticket, replies, sample, result=None, *, phase=None, quiet=None):
         self.check()
@@ -56,17 +69,20 @@ class Recorder:
         os.fsync(self.fd)
         self.digest.update(line)
         self.size += len(line)
+        self.stamp = os.fstat(self.fd).st_ctime_ns
         self.check()
 
 
 @contextmanager
-def new_record(directory, session):
+def new_record(directory, session, *, reserve=False):
     with ExitStack() as cleanup:
         root = _open_directory(directory)
         cleanup.callback(os.close, root)
-        fd = os.open(_NAME, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o600, dir_fd=root)
+        fd = os.open(_NAME, os.O_RDWR | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o600, dir_fd=root)
         cleanup.callback(os.close, fd)
         _check_file(os.fstat(fd))
+        if reserve:
+            _allocate(fd, _LIMIT)
         os.fsync(root)
         yield Recorder(directory, root, fd, session)
 
@@ -133,9 +149,21 @@ def verify_record(directory, expected=None):
             if phase != expected or (not lost and not active):
                 raise ValueError("diagnostic history disagrees with settlement")
 
+        intake = None
+
         def consume(row):
+            nonlocal intake
             if type(row) is Preview:
-                take(row, "intake", 0, None)
+                identity = row.session, row.identity, row.health, row.logical, row.blocks
+                if intake is None:
+                    take(row, "intake", 0, None)
+                    intake = identity
+                elif identity != intake:
+                    raise ValueError("revised preview differs from the received drive")
+            elif type(row) is Review and row.method == "custody" and not stream.peek(1):
+                # Losing a byte worker or the final lease is not another
+                # acquisition. The independent report still binds the file.
+                return
             elif type(row) is Review and row.method in HEALTH | {"custody"}:
                 take(row, row.method, row.ticket, row.health.observation if row.health else None)
             elif type(row) is Review and schema == 2:

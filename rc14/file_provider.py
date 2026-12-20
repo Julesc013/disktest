@@ -139,11 +139,13 @@ class _ByteWorker:
                         if method == "read":
                             yield (first+count-lo)*unit
                             continue
-                        if method == "readback" and s.plan.surface == "pattern":
+                        principal = method == "readback" or (method == "probe"
+                            and s.surface.coverage.covers("written",lo,hi))
+                        if principal and s.plan.surface == "pattern":
                             reference = self.pattern.reference(first, count)
                         else:
-                            reference = bytes([0 if method == "readback" else 0xA5]) * length
-                            if (method != "readback" and s.plan.order.tail_sample
+                            reference = bytes([0 if principal else 0xA5]) * length
+                            if (not principal and s.plan.order.tail_sample
                                     and first+count == target.blocks):
                                 reference = reference[:-unit] + bytes([0x5A])*unit
                         matched = matched and data == reference
@@ -191,7 +193,7 @@ class FileWorker(_ByteWorker):
     def execute(self, ticket):
         s = self.session
         method = ticket.action.method
-        if method not in ("read", "write", "zero", "pattern", "compare", "flush", "stability", "readback", "verify"):
+        if method not in ("read", "write", "zero", "pattern", "compare", "flush", "stability", "readback", "verify", "probe"):
             raise ValueError("not a byte operation")
         if s.binding.opened.handle is not self.storage:
             raise PermissionError("worker belongs to an earlier binding")

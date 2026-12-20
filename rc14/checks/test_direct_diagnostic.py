@@ -255,3 +255,59 @@ class DiagnosticContinuity(TestCase):
                 verify_saved_report(root,BytesIO(body.getvalue().encode()),incomplete=True)
                 with self.assertRaises(ValueError):
                     verify_saved_report(root,BytesIO(body.getvalue().encode()))
+
+
+class NativeStoreLoss(TestCase):
+    def test_lost_append_cannot_leave_a_retryable_callback_or_commit_a_ghost_reading(self):
+        import os
+        from unittest.mock import patch
+        from ..sas_record import Recorder
+        for phase in ("before","accepted","active","terminal"):
+            for kind in ("exception","zero"):
+                station = Station()
+                with self.subTest(phase=phase,kind=kind), trial(firmware=station) as (order,image,root,*_):
+                    s = start(order,station)
+                    step(order,s)
+                    t = launch(s)
+                    record,write = Recorder.record,os.write
+                    failures = []
+
+                    def dropped(fd, data):
+                        if fd != order.recorder.fd:
+                            return write(fd,data)
+                        failures.append(len(data))
+                        if kind == "zero":
+                            return 0
+                        raise OSError("injected native write failure")
+
+                    def inject(rec,ticket,*args,**kwargs):
+                        if kwargs.get("phase") == phase and not failures:
+                            with patch("os.write",dropped):
+                                return record(rec,ticket,*args,**kwargs)
+                        return record(rec,ticket,*args,**kwargs)
+
+                    poll = None
+                    with patch.object(Recorder,"record",inject):
+                        try:
+                            poll = order.submit(t,s.clock)
+                            for clock in (1,2):
+                                if s.active:
+                                    poll(clock)
+                        except OSError:
+                            pass
+                    self.assertEqual(len(failures),1)
+                    if poll:
+                        with self.assertRaises((ValueError,PermissionError)):
+                            poll(3)
+                    self.assertFalse(s.active)
+                    self.assertTrue(s.lost)
+                    self.assertIsNone(s.decision().grade)
+                    self.assertEqual(len(station.commands),int(phase != "before"))
+                    self.assertFalse(any(image.read_bytes()))
+                    state = replay(root,s.journal_witness)
+                    self.assertTrue(state.verified)
+                    self.assertFalse(state.history.outstanding)
+                    self.assertEqual(bool(state.history.unresolved),phase != "before")
+                    text = StringIO()
+                    export_prefix(root,s.journal_witness,text,native=order.recorder)
+                    verify_saved_report(root,BytesIO(text.getvalue().encode()),incomplete=True)

@@ -2,6 +2,8 @@
 from dataclasses import dataclass
 from typing import Optional, Tuple
 
+from .model import Action, Decision, Health
+
 _Interval = Tuple[int, int]
 
 
@@ -47,3 +49,19 @@ class Resolution:
     effect: str
     span: Optional[_Interval]
     witness: str
+
+@dataclass(frozen=True)
+class Review:
+    """Read-only assessment for a settled transition. No live worker handle."""
+
+    session: str
+    approval: str
+    revision: int
+    ticket: int
+    clock: int
+    method: str
+    result: str
+    span: Optional[_Interval]
+    health: Optional[Health]
+    decision: Decision
+    next_action: Action

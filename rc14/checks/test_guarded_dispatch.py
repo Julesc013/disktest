@@ -8,6 +8,7 @@ from .bench import Bench, GOOD, HDD, ORDER, RULES, Report
 from . import test_topology
 from ..evidence import JournalUncertain, new_journal, replay
 from ..intake import Intake
+from ..records import Review
 from ..model import SelfTestOutcome, SelfTestReceipt
 from ..topology import Block, Use
 
@@ -90,7 +91,7 @@ class GuardedDispatch(TestCase):
                     self.assertIsNone(s.active)
                     self.assertEqual(s.attempts["write"], 0)
                     self.assertEqual(s.surface.write_budget, 1)
-                    intent, result = replay(root, s.journal_witness).synced
+                    intent, result = replay(root, s.journal_witness).synced[-2:]
                     self.assertEqual((result.intent, result.effect), (intent, "absent"))
                     self.assertIsNone(s.decision().grade)
 
@@ -115,7 +116,7 @@ class GuardedDispatch(TestCase):
             b.now = 4
             b.expect("verify post review")
             self.assertEqual(s.decision().grade, "PASS")
-            history = replay(root, s.journal_witness).synced
+            history = [r for r in replay(root, s.journal_witness).synced if not isinstance(r, Review)]
             self.assertEqual([row.method for row in history[::2]], ["write", "zero", "extended-self-test"])
             self.assertEqual(history[-1].effect, "complete")
 
@@ -139,7 +140,7 @@ class GuardedDispatch(TestCase):
             with TemporaryDirectory() as next_root, new_journal(next_root) as successor:
                 s.recover_journal(successor, prefix, DISK, 5)
                 result = replay(next_root, s.journal_witness).synced
-                self.assertEqual((len(result), result[-1].effect), (2, "absent"))
+                self.assertEqual((result[:-1], result[-1].effect), (prefix, "absent"))
                 self.assertTrue(s.lost)
                 self.assertFalse(s.approved)
                 self.assertEqual(s.choose(5).method, "identify")

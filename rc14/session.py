@@ -9,7 +9,7 @@ from .assessment import assess_remap, evaluate, repeated_failure, RemapIncident
 from .controls import Actor, Command, ControlRequest, ControlStatus, Effect, EffectReceipt, ReopenPreview
 from .model import Action, Health, Report, SelfTestOutcome, SelfTestReceipt
 from .surface import Surface
-from .records import Intent, Resolution, Settlement, charge
+from .records import Intent, Resolution, Review, Settlement, charge
 from .scheduling import deferred
 
 MUTATIONS = frozenset(("write", "zero", "pattern", "discard", "label", "clear"))
@@ -46,6 +46,7 @@ class Session:
             raise PermissionError("guarded sessions require private evidence")
         self.binding = binding
         self.denied = None
+        self.pending_review = None
         if observation_slot is not None and (type(observation_slot) is not int
                                              or not 0 <= observation_slot < 60):
             raise ValueError("observation phase must be an integer second of the minute")
@@ -118,6 +119,29 @@ class Session:
         self.approval_revision += 1
         self.control_revision += 1
 
+        self._review("approve", health=self.inspection)
+
+    def _review(self, method, result="ok", *, span=None, health=None):
+        # Only the guarded path promises a settled decision transcript. The
+        # in-memory examples and effect-store cut point tests stay independent.
+        if (self.binding is None or self.active or self.possible or self.journal_failed
+                or self.effect_conflict or self.lost):
+            return
+        row = Review(self.session_id, self.plan.scope_digest, self.approval_revision,
+                     self.sequence, self.clock, method, result, span,
+                     health if type(health) is Health else None,
+                     self.decision(), self.choose(self.clock))
+        self._commit_review(row)
+
+    def _commit_review(self, row):
+        try:
+            self.journal_witness = self.journal.review(row)
+        except (OSError, TypeError, ValueError):
+            self.journal_failed = True
+            self.pending_review = row
+            raise
+        self.pending_review = None
+
     @property
     def evidence_scope(self):
         if not self.session_id:
@@ -155,6 +179,7 @@ class Session:
         if result.disposition == "rejected":
             self.failures.setdefault(result.reason, self.sequence)
         self.control_revision += 1
+        self._review("remap", result.disposition)
         return result
 
     def control_status(self):
@@ -235,6 +260,7 @@ class Session:
         self.control_revision += 1
         if self.actor != view.actor:
             self.actor_revision = self.control_revision
+        self._review(command.value)
         return True
 
     def _observe_actor(self, ticket, state, permitted):
@@ -361,6 +387,7 @@ class Session:
         self.reopen_preview = None
         self.stop = None
         self.control_revision += 1
+        self._review("reapprove")
 
     def gaps(self):
         return self.surface.gaps()
@@ -707,6 +734,7 @@ class Session:
         self.approved = True
         self.approval_revision += 1
         self.control_revision += 1
+        self._review("approve-return")
 
     def _resolve_record(self, receipt, intent, *, conflict=False):
         if self.journal is None:
@@ -791,6 +819,7 @@ class Session:
         self.effect_ticket = None
         self.possible = None
         self.control_revision += 1
+        self._review("resolve", receipt.effect.value)
         return True
 
     def reconcile(self, live, *, settled, absent):
@@ -821,6 +850,8 @@ class Session:
         self.journal_witness = witness
         self.journal_failed = False
         self.control_revision += 1
+        if self.pending_review is not None:
+            self._commit_review(self.pending_review)
         if self.denied is not None:
             self._record_denial()
         if self.unsynced_receipt is not None:
@@ -1040,6 +1071,16 @@ class Session:
         return complete
 
     def settle(self, ticket, report, now):
+        self._settle(ticket, report, now)
+        if self.active is None:
+            result = report.result
+            if type(result) is not str or len(result) > 64 or not result.isascii() or not result.replace("-", "").isalnum():
+                result = "unrecognised"
+            if ticket.action.method == EXTENDED_SELF_TEST and self.self_test_receipt is not None:
+                result = self.self_test_receipt.outcome.value
+            self._review(ticket.action.method, result, span=ticket.action.span, health=report.health)
+
+    def _settle(self, ticket, report, now):
         self._check_time(now)
         self._check_ticket(ticket)
         if self.unsynced_receipt is not None:

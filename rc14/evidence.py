@@ -18,7 +18,9 @@ from threading import Lock
 from typing import Optional, Tuple, Union
 import zlib
 
-from .records import Intent, Resolution, Settlement
+from .assessment import evaluate
+from .model import Action, Decision, Health
+from .records import Intent, Resolution, Review, Settlement
 
 
 EVIDENCE_NAME = "rc14-evidence.dtf"
@@ -42,7 +44,7 @@ class JournalFull(OSError):
     """The configured prototype capacity would be exceeded."""
 
 
-_Record = Union[Intent, Resolution, Settlement]
+_Record = Union[Intent, Resolution, Review, Settlement]
 
 
 @dataclass(frozen=True)
@@ -98,12 +100,42 @@ class _History:
     principal_bytes: int = 0
     sample_bytes: int = 0
     retry_bytes: int = 0
+    review: Optional[Review] = None
+
+    def _review(self, row):
+        previous = self.review or self.last
+        if (self.outstanding or self.unresolved or not _token(row.session, 80)
+                or type(row.approval) is not str or not re.fullmatch(r"[0-9a-f]{64}", row.approval)
+                or not _positive(row.revision) or type(row.ticket) is not int or row.ticket < 0
+                or type(row.clock) is not int or row.clock < 0
+                or not _token(row.method, 48) or not _token(row.result, 64)
+                or (row.span is not None and not _interval(row.span))
+                or (row.health is not None and type(row.health) is not Health)
+                or type(row.decision) is not Decision or type(row.next_action) is not Action
+                or not _token(row.next_action.method, 48)
+                or (row.next_action.span is not None and not _interval(row.next_action.span))
+                or (row.next_action.wake is not None and type(row.next_action.wake) is not int)
+                or any(type(v) is not str for v in row.decision.missing + row.decision.failures)
+                or row.decision != evaluate(row.decision.missing, row.decision.failures)):
+            raise ValueError("invalid settled review")
+        if previous and (previous.session != row.session or previous.ticket > row.ticket
+                         or previous.revision > row.revision or (previous.revision == row.revision
+                         and previous.approval != row.approval)):
+            raise ValueError("review does not follow the witnessed session")
+        if self.review and row.clock < self.review.clock:
+            raise ValueError("review time moved backwards")
+        return replace(self, review=row)
 
     def accept(self, record):
         if self.conflict:
             raise ValueError("conflicting evidence requires adjudication")
+        if type(record) is Review:
+            return self._review(record)
         if type(record) is Intent:
             _check_intent(record)
+            if self.review and (record.ticket <= self.review.ticket or record.session != self.review.session
+                                or record.revision != self.review.revision or record.approval != self.review.approval):
+                raise ValueError("intent does not follow the recorded review")
             if self.outstanding or self.unresolved:
                 raise ValueError("An earlier effect is open or unresolved")
             if self.last:
@@ -114,7 +146,7 @@ class _History:
                 if record.generation != self.last.generation and record.approval == self.last.approval:
                     raise ValueError("Changed generation needs a different approval")
             samples, retries = record.charge()
-            return replace(self, last=record, outstanding=True, resolved=False,
+            return replace(self, last=record, outstanding=True, resolved=False, review=None,
                            sample_bytes=self.sample_bytes+samples, retry_bytes=self.retry_bytes+retries)
         if type(record) not in (Settlement, Resolution):
             raise ValueError("Unknown record type")
@@ -125,7 +157,7 @@ class _History:
             if not _token(record.witness, 64):
                 raise ValueError("missing resolution evidence")
             if record.effect == "conflict" and self.resolved and record.span is None:
-                return replace(self, unresolved=True, conflict=True)
+                return replace(self, unresolved=True, conflict=True, review=None)
             if not self.unresolved or record.effect == "unknown":
                 raise ValueError("resolution requires an uncertain settlement")
         elif not self.outstanding:
@@ -158,6 +190,8 @@ class _History:
 def _body(record):
     if type(record) is Intent:
         value = {"kind": "intent", "value": asdict(record)}
+    elif type(record) is Review:
+        value = {"kind": "review", "value": asdict(record)}
     elif type(record) is Resolution:
         value = {"kind": "resolution", "value": asdict(record)}
     else:
@@ -185,6 +219,19 @@ def _record(payload):
     value = obj["value"]
     if obj["kind"] == "intent":
         return _read_intent(value)
+    if obj["kind"] == "review":
+        decision = value["decision"]
+        for name in ("missing", "failures"):
+            if type(decision[name]) is not list:
+                raise ValueError("expected claim sequence")
+            decision[name] = tuple(decision[name])
+        action = value["next_action"]
+        for source in (value, action):
+            if source["span"] is not None:
+                source["span"] = tuple(source["span"])
+        health = value["health"]
+        return Review(**dict(value, next_action=Action(**action), decision=Decision(**decision),
+                             health=None if health is None else Health(**health)))
     if obj["kind"] in ("settlement", "resolution"):
         cls = Resolution if obj["kind"] == "resolution" else Settlement
         span = None if value["span"] is None else tuple(value["span"])
@@ -284,7 +331,7 @@ class _Journal:
             frame = _frame(sequence, record)
             end = self._tail.end + len(frame)
             rotate = end - self._start + reserve > self._limit
-            if rotate and (type(record) is not Intent or self._index + 1 >= self._segments
+            if rotate and (type(record) not in (Intent, Review) or self._index + 1 >= self._segments
                            or len(frame) + reserve > self._limit):
                 raise JournalFull("Insufficient room for the effect and all settlement records")
             self._poisoned = True
@@ -335,6 +382,8 @@ class _Journal:
     def _copy(self, record):
         if type(record) is Intent:
             self.intent(record)
+        elif type(record) is Review:
+            self.review(record)
         elif type(record) is Resolution:
             self.resolution(record)
         else:
@@ -365,6 +414,11 @@ class _Journal:
             raise ValueError("Expected a typed intent")
         # Never spend the space required to explain a possible outcome.
         return self._append(record, reserve=3 * _MAX_RECORD)
+
+    def review(self, record):
+        if type(record) is not Review:
+            raise ValueError("Expected a typed review")
+        return self._append(record, reserve=0)
 
     def resolution(self, record):
         if type(record) is not Resolution:
@@ -479,7 +533,7 @@ def _scan(directory, witness, collect, copy=None):
                         return finish("checksum")
                     try:
                         record = _record(body)
-                        if offset == start and type(record) is not Intent:
+                        if offset == start and type(record) not in (Intent, Review):
                             return finish("invalid-segment")
                         history = history.accept(record)
                     except (ValueError, KeyError, TypeError, RecursionError):

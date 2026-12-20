@@ -158,3 +158,107 @@ class DirectOrder(TestCase):
                 with self.assertRaises(PermissionError):
                     order.start(ui,chosen)
                 self.assertFalse(any(image.read_bytes()))
+
+
+def launch(s):
+    return s.launch(s.choose(s.clock),s.plan.target,s.clock)
+
+
+def step(order,s):
+    t = launch(s)
+    order.submit(t,s.clock)
+    return t.action.method
+
+
+class DirectFaults(TestCase):
+    def test_multiple_previews_share_one_intake_and_one_final_verdict(self):
+        with trial() as (order, image, root, external, pages, issued, acquire):
+            ui = prepare(order, "write")
+            ui.edit(long_step="read")
+            ui.edit(long_step="verify")
+            s = run(order, ui)
+            self.assertTrue(control(s,Command.EXIT))
+            report = StringIO()
+            export_prefix(root,s.journal_witness,report,native=order.recorder)
+            body = report.getvalue().encode()
+            self.assertEqual(body.count(b"Result  PASS"),1)
+            verify_saved_report(root,BytesIO(body))
+            self.assertEqual(issued.count("non-medium"),3)
+
+    def test_same_length_native_damage_cannot_be_ignored_until_export(self):
+        with trial() as (order, image, root, external, pages, issued, acquire):
+            ui = prepare(order)
+            s = order.start(ui,ui.preview)
+            self.assertEqual(step(order,s),"baseline")
+            path = root/"sas.jsonl"
+            raw = path.read_bytes()
+            data = raw.replace(b"12000000ff00",b"12000000ff01",1)
+            self.assertNotEqual(data,raw)
+            path.write_bytes(data)
+            with self.assertRaises((ValueError, OSError)):
+                step(order,s)
+            self.assertFalse(any(image.read_bytes()))
+            self.assertIsNone(s.decision().grade)
+
+    def test_a_short_write_is_not_retried_and_can_only_verify_as_incomplete(self):
+        with trial() as (order, image, root, external, pages, issued, acquire):
+            ui = prepare(order)
+            s = order.start(ui,ui.preview)
+            for name in ("baseline","write","flush","compare"):
+                self.assertEqual(step(order,s),name)
+            original = os.pwritev
+            def short(fd, data, offset):
+                return original(fd,[memoryview(data[0])[:512]],offset)
+            with patch("os.pwritev",side_effect=short) as submit:
+                self.assertEqual(step(order,s),"zero")
+                self.assertEqual(submit.call_count,1)
+            state = replay(root,s.journal_witness).history
+            self.assertTrue(state.unresolved)
+            self.assertEqual(s.choose(3600).method,"reconcile")
+            self.assertIsNone(s.decision().grade)
+            self.assertEqual(state.principal_bytes,0)
+            report = StringIO()
+            export_prefix(root,s.journal_witness,report,native=order.recorder)
+            body = report.getvalue().encode()
+            self.assertIn(b"Outstanding effect",body)
+            self.assertIn(b"Result  No grade",body)
+            with self.assertRaises(ValueError):
+                verify_saved_report(root,BytesIO(body))
+            verify_saved_report(root,BytesIO(body),incomplete=True)
+            with self.assertRaises(ValueError):
+                verify_saved_report(root,BytesIO(body.replace(b"No grade",b"PASS")),incomplete=True)
+
+    def test_revoked_during_read_does_not_expect_a_fictional_final_page(self):
+        with trial() as (order, image, root, external, pages, issued, acquire):
+            ui = prepare(order, "read")
+            s = order.start(ui,ui.preview)
+            self.assertEqual(step(order,s),"baseline")
+            t = launch(s)
+            with order.transfer(t,lambda:False) as job:
+                job.poll(0)
+                external.live = False
+                job.poll(0)
+            self.assertTrue(s.lost)
+            self.assertIsNone(s.decision().grade)
+            report = StringIO()
+            export_prefix(root,s.journal_witness,report,native=order.recorder)
+            verify_saved_report(root,BytesIO(report.getvalue().encode()),incomplete=True)
+            self.assertEqual(issued.count("non-medium"),2)
+
+    def test_barrier_failure_and_uncertain_station_never_grant_credit(self):
+        with trial() as (order, image, root, external, pages, issued, acquire):
+            ui = prepare(order)
+            s = order.start(ui,ui.preview)
+            for name in ("baseline","write"):
+                self.assertEqual(step(order,s),name)
+            real_sync = os.fsync
+            def fault(fd):
+                if os.path.samestat(os.fstat(fd), image.stat()):
+                    raise OSError("lost flush")
+                real_sync(fd)
+            with patch("os.fsync",side_effect=fault):
+                self.assertEqual(step(order,s),"flush")
+            self.assertIsNone(s.decision().grade)
+            self.assertEqual(s.choose(1).method,"probe")
+            self.assertEqual(step(order,s),"probe")
+            self.assertEqual(s.surface.coverage.count("persisted"),0)

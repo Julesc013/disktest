@@ -311,3 +311,49 @@ class NativeStoreLoss(TestCase):
                     text = StringIO()
                     export_prefix(root,s.journal_witness,text,native=order.recorder)
                     verify_saved_report(root,BytesIO(text.getvalue().encode()),incomplete=True)
+
+
+class LaterHistory(TestCase):
+    def test_before_the_next_command_and_at_post_require_the_same_terminal_log(self):
+        for after in (1,2):
+            for change in ("empty","media","foreign","hours","unchanged"):
+                class Changed(Station):
+                    altered = False
+
+                    def submit(self, raw, header):
+                        if (raw[0] == 0x4d and not self.running and not self.altered
+                                and len(self.commands) == after):
+                            self.altered = True
+                            if change == "empty":
+                                self.history.clear()
+                            elif change == "media":
+                                self.history[-1] = entry(7,code=1,address=7,sense=(3,17,0))
+                            elif change == "foreign":
+                                self.history.insert(0,entry(0,code=2,hours=41))
+                            elif change == "hours":
+                                self.history[-1] = entry(0,code=1,hours=2)
+                        return super().submit(raw,header)
+
+                station = Changed()
+                with self.subTest(after=after,change=change), trial(firmware=station) as (order,image,root,*_):
+                    s = start(order,station)
+                    for _ in range(18):
+                        if s.lost or s.possible or s.choose(s.clock).method == "review":
+                            break
+                        t = launch(s)
+                        poll = order.submit(t,s.clock)
+                        if poll:
+                            poll(s.clock+1)
+                            poll(s.clock+2)
+                    self.assertTrue(station.altered)
+                    valid = change == "unchanged"
+                    self.assertEqual(s.decision().grade,"PASS" if valid else None)
+                    self.assertEqual(len(station.commands),2 if valid else after)
+                    if valid:
+                        self.assertTrue(control(s,Command.EXIT))
+                    else:
+                        self.assertTrue(s.lost)
+                        self.assertFalse(s.active)
+                    report = StringIO()
+                    export_prefix(root,s.journal_witness,report,native=order.recorder)
+                    verify_saved_report(root,BytesIO(report.getvalue().encode()),incomplete=not valid)

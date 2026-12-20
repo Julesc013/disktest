@@ -221,7 +221,7 @@ def review_command(s):
         return "details"
 
 
-def run(ui, file, interactive, provider):
+def run(ui, file, interactive, provider, *, recorder=None):
     display = Display(sys.stdout)
     s = worker = None
 
@@ -238,8 +238,8 @@ def run(ui, file, interactive, provider):
         return provider.dispatch(worker, ticket, now)
 
     def suspend(session):
-        if provider.recorder:
-            provider.recorder.check()
+        if recorder is not None:
+            recorder.check()
         if session.lost:
             # No real bus exists here to rediscover a missing drive.
             return True
@@ -355,7 +355,7 @@ def exercise(scripted, report_to=None, *, fixture="hdd", short_test=False, tail_
                         ui.edit(long_step=answer)
                     except PermissionError as exc:
                         say("Change refused  " + str(exc))
-        run(ui, file, not scripted, trial)
+        run(ui, file, not scripted, trial, recorder=trial.recorder)
         s = ui.session
         state = replay(records, s.journal_witness, collect=False)
         if not state.verified or state.problem or state.history.review.decision != s.decision():

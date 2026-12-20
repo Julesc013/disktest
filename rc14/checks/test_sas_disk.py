@@ -119,3 +119,37 @@ class SasDisk(TestCase):
                 b.expect("verify")
                 acquired(5 if fault == "earlier" else 7, "input-6" if fault == "same" else "post")
                 self.assertEqual(s.decision().grade, "PASS" if fault == "fresh" else None)
+
+    def test_damage_to_one_page_never_erases_a_change_on_another(self):
+        for damage in ("frozen", "short"):
+            for count in (2, 8):
+                with self.subTest(damage=damage, count=count):
+                    b = Bench()
+                    b.admit()
+                    s = b.session
+                    ch = Channel(s, self.route)
+                    take(b, ch, pages((2, 3, 4)))
+                    b.expect("write flush compare zero flush verify")
+                    raw = pages((count, 3, 4))
+                    bad = raw[-1][:-1] if damage == "short" else pages((2, 3, 2**32-1))[-1]
+                    first = take(b, ch, raw[:-1] + (bad,))
+                    self.assertNotEqual(first.result, "ok")
+                    b.expect("wait")
+                    take(b, ch, pages((2, 3, 4)))
+                    self.assertEqual(s.decision().grade, None if count == 8 else "PASS")
+
+    def test_delayed_quiescence_gets_a_new_capture_on_every_poll(self):
+        from . import sas_trial
+        original = sas_trial._diagnostic
+        seen = []
+        def delayed(s, ticket, now, index):
+            sample = original(s, ticket, now, index)
+            seen.append(sample.capture.raw_id)
+            if len(seen) > 4:
+                self.fail("reused captured completion never settled")
+            return replace(sample, quiescent=False) if len(seen) == 3 else sample
+        with patch.object(sas_trial, "_diagnostic", delayed), redirect_stdout(StringIO()), \
+                patch("rc14.execution.monotonic", side_effect=range(1000)):
+            self.assertEqual(rehearse.exercise("smart"), 0)
+        self.assertEqual(len(seen), 4)
+        self.assertEqual(len(set(seen)), len(seen))

@@ -21,10 +21,13 @@ def bounds(span):
 class ObservableActor:
     """An independent actor supplies only scripted receipts and logs launches."""
 
-    def __init__(self):
+    def __init__(self, prepare=None):
         self.bench = Bench()
         self.bench.admit()
-        self.bench.expect("baseline write flush compare")
+        if prepare is None:
+            self.bench.expect("baseline write flush compare")
+        else:
+            prepare(self.bench)
         self.session = self.bench.session
         self.principal = None
         self.now = 0
@@ -186,13 +189,14 @@ class ObservableActor:
         observed = []
         for event in stimuli:
             offset = len(self.launches)
-            tickets = self.session.sequence
+            owner = self.session
+            tickets = owner.sequence
             result = self.run(event)
-            if len(self.launches) - offset != self.session.sequence - tickets:
+            if len(self.launches) - offset != owner.sequence - tickets:
                 raise AssertionError("a worker launched outside the actor recorder")
             effects = []
             for action in self.launches[offset:]:
-                if action.method in {"identify", "baseline"}:
+                if action.method in {"identify", "baseline", "verify", "post"}:
                     continue
                 operation = {"flush": "barrier"}.get(action.method, action.method)
                 effects.append(operation + "-" + bounds(action.span) if action.span else operation)

@@ -234,6 +234,35 @@ class _Journal:
             self._poisoned = False
             return self._tail
 
+    def restore_prefix(self, records, witness):
+        """Rebuild a verified prefix in a new store for the still-live owner."""
+        empty = PrefixWitness(0, 0, hashlib.sha256().hexdigest())
+        expected = empty if witness is None else witness
+        if (self._poisoned or self._tail != empty or type(records) is not tuple
+                or type(expected) is not PrefixWitness or len(records) != expected.sequence
+                or not 0 <= expected.end <= self._limit):
+            raise ValueError("need a new store and the exact prior synced prefix")
+        self._check(0)
+        history, checksum, end = _History(), hashlib.sha256(), 0
+        for sequence, record in enumerate(records, 1):
+            history = history.accept(record)
+            frame = _frame(sequence, record)
+            checksum.update(frame)
+            end += len(frame)
+            if end > expected.end:
+                raise ValueError("prefix exceeds the last synced extent")
+        if PrefixWitness(len(records), end, checksum.hexdigest()) != expected:
+            raise ValueError("prefix differs from its independent witness")
+        for record in records:
+            if type(record) is Intent:
+                self.intent(record)
+            else:
+                self.settlement(record)
+        if self._tail != expected:
+            self._poisoned = True
+            raise JournalUncertain("restored prefix changed during copying")
+        return self._tail
+
     def intent(self, record):
         if type(record) is not Intent:
             raise ValueError("Expected a typed intent")

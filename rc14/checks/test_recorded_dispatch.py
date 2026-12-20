@@ -68,3 +68,61 @@ class RecordedDispatch(unittest.TestCase):
                 self.assertEqual(intent.span, extent)
                 self.assertEqual(settled.span, extent)
                 self.assertEqual(intent.approval, s.plan.scope_digest)
+
+    def test_recover_store_in_same_session_and_settle_without_second_write(self):
+        with TemporaryDirectory() as old, TemporaryDirectory() as new:
+            with new_journal(Path(old)) as first, new_journal(Path(new)) as replacement:
+                b = self.fixture(first)
+                s = b.session
+                ticket = s.launch(s.choose(0), b.target, 0)
+                receipt = b.perform(ticket.action)
+                with patch("rc14.evidence.os.fsync", side_effect=OSError("injected settlement sync error")):
+                    with self.assertRaises(JournalUncertain):
+                        s.settle(ticket, receipt, 0)
+                old_records = replay(Path(old), s.journal_witness)
+                self.assertEqual(len(old_records.observed), 2)
+                self.assertEqual(len(old_records.synced), 1)
+                s.recover_journal(replacement, old_records.synced, b.target, 25)
+                self.assertIsNone(s.active)
+                self.assertNotIn("durable evidence", s.decision().missing)
+                self.assertEqual(len(b.spans("write")), 1)
+                self.assertEqual(s.choose(25).method, "flush")
+                records = replay(Path(new), s.journal_witness).synced
+                self.assertEqual(len(records), 2)
+                self.assertEqual(records[1].intent, records[0])
+
+    def test_recover_refuses_unverified_prefix_and_a_replacement_target(self):
+        from dataclasses import replace
+        with TemporaryDirectory() as old, TemporaryDirectory() as new:
+            with new_journal(Path(old)) as first, new_journal(Path(new)) as replacement:
+                b = self.fixture(first)
+                s = b.session
+                ticket = s.launch(s.choose(0), b.target, 0)
+                with patch("rc14.evidence.os.fsync", side_effect=OSError("injected settlement sync error")):
+                    with self.assertRaises(JournalUncertain):
+                        s.settle(ticket, b.perform(ticket.action), 0)
+                values = replay(Path(old), s.journal_witness)
+                for prefix, target in ((values.observed, b.target),
+                                       ((replace(values.synced[0], approval="b"*64),), b.target),
+                                       (values.synced, replace(b.target, identity="different"))):
+                    with self.assertRaises((ValueError, PermissionError)):
+                        s.recover_journal(replacement, prefix, target, 10)
+                    self.assertIs(s.active, ticket)
+                    self.assertIn("durable evidence", s.decision().missing)
+                    self.assertEqual(len(b.spans("write")), 1)
+                self.assertFalse(replay(Path(new)).observed)
+
+    def test_recover_an_empty_prefix_after_failed_intent(self):
+        with TemporaryDirectory() as old, TemporaryDirectory() as new:
+            with new_journal(Path(old)) as first, new_journal(Path(new)) as replacement:
+                b = self.fixture(first)
+                s = b.session
+                with patch("rc14.evidence.os.fsync", side_effect=OSError("injected intent sync error")):
+                    with self.assertRaises(JournalUncertain):
+                        s.launch(s.choose(0), b.target, 0)
+                s.recover_journal(replacement, (), b.target, 15)
+                self.assertEqual(s.choose(15).method, "write")
+                b.now = 15
+                b.expect("write flush compare zero flush verify post review")
+                self.assertEqual(len(b.spans("write")), 1)
+                self.assertEqual(s.decision().grade, "PASS")

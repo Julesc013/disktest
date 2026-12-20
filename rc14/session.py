@@ -10,7 +10,7 @@ from .surface import Surface
 from .records import Intent, Settlement
 
 MUTATIONS = frozenset(("write", "zero", "pattern", "discard", "label", "clear"))
-CONTROLS = frozenset(("approve", "wait", "review", "settle", "reconcile", "paused", "closed"))
+CONTROLS = frozenset(("approve", "wait", "review", "settle", "reconcile", "paused", "closed", "refresh-identity-and-use"))
 EXTENDED_SELF_TEST = "extended-self-test"
 HEALTH = frozenset(("baseline", "health", "wear", "post", "monitor"))
 
@@ -47,6 +47,7 @@ class Session:
         self.journal_intent = None
         self.journal_witness = None
         self.journal_failed = False
+        self.unsynced_receipt = None
         self.surface = Surface(plan)
         self.approved = False
         self.lost = False
@@ -192,8 +193,17 @@ class Session:
         return self._observe_actor(ticket, Actor.UNCERTAIN,
                                    (Actor.RUNNING, Actor.RESUME_REQUESTED, Actor.PAUSE_REQUESTED))
 
-    def preview_reopen(self, plan=None):
-        if not self.reopening or self.lost or self.active or self.possible:
+    def _preview_expired(self, now):
+        preview = self.reopen_preview
+        return preview is not None and preview.expires_at is not None and now >= preview.expires_at
+
+    def preview_reopen(self, plan=None, *, now=None, expires_at=None):
+        now = self.clock if now is None else now
+        self._check_time(now)
+        if expires_at is not None and (type(expires_at) is not int or expires_at <= now):
+            raise ValueError("approval expiry must follow the observation")
+        if (not self.reopening or self.lost or self.active or self.possible
+                or self._preview_expired(now)):
             raise PermissionError("need a settled review")
         plan = self.plan if plan is None else plan
         if (type(plan) is not type(self.plan) or plan.transfer
@@ -201,13 +211,35 @@ class Session:
                 or plan.order.number != self.plan.order.number):
             raise PermissionError("reopening must keep the same eligible target and order")
         self.control_revision += 1
-        self.reopen_preview = ReopenPreview(plan, self.control_revision, self.reopen_method)
+        self.clock = now
+        self.reopen_preview = ReopenPreview(plan, self.control_revision, self.reopen_method, expires_at)
         return self.reopen_preview
 
-    def approve_reopen(self, preview):
+    def refresh_reopen(self, live, now, *, expires_at=None):
+        self._check_time(now)
+        if not self.reopening or not self._preview_expired(now):
+            raise PermissionError("need an expired preview for renewal")
+        if not self.plan.target.matches(live):
+            self._lose(now)
+            raise PermissionError("target or use changed before renewal")
+        plan = self.reopen_preview.plan
+        self.reopen_preview = None
+        return self.preview_reopen(plan, now=now, expires_at=expires_at)
+
+    def approve_reopen(self, preview, *, now=None, live=None):
         if (preview is None or preview is not self.reopen_preview or not self.reopening
                 or preview.revision != self.control_revision or self.lost or self.active or self.possible):
             raise PermissionError("need the current reviewed change")
+        if preview.expires_at is not None and (now is None or live is None):
+            raise PermissionError("dated approval needs a current binding and observation time")
+        now = self.clock if now is None else now
+        self._check_time(now)
+        if live is not None and not preview.plan.target.matches(live):
+            self._lose(now)
+            raise PermissionError("target or use changed before approval")
+        if self._preview_expired(now):
+            raise PermissionError("refresh expired approval before issuing effects")
+        self.clock = now
         if preview.plan.scope_digest != self.plan.scope_digest:
             remaining_write = self.surface.write_budget
             remaining_retry = self.surface.retry_budget
@@ -436,6 +468,8 @@ class Session:
         if self.active:
             return Action("settle", "await owned worker")
         if self.reopening:
+            if self._preview_expired(now):
+                return Action("refresh-identity-and-use", "renew the expired approval")
             return Action("approve", "review the changed scope")
         if self.panel_open and self.stop is None:
             return Action("paused", "await operator control")
@@ -489,6 +523,8 @@ class Session:
         self.possible = ticket.action.span or self.surface.whole
 
     def _lose(self, now, ticket=None):
+        self.reopening = False
+        self.reopen_preview = None
         self.approved = False
         self.lost = True
         self.returned = None
@@ -581,6 +617,23 @@ class Session:
             raise PermissionError("effect, worker or binding remains uncertain")
         self.resolve_effect(EffectReceipt(self.effect_ticket, live, settled, Effect.ABSENT,
                                           "offline absence observation"))
+
+    def recover_journal(self, replacement, records, live, now):
+        """Continue an existing approval after reproducing its synced history."""
+        self._check_time(now)
+        if (self.journal is None or replacement is self.journal or not self.journal_failed
+                or not self.approved or self.lost or self.closed or not self.plan.target.matches(live)
+                or (self.active is not None and self.unsynced_receipt is None)):
+            raise PermissionError("journal recovery requires the original live session and target")
+        witness = replacement.restore_prefix(records, self.journal_witness)
+        self.journal = replacement
+        self.journal_witness = witness
+        self.journal_failed = False
+        self.control_revision += 1
+        if self.unsynced_receipt is not None:
+            ticket, report, observed_at = self.unsynced_receipt
+            self.settle(ticket, report, observed_at)
+        self.clock = now
 
     def _record_intent(self, ticket):
         if self.journal is None or ticket.action.method not in MUTATIONS:
@@ -745,6 +798,10 @@ class Session:
     def settle(self, ticket, report, now):
         self._check_time(now)
         self._check_ticket(ticket)
+        if self.unsynced_receipt is not None:
+            retained, original, observed_at = self.unsynced_receipt
+            if self.journal_failed or ticket is not retained or report is not original or now != observed_at:
+                raise PermissionError("recover the store before settling the retained receipt")
         action = ticket.action
         method = action.method
         self.clock = now
@@ -757,7 +814,12 @@ class Session:
                     or type(receipt.outcome) is not SelfTestOutcome):
                 # No native completion or other evidence of firmware quiescence.
                 return
-        self._record_settlement(ticket, report)
+        try:
+            self._record_settlement(ticket, report)
+        except (OSError, ValueError):
+            self.unsynced_receipt = (ticket, report, now)
+            raise
+        self.unsynced_receipt = None
         self.active = None
         self.actor = Actor.IDLE
         self.control_revision += 1

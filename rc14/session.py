@@ -406,6 +406,8 @@ class Session:
             # A historical deallocation cannot be replayed or credited to
             # the replacement binding. Permit observation and exit only.
             return self.surface.restart(plan)
+        if self.discard_completed and (not plan.order.discard or "discard" not in self.proofs):
+            raise PermissionError("a completed discard cannot be removed or repeated")
         same_layout = plan.received_layout == current.received_layout or (
             current.received_layout is LayoutState.LABELLED and current.surface == "zero"
             and plan.received_layout is LayoutState.BLANK and "verify" in self.proofs
@@ -655,6 +657,9 @@ class Session:
         if (self.plan.requires_self_test and self.self_test_receipt is None
                 and EXTENDED_SELF_TEST not in self.skipped):
             yield Action(EXTENDED_SELF_TEST, "ordered firmware diagnostic")
+            return
+        if self.discard_completed and "discard" not in done:
+            yield from self._closing(manual=True)
             return
         if ("discard" in self.plan.procedure.required and "discard" not in done and "wear" in done
                 and (not self.plan.requires_self_test or EXTENDED_SELF_TEST in done)
@@ -1196,6 +1201,8 @@ class Session:
             action = replace(action, span=(start, start + limit))
         retry = action.method in ("zero", "pattern") and action.span[0] in self.surface.deferred
         ticket = Ticket(self.sequence + 1, action, retry)
+        if action.method == "discard" and self.discard_completed:
+            raise PermissionError("discard has already completed")
         self._record_intent(ticket)
         self._account(ticket)
         self._check_dispatch(ticket, now)

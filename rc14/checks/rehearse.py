@@ -1,6 +1,6 @@
 """Interact with one fictional order. Effects are limited to a new temporary file."""
 import argparse
-from contextlib import ExitStack
+from contextlib import ExitStack, redirect_stdout
 from dataclasses import replace
 import os
 from pathlib import Path
@@ -30,6 +30,35 @@ from rc14.checks.bench import GOOD, ORDER
 from rc14.checks.test_decisions import profile
 from rc14.checks.test_guarded_dispatch import scope
 from rc14.checks.test_file_workloads import STEPS, report
+
+
+class ScriptedOutput:
+    """No buffered bytes left for interpreter shutdown after a pipe closes."""
+    def __init__(self, stream):
+        self.fd = stream.fileno()
+        self.encoding = stream.encoding or "utf-8"
+        self.lost = False
+
+    def isatty(self):
+        return False
+
+    def write(self, text):
+        if self.lost:
+            return len(text)
+        remaining = memoryview(text.encode(self.encoding, "replace"))
+        while remaining:
+            try:
+                sent = os.write(self.fd, remaining)
+            except BrokenPipeError:
+                self.lost = True
+                break
+            if sent <= 0:
+                raise OSError("scripted output stopped making progress")
+            remaining = remaining[sent:]
+        return len(text)
+
+    def flush(self):
+        pass
 
 
 def ask_order(prefix):
@@ -188,7 +217,11 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--scripted", choices=STEPS, help="Use a complete fictional order with the selected workload")
     try:
-        sys.exit(exercise(parser.parse_args().scripted))
+        choice = parser.parse_args().scripted
+        if choice:
+            with redirect_stdout(ScriptedOutput(sys.stdout)):
+                sys.exit(exercise(choice))
+        sys.exit(exercise(None))
     except (OSError, ValueError, RuntimeError, EOFError, KeyboardInterrupt) as exc:
         print("Rehearsal stopped  %s" % exc, file=sys.stderr)
         sys.exit(3)

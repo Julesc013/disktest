@@ -50,7 +50,18 @@ class _Guard:
         self.root, self.folder, self.observe = root, folder, observe
         self.opened, self.scope, self.locks = opened, scope, locks
         self.closed = False
+        self.folder_id = _identity(os.fstat(folder))
         self.owner = os.getpid()
+
+    def check_return(self, successor, target):
+        if (type(successor) is not _Guard or not self.closed or successor is self
+                or self.owner != successor.owner or self.folder_id != successor.folder_id
+                or successor.opened.handle is self.opened.handle
+                or successor.opened.namespace != self.opened.namespace
+                or successor.scope[1] != self.scope[1]
+                or not self.opened.target.matches(target, returning=True)):
+            raise PermissionError("return requires a new lease for the same namespace and backing")
+        successor.check(target)
 
     def check(self, target):
         if self.closed or os.getpid() != self.owner:

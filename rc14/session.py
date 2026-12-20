@@ -67,6 +67,7 @@ class Session:
         self.approved = False
         self.lost = False
         self.returned = None
+        self.return_binding = None
         self.actor_settled = False
         self.probe = None
         self.possible = None
@@ -698,6 +699,7 @@ class Session:
         self.approved = False
         self.lost = True
         self.returned = None
+        self.return_binding = None
         self.actor_settled = False
         self.return_preview = None
         self.proofs.clear()
@@ -712,17 +714,25 @@ class Session:
         self.control_revision += 1
         self._defer(Action("identify", "binding lost"), now)
 
-    def observe_return(self, live, *, actor_settled):
+    def observe_return(self, live, *, actor_settled, binding=None):
         if not self.returned or not self.returned.matches(live) or actor_settled is not True:
             raise PermissionError("return requires the observed binding and a settled actor")
+        if self.binding is not None:
+            self.binding.check_return(binding, live)
+            self.return_binding = binding
         self.actor_settled = True
         self.control_revision += 1
+
+    def _check_return(self, live):
+        if self.binding is not None:
+            self.binding.check_return(self.return_binding, live)
 
     def preview_return(self, plan):
         if (not self.lost or not self.actor_settled or self.active or self.possible
                 or type(plan) is not type(self.plan) or plan.transfer or not self.returned.matches(plan.target)
                 or plan.order != self.plan.order):
             raise PermissionError("return requires proven identity, reconciled effects and a current plan")
+        self._check_return(plan.target)
         self.control_revision += 1
         self._revised_work(plan, returning=True)
         self.return_preview = ReopenPreview(plan, self.control_revision, None)
@@ -732,7 +742,11 @@ class Session:
         if (preview is None or preview is not self.return_preview or preview.revision != self.control_revision
                 or not self.lost or self.active or self.possible or not self.returned.matches(live)):
             raise PermissionError("return requires the latest preview and observed binding")
+        self.return_preview = None
+        self._check_return(live)
         self.surface = self._revised_work(preview.plan, returning=True)
+        if self.binding is not None:
+            self.binding = self.return_binding
         self.plan = preview.plan
         self.baseline = None
         self.unavailable.clear()
@@ -740,6 +754,7 @@ class Session:
         self.probe = None
         self.lost = False
         self.returned = None
+        self.return_binding = None
         self.actor_settled = False
         self.return_preview = None
         self.approved = True
@@ -802,6 +817,8 @@ class Session:
         if receipt.effect is Effect.UNKNOWN:
             return False
         ticket = self.effect_ticket
+        if self.lost:
+            self._check_return(receipt.target)
         self._resolve_record(receipt, self.journal_intent)
         self.last_resolution = receipt, self.journal_intent
         self.journal_intent = None
@@ -844,7 +861,7 @@ class Session:
         self.resolve_effect(EffectReceipt(self.effect_ticket, live, settled, Effect.ABSENT,
                                           "offline absence observation"))
 
-    def recover_journal(self, replacement, records, live, now):
+    def recover_journal(self, replacement, records, live, now, *, source=None):
         """Continue an existing approval after reproducing its synced history."""
         self._check_time(now)
         # A returned attachment can finish recording its witnessed outcome.
@@ -860,7 +877,17 @@ class Session:
                 or self.closed or bound is None or not bound.matches(live)
                 or (self.active is not None and self.unsynced_receipt is None)):
             raise PermissionError("journal recovery requires the original live session and target")
-        witness = replacement.restore_prefix(records, self.journal_witness)
+        if self.binding is not None and self.denied is None:
+            if self.lost:
+                self._check_return(live)
+            else:
+                self.binding.check(live)
+        if source is not None:
+            if records is not None:
+                raise ValueError("choose one source for the acknowledged prefix")
+            witness = replacement.restore_from(source, self.journal_witness)
+        else:
+            witness = replacement.restore_prefix(records, self.journal_witness)
         self.journal = replacement
         self.journal_witness = witness
         self.journal_failed = False
@@ -1119,6 +1146,13 @@ class Session:
         action = ticket.action
         method = action.method
         self.clock = now
+        # A matching provider label is insufficient if the opened scope
+        # changed while the request was outstanding.
+        if self.binding is not None and method != "identify":
+            try:
+                self.binding.check(self.plan.target)
+            except (OSError, ValueError):
+                report = Report(None, "lost")
         receipt = None
         if (method == EXTENDED_SELF_TEST and self.plan.target.matches(report.target)
                 and report.result != "lost"):

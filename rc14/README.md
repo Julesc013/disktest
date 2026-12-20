@@ -46,6 +46,8 @@ python3 -IB rc14/checks/measure_orders.py
 
 The short diagnostic is separate from Extended SMART. The last-block challenge requires a second funded block. The ordinary HDD trial has an allowance of one, so a request for both ends stops at admission. The concurrency test runs two start orders at widths of 1, 8, 12 and 16. The mixed batch deliberately refuses one order in every eight. The second batch requires every session to reach approval together. See the [operation review](../docs/0.9.0/rc14/ENGINE.md#what-happened-to-the-fourteen-inherited-operations) for scope and exclusions.
 
+Run `python3 -IB rc14/checks/measure_terminals.py` on Linux for a separate interactive check. At 8, 12 and 16 foreground terminals in both launch orders, half pause with Ctrl+C while the others finish. The test resizes the paused terminals, resumes half of them and ends the rest. It checks the order number, session ID, approval, final health, report checksum, outcome, exit status and cleanup. Each terminal uses a new temporary file. This exercise cannot establish hardware throughput.
+
 ## Keep and verify an offline record
 
 Run as an ordinary user in a Linux checkout. Choose a new private directory for each journal. The report in this example is a separate text file.

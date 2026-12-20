@@ -442,6 +442,15 @@ class _Journal:
         if (not self._reserved or len(self._future) != self._segments - self._index - 1
                 or self._snapshot(os.fstat(self._file_fd)) != self._stamp):
             raise PermissionError("no complete private reservation")
+        with os.scandir(self._dir_fd) as entries:
+            expected = {_name(index) for index in range(self._index + 1)}
+            for entry in entries:
+                if (entry.name == EVIDENCE_NAME or entry.name.startswith(EVIDENCE_NAME+".")):
+                    if entry.name not in expected:
+                        raise PermissionError("unexpected journal segment name")
+                    expected.remove(entry.name)
+            if expected:
+                raise PermissionError("missing journal segment")
         for index in self._future:
             self._reserved_file(index)
         for index, saved in self._sealed.items():
@@ -579,8 +588,14 @@ class _Journal:
         with self._lock:
             if self._poisoned:
                 raise JournalUncertain("Test journal is unavailable after a storage failure or close")
-            if self._reserved and type(record) is Intent:
-                self._check_allocations()
+            if self._reserved:
+                # A damaged active prefix cannot be blessed by a new stamp.
+                # A lost future reservation still permits settlement here.
+                if self._snapshot(os.fstat(self._file_fd)) != self._stamp:
+                    self._poisoned = True
+                    raise JournalUncertain("active evidence changed before append")
+                if type(record) is Intent:
+                    self._check_allocations()
             next_history = self._history.accept(record)
             if type(record) is Settlement:
                 self._check_intent_tail(record.intent)

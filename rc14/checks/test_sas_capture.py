@@ -231,3 +231,49 @@ class Acquisition(TestCase):
                     with self.assertRaises(PermissionError):
                         read_inspection(lease, timeout_ms=100)
                     self.assertEqual(len(history), count)
+
+    def test_changed_port_or_failed_counter_has_a_witnessed_ungraded_report(self):
+        from contextlib import redirect_stdout
+        from io import StringIO
+        from . import rehearse, sas_trial
+        original = sas_trial._replies
+        for case in ("clean", "port", "failed-counter", "short-identity", "mid-port"):
+            with self.subTest(case=case):
+                batches = []
+                def transport(drive, count):
+                    batches.append(count)
+                    if len(batches) > 4:
+                        self.fail("unbounded acquisition after an unresolved fault")
+                    read = original(drive, count)
+                    requests = []
+                    def reply_for(name):
+                        requests.append(name)
+                        r = read(name)
+                        if len(batches) == 3:
+                            if name == "identity" and (case == "port" or
+                                    (case == "mid-port" and requests.count(name) == 2)):
+                                return replace(r, payload=r.payload[:-1]+b"\x03")
+                            if case == "short-identity" and name == "inquiry":
+                                return replace(r, resid=r.resid+1)
+                            if case == "failed-counter" and name == "read-errors":
+                                return replace(r, status=2, sense=b"\x70\x00\x03", sb_len_wr=3,
+                                               payload=r.payload[:-1]+b"\x01")
+                        return r
+                    return reply_for
+                report = StringIO()
+                with patch.object(sas_trial, "_replies", side_effect=transport), redirect_stdout(StringIO()):
+                    code = rehearse.exercise("auto", report_to=report)
+                text = report.getvalue()
+                self.assertIn("Report SHA-256  ", text)
+                if case == "clean":
+                    self.assertEqual(code, 0)
+                    self.assertIn("Result  PASS", text)
+                else:
+                    self.assertEqual(code, 3)
+                    self.assertIn("Result  No grade", text)
+                    self.assertNotIn("Result  PASS", text)
+                    if case == "failed-counter":
+                        self.assertIn("uncertain-health", text)
+                    else:
+                        self.assertIn("custody", text)
+                        self.assertEqual(len(batches), 3)

@@ -77,3 +77,28 @@ class Rehearsal(TestCase):
         finally:
             os.close(write)
         self.assertEqual((result.returncode, result.stderr), (0, b""))
+
+    def test_a_live_reader_that_stops_draining_never_holds_the_session(self):
+        for report in (False, True):
+            with self.subTest(report=report), TemporaryDirectory() as folder:
+                read, write = os.pipe()
+                try:
+                    os.set_blocking(write, False)
+                    try:
+                        while True:
+                            os.write(write, bytes(4096))
+                    except BlockingIOError:
+                        pass
+                    os.set_blocking(write, True)
+                    args = [sys.executable, "-IB", str(SCRIPT), "--scripted", "verify"]
+                    if report:
+                        args.append("--report")
+                    result = subprocess.run(args, stdout=write, stderr=subprocess.PIPE, timeout=4,
+                                            env=dict(os.environ, TMPDIR=folder))
+                    self.assertEqual(os.get_blocking(write), True)
+                    self.assertEqual(result.returncode, 3 if report else 0)
+                    self.assertIn(b"incomplete" if report else b"degraded", result.stderr.lower())
+                    self.assertNotIn(b"FAIL", result.stderr)
+                finally:
+                    os.close(read)
+                    os.close(write)

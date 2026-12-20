@@ -7,7 +7,6 @@ import os
 from pathlib import Path
 import secrets
 import select
-import signal
 import stat
 import sys
 from tempfile import TemporaryDirectory
@@ -20,7 +19,8 @@ if not __package__:
 
 from rc14.binding import guard
 from rc14.console import Display, panel, screen_lines, terminal_width
-from rc14.controls import Command, ControlRequest
+from rc14.controls import Command
+from rc14.execution import control, run_session
 from rc14.disposable import disposable_file
 from rc14.file_provider import FileWorker
 from rc14.supervision import supervised_read, supervised_write
@@ -150,10 +150,6 @@ def ask_order(prefix):
         termios.tcsetattr(fd, termios.TCSADRAIN, old)
 
 
-def control(s, command, method=None):
-    return s.control(ControlRequest(s.control_revision, s.active.sequence if s.active else None, command, method))
-
-
 def retry(s, command):
     request = command.split()
     method = request[1] if len(request) == 2 else None
@@ -181,76 +177,39 @@ def retry(s, command):
 
 def run(ui, file, interactive, trial=None):
     display = Display(sys.stdout)
-    interrupted = False
-    def request(signum, frame):
-        nonlocal interrupted
-        interrupted = True
-    old = signal.signal(signal.SIGINT, request)
-    start = monotonic() - (ui.session.clock if ui.session is not None else 0)
-    try:
+    s = worker = None
+
+    def begin():
+        nonlocal s, worker
         if ui.session is None:
             ui.start(ui.preview)
         s = ui.session
         worker = FileWorker(s, file)
         if trial is not None:
             trial.attach(s, file)
-        while True:
-            now = max(s.clock, int(monotonic()-start))
-            action = s.choose(now)
-            if action.method == "review":
-                display.finish()
-                return
-            if interactive:
-                # Provide time to practise a foreground interrupt between
-                # indivisible units. No artificial delay in scripted runs.
-                display.repaint(s, now)
-                sleep(0.18)
-                display.finish()
-            if interrupted:
-                interrupted = False
-                if not interactive:
-                    control(s, Command.END)
-                    continue
-                control(s, Command.INTERRUPT)
-                show_panel(s, now)
-                while True:
-                    response = ask("Resume, details, finish, end or eligible skip  ").strip().lower()
-                    if response == "skip" and control(s, Command.SKIP, s.skippable()):
-                        interrupted = False
-                        break
-                    if response in ("resume", "finish", "end"):
-                        control(s, Command(response))
-                        interrupted = False
-                        break
-                    show_panel(s, now)
-                continue
-            if action.method == "wait":
-                if action.wake is None:
-                    raise RuntimeError(action.reason)
-                sleep(min(1, max(0, action.wake-now)))
-                continue
-            if action.method in ("approve", "reconcile", "paused", "settle", "closed"):
-                raise RuntimeError(action.reason)
-            limit = None
-            if trial is None and action.method == s.plan.surface:
-                limit = min(4, action.span[1]-action.span[0])
-            ticket = s.launch(action, s.plan.target, now, limit=limit)
-            if action.method in ("read", "write", "zero", "pattern"):
-                launch = supervised_read if action.method == "read" else supervised_write
-                with launch(s, ticket, file) as job:
-                    while not (job.settled or job.uncertain):
-                        job.poll(max(s.clock, int(monotonic()-start)), timeout=0.05)
-                    if job.uncertain:
-                        raise RuntimeError("the disposable helper could not establish complete custody")
-                continue
-            if trial is not None:
-                trial.dispatch(worker, ticket, now)
-                continue
-            response = report(s, worker, ticket)
-            s.settle(ticket, response, now)
+        return s
+
+    def submit(ticket, now):
+        if trial is not None:
+            trial.dispatch(worker, ticket, now)
+        else:
+            s.settle(ticket, report(s, worker, ticket), now)
+
+    def transfer(ticket, cancelled):
+        launch = supervised_read if ticket.action.method == "read" else supervised_write
+        return launch(s, ticket, file, cancelled=cancelled)
+
+    def repaint(session, now):
+        display.repaint(session, now)
+        # Provide time to practise an interrupt between indivisible units.
+        sleep(0.18)
+        display.finish()
+
+    try:
+        run_session(begin, submit=submit, transfer=transfer, show=show_panel, prompt=ask,
+                    repaint=repaint, interactive=interactive, window=4 if trial is None else None)
     finally:
         display.finish()
-        signal.signal(signal.SIGINT, old)
 
 
 def exercise(scripted, report_to=None, *, fixture="hdd"):

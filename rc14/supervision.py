@@ -191,16 +191,16 @@ class Transfer:
                                           content=self.content if result == "ok" else None)
 
 
-def supervised_read(session, ticket, storage, *, hold=False, noise=0):
-    return _supervised(session, ticket, storage, False, hold, noise)
+def supervised_read(session, ticket, storage, *, hold=False, noise=0, cancelled=None):
+    return _supervised(session, ticket, storage, False, hold, noise, cancelled)
 
 
-def supervised_write(session, ticket, storage, *, hold=False, noise=0):
-    return _supervised(session, ticket, storage, True, hold, noise)
+def supervised_write(session, ticket, storage, *, hold=False, noise=0, cancelled=None):
+    return _supervised(session, ticket, storage, True, hold, noise, cancelled)
 
 
 @contextmanager
-def _supervised(session, ticket, storage, writing, hold, noise):
+def _supervised(session, ticket, storage, writing, hold, noise, cancelled):
     """No path or caller payload. Only fixture controls can delay a descendant."""
     from .disposable import BindingChanged, _DisposableFile
     from .file_provider import FileWorker
@@ -267,6 +267,15 @@ def _supervised(session, ticket, storage, writing, hold, noise):
             # affirmative evidence that the worker never started.
             if arm is not None:
                 arm()
+            # Last point before the permission byte. The staged helper
+            # cannot fork its worker without that byte. Reap it normally
+            # and undo only our own unsubmitted reservation.
+            if cancelled is not None and cancelled():
+                if confirm is not None:
+                    confirm()
+                proc.stdin.close()
+                yield job
+                return
             job.started = True
             if proc.stdin.write(b"g") != 1:
                 raise OSError("unconfirmed gate delivery")

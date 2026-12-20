@@ -137,3 +137,27 @@ class Entry(TestCase):
             denied = invoke(tmp, *args, "read", "--report", "--keep-evidence", str(new))
             self.assertEqual(denied.returncode, 2)
             self.assertFalse(new.exists())
+
+    def test_private_report_separates_successful_reads_from_write_and_readback_bytes(self):
+        from hashlib import sha256
+        for mode, writes, reads, readback in (("read", 0, 16384, 0), ("verify", 16384, 0, 16384)):
+            with self.subTest(mode=mode), TemporaryDirectory() as tmp:
+                result = invoke(tmp, "--scripted", mode, "--report", "--keep-evidence", "history")
+                self.assertEqual(result.returncode, 0, result.stderr)
+                output = result.stdout
+                write_line = b"Written principal  %d bytes  Initial writes  %d bytes\n" % (writes, writes)
+                read_line = b"Successful reads  %d bytes  Successful readback  %d bytes\n" % (reads, readback)
+                self.assertIn(write_line + read_line, output)
+                self.assertEqual(invoke(tmp, "--verify-report", "history", data=output).returncode, 0)
+
+                def signed(body):
+                    return body + b"Report SHA-256  " + sha256(body).hexdigest().encode() + b"\n"
+
+                body = output.rsplit(b"Report SHA-256  ", 1)[0]
+                changed = body.replace(b"Successful reads  ", b"Successful reads  1")
+                self.assertEqual(invoke(tmp, "--verify-report", "history", data=signed(changed)).returncode, 3)
+                legacy = body.replace(b"Private session report v2\n", b"Private session report\n")
+                legacy = legacy.replace(b"Initial writes  ", b"Initial sweep  ").replace(read_line, b"")
+                self.assertEqual(invoke(tmp, "--verify-report", "history", data=signed(legacy)).returncode, 0)
+                changed = legacy.replace(b"Initial sweep  ", b"Initial sweep  1")
+                self.assertEqual(invoke(tmp, "--verify-report", "history", data=signed(changed)).returncode, 3)

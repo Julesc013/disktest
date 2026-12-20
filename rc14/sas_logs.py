@@ -90,6 +90,16 @@ def _count(control, payload):
     return status, count, len(payload), saturated
 
 
+def uncorrected_blocks(data, page):
+    """Seagate 38479J §5.8.1 table 74, parameter 06h on pages 02h/03h/05h.
+
+    https://www.seagate.com/support/disc/manuals/scsi/38479j.pdf#page=121
+    """
+    if type(page) is not int or page not in (2, 3, 5):
+        raise ValueError("expected write, read or verify counter page")
+    return _decode(data, False, page, 6, _count)
+
+
 def non_medium_count(data, *, unsupported=False):
     """Decode the non-medium event count. A frozen count cannot prove stability."""
     return _decode(data, unsupported, 0x06, 0x0000, _count)

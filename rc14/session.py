@@ -104,6 +104,7 @@ class Session:
         self.last_observation = None
         self.native_samples = set()
         self._native_scope = None
+        self.scsi_counters = None
         self._native_receipt = None
         self._diagnostic = None
         self._diagnostic_result = None

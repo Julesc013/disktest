@@ -18,7 +18,7 @@ from typing import Optional
 from .assessment import Capture, _capture_valid
 from .model import Health, Report
 from .procedure import HEALTH
-from .sas_logs import non_medium_count, percentage_used
+from .sas_logs import non_medium_count, percentage_used, uncorrected_blocks
 
 
 @dataclass(frozen=True)
@@ -124,6 +124,28 @@ def _nvme(frame):
     return health, True
 
 
+def _disk_errors(session, frame):
+    pages = frame.payload
+    if (type(pages) is not tuple or len(pages) != 4 or frame.media_count is not None
+            or frame.spare is not None or frame.path_count is not None
+            or any(type(p) is not bytes or len(p) > 65539 for p in pages)):
+        raise ValueError("need independent SAS disk counter pages")
+    path = non_medium_count(pages[0])
+    counts = tuple(uncorrected_blocks(raw, number) for raw, number in zip(pages[1:], (2, 3, 5)))
+    if any(n.status != "value" for n in (path,) + counts):
+        raise ValueError("missing, malformed or frozen counter")
+    previous = session.scsi_counters
+    health = Health(path.value, sum(n.value for n in counts))
+    vector = (path,) + counts
+    if previous and any(
+            old.value_bytes != new.value_bytes or old.control != new.control or new.value < old.value
+            for old, new in zip(previous, vector)):
+        return replace(health, advisory="SCSI counter reset or format change"), False
+    if not frame.exit_status:
+        session.scsi_counters = vector
+    return health, True
+
+
 def _scsi(frame):
     if (type(frame.payload) is not tuple or len(frame.payload) != 2
             or any(type(data) is not bytes or len(data) > 65539 for data in frame.payload)):
@@ -137,11 +159,13 @@ def _scsi(frame):
 
 @dataclass(frozen=True, init=False, eq=False)
 class Channel:
-    """One approved SSD observation stream. This adapter never issues a verdict."""
+    """One approved observation stream. This adapter never issues a verdict."""
     def __init__(self, session, route, *, attributes=None, per_namespace=False):
         if (not _valid(route) or route.protocol not in ("ata", "sat", "sas", "scsi", "fc", "nvme")
-                or session.plan.target.media != "ssd" or not session.approved):
-            raise ValueError("need an approved, scoped SSD route")
+                or (session.plan.target.media != "ssd" and
+                    (session.plan.target.media != "hdd" or route.protocol not in ("sas", "scsi", "fc")))
+                or not session.approved):
+            raise ValueError("need an approved, scoped health route")
         if route.protocol in ("ata", "sat"):
             if type(attributes) is not Attributes:
                 raise ValueError("ATA requires an explicit field profile")
@@ -190,7 +214,7 @@ class Channel:
         kind = self.route.protocol
         try:
             if kind in ("sas", "scsi", "fc"):
-                health, valid = _scsi(frame)
+                health, valid = _disk_errors(s, frame) if target.media == "hdd" else _scsi(frame)
                 raw = frame.payload
             else:
                 if not _uint(frame.path_count, 2**128-1) or (kind == "nvme" and not self.namespaced):
@@ -199,8 +223,15 @@ class Channel:
                 raw = (frame.payload,)
         except (ValueError, TypeError, KeyError, RecursionError, OverflowError):
             return unknown
-        digest = hashlib.sha256()
-        for block in (at.raw_id.encode("utf-8", "surrogatepass"),) + raw:
+        # The same binary pages with different external counters, capture
+        # bounds or scope must not have the same acquisition fingerprint.
+        extra = (frame.path_count, frame.media_count, frame.spare)
+        if not all(value is None or _uint(value, 2**128-1) for value in extra):
+            return unknown
+        context = (self.domain, self.scope, ticket.sequence, at.sequence, at.raw_id,
+                   at.started, at.ended, frame.exit_status, extra)
+        digest = hashlib.sha256(b"DiskTest health v2\x00")
+        for block in (json.dumps(context, separators=(",", ":")).encode("ascii"),) + raw:
             digest.update(len(block).to_bytes(8, "big"))
             digest.update(block)
         health = replace(health, source=self.domain, observation=digest.hexdigest())

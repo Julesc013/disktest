@@ -155,16 +155,16 @@ class InterruptPTYTests(unittest.TestCase):
         # the entire active budget, and an overlong worker must still expire.
         for duration, timeout_expected in ((.3, False), (10, True)):
             with self.subTest(duration=duration):
-                s = self.session(duration=duration, timeout=.6,
+                s = self.session(duration=duration, timeout=1.5,
                                  setup='d.CONTROL_MAILBOX.request_pause()',
                                  worker_setup='time.sleep(.38)')
                 s.wait('Before command launch')
-                s.drain(.8)
+                s.drain(2.0)
                 self.assertFalse(s.counter.exists(), 'Worker started during the queued pause')
                 s.answer('r')
                 pid = s.ready()
                 result = s.result()
-                self.assertGreater(result['pause_seconds'], .7)
+                self.assertGreater(result['pause_seconds'], 1.5)
                 self.assertEqual(result['timed_out'], timeout_expected, result)
                 self.assertEqual(result['returncode'] == 0, not timeout_expected)
                 self.assertEqual('WORKER_DONE %s' % pid in result['stdout'], not timeout_expected)

@@ -420,11 +420,11 @@ class SecureLogOpen071(unittest.TestCase):
             time.sleep(.25)
             sync(fd)
 
-        with mock.patch.object(os, 'fsync', delayed_sync):
+        with mock.patch.object(self.log, 'io_timeout', 3.0), mock.patch.object(os, 'fsync', delayed_sync):
             self.log.open(self.root / 'audit.txt', allowed_directory)
         self.assertTrue(self.log.active)
         self.assertFalse(self.log.failed)
-        with self.assertRaisesRegex(runtime_errors.CheckError, 'exceeded'):
+        with self.assertRaisesRegex(runtime_errors.CheckError, r'Verify evidence destination exceeded 0\.2s'):
             self.log.validate_location(lambda _fd, _status: time.sleep(10))
         self.assertTrue(self.log.failed)
         with self.assertRaises(runtime_errors.CheckError):

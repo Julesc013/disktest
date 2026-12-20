@@ -54,6 +54,14 @@ The first change in a normal journey is the editable Long step in the preview. O
 | Q7 | Site owner. Mandatory native bodies, private retention interval and capacity remain open. | Keep decision evidence. Record counts for coalesced optional data. Measure the actual eight and twelve job envelope before fixing a retention budget. |
 | Q8 | **No second-test dependency.** Operator lead can still specify handoff details. | Keep diagnosis and the first record complete in one run. Protect evidence from optional discard. A second opinion remains available. |
 
+## What the open workshop settings mean
+
+- **Extra writing (Q2).** A planned full write is separate from the small write used to prove that a drive can store and return data. If a problem appears, additional writes to the affected area need their own allowance. Record the approved limit in bytes for each drive class, which writes it includes and the observation period after recovery. The tiny counts in the rehearsal exist to exercise both sides of the limit.
+- **Drives and connections.** Record which drive model, firmware and controller or adapter have actually been checked together. Name the health readings that must be present, what their units mean and which readings would rule out a pass. A connection that permits a read might not expose the required health information, support protected transfers or permit discard.
+- **Private record (Q7).** Record the storage location outside the drive under test, who can read the record, which diagnostic responses have to be kept, available space and retention time. Optional operator logging can be off while the session still needs evidence to resolve a failed or interrupted write. The rehearsal uses temporary files that expire at exit.
+
+These decisions can be supplied separately. They do not authorise a physical operation or deployment.
+
 ## How to proceed without guessing
 
 Run the following paired cases through the same assessor before changing a threshold. A missing required observation keeps its claim open. A company restriction takes precedence over technical capability. Each question can change independently. Record the chosen outcome with the rule version and a counterexample. None of these examples authorises a real device.

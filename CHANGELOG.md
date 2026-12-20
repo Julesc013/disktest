@@ -4,6 +4,8 @@ Published release assets and validation receipts identify the exact delivered so
 
 ## DiskTest 0.9 RC14 · unreleased
 
+- The rehearsal follows changes in terminal width during intake, live messages, pause and review. The operator file and text export retain their full values.
+
 - The offline rehearsal supervises sample and principal writes through process exit and checks End again before submission. A missing or changed pending intent prevents further writes. Replacing the evidence store preserves the charge for a confirmed backup even if the primary never started.
 - A guarded session requires one unused preview, matching protection capability and separate support for mandatory discard. The private report records revised work and its content generation. Ordinary-file tests now inspect the actual end layout and reject contradictory worker receipts.
 

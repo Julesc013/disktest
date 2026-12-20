@@ -6,7 +6,7 @@ Read [AGENTS.md](../../../AGENTS.md) and [the root queue](../../../TODO.md) on c
 
 ## Current checkpoint and next integration
 
-The recovered commits are integrated. The [engineering record](../../WORK_0.9.0.md) includes the verified inputs. [6ce5239b](https://github.com/Julesc013/disktest/commit/6ce5239b010c81026757ab28ba84fa14501d2832) passed 369 model methods on both local interpreters. Start from the newest remote `dev` and inspect `work/rc14/verified-effects` for unfinished changes. Reuse a clean worktree or branch from the newer verified input. Never replay the old merge. The [review observations](REVIEW.md) refer to the pre-repair snapshots.
+The recovered commits are integrated. The [engineering record](../../WORK_0.9.0.md) includes the verified inputs. [4680aabe](https://github.com/Julesc013/disktest/commit/4680aabe5e05ff3f8f62ddd87063ef95fd290e43) passed 371 model methods on both local interpreters. Start from the newest remote `dev` and inspect `work/rc14/verified-effects` for unfinished changes. Reuse a clean worktree or branch from the newer verified input. Never replay the old merge. The [review observations](REVIEW.md) refer to the pre-repair snapshots.
 
 ```sh
 git status --short --branch
@@ -17,6 +17,8 @@ python3 -IB -m unittest discover -s rc14/checks -t . -p 'test_file_workloads.py'
 ```
 
 The model now has two end-to-end rehearsal fixtures. Compare the [HPE example](https://github.com/Julesc013/disktest/blob/dev/rc14/README.md#hpe-sas-ssd-example) against A02 and F12. The next integration boundary is the distinction between fixture assertions and live provider capabilities. The ordinary-file helpers now own each submitted transfer through descendant exit. Check `rc14/checks/test_writer_gate.py`, `test_intent_gate.py` and `test_receipt_custody.py` before changing the dispatch path. Preserve independent checks for uncertain effects and private-store loss. Use the measurements below to review launch cost before choosing a production work unit. Trace the order from `rc14/procedure.py` through `rc14/session.py`, `rc14/health_provider.py` and `rc14/binding.py`. Verify the remaining provider and custody requirements in the [root queue](../../../TODO.md#implementation-and-verification) before cutover. Do not substitute a rehearsal result for a qualified device path.
+
+The [workshop questions](DECISIONS.md#what-the-open-workshop-settings-mean) separate ordinary work, extra writes, compatible paths and the private record. Continue independent software checks with the labelled fixtures. Do not apply their limits to production.
 
 ## Verify a slice
 

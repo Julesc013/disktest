@@ -1,0 +1,160 @@
+"""A02/A07/A17–A20. Synthetic protocol observations, never discovery or real profiles."""
+from dataclasses import replace
+import json
+from unittest import TestCase
+
+from .bench import Bench, ORDER, SSD, Report
+from .test_sas_activity import observation, page as tests
+from .test_sas_logs import page, parameter
+from ..assessment import Capture
+
+
+def log(used=50, error=0, flags=0, spare=91):
+    raw = bytearray(512)
+    raw[:6] = bytes([flags, 0x20, 1, spare, 10, used])
+    raw[160:176] = error.to_bytes(16, "little")
+    raw[176:192] = (2**100+7).to_bytes(16, "little")
+    return bytes(raw)
+
+
+def scsi(count, used=50):
+    return (page(6, parameter(0, 0, count.to_bytes(4, "big"))),
+            page(17, parameter(1, 3, bytes((0, 0, 0, used)))))
+
+
+def ata(status=0, **changes):
+    values = dict(model_name="Fixture", firmware_version="0-A", serial_number=SSD.identity,
+                  smartctl={"exit_status":status}, smart_status={"passed":True},
+                  ata_smart_attributes={"table":[{"id":n, "raw":{"value":v}}
+                                                 for n, v in ((201, 0), (202, 20), (203, 91))]})
+    values.update(changes)
+    return json.dumps(values).encode("ascii")
+
+
+def begin(protocol, **changes):
+    from ..health_provider import Channel, Route, Attributes
+    b = Bench(SSD)
+    b.admit(replace(ORDER, scratch=protocol in ("sas", "scsi", "fc")))
+    route = Route(protocol, "path-A", 3, "power-epoch-1", "Fixture", "0-A")
+    rule = Attributes("Fixture", "0-A", 201, 202, 203, remaining=True)
+    options = dict(attributes=rule if protocol in ("ata", "sat") else None,
+                   per_namespace=protocol == "nvme")
+    options.update(changes)
+    return b, Channel(b.session, route, **options)
+
+
+def acquire(b, channel, raw, **changes):
+    from ..health_provider import Frame
+    s = b.session
+    t = s.launch(s.choose(b.now), SSD, b.now)
+    n = t.sequence
+    at = Capture(SSD, s.evidence_scope, n, "raw-%d" % n, b.now, b.now)
+    values = dict(route=channel.route, capture=at, ticket=t, payload=raw, path_count=10,
+                  media_count=0, spare=91, exit_status=0)
+    values.update(changes)
+    r = channel.receive(Frame(**values), now=b.now)
+    s.settle(t, r, b.now)
+    return r
+
+
+class HealthProvider(TestCase):
+    def test_hpe_counter_increase_does_not_grant_or_cancel_coverage(self):
+        from ..sas_activity import activity
+        for protocol in ("sas", "scsi", "fc"):
+            with self.subTest(route=protocol):
+                b, channel = begin(protocol)
+                s = b.session
+                self.assertEqual(acquire(b, channel, scsi(10)).result, "ok")
+                b.expect("label")
+                t = s.launch(s.choose(0), SSD, 0)
+                s.settle(t, activity(s, t, observation(s, 2, tests(), at=0), lun=3, now=0), 0)
+                self.assertEqual(acquire(b, channel, scsi(11)).health.non_medium, 11)
+                self.assertEqual(s.gaps(), ((0, 32),))
+                self.assertIn("path", s.decision().missing)
+                b.expect("path read clear write flush compare")
+                acquire(b, channel, scsi(11))
+                b.expect("verify")
+                acquire(b, channel, scsi(11))
+                b.expect("review")
+                self.assertEqual(s.decision().grade, "PASS")
+                self.assertEqual(s.wear_level, "warning")
+                self.assertEqual(b.spans("read"), [(0, 32)])
+
+    def test_nvme_namespace_little_endian_full_width_and_temperature_advisory(self):
+        for used in (49, 50, 80, 99, 100, 101, 255):
+            with self.subTest(used=used):
+                b, channel = begin("nvme")
+                value = 2**118 + 37
+                first = acquire(b, channel, log(used, value, 2))
+                self.assertEqual(first.health.media_errors, value)
+                self.assertEqual(first.health.non_medium, 10)
+                self.assertEqual(first.health.advisory, "temperature")
+                self.assertEqual(first.health.life_used, used)
+                b.expect("read write flush compare")
+                acquire(b, channel, log(used, value))
+                b.expect("verify")
+                acquire(b, channel, log(used, value))
+                self.assertEqual(b.session.decision().grade, "PASS" if used < 100 else "FAIL")
+
+    def test_namespace_or_transport_uncertainty_never_certifies_a_target(self):
+        for change in ("controller", "foreign", "reset", "no-scope", "no-path", "missing", "short",
+                       "long", "critical", "spare", "reserved"):
+            with self.subTest(change=change):
+                b, channel = begin("nvme", per_namespace=change != "no-scope")
+                raw, options = log(), {}
+                if change in ("controller", "foreign", "reset"):
+                    delta = {"controller":dict(unit=0xffffffff), "foreign":dict(endpoint="other"),
+                             "reset":dict(epoch="unknown")}[change]
+                    options["route"] = replace(channel.route, **delta)
+                elif change == "no-path":
+                    options["path_count"] = None
+                else:
+                    raw = {"short":raw[:-1], "long":raw+b"x", "missing":None,
+                           "critical":log(flags=8), "spare":log(spare=101), "reserved":log(flags=128)}.get(change,raw)
+                result = acquire(b, channel, raw, **options)
+                self.assertNotEqual(result.result, "ok")
+                self.assertIsNone(b.session.baseline)
+                self.assertFalse(b.session.failures)
+                self.assertEqual(b.session.choose(0).method, "wait")
+
+    def test_ata_and_sat_require_exact_field_profile_and_underlying_identity(self):
+        for protocol in ("ata", "sat"):
+            b, channel = begin(protocol)
+            r = acquire(b, channel, ata())
+            self.assertEqual((r.health.life_left, r.health.used_percent(), r.health.spare), (20, 80, 91))
+            self.assertEqual(r.health.media_errors, 0)
+            b.expect("read write flush compare")
+            acquire(b, channel, ata())
+            b.expect("verify")
+            acquire(b, channel, ata())
+            self.assertEqual(b.session.decision().grade, "PASS")
+            for bad in (ata(model_name="other"), ata(serial_number="bridge"), ata(firmware_version="0-B"),
+                        ata(smart_status={"passed":False}), ata(4), ata(8), ata()[:-1]+b',"serial_number":"x"}',
+                        ata().replace(b'"value": 20', b'"value": true'), ata().replace(b'"id": 202', b'"id": 201'),
+                        ata().replace(b'"value": 20', b'"value": "20"'), b' '*1048577):
+                b, channel = begin(protocol)
+                with self.subTest(protocol=protocol, example=bad[:24]):
+                    self.assertNotEqual(acquire(b, channel, bad).result, "ok")
+                    self.assertFalse(b.session.failures)
+                    self.assertIsNone(b.session.baseline)
+
+    def test_mixed_command_status_preserves_scoped_adverse_evidence_without_grading(self):
+        for code in (4, 8, 12, 64, 128):
+            b, channel = begin("sat")
+            result = acquire(b, channel, ata(code).replace(b'"value": 20', b'"value": 0'), exit_status=code)
+            self.assertNotEqual(result.result, "ok")
+            self.assertEqual(result.health.life_left, 0)
+            self.assertIn("uncertain-health", b.session.decision().missing)
+            self.assertFalse(b.session.failures)
+
+    def test_unattributed_data_cannot_replace_a_native_final_observation(self):
+        b, channel = begin("nvme")
+        acquire(b, channel, log())
+        b.expect("read write flush compare")
+        prior = acquire(b, channel, log())
+        b.expect("verify")
+        b.inject("post", Report(SSD, "ok", b.health))
+        b.expect("post")
+        self.assertIsNone(b.session.decision().grade)
+        self.assertNotIn("post", b.session.proofs)
+        self.assertTrue(prior.health.source)

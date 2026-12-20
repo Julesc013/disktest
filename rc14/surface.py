@@ -69,33 +69,61 @@ class Surface:
     def missing(self):
         if self.samples:
             yield "functional sample"
-        if self.gaps():
+        if self.plan.surface is not None and not self.coverage.covers(self.proof, *self.whole):
             yield "surface"
-        if self.proof == "written" and self.coverage.gaps("persisted"):
+        if self.proof == "written" and not self.coverage.covers("persisted", *self.whole):
             yield "persistence"
         if self.plan.readback and not self.readback:
             yield "readback"
         if self.incidents:
             yield "stability"
 
-    def budget_short(self):
-        return sum(end - start for (start, end), stage in self.samples.items()
-                   if stage == "write") > self.write_budget
+    def sample_deficit(self, reserved=None):
+        owed = sum(end - start for (start, end), stage in self.samples.items()
+                   if stage == "write" and (start, end) != reserved)
+        return max(0, owed - self.write_budget)
+
+    def budget_short(self, reserved=None):
+        return bool(self.sample_deficit(reserved))
+
+    def require_funding(self):
+        missing = self.sample_deficit()
+        if missing:
+            raise PermissionError("sample write budget short by %d blocks" % missing)
+        if self.proof == "written":
+            # A reinstated nonzero sample destroys an already proven zero
+            # or pattern. Only the overlapping covered portion needs restoring.
+            retries = sum(end - start for start, end in self.deferred.items())
+            for span, stage in self.samples.items():
+                if stage == "write" and self.coverage.covers("written", *span):
+                    retries += span[1] - span[0]
+            if retries > self.retry_budget:
+                raise PermissionError("retry write budget short by %d blocks" % (retries - self.retry_budget))
+        elif self.retry_budget < 0:
+            raise PermissionError("retry budget already exceeded")
 
     def sample_work(self, only=None, skip=()):
-        # A mutation must settle and its bytes be checked before a different write.
+        # Exact disputes already have a rotation order. One dictionary probe
+        # suffices there. General selection retains the same stage precedence.
+        if only is not None:
+            stage = self.samples.get(only)
+            if stage is None:
+                return
+            candidates = ((only, stage),)
         for method, repair in (("flush", None), ("compare", None), ("write", True), ("write", False)):
-            if method in skip:
+            if method in skip or (method == "write" and "compare" in skip):
                 continue
-            for span, pending in self.samples.items():
-                if only is not None and span != only:
+            for span, pending in (self.samples.items() if only is None else candidates):
+                local = span in self.incidents
+                if pending != method or (repair is not None and repair != local):
                     continue
-                if pending != method or (repair is not None and repair != (span in self.incidents)):
-                    continue
-                if method == "write" and span[1] - span[0] > self.write_budget:
-                    continue
-                yield Action(method, "local challenge" if span in self.incidents
-                             else "functional sample", span)
+                if method == "write":
+                    # Flush/compare has priority. At the write stage another
+                    # waiting sample needs at least one further block.
+                    cost = span[1] - span[0]
+                    if cost > self.write_budget or (cost == self.write_budget and len(self.samples) > 1):
+                        continue
+                yield Action(method, "local challenge" if local else "functional sample", span)
                 if method != "write":
                     return
 
@@ -111,7 +139,7 @@ class Surface:
             yield from self.coverage.pending_persistence()
 
     def finish_sweep(self):
-        if self.proof == "written" and self.coverage.gaps("persisted"):
+        if self.proof == "written" and not self.coverage.covers("persisted", *self.whole):
             return Action("flush", "persist completed principal write", self.whole)
         if self.plan.readback and not self.readback:
             return Action("readback", "ordered whole comparison", self.whole)

@@ -1,5 +1,6 @@
 """One offline decision owner. No Linux, UI, settings, clock or worker imports."""
 from collections import Counter
+from copy import copy
 from dataclasses import dataclass, replace
 import hashlib
 from typing import Optional
@@ -278,6 +279,7 @@ class Session:
                 or not self.plan.target.matches(plan.target)
                 or plan.order.number != self.plan.order.number):
             raise PermissionError("reopening must keep the same eligible target and order")
+        self._revised_work(plan)
         self.control_revision += 1
         self.clock = now
         self.reopen_preview = ReopenPreview(plan, self.control_revision, self.reopen_method, expires_at)
@@ -296,15 +298,27 @@ class Session:
 
     def _revised_work(self, plan, *, returning=False):
         plan.validate()
-        fresh = Surface(plan)
-        # Costs are cumulative across revisions. Only the reviewed ceiling
-        # can increase. A new attachment never inherits earlier credit.
-        fresh.write_budget -= self.plan.write_limit_blocks - self.surface.write_budget
-        fresh.retry_budget -= self.plan.retry_write_blocks - self.surface.retry_budget
-        if not returning and self.sample_proof and self.plan.digest == plan.digest:
-            fresh.samples.pop((0, 1))
-        if fresh.budget_short() or min(fresh.write_budget, fresh.retry_budget) < 0:
-            raise PermissionError("review remaining write budget before approving this revision")
+        current = self.plan
+        same_work = not returning and (
+            plan.order == current.order and plan.surface == current.surface
+            and plan.readback == current.readback and plan.received_layout == current.received_layout
+            and plan.stability_seconds == current.stability_seconds)
+        if same_work:
+            # Project the two new limits without mutating live coverage,
+            # dropping disputed ranges or charging for an equivalent pass.
+            fresh = copy(self.surface)
+            fresh.plan = plan
+            fresh.write_budget += plan.write_limit_blocks - current.write_limit_blocks
+            fresh.retry_budget += plan.retry_write_blocks - current.retry_write_blocks
+        else:
+            if not returning and self.surface.incidents:
+                raise PermissionError("resolve outstanding stability incidents before changing workload")
+            fresh = Surface(plan)
+            fresh.write_budget -= current.write_limit_blocks - self.surface.write_budget
+            fresh.retry_budget -= current.retry_write_blocks - self.surface.retry_budget
+            if not returning and self.sample_proof and current.digest == plan.digest:
+                fresh.samples.pop((0, 1))
+        fresh.require_funding()
         return fresh
 
     def approve_reopen(self, preview, *, now=None, live=None):
@@ -320,13 +334,19 @@ class Session:
             raise PermissionError("target or use changed before approval")
         if self._preview_expired(now):
             raise PermissionError("refresh expired approval before issuing effects")
+        revised = self._revised_work(preview.plan)
         self.clock = now
         if preview.plan.scope_digest != self.plan.scope_digest:
-            self.surface = self._revised_work(preview.plan)
-            if self.surface.samples:
-                self.sample_proof = None
-            self.self_test_receipt = None
-            self.proofs.clear()
+            same_work = revised.coverage is self.surface.coverage
+            self.surface = revised
+            if not same_work:
+                if self.surface.samples:
+                    self.sample_proof = None
+                self.self_test_receipt = None
+                self.proofs.clear()
+            else:
+                self.proofs.pop("wear", None)
+                self.proofs.pop("verify", None)
             self.baseline = None
             self.backoff.clear()
             self.unavailable.clear()
@@ -362,7 +382,9 @@ class Session:
             yield "durable evidence"
         if not self.approved or self.reopening:
             yield "approval"
-        if self.surface.budget_short():
+        held = self.active or self.effect_ticket
+        reserved = held.action.span if held and held.action.method == "write" else None
+        if self.surface.budget_short(reserved):
             yield "sample write budget"
         if self.active:
             yield "worker"
@@ -447,19 +469,21 @@ class Session:
         if self.unresolved_path:
             yield Action("path", "correlate non-medium change")
         if media.proof == "written" and media.samples:
-            samples = list(self._sample_work())
-            if samples:
+            samples = media.sample_work(skip=self.skipped)
+            first = next(samples, None)
+            if first:
+                yield first
                 yield from samples
                 return
         if media.unsettled():
             # A pending sample must settle before another local mutation.
             if any(stage != "write" and stage not in self.skipped for stage in media.samples.values()):
-                yield from self._sample_work()
+                yield from media.sample_work(skip=self.skipped)
                 return
             diagnose = monitoring = False
             for span in media.spans():
                 if media.incidents.get(span, 0) > 1 and span in media.samples:
-                    yield from self._sample_work(only=span)
+                    yield from media.sample_work(only=span, skip=self.skipped)
                     continue
                 if (media.proof == "written" and span[0] in media.deferred
                         and span[1] - span[0] > media.retry_budget):
@@ -533,21 +557,10 @@ class Session:
         elif manual or (not pending and self.decision().grade == "PASS"):
             yield Action("review", "review settled evidence and outstanding work")
 
-    def _sample_work(self, only=None):
-        for action in self.surface.sample_work(only=only, skip=self.skipped):
-            if action.method == "write":
-                if "compare" in self.skipped:
-                    continue
-                cost = action.span[1] - action.span[0]
-                if (cost == self.surface.write_budget and self.surface.budget_short()
-                        and len(self.surface.samples) > 1):
-                    continue
-            yield action
-
     def _follow_up(self, *, pending):
         media = self.surface
         if "label" not in self.proofs or "clear" in self.proofs:
-            for action in self._sample_work():
+            for action in media.sample_work(skip=self.skipped):
                 if not pending or media.coverage.covers("read", *action.span):
                     yield action
         if self.plan.target.media == "ssd" and "wear" not in self.proofs:

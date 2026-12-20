@@ -169,6 +169,31 @@ Audit each candidate against the commit above. Start with a failing external exa
 
 A port is complete only once its replacement tests pass, its obsolete path is absent and an offline maintainer can trace one choice from input to output without walking a second implementation.
 
+### What happened to the fourteen inherited operations
+
+The [historical catalogue](../../../source/disktest/operation_catalog.py) is the comparison input. The table describes the development engine at [610dfbce](https://github.com/Julesc013/disktest/commit/610dfbcee4c5b71df5944174d6b1df6d4563abf7). Its execution boundary is a new private file. A passing software trial does not qualify a device family. See [the queue](../../../TODO.md#implementation-and-verification) for status.
+
+| Original operation | New owner and retained requirement | Remaining difference |
+| --- | --- | --- |
+| Baseline | Health channel checks the route, current capture and counter history. | Native commands, per-model calibration and independent inspection identity remain open. |
+| Short | An explicit short test needs independent capability, a new short record and quiescence. | No implicit firmware start. Responses are injected. |
+| Prepare | Scratch provider writes paired GPT metadata in reserved regions and requires matching child geometry. | Kernel notification and child observation are simulated. |
+| Front | A funded sample requires write, persistence and independent comparison. | The trial uses one logical block. Workshop sample sizes are open. |
+| Filesystem | A separate 16 MiB private-image experiment checks creation and read-only verification. | No mounted or live scratch integration. Never infer filesystem success from successful GPT creation. |
+| Teardown | Only owned metadata can be removed. Cleanup depends on activity and matching scope. | A real partition refresh and removal still need a provider. |
+| Zero | HDD Auto, including HP and HPE, defaults to a persisted whole zero. | No blanket HP exclusion. Principal and recovery allowances stay separate. |
+| Compare | A profile can require zero readback. Verify writes a known pattern and compares it independently. | Verify does not trigger an extra full zero. Device persistence remains unproved. |
+| Tail | A separately requested and funded last block uses a distinct marker. | No extra write by default. The two ends must be distinct. |
+| Read | SSD Auto uses one host read with actual sparse coverage. | Read alone grants no new write permission. A preservation restriction can stop qualification at intake. |
+| Long | An ordered extended test uses a separate proof and the same firmware owner as Short. | Its completion supplies no whole-read credit. |
+| Discard | Once-only, approved, supported and conditional on applicable claims. | Model only. A settled discard survives custody loss as history and cannot repeat. |
+| Post | Revalidate layout, latest health, complete acknowledged evidence and current target before showing PASS. | Real host durability, retention and route freshness still need qualification. |
+| Remove | Keep online by default. No implicit detach, reset, conversion or ownership clearing. | No detach provider. Any future explicit removal requires separate scope and tests. |
+
+The old registry's fixed settlement phases, fallback by string matching and command-only completion are excluded from the new engine. They still exist in the installed RC13 reference. The remaining switch must replace the entire launcher path in one change once the providers are ready. A concurrent install of both controllers would undermine the single-owner check.
+
+The Linux observer compares the selected block descriptor with its current path, sequence, size, logical unit and read-only state. It checks sysfs parent and holder relationships, each supplied mount namespace, swaps and the complete observed chain behind the evidence directory. See the [kernel block ABI](https://github.com/torvalds/linux/blob/master/Documentation/ABI/stable/sysfs-block), [mountinfo fields](https://man7.org/linux/man-pages/man5/proc_pid_mountinfo.5.html) and [block device queries](https://man7.org/linux/man-pages/man8/blockdev.8.html). An incomplete scope, unsupported backing or inconsistent second observation stops the trial. The observer cannot prove exclusive ownership. Its lease refuses an executing session.
+
 ## Scheduling and control contracts
 
 W14-02 through W14-06 · A03, A04, A09, A14–A29. Use this section to turn the small model into the product. The earlier examples are starting points. Production obligations below are open unless demonstrated in the [offline record](https://github.com/Julesc013/disktest/blob/dev/rc14/README.md).

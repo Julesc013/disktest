@@ -4,6 +4,9 @@ Published release assets and validation receipts identify the exact delivered so
 
 ## DiskTest 0.9 RC14 · unreleased
 
+- The rehearsal now decodes SAS HDD error counters, checks short and extended diagnostics independently and can request a separately funded last-block sample. The mixed-order trial waits for all admitted sessions to hold their own leases before work starts.
+- The Linux observation experiment checks the open disk identity, visible mounts, swap, partition geometry and the backing chain of the evidence directory. Observation cannot launch an order.
+
 - The file rehearsal refuses a second writer even with a different evidence directory. It checks the original target and the full journal again before displaying PASS.
 - Reconnection preserves unresolved ranges and spent allowances. Equivalent plans preserve applicable work. Confirmed discard followed by lost custody permits fresh observations and ungraded exit without repeating discard.
 - Health and firmware observations retain their original unit, capture identity and owner. Unsupported wear results cannot certify exhaustion. Later overlapping writes restart the stability wait.

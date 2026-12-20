@@ -2,6 +2,23 @@
 
 Use [TODO.md](../TODO.md) for priorities, open work and completion. The [handoff](0.9.0/rc14/HANDOFF.md) explains how to recover the checkout and reproduce the checks. The [changelog](../CHANGELOG.md) records what changed. Dates and results below apply to their named inputs. Earlier instructions are historical.
 
+## 21 December 2026 AEDT · Original operation review, host observations and simultaneous orders
+
+The [first integration](https://github.com/Julesc013/disktest/commit/18bf9619fb5a430c057238dbcd822de524e02bc6) passed [all 23 verification jobs](https://github.com/Julesc013/disktest/actions/runs/50629898081) and [publication preflight](https://github.com/Julesc013/disktest/actions/runs/50629898089). Those runs cover their own input. See the [operation comparison](0.9.0/rc14/ENGINE.md#what-happened-to-the-fourteen-inherited-operations) for the next increment.
+
+At [610dfbce](https://github.com/Julesc013/disktest/commit/610dfbcee4c5b71df5944174d6b1df6d4563abf7), `python3 -IB rc14/checks/measure_orders.py` and `/usr/bin/python3 -IB rc14/checks/measure_orders.py` each ran 148 order attempts. Each interpreter produced 140 independent passing session reports, eight expected pre-approval refusals and 1,070,004 bytes of output. These were fictional inputs, actual regular-file writes and independent command processes. Counts include both start orders.
+
+| Processes requested | Simultaneous approvals with refusal controls | Simultaneous approvals with eligible inputs | Eligible batch wall time in seconds |
+| ---: | ---: | ---: | ---: |
+| 1 | 1 | 1 | 0.556–0.581 |
+| 8 | 7 | 8 | 1.245–1.372 |
+| 12 | 11 | 12 | 1.392–1.498 |
+| 16 | 14 | 16 | 1.494–1.663 |
+
+The first mixed harness counted parent wait intervals, including refused orders. That overestimated active work. The corrected harness holds each admitted child at its own checked lease before any dispatch. It matches that session ID to its completed report. It independently checks ranges, charges, approval, effect records, health fingerprints and the final checksum. The barrier measures concurrently owned sessions. It cannot establish overlapping physical transfers or hardware throughput.
+
+The review of [8cdc03f9](https://github.com/Julesc013/disktest/commit/8cdc03f91d3683fde1fc6090fa4095666f9cd61c) found changed intermediate storage, hidden children, a lost tail marker, reused diagnostic IDs, inconsistent terminal logs, ignored partial counter growth and weaknesses in the first concurrency measurements. See `test_linux_view.py`, `test_end_samples.py`, `test_sas_disk.py`, `test_sas_activity.py` and `test_parallel_orders.py` under the [checks](https://github.com/Julesc013/disktest/tree/dev/rc14/checks). The Linux probes used fake descriptor observations, private sysfs trees and a real ordinary-file refusal. A local C comparison against `linux/fs.h` confirmed the four query numbers on x86-64. Neither the assessment nor the launcher acquired a physical target.
+
 ## 21 December 2026 AEDT · Combined faults and independent rechecks
 
 The same three reviewers repeated their cases at [62473661](https://github.com/Julesc013/disktest/commit/624736617dff74d9673ffa7417d72067562065bd). Three new combinations failed. The targeted independent rechecks on [b3e96f88](https://github.com/Julesc013/disktest/commit/b3e96f887af3b05f43f60a065799d51a954fe78b) found no remaining discrepancy in those cases. None approves the release gates.

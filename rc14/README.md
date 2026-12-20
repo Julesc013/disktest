@@ -34,6 +34,18 @@ This checks the reported post-label sequence in one session. The example reserve
 
 Use `--fixture hpe-ssd` on its own for the terminal. Auto and Read are eligible on this test profile. SMART, Verify and Write conflict with the fixture's permitted scope. A blocked optional screen can degrade independently of the session. If a requested report cannot be delivered, the scripted interface reports incomplete output and exits with status 3.
 
+## Concurrent orders and optional challenges
+
+Run these from the repository root. They use new private files only.
+
+```sh
+python3 -IB rc14/checks/rehearse.py --scripted smart --short-test --report
+python3 -IB rc14/checks/rehearse.py --fixture hpe-ssd --scripted read --short-test --tail-sample --report
+python3 -IB rc14/checks/measure_orders.py
+```
+
+The short diagnostic is separate from Extended SMART. The last-block challenge requires a second funded block. The ordinary HDD trial has an allowance of one, so a request for both ends stops at admission. The concurrency test runs two start orders at widths of 1, 8, 12 and 16. The mixed batch deliberately refuses one order in every eight. The second batch requires every session to reach approval together. See the [operation review](../docs/0.9.0/rc14/ENGINE.md#what-happened-to-the-fourteen-inherited-operations) for scope and exclusions.
+
 ## Provider experiments
 
 - [Supervised transfers](supervision.py) use fixed Linux helpers for principal reads and the sample, zero and pattern writes. Each helper receives an already leased private file and one interval up to 1 MiB. A read uses a separate read-only descriptor. A write requires a matching intent, staged payload and digest. The helper checks file identity before writing and confirms synchronisation. The session waits for the entire process family. See [reader custody](checks/test_supervision.py), [writer custody](checks/test_writer_custody.py) and the [final gate](checks/test_writer_gate.py). GPT transitions use the separate two-region provider.

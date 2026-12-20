@@ -4,6 +4,9 @@ Published release assets and validation receipts identify the exact delivered so
 
 ## DiskTest 0.9 RC14 · unreleased
 
+- Partial Verify and compared Write runs resume at the first unproved block. The disposable-file worker rejects short transfers, changes the pattern for a new sweep and stops after losing the opened object. A revised SSD order accounts for principal writes already performed.
+- A guarded session records loss of custody even if final health appeared clean. Recovery after simultaneous journal and handle loss preserves possible effects. A native counter change can be resolved only by matching the retained observation to the completed recovery trial and collecting fresh closing evidence.
+- Corrected two offline rehearsal links that failed outside the repository. The installed program and published archives are unchanged.
 - Added an offline operator rehearsal with a fictional drive, an editable order and workload, a live interruption panel, separate screen and recording levels, guarded previews and independent inspection of the final evidence.
 - The approved procedure names required proofs and permitted routes. Unknown or incompatible providers cannot supply a missing claim. A new historical check binds RC13 as a failed comparison input without enabling reuse of its settings or authority.
 - Guarded runs retain the latest settled assessment and next action. Missing final confirmation prevents PASS. The disposable-file provider checks independently generated Verify bytes and refuses repeated or paused tickets. Read fault localisation and an attributed rejection now require different evidence.

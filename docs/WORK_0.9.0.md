@@ -2,6 +2,16 @@
 
 Use [TODO.md](../TODO.md) for priorities, open work and completion. The [handoff](0.9.0/rc14/HANDOFF.md) explains how to recover the checkout and reproduce the checks. The [changelog](../CHANGELOG.md) records what changed. Dates and results below apply to their named inputs. Earlier instructions are historical.
 
+## 21 December 2026 AEDT · Combined faults and independent rechecks
+
+The same three reviewers repeated their cases at [62473661](https://github.com/Julesc013/disktest/commit/624736617dff74d9673ffa7417d72067562065bd). Three new combinations failed. The targeted independent rechecks on [b3e96f88](https://github.com/Julesc013/disktest/commit/b3e96f887af3b05f43f60a065799d51a954fe78b) found no remaining discrepancy in those cases. None approves the release gates.
+
+- A11/A19/A20. `review_claims` ran six discard checks and repeated the edit and return sequences. An already completed discard cannot be removed and added back. Initially disabled discard can be added once. A missing receipt blocks renewed work.
+- A04/A19/A28. `review_concurrency` replaced the target after verification and then failed either write or sync of the custody record. The prior witness stayed at frame 13. Recovery wrote the ungraded loss at frame 14. Live, replay and export held no PASS. The unchanged control passed.
+- A12/A13/A17. `review_product` ran 24 diagnostic trials. SAS, SCSI and FC with matching observations completed. A fabricated completion with and without a registered owner and a SAS reply on NVMe could no longer certify a result.
+
+Reproduce with `python3 -IB -m unittest discover -s rc14/checks -t . -v`. All 401 tests passed on 3.12.16 and 3.13.5 in 28.409 and 26.771 seconds. CPU times including startup were 23.485 and 21.397 seconds and peak RSS 33,056 and 32,552 KiB. The prior frozen checkout at 62473661 also passed the 29 delivery checks, two qualification-guard checks, 142 companion checks and 30-member archive verification. Those results do not cover a new installed engine.
+
 ## 21 December 2026 AEDT · Independent challenges and concurrent custody
 
 W14-02 through W14-06, A02–A04, A12–A25 and A28. The read-only reviewers `review_claims`, `review_concurrency` and `review_product` challenged [d2581468](https://github.com/Julesc013/disktest/commit/d25814680bd1e6da00ffae1535a545f34ee94494) and repeated their probes on [f01d7f3f](https://github.com/Julesc013/disktest/commit/f01d7f3f38848986f386e83c1a9cecaa9473a5d4). Each reported release blockers. These are development reviews. No release gate has been approved.

@@ -10,7 +10,7 @@ Start with the **remaining work units** on current `dev`. The original R1–R7 m
 
 This is the only active queue. P0 covers authority, evidence, incorrect grading and uncontrolled retries. P1 covers completion, control, scale, delivery and verification. **Close all P0 and P1 software findings before publication.** Order reflects dependencies. Field acceptance, the companion and deferred items have their own scopes below. When a job closes, tick it here with the tested revision and evidence. Record a blocked job's exact prerequisite and continue independent work. Keep a failed witness open through correction and recheck.
 
-At [62473661](https://github.com/Julesc013/disktest/commit/624736617dff74d9673ffa7417d72067562065bd) the independent probes have regression coverage for simultaneous ownership, lost history, final identity, native measurements, amended orders, discard and Ctrl+C. See the [engineering record](docs/WORK_0.9.0.md) for results and remaining exposure. Repeat at the actual integration boundary. The launcher and delivered packages still exclude the new engine. Prioritise the W14-03 and W14-04 provider path and W14-01 admission checks before cutover.
+At [b3e96f88](https://github.com/Julesc013/disktest/commit/b3e96f887af3b05f43f60a065799d51a954fe78b) the independently rechecked probes have regression coverage for simultaneous ownership, lost history, final identity, native measurements, amended orders, discard and Ctrl+C. See the [engineering record](docs/WORK_0.9.0.md) for results and remaining exposure. Repeat at the actual integration boundary. The launcher and delivered packages still exclude the new engine. Prioritise the W14-03 and W14-04 provider path and W14-01 admission checks before cutover.
 
 ## Repair order
 

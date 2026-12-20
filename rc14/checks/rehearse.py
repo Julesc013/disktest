@@ -229,7 +229,7 @@ def run(ui, file, interactive, trial=None):
             if trial is not None:
                 trial.dispatch(worker, ticket, now)
                 continue
-            response = worker.execute(ticket) if action.method == "verify" else report(s, worker, ticket)
+            response = report(s, worker, ticket)
             s.settle(ticket, response, now)
     finally:
         display.finish()

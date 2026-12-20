@@ -22,13 +22,18 @@ class ComparisonFindings(TestCase):
         clear = file.path.read_bytes()
         corrupt = bytes([clear[0]^1]) + clear[1:]
         t = s.launch(s.choose(0), s.plan.target, 0)
-        with patch.object(file, "read", return_value=clear if host else corrupt):
+        transfer = worker._transfer
+        def first_check(ticket):
+            reply = transfer(ticket)
+            self.assertIsNotNone(reply.content)
+            self.assertEqual(reply.content.actual, digest(clear if host else corrupt))
+            self.assertEqual(reply.content.expected, digest(clear))
+            if host:
+                return replace(reply, result="mismatch", content=replace(reply.content, expected=digest(corrupt)))
+            return reply
+        with patch.object(file, "read", return_value=clear if host else corrupt), patch.object(
+                worker, "_transfer", side_effect=first_check):
             reply = worker.execute(t)
-        self.assertIsNotNone(reply.content)
-        self.assertEqual(reply.content.actual, digest(clear if host else corrupt))
-        self.assertEqual(reply.content.expected, digest(clear))
-        if host:
-            reply = replace(reply, result="mismatch", content=replace(reply.content, expected=digest(corrupt)))
         s.settle(t, reply, 0)
         self.assertIn("comparison", s.decision().missing)
         self.assertIsNone(s.decision().grade)
@@ -37,12 +42,15 @@ class ComparisonFindings(TestCase):
     def second(self, s, worker, file, data, **changes):
         t = s.launch(s.choose(60), s.plan.target, 60)
         self.assertEqual(t.action.method, "readback")
-        with patch.object(file, "read", return_value=data):
-            reply = worker.execute(t)
-        # Fictional independent provider and matched path controls.
+        # Inject the independent provider before the owner witnesses the reply.
         fields = dict(reader="independent", verifier="reference", path_checked=True)
         fields.update(changes)
-        s.settle(t, replace(reply, content=replace(reply.content, **fields)), 60)
+        transfer = worker._transfer
+        def second_check(ticket):
+            reply = transfer(ticket)
+            return replace(reply, content=replace(reply.content, **fields))
+        with patch.object(file, "read", return_value=data), patch.object(worker, "_transfer", side_effect=second_check):
+            s.settle(t, worker.execute(t), 60)
 
     def test_producer_and_two_reads_agree_only_the_first_checker_was_wrong(self):
         with exercise("verify") as (s, worker, root, file):

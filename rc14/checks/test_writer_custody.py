@@ -100,13 +100,14 @@ class WriterCustody(TestCase):
         from ..supervision import supervised_write
         for mode in ("read", "write"):
             with ready(mode) as (s, t, root, worker, file):
+                initial = file.path.read_bytes()
                 for token, handle in ((replace(t), file), (t, object())):
                     with self.assertRaises((ValueError, PermissionError)), supervised_write(s, token, handle):
                         self.fail("wrong authority")
                 if mode == "read":
                     with self.assertRaises(PermissionError), supervised_write(s, t, file):
                         self.fail("writer accepted read")
-                self.assertEqual(file.read(0, file.capacity), b"z"*file.capacity)
+                self.assertEqual(file.read(0, file.capacity), initial)
 
     def test_supervised_sample_and_principal_with_independent_readback(self):
         from ..supervision import supervised_write

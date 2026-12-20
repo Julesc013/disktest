@@ -21,7 +21,8 @@ from rc14.disposable import disposable_file
 from rc14.evidence import JournalUncertain, new_journal, replay
 from rc14.file_provider import FileWorker
 from rc14.intake import Intake
-from rc14.model import LayoutObservation, LayoutState
+from rc14.layout import inspect
+from rc14.model import LayoutObservation
 from rc14.topology import Block, Topology
 from rc14.checks.bench import GOOD, ORDER, RULES, HDD
 from rc14.checks.test_guarded_dispatch import scope
@@ -60,7 +61,7 @@ def _run(index, directory, start, held, release, out):
         intake = Intake(RULES, allow_writes=True, journal=store, binding=binding,
                         session_id=session_id, long_step=mode)
         intake.answer(target)
-        intake.answer(GOOD, layout=LayoutObservation(target, LayoutState.BLANK))
+        intake.answer(GOOD, layout=LayoutObservation(target, inspect(storage, unit).state))
         for value in (ORDER.number, ORDER.brand, "none", "approve"):
             intake.answer(value)
         s = intake.session

@@ -898,6 +898,8 @@ class Session:
         ticket = self.effect_ticket
         if self.lost:
             self._check_return(receipt.target)
+        if self.binding is not None:
+            self.binding.check_effect(ticket, receipt.effect.value)
         if self.binding is not None and ticket.action.method in ("label", "clear"):
             if receipt.effect is Effect.ABSENT and self.binding.metadata_bytes(ticket):
                 raise PermissionError("confirmed metadata contradicts absence")
@@ -1190,6 +1192,7 @@ class Session:
         except (ValueError, OSError) as exc:
             self._deny_dispatch(ticket, self.clock)
             raise PermissionError("scope changed before worker dispatch") from exc
+        self.binding.claim(ticket)
 
     def claim_supervised_io(self, ticket):
         self._check_ticket(ticket)
@@ -1229,7 +1232,8 @@ class Session:
         # submission failure that can refund the reserved span here.
         if result == "not-started":
             result = "busy"
-        self.settle(ticket, Report(self.plan.target, result, captured_for=ticket, content=content), now)
+        report = Report(self.plan.target, result, captured_for=ticket, content=content)
+        self.settle(ticket, self.binding.witnessed(ticket, report), now)
 
     def progress(self, ticket, byte_count):
         self._check_ticket(ticket)
@@ -1340,6 +1344,8 @@ class Session:
             raise PermissionError("wait for complete worker custody evidence")
         if type(report) is not Report:
             raise ValueError("expected a typed worker receipt")
+        if self.binding is not None:
+            self.binding.check_report(ticket, report)
         if (report.captured_for is not None and report.captured_for is not ticket
                 and ticket.action.method not in MUTATIONS and ticket.action.method not in HEALTH
                 and self.plan.target.matches(report.target) and report.result != "lost"):

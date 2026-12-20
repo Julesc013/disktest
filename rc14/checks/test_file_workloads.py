@@ -14,29 +14,34 @@ from ..controls import Command, ControlRequest, Effect, EffectReceipt
 from ..disposable import disposable_file
 from ..evidence import JournalUncertain, new_journal, replay
 from ..intake import Intake
-from ..model import LayoutObservation, LayoutState, Report, SelfTestOutcome, SelfTestReceipt
+from ..layout import inspect
+from ..model import LayoutObservation, Report, SelfTestOutcome, SelfTestReceipt
 
 NONCE = bytes(range(16))
 STEPS = ("auto", "read", "write", "verify", "smart")
 
 
 @contextmanager
-def exercise(method, size=512, *, children=True):
+def exercise(method, size=512, *, children=False, interior=False):
     from ..file_provider import FileWorker
     view = scope()
     if not children:
         graph = replace(view.graph, edges=(), blocks=tuple(b for b in view.graph.blocks if b.physical))
         view = replace(view, graph=graph)
-    disk = replace(view.target, blocks=9, logical=size, media="ssd" if method == "read" else "hdd")
+    disk = replace(view.target, blocks=128 if interior else 9, logical=size, media="ssd" if method == "read" else "hdd")
     with disposable_file(disk.blocks * size) as file, TemporaryDirectory() as root:
-        file.write(0, b"z" * disk.blocks * size)
+        if interior:
+            # Eight nonzero blocks strictly between both metadata regions.
+            file.write(48*size, b"z" * (8*size))
+        elif method not in ("read", "smart"):
+            file.write(0, b"z" * disk.blocks * size)
         view = replace(view, target=disk, handle=file)
         with new_journal(root, limit=8192, segments=16) as store, guard(root, lambda: view) as held:
             rules = profile("hdd", allow_firmware_long_step=True) if method == "smart" else RULES
             ui = Intake(rules, allow_writes=True, long_step=method, journal=store,
                         session_id=NONCE.hex(), binding=held)
             ui.answer(disk)
-            ui.answer(GOOD, layout=LayoutObservation(disk, LayoutState.BLANK))
+            ui.answer(GOOD, layout=LayoutObservation(disk, inspect(file, size).state))
             for value in (ORDER.number, ORDER.brand, "none", "approve"):
                 ui.answer(value)
             yield ui.session, FileWorker(ui.session, file), root, file
@@ -47,8 +52,6 @@ def report(s, worker, ticket):
     target = s.plan.target
     if method in ("baseline", "post", "wear"):
         return Report(target, "ok", GOOD)
-    if method == "verify":
-        return Report(target, "blank")
     if method == "extended-self-test":
         return Report(target, "ok", self_test=SelfTestReceipt(ticket, SelfTestOutcome.PASSED))
     return worker.execute(ticket)
@@ -75,7 +78,7 @@ class FileWorkloads(TestCase):
                 self.assertFalse(p.matches(address, bad))
 
     def drive(self, method, size, mode):
-        with exercise(method, size) as (s, worker, root, file):
+        with exercise(method, size, interior=method in ("read", "smart")) as (s, worker, root, file):
             d = s.plan.target
             writes = []
             for _ in range(48):
@@ -116,7 +119,7 @@ class FileWorkloads(TestCase):
             actual = file.path.read_bytes()
             if method in ("read", "smart"):
                 self.assertEqual(writes, [(0, 1)])
-                self.assertEqual(actual, bytes([0xA5])*size + b"z"*(8*size))
+                self.assertEqual(actual, bytes([0xA5])*size + bytes(47*size) + b"z"*(8*size) + bytes(72*size))
             else:
                 self.assertEqual(writes[1:], [(0, 4), (4, 8), (8, 9)])
                 if method == "verify":

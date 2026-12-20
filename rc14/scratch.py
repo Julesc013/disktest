@@ -76,12 +76,16 @@ class ScratchFile:
         self.windows = _windows(target, self.binding.reserve, session.session_id)
 
     def execute(self, ticket):
-        s, lease, storage = self.session, self.binding, self.storage
-        target = s.plan.target
+        s, lease = self.session, self.binding
         if (ticket.action.method not in ("label", "clear") or s.binding is not lease
                 or not s.plan.order.scratch or s.plan.received_layout is not LayoutState.BLANK):
             raise PermissionError("unapproved layout operation")
         s.claim_worker(ticket)
+        return lease.witnessed(ticket, self._transfer(ticket))
+
+    def _transfer(self, ticket):
+        lease, storage, target = self.binding, self.storage, self.session.plan.target
+        s = self.session
         create = ticket.action.method == "label"
         try:
             if not matches(storage, target.logical, self.windows, not create, lease.reserve.span):

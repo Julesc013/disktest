@@ -14,7 +14,8 @@ from typing import Optional, Tuple
 
 from .disposable import BindingChanged, _DisposableFile
 from .layout import inspect
-from .model import LayoutState
+from .model import LayoutState, Report
+from .procedure import METHODS
 from .records import ScratchScope
 from .evidence import _check_file, _identity, _open_directory, _private
 from .model import Target
@@ -59,9 +60,44 @@ class _Guard:
         self.mapping = None
         self.changed = self.adopted = None
         self.windows = ()
+        self._claimed = self._observed = None
         self.closed = False
         self.folder_id = _identity(os.fstat(folder))
         self.owner = os.getpid()
+
+    def claim(self, ticket):
+        self._claimed, self._observed = ticket, None
+
+    def witnessed(self, ticket, report):
+        if self._claimed is not ticket or self._observed is not None or type(report) is not Report:
+            raise PermissionError("a file receipt requires one outstanding claim")
+        self._observed = report
+        return report
+
+    def check_report(self, ticket, report):
+        if type(self.opened.handle) is not _DisposableFile:
+            return
+        method = ticket.action.method
+        spec = METHODS[method]
+        if spec.unit != "blocks" and spec.effect != "layout" and method != "verify":
+            return  # Health, firmware and inventory are fixture observations.
+        if self._claimed is ticket and self._observed is report:
+            return
+        if (type(report.result) is str and report.result in ("lost", "unknown")
+                and report.content is None and report.hole is None):
+            return  # Lost evidence can withdraw credit, never add any.
+        raise PermissionError("file outcome differs from the issuing worker")
+
+    def check_effect(self, ticket, effect):
+        if (type(self.opened.handle) is not _DisposableFile
+                or METHODS[ticket.action.method].effect != "write"):
+            return
+        if self._claimed is not ticket:
+            if effect != "absent":
+                raise PermissionError("no file submission for this ticket")
+            return
+        if self._observed is None or self._observed.result != "ok" or effect != "complete":
+            raise PermissionError("resolution contradicts the file submission")
 
     def check_return(self, successor, target):
         if (type(successor) is not _Guard or not self.closed or successor is self

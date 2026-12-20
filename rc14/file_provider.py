@@ -103,13 +103,17 @@ class FileWorker:
 
     def execute(self, ticket):
         s = self.session
-        target = s.plan.target
         method = ticket.action.method
         if method not in ("read", "write", "zero", "pattern", "compare", "flush", "stability", "readback", "verify"):
             raise ValueError("not a byte operation")
         if s.binding.opened.handle is not self.storage:
             raise PermissionError("worker belongs to an earlier binding")
         s.claim_worker(ticket)
+        return s.binding.witnessed(ticket, self._transfer(ticket))
+
+    def _transfer(self, ticket):
+        s = self.session
+        target, method = s.plan.target, ticket.action.method
         if method == "verify":
             return self._layout(ticket)
         lo, hi = ticket.action.span

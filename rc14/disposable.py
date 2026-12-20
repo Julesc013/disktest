@@ -126,6 +126,24 @@ class _DisposableFile:
             finally:
                 os.close(fd)
 
+    @contextmanager
+    def _writer(self, offset, length):
+        """One inherited description. Only the supervisor can confirm its span."""
+        span = self._span(offset, length)
+        with self._lock:
+            self._check()
+            if self._uncertain is not None:
+                raise UncertainWrite(self._uncertain)
+            def arm():
+                self._check()
+                self._uncertain = span
+            def confirm():
+                self._check()
+                if self._uncertain is not span:
+                    raise PermissionError("wrong disposable write interval")
+                self._uncertain = None
+            yield self._file_fd, self._directory_fd, arm, confirm
+
     def barrier(self):
         with self._lock:
             self._check()

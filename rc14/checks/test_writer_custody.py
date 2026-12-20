@@ -22,7 +22,8 @@ class WriterCustody(TestCase):
         with ready("write") as (s, t, root, worker, file):
             with supervised_write(s, t, file, hold=True, noise=131072) as job:
                 observe(job, lambda: job.leader_exited)
-                self.assertTrue(replay(root, s.journal_witness).history.unresolved)
+                history = replay(root, s.journal_witness).history
+                self.assertEqual((history.outstanding, history.unresolved), (True, False))
                 self.assertIs(s.active, t)
                 self.assertEqual(file.path.read_bytes(), b"\xa5"*512 + b"z"*4096)
                 self.assertEqual(job.diagnostic_bytes, 131072)
@@ -40,7 +41,7 @@ class WriterCustody(TestCase):
             self.assertIsNone(s.active)
             self.assertEqual(file.read(0, 512), b"\xa5"*512)
             history = replay(root, s.journal_witness).history
-            self.assertFalse(history.unresolved)
+            self.assertFalse(history.unresolved or history.outstanding)
             self.assertEqual(history.review.content.actual, hashlib.sha256(b"\xa5"*512).hexdigest())
             self.assertEqual(history.review.decision, s.decision())
             self.assertEqual(s.surface.write_budget, 0)
@@ -63,7 +64,8 @@ class WriterCustody(TestCase):
                     self.assertIsNone(s.active)
                     self.assertEqual(s.possible, (0, 1))
                     self.assertEqual(s.choose(1000).method, "reconcile")
-                self.assertTrue(replay(root, s.journal_witness).history.unresolved)
+                history = replay(root, s.journal_witness).history
+                self.assertEqual((history.outstanding, history.unresolved), (damaged, not damaged))
                 self.assertIsNone(s.decision().grade)
                 self.assertFalse(s.failures)
                 self.assertEqual(s.surface.write_budget, 0)
@@ -89,7 +91,8 @@ class WriterCustody(TestCase):
                 self.assertIsNone(s.possible)
                 self.assertEqual(s.lost, changed)
                 self.assertEqual(s.surface.write_budget, 1)
-                self.assertFalse(replay(root, s.journal_witness).history.unresolved)
+                history = replay(root, s.journal_witness).history
+                self.assertFalse(history.unresolved or history.outstanding)
                 self.assertEqual(file.read(0, file.capacity), b"z"*file.capacity)
                 self.assertIsNone(s.decision().grade)
 

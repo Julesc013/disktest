@@ -1,4 +1,4 @@
-"""Single-ticket Linux read trial on an already leased disposable file.
+"""Single-ticket Linux byte trial on an already leased disposable file.
 
 The isolated parent sets PR_SET_CHILD_SUBREAPER before starting its own
 children. Only that parent waits for the adopted grandchildren. References:
@@ -6,9 +6,10 @@ https://man7.org/linux/man-pages/man2/PR_SET_CHILD_SUBREAPER.2const.html
 https://man7.org/linux/man-pages/man2/waitpid.2.html
 No device path, command line from the order, or process-wide signal handler.
 """
-from contextlib import contextmanager
+from contextlib import contextmanager, ExitStack
 import ctypes
 import fcntl
+import hashlib
 import os
 from pathlib import Path
 import select
@@ -16,30 +17,65 @@ import signal
 import stat
 import subprocess
 import sys
+from tempfile import TemporaryFile
 
-_MAX_READ = 1 << 20
+_MAX_IO = 1 << 20
 _MAX_DIAGNOSTICS = 1 << 22
 
 
-def _read_child(fd, offset, length, held, noise):
+def _matches(fd, folder, capacity):
+    opened = os.fstat(fd)
+    directory = os.fstat(folder)
+    return (stat.S_ISREG(opened.st_mode) and opened.st_nlink == 1 and opened.st_size == capacity
+            and opened.st_uid == os.geteuid() and stat.S_IMODE(opened.st_mode) == 0o600
+            and stat.S_ISDIR(directory.st_mode) and directory.st_uid == os.geteuid()
+            and stat.S_IMODE(directory.st_mode) == 0o700
+            and os.path.samestat(opened, os.stat("target", dir_fd=folder, follow_symlinks=False)))
+
+
+def _transfer(fd, offset, length, held, noise, folder, capacity, payload):
     if held:
         child = os.fork()
         if not child:
             os.close(1)
             os.close(2)
-            # Retain the read description and lease while the leader exits.
+            # Retain the file description and lease while the leader exits.
             os._exit(0 if os.read(0, 1) == b"y" else 1)
     while noise:
         noise -= os.write(2, b"d" * min(16384, noise))
-    return 0 if len(os.pread(fd, length, offset)) == length else 1
+    if payload is None:
+        return 0 if len(os.pread(fd, length, offset)) == length else 1
+    remaining = memoryview(payload)
+    while remaining:
+        if not _matches(fd, folder, capacity):
+            return 1
+        done = os.pwrite(fd, remaining, offset)
+        if not 0 < done <= len(remaining):
+            return 1
+        offset += done
+        remaining = remaining[done:]
+    os.fsync(fd)
+    return 0 if _matches(fd, folder, capacity) else 1
 
 
-def _supervisor(fd, offset, length, held, noise):
+def _supervisor(fd, offset, length, held, noise, folder, capacity, source, digest):
     opened = os.fstat(fd)
-    if (not stat.S_ISREG(opened.st_mode) or fcntl.fcntl(fd, fcntl.F_GETFL) & os.O_ACCMODE != os.O_RDONLY
-            or not 0 <= offset < offset+length <= opened.st_size or length > _MAX_READ
+    writing = source >= 0
+    access = fcntl.fcntl(fd, fcntl.F_GETFL) & os.O_ACCMODE
+    if (not stat.S_ISREG(opened.st_mode) or access != (os.O_RDWR if writing else os.O_RDONLY)
+            or not 0 <= offset < offset+length <= opened.st_size == capacity or length > _MAX_IO
             or held not in (0, 1) or not 0 <= noise <= _MAX_DIAGNOSTICS):
         return 2
+    payload = None
+    if writing:
+        staged = os.fstat(source)
+        if (not _matches(fd, folder, capacity) or not stat.S_ISREG(staged.st_mode)
+                or staged.st_size != length or staged.st_nlink or staged.st_uid != os.geteuid()):
+            return 2
+        payload = os.pread(source, length, 0)
+        if len(payload) != length or int.from_bytes(hashlib.sha256(payload).digest(), "big") != digest:
+            return 2
+        os.close(source)
     # Linux UAPI linux/prctl.h. This process owns no unrelated children.
     signal.signal(signal.SIGCHLD, signal.SIG_DFL)
     if ctypes.CDLL(None).prctl(36, 1, 0, 0, 0) != 0 or os.read(0, 1) != b"g":
@@ -47,7 +83,7 @@ def _supervisor(fd, offset, length, held, noise):
     leader = os.fork()
     if not leader:
         try:
-            os._exit(_read_child(fd, offset, length, held, noise))
+            os._exit(_transfer(fd, offset, length, held, noise, folder, capacity, payload))
         finally:
             os._exit(2)
     os.close(2)
@@ -66,9 +102,10 @@ def _supervisor(fd, offset, length, held, noise):
     return 0
 
 
-class Reader:
+class Transfer:
     """Drain at most one bounded chunk per stream per turn."""
-    def __init__(self, owner, ticket, receiver, process, held):
+    def __init__(self, owner, ticket, receiver, process, held, confirm, content):
+        self.confirm, self.content = confirm, content
         self.owner, self.ticket, self.receiver = owner, ticket, receiver
         self.process, self.held = process, held
         self.diagnostic_bytes = self.reaped = 0
@@ -121,7 +158,7 @@ class Reader:
             # The gate was never sent. The isolated supervisor has exited
             # without permission to fork its worker.
             self.settled = True
-            self.owner.complete_supervised_read(self.receiver, self.ticket, "lost", now)
+            self.owner.complete_supervised_io(self.receiver, self.ticket, "gate-lost", now)
             return
         if (status != 0 or len(self.status) != 3 or not self.leader_exited
                 or self.status[1] not in (1, 2) or self.status[2] not in (0, 1)):
@@ -133,46 +170,84 @@ class Reader:
         from .disposable import BindingChanged
         try:
             self.owner.binding.opened.handle._check()
-        except (BindingChanged, OSError):
+            self.owner.binding.check(self.owner.plan.target)
+            if result == "ok" and self.confirm is not None:
+                self.confirm()
+        except (BindingChanged, OSError, ValueError):
             result = "lost"
         self.settled = True
-        self.owner.complete_supervised_read(self.receiver, self.ticket, result, now)
+        self.owner.complete_supervised_io(self.receiver, self.ticket, result, now,
+                                          content=self.content if result == "ok" else None)
+
+
+def supervised_read(session, ticket, storage, *, hold=False, noise=0):
+    return _supervised(session, ticket, storage, False, hold, noise)
+
+
+def supervised_write(session, ticket, storage, *, hold=False, noise=0):
+    return _supervised(session, ticket, storage, True, hold, noise)
 
 
 @contextmanager
-def supervised_read(session, ticket, storage, *, hold=False, noise=0):
-    """Start one fixed read helper. Only fixture controls can delay its child."""
+def _supervised(session, ticket, storage, writing, hold, noise):
+    """No path or caller payload. Only fixture controls can delay a descendant."""
     from .disposable import _DisposableFile
+    from .file_provider import FileWorker
+    from .model import Content
     session._check_ticket(ticket)
+    methods = ("write", "pattern", "zero") if writing else ("read",)
     if (type(storage) is not _DisposableFile or session.binding is None
-            or session.binding.opened.handle is not storage or ticket.action.method != "read"):
-        raise PermissionError("need an owned disposable read")
+            or session.binding.opened.handle is not storage or ticket.action.method not in methods
+            or session.worker_sequence >= ticket.sequence):
+        raise PermissionError("need an unclaimed and owned ordinary-file transfer")
     target = session.plan.target
     start, stop = ticket.action.span
+    offset = start*target.logical
     length = (stop-start)*target.logical
-    if (storage.capacity != target.blocks*target.logical or length > _MAX_READ
+    if (storage.capacity != target.blocks*target.logical or not 0 < length <= _MAX_IO
             or type(hold) is not bool or type(noise) is not int or not 0 <= noise <= _MAX_DIAGNOSTICS):
         raise ValueError("invalid file trial window")
-    with storage.reader() as fd:
-        receiver = session.claim_supervised_read(ticket)
+    with ExitStack() as stack:
+        source = folder = -1
+        digest = 0
+        content = arm = confirm = None
         locks = tuple(descriptor for _, descriptor in session.binding.locks)
-        command = [sys.executable, "-I", "-B", "-S", str(Path(__file__).resolve()), str(fd),
-                   str(start*target.logical), str(length), str(int(hold)), str(noise)]
+        if writing:
+            payload = FileWorker(session, storage)._payload(ticket.action.method, start, stop-start)
+            if type(payload) is not bytes or len(payload) != length:
+                raise ValueError("incomplete payload")
+            content = Content(hashlib.sha256(payload).hexdigest(), "file-writer")
+            digest = int(content.actual, 16)
+            staged = stack.enter_context(TemporaryFile())
+            if staged.write(payload) != length:
+                raise OSError("short staging write")
+            staged.flush()
+            source = staged.fileno()
+            fd, folder, arm, confirm = stack.enter_context(storage._writer(offset, length))
+            locks += (folder, source)
+        else:
+            fd = stack.enter_context(storage.reader())
+        args = (fd, offset, length, int(hold), noise, folder, storage.capacity, source, digest)
+        command = [sys.executable, "-I", "-B", "-S", str(Path(__file__).resolve()), *map(str, args)]
+        receiver = session.claim_supervised_io(ticket)
         try:
             proc = subprocess.Popen(command, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
                                     stderr=subprocess.PIPE, bufsize=0, start_new_session=True,
                                     close_fds=True, pass_fds=(fd,) + locks)
         except OSError:
-            session.complete_supervised_read(receiver, ticket, "unknown", session.clock)
+            session.complete_supervised_io(receiver, ticket, "not-started", session.clock)
             raise
-        job = Reader(session, ticket, receiver, proc, hold)
+        job = Transfer(session, ticket, receiver, proc, hold, confirm, content)
         try:
             session.binding.check(target)
             storage._check()
             # Set before attempting delivery. An interrupted write is not
             # affirmative evidence that the worker never started.
+            if arm is not None:
+                arm()
             job.started = True
-            proc.stdin.write(b"g")
+            if proc.stdin.write(b"g") != 1:
+                raise OSError("unconfirmed gate delivery")
             if not hold:
                 proc.stdin.close()
             yield job

@@ -1159,22 +1159,36 @@ class Session:
             self._deny_dispatch(ticket, self.clock)
             raise PermissionError("scope changed before worker dispatch") from exc
 
-    def claim_supervised_read(self, ticket):
+    def claim_supervised_io(self, ticket):
         self._check_ticket(ticket)
-        if ticket.action.method != "read":
-            raise PermissionError("the supervised reader has no mutation authority")
+        if (ticket.action.method not in ("read", "write", "zero", "pattern")
+                or (ticket.action.method != "read" and (self.journal_intent is None
+                    or self.journal_intent.ticket != ticket.sequence
+                    or self.journal_intent.method != ticket.action.method))):
+            raise PermissionError("expected a read or a witnessed byte mutation")
         self.claim_worker(ticket)
         self._receiver = object()
         return self._receiver
 
-    def complete_supervised_read(self, receiver, ticket, result, now):
+    def complete_supervised_io(self, receiver, ticket, result, now, *, content=None):
         self._check_ticket(ticket)
         self._check_time(now)
-        if (self._receiver is None or receiver is not self._receiver or ticket.action.method != "read"
-                or type(result) is not str or result not in ("unknown", "ok", "lost")):
-            raise PermissionError("need the original reader and a settled observation")
+        writing = ticket.action.method != "read"
+        if (self._receiver is None or receiver is not self._receiver or type(result) is not str
+                or result not in ("unknown", "ok", "lost", "not-started", "gate-lost")
+                or (writing and result == "ok" and (type(content) is not Content or not content.valid(False)))
+                or ((not writing or result != "ok") and content is not None)):
+            raise PermissionError("need the original owner and a settled observation")
         self._receiver = None
-        self.settle(ticket, Report(self.plan.target, result, captured_for=ticket), now)
+        if result == "gate-lost":
+            self._deny_dispatch(ticket, now)
+            self._review("custody")
+            return
+        # The supervisor never received a launch gate. This is the only
+        # submission failure that can refund the reserved span here.
+        if result == "not-started":
+            result = "busy"
+        self.settle(ticket, Report(self.plan.target, result, captured_for=ticket, content=content), now)
 
     def progress(self, ticket, byte_count):
         self._check_ticket(ticket)

@@ -71,6 +71,13 @@ class FileWorker:
         target = self.session.plan.target
         return Pattern(self.nonce, target.identity, self.session.content_generation, target.logical)
 
+    def _payload(self, method, first, count):
+        if method == "pattern":
+            return self.pattern.generate(first, count)
+        if method not in ("write", "zero"):
+            raise ValueError("not a byte write")
+        return bytes([0xA5 if method == "write" else 0]) * (count*self.session.plan.target.logical)
+
     def _expected(self, block, data):
         s = self.session
         if s.plan.surface == "pattern" and s.surface.coverage.covers("persisted", block, block+1):
@@ -124,10 +131,7 @@ class FileWorker:
                     offset = first * unit
                     length = count * unit
                     if method in ("write", "pattern", "zero"):
-                        if method == "pattern":
-                            data = self.pattern.generate(first, count)
-                        else:
-                            data = bytes([0xA5 if method == "write" else 0]) * length
+                        data = self._payload(method, first, count)
                         if self.storage.write(offset, data).span != (offset, offset+length):
                             return Report(target, "unknown")
                         actual.update(data)

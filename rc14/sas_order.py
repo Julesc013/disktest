@@ -295,6 +295,28 @@ class _Order:
             raise PermissionError("firmware ticket already claimed")
         observe = getattr(self.owner.station.exclusion,"observe_activity",None)
         ordinal = 0
+        observed_at = now
+
+        def record(*args,**kwargs):
+            try:
+                self.recorder.record(ticket,*args,**kwargs)
+            except (OSError,ValueError) as exc:
+                # The poll may already have advanced the in-memory history.
+                # Revoke its only claim before any caller can poll it again.
+                self.owner.revoke()
+                if s.active is ticket:
+                    if s.worker_sequence < ticket.sequence:
+                        s.refuse_diagnostic_start(ticket,observed_at)
+                    else:
+                        s.settle(ticket,Report(None,"lost"),observed_at)
+                # One withdrawal marker is possible only if the acknowledged
+                # prefix is still exact. Never truncate a partial append.
+                try:
+                    self.recorder.verify()
+                    self.recorder.record(ticket,(),None,phase="lost")
+                except (OSError,ValueError) as failure:
+                    raise OSError("unavailable native store after withdrawal") from failure
+                raise OSError("native diagnostic evidence lost, claim withdrawn") from exc
 
         def collect(clock):
             nonlocal ordinal
@@ -314,7 +336,7 @@ class _Order:
                 snap, batch = self.health.diagnostic(ticket,self._read,self._point(ticket,clock),
                                                      observe_idle=observe_idle)
             except DiagnosticLoss as exc:
-                self.recorder.record(ticket,exc.observations,None,phase="lost")
+                record(exc.observations,None,phase="lost")
                 return None
             data = snap,batch,asdict(event) if event else None
             # The independent observer may itself discover a revoked grant.
@@ -328,7 +350,7 @@ class _Order:
 
         def retain(data,phase):
             snap,batch,event = data
-            self.recorder.record(ticket,batch.observations,batch,phase=phase,quiet=snap.quiescent,event=event)
+            record(batch.observations,batch,phase=phase,quiet=snap.quiescent,event=event)
 
         s._check_time(now)
         before = collect(now) if s.actor is Actor.RUNNING and not s.submission_cancelled(ticket) else None
@@ -355,14 +377,16 @@ class _Order:
                 s._review("custody","lost")
                 return
             reply = None
-        self.recorder.record(ticket,(reply,) if reply else (),None,phase="accepted" if run.accepted else "lost")
+        record((reply,) if reply else (),None,phase="accepted" if run.accepted else "lost")
         if not run.accepted:
             s.settle(ticket,Report(None,"lost"),now)
             return
 
         def poll(clock):
+            nonlocal observed_at
             s._check_ticket(ticket)
             s._check_time(clock)
+            observed_at = clock
             data = collect(clock)
             if not data:
                 s.settle(ticket,Report(None,"lost"),clock)
@@ -379,7 +403,7 @@ class _Order:
             if s.lost and s.possible:
                 # A real terminal observation can precede a failed final
                 # binding check. Keep both facts and no completion credit.
-                self.recorder.record(ticket,(),None,phase="lost")
+                record((),None,phase="lost")
         return poll
 
     def submit(self,ticket,now):

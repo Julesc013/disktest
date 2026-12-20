@@ -326,3 +326,37 @@ class Acquisition(TestCase):
                                      capture_output=True,cwd=root,timeout=10)
                         self.assertEqual(result.returncode,0,result.stderr)
                     self.assertIn("Initial health  media errors 1",screen.getvalue())
+
+    def test_prior_diagnostic_must_belong_to_the_bound_current_stream(self):
+        from ..sas_capture import capture, HealthStream
+        from ..sas_activity import DiagnosticRun
+        from .test_sas_activity import observation, page, ACTIVE, DONE
+        from .bench import ORDER
+        drive = replace(SELECTED, target=replace(SELECTED.target, extended_self_test_supported=True))
+        items = fixture()
+        b = Bench(drive.target)
+        b.admit(replace(ORDER, extended_self_test=True))
+        s = b.session
+        stream = HealthStream(s, capture(drive,items.__getitem__), "0:0:0:3", "epoch")
+        t = s.launch(s.choose(0), s.plan.target, 0)
+        point = Capture(s.plan.target, s.evidence_scope, 1, "one", 0, 0)
+        s.settle(t, stream.receive(t, stream.collect(t,items.__getitem__), point, now=0),0)
+        b.expect("write flush compare zero flush")
+        t = s.launch(s.choose(1), s.plan.target, 1)
+        with self.assertRaises(PermissionError):
+            DiagnosticRun(s,t,observation(s,2,page(),at=1),lun=3,accepted=True)
+
+        def poll(data, index, quiet, status=0):
+            items["diagnostics"] = replace(reply("diagnostics", data), status=status)
+            return stream.diagnostic(t,items.__getitem__,replace(point,sequence=index,started=1,ended=1),
+                                     quiescent=quiet)[0]
+
+        prior = poll(page(),2,True)
+        with self.assertRaises(PermissionError):
+            DiagnosticRun(s,t,replace(prior),lun=3,accepted=True)
+        run = DiagnosticRun(s,t,poll(page(),3,True),lun=3,accepted=True)
+        self.assertEqual(run.poll(poll(page(ACTIVE),4,False),now=1).result,"active")
+        self.assertEqual(run.poll(poll(page(DONE),5,True,status=2),now=1).result,"unknown")
+        self.assertEqual(run.poll(observation(s,6,page(DONE),at=1),now=1).result,"unknown")
+        self.assertIsNone(run.poll(poll(page(DONE),7,False),now=1).self_test)
+        self.assertIsNotNone(run.poll(poll(page(DONE),8,True),now=1).self_test)

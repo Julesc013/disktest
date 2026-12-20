@@ -128,3 +128,33 @@ class NativeBodies(TestCase):
                         self.assertRaises((OSError,ValueError)):
                     rehearse.exercise("auto", report_to=output, keep=folder, keep_native=True)
                 self.assertNotIn("Result  PASS", output.getvalue())
+
+    def test_activity_and_both_diagnostic_histories_follow_the_same_attachment(self):
+        with TemporaryDirectory() as tmp:
+            for fixture, workload in (("hdd","smart"), ("hpe-ssd","read")):
+                directory = Path(tmp,fixture)
+                trial = run(CLI+["--fixture",fixture,"--scripted",workload,"--short-test","--report",
+                                 "--keep-evidence",str(directory),"--keep-native"],
+                            cwd=tmp,input=b"",capture_output=True,timeout=20)
+                self.assertEqual(trial.returncode,0,trial.stderr)
+                entries = [json.loads(row) for row in (directory/"sas.jsonl").read_bytes().splitlines()]
+                logs = [r for r in entries if r["method"] in ("activity","short-self-test","extended-self-test")]
+                methods = [r["method"] for r in logs]
+                self.assertEqual(methods.count("short-self-test"),3)
+                if fixture == "hdd":
+                    self.assertEqual(methods.count("extended-self-test"),3)
+                else:
+                    self.assertIn("activity",methods)
+                pages = []
+                for log in logs:
+                    data = log["replies"]
+                    self.assertEqual(len(data),11)
+                    self.assertEqual(data[:5],data[-5:])
+                    self.assertEqual(data[5][0],"4d005000000000100000")
+                    pages.append(bytes.fromhex(data[5][1]))
+                self.assertEqual([p[8] for p in pages[:3]],[0,0x2f,0x20])
+                self.assertEqual(pages[3],pages[2])
+                if fixture == "hdd":
+                    self.assertEqual([p[8] for p in pages[3:]],[0x20,0x4f,0x40])
+                    self.assertEqual(pages[5][28],0x20)
+                self.assertEqual(replay(tmp,directory,trial.stdout).returncode,0)

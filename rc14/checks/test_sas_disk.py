@@ -1,0 +1,93 @@
+"""A01/A02/A12/A17. Independent binary SAS disk observations and real file trials."""
+from contextlib import redirect_stdout
+from dataclasses import replace
+from io import StringIO
+from unittest import TestCase
+from unittest.mock import patch
+
+from . import rehearse
+from .bench import Bench, HDD
+from .test_sas_logs import page, parameter
+from ..assessment import Capture
+from ..health_provider import Channel, Frame, Route
+from ..sas_activity import ExtendedRun
+
+
+def pages(counts, width=4):
+    non_medium = page(6, parameter(0, 0, b"\x0a"))
+    return (non_medium,) + tuple(page(code, parameter(6, 0, n.to_bytes(width, "big")))
+                                 for code, n in zip((2, 3, 5), counts))
+
+
+def take(b, channel, raw, **kw):
+    s = b.session
+    t = s.launch(s.choose(b.now), HDD, b.now)
+    point = Capture(HDD, s.evidence_scope, t.sequence, "sample-%d" % t.sequence, b.now, b.now)
+    frame = Frame(channel.route, point, t, raw, **kw)
+    result = channel.receive(frame, now=b.now)
+    s.settle(t, result, b.now)
+    return result
+
+
+class SasDisk(TestCase):
+    route = Route("sas", "fixture", 3, "epoch", "Drive", "F1")
+
+    def test_three_independent_error_pages_are_required_and_cannot_cancel(self):
+        for change in ("stable", "offset", "growth", "width", "saturated", "truncated", "reordered", "extra"):
+            with self.subTest(change=change):
+                b = Bench()
+                b.admit()
+                s = b.session
+                channel = Channel(s, self.route)
+                raw = pages((2, 3, 4))
+                first = take(b, channel, raw)
+                self.assertEqual((first.health.non_medium, first.health.media_errors), (10, 9))
+                b.expect("write flush compare zero flush verify")
+                if change == "offset":
+                    raw = pages((2, 2, 5))
+                elif change == "growth":
+                    raw = pages((3, 3, 4))
+                elif change == "width":
+                    raw = pages((2, 3, 4), width=8)
+                elif change == "saturated":
+                    raw = pages((2, 2**32-1, 4))
+                elif change == "truncated":
+                    raw = raw[:-1] + (raw[-1][:-1],)
+                elif change == "reordered":
+                    raw = raw[:1] + (raw[2], raw[1], raw[3])
+                kw = {"media_count": 9} if change == "extra" else {}
+                last = take(b, Channel(s, self.route), raw, **kw)
+                self.assertEqual(s.decision().grade, "PASS" if change == "stable" else None)
+                if change == "offset":
+                    self.assertIn("native-warning", s.decision().missing)
+                if change == "growth":
+                    self.assertIn("media-growth", s.decision().missing)
+                if change not in ("stable", "growth"):
+                    self.assertNotEqual(last.result, "ok")
+
+    def test_export_binds_supplemental_fields_to_the_acquisition(self):
+        from .test_health_provider import begin, acquire, scsi
+        digests = set()
+        for count, spare in ((0, 91), (1, 91), (0, 99)):
+            b, ch = begin("sas")
+            r = acquire(b, ch, scsi(10), media_count=count, spare=spare)
+            digests.add(r.health.observation)
+        self.assertEqual(len(digests), 3)
+
+    def test_hdd_terminal_uses_decoded_frames_and_observed_firmware_transition(self):
+        observe = ExtendedRun.poll
+        events = []
+        def trace(owner, snapshot, **options):
+            answer = observe(owner, snapshot, **options)
+            events.append(answer.result)
+            return answer
+        for method in ("smart", "verify"):
+            out = StringIO()
+            events.clear()
+            with self.subTest(method=method), redirect_stdout(StringIO()), patch.object(ExtendedRun, "poll", trace):
+                self.assertEqual(rehearse.exercise(method, report_to=out), 0)
+                self.assertEqual(events, ["active", "ok"] if method == "smart" else [])
+                lines = out.getvalue().splitlines()
+                self.assertGreaterEqual(sum(row.startswith("Health source  sas-") for row in lines), 2)
+                self.assertGreaterEqual(len({row for row in lines if row.startswith("Acquisition SHA-256")}), 2)
+                self.assertLess(lines.index("post  ok"), lines.index("Result  PASS"))

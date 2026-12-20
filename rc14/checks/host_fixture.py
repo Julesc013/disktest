@@ -131,7 +131,7 @@ PAGES = (INQUIRY, page(0x80, b"FICTION-0001  "), page(0x83, descriptor(NAA)+desc
 
 
 @contextmanager
-def rig(*, logical=512, blocks=128):
+def rig(*, logical=512, blocks=128, ssd=False):
     from .. import discovery
     with station() as (_, root, first, second, disk, opened, image):
         (root/"dev"/"block"/"8:1").unlink()
@@ -142,14 +142,15 @@ def rig(*, logical=512, blocks=128):
         (disk/"queue").mkdir()
         (root/"class"/"scsi_host"/"host0").mkdir(parents=True)
         (root/"class"/"scsi_host"/"host0"/"proc_name").write_text("mpt3sas\n")
-        for field, text in (("type", 0), ("model", SELECTED.model), ("rev", "E007"),
+        model = "Example SSD" if ssd else SELECTED.model
+        for field, text in (("type", 0), ("model", model), ("rev", "E007"),
                             ("vendor","HPE"), ("state","running"), ("wwid", SELECTED.target.identity)):
             (disk/"device"/field).write_text(str(text)+"\n")
         for page, data in zip(("vpd_pg80","vpd_pg83"), PAGES[1:3]):
             (disk/"device"/page).write_bytes(data)
         for field, text in (("wwid",SELECTED.target.identity), ("size",blocks*logical//512),
                             ("queue/logical_block_size",logical), ("queue/physical_block_size",logical),
-                            ("queue/rotational",1), ("ro",0), ("removable",0)):
+                            ("queue/rotational",int(not ssd)), ("ro",0), ("removable",0)):
             (disk/field).write_text(str(text)+"\n")
         opened.return_value = replace(opened.return_value, size=blocks*logical, logical=logical)
         image.write_bytes(bytes(blocks*logical))
@@ -160,7 +161,7 @@ def rig(*, logical=512, blocks=128):
                 raise PermissionError("selected path differs from opened image")
             return opened.return_value
         opened.side_effect = opened_file
-        profile = discovery.Profile("test-policy", "HPE", SELECTED.model, "E007", "mpt3sas", logical,
+        profile = discovery.Profile("test-policy", "HPE", model, "E007", "mpt3sas", logical,
                                     logical, blocks, ("write","read","verify","auto"))
         picker = Picker()
         def scan(profiles=(profile,), *, records=None):

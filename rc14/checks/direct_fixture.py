@@ -47,9 +47,10 @@ class External:
 
 
 @contextmanager
-def trial(*, unit=512, blocks=128, window=None, firmware=None, polls=None, records=None, select=None):
+def trial(*, unit=512, blocks=128, window=None, firmware=None, polls=None, records=None, select=None,
+          ssd=False, external=None, wrong_rotation=False):
     from .. import sas_order
-    with rig(logical=unit, blocks=blocks) as (scan, picker, profile, root, node, image, peer):
+    with rig(logical=unit, blocks=blocks, ssd=ssd) as (scan, picker, profile, root, node, image, peer):
         if firmware is not None:
             profile = replace(profile, diagnostics=("short-self-test","extended-self-test"),
                               workloads=profile.workloads+("smart",))
@@ -58,6 +59,11 @@ def trial(*, unit=512, blocks=128, window=None, firmware=None, polls=None, recor
         snapshot = scan((profile,), records=records)
         row = picker.select(snapshot, select(snapshot) if select else 1)
         pages = fixture()
+        if ssd:
+            pages["inquiry"] = reply("inquiry", PAGES[0].replace(b"Example HDD", b"Example SSD"))
+            if not wrong_rotation:
+                pages["characteristics"] = reply("characteristics", bytes.fromhex("00b1003c0001")+bytes(58))
+            pages["endurance"] = reply("endurance", _counter(17, 50, 1, 3))
         pages["capacity"] = reply("capacity",(blocks-1).to_bytes(8,"big")+unit.to_bytes(4,"big")+bytes(20))
         commands = {v.command:k for k,v in pages.items()}
         issued = []
@@ -73,7 +79,8 @@ def trial(*, unit=512, blocks=128, window=None, firmware=None, polls=None, recor
             ctypes.memmove(header.dxferp,body,len(body))
             header.resid = header.dxfer_len-len(body)
             return 0
-        external = External() if firmware is None else firmware
+        if external is None:
+            external = External() if firmware is None else firmware
         rules = json.loads(RULES)
         rules["revision"] = profile.policy
         rules["profiles"]["hdd"]["write_limit_blocks"] = 2

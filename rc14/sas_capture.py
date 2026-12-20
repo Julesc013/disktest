@@ -50,7 +50,19 @@ class Reading:
     def fingerprint(self):
         return sha256(self.encode()).hexdigest()
 
+    def validate(self):
+        if (type(self.started) is not int or type(self.ended) is not int
+                or not 0 <= self.started <= self.ended or type(self.observations) is not tuple
+                or len(self.observations) != len(_commands(self.drive))):
+            raise ValueError("incomplete acquisition")
+        for name, reply in zip(_commands(self.drive), self.observations):
+            _validate(name, reply)
+        for group in (self.observations[:len(_IDENTITY)], self.observations[-len(_IDENTITY):]):
+            if identify(self.drive, tuple(x.payload for x in group)) != self.identity:
+                raise PermissionError("SAS attachment differs from the recorded replies")
+
     def inspection(self, *, spare=None):
+        self.validate()
         if not self.complete:
             raise PermissionError("incomplete SAS inspection status")
         health, valid, _ = disk_health(None, self.pages, self.drive.target.media, spare)
@@ -59,27 +71,39 @@ class Reading:
         return health
 
 
+def _commands(drive):
+    extra = ("endurance",) if drive.target.media == "ssd" else ()
+    return _IDENTITY + _COUNTERS + extra + _IDENTITY
+
+
+def _validate(name, reply):
+    command, allocation = COMMANDS[name]
+    widths = (8, 8, 8, 16, 16, 32, 32, 8, 32, 32)
+    if (type(reply) is not Reply or type(reply.command) is not bytes or reply.command != command
+            or reply.requested != allocation or type(reply.payload) is not bytes
+            or len(reply.payload) > allocation or type(reply.sense) is not bytes or len(reply.sense) > 96):
+        raise ValueError("wrong SAS observation for "+name)
+    for field, bits in zip(fields(Reply)[3:], widths):
+        value = getattr(reply, field.name)
+        lower = -(1 << 31) if field.name == "resid" else 0
+        if type(value) is not int or not lower <= value < lower + (1 << bits):
+            raise ValueError("invalid SG_IO "+field.name)
+    if name in _IDENTITY and not reply.clean:
+        raise ValueError("unsuccessful SAS observation for "+name)
+
+
 def capture(drive, read):
     """Collect actual returned bodies in order. Never retry a request here."""
     evidence = []
-    def collect(names, *, mandatory=False):
-        result = []
-        for name in names:
-            reply = read(name)
-            command, allocation = COMMANDS[name]
-            if (type(reply) is not Reply or reply.command != command or reply.requested != allocation
-                    or type(reply.payload) is not bytes or len(reply.payload) > allocation
-                    or type(reply.sense) is not bytes or len(reply.sense) > 96
-                    or (mandatory and not reply.clean)):
-                raise ValueError("wrong or unsuccessful SAS observation for "+name)
-            evidence.append(reply)
-            result.append(reply.payload)
-        return tuple(result)
     start = monotonic_ns()
-    first = identify(drive, collect(_IDENTITY, mandatory=True))
-    collect(_COUNTERS + (("endurance",) if drive.target.media == "ssd" else ()))
-    final = identify(drive, collect(_IDENTITY, mandatory=True))
-    if first != final:
+    for name in _commands(drive):
+        reply = read(name)
+        _validate(name, reply)
+        evidence.append(reply)
+        if len(evidence) == len(_IDENTITY):
+            first = identify(drive, tuple(x.payload for x in evidence))
+    closing = tuple(x.payload for x in evidence[-len(_IDENTITY):])
+    if first != identify(drive, closing):
         raise PermissionError("SAS identity changed across the measurement")
     return Reading(drive, first, tuple(evidence), start, monotonic_ns())
 
@@ -89,33 +113,77 @@ def read_inspection(lease, *, timeout_ms):
     return capture(lease.row.drive, lambda name: observe(lease, name, timeout_ms=timeout_ms))
 
 
+@dataclass
+class _Acquisition:
+    scope: str
+    route: Route
+    first: Reading
+    last: int
+    issued: int = 0
+    pending: object = None
+    frame: object = None
+
+
 class HealthStream:
     def __init__(self, session, first, address, epoch):
         if (type(first) is not Reading or not first.complete
                 or not session.plan.target.matches(first.drive.target)
                 or type(address) is not str or not re.fullmatch(r"(?:0|[1-9][0-9]{0,9})(?::(?:0|[1-9][0-9]{0,9})){3}",address)):
             raise PermissionError("need the inspected target and canonical SCSI address")
+        first.validate()
         lun = int(address.split(":")[-1])
         if first.drive.namespace != "lun-%d" % lun:
             raise PermissionError("different SCSI logical unit")
         route = Route("sas", address, lun, epoch, first.identity.model, first.identity.revision)
+        current = session._sas_acquisition
+        scope = session.evidence_scope
+        if current is None or current.scope != scope:
+            current = _Acquisition(scope, route, first, first.ended)
+        elif current.first != first or current.route != route:
+            raise PermissionError("cannot replace SAS intake within an approval")
         self.channel = Channel(session, route)
-        self.initial = first
-        self.last = first.ended
+        self.state = session._sas_acquisition = current
 
-    def receive(self, ticket, sample, point, *, now, spare=None):
+    def _check(self, ticket):
         owner = self.channel.session
         owner._check_ticket(ticket)
-        if ticket.action.method not in HEALTH:
-            raise PermissionError("not a current health ticket")
-        if (type(sample) is not Reading or sample.drive != self.initial.drive
-                or sample.identity != self.initial.identity):
-            return Report(None, "lost")
-        if sample.started <= self.last or sample.ended < sample.started:
+        if (ticket.action.method not in HEALTH or owner._sas_acquisition is not self.state
+                or self.state.scope != owner.evidence_scope or owner._native_receipt is not None):
+            raise PermissionError("not a current SAS health ticket")
+        return owner
+
+    def collect(self, ticket, read):
+        """Reserve one collection before the first command, even on error."""
+        self._check(ticket)
+        state = self.state
+        if ticket.sequence <= state.issued:
+            raise PermissionError("SAS acquisition already attempted")
+        state.issued, state.pending = ticket.sequence, None
+        start = monotonic_ns()
+        sample = capture(state.first.drive, read)
+        self._check(ticket)
+        sample.validate()
+        if sample.started <= state.last or not start <= sample.started <= sample.ended <= monotonic_ns():
+            raise PermissionError("SAS collection outside the issued measurement")
+        state.last = sample.ended
+        state.pending = ticket, sample, sample.fingerprint
+        return sample
+
+    def receive(self, ticket, sample, point, *, now, spare=None):
+        owner = self._check(ticket)
+        state = self.state
+        pending, state.pending = state.pending, None
+        if (pending is None or pending[0] is not ticket or pending[1] is not sample
+                or sample.fingerprint != pending[2]):
             return Report(owner.plan.target, "stale", captured_for=ticket)
-        self.last = sample.ended
+        if sample.drive != state.first.drive or sample.identity != state.first.identity:
+            return Report(None, "lost")
         # Bind both identity checks and transport metadata to the acquisition.
         point = replace(point, raw_id=sample.fingerprint)
         frame = Frame(self.channel.route, point, ticket, sample.pages, spare=spare,
                       exit_status=int(not sample.complete))
-        return self.channel.receive(frame, now=now)
+        state.frame = frame
+        try:
+            return self.channel.receive(frame, now=now)
+        finally:
+            state.frame = None

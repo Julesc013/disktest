@@ -55,7 +55,7 @@ def _replies(drive, path_count):
         command, size = COMMANDS[name]
         body = fields[name]
         return Reply(command, body, b"", 0, 0, 0, 0, 0, 0, size-len(body), 0, 1, size)
-    return sas_capture.capture(drive, read)
+    return read
 
 
 class SasDisk:
@@ -65,7 +65,7 @@ class SasDisk:
         self.spare = 91 if drive.target.media == "ssd" else None
 
     def inspect(self):
-        self.initial = _replies(self.drive, 10)
+        self.initial = sas_capture.capture(self.drive, _replies(self.drive, 10))
         return self.initial.inspection(spare=self.spare)
 
     def attach(self, session, storage):
@@ -73,7 +73,7 @@ class SasDisk:
         self.health = sas_capture.HealthStream(session, self.initial, "0:0:0:1", "epoch-1")
 
     def measurement(self, ticket, now, count=10):
-        sample = _replies(self.drive, count)
+        sample = self.health.collect(ticket, _replies(self.drive, count))
         return self.health.receive(ticket, sample, _point(self.session, ticket, now), now=now, spare=self.spare)
 
     def dispatch(self, worker, ticket, now):

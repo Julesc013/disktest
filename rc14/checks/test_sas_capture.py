@@ -66,7 +66,7 @@ class Acquisition(TestCase):
                 stream = HealthStream(s, first, "0:0:0:3", "epoch")
                 t = s.launch(s.choose(0), s.plan.target, 0)
                 point = Capture(s.plan.target,s.evidence_scope,1,"one",0,0)
-                second = capture(SELECTED, items.__getitem__)
+                second = stream.collect(t, items.__getitem__)
                 s.settle(t, stream.receive(t, second, point, now=0), 0)
                 b.expect("write flush compare zero flush verify")
                 if condition in ("growth","failed-neighbour"):
@@ -78,7 +78,7 @@ class Acquisition(TestCase):
                 if condition == "port":
                     items["identity"] = reply("identity",PAGES[2][:-1]+b"5")
                 t = s.launch(s.choose(0),s.plan.target,0)
-                third = capture(SELECTED,items.__getitem__)
+                third = stream.collect(t, items.__getitem__)
                 point = replace(point,sequence=2,raw_id="two")
                 result = stream.receive(t,third,point,now=0)
                 s.settle(t,result,0)
@@ -124,7 +124,7 @@ class Acquisition(TestCase):
                 early = take()
                 ticket = s.launch(s.choose(0), s.plan.target, 0)
                 point = Capture(s.plan.target, s.evidence_scope, 1, "one", 0, 0)
-                baseline = take()
+                baseline = stream.collect(ticket, items.__getitem__)
                 s.settle(ticket, stream.receive(ticket, baseline, point, now=0), 0)
                 before = take()
                 b.expect("write flush compare zero flush verify")
@@ -136,7 +136,7 @@ class Acquisition(TestCase):
                     continue
                 stream = HealthStream(s, first, "0:0:0:3", "epoch")
                 ticket = s.launch(s.choose(0), s.plan.target, 0)
-                sample = take()
+                sample = stream.collect(ticket, items.__getitem__)
                 if kind == "pre-work":
                     sample = before
                 elif kind == "pre-baseline":

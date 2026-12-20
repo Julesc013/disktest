@@ -325,6 +325,10 @@ class Channel:
 
     def receive(self, frame, *, now):
         s = self.session
+        acquisition = s._sas_acquisition
+        if (acquisition is not None and acquisition.scope == s.evidence_scope
+                and (frame is None or acquisition.frame is not frame)):
+            raise PermissionError("need the issued SAS acquisition")
         if s._native_receipt is not None:
             raise PermissionError("settle the original acquisition before another observation")
         report = self._decode(frame, now)

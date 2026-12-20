@@ -62,6 +62,7 @@ class SasDisk:
     """Replace only the SCSI transport with fictional responses."""
     def __init__(self, drive):
         self.drive = drive
+        self.recorder = None
         self.spare = 91 if drive.target.media == "ssd" else None
 
     def inspect(self):
@@ -73,12 +74,24 @@ class SasDisk:
         self.health = sas_capture.HealthStream(session, self.initial, "0:0:0:1", "epoch-1")
 
     def measurement(self, ticket, now, count=10):
+        replies = []
+        fetch = _replies(self.drive, count)
+
+        def read(name):
+            value = fetch(name)
+            replies.append(value)
+            return value
+
+        sample = None
         try:
-            sample = self.health.collect(ticket, _replies(self.drive, count))
+            sample = self.health.collect(ticket, read)
+            result = self.health.receive(ticket, sample, _point(self.session, ticket, now), now=now, spare=self.spare)
         except (PermissionError, ValueError):
             # No independent topology scan can recover a fictional fixture.
-            return Report(None, "lost")
-        return self.health.receive(ticket, sample, _point(self.session, ticket, now), now=now, spare=self.spare)
+            result = Report(None, "lost")
+        if self.recorder:
+            self.recorder.record(ticket, replies, sample, result)
+        return result
 
     def dispatch(self, worker, ticket, now):
         s = self.session

@@ -204,7 +204,8 @@ def export(snapshot, stream):
     stream.flush()
 
 
-def _project(directory, witness, staged):
+def _project(directory, witness, staged, native=None):
+    from .sas_record import verify_record
     from .evidence import _scan, replay
 
     checked = replay(directory, witness, collect=False)
@@ -220,6 +221,8 @@ def _project(directory, witness, staged):
 
     def render(row):
         nonlocal seq
+        if bodies:
+            bodies[0](row)
         seq += 1
         if seq == 1 and type(row) is not Preview:
             raise ValueError("missing initial order")
@@ -235,7 +238,10 @@ def _project(directory, witness, staged):
     emit("Fictional target and injected provider evidence. No hardware qualification.")
     emit("Acknowledged frames  %d  Journal bytes  %d" % (witness.sequence, witness.end))
     emit("Journal SHA-256  " + witness.digest)
-    snapshot = _scan(directory, witness, False, render)
+    with verify_record(directory, native) as bodies:
+        snapshot = _scan(directory, witness, False, render)
+    if bodies:
+        emit("Native SAS SHA-256  " + bodies[1].hexdigest())
     if not snapshot.verified or seq != witness.sequence or snapshot.history != checked.history:
         raise ValueError("evidence changed during projection")
     history = snapshot.history
@@ -263,12 +269,12 @@ def _project(directory, witness, staged):
     staged.write("Report SHA-256  " + checksum.hexdigest() + "\n")
 
 
-def export_prefix(directory, witness, stream):
+def export_prefix(directory, witness, stream, *, native=None):
     """Stage a read-only text projection. Never print an unverified partial scan."""
     from tempfile import TemporaryFile
     # Keep staging off the target and out of memory for segmented sessions.
     with TemporaryFile(mode="w+", dir=directory, encoding="utf-8", newline="\n") as staged:
-        _project(directory, witness, staged)
+        _project(directory, witness, staged, native)
         staged.seek(0)
         while True:
             block = staged.read(16384)

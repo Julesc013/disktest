@@ -1,0 +1,104 @@
+"""Bounded optional SAS response file bound to a witnessed offline report."""
+from contextlib import contextmanager, ExitStack
+from hashlib import sha256
+import json
+import os
+
+from .evidence import _open_directory, _check_file, _identity
+from .procedure import HEALTH
+from .records import Preview, Review
+from .sas_capture import encode_reply
+
+_NAME = "sas.jsonl"
+_LINE = 64 << 10
+_LIMIT = 8 << 20
+
+
+class Recorder:
+    def __init__(self, fd, session):
+        self.fd, self.session = fd, session
+        self.digest, self.size = sha256(), 0
+
+    def record(self, ticket, replies, sample, result=None):
+        health = result.health if result is not None else None
+        row = dict(schema=1, session=self.session, ticket=ticket.sequence if ticket else 0,
+                   method=ticket.action.method if ticket else "intake",
+                   reading=sample.fingerprint if sample else None,
+                   interval=[sample.started, sample.ended] if sample else None,
+                   acquisition=health.observation if health else None,
+                   replies=[encode_reply(r) for r in replies])
+        line = json.dumps(row, separators=(",", ":"), sort_keys=True).encode("ascii")+b"\n"
+        if len(line) > _LINE or self.size+len(line) > _LIMIT:
+            raise ValueError("SAS evidence allowance exhausted")
+        if os.write(self.fd, line) != len(line):
+            raise OSError("incomplete SAS record")
+        os.fsync(self.fd)
+        self.digest.update(line)
+        self.size += len(line)
+
+
+@contextmanager
+def new_record(directory, session):
+    with ExitStack() as cleanup:
+        root = _open_directory(directory)
+        cleanup.callback(os.close, root)
+        fd = os.open(_NAME, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o600, dir_fd=root)
+        cleanup.callback(os.close, fd)
+        _check_file(os.fstat(fd))
+        os.fsync(root)
+        yield Recorder(fd, session)
+
+
+@contextmanager
+def verify_record(directory, expected=None):
+    """Pair each retained acquisition with its review while the journal streams."""
+    with ExitStack() as cleanup:
+        root = _open_directory(directory)
+        cleanup.callback(os.close, root)
+        try:
+            named = os.stat(_NAME, dir_fd=root, follow_symlinks=False)
+        except FileNotFoundError:
+            if expected is not None:
+                raise ValueError("missing requested SAS evidence")
+            yield None
+            return
+        _check_file(named)
+        if not 0 < named.st_size <= _LIMIT:
+            raise ValueError("invalid SAS evidence extent")
+        fd = os.open(_NAME, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK, dir_fd=root)
+        stream = cleanup.enter_context(os.fdopen(fd, "rb"))
+        identity = _identity(named)
+        _check_file(os.fstat(fd))
+        if _identity(os.fstat(fd)) != identity:
+            raise PermissionError("SAS evidence replaced during open")
+        digest = sha256()
+
+        def consume(row):
+            if type(row) is Preview:
+                sequence, method, acquisition = 0, "intake", None
+            elif type(row) is Review and row.method in HEALTH | {"custody"}:
+                sequence, method = row.ticket, row.method
+                acquisition = row.health.observation if row.health else None
+            else:
+                return
+            data = stream.readline(_LINE+1)
+            if len(data) > _LINE or not data.endswith(b"\n"):
+                raise ValueError("missing complete SAS record")
+            try:
+                record = json.loads(data)
+            except (RecursionError, UnicodeError) as exc:
+                raise ValueError("invalid SAS record") from exc
+            if (type(record) is not dict or record.get("schema") != 1 or record.get("session") != row.session
+                    or record.get("ticket") != sequence or record.get("acquisition") != acquisition
+                    or (method != "custody" and record.get("method") != method)):
+                raise ValueError("SAS record and journal disagree")
+            digest.update(data)
+
+        yield consume, digest
+        final = os.stat(_NAME, dir_fd=root, follow_symlinks=False)
+        _check_file(final)
+        if (stream.read(1) or _identity(final) != identity or final.st_size != named.st_size
+                or final.st_ctime_ns != named.st_ctime_ns or (expected is not None and (
+                    _identity(os.fstat(expected.fd)) != identity or expected.size != final.st_size
+                    or digest.digest() != expected.digest.digest()))):
+            raise ValueError("SAS record differs from the received observations")

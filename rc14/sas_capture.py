@@ -16,6 +16,11 @@ _IDENTITY = ("inquiry","serial","identity","characteristics","capacity")
 _COUNTERS = ("non-medium","write-errors","read-errors","verify-errors")
 
 
+def encode_reply(reply):
+    return tuple(value.hex() if type(value) is bytes else value
+                 for value in (getattr(reply, f.name) for f in fields(Reply)))
+
+
 @dataclass(frozen=True)
 class Reading:
     drive: Drive
@@ -40,9 +45,6 @@ class Reading:
         return all(x.clean for x in self.observations)
 
     def encode(self):
-        def encode_reply(reply):
-            return tuple(value.hex() if type(value) is bytes else value
-                         for value in (getattr(reply, f.name) for f in fields(Reply)))
         envelope = (self.drive.target.identity, self.drive.target.instance, self.drive.namespace,
                     self.started, self.ended, tuple(map(encode_reply, self.observations)))
         return json.dumps(envelope, separators=(",",":"), ensure_ascii=True).encode("ascii")

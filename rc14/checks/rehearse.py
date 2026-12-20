@@ -264,7 +264,7 @@ def run(ui, file, interactive, provider):
 
 
 def exercise(scripted, report_to=None, *, fixture="hdd", short_test=False, tail_sample=False, keep=None,
-             display=None, record=None, log_directory=None):
+             display=None, record=None, log_directory=None, keep_native=False):
     say("OFFLINE   DiskTest 0.9 RC14   Disposable file only")
     say("Fictional identity, health, topology and firmware. " +
         ("Keeping the requested records." if keep or log_directory else "All rehearsal files expire at exit."))
@@ -321,6 +321,12 @@ def exercise(scripted, report_to=None, *, fixture="hdd", short_test=False, tail_
             finally:
                 os.close(parent)
         journal = stack.enter_context(new_journal(records, segments=4))
+        if keep_native:
+            if not keep:
+                raise ValueError("native bodies require retained evidence")
+            from ..sas_record import new_record
+            trial.recorder = stack.enter_context(new_record(records, session_id))
+            trial.recorder.record(None, trial.initial.observations, trial.initial)
         ui.journal = journal
         level = record
         if level is None:
@@ -355,7 +361,7 @@ def exercise(scripted, report_to=None, *, fixture="hdd", short_test=False, tail_
         if s.lost:
             say("Drive identity lost. No grade. The session remains incomplete.")
             if report_to is not None:
-                export_prefix(records, s.journal_witness, report_to)
+                export_prefix(records, s.journal_witness, report_to, native=trial.recorder)
             return 3
         if not scripted:
             while True:
@@ -372,7 +378,7 @@ def exercise(scripted, report_to=None, *, fixture="hdd", short_test=False, tail_
         if not control(s, Command.EXIT):
             raise RuntimeError("session not ready to exit")
         if report_to is not None:
-            export_prefix(records, s.journal_witness, report_to)
+            export_prefix(records, s.journal_witness, report_to, native=trial.recorder)
         if "recording" in ui.output.lost and (report_to or display == "none" or "screen" in ui.output.lost):
             say("Recording incomplete. Check the private evidence.", file=sys.stderr)
         say("Rehearsal closed")
@@ -391,12 +397,16 @@ if __name__ == "__main__":
     parser.add_argument("--tail-sample", action="store_true", help="Request a funded opposite-end comparison")
     parser.add_argument("--keep-evidence", metavar="NEW_DIRECTORY",
                         help="Keep this scripted trial's private journal for independent report comparison")
+    parser.add_argument("--keep-native", action="store_true",
+                        help="Save private SAS command replies beside retained evidence")
     parser.add_argument("--verify-report", metavar="DIRECTORY",
                         help="Read a saved report on stdin and compare it with a closed journal only")
     parser.add_argument("--report", action="store_true", help="Emit only the witnessed plain-text report on stdout")
     try:
         options = parser.parse_args()
         choice = options.scripted
+        if options.keep_native and not options.keep_evidence:
+            parser.error("--keep-native requires --keep-evidence")
         views = dict(display=options.display, record=options.record, log_directory=options.log_directory)
         if bool(options.log_directory) != (options.record not in (None, "none")):
             parser.error("a persistent recording requires both --record LEVEL and --log-directory")
@@ -426,7 +436,8 @@ if __name__ == "__main__":
                 with redirect_stdout(sink):
                     code = exercise(choice, report_to=destination if options.report else None,
                                     fixture=options.fixture, short_test=options.short_test,
-                                    tail_sample=options.tail_sample, keep=options.keep_evidence, **views)
+                                    tail_sample=options.tail_sample, keep=options.keep_evidence,
+                                    keep_native=options.keep_native, **views)
                 if destination.stalled or (destination.lost and options.report):
                     warning = ScriptedOutput(sys.stderr)
                     resources.callback(warning.close)

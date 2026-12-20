@@ -92,7 +92,9 @@ def check(fixture, mode, code, raw):
     required = ["Long step  %s  Principal transfer  %d bytes" % (mode, transfer), "Approved  revision 1",
                 "baseline  ok", "write [0, 1)  ok", "flush [0, 1)  ok", "compare [0, 1)  ok",
                 "verify  blank", "post  ok", "exit  ok",
-                "Written principal  %d bytes  Initial sweep  %d bytes" % (principal, principal),
+                "Written principal  %d bytes  Initial writes  %d bytes" % (principal, principal),
+                "Successful reads  %d bytes  Successful readback  %d bytes" %
+                (blocks*512 if method == "read" else 0, blocks*512 if method == "pattern" else 0),
                 "Charged samples  512 bytes  Charged retries  0 bytes",
                 "Observed scratch metadata  %d bytes" % (68608 if ssd else 0), "Result  PASS"]
     if ssd:

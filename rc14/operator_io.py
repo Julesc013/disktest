@@ -204,7 +204,10 @@ def export(snapshot, stream):
     stream.flush()
 
 
-def _project(directory, witness, staged, native=None):
+_REPORT = "DiskTest 0.9 RC14   OFFLINE   Private session report"
+
+
+def _project(directory, witness, staged, native=None, *, legacy=False):
     from .sas_record import verify_record
     from .evidence import _scan, replay
 
@@ -212,6 +215,9 @@ def _project(directory, witness, staged, native=None):
     if not checked.verified or not checked.history.preview:
         raise ValueError("need a witnessed session with intake evidence")
     checksum = sha256()
+    # Cumulative completed requests, not unique coverage. A short or
+    # uncertain read cannot charge its entire requested range.
+    reads = {"read": 0, "readback": 0}
     seq = 0
 
     def emit(line):
@@ -223,6 +229,11 @@ def _project(directory, witness, staged, native=None):
         nonlocal seq
         if bodies:
             bodies[0](row)
+        if type(row) is Review and row.method in reads and row.result == "ok" and row.span:
+            first, end = row.span
+            if end > checked.history.preview.blocks:
+                raise ValueError("read extent outside approved geometry")
+            reads[row.method] += (end-first)*checked.history.preview.logical
         seq += 1
         if seq == 1 and type(row) is not Preview:
             raise ValueError("missing initial order")
@@ -234,7 +245,7 @@ def _project(directory, witness, staged, native=None):
         if type(row) is Review and row.decision.failures:
             emit("Findings at frame %d  %s" % (seq, ", ".join(row.decision.failures)))
 
-    emit("DiskTest 0.9 RC14   OFFLINE   Private session report")
+    emit(_REPORT if legacy else _REPORT+" v2")
     emit("Fictional target and injected provider evidence. No hardware qualification.")
     emit("Acknowledged frames  %d  Journal bytes  %d" % (witness.sequence, witness.end))
     emit("Journal SHA-256  " + witness.digest)
@@ -247,8 +258,12 @@ def _project(directory, witness, staged, native=None):
     history = snapshot.history
     emit("")
     emit("Current assessment at frame %d" % seq)
-    emit("Written principal  %d bytes  Initial sweep  %d bytes" % (
-        history.principal_bytes, history.initial_write_bytes))
+    label = "Initial sweep" if legacy else "Initial writes"
+    emit("Written principal  %d bytes  %s  %d bytes" % (
+        history.principal_bytes, label, history.initial_write_bytes))
+    if not legacy:
+        emit("Successful reads  %d bytes  Successful readback  %d bytes" % (
+            reads["read"], reads["readback"]))
     emit("Charged samples  %d bytes  Charged retries  %d bytes" % (
         history.sample_bytes, history.retry_bytes))
     emit("Observed scratch metadata  %d bytes" % history.metadata_bytes)
@@ -342,6 +357,6 @@ def verify_saved_report(directory, source, *, incomplete=False):
     # Compare incrementally. The only consumer is private and publishes
     # nothing until both checks finish. Verification needs no writable file.
     comparison = Compare()
-    _project(directory, witness, comparison)
+    _project(directory, witness, comparison, legacy=header[0] == (_REPORT+"\n").encode())
     comparison.flush()
     check_state()

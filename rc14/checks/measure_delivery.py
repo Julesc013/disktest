@@ -91,6 +91,8 @@ def check_solid(body, evidence):
     for span in (b"[0, 1)", b"[127, 128)"):
         work.extend([method+b" "+span+b"  ok" for method in (b"write",b"flush",b"compare")])
     work.extend([b"wear  ok", b"verify  blank", b"post  ok", b"exit  ok",
+                 b"Written principal  0 bytes  Initial writes  0 bytes",
+                 b"Successful reads  524288 bytes  Successful readback  0 bytes",
                  b"Charged samples  8192 bytes  Charged retries  0 bytes", b"Result  PASS"])
     rows = [json.loads(line) for line in (evidence/"sas.jsonl").read_bytes().splitlines()]
     if ([line for line in body.splitlines() if line in work] != work

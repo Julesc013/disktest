@@ -63,3 +63,68 @@ class NativeBodies(TestCase):
                 self.assertNotEqual(out.returncode, 0)
                 self.assertNotIn(b"Result  PASS", out.stdout)
                 self.assertEqual(existing.read_bytes(), b"earlier")
+
+    def test_lost_drive_is_verifiable_as_incomplete_only(self):
+        from contextlib import redirect_stdout
+        from dataclasses import replace
+        from io import StringIO
+        from unittest.mock import patch
+        from . import rehearse, sas_trial
+        factory = sas_trial._replies
+        batches = []
+        def transport(drive, count):
+            batches.append(count)
+            reader = factory(drive, count)
+            def get(name):
+                value = reader(name)
+                if len(batches) == 3 and name == "identity":
+                    return replace(value, payload=value.payload[:-1]+b"\x03")
+                return value
+            return get
+        with TemporaryDirectory() as root:
+            folder = Path(root, "record")
+            report = StringIO()
+            with patch.object(sas_trial, "_replies", side_effect=transport), redirect_stdout(StringIO()):
+                code = rehearse.exercise("verify", report_to=report, keep=folder, keep_native=True)
+            self.assertEqual(code, 3)
+            body = report.getvalue().encode()
+            self.assertIn(b"Result  No grade", body)
+            self.assertNotEqual(replay(root, folder, body).returncode, 0)
+            read = CLI+["--verify-incomplete", str(folder)]
+            verified = run(read, cwd=root, input=body, capture_output=True, timeout=10)
+            self.assertEqual(verified.returncode, 0, verified.stderr)
+            self.assertIn(b"incomplete", verified.stdout)
+            self.assertNotIn(b"closed", verified.stdout)
+            for args, data in ((["--scripted","read"],body), ([],body+b"x")):
+                self.assertNotEqual(run(read+args, cwd=root, input=data, capture_output=True, timeout=10).returncode, 0)
+            (folder/"sas.jsonl").unlink()
+            self.assertNotEqual(run(read, cwd=root, input=body, capture_output=True, timeout=10).returncode, 0)
+
+    def test_short_writes_full_media_or_renamed_record_stop_before_the_next_ticket(self):
+        from contextlib import redirect_stdout
+        from io import StringIO
+        from unittest.mock import patch
+        from . import rehearse, sas_trial
+        from .. import sas_record
+        original = sas_record.Recorder.record
+        for case in ("short", "full", "cap", "rename"):
+            with self.subTest(case=case), TemporaryDirectory() as root:
+                folder = Path(root, "record")
+                def damaged(recorder, ticket, *args):
+                    if ticket is None:
+                        return original(recorder, ticket, *args)
+                    if case == "rename":
+                        (folder/"sas.jsonl").rename(folder/"missing")
+                        return original(recorder, ticket, *args)
+                    if case == "cap":
+                        with patch.object(sas_record, "_LIMIT", recorder.size+1):
+                            return original(recorder, ticket, *args)
+                    fault = {"return_value":1} if case == "short" else {"side_effect":OSError(28, "full")}
+                    with patch("os.write", **fault):
+                        return original(recorder, ticket, *args)
+                output = StringIO()
+                with patch.object(sas_record.Recorder, "record", damaged), redirect_stdout(StringIO()), \
+                        patch.object(rehearse, "supervised_write", side_effect=AssertionError("unexpected write")), \
+                        self.assertRaises((OSError,ValueError)):
+                    rehearse.exercise("auto", report_to=output, keep=folder, keep_native=True)
+                self.assertNotIn("Result  PASS", output.getvalue())

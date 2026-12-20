@@ -20,3 +20,23 @@ class ParallelSessions(TestCase):
                 self.assertGreaterEqual(row["control_us"], 0)
                 self.assertEqual(row["store_replaced"], row["index"] == 1)
                 self.assertEqual(row["duplicate_excluded"], True)
+
+    def test_supervised_descendant_and_independent_store_loss_share_the_run(self):
+        from .measure_sessions import batch
+        result = batch(3, True, supervised=True)
+        self.assertEqual(result["order"][-1], 0)
+        self.assertEqual(sorted(result["order"]), [0, 1, 2])
+        for row in result["sessions"]:
+            self.assertEqual(row["grade"], "PASS")
+            self.assertEqual(row["sample_submissions"], 1)
+            self.assertEqual(row["store_replaced"], row["index"] == 1)
+            self.assertEqual(row["principal_bytes"], 9*row["unit"])
+            self.assertEqual(row["helpers"], 6)
+            self.assertEqual(row["reaped"], 6 + (row["index"] == 0))
+            self.assertGreater(row["children_cpu_s"], 0)
+            self.assertGreater(row["children_peak_kib"], 0)
+            self.assertGreater(row["helper_wall_s"], 0)
+            self.assertTrue(row["duplicate_excluded"])
+        for bad in (1, "yes", None):
+            with self.assertRaises(ValueError):
+                batch(3, False, supervised=bad)

@@ -23,7 +23,7 @@ class RC11Delivery(unittest.TestCase):
         self.assertEqual(profiler.REFERENCE_BASELINES[RC10][2],
                          "bcb3436be94fa765e33dd6ce63310b918968871d399c684700c911f193589681")
         with self.assertRaises(ValueError):
-            lanes.workshop_predecessor("0.9.0-rc.14")
+            lanes.workshop_predecessor("0.9.0-rc.15")
 
     def test_rc12_uses_the_actual_rc11_runtime_and_reader(self):
         version = "0.9.0-rc.12"
@@ -61,6 +61,7 @@ class RC11Delivery(unittest.TestCase):
         self.assertIn("--rc10-source", help_text)
         self.assertIn("--rc11-source", help_text)
         self.assertIn("--rc12-source", help_text)
+        self.assertIn("--rc13-source", help_text)
 
     def test_public_rehearsal_extracts_the_pinned_predecessor_layout(self):
         import verify_published_release as verification
@@ -69,3 +70,28 @@ class RC11Delivery(unittest.TestCase):
                 expected = (("run.py", "source/disktest") if previous in (RC10, RC11, "0.9.0-rc.12")
                             else ("disktest.py", "disktest_core"))
                 self.assertEqual(verification.predecessor_runtime(previous), expected)
+
+    def test_rc14_comparison_pins_failed_archive_without_inheriting_its_reader(self):
+        from unittest.mock import patch
+        import verify_published_release as verification
+        old, new = "0.9.0-rc.13", "0.9.0-rc.14"
+        sha = "f57a36cc15bc15c604267685e5ee5c15dfbd0603"
+        runtime = "f6ca21b31de9905a65ad7ba48b4f3beedeb300a19d86a3424751474ce7994462"
+        launcher = "357d58ef72a3c4d1a55707657c793009d851ee5ffe5063468833081de87f9dba"
+        self.assertEqual(lanes.workshop_predecessor(new), (old, sha))
+        self.assertEqual(lanes.baseline_reference(new), "v" + old)
+        self.assertEqual(lanes.baseline_commit(new), sha)
+        self.assertEqual(lanes.PREDECESSOR_RUNTIME[new], runtime)
+        self.assertEqual(profiler.REFERENCE_BASELINES[old], (sha, launcher, runtime))
+        self.assertEqual(verification.predecessor_runtime(old), ("run.py", "source/disktest"))
+        self.assertNotIn(new, lanes.RC10_LAYOUT)
+        for binding, changes in ((lanes.WORKSHOP_PREDECESSORS, {new: (old, "f"*40)}),
+                                 (lanes.PREDECESSOR_RUNTIME, {new: "a"*64}),
+                                 (lanes.PREDECESSOR_RUNTIME, {})):
+            with patch.dict(binding, changes, clear=not changes):
+                with self.assertRaises(ValueError):
+                    lanes.workshop_predecessor(new)
+        with self.assertRaises(runtime_errors.CheckError):
+            saved_settings.recovery_settings_semantics(old, new)
+        with self.assertRaises(ValueError):
+            lanes.workshop_predecessor("0.9.0-rc.15")

@@ -244,7 +244,7 @@ class RC10DeliveryTests(unittest.TestCase):
     def test_unreviewed_future_candidate_cannot_inherit_rc7_predecessor(self):
         for operation in (lanes.workshop_predecessor, lanes.baseline_reference, lanes.baseline_commit):
             with self.subTest(operation=operation.__name__), self.assertRaisesRegex(ValueError, "reviewed previous"):
-                operation("0.9.0-rc.14")
+                operation("0.9.0-rc.15")
 
     def test_two_digit_package_format_and_lane_matrix(self):
         self.assertEqual(delivery_formats.format_schema(RC10), 2)

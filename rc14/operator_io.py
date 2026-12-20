@@ -288,8 +288,8 @@ def export_prefix(directory, witness, stream, *, native=None):
         stream.flush()
 
 
-def verify_saved_report(directory, source):
-    """Compare a separately retained binary input stream with a closed journal.
+def verify_saved_report(directory, source, *, incomplete=False):
+    """Compare a separately retained binary input stream with the requested journal state.
 
     This checks consistency. It cannot establish the authenticity of two
     jointly replaced copies, resume work or recreate an execution privilege.
@@ -303,11 +303,17 @@ def verify_saved_report(directory, source):
         raise ValueError("missing independent report witness")
     witness = PrefixWitness(int(extent[1]), int(extent[2]), digest[1].decode("ascii"))
 
-    def closed():
+    def check_state():
         state = _scan(directory, witness, False, exact=True)
-        if (not state.verified or state.problem or not state.history.review
-                or state.history.review.method != "exit" or state.history.outstanding
+        if (not state.verified or state.problem or not state.history.review or state.history.outstanding
                 or state.history.unresolved or state.history.conflict):
+            raise ValueError("journal does not match a settled prefix")
+        last = state.history.review
+        if incomplete:
+            if (last.method != "custody" or last.result != "lost" or last.decision.grade is not None
+                    or "custody" not in last.decision.missing):
+                raise ValueError("expected ungraded custody loss")
+        elif last.method != "exit":
             raise ValueError("journal does not match one closed session")
 
     class Compare:
@@ -325,10 +331,10 @@ def verify_saved_report(directory, source):
             if self.prefix or source.read(1):
                 raise ValueError("unexpected report suffix")
 
-    closed()
+    check_state()
     # Compare incrementally. The only consumer is private and publishes
     # nothing until both checks finish. Verification needs no writable file.
     comparison = Compare()
     _project(directory, witness, comparison)
     comparison.flush()
-    closed()
+    check_state()

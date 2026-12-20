@@ -3,6 +3,7 @@ from contextlib import contextmanager, ExitStack
 from hashlib import sha256
 import json
 import os
+from pathlib import Path
 
 from .evidence import _open_directory, _check_file, _identity
 from .procedure import HEALTH
@@ -15,11 +16,30 @@ _LIMIT = 8 << 20
 
 
 class Recorder:
-    def __init__(self, fd, session):
+    def __init__(self, directory, root, fd, session):
+        self.directory, self.root = Path(directory).absolute(), root
         self.fd, self.session = fd, session
+        self.folder = _identity(os.fstat(root))
+        self.file = _identity(os.fstat(fd))
         self.digest, self.size = sha256(), 0
+        self.check()
+
+    def check(self):
+        root = _open_directory(self.directory)
+        try:
+            named = os.stat(_NAME, dir_fd=root, follow_symlinks=False)
+            opened = os.fstat(self.fd)
+            _check_file(named)
+            _check_file(opened)
+            if (_identity(os.fstat(root)) != self.folder or _identity(os.fstat(self.root)) != self.folder
+                    or _identity(named) != self.file or _identity(opened) != self.file
+                    or named.st_size != self.size or opened.st_size != self.size):
+                raise PermissionError("private SAS response file changed")
+        finally:
+            os.close(root)
 
     def record(self, ticket, replies, sample, result=None):
+        self.check()
         health = result.health if result is not None else None
         row = dict(schema=1, session=self.session, ticket=ticket.sequence if ticket else 0,
                    method=ticket.action.method if ticket else "intake",
@@ -35,6 +55,7 @@ class Recorder:
         os.fsync(self.fd)
         self.digest.update(line)
         self.size += len(line)
+        self.check()
 
 
 @contextmanager
@@ -46,7 +67,7 @@ def new_record(directory, session):
         cleanup.callback(os.close, fd)
         _check_file(os.fstat(fd))
         os.fsync(root)
-        yield Recorder(fd, session)
+        yield Recorder(directory, root, fd, session)
 
 
 @contextmanager

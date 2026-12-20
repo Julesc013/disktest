@@ -238,6 +238,8 @@ def run(ui, file, interactive, provider):
         return provider.dispatch(worker, ticket, now)
 
     def suspend(session):
+        if provider.recorder:
+            provider.recorder.check()
         if session.lost:
             # No real bus exists here to rediscover a missing drive.
             return True
@@ -399,7 +401,10 @@ if __name__ == "__main__":
                         help="Keep this scripted trial's private journal for independent report comparison")
     parser.add_argument("--keep-native", action="store_true",
                         help="Save private SAS command replies beside retained evidence")
-    parser.add_argument("--verify-report", metavar="DIRECTORY",
+    verification = parser.add_mutually_exclusive_group()
+    verification.add_argument("--verify-incomplete", metavar="DIRECTORY",
+                              help="Check an ungraded custody-loss report on stdin without resuming work")
+    verification.add_argument("--verify-report", metavar="DIRECTORY",
                         help="Read a saved report on stdin and compare it with a closed journal only")
     parser.add_argument("--report", action="store_true", help="Emit only the witnessed plain-text report on stdout")
     try:
@@ -412,13 +417,16 @@ if __name__ == "__main__":
             parser.error("a persistent recording requires both --record LEVEL and --log-directory")
         if options.log_directory == "":
             parser.error("empty log directory")
-        if options.verify_report is not None:
+        incomplete = options.verify_incomplete is not None
+        if incomplete or options.verify_report is not None:
             if (choice or options.keep_evidence is not None or options.short_test or options.tail_sample
                     or options.report or options.fixture is not None or any(v is not None for v in views.values())):
                 parser.error("verification accepts no execution options")
             from ..operator_io import verify_saved_report
-            verify_saved_report(options.verify_report, sys.stdin.buffer)
-            print("Saved report matches the closed offline journal.")
+            directory = options.verify_incomplete if incomplete else options.verify_report
+            verify_saved_report(directory, sys.stdin.buffer, incomplete=incomplete)
+            print("Saved report matches the incomplete offline journal. No grade." if incomplete else
+                  "Saved report matches the closed offline journal.")
             sys.exit(0)
         options.fixture = options.fixture or "hdd"
         if options.keep_evidence is not None and not options.report:

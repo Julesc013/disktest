@@ -1,0 +1,194 @@
+"""Linux SAS observation custody. No write, order execution or device picker.
+
+A Linux exclusive block open and cooperative locks protect separate things.
+Inspect all visible tasks as well. An inaccessible or changing scope is
+unusable. Neither visible procfs nor an exclusive open proves absence of
+invisible external actors. A deployment must independently establish that
+scope before allowing effects.
+
+https://man7.org/linux/man-pages/man2/open.2.html
+https://man7.org/linux/man-pages/man7/mount_namespaces.7.html
+https://man7.org/linux/man-pages/man5/proc_pid_task.5.html
+"""
+from contextlib import ExitStack, contextmanager
+from dataclasses import replace
+import fcntl
+import os
+from pathlib import Path
+import re
+import stat
+
+from .binding import guard, ObservationOnly
+from .evidence import _open_directory, _identity, _private
+from .linux_view import LinuxView, _dev, _number, _read
+from .picker import Row
+from .topology import admit
+
+
+def _open_selected(drive):
+    if (drive.transport != "SAS" or type(drive.path) is not str
+            or not re.fullmatch("/dev/sd[a-z]+", drive.path)):
+        raise PermissionError("need a canonical SAS disk path")
+    info = os.lstat(drive.path)
+    if not stat.S_ISBLK(info.st_mode) or _dev(info.st_rdev) != drive.device:
+        raise PermissionError("drive node changed before open")
+    fd = os.open(drive.path, os.O_RDONLY | os.O_EXCL | os.O_CLOEXEC | os.O_NOFOLLOW | os.O_NONBLOCK)
+    try:
+        opened = os.fstat(fd)
+        if not os.path.samestat(info, opened) or not stat.S_ISBLK(opened.st_mode) or opened.st_rdev != info.st_rdev:
+            raise PermissionError("drive node changed during open")
+        return fd
+    except BaseException:
+        os.close(fd)
+        raise
+
+
+def _raw_device(path):
+    item = path.stat()
+    for kind, test in (("block", stat.S_ISBLK), ("char", stat.S_ISCHR)):
+        if test(item.st_mode):
+            return kind, _dev(item.st_rdev)
+    return None
+
+
+def _endpoints(sysfs, scope):
+    result = {("block", n) for n in (scope.device,) + scope.dependants}
+    root = sysfs/"dev"/"block"/("%d:%d" % scope.device)/"device"
+    for name in ("bsg", "scsi_generic"):
+        try:
+            paths = list((root/name).iterdir())
+        except FileNotFoundError:
+            continue
+        for entry in paths:
+            result.add(("char", _number(_read(entry/"dev").strip())))
+    return frozenset(result)
+
+
+def _visible(proc, forbidden, owned):
+    """Check every visible thread, including distinct descriptor tables."""
+    mounts = proc/"self"/"mountinfo"
+    details = [row.split() for row in _read(mounts, 8 << 20).splitlines()]
+    proc_entries = [row for row in details if len(row) >= 10 and row[4] == "/proc" and row[-3] == "proc"]
+    if len(proc_entries) != 1 or any(k.startswith(("hidepid=", "subset="))
+                                     for k in proc_entries[0][-1].split(",")):
+        raise PermissionError("restricted or unresolved process inventory")
+    current = _identity((proc/"self"/"ns"/"mnt").stat())
+    namespaces = {}
+    own = str(os.getpid())
+    for group in os.listdir(proc):
+        if not group.isdecimal():
+            continue
+        threads = proc/group/"task"
+        ids = os.listdir(threads)
+        if not ids:
+            raise PermissionError("incomplete thread list")
+        for tid in ids:
+            if not tid.isdecimal():
+                raise PermissionError("unexpected task identity")
+            task = threads/tid
+            namespace = _identity((task/"ns"/"mnt").stat())
+            namespaces.setdefault(namespace, task/"mountinfo")
+            for name in os.listdir(task/"fd"):
+                if not name.isdecimal():
+                    raise PermissionError("unexpected file descriptor")
+                if group == own and int(name) in owned:
+                    continue
+                try:
+                    device = _raw_device(task/"fd"/name)
+                except FileNotFoundError:
+                    # Listing our own fd directory opens a transient fd.
+                    if group == own:
+                        continue
+                    raise
+                if device in forbidden:
+                    raise PermissionError("selected disk or command endpoint is already open")
+            if _identity((task/"ns"/"mnt").stat()) != namespace:
+                raise PermissionError("task namespace changed during observation")
+    if current not in namespaces:
+        raise PermissionError("own namespace missing from visible inventory")
+    return (current, tuple(sorted(namespaces))), tuple(namespaces[k] for k in sorted(namespaces))
+
+
+def _same_description(fd, pin):
+    # Linux fcntl.h, F_LINUX_SPECIFIC_BASE + 3. Equal dev/inode pairs
+    # alone would accept an independent reopen without the original claim.
+    return fcntl.fcntl(fd, getattr(fcntl, "F_DUPFD_QUERY", 1027), pin) == 1
+
+
+class _Inspection(ObservationOnly):
+    def __init__(self, row, disk, pin, folder, records, proc, sysfs):
+        self.row, self.disk_fd, self._pin = row, disk, pin
+        self._records, self._folder = records, folder
+        self._proc, self._sysfs = proc, sysfs
+        self._folder_id = _identity(os.fstat(folder))
+        self._scope = None
+        self._pid = os.getpid()
+        self._active = True
+        self.binding = None
+
+    def _verify(self):
+        if not self._active or os.getpid() != self._pid:
+            raise PermissionError("inspection is closed or belongs to another process")
+        if (not _same_description(self.disk_fd, self._pin)
+                or fcntl.fcntl(self.disk_fd, fcntl.F_GETFL) & os.O_ACCMODE != os.O_RDONLY
+                or any(os.get_inheritable(fd) for fd in (self.disk_fd, self._pin, self._folder))):
+            raise PermissionError("lost original inspection descriptor")
+        info = self._records.lstat()
+        if (not _private(info, stat.S_ISDIR, 0o700) or _identity(info) != self._folder_id
+                or _identity(os.fstat(self._folder)) != self._folder_id):
+            raise PermissionError("private evidence directory changed")
+
+    def _inventory(self):
+        endpoints = _endpoints(self._sysfs, self.row.scope)
+        identities, paths = _visible(self._proc, endpoints, (self.disk_fd, self._pin))
+        return (endpoints, identities), paths
+
+    def _view(self):
+        try:
+            self._verify()
+            scope, inputs = self._inventory()
+            if self._scope is not None and self._scope != scope:
+                raise PermissionError("visible namespace or endpoint changed")
+            row = self.row
+            snapshot = LinuxView(row.drive, self.disk_fd, self._folder, inputs,
+                                 self._sysfs, self._proc/"swaps")()
+            if (admit(snapshot.graph, row.drive.device) != row.scope
+                    or self._inventory()[0] != scope):
+                raise PermissionError("selected inventory changed while acquiring the disk")
+            self._verify()
+            self._scope = scope
+            return replace(snapshot, handle=self)
+        except BaseException:
+            self._active = False
+            raise
+
+    def check(self):
+        try:
+            self._verify()
+            self.binding.check(self.row.drive.target)
+        except BaseException:
+            self._active = False
+            raise
+
+
+@contextmanager
+def inspect_sas(row, leases, records, *, proc=Path("/proc"), sysfs=Path("/sys")):
+    """Claim one selected disk for inspection. Never infer write authority."""
+    if (type(row) is not Row or row.drive.path not in row.paths or row.drive.device != row.scope.device
+            or row.scope.identity != row.drive.target.identity or row.scope.instance != row.drive.target.instance):
+        raise PermissionError("selected row and physical scope disagree")
+    with ExitStack() as stack:
+        records = Path(records).absolute()
+        folder = _open_directory(records)
+        stack.callback(os.close, folder)
+        disk = _open_selected(row.drive)
+        stack.callback(os.close, disk)
+        pin = os.dup(disk)
+        stack.callback(os.close, pin)
+        fcntl.flock(disk, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        active = _Inspection(row, disk, pin, folder, records, proc, sysfs)
+        try:
+            active.binding = stack.enter_context(guard(leases, active._view))
+            yield active
+        finally:
+            active._active = False
